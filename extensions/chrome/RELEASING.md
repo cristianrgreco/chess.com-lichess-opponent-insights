@@ -16,66 +16,78 @@ patch versions are handled by the workflow, so `manifest.json` doesn't track eve
 To add a manual approval step before publishing, add required reviewers to the `chrome-web-store` environment in the
 repository settings.
 
-## One-time setup
+## Configuration
 
-The release job is skipped until the `CWS_PUBLISHER_ID` repository variable is set.
+Set up in December 2026:
 
-### Chrome Web Store API access
+| What                                                                                          | Where                                                                                                                                                       |
+| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Google Cloud project                                                                          | `chess-analytics-516420` (no billing account needed)                                                                                                        |
+| Service account, added in the Chrome Web Store dashboard under **Account**                    | `chrome-web-store-publisher@chess-analytics-516420.iam.gserviceaccount.com`                                                                                 |
+| Workload Identity Federation (lets this repo's workflows act as the service account, keyless) | Pool `github`, provider `github-actions`, restricted to `cristianrgreco/chess.com-lichess-opponent-insights`                                                |
+| Repository variables                                                                          | `CWS_PUBLISHER_ID`, `CWS_SERVICE_ACCOUNT`, `GCP_WORKLOAD_IDENTITY_PROVIDER`; optionally `CWS_EXTENSION_ID` (defaults to `ldopalelffalhfdpfnljnepkglbocdgg`) |
+
+The release job only runs when `CWS_PUBLISHER_ID` is set, so it's skipped on forks.
+
+The Chrome Web Store docs only describe service account keys and impersonation, not Workload Identity Federation. If
+the store rejects the federated token, create a JSON key for the service account instead, store it in the
+`CWS_SERVICE_ACCOUNT_KEY` secret, and delete the `CWS_SERVICE_ACCOUNT` and `GCP_WORKLOAD_IDENTITY_PROVIDER` variables.
+
+### Recreating it
 
 The workflow uses the [Chrome Web Store API v2](https://developer.chrome.com/docs/webstore/using-api) with a
-[service account](https://developer.chrome.com/docs/webstore/service-accounts):
+[service account](https://developer.chrome.com/docs/webstore/service-accounts). In
+[Cloud Shell](https://console.cloud.google.com/?cloudshell=true) (or anywhere with `gcloud`):
 
 ```bash
-PROJECT_ID=your-gcp-project
-gcloud services enable chromewebstore.googleapis.com iamcredentials.googleapis.com --project "$PROJECT_ID"
-gcloud iam service-accounts create chrome-web-store-publisher --project "$PROJECT_ID"
+PROJECT_ID=chess-analytics-516420
+REPO=cristianrgreco/chess.com-lichess-opponent-insights
+SA=chrome-web-store-publisher@$PROJECT_ID.iam.gserviceaccount.com
+gcloud config set project "$PROJECT_ID"
+PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
+
+gcloud services enable chromewebstore.googleapis.com iamcredentials.googleapis.com
+gcloud iam service-accounts create chrome-web-store-publisher
+
+gcloud iam workload-identity-pools create github --location=global
+gcloud iam workload-identity-pools providers create-oidc github-actions \
+  --location=global --workload-identity-pool=github \
+  --issuer-uri=https://token.actions.githubusercontent.com \
+  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
+  --attribute-condition="assertion.repository == '$REPO'"
+gcloud iam service-accounts add-iam-policy-binding "$SA" \
+  --role=roles/iam.workloadIdentityUser \
+  --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/$REPO"
+
+echo "CWS_SERVICE_ACCOUNT=$SA"
+echo "GCP_WORKLOAD_IDENTITY_PROVIDER=projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/github-actions"
 ```
 
 In the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole):
 
-- **Account**: add the service account's email (`chrome-web-store-publisher@$PROJECT_ID.iam.gserviceaccount.com`).
-  Only one service account can be added per publisher.
+- **Account**: add the service account's email. Only one service account can be added per publisher.
 - **Publisher > Settings**: copy the publisher ID.
+- Publishing requires 2-step verification on the Google account.
 
-### GitHub authentication to Google Cloud
-
-Preferably with Workload Identity Federation, so there's no long-lived key:
+Then set the repository variables (Settings > Secrets and variables > Actions > Variables), or:
 
 ```bash
-REPO=cristianrgreco/chess.com-lichess-opponent-insights
-PROJECT_NUMBER=$(gcloud projects describe "$PROJECT_ID" --format='value(projectNumber)')
-
-gcloud iam workload-identity-pools create github --location=global --project "$PROJECT_ID"
-gcloud iam workload-identity-pools providers create-oidc github-actions \
-  --location=global --workload-identity-pool=github --project "$PROJECT_ID" \
-  --issuer-uri=https://token.actions.githubusercontent.com \
-  --attribute-mapping="google.subject=assertion.sub,attribute.repository=assertion.repository" \
-  --attribute-condition="assertion.repository == '$REPO'"
-gcloud iam service-accounts add-iam-policy-binding \
-  "chrome-web-store-publisher@$PROJECT_ID.iam.gserviceaccount.com" --project "$PROJECT_ID" \
-  --role=roles/iam.workloadIdentityUser \
-  --member="principalSet://iam.googleapis.com/projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/attribute.repository/$REPO"
+gh variable set CWS_PUBLISHER_ID --body "<publisher ID>"
+gh variable set CWS_SERVICE_ACCOUNT --body "<printed above>"
+gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --body "<printed above>"
 ```
 
-Then set these repository variables (Settings > Secrets and variables > Actions > Variables):
+### Checking access
 
-| Variable                         | Value                                                                                             |
-| -------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `CWS_PUBLISHER_ID`               | The publisher ID from the dashboard                                                               |
-| `CWS_SERVICE_ACCOUNT`            | `chrome-web-store-publisher@$PROJECT_ID.iam.gserviceaccount.com`                                  |
-| `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/$PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/github-actions` |
-| `CWS_EXTENSION_ID` (optional)    | Defaults to `ldopalelffalhfdpfnljnepkglbocdgg`                                                    |
-
-The Chrome Web Store docs only describe service account keys and impersonation, not Workload Identity Federation. If
-the store rejects the federated token, create a JSON key for the service account instead, store it in the
-`CWS_SERVICE_ACCOUNT_KEY` secret, and leave `CWS_SERVICE_ACCOUNT` and `GCP_WORKLOAD_IDENTITY_PROVIDER` unset.
-
-### Checking the setup locally
+To check the service account can reach the listing, let your own account impersonate it (once), then fetch the item's
+status. New IAM permissions can take a couple of minutes to apply.
 
 ```bash
-export CWS_PUBLISHER_ID=... CWS_EXTENSION_ID=ldopalelffalhfdpfnljnepkglbocdgg
-export CWS_ACCESS_TOKEN=$(gcloud auth print-access-token \
-  --impersonate-service-account="chrome-web-store-publisher@$PROJECT_ID.iam.gserviceaccount.com" \
+gcloud iam service-accounts add-iam-policy-binding "$SA" \
+  --role=roles/iam.serviceAccountTokenCreator --member="user:$(gcloud config get-value account)"
+
+export CWS_PUBLISHER_ID=<publisher ID> CWS_EXTENSION_ID=ldopalelffalhfdpfnljnepkglbocdgg
+export CWS_ACCESS_TOKEN=$(gcloud auth print-access-token --impersonate-service-account="$SA" \
   --scopes=https://www.googleapis.com/auth/chromewebstore)
-node scripts/release/cli.mjs next-version manifest.json
+node scripts/release/cli.mjs next-version manifest.json # prints the version the next release would get
 ```

@@ -67,7 +67,7 @@ jobs:
   release:
     name: Release to Chrome Web Store
     needs: [unit, e2e]
-    # Skipped until the Chrome Web Store publisher is configured (see extensions/chrome/RELEASING.md)
+    # Needs the Chrome Web Store repository variables (see extensions/chrome/RELEASING.md), so forks skip it
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CWS_PUBLISHER_ID != ''
     runs-on: ubuntu-24.04-arm
     environment: chrome-web-store
