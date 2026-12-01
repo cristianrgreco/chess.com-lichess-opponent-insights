@@ -10,6 +10,8 @@ const resolve = { alias: { "@": path.resolve(import.meta.dirname, "src") } };
  */
 export default defineConfig({
   test: {
+    // Handlers log each request: only show console output for failing tests
+    silent: "passed-only",
     projects: [
       {
         resolve,

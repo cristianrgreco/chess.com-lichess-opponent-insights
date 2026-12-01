@@ -73,7 +73,3 @@ describe.skipIf(!authorisation)("analytics (needs LICHESS_PAT)", () => {
     expect(response.statusCode).toEqual(401);
   });
 });
-
-test.runIf(!authorisation)("LICHESS_PAT is not set: skipping the Lichess analytics tests", () => {
-  console.warn("LICHESS_PAT is not set: skipping the Lichess analytics tests, which need a Lichess access token");
-});

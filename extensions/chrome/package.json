@@ -13,10 +13,10 @@
     "test": "vitest run",
     "test:e2e": "vite build && node scripts/e2e-docker.mjs --grep-invert @live",
     "test:e2e:update-snapshots": "vite build && node scripts/e2e-docker.mjs --grep-invert @live --update-snapshots",
-    "format": "prettier --write manifest.json vite.config.js playwright.config.js README.md RELEASING.md scripts src tests",
+    "format": "prettier --write manifest.json vite.config.js playwright.config.js vitest.config.js jsconfig.json README.md RELEASING.md scripts src tests",
     "test:e2e:native": "vite build && playwright test --grep-invert @live --ignore-snapshots",
     "test:e2e:live": "vite build && node scripts/e2e-docker.mjs --grep @live",
-    "format:check": "prettier --check manifest.json vite.config.js playwright.config.js README.md RELEASING.md scripts src tests"
+    "format:check": "prettier --check manifest.json vite.config.js playwright.config.js vitest.config.js jsconfig.json README.md RELEASING.md scripts src tests"
   },
   "dependencies": {
     "chart.js": "^4.6.2",

@@ -15,6 +15,7 @@ import {
  */
 test.describe("@live", () => {
   test.use({ mockApi: false });
+  test.describe.configure({ timeout: 60_000 });
 
   test("shows insights for a real Chess.com player", async ({ page }) => {
     await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>

@@ -1,6 +1,6 @@
 import { fetchAnalytics as fetchChesscomAnalytics } from "../core/chesscom/fetch-analytics.js";
 import { fetchAnalytics as fetchLichessAnalytics } from "../core/lichess/fetch-analytics.js";
-import { UpstreamError } from "../core/upstream.js";
+import { isTimeout, UpstreamError, withDeadline } from "../core/upstream.js";
 import { errorResponse, response } from "./responses.js";
 import { getHeader, isUsername, trimmed } from "./validation.js";
 
@@ -43,9 +43,9 @@ export async function fetchUserAnalytics(event) {
       if (!authorisation) {
         return errorResponse(401, "A Lichess access token is required");
       }
-      return response(200, await fetchLichessAnalytics(authorisation, username, gameType, colour));
+      return response(200, await withDeadline(() => fetchLichessAnalytics(authorisation, username, gameType, colour)));
     } else {
-      return response(200, await fetchChesscomAnalytics(username, gameType, colour));
+      return response(200, await withDeadline(() => fetchChesscomAnalytics(username, gameType, colour)));
     }
   } catch (err) {
     return upstreamErrorResponse(err);
@@ -53,6 +53,10 @@ export async function fetchUserAnalytics(event) {
 }
 
 function upstreamErrorResponse(err) {
+  // Also when reading a response body takes too long, which happens after fetchFromUpstream returns
+  if (isTimeout(err)) {
+    return errorResponse(504, `${err.platform ?? "The chess platform"} took too long to respond, try again later`);
+  }
   if (!(err instanceof UpstreamError)) {
     console.error("Failed to fetch user analytics", err);
     return errorResponse(502, "Failed to fetch user analytics");

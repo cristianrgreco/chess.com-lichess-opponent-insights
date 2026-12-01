@@ -14,8 +14,8 @@
     "test:live": "vitest run --project live",
     "record-fixtures": "node scripts/record-fixtures.js",
     "deploy": "serverless deploy --stage prod",
-    "format": "prettier --write src tests scripts serverless.yml vitest.config.js README.md",
-    "format:check": "prettier --check src tests scripts serverless.yml vitest.config.js README.md"
+    "format": "prettier --write src tests scripts serverless.yml vitest.config.js jsconfig.json README.md",
+    "format:check": "prettier --check src tests scripts serverless.yml vitest.config.js jsconfig.json README.md"
   },
   "author": "",
   "license": "ISC",
