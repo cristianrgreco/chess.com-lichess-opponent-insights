@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]
+    },
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "target": "esnext",
+    "checkJs": false,
+    "types": ["node", "vitest/globals"]
+  },
+  "include": ["src", "tests", "scripts", "*.js"]
+}

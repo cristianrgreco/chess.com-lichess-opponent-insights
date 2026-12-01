@@ -31,6 +31,8 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -46,6 +48,8 @@ jobs:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -83,6 +87,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # history and tags, for the release notes
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -97,6 +104,7 @@ jobs:
           hash=$(node scripts/release/cli.mjs dist-hash dist)
           echo "hash=$hash" >> "$GITHUB_OUTPUT"
           last_tag=$(gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("chrome-v"))][0].tagName // empty')
+          echo "last_tag=$last_tag" >> "$GITHUB_OUTPUT"
           last_hash=""
           if [ -n "$last_tag" ]; then
             last_hash=$(gh release download "$last_tag" --pattern dist.sha256 --output - 2>/dev/null || true)
@@ -120,12 +128,16 @@ jobs:
           credentials_json: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          # Only the access token is used: don't write a credentials file into the workspace
+          create_credentials_file: false
+          export_environment_variables: false
 
       - name: Publish
         if: steps.changes.outputs.release == 'true'
         env:
           CWS_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
           DIST_HASH: ${{ steps.changes.outputs.hash }}
+          LAST_TAG: ${{ steps.changes.outputs.last_tag }}
         run: |
           version=$(node scripts/release/cli.mjs next-version manifest.json)
           node scripts/release/cli.mjs set-version dist "$version"
@@ -134,9 +146,20 @@ jobs:
 
           node scripts/release/cli.mjs publish "$zip_file"
 
+          # Release notes from the commits that changed the extension (GitHub's generated notes include the API too)
+          {
+            echo "## Changes"
+            echo
+            git log --format='- %s' "${LAST_TAG:+$LAST_TAG..}HEAD" -- .
+            if [ -n "$LAST_TAG" ]; then
+              echo
+              echo "**Full changelog**: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$LAST_TAG...chrome-v$version"
+            fi
+          } > release-notes.md
+
           echo "$DIST_HASH" > dist.sha256
           gh release create "chrome-v$version" "$zip_file" dist.sha256 \
             --target "$GITHUB_SHA" \
             --title "Chrome extension $version" \
-            --generate-notes
+            --notes-file release-notes.md
           echo "Submitted version $version to the Chrome Web Store for review." >> "$GITHUB_STEP_SUMMARY"

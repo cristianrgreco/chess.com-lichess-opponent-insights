@@ -1,4 +1,5 @@
 import nock from "nock";
+import { timeouts } from "@/core/upstream.js";
 import { fetchUserAnalytics } from "@/handlers/fetch-user-analytics.js";
 import { readFixture, readJsonFixture } from "../../support/fixtures.js";
 
@@ -132,6 +133,31 @@ describe("Chess.com", () => {
     const response = await fetchUserAnalytics(event(chesscomParams));
 
     expect(response.statusCode).toEqual(expectedStatus);
+  });
+
+  test("should return 504, with CORS headers, when Chess.com takes too long to respond", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const defaults = { ...timeouts };
+    timeouts.requestMs = 50;
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      (url, { signal }) =>
+        new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
+    );
+
+    const response = await fetchUserAnalytics(event(chesscomParams)).finally(() => Object.assign(timeouts, defaults));
+
+    expect(response.statusCode).toEqual(504);
+    expect(response.headers).toMatchObject(CORS);
+    expect(JSON.parse(response.body).message).toMatch(/took too long/);
+  });
+
+  test("should return 504 when reading a Chess.com response takes too long", async () => {
+    const tooSlow = new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({ ok: true, json: () => Promise.reject(tooSlow) });
+
+    const response = await fetchUserAnalytics(event(chesscomParams));
+
+    expect(response.statusCode).toEqual(504);
   });
 
   test("should return 502 when Chess.com responds with something unexpected", async () => {

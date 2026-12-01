@@ -1,5 +1,5 @@
 import nock from "nock";
-import { fetchFromUpstream, UpstreamError } from "@/core/upstream.js";
+import { fetchFromUpstream, isTimeout, timeouts, UpstreamError, withDeadline } from "@/core/upstream.js";
 
 test("should return successful responses", async () => {
   nock("https://example.com").get("/ok").reply(200, { ok: true });
@@ -36,4 +36,77 @@ test("should propagate network errors", async () => {
   nock("https://example.com").get("/down").replyWithError("connection refused");
 
   await expect(fetchFromUpstream("lichess", "https://example.com/down")).rejects.toThrow();
+});
+
+/**
+ * A fetch that never responds, but rejects like the real one when its signal aborts.
+ */
+function stalledFetch() {
+  return vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(
+      (url, { signal }) =>
+        new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
+    );
+}
+
+describe("timeouts", () => {
+  const defaults = { ...timeouts };
+
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    Object.assign(timeouts, defaults);
+  });
+
+  test("should throw a 504 upstream error when a request takes too long", async () => {
+    timeouts.requestMs = 20;
+    stalledFetch();
+
+    const error = await fetchFromUpstream("chesscom", "https://example.com/slow").catch((err) => err);
+
+    expect(error).toBeInstanceOf(UpstreamError);
+    expect(error).toMatchObject({ platform: "chesscom", status: 504 });
+    expect(isTimeout(error)).toBe(true);
+  });
+
+  test("should abort the request, including reading its body, when it takes too long", async () => {
+    timeouts.requestMs = 20;
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}"));
+
+    await fetchFromUpstream("chesscom", "https://example.com/ok");
+    const { signal } = fetch.mock.lastCall[1];
+    await vi.waitFor(() => expect(signal.aborted).toBe(true));
+
+    expect(isTimeout(signal.reason)).toBe(true);
+  });
+
+  test("should give up on requests still in progress when the deadline passes", async () => {
+    timeouts.deadlineMs = 20;
+    stalledFetch();
+
+    const error = await withDeadline(() => fetchFromUpstream("lichess", "https://example.com/slow")).catch(
+      (err) => err,
+    );
+
+    expect(error).toMatchObject({ platform: "lichess", status: 504 });
+  });
+
+  test("should not apply a deadline outside withDeadline", async () => {
+    timeouts.deadlineMs = 1;
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}"));
+
+    await fetchFromUpstream("chesscom", "https://example.com/ok");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(fetch.mock.lastCall[1].signal.aborted).toBe(false);
+  });
+
+  test("should pass on other errors", async () => {
+    vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("fetch failed"));
+
+    await expect(fetchFromUpstream("chesscom", "https://example.com/down")).rejects.toThrow("fetch failed");
+  });
 });

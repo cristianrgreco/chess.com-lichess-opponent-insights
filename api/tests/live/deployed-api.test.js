@@ -14,7 +14,7 @@ async function get(path, headers = {}) {
   return { status: response.status, headers: response.headers, body: text ? JSON.parse(text) : undefined };
 }
 
-describe.skipIf(!API_URL)("deployed API", () => {
+describe.skipIf(!API_URL)("deployed API (needs API_URL)", () => {
   test("should return Chess.com analytics", async () => {
     const response = await get(
       "/user-analytics?platform=chesscom&username=leanbeansteenmachine&gameType=blitz&colour=white",
@@ -71,5 +71,3 @@ describe.skipIf(!API_URL)("deployed API", () => {
     expect(response.body).toEqual({ notes });
   });
 });
-
-test.runIf(!API_URL)("API_URL is not set: skipping the deployed API tests", () => {});
