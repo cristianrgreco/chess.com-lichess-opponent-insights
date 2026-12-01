@@ -1,6 +1,6 @@
 # Chrome Extension
 
-Developed using [Vite + React](https://crxjs.dev/vite-plugin/).
+Developed using [Vite + React](https://crxjs.dev/vite-plugin/). Requires Node 26 (see [`.nvmrc`](../../.nvmrc)).
 
 ## Development
 
@@ -17,14 +17,26 @@ HMR is enabled, so you can edit the files in the `src` folder and the extension 
 > [!NOTE]
 > If you make changes to the `manifest.json`, you need to restart the development server and refresh the extension in Chrome.
 
-Run tests with:
+## Testing
 
-```bash
-npm test
-```
+| Command                             | What it runs                                                                                                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm test`                          | Unit tests (`tests/unit`, Vitest + jsdom): components, hooks, page scraping, the background script, release tooling.                                                     |
+| `npm run test:e2e`                  | E2E tests (`tests/e2e`, Playwright): the built extension in Chromium, against local copies of the Lichess and Chess.com game pages with the API mocked. Docker required. |
+| `npm run test:e2e:update-snapshots` | As above, updating the screenshot baselines. Review the image diffs before committing.                                                                                   |
+| `npm run test:e2e:native`           | The e2e tests without Docker, skipping screenshot comparisons. Handy for debugging (`-- --headed`, `-- --ui`).                                                           |
+| `npm run test:e2e:live`             | The built extension against the real, deployed API and the real Chess.com/Lichess APIs. Set `LICHESS_PAT` to include Lichess. Runs daily and after API deploys.          |
+
+The e2e tests compare screenshots pixel for pixel, so dependency updates that change how anything renders are caught.
+They run inside the [Playwright Docker image](https://playwright.dev/docs/docker) (linux/arm64) so that rendering is
+identical locally and in CI; the image version follows the installed `@playwright/test` version.
 
 Format your code with:
 
 ```bash
 npm run format
 ```
+
+## Releasing
+
+Merging to `main` releases automatically: see [RELEASING.md](RELEASING.md).

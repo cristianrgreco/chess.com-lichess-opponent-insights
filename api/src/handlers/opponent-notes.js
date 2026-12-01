@@ -1,40 +1,66 @@
-import corsHeaders from "./cors-headers.js";
-import { getDocClient } from "../core/dynamodb.js";
 import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
+import { getDocClient, OPPONENT_NOTES_TABLE } from "../core/dynamodb.js";
+import { errorResponse, response } from "./responses.js";
+import { isUsername, trimmed } from "./validation.js";
 
+export const MAX_NOTES_LENGTH = 10_000;
+
+/**
+ * GET /opponent-notes?username=&opponentName=
+ */
 export async function getOpponentNotes(event) {
-  console.log(`Request received: ${JSON.stringify(event.queryStringParameters)}`);
+  const params = event.queryStringParameters ?? {};
+  const username = trimmed(params.username);
+  const opponentName = trimmed(params.opponentName);
+  console.log(`Get opponent notes: ${JSON.stringify({ username, opponentName })}`);
 
-  const { username, opponentName } = event.queryStringParameters;
+  if (!isUsername(username) || !isUsername(opponentName)) {
+    return errorResponse(400, "username and opponentName are required");
+  }
 
   const dbResponse = await getDocClient().send(
     new GetCommand({
-      TableName: "opponent_notes",
+      TableName: OPPONENT_NOTES_TABLE,
       Key: { username, opponent_name: opponentName },
     }),
   );
 
-  return {
-    statusCode: 200,
-    body: JSON.stringify({ notes: dbResponse.Item?.notes }),
-    headers: corsHeaders,
-  };
+  return response(200, { notes: dbResponse.Item?.notes });
 }
 
+/**
+ * POST /opponent-notes { username, opponentName, notes }
+ */
 export async function createOrUpdateOpponentNotes(event) {
-  console.log(`Request received: ${event.body}`);
+  let body;
+  try {
+    body = JSON.parse(event.body ?? "");
+  } catch {
+    return errorResponse(400, "Body must be JSON");
+  }
 
-  const { username, opponentName, notes } = JSON.parse(event.body);
+  const username = trimmed(body?.username);
+  const opponentName = trimmed(body?.opponentName);
+  const notes = body?.notes;
+  // Notes are private to the user, so only their size is logged
+  console.log(`Save opponent notes: ${JSON.stringify({ username, opponentName, notesLength: notes?.length })}`);
+
+  if (!isUsername(username) || !isUsername(opponentName)) {
+    return errorResponse(400, "username and opponentName are required");
+  }
+  if (typeof notes !== "string") {
+    return errorResponse(400, "notes must be a string");
+  }
+  if (notes.length > MAX_NOTES_LENGTH) {
+    return errorResponse(400, `notes must be at most ${MAX_NOTES_LENGTH} characters`);
+  }
 
   await getDocClient().send(
     new PutCommand({
-      TableName: "opponent_notes",
+      TableName: OPPONENT_NOTES_TABLE,
       Item: { username, opponent_name: opponentName, notes },
     }),
   );
 
-  return {
-    statusCode: 200,
-    headers: corsHeaders,
-  };
+  return response(200);
 }

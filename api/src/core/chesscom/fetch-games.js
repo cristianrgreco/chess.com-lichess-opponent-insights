@@ -1,33 +1,29 @@
-import fetch from "node-fetch";
+import { fetchFromUpstream } from "../upstream.js";
+import { PLATFORM, playerUrl } from "./utils.js";
 
+/**
+ * The player's most recent standard chess games of a type, played as a colour, newest first. Monthly
+ * archives are fetched newest first until enough games are found.
+ */
 export async function fetchGames(numberOfGames, username, gameType, colour) {
-  const gameArchivesResponse = await fetch(`https://api.chess.com/pub/player/${username}/games/archives`);
-  const gameArchivesResponseJson = await gameArchivesResponse.json();
+  const { archives = [] } = await (await fetchFromUpstream(PLATFORM, `${playerUrl(username)}/games/archives`)).json();
 
   const games = [];
 
-  if (!gameArchivesResponseJson.archives) {
-    return games;
+  for (let i = archives.length - 1; i >= 0 && games.length < numberOfGames; i--) {
+    const { games: archiveGames = [] } = await (await fetchFromUpstream(PLATFORM, archives[i])).json();
+
+    const matchingGames = archiveGames.filter(
+      (game) => game.rules === "chess" && game.time_class === gameType && playerColour(game, username) === colour,
+    );
+
+    // Games within an archive are oldest first
+    games.push(...matchingGames.slice(-(numberOfGames - games.length)));
   }
 
-  for (let i = gameArchivesResponseJson.archives.length - 1; i >= 0 && games.length < numberOfGames; i--) {
-    const gamesResponse = await fetch(gameArchivesResponseJson.archives[i]);
-    const gamesResponseJson = await gamesResponse.json();
+  return games.sort((a, b) => b.end_time - a.end_time);
+}
 
-    const remainingGames = numberOfGames - games.length;
-
-    const gamesToAdd = (gamesResponseJson.games ?? [])
-      .filter((aGame) => {
-        const opponentColour = aGame["white"]["username"].toLowerCase() === username.toLowerCase() ? "white" : "black";
-        return aGame["time_class"] === gameType && opponentColour === colour;
-      })
-      .slice(-remainingGames);
-
-    games.push(...gamesToAdd);
-  }
-
-  const sortByEndTimeDesc = (a, b) => b["end_time"] - a["end_time"];
-  games.sort(sortByEndTimeDesc);
-
-  return games;
+function playerColour(game, username) {
+  return game.white.username.toLowerCase() === username.toLowerCase() ? "white" : "black";
 }

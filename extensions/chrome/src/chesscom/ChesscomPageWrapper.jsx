@@ -1,28 +1,31 @@
 import { useEffect, useState } from "react";
 import ChesscomApp from "@/chesscom/ChesscomApp.jsx";
-import { GAME_TYPES } from "@/shared";
+import { getChesscomGameInfo, isSameGameInfo } from "@/chesscom/game-info.js";
 
 export default function ChesscomPageWrapper({ port }) {
   const [gameInfo, setGameInfo] = useState(null);
 
   useEffect(() => {
-    const opponentEl = document.querySelector(".player-top [data-test-element='user-tagline-username']");
-
-    if (opponentEl.textContent !== "Opponent") {
-      const gameInfo = getGameInfoFromPage();
-      setGameInfo(gameInfo);
+    function updateGameInfo() {
+      const latestGameInfo = getChesscomGameInfo(document);
+      if (latestGameInfo) {
+        setGameInfo((currentGameInfo) => {
+          if (isSameGameInfo(currentGameInfo, latestGameInfo)) {
+            return currentGameInfo;
+          }
+          console.log("Game info", latestGameInfo);
+          return latestGameInfo;
+        });
+      }
     }
 
-    const callback = (mutationList) => {
-      const mutation = mutationList[0];
-      console.log(`Opponent name has changed: ${mutation.target.textContent}`);
-      const gameInfo = getGameInfoFromPage();
-      setGameInfo(gameInfo);
-    };
+    updateGameInfo();
 
+    // Chess.com is a single-page app: watch for a new game starting, whether the player elements are updated in
+    // place or replaced
     console.log("Starting mutation observer");
-    const observer = new MutationObserver(callback);
-    observer.observe(opponentEl, { characterData: true, childList: false, subtree: true });
+    const observer = new MutationObserver(updateGameInfo);
+    observer.observe(document.body, { characterData: true, childList: true, subtree: true });
 
     return () => {
       console.log("Removing mutation observer");
@@ -32,23 +35,6 @@ export default function ChesscomPageWrapper({ port }) {
 
   if (gameInfo === null) {
     return null;
-  } else {
-    return <ChesscomApp port={port} gameInfo={gameInfo} />;
   }
-}
-
-function getGameInfoFromPage() {
-  const opponent = document.querySelector(".player-top [data-test-element='user-tagline-username']").textContent;
-  const user = document.querySelector(".player-bottom [data-test-element='user-tagline-username']").textContent;
-  const opponentColour = document.querySelector(".player-top .clock-top").classList.contains("clock-white")
-    ? "white"
-    : "black";
-  const gameType = Array.from(document.querySelector("[data-tab='game'] .icon-font-chess").classList).find((aClass) =>
-    GAME_TYPES.has(aClass),
-  );
-
-  const gameInfo = { user, opponent, opponentColour, gameType };
-  console.log("Game info", gameInfo);
-
-  return gameInfo;
+  return <ChesscomApp port={port} gameInfo={gameInfo} />;
 }

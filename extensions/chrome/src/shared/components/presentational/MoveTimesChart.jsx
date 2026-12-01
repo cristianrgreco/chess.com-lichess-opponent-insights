@@ -3,27 +3,29 @@ import { Scatter } from "react-chartjs-2";
 import { PageStylesContext, ChartPlaceholder } from "@/shared";
 
 export default function MoveTimesChart({ isLoading, userAnalytics, height = 110 }) {
-  if (isLoading) {
+  const pageStyles = useContext(PageStylesContext);
+  const graph = useMemo(
+    () => (isLoading ? null : calculateGraphData(userAnalytics.games.moveTimes, pageStyles)),
+    [isLoading, userAnalytics, pageStyles],
+  );
+
+  if (!graph) {
     return <ChartPlaceholder height={height} />;
   }
 
-  const pageStyles = useContext(PageStylesContext);
-  const { data, options } = useMemo(
-    () => calculateGraphData(userAnalytics.games.moveTimes, pageStyles),
-    [userAnalytics],
-  );
-
+  const { data, options } = graph;
   return <Scatter height={height} data={data} options={options} />;
 }
 
 function calculateGraphData(moveTimes, { fontColour }) {
-  const moveTimesLabels = Array.from(new Set(moveTimes.flatMap((list) => list.map((moveTime) => moveTime[0]))));
-  moveTimesLabels.sort();
-
-  const maxMoveTimeLabel = Math.max(...moveTimesLabels);
-  const maxMoveTimeValue = Math.max(
-    ...moveTimes.flatMap((moveTimesList) => moveTimesList.map((moveTime) => moveTime[1])),
-  );
+  const allMoveTimes = moveTimes.flat();
+  // Leave the axes to auto-scale when there are no move times (e.g. games without clocks)
+  const maxMoveTimeLabel = allMoveTimes.length
+    ? Math.max(...allMoveTimes.map(([timeRemaining]) => timeRemaining))
+    : undefined;
+  const maxMoveTimeValue = allMoveTimes.length
+    ? Math.max(...allMoveTimes.map(([, timeTaken]) => timeTaken))
+    : undefined;
 
   const data = {
     datasets: moveTimes.map((moveTimesList, i) => ({

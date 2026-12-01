@@ -1,0 +1,125 @@
+/*
+ * Assertions that hold for any player's analytics, so live tests don't break as players play more games.
+ */
+
+const MIN_RATING = 100;
+const MAX_RATING = 4000;
+
+export function expectValidAnalytics(analytics) {
+  expect(Object.keys(analytics).sort()).toEqual(["games", "latestPuzzleRating", "performance"]);
+  expect(Object.keys(analytics.games).sort()).toEqual(["moveTimes", "openings", "stats"]);
+
+  expectValidPerformance(analytics.performance);
+  expectValidPuzzleRating(analytics.latestPuzzleRating);
+  expectValidGames(analytics.games);
+}
+
+export function expectValidPerformance(performance) {
+  const { lowestRating, highestRating, currentRating } = performance;
+  for (const rating of [lowestRating, highestRating, currentRating]) {
+    if (rating !== null) {
+      expectRating(rating);
+    }
+  }
+  if (lowestRating !== null && highestRating !== null) {
+    expect(lowestRating).toBeLessThanOrEqual(highestRating);
+  }
+  for (const dateTime of [performance.lowestRatingDateTime, performance.highestRatingDateTime]) {
+    if (dateTime !== null) {
+      expectPastDate(dateTime);
+    }
+  }
+
+  expectCount(performance.totalNumberOfGames);
+  expectCount(performance.totalNumberOfDisconnects);
+  expect(performance.totalNumberOfDisconnects).toBeLessThanOrEqual(performance.totalNumberOfGames);
+
+  expectCount(performance.currentWinningStreak);
+  expectCount(performance.currentLosingStreak);
+  expect(performance.currentWinningStreak === 0 || performance.currentLosingStreak === 0).toBe(true);
+  expect(performance.tilt).toBe(performance.currentLosingStreak >= 3);
+}
+
+export function expectValidPuzzleRating(puzzleRating) {
+  if (puzzleRating !== null) {
+    expect(Object.keys(puzzleRating).sort()).toEqual(["date", "value"]);
+    expectRating(puzzleRating.value);
+    expectPastDate(puzzleRating.date);
+  }
+}
+
+function expectValidGames({ stats, openings, moveTimes }) {
+  expectCount(stats.numberOfGames);
+  expect(stats.numberOfGames).toBeLessThanOrEqual(60);
+
+  // Every game is counted in exactly one opening, as a win, loss or draw
+  const totals = openings.reduce(
+    (sum, { insights }) => ({
+      win: sum.win + insights.totals.win,
+      lose: sum.lose + insights.totals.lose,
+      draw: sum.draw + insights.totals.draw,
+    }),
+    { win: 0, lose: 0, draw: 0 },
+  );
+  expect(totals.win + totals.lose + totals.draw).toEqual(stats.numberOfGames);
+  expectValidRates(stats.win, totals.win);
+  expectValidRates(stats.lose, totals.lose);
+
+  const numberOfGamesPerOpening = openings.map((opening) => opening.insights.numberOfGames);
+  expect(numberOfGamesPerOpening).toEqual([...numberOfGamesPerOpening].sort((a, b) => b - a));
+  for (const opening of openings) {
+    expectValidInsights(opening.insights);
+    for (const variation of opening.variations) {
+      expectValidInsights(variation.insights);
+      expect(variation.insights.numberOfGames).toBeLessThanOrEqual(opening.insights.numberOfGames);
+    }
+  }
+
+  expect(moveTimes).toHaveLength(stats.numberOfGames);
+  for (const [timeRemaining, timeTaken] of moveTimes.flat()) {
+    expect(timeRemaining).toBeGreaterThanOrEqual(0);
+    expect(timeTaken).toBeGreaterThanOrEqual(0);
+  }
+}
+
+function expectValidRates(rates, numberOfGames) {
+  expect(Object.keys(rates).sort()).toEqual(["mateRate", "outOfTimeRate", "resignRate"]);
+  const values = Object.values(rates);
+  if (numberOfGames === 0) {
+    expect(values).toEqual([null, null, null]);
+  } else {
+    for (const rate of values) {
+      expect(rate).toBeGreaterThanOrEqual(0);
+      expect(rate).toBeLessThanOrEqual(1);
+    }
+    expect(values.reduce((a, b) => a + b, 0)).toBeLessThanOrEqual(1 + 1e-9);
+  }
+}
+
+function expectValidInsights({ numberOfGames, totals, results }) {
+  expect(numberOfGames).toBeGreaterThan(0);
+  expect(totals.win + totals.lose + totals.draw).toEqual(numberOfGames);
+  for (const result of ["win", "lose", "draw"]) {
+    expect(Object.values(results[result]).reduce((a, b) => a + b, 0)).toEqual(totals[result]);
+  }
+}
+
+function expectRating(rating) {
+  expect(rating).toBeGreaterThanOrEqual(MIN_RATING);
+  expect(rating).toBeLessThanOrEqual(MAX_RATING);
+}
+
+function expectCount(value) {
+  expect(Number.isInteger(value)).toBe(true);
+  expect(value).toBeGreaterThanOrEqual(0);
+}
+
+function expectPastDate(dateTime) {
+  const time = new Date(dateTime).getTime();
+  expect(time).toBeGreaterThan(new Date("2005-01-01").getTime());
+  expect(time).toBeLessThanOrEqual(Date.now());
+}
+
+export function unlikelyUsername() {
+  return `no_such_user_${Math.random().toString(36).slice(2, 10)}`;
+}

@@ -4,16 +4,17 @@ import ChartDataLabels from "chartjs-plugin-datalabels";
 import { PageStylesContext, ChartPlaceholder } from "@/shared";
 
 export default function OpeningsChart({ isLoading, userAnalytics, height = 200 }) {
-  if (isLoading) {
+  const pageStyles = useContext(PageStylesContext);
+  const graph = useMemo(
+    () => (isLoading ? null : calculateGraphData(userAnalytics.games.openings, pageStyles)),
+    [isLoading, userAnalytics, pageStyles],
+  );
+
+  if (!graph) {
     return <ChartPlaceholder height={height} />;
   }
 
-  const pageStyles = useContext(PageStylesContext);
-  const { data, options } = useMemo(
-    () => calculateGraphData(userAnalytics.games.openings, pageStyles),
-    [userAnalytics],
-  );
-
+  const { data, options } = graph;
   return <Bar height={height} plugins={[ChartDataLabels]} data={data} options={options} />;
 }
 

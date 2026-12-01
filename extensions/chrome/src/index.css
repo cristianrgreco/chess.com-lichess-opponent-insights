@@ -11,7 +11,7 @@
   --tab-active-background-color: var(--c-bg-box);
   --tab-hover-background-color: var(--m-accent_bg--mix-15);
   --tab-border-color: var(--c-border, var(--nodeColor));
-  --placeholder-color: var(--c-bg-page, hsla(0,0%,100%,.1));
+  --placeholder-color: var(--c-bg-page, hsla(0, 0%, 100%, 0.1));
   --textarea-background-color: var(--c-bg-box, var(--color-bg-secondary));
 }
 
@@ -22,8 +22,8 @@
   color: transparent !important;
   background-color: var(--placeholder-color) !important;
   animation:
-      fadeIn linear 0.5s,
-      flickerAnimation linear 1s infinite 0.5s;
+    fadeIn linear 0.5s,
+    flickerAnimation linear 1s infinite 0.5s;
   pointer-events: none;
   border-radius: 3px;
   overflow: hidden;
@@ -38,9 +38,9 @@
   align-items: center;
   margin-top: var(---block-gap);
   box-shadow:
-      0 2px 2px 0 rgba(0, 0, 0, 0.14),
-      0 3px 1px -2px rgba(0, 0, 0, 0.2),
-      0 1px 5px 0 rgba(0, 0, 0, 0.12);
+    0 2px 2px 0 rgba(0, 0, 0, 0.14),
+    0 3px 1px -2px rgba(0, 0, 0, 0.2),
+    0 1px 5px 0 rgba(0, 0, 0, 0.12);
   border-radius: 6px;
   overflow: hidden;
 }

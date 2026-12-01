@@ -12,10 +12,7 @@
   "content_scripts": [
     {
       "js": ["src/main.jsx"],
-      "matches": [
-        "https://lichess.org/*",
-        "https://www.chess.com/*"
-      ]
+      "matches": ["https://lichess.org/*", "https://www.chess.com/*"]
     }
   ],
   "background": {

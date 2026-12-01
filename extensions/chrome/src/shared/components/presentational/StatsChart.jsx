@@ -4,26 +4,35 @@ import ChartDataLabels from "chartjs-plugin-datalabels";
 import { PageStylesContext, ChartPlaceholder } from "@/shared";
 
 export default function StatsChart({ isLoading, userAnalytics, height = 90 }) {
-  if (isLoading) {
+  const pageStyles = useContext(PageStylesContext);
+  const graph = useMemo(
+    () => (isLoading ? null : calculateGraphData(userAnalytics.games.stats, pageStyles)),
+    [isLoading, userAnalytics, pageStyles],
+  );
+
+  if (!graph) {
     return <ChartPlaceholder height={height} />;
   }
 
-  const pageStyles = useContext(PageStylesContext);
-  const { data, options } = useMemo(() => calculateGraphData(userAnalytics.games.stats, pageStyles), [userAnalytics]);
-
+  const { data, options } = graph;
   return <Bar height={height} plugins={[ChartDataLabels]} data={data} options={options} />;
 }
 
-function calculateGraphData({ win, lose }, { successColour, errorColour, fontColour }) {
-  const winByMate = win.mateRate;
-  const winByResign = win.resignRate;
-  const winByFlag = win.outOfTimeRate;
-  const winByOther = 1 - (winByMate + winByResign + winByFlag);
+/*
+ * Rates are fractions of the opponent's wins (or losses). They are null when there are no wins (or losses), in which
+ * case that bar is left empty.
+ */
+export function calculateOutcomes({ mateRate, resignRate, outOfTimeRate }) {
+  if (mateRate === null || mateRate === undefined) {
+    return { mate: 0, resign: 0, flag: 0, other: 0 };
+  }
+  const known = mateRate + resignRate + outOfTimeRate;
+  return { mate: mateRate, resign: resignRate, flag: outOfTimeRate, other: Math.max(0, 1 - known) };
+}
 
-  const loseByMate = lose.mateRate;
-  const loseByResign = lose.resignRate;
-  const loseByFlag = lose.outOfTimeRate;
-  const loseByOther = 1 - (loseByMate + loseByResign + loseByFlag);
+function calculateGraphData({ win, lose }, { successColour, errorColour, fontColour }) {
+  const { mate: winByMate, resign: winByResign, flag: winByFlag, other: winByOther } = calculateOutcomes(win);
+  const { mate: loseByMate, resign: loseByResign, flag: loseByFlag, other: loseByOther } = calculateOutcomes(lose);
 
   const data = {
     labels: ["Wins", "Losses"],
@@ -85,11 +94,8 @@ function calculateGraphData({ win, lose }, { successColour, errorColour, fontCol
     plugins: {
       datalabels: {
         formatter: (value, context) => {
-          const val = context.dataset.data[context.dataIndex];
-          if (val > 0) {
-            return `${Math.ceil(val * 100)}`;
-          }
-          return "";
+          const percentage = Math.round(context.dataset.data[context.dataIndex] * 100);
+          return percentage > 0 ? `${percentage}` : "";
         },
         labels: {
           value: {

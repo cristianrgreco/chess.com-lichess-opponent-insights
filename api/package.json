@@ -1,26 +1,34 @@
 {
   "name": "chess-analytics",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "Backend for the Chess.com/Lichess Opponent Insights extension",
   "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
-    "test": "vitest run",
-    "format": "prettier --write src tests serverless.yml vitest.workspace.ts vite.config.ts README.md"
+    "test": "vitest run --project unit --project integration",
+    "test:unit": "vitest run --project unit",
+    "test:integration": "vitest run --project integration",
+    "test:live": "vitest run --project live",
+    "record-fixtures": "node scripts/record-fixtures.js",
+    "deploy": "serverless deploy --stage prod",
+    "format": "prettier --write src tests scripts serverless.yml vitest.config.js README.md",
+    "format:check": "prettier --check src tests scripts serverless.yml vitest.config.js README.md"
   },
   "author": "",
   "license": "ISC",
-  "devDependencies": {
-    "@testcontainers/localstack": "^11.0.0",
-    "nock": "^14.0.5",
-    "prettier": "^3.5.3",
-    "vitest": "^3.1.4",
-    "yaml": "^2.8.0"
-  },
   "dependencies": {
-    "@aws-sdk/client-dynamodb": "^3.821.0",
-    "@aws-sdk/lib-dynamodb": "^3.821.0",
-    "ndjson": "^2.0.0",
-    "node-fetch": "^3.3.2"
+    "@aws-sdk/client-dynamodb": "^3.1183.0",
+    "@aws-sdk/lib-dynamodb": "^3.1183.0"
+  },
+  "devDependencies": {
+    "nock": "^15.0.7",
+    "osls": "^4.10.0",
+    "prettier": "^3.10.1",
+    "testcontainers": "^12.2.2",
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   }
 }

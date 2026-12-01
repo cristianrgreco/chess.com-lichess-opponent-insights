@@ -14,6 +14,8 @@ export default function OpponentNotesContainer({ shouldInit, gameInfo, setError,
 
     function fetchOpponentNotes() {
       console.log("Fetching opponent notes");
+      // Clear the previous opponent's notes so they can't be shown, or saved, against the new opponent
+      setOpponentNotes(null);
       api
         .fetchOpponentNotes(gameInfo.user, gameInfo.opponent, abortController.signal)
         .then((responseJson) => {
@@ -50,7 +52,7 @@ export default function OpponentNotesContainer({ shouldInit, gameInfo, setError,
     api
       .saveOpponentNotes(gameInfo.user, gameInfo.opponent, opponentNotes)
       .then(() => console.log("Saved opponent notes"))
-      .catch((response) => setError("Failed to save opponent notes."))
+      .catch(() => setError("Failed to save opponent notes."))
       .finally(() => setSavingOpponentNotes(false));
   }
 

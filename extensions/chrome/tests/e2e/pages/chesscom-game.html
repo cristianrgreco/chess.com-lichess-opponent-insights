@@ -1,0 +1,59 @@
+<!doctype html>
+<!-- Minimal stand-in for a Chess.com game page: only the elements and theme variables the extension reads. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Chess.com</title>
+    <style>
+      :root {
+        --nodeColor: #ffffffcc;
+        --color-green-400: #81b64c;
+        --color-green-500: #6c9d41;
+        --color-bg-secondary: #1f1e1b;
+        --color-gray-800: #262522;
+        --color-gray-700: #312e2b;
+        --color-gray-600: #3c3a37;
+        --color-gray-200: #c3c2c1;
+      }
+      body {
+        margin: 0;
+        background: #302e2b;
+        color: #ffffffcc;
+        font-family: sans-serif;
+        font-size: 14px;
+      }
+      .board-layout {
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 480px;
+      }
+      .board {
+        width: 480px;
+        height: 480px;
+        background: repeating-conic-gradient(#769656 0% 25%, #eeeed2 0% 50%) 0 0 / 120px 120px;
+      }
+      .player-component {
+        display: flex;
+        justify-content: space-between;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="board-layout">
+      <div class="player-component player-top">
+        <span data-test-element="user-tagline-username">OpponentName</span>
+        <div class="clock-component clock-top clock-white">5:00</div>
+      </div>
+      <div class="board"></div>
+      <div class="player-component player-bottom">
+        <span data-test-element="user-tagline-username">MyUser</span>
+        <div class="clock-component clock-bottom clock-black">5:00</div>
+      </div>
+    </div>
+    <div class="board-layout-sidebar">
+      <div data-tab="game"><span class="icon-font-chess blitz"></span> Play</div>
+    </div>
+  </body>
+</html>
