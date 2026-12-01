@@ -1,24 +1,26 @@
+import { calculateResultRates } from "../analytics.js";
 import { flipColour } from "./utils.js";
 
-export function parseGameStats(games, opponentColour) {
-  const numberOfGames = games.length;
+// Chess.com records the losing player's result, e.g. a win by mate is "win" vs "checkmated"
+const LOSING_RESULTS = { mate: "checkmated", resign: "resigned", outOfTime: "timeout" };
 
-  const win = {
-    mateRate: games.filter((game) => game[opponentColour].result === "win").length / numberOfGames,
-    resignRate: games.filter((game) => game[opponentColour].result === "resigned").length / numberOfGames,
-    outOfTimeRate: games.filter((game) => game[opponentColour].result === "timeout").length / numberOfGames,
-  };
-
-  const opponentRivalColour = flipColour(opponentColour);
-  const lose = {
-    mateRate: games.filter((game) => game[opponentRivalColour].result === "win").length / numberOfGames,
-    resignRate: games.filter((game) => game[opponentRivalColour].result === "resigned").length / numberOfGames,
-    outOfTimeRate: games.filter((game) => game[opponentRivalColour].result === "timeout").length / numberOfGames,
-  };
+/**
+ * How the player's wins and losses ended, as fractions of their wins and of their losses.
+ */
+export function parseGameStats(games, colour) {
+  const rivalColour = flipColour(colour);
+  const wins = games.filter((game) => game[colour].result === "win");
+  const losses = games.filter((game) => game[rivalColour].result === "win");
 
   return {
-    numberOfGames,
-    win,
-    lose,
+    numberOfGames: games.length,
+    win: calculateResultRates(
+      wins.map((game) => game[rivalColour].result),
+      LOSING_RESULTS,
+    ),
+    lose: calculateResultRates(
+      losses.map((game) => game[colour].result),
+      LOSING_RESULTS,
+    ),
   };
 }

@@ -1,0 +1,142 @@
+name: Chrome extension
+
+on:
+  pull_request:
+    paths:
+      - "extensions/chrome/**"
+      - ".github/workflows/chrome-extension.yml"
+      - ".nvmrc"
+  push:
+    branches: [main]
+    paths:
+      - "extensions/chrome/**"
+      - ".github/workflows/chrome-extension.yml"
+      - ".nvmrc"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: extensions/chrome
+
+jobs:
+  unit:
+    name: Unit tests
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: extensions/chrome/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm test
+
+  e2e:
+    name: E2E tests
+    # Screenshot baselines are rendered in the Playwright Docker image on linux/arm64, locally and here
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: extensions/chrome/package-lock.json
+      - run: npm ci
+      - run: npm run test:e2e
+        env:
+          CI: true
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-test-results
+          path: |
+            extensions/chrome/test-results
+            extensions/chrome/playwright-report
+
+  release:
+    name: Release to Chrome Web Store
+    needs: [unit, e2e]
+    # Needs the Chrome Web Store repository variables (see extensions/chrome/RELEASING.md), so forks skip it
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CWS_PUBLISHER_ID != ''
+    runs-on: ubuntu-24.04-arm
+    environment: chrome-web-store
+    concurrency:
+      group: chrome-web-store-release
+      cancel-in-progress: false
+    permissions:
+      contents: write # create the GitHub release
+      id-token: write # authenticate to Google Cloud with OIDC
+    env:
+      CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+      CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID || 'ldopalelffalhfdpfnljnepkglbocdgg' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: extensions/chrome/package-lock.json
+      - run: npm ci
+      - run: npm run build
+
+      - name: Check for changes since the last release
+        id: changes
+        run: |
+          hash=$(node scripts/release/cli.mjs dist-hash dist)
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          last_tag=$(gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("chrome-v"))][0].tagName // empty')
+          last_hash=""
+          if [ -n "$last_tag" ]; then
+            last_hash=$(gh release download "$last_tag" --pattern dist.sha256 --output - 2>/dev/null || true)
+          fi
+          if [ "$hash" = "$last_hash" ]; then
+            echo "Nothing to release: the extension is unchanged since $last_tag (e.g. only dev dependencies changed)." >> "$GITHUB_STEP_SUMMARY"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Authenticate to Google Cloud
+        id: google
+        if: steps.changes.outputs.release == 'true'
+        uses: google-github-actions/auth@v3
+        with:
+          # Either Workload Identity Federation (preferred, no long-lived key)...
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          # ...or a service account key
+          credentials_json: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+
+      - name: Publish
+        if: steps.changes.outputs.release == 'true'
+        env:
+          CWS_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          DIST_HASH: ${{ steps.changes.outputs.hash }}
+        run: |
+          version=$(node scripts/release/cli.mjs next-version manifest.json)
+          node scripts/release/cli.mjs set-version dist "$version"
+          zip_file="chess-analytics-$version.zip"
+          (cd dist && zip -qr "../$zip_file" .)
+
+          node scripts/release/cli.mjs publish "$zip_file"
+
+          echo "$DIST_HASH" > dist.sha256
+          gh release create "chrome-v$version" "$zip_file" dist.sha256 \
+            --target "$GITHUB_SHA" \
+            --title "Chrome extension $version" \
+            --generate-notes
+          echo "Submitted version $version to the Chrome Web Store for review." >> "$GITHUB_STEP_SUMMARY"

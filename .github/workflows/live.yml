@@ -1,0 +1,61 @@
+name: Live
+
+# Checks that everything works for real: the API against the real Chess.com and Lichess APIs, and the extension
+# against the deployed API. Runs daily (to catch upstream changes) and after every API deployment.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  API_URL: https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod
+
+jobs:
+  api:
+    name: API
+    runs-on: ubuntu-24.04-arm
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+      - run: npm run test:live
+        env:
+          LICHESS_PAT: ${{ secrets.LICHESS_PAT }}
+
+  chrome-extension:
+    name: Chrome extension
+    runs-on: ubuntu-24.04-arm
+    defaults:
+      run:
+        working-directory: extensions/chrome
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: extensions/chrome/package-lock.json
+      - run: npm ci
+      - run: npm run test:e2e:live
+        env:
+          CI: true
+          LICHESS_PAT: ${{ secrets.LICHESS_PAT }}
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: live-e2e-test-results
+          path: |
+            extensions/chrome/test-results
+            extensions/chrome/playwright-report

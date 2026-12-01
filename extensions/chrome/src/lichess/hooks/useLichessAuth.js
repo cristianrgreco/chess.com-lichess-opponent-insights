@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 
-export default function useLichessAuth({ port, user }) {
+/**
+ * Access token state: `null` while loading, `undefined` when the user needs to authorise, otherwise the token.
+ */
+export default function useLichessAuth({ port, user, setError }) {
   const [accessToken, setAccessToken] = useState(null);
 
   useEffect(() => {
@@ -16,7 +19,11 @@ export default function useLichessAuth({ port, user }) {
           }
           break;
         case "AUTH_LICHESS":
-          setAccessToken(message.payload.value);
+          if (message.payload) {
+            setAccessToken(message.payload.value);
+          } else {
+            setError?.("Failed to authorise with Lichess.");
+          }
           break;
       }
     }
@@ -37,5 +44,10 @@ export default function useLichessAuth({ port, user }) {
     port.postMessage({ action: "AUTH_LICHESS", payload: { user } });
   }
 
-  return { accessToken, startAuthFlow };
+  function clearAccessToken() {
+    port.postMessage({ action: "CLEAR_LICHESS_ACCESS_TOKEN" });
+    setAccessToken(undefined);
+  }
+
+  return { accessToken, startAuthFlow, clearAccessToken };
 }

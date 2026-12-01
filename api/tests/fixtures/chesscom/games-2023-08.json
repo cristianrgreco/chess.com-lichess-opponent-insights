@@ -1,0 +1,60 @@
+{
+  "games": [
+    {
+      "url": "https://www.chess.com/game/live/85843206085",
+      "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2023.08.15\"]\n[Round \"-\"]\n[White \"bibi13011\"]\n[Black \"leanbeansteenmachine\"]\n[Result \"1-0\"]\n[CurrentPosition \"2k2b1r/pp2p2p/2p1Q1p1/4n3/3q1B2/8/PPP2PPP/R4RK1 b - -\"]\n[Timezone \"UTC\"]\n[ECO \"B07\"]\n[ECOUrl \"https://www.chess.com/openings/Pirc-Defense-Modern-Defense-Geller-System-2...Nf6\"]\n[UTCDate \"2023.08.15\"]\n[UTCTime \"12:55:46\"]\n[WhiteElo \"1346\"]\n[BlackElo \"1300\"]\n[TimeControl \"180\"]\n[Termination \"bibi13011 won by resignation\"]\n[StartTime \"12:55:46\"]\n[EndDate \"2023.08.15\"]\n[EndTime \"12:57:38\"]\n[Link \"https://www.chess.com/game/live/85843206085\"]\n\n1. e4 {[%clk 0:03:00]} 1... d6 {[%clk 0:02:59.6]} 2. Nf3 {[%clk 0:02:59.5]} 2... Nf6 {[%clk 0:02:58.7]} 3. d3 {[%clk 0:02:58.9]} 3... Bg4 {[%clk 0:02:57.9]} 4. Be2 {[%clk 0:02:58.2]} 4... Nbd7 {[%clk 0:02:56.8]} 5. O-O {[%clk 0:02:56.5]} 5... Ne5 {[%clk 0:02:55.8]} 6. Nc3 {[%clk 0:02:56]} 6... Nxf3+ {[%clk 0:02:51.6]} 7. Bxf3 {[%clk 0:02:55.9]} 7... Bxf3 {[%clk 0:02:50.5]} 8. Qxf3 {[%clk 0:02:55.8]} 8... c6 {[%clk 0:02:49.8]} 9. d4 {[%clk 0:02:53.8]} 9... g6 {[%clk 0:02:49.1]} 10. e5 {[%clk 0:02:52.4]} 10... dxe5 {[%clk 0:02:48.2]} 11. dxe5 {[%clk 0:02:51.9]} 11... Nd7 {[%clk 0:02:47.4]} 12. e6 {[%clk 0:02:47.3]} 12... fxe6 {[%clk 0:02:44.7]} 13. Ne4 {[%clk 0:02:43]} 13... Qc7 {[%clk 0:02:37.4]} 14. Ng5 {[%clk 0:02:39]} 14... Ne5 {[%clk 0:02:32]} 15. Qb3 {[%clk 0:02:28.5]} 15... O-O-O {[%clk 0:02:12.6]} 16. Nxe6 {[%clk 0:02:25.9]} 16... Qd6 {[%clk 0:02:10.5]} 17. Nxd8 {[%clk 0:02:23.5]} 17... Qxd8 {[%clk 0:02:10.4]} 18. Bf4 {[%clk 0:02:21.7]} 18... Qd4 {[%clk 0:02:05.6]} 19. Qe6+ {[%clk 0:02:18]} 1-0\n",
+      "time_control": "180",
+      "end_time": 1692104258,
+      "rated": true,
+      "tcn": "mCZRgv!Tlt6Efm5ZegZKbsKvmvEvdvYQtB2UCKRKBKTZKS1SsC7YCMZKvr86MSYRS7R7cD7BrS",
+      "uuid": "0d376eb0-3b6b-11ee-acc6-6cfe544c0428",
+      "initial_setup": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen": "2k2b1r/pp2p2p/2p1Q1p1/4n3/3q1B2/8/PPP2PPP/R4RK1 b - -",
+      "time_class": "blitz",
+      "rules": "chess",
+      "white": {
+        "rating": 1346,
+        "result": "win",
+        "@id": "https://api.chess.com/pub/player/bibi13011",
+        "username": "bibi13011",
+        "uuid": "01d060b4-33e4-11eb-a932-8d99139e610d"
+      },
+      "black": {
+        "rating": 1300,
+        "result": "resigned",
+        "@id": "https://api.chess.com/pub/player/leanbeansteenmachine",
+        "username": "leanbeansteenmachine",
+        "uuid": "b15cacce-4dc3-11eb-9922-031db97d75f9"
+      },
+      "eco": "https://www.chess.com/openings/Pirc-Defense-Modern-Defense-Geller-System-2...Nf6"
+    },
+    {
+      "url": "https://www.chess.com/game/live/85843245371",
+      "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2023.08.15\"]\n[Round \"-\"]\n[White \"leanbeansteenmachine\"]\n[Black \"bibi13011\"]\n[Result \"0-1\"]\n[CurrentPosition \"r1b3k1/ppp3pp/2n1p2r/5p2/3PP3/2P1P3/PP1N1QPq/RN3RK1 w - -\"]\n[Timezone \"UTC\"]\n[ECO \"A45\"]\n[ECOUrl \"https://www.chess.com/openings/Indian-Game...4.Nf3-Bd6-5.Bg3-O-O-6.Bd3\"]\n[UTCDate \"2023.08.15\"]\n[UTCTime \"12:57:44\"]\n[WhiteElo \"1289\"]\n[BlackElo \"1353\"]\n[TimeControl \"180\"]\n[Termination \"bibi13011 won by checkmate\"]\n[StartTime \"12:57:44\"]\n[EndDate \"2023.08.15\"]\n[EndTime \"12:58:56\"]\n[Link \"https://www.chess.com/game/live/85843245371\"]\n\n1. d4 {[%clk 0:03:00]} 1... d5 {[%clk 0:02:59.1]} 2. Bf4 {[%clk 0:02:59]} 2... Nf6 {[%clk 0:02:58.6]} 3. e3 {[%clk 0:02:58.5]} 3... e6 {[%clk 0:02:58]} 4. Bd3 {[%clk 0:02:58.2]} 4... Bd6 {[%clk 0:02:57.5]} 5. Bg3 {[%clk 0:02:56.7]} 5... O-O {[%clk 0:02:56.6]} 6. Nf3 {[%clk 0:02:55.4]} 6... Nc6 {[%clk 0:02:56.1]} 7. O-O {[%clk 0:02:54.6]} 7... Ne4 {[%clk 0:02:54]} 8. Bxe4 {[%clk 0:02:53.3]} 8... dxe4 {[%clk 0:02:53.9]} 9. Nfd2 {[%clk 0:02:51.8]} 9... Bxg3 {[%clk 0:02:52.3]} 10. hxg3 {[%clk 0:02:50.9]} 10... f5 {[%clk 0:02:51.9]} 11. c3 {[%clk 0:02:49.3]} 11... Qg5 {[%clk 0:02:45]} 12. Qe2 {[%clk 0:02:39.4]} 12... Rf6 {[%clk 0:02:43.3]} 13. f3 {[%clk 0:02:37.1]} 13... Rh6 {[%clk 0:02:37.1]} 14. fxe4 {[%clk 0:02:31.7]} 14... Qxg3 {[%clk 0:02:33.9]} 15. Qf2 {[%clk 0:02:23]} 15... Qh2# {[%clk 0:02:32.7]} 0-1\n",
+      "time_control": "180",
+      "end_time": 1692104336,
+      "rated": true,
+      "tcn": "lBZJcD!Tmu0Sft9RDw8!gv5QegTCtCJCvlRwpw1Lks7Mdm9TnvTVvCMwmnwp",
+      "uuid": "52f52113-3b6b-11ee-acc6-6cfe544c0428",
+      "initial_setup": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      "fen": "r1b3k1/ppp3pp/2n1p2r/5p2/3PP3/2P1P3/PP1N1QPq/RN3RK1 w - -",
+      "time_class": "blitz",
+      "rules": "chess",
+      "white": {
+        "rating": 1289,
+        "result": "checkmated",
+        "@id": "https://api.chess.com/pub/player/leanbeansteenmachine",
+        "username": "leanbeansteenmachine",
+        "uuid": "b15cacce-4dc3-11eb-9922-031db97d75f9"
+      },
+      "black": {
+        "rating": 1353,
+        "result": "win",
+        "@id": "https://api.chess.com/pub/player/bibi13011",
+        "username": "bibi13011",
+        "uuid": "01d060b4-33e4-11eb-a932-8d99139e610d"
+      },
+      "eco": "https://www.chess.com/openings/Indian-Game...4.Nf3-Bd6-5.Bg3-O-O-6.Bd3"
+    }
+  ]
+}

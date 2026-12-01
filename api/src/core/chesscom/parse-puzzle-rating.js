@@ -1,12 +1,15 @@
 import { chesscomDateToString } from "./utils.js";
 
+/**
+ * Chess.com only gives the highest and lowest puzzle ratings, so the most recent of the two is used.
+ */
 export function parsePuzzleRating({ tactics }) {
-  if (!tactics) {
+  const ratings = [tactics?.highest, tactics?.lowest].filter((rating) => rating?.rating !== undefined);
+  if (ratings.length === 0) {
     return null;
   }
 
-  const { lowest, highest } = tactics;
-  const latest = highest.date > lowest.date ? highest : lowest;
+  const latest = ratings.reduce((a, b) => (b.date > a.date ? b : a));
 
   return {
     date: chesscomDateToString(latest.date),

@@ -10,6 +10,8 @@ export default defineConfig({
     globals: true,
     environment: "jsdom",
     setupFiles: "./tests/setup.js",
+    include: ["tests/unit/**/*.test.{js,jsx}"],
+    clearMocks: true,
   },
   resolve: {
     alias: {

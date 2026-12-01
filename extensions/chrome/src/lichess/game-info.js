@@ -1,0 +1,23 @@
+export function isLichessGamePage(document) {
+  return document.title.includes("Play ");
+}
+
+/**
+ * Reads the game being played from a Lichess game page. Returns null if the page doesn't contain a game against a
+ * registered opponent (e.g. the user isn't logged in, or the opponent is anonymous).
+ */
+export function getLichessGameInfo(document) {
+  const user = document.querySelector("#user_tag")?.textContent.trim();
+  const opponent = Array.from(document.querySelectorAll(".game__meta .player .user-link"))
+    .map((userLink) => ({
+      name: userLink.getAttribute("href")?.split("/").pop(),
+      colour: userLink.closest(".player").classList.contains("white") ? "white" : "black",
+    }))
+    .find((player) => player.name && player.name.toLowerCase() !== user?.toLowerCase());
+  const gameType = document.querySelector(".game__meta .header .setup span[title]")?.textContent.trim().toLowerCase();
+
+  if (!user || !opponent || !gameType) {
+    return null;
+  }
+  return { user, opponent: opponent.name, opponentColour: opponent.colour, gameType };
+}

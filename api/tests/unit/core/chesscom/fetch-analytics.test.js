@@ -1,0 +1,69 @@
+import nock from "nock";
+import { fetchAnalytics } from "@/core/chesscom/fetch-analytics.js";
+import { readJsonFixture } from "../../../support/fixtures.js";
+
+let chesscom;
+
+beforeEach(() => {
+  chesscom = nock("https://api.chess.com/pub/player/leanbeansteenmachine");
+  chesscom.get("/stats").reply(200, readJsonFixture("chesscom/stats.json"));
+  chesscom.get("/games/archives").reply(200, readJsonFixture("chesscom/archives.json"));
+  for (const month of ["2026/01", "2024/09", "2023/08"]) {
+    chesscom.get(`/games/${month}`).reply(200, readJsonFixture(`chesscom/games-${month.replace("/", "-")}.json`));
+  }
+});
+
+afterEach(() => {
+  expect(chesscom.isDone()).toBe(true);
+});
+
+test("should return analytics for the player's games as white", async () => {
+  // 5 blitz games as white, newest first: lost by mate, lost by resignation, won by resignation,
+  // lost by abandoning, lost by mate
+  const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "white");
+
+  expect(analytics.performance).toEqual({
+    lowestRating: 1003,
+    lowestRatingDateTime: null,
+    highestRating: 1346,
+    highestRatingDateTime: "2024-09-12T20:06:53.000Z",
+    currentRating: 1128,
+    totalNumberOfGames: 5,
+    totalNumberOfDisconnects: 1,
+    currentLosingStreak: 2,
+    currentWinningStreak: 0,
+    tilt: false,
+  });
+  expect(analytics.latestPuzzleRating).toEqual({ date: "2021-01-03T13:00:45.000Z", value: 1739 });
+  expect(analytics.games.stats).toEqual({
+    numberOfGames: 5,
+    win: { mateRate: 0, resignRate: 1, outOfTimeRate: 0 },
+    lose: { mateRate: 0.5, resignRate: 0.25, outOfTimeRate: 0 },
+  });
+  expect(analytics.games.openings).toHaveLength(5);
+  expect(analytics.games.openings[0]).toEqual({
+    name: "Queens Pawn Opening 1...d6 2.Bf4",
+    insights: {
+      numberOfGames: 1,
+      results: { win: {}, lose: { checkmated: 1 }, draw: {} },
+      totals: { win: 0, lose: 1, draw: 0 },
+    },
+    variations: [],
+  });
+  expect(analytics.games.moveTimes).toHaveLength(5);
+});
+
+test("should return analytics for the player's games as black", async () => {
+  // 6 blitz games as black, newest first: lost by mate, lost by resignation, lost by resignation,
+  // won on time, won by resignation, lost by resignation
+  const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "black");
+
+  expect(analytics.games.stats).toEqual({
+    numberOfGames: 6,
+    win: { mateRate: 0, resignRate: 0.5, outOfTimeRate: 0.5 },
+    lose: { mateRate: 0.25, resignRate: 0.75, outOfTimeRate: 0 },
+  });
+  expect(analytics.performance).toEqual(
+    expect.objectContaining({ totalNumberOfGames: 6, totalNumberOfDisconnects: 0, currentLosingStreak: 3, tilt: true }),
+  );
+});

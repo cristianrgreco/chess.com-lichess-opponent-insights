@@ -1,45 +1,72 @@
-import { fetchLichessUserGames } from "../core/lichess/export-games.js";
-import { fetchLichessUserPerformanceStatistics } from "../core/lichess/performance-statistics.js";
-import corsHeaders from "./cors-headers.js";
-import { fetchLichessUserRatingHistory } from "../core/lichess/user-rating-history.js";
-import { fetchAnalytics } from "../core/chesscom/fetch-analytics.js";
+import { fetchAnalytics as fetchChesscomAnalytics } from "../core/chesscom/fetch-analytics.js";
+import { fetchAnalytics as fetchLichessAnalytics } from "../core/lichess/fetch-analytics.js";
+import { UpstreamError } from "../core/upstream.js";
+import { errorResponse, response } from "./responses.js";
+import { getHeader, isUsername, trimmed } from "./validation.js";
 
+const GAME_TYPES = {
+  lichess: ["ultraBullet", "bullet", "blitz", "rapid", "classical", "correspondence"],
+  chesscom: ["bullet", "blitz", "rapid", "daily"],
+};
+const COLOURS = ["white", "black"];
+
+/**
+ * GET /user-analytics?platform=lichess|chesscom&username=&gameType=&colour=
+ *
+ * Lichess requests must include the user's Lichess access token in the Authorization header, which is
+ * forwarded to Lichess.
+ */
 export async function fetchUserAnalytics(event) {
-  console.log(`Request received: ${JSON.stringify(event.queryStringParameters)}`);
+  const params = event.queryStringParameters ?? {};
+  console.log(`Request received: ${JSON.stringify(params)}`);
 
-  const { platform, username, colour, gameType } = event.queryStringParameters;
+  const platform = params.platform;
+  const username = trimmed(params.username);
+  const { gameType, colour } = params;
 
-  if (platform === "lichess") {
-    const authorisation = event.headers?.Authorization;
-    if (!authorisation) {
-      return {
-        statusCode: 401,
-        headers: corsHeaders,
-      };
+  if (!GAME_TYPES[platform]) {
+    return errorResponse(400, `platform must be one of: ${Object.keys(GAME_TYPES).join(", ")}`);
+  }
+  if (!isUsername(username)) {
+    return errorResponse(400, "username is invalid");
+  }
+  if (!GAME_TYPES[platform].includes(gameType)) {
+    return errorResponse(400, `gameType must be one of: ${GAME_TYPES[platform].join(", ")}`);
+  }
+  if (!COLOURS.includes(colour)) {
+    return errorResponse(400, `colour must be one of: ${COLOURS.join(", ")}`);
+  }
+
+  try {
+    if (platform === "lichess") {
+      const authorisation = getHeader(event, "Authorization");
+      if (!authorisation) {
+        return errorResponse(401, "A Lichess access token is required");
+      }
+      return response(200, await fetchLichessAnalytics(authorisation, username, gameType, colour));
+    } else {
+      return response(200, await fetchChesscomAnalytics(username, gameType, colour));
     }
+  } catch (err) {
+    return upstreamErrorResponse(err);
+  }
+}
 
-    // Cannot be parallelised as Lichess allows only one request at a time
-    const games = await fetchLichessUserGames(authorisation, username, gameType, colour);
-    const performance = await fetchLichessUserPerformanceStatistics(authorisation, username, gameType);
-    const latestPuzzleRating = await fetchLichessUserRatingHistory(authorisation, username, "Puzzles");
+function upstreamErrorResponse(err) {
+  if (!(err instanceof UpstreamError)) {
+    console.error("Failed to fetch user analytics", err);
+    return errorResponse(502, "Failed to fetch user analytics");
+  }
 
-    if (!games || !performance) {
-      return {
-        statusCode: 404,
-        headers: corsHeaders,
-      };
-    }
-
-    return {
-      statusCode: 200,
-      body: JSON.stringify({ performance, games, latestPuzzleRating }),
-      headers: corsHeaders,
-    };
-  } else if (platform === "chesscom") {
-    return {
-      statusCode: 200,
-      body: JSON.stringify(await fetchAnalytics(username, gameType, colour)),
-      headers: corsHeaders,
-    };
+  switch (err.status) {
+    case 401:
+      return errorResponse(401, `${err.platform} rejected the access token`);
+    case 404:
+    case 410:
+      return errorResponse(404, "User not found");
+    case 429:
+      return errorResponse(429, `Rate limited by ${err.platform}, try again later`);
+    default:
+      return errorResponse(502, `${err.platform} responded with status ${err.status}`);
   }
 }

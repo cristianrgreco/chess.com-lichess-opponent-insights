@@ -1,13 +1,15 @@
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb";
 
+export const OPPONENT_NOTES_TABLE = "opponent_notes";
+
 let docClient;
 
 export function getDocClient() {
   if (!docClient) {
     const client = new DynamoDBClient({
       region: "eu-west-2",
-      ...(process.env.NODE_ENV === "test" ? localstackConfig() : {}),
+      ...(process.env.DYNAMODB_ENDPOINT ? localConfig(process.env.DYNAMODB_ENDPOINT) : {}),
     });
 
     docClient = DynamoDBDocumentClient.from(client);
@@ -16,12 +18,13 @@ export function getDocClient() {
   return docClient;
 }
 
-function localstackConfig() {
+/** For a local DynamoDB, e.g. in tests. */
+function localConfig(endpoint) {
   return {
-    endpoint: process.env.LOCALSTACK_URI,
+    endpoint,
     credentials: {
-      secretAccessKey: "test",
-      accessKeyId: "test",
+      accessKeyId: "local",
+      secretAccessKey: "local",
     },
   };
 }

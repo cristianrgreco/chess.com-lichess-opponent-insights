@@ -1,3 +1,4 @@
+import { sortByNumberOfGamesDesc } from "../analytics.js";
 import { flipColour } from "./utils.js";
 
 export function parseOpenings(games, colour) {
@@ -14,11 +15,7 @@ export function parseOpenings(games, colour) {
     }
   }
 
-  const results = Array.from(openings.values());
-  const sortByNumberOfGamesDesc = (a, b) => b.insights.numberOfGames - a.insights.numberOfGames;
-  results.sort(sortByNumberOfGamesDesc);
-
-  return results;
+  return Array.from(openings.values()).sort(sortByNumberOfGamesDesc);
 }
 
 function parseOpeningName(game) {

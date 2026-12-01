@@ -2,7 +2,8 @@ service: chess-analytics
 
 provider:
   name: aws
-  runtime: nodejs22.x
+  runtime: nodejs26.x
+  architecture: arm64
   region: eu-west-2
 
   apiGateway:
@@ -23,8 +24,10 @@ provider:
       statements:
         - Effect: "Allow"
           Action:
-            - "dynamodb:*"
-          Resource: "*"
+            - "dynamodb:GetItem"
+            - "dynamodb:PutItem"
+          Resource:
+            - Fn::GetAtt: [opponentNotesTable, Arn]
 
 functions:
   fetchUserAnalytics:
@@ -48,6 +51,15 @@ functions:
           path: /opponent-notes
           method: post
           cors: true
+
+package:
+  patterns:
+    - "!tests/**"
+    - "!scripts/**"
+    - "!README.md"
+    - "!vitest.config.js"
+    - "!**/*.adoc"
+    - "!.prettierrc"
 
 resources:
   Resources:

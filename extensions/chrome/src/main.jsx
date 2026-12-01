@@ -3,12 +3,15 @@ import ReactDOM from "react-dom/client";
 import "./index.css";
 import LichessApp from "./lichess/LichessApp";
 import ChesscomPageWrapper from "./chesscom/ChesscomPageWrapper";
+import { getLichessGameInfo, isLichessGamePage } from "./lichess/game-info.js";
+import { isChesscomGamePage } from "./chesscom/game-info.js";
 
-if (document.location.hostname === "lichess.org" && document.title.includes("Play ")) {
+if (document.location.hostname === "lichess.org" && isLichessGamePage(document)) {
   renderLichessApp();
 } else if (document.location.hostname === "www.chess.com") {
+  // Chess.com is a single-page app, so wait until the user navigates to a game
   const interval = setInterval(() => {
-    if (document.location.pathname.startsWith("/game/")) {
+    if (isChesscomGamePage(document.location)) {
       clearInterval(interval);
       renderChesscomApp();
     }
@@ -16,27 +19,31 @@ if (document.location.hostname === "lichess.org" && document.title.includes("Pla
 }
 
 function renderLichessApp() {
-  const port = chrome.runtime.connect({ name: "ca-port" });
-  const rootDiv = document.createElement("div");
-  document.querySelector(".mchat").insertAdjacentElement("beforebegin", rootDiv);
+  const gameInfo = getLichessGameInfo(document);
+  if (!gameInfo) {
+    console.log("No Lichess game found on the page");
+    return;
+  }
 
+  const rootDiv = document.createElement("div");
+  const chat = document.querySelector(".mchat");
+  if (chat) {
+    chat.insertAdjacentElement("beforebegin", rootDiv);
+  } else {
+    const side = document.querySelector(".round__side");
+    if (!side) {
+      console.log("Nowhere to render on the Lichess page");
+      return;
+    }
+    side.appendChild(rootDiv);
+  }
+
+  const port = chrome.runtime.connect({ name: "ca-port" });
   ReactDOM.createRoot(rootDiv).render(
     <React.StrictMode>
-      <LichessApp port={port} gameInfo={getLichessGameInfoFromPage()} />
+      <LichessApp port={port} gameInfo={gameInfo} />
     </React.StrictMode>,
   );
-}
-
-function getLichessGameInfoFromPage() {
-  const user = document.querySelector("#user_tag").innerText;
-  const opponent = Array.from(document.querySelectorAll(".game__meta .player .user-link"))
-    .map((playerElement) => playerElement.getAttribute("href").split("/").pop())
-    .filter((player) => player !== user)[0];
-  const opponentColour = document.querySelector(".game__meta .player.white").innerHTML.includes(opponent)
-    ? "white"
-    : "black";
-  const gameType = document.querySelector(".game__meta .header .setup span[title]").innerText.toLowerCase();
-  return { user, opponent, opponentColour, gameType };
 }
 
 function renderChesscomApp() {
@@ -44,7 +51,6 @@ function renderChesscomApp() {
   document.body.appendChild(rootDiv);
 
   const port = chrome.runtime.connect({ name: "ca-port" });
-
   ReactDOM.createRoot(rootDiv).render(
     <React.StrictMode>
       <ChesscomPageWrapper port={port} />

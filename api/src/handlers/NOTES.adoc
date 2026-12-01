@@ -1,5 +1,24 @@
 = User Analytics Contract
 
+`GET /user-analytics?platform=lichess|chesscom&username=&gameType=&colour=`
+
+* `platform`: `lichess` or `chesscom`.
+* `gameType`: Lichess `ultraBullet`, `bullet`, `blitz`, `rapid`, `classical` or `correspondence`; Chess.com `bullet`, `blitz`, `rapid` or `daily`.
+* `colour`: `white` or `black`, the colour the player (`username`) is playing as.
+* Lichess requests must send the user's Lichess access token as `Authorization: Bearer ...`, which is forwarded to Lichess.
+
+Responses:
+
+* `200` with the analytics below.
+* `400` for missing or invalid parameters, `401` for Lichess without an access token or with one Lichess rejects, `404` if the player doesn't exist, `429` if the platform is rate limiting, `502` for any other upstream failure. Errors have a body of `{ "message": "..." }`.
+
+Semantics:
+
+* `games.stats.win.*Rate` are the fractions of the player's wins that ended by mate, resignation or the opponent running out of time; `lose.*Rate` likewise for losses. Draws are excluded. Rates are `null` when there are no wins (or losses).
+* `games.moveTimes` has one list per game of `[timeRemainingBeforeMove, timeTakenForMove]` (seconds) for each of the player's moves in order, with the increment added back.
+* `performance.totalNumberOfDisconnects` and `performance.totalNumberOfGames` count the same games: all-time for Lichess, the games analysed for Chess.com (which has no all-time count of disconnects).
+* Ratings that a platform doesn't provide are `null`. `latestPuzzleRating` is `null` if the player has no puzzle rating.
+
 .Sample response from `fetch-user-analytics`
 [%collapsible]
 ====

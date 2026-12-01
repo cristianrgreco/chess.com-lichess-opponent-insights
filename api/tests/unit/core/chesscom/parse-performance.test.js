@@ -1,30 +1,22 @@
 import { parsePerformance } from "@/core/chesscom/parse-performance.js";
-import { createGame, TEST_TIMESTAMP } from "./test-utils.js";
+import { createGame } from "../../../support/chesscom.js";
+import { readJsonFixture } from "../../../support/fixtures.js";
+
+const statsResponse = {
+  chess_blitz: {
+    last: { rating: 1284, date: 1726599068, rd: 98 },
+    best: { rating: 1346, date: 1726171613, game: "https://www.chess.com/game/live/84229755459" },
+    record: { win: 99, loss: 45, draw: 2 },
+  },
+};
+
+const win = () => createGame({ result: "win" });
+const loss = () => createGame({ result: "resigned" });
+const draw = () => createGame({ result: "agreed" });
 
 describe("ratings", () => {
   test("should parse ratings", () => {
-    const statsResponse = {
-      chess_blitz: {
-        last: {
-          rating: 1284,
-          date: 1726599068,
-          rd: 98,
-        },
-        best: {
-          rating: 1346,
-          date: 1726171613,
-          game: "https://www.chess.com/game/live/84229755459",
-        },
-        record: {
-          win: 99,
-          loss: 45,
-          draw: 2,
-        },
-      },
-    };
-    const games = [createGame("abandoned", "blitz", "white"), createGame("win", "blitz", "white")];
-
-    const performance = parsePerformance(statsResponse, games, "blitz", "white");
+    const performance = parsePerformance(statsResponse, [win()], "blitz", "white");
 
     expect(performance).toEqual(
       expect.objectContaining({
@@ -33,58 +25,49 @@ describe("ratings", () => {
         highestRating: 1346,
         highestRatingDateTime: "2024-09-12T20:06:53.000Z",
         currentRating: 1284,
-        totalNumberOfGames: 146,
       }),
     );
   });
 
-  test("should set highest rating to current rating + rating deviation if doesn't exist", () => {
-    const statsResponse = {
-      chess_blitz: {
-        last: {
-          rating: 1284,
-          date: 1726599068,
-          rd: 98,
-        },
-        record: {
-          win: 99,
-          loss: 45,
-          draw: 2,
-        },
-      },
-    };
+  test("should parse ratings from a real response", () => {
+    const performance = parsePerformance(readJsonFixture("chesscom/stats.json"), [], "blitz", "white");
 
-    const performance = parsePerformance(statsResponse, [], "blitz", "white");
+    expect(performance).toEqual(
+      expect.objectContaining({
+        lowestRating: 1003,
+        highestRating: 1346,
+        highestRatingDateTime: "2024-09-12T20:06:53.000Z",
+        currentRating: 1128,
+      }),
+    );
+  });
+
+  test("should set highest rating to current rating + rating deviation if there is no best rating", () => {
+    const { best, ...withoutBest } = statsResponse.chess_blitz;
+
+    const performance = parsePerformance({ chess_blitz: withoutBest }, [], "blitz", "white");
 
     expect(performance).toEqual(
       expect.objectContaining({
         lowestRating: 1186,
-        lowestRatingDateTime: null,
         highestRating: 1382,
         highestRatingDateTime: "2024-09-17T18:51:08.000Z",
         currentRating: 1284,
-        totalNumberOfGames: 146,
       }),
     );
   });
 
   test("should handle where there is no last performance", () => {
-    const statsResponse = {
-      chess_blitz: {
-        record: {
-          win: 99,
-          loss: 45,
-          draw: 2,
-        },
-      },
-    };
-
-    const performance = parsePerformance(statsResponse, [], "blitz", "white");
+    const performance = parsePerformance(
+      { chess_blitz: { record: { win: 1, loss: 0, draw: 0 } } },
+      [],
+      "blitz",
+      "white",
+    );
 
     expect(performance).toEqual(
       expect.objectContaining({
         lowestRating: null,
-        lowestRatingDateTime: null,
         highestRating: null,
         highestRatingDateTime: null,
         currentRating: null,
@@ -92,123 +75,55 @@ describe("ratings", () => {
     );
   });
 
-  test("should handle where there is no performance", () => {
-    const statsResponse = {};
-
-    const performance = parsePerformance(statsResponse, [], "blitz", "white");
-
-    expect(performance).toEqual({
-      currentLosingStreak: 0,
-      currentRating: null,
-      currentWinningStreak: 0,
-      highestRating: null,
-      highestRatingDateTime: null,
+  test("should handle where the player has never played the game type", () => {
+    expect(parsePerformance({}, [], "blitz", "white")).toEqual({
       lowestRating: null,
       lowestRatingDateTime: null,
-      tilt: false,
-      totalNumberOfDisconnects: 0,
+      highestRating: null,
+      highestRatingDateTime: null,
+      currentRating: null,
       totalNumberOfGames: 0,
+      totalNumberOfDisconnects: 0,
+      currentLosingStreak: 0,
+      currentWinningStreak: 0,
+      tilt: false,
     });
   });
 });
 
+describe("disconnects", () => {
+  test("should count disconnects over the games analysed", () => {
+    const games = [createGame({ result: "abandoned" }), win(), createGame({ result: "abandoned" }), loss()];
+
+    const { totalNumberOfDisconnects, totalNumberOfGames } = parsePerformance(statsResponse, games, "blitz", "white");
+
+    expect(totalNumberOfDisconnects).toEqual(2);
+    expect(totalNumberOfGames).toEqual(4);
+  });
+
+  test("should not count the other player's disconnects", () => {
+    const games = [createGame({ result: "win", rivalResult: "abandoned" })];
+
+    expect(parsePerformance(statsResponse, games, "blitz", "white").totalNumberOfDisconnects).toEqual(0);
+  });
+});
+
 describe("streaks", () => {
-  const statsResponse = {
-    chess_blitz: {
-      last: {
-        rating: 1284,
-        date: 1726599068,
-        rd: 98,
-      },
-      best: {
-        rating: 1346,
-        date: 1726171613,
-        game: "https://www.chess.com/game/live/84229755459",
-      },
-      record: {
-        win: 99,
-        loss: 45,
-        draw: 2,
-      },
-    },
-  };
-
-  test("should parse total number of disconnects", () => {
-    const games = [createGame("abandoned", "blitz", "white")];
-
+  // Games are newest first, and a draw ends a streak
+  test.each([
+    { games: [], winning: 0, losing: 0, tilt: false },
+    { games: [win()], winning: 1, losing: 0, tilt: false },
+    { games: [win(), win(), loss(), win()], winning: 2, losing: 0, tilt: false },
+    { games: [loss(), loss(), win()], winning: 0, losing: 2, tilt: false },
+    { games: [loss(), loss(), loss(), win()], winning: 0, losing: 3, tilt: true },
+    { games: [loss(), draw(), loss(), loss()], winning: 0, losing: 1, tilt: false },
+    { games: [draw(), win()], winning: 0, losing: 0, tilt: false },
+    { games: [createGame({ result: "abandoned" }), loss()], winning: 0, losing: 2, tilt: false },
+  ])("should parse streaks for $games.length games", ({ games, winning, losing, tilt }) => {
     const performance = parsePerformance(statsResponse, games, "blitz", "white");
 
-    expect(performance.totalNumberOfDisconnects).toEqual(1);
-  });
-
-  test("should parse streaks when there are no games", () => {
-    const games = [];
-
-    const performance = parsePerformance(statsResponse, games, "blitz", "white");
-
-    expect(performance.currentWinningStreak).toEqual(0);
-    expect(performance.currentLosingStreak).toEqual(0);
-  });
-
-  test("should parse winning streak", () => {
-    const games = [
-      createGame("win", "blitz", "white", TEST_TIMESTAMP),
-      createGame("resigned", "blitz", "white", TEST_TIMESTAMP - 1),
-    ];
-
-    const performance = parsePerformance(statsResponse, games, "blitz", "white");
-
-    expect(performance.currentWinningStreak).toEqual(1);
-    expect(performance.currentLosingStreak).toEqual(0);
-  });
-
-  test("should parse losing streak", () => {
-    const games = [
-      createGame("resigned", "blitz", "white", TEST_TIMESTAMP),
-      createGame("win", "blitz", "white", TEST_TIMESTAMP - 1),
-    ];
-
-    const performance = parsePerformance(statsResponse, games, "blitz", "white");
-
-    expect(performance.currentLosingStreak).toEqual(1);
-    expect(performance.currentWinningStreak).toEqual(0);
-  });
-
-  test("should parse losing streak with different methods of losing", () => {
-    const games = [
-      createGame("resigned", "blitz", "white", TEST_TIMESTAMP),
-      createGame("abandoned", "blitz", "white", TEST_TIMESTAMP - 1),
-      createGame("timeout", "blitz", "white", TEST_TIMESTAMP - 2),
-      createGame("win", "blitz", "white", TEST_TIMESTAMP - 3),
-    ];
-
-    const performance = parsePerformance(statsResponse, games, "blitz", "white");
-
-    expect(performance.currentLosingStreak).toEqual(3);
-    expect(performance.currentWinningStreak).toEqual(0);
-  });
-
-  test("should set tilt to true if lost >= 3 games in a row", () => {
-    const games = [
-      createGame("checkmated", "blitz", "white", TEST_TIMESTAMP),
-      createGame("checkmated", "blitz", "white", TEST_TIMESTAMP - 1),
-      createGame("checkmated", "blitz", "white", TEST_TIMESTAMP - 2),
-    ];
-
-    const performance = parsePerformance(statsResponse, games, "blitz", "white");
-
-    expect(performance.tilt).toEqual(true);
-  });
-
-  test("should set tilt to false if lost < 3 games in a row", () => {
-    const games = [
-      createGame("checkmated", "blitz", "white", TEST_TIMESTAMP),
-      createGame("checkmated", "blitz", "white", TEST_TIMESTAMP - 1),
-      createGame("win", "blitz", "white", TEST_TIMESTAMP - 2),
-    ];
-
-    const performance = parsePerformance(statsResponse, games, "blitz", "white");
-
-    expect(performance.tilt).toEqual(false);
+    expect(performance.currentWinningStreak).toEqual(winning);
+    expect(performance.currentLosingStreak).toEqual(losing);
+    expect(performance.tilt).toEqual(tilt);
   });
 });

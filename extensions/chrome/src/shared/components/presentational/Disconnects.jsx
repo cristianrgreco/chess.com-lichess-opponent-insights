@@ -11,6 +11,9 @@ export default function Disconnects({ userAnalytics }) {
 function calculateText(userAnalytics) {
   if (userAnalytics) {
     const { totalNumberOfDisconnects, totalNumberOfGames } = userAnalytics.performance;
+    if (!totalNumberOfGames) {
+      return "NA";
+    }
     const disconnectPercentage = totalNumberOfDisconnects / totalNumberOfGames;
     return `${(disconnectPercentage * 100).toFixed(1)}%`;
   } else {

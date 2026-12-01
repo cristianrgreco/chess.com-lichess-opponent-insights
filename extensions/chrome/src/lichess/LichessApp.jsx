@@ -11,7 +11,7 @@ import {
   Disconnects,
   EloRange,
   ErrorBar,
-  GAME_TYPES,
+  LICHESS_GAME_TYPES,
   MoveTimesChart,
   NotesIcon,
   OpeningsChart,
@@ -30,8 +30,14 @@ export default function LichessApp({ port, gameInfo }) {
   const [error, setError] = useState(null);
 
   const { preferences, savePreferences } = usePreferences({ port });
-  const { accessToken, startAuthFlow } = useLichessAuth({ port, user: gameInfo.user });
-  const userAnalytics = useUserAnalyticsData({ platform: "lichess", gameInfo, accessToken, setError });
+  const { accessToken, startAuthFlow, clearAccessToken } = useLichessAuth({ port, user: gameInfo.user, setError });
+  const userAnalytics = useUserAnalyticsData({
+    platform: "lichess",
+    gameInfo,
+    accessToken,
+    setError,
+    onUnauthorised: clearAccessToken, // e.g. the token was revoked: ask the user to authorise again
+  });
 
   useEffect(() => {
     if (preferences) {
@@ -43,6 +49,7 @@ export default function LichessApp({ port, gameInfo }) {
   }, [preferences]);
 
   function onClickAuthorise() {
+    setError(null);
     startAuthFlow();
   }
 
@@ -52,7 +59,7 @@ export default function LichessApp({ port, gameInfo }) {
     savePreferences({ currentTab });
   }
 
-  if (!GAME_TYPES.has(gameInfo.gameType)) {
+  if (!LICHESS_GAME_TYPES.has(gameInfo.gameType)) {
     console.log(`Skipping unsupported game type ${gameInfo.gameType}`);
     return null;
   }

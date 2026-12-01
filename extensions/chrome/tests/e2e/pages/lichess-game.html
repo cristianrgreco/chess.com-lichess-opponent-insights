@@ -1,0 +1,67 @@
+<!doctype html>
+<!-- Minimal stand-in for a Lichess game page: only the elements and theme variables the extension reads. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Play OpponentName • lichess.org</title>
+    <style>
+      :root {
+        --c-font: #bababa;
+        --c-bg-box: #262421;
+        --c-bg-page: #161512;
+        --c-secondary-dim: #629924;
+        --c-secondary-dimmer: #4e7a1d;
+        --c-border: #404040;
+        --m-accent_bg--mix-15: #24364a;
+        --m-bad_bg--mix-25: #6b3b39;
+      }
+      body {
+        margin: 0;
+        background: var(--c-bg-page);
+        color: var(--c-font);
+        font-family: sans-serif;
+        font-size: 14px;
+      }
+      header {
+        padding: 12px 16px;
+      }
+      #user_tag {
+        color: var(--c-font);
+      }
+      .round__side {
+        width: 340px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .game__meta,
+      .mchat {
+        background: var(--c-bg-box);
+        border-radius: 4px;
+        padding: 12px;
+      }
+      .mchat {
+        height: 120px;
+      }
+      .user-link {
+        color: var(--c-font);
+      }
+    </style>
+  </head>
+  <body>
+    <header><a id="user_tag" href="/@/MyUser">MyUser</a></header>
+    <main>
+      <aside class="round__side">
+        <section class="game__meta">
+          <div class="header">
+            <div class="setup"><span title="Fast games: 3 to 8 minutes">Blitz</span> • Rated</div>
+          </div>
+          <div class="player white"><a class="user-link" href="/@/OpponentName">OpponentName</a> (1843)</div>
+          <div class="player black"><a class="user-link" href="/@/MyUser">MyUser</a> (1790)</div>
+        </section>
+        <section class="mchat">Chat room</section>
+      </aside>
+    </main>
+  </body>
+</html>

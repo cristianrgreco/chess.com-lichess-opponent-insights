@@ -1,17 +1,17 @@
-import { chesscomDateToString } from "./utils.js";
+import { chesscomDateToString, flipColour } from "./utils.js";
 
 export function parsePerformance(statsResponse, games, gameType, colour) {
   const performance = statsResponse[`chess_${gameType}`];
   const currentStreak = calculateStreak(games, colour);
 
   return {
-    lowestRating: performance?.last ? performance.last.rating - performance.last.rd : null, // rd = rating deviation
-    lowestRatingDateTime: null, // missing from response
+    // Chess.com only gives the current rating and its deviation, so the range is current ± deviation
+    lowestRating: performance?.last ? performance.last.rating - performance.last.rd : null,
+    lowestRatingDateTime: null,
     ...calculateHighestRating(performance),
     currentRating: performance?.last ? performance.last.rating : null,
-    totalNumberOfGames: performance?.record
-      ? performance.record.win + performance.record.loss + performance.record.draw
-      : 0,
+    // Chess.com has no all-time count of disconnects, so both are counted over the games analysed
+    totalNumberOfGames: games.length,
     totalNumberOfDisconnects: games.filter((game) => game[colour].result === "abandoned").length,
     currentLosingStreak: currentStreak < 0 ? -currentStreak : 0,
     currentWinningStreak: currentStreak > 0 ? currentStreak : 0,
@@ -33,27 +33,22 @@ function calculateHighestRating(performance) {
   }
 }
 
+/**
+ * Positive for a winning streak, negative for a losing streak, from games sorted newest first. As on
+ * Lichess, a draw ends a streak.
+ */
 function calculateStreak(games, colour) {
-  let isLastResultWin = undefined;
-  let currentStreak = 0;
+  let streak = 0;
 
   for (const game of games) {
-    const result = game[colour].result;
+    const isWin = game[colour].result === "win";
+    const isLoss = game[flipColour(colour)].result === "win";
 
-    if ((isLastResultWin === true && result !== "win") || (isLastResultWin === false && result === "win")) {
+    if ((!isWin && !isLoss) || (isWin && streak < 0) || (isLoss && streak > 0)) {
       break;
     }
-
-    if (isLastResultWin === undefined) {
-      isLastResultWin = result === "win";
-    }
-
-    if (result === "win") {
-      currentStreak++;
-    } else {
-      currentStreak--;
-    }
+    streak += isWin ? 1 : -1;
   }
 
-  return currentStreak;
+  return streak;
 }

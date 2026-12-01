@@ -34,9 +34,10 @@ export default function ChesscomApp({ port, gameInfo }) {
     if (userAnalytics) setVisible(true);
   }, [userAnalytics]);
 
-  // cancel manual override when a new game starts
+  // cancel manual override, and clear errors from the previous game, when a new game starts
   useEffect(() => {
     setUserOpen(false);
+    setError(null);
   }, [gameInfo]);
 
   // auto‑hide 10s after becoming visible, but ONLY if it wasn’t a manual open
