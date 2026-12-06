@@ -1,7 +1,7 @@
 import { fetchAnalytics as fetchChesscomAnalytics } from "../core/chesscom/fetch-analytics.js";
 import { fetchAnalytics as fetchLichessAnalytics } from "../core/lichess/fetch-analytics.js";
 import { isTimeout, UpstreamError, withDeadline } from "../core/upstream.js";
-import { errorResponse, response } from "./responses.js";
+import { errorResponse, response, withResponseLog } from "./responses.js";
 import { getHeader, isUsername, trimmed } from "./validation.js";
 
 const GAME_TYPES = {
@@ -16,7 +16,7 @@ const COLOURS = ["white", "black"];
  * Lichess requests must include the user's Lichess access token in the Authorization header, which is
  * forwarded to Lichess.
  */
-export async function fetchUserAnalytics(event) {
+export const fetchUserAnalytics = withResponseLog(async function fetchUserAnalytics(event) {
   const params = event.queryStringParameters ?? {};
   console.log(`Request received: ${JSON.stringify(params)}`);
 
@@ -50,7 +50,7 @@ export async function fetchUserAnalytics(event) {
   } catch (err) {
     return upstreamErrorResponse(err);
   }
-}
+});
 
 function upstreamErrorResponse(err) {
   // Also when reading a response body takes too long, which happens after fetchFromUpstream returns

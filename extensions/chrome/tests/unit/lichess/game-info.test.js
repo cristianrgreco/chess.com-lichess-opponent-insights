@@ -40,6 +40,17 @@ test("compares usernames case-insensitively", () => {
   expect(getLichessGameInfo(page)).toMatchObject({ user: "MyUser", opponent: "OpponentName" });
 });
 
+test("names UltraBullet games as Lichess's API does", () => {
+  const page = loadPage("lichess-game.html", (html) =>
+    html.replace(
+      '<span title="Fast games: 3 to 8 minutes">Blitz</span>',
+      '<span title="Insanely fast games: less than 30 seconds">UltraBullet</span>',
+    ),
+  );
+
+  expect(getLichessGameInfo(page).gameType).toEqual("ultraBullet");
+});
+
 test.each([
   ["the user is not logged in", (html) => html.replace('<a id="user_tag" href="/@/MyUser">MyUser</a>', "")],
   [

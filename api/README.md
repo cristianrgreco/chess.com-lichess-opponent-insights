@@ -46,6 +46,23 @@ Merging to `main` deploys with GitHub Actions. To deploy manually, with AWS cred
 npm run deploy
 ```
 
+## Monitoring
+
+Each request logs its parameters (`Request received: {...}`), then the status it responded with and how long it took (`Responded 200 in 2345 ms`). To see how requests are doing, run this in [CloudWatch Logs Insights](https://eu-west-2.console.aws.amazon.com/cloudwatch/home?region=eu-west-2#logsV2:logs-insights) on `/aws/lambda/chess-analytics-prod-fetchUserAnalytics`:
+
+```
+filter @message like "Request received" or @message like "Responded "
+| parse @message /"platform":"(?<platform>[^"]*)"/
+| parse @message /"gameType":"(?<gameType>[^"]*)"/
+| parse @message /Responded (?<status>\S+) in (?<ms>\d+) ms/
+| stats latest(platform) as p, latest(gameType) as g, latest(status) as s, latest(ms) as d by @requestId
+| stats count() as requests, pct(d, 50) as medianMs, pct(d, 95) as p95Ms by p, g, s
+| sort p, g, s
+```
+
+A `504` means Chess.com or Lichess took too long, `502` that it failed, and `400` that the request was invalid, e.g.
+a game type the API doesn't support. `error` means the handler threw (see the logs for that request).
+
 ## Formatting
 
 ```bash

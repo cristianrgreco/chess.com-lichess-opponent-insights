@@ -1,3 +1,6 @@
+// Lichess's API names game types (its "perf types") in camelCase, e.g. "UltraBullet" on the page is "ultraBullet"
+const GAME_TYPES_BY_LABEL = { ultrabullet: "ultraBullet" };
+
 export function isLichessGamePage(document) {
   return document.title.includes("Play ");
 }
@@ -14,7 +17,11 @@ export function getLichessGameInfo(document) {
       colour: userLink.closest(".player").classList.contains("white") ? "white" : "black",
     }))
     .find((player) => player.name && player.name.toLowerCase() !== user?.toLowerCase());
-  const gameType = document.querySelector(".game__meta .header .setup span[title]")?.textContent.trim().toLowerCase();
+  const gameTypeLabel = document
+    .querySelector(".game__meta .header .setup span[title]")
+    ?.textContent.trim()
+    .toLowerCase();
+  const gameType = GAME_TYPES_BY_LABEL[gameTypeLabel] ?? gameTypeLabel;
 
   if (!user || !opponent || !gameType) {
     return null;

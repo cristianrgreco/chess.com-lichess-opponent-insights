@@ -22,15 +22,22 @@ test("reads the opponent's colour from their clock", () => {
 });
 
 test.each(["bullet", "rapid"])("supports %s games", (gameType) => {
-  const page = loadPage("chesscom-game.html", (html) =>
-    html.replace("icon-font-chess blitz", `icon-font-chess ${gameType}`),
-  );
+  const page = loadPage("chesscom-game.html", (html) => html.replace("game-time-blitz", `game-time-${gameType}`));
 
   expect(getChesscomGameInfo(page).gameType).toEqual(gameType);
 });
 
+test("reads the game type from the icon font on older pages", () => {
+  const page = loadPage("chesscom-game.html", (html) =>
+    html.replace(/<span class="tabs-icon">.*?<\/span>/, '<span class="icon-font-chess rapid"></span>'),
+  );
+
+  expect(getChesscomGameInfo(page).gameType).toEqual("rapid");
+});
+
 test.each([
-  ["the game type is unsupported", (html) => html.replace("icon-font-chess blitz", "icon-font-chess daily")],
+  ["the game type is unsupported", (html) => html.replace("game-time-blitz", "game-time-daily")],
+  ["the game type is missing", (html) => html.replace(' data-glyph="game-time-blitz"', "")],
   ["Chess.com is still looking for an opponent", (html) => html.replace(">OpponentName</span>", ">Opponent</span>")],
   ["the opponent is missing", (html) => html.replace(">OpponentName</span>", "></span>")],
   ["the clock is missing", (html) => html.replace('<div class="clock-component clock-top clock-white">5:00</div>', "")],

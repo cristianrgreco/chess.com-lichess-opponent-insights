@@ -83,7 +83,7 @@ test("waits while Chess.com is looking for an opponent", async ({ page, api }) =
 
 test("does nothing for daily games", async ({ page, api }) => {
   await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
-    html.replace('class="icon-font-chess blitz"', 'class="icon-font-chess daily"'),
+    html.replace("game-time-blitz", "game-time-daily"),
   );
   await page.goto(CHESSCOM_GAME_URL);
   await page.waitForTimeout(2500);

@@ -1,6 +1,6 @@
 import { GetCommand, PutCommand } from "@aws-sdk/lib-dynamodb";
 import { getDocClient, OPPONENT_NOTES_TABLE } from "../core/dynamodb.js";
-import { errorResponse, response } from "./responses.js";
+import { errorResponse, response, withResponseLog } from "./responses.js";
 import { isUsername, trimmed } from "./validation.js";
 
 export const MAX_NOTES_LENGTH = 10_000;
@@ -8,7 +8,7 @@ export const MAX_NOTES_LENGTH = 10_000;
 /**
  * GET /opponent-notes?username=&opponentName=
  */
-export async function getOpponentNotes(event) {
+export const getOpponentNotes = withResponseLog(async function getOpponentNotes(event) {
   const params = event.queryStringParameters ?? {};
   const username = trimmed(params.username);
   const opponentName = trimmed(params.opponentName);
@@ -26,12 +26,12 @@ export async function getOpponentNotes(event) {
   );
 
   return response(200, { notes: dbResponse.Item?.notes });
-}
+});
 
 /**
  * POST /opponent-notes { username, opponentName, notes }
  */
-export async function createOrUpdateOpponentNotes(event) {
+export const createOrUpdateOpponentNotes = withResponseLog(async function createOrUpdateOpponentNotes(event) {
   let body;
   try {
     body = JSON.parse(event.body ?? "");
@@ -63,4 +63,4 @@ export async function createOrUpdateOpponentNotes(event) {
   );
 
   return response(200);
-}
+});

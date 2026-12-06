@@ -42,6 +42,19 @@ test.describe("when authorised", () => {
     expect(request.headers.authorization).toEqual("Bearer test-access-token");
   });
 
+  test("requests analytics for UltraBullet games", async ({ page, api }) => {
+    await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
+      html.replace(
+        '<span title="Fast games: 3 to 8 minutes">Blitz</span>',
+        '<span title="Insanely fast games: less than 30 seconds">UltraBullet</span>',
+      ),
+    );
+    await page.goto(LICHESS_GAME_URL);
+
+    await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
+    expect(api.requestsTo("/user-analytics")[0].params.gameType).toEqual("ultraBullet");
+  });
+
   test("shows the stats tab", async ({ page }) => {
     await page.goto(LICHESS_GAME_URL);
 

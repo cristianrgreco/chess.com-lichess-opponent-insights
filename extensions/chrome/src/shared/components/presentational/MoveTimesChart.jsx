@@ -47,7 +47,7 @@ function calculateGraphData(moveTimes, { fontColour }) {
         },
         ticks: {
           color: fontColour,
-          callback: formatToDpIfHasDecimals(0),
+          callback: formatSeconds,
         },
         max: maxMoveTimeLabel,
         reverse: true,
@@ -60,7 +60,7 @@ function calculateGraphData(moveTimes, { fontColour }) {
         },
         ticks: {
           color: fontColour,
-          callback: formatToDpIfHasDecimals(0),
+          callback: formatSeconds,
         },
         max: maxMoveTimeValue,
       },
@@ -91,6 +91,8 @@ function calculateGraphData(moveTimes, { fontColour }) {
   return { data, options };
 }
 
-function formatToDpIfHasDecimals(dp) {
-  return (val) => `${val.toFixed(dp).replace(/[.,]00$/, "")}s`;
+// Whole seconds, or tenths when the axis spans only a few seconds (e.g. UltraBullet moves), e.g. "10s", "0.5s"
+function formatSeconds(seconds, _, ticks) {
+  const largest = Math.max(...ticks.map((tick) => tick.value));
+  return `${largest < 10 ? Number(seconds.toFixed(1)) : seconds.toFixed(0)}s`;
 }
