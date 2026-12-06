@@ -83,6 +83,22 @@ describe("timeouts", () => {
     expect(isTimeout(signal.reason)).toBe(true);
   });
 
+  test("should wait longer for a request given its own timeout", async () => {
+    timeouts.requestMs = 1;
+    vi.spyOn(globalThis, "fetch").mockImplementation(
+      (_, { signal }) =>
+        new Promise((resolve, reject) => {
+          const timer = setTimeout(() => resolve(new Response("{}")), 20);
+          signal.addEventListener("abort", () => (clearTimeout(timer), reject(signal.reason)));
+        }),
+    );
+
+    const response = await fetchFromUpstream("lichess", "https://example.com/slow", { timeoutMs: 1_000 });
+
+    expect(response.ok).toBe(true);
+    expect(globalThis.fetch.mock.lastCall[1]).not.toHaveProperty("timeoutMs");
+  });
+
   test("should give up on requests still in progress when the deadline passes", async () => {
     timeouts.deadlineMs = 20;
     stalledFetch();

@@ -23,6 +23,13 @@ describe("performance and rating history (no authentication needed)", () => {
     expect(performance.totalNumberOfGames).toBeGreaterThan(0);
   });
 
+  test("should parse an UltraBullet performance", async () => {
+    const performance = parsePerformance(await fetchPerformance(undefined, "penguingim1", "ultraBullet"));
+
+    expectValidPerformance(performance);
+    expect(performance.totalNumberOfGames).toBeGreaterThan(0);
+  });
+
   test("should parse a rating history", async () => {
     // Anonymous rating histories are sometimes empty, so this only checks the puzzle rating is valid if present
     expectValidPuzzleRating(parsePuzzleRating(await fetchRatingHistory(undefined, "DrNykterstein")));
@@ -45,6 +52,7 @@ describe.skipIf(!authorisation)("analytics (needs LICHESS_PAT)", () => {
   test.each([
     ["thibault", "blitz", "white"],
     ["DrNykterstein", "bullet", "black"],
+    ["penguingim1", "ultraBullet", "white"],
   ])("should return analytics for %s (%s, %s)", async (username, gameType, colour) => {
     const { statusCode, body } = await analytics(username, gameType, colour);
 

@@ -15,19 +15,32 @@ export function getChesscomGameInfo(document) {
     ?.textContent.trim();
   const user = document.querySelector(".player-bottom [data-test-element='user-tagline-username']")?.textContent.trim();
   const opponentClock = document.querySelector(".player-top .clock-top");
-  const gameTypeIcon = document.querySelector("[data-tab='game'] .icon-font-chess");
+  const gameType = getGameType(document);
 
-  if (!opponent || opponent === OPPONENT_PLACEHOLDER || !user || !opponentClock || !gameTypeIcon) {
-    return null;
-  }
-
-  const gameType = Array.from(gameTypeIcon.classList).find((aClass) => CHESSCOM_GAME_TYPES.has(aClass));
-  if (!gameType) {
+  if (!opponent || opponent === OPPONENT_PLACEHOLDER || !user || !opponentClock || !CHESSCOM_GAME_TYPES.has(gameType)) {
     return null;
   }
 
   const opponentColour = opponentClock.classList.contains("clock-white") ? "white" : "black";
   return { user, opponent, opponentColour, gameType };
+}
+
+const GAME_TYPE_GLYPH_PREFIX = "game-time-";
+
+/**
+ * The game type from the game tab's icon: an SVG glyph, e.g. `<svg data-glyph="game-time-blitz">`, or, on older
+ * pages, an icon font class, e.g. `<span class="icon-font-chess blitz">`.
+ */
+function getGameType(document) {
+  const glyph = document
+    .querySelector(`[data-tab='game'] [data-glyph^='${GAME_TYPE_GLYPH_PREFIX}']`)
+    ?.getAttribute("data-glyph");
+  if (glyph) {
+    return glyph.slice(GAME_TYPE_GLYPH_PREFIX.length);
+  }
+
+  const icon = document.querySelector("[data-tab='game'] .icon-font-chess");
+  return icon ? Array.from(icon.classList).find((aClass) => CHESSCOM_GAME_TYPES.has(aClass)) : undefined;
 }
 
 export function isSameGameInfo(a, b) {

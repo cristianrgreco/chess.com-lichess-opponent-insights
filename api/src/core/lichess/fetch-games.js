@@ -1,5 +1,5 @@
 import { parseNdjson } from "../ndjson.js";
-import { fetchFromUpstream } from "../upstream.js";
+import { fetchFromUpstream, timeouts } from "../upstream.js";
 import { authorisationHeaders, LICHESS_API, PLATFORM } from "./utils.js";
 
 // The most games Lichess will return quickly: unauthenticated or larger exports are throttled
@@ -23,7 +23,10 @@ export async function fetchGames(authorisation, username, gameType, colour) {
   const response = await fetchFromUpstream(
     PLATFORM,
     `${LICHESS_API}/games/user/${encodeURIComponent(username)}?${params}`,
-    { headers: { ...authorisationHeaders(authorisation), Accept: "application/x-ndjson" } },
+    {
+      headers: { ...authorisationHeaders(authorisation), Accept: "application/x-ndjson" },
+      timeoutMs: timeouts.lichessGameExportMs,
+    },
   );
 
   const games = [];

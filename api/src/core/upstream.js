@@ -21,6 +21,8 @@ export class UpstreamError extends Error {
 export const timeouts = {
   // Longest wait for any one request, including reading its body
   requestMs: 10_000,
+  // Lichess's game export usually takes ~2s, but at times up to ~10.7s before completing normally
+  lichessGameExportMs: 15_000,
   // Longest wait for all the requests made to answer one API request, leaving time to respond
   deadlineMs: 25_000,
 };
@@ -42,11 +44,11 @@ export function isTimeout(err) {
  * `fetch` that throws an {@link UpstreamError} for non-2xx responses, and a 504 one when the platform
  * takes too long to respond. The URL is logged without query parameters, and request headers (which may
  * contain credentials) are never logged.
+ *
+ * @param options `fetch` options, plus `timeoutMs` to wait longer (or less) than `timeouts.requestMs`
  */
-export async function fetchFromUpstream(platform, url, options = {}) {
-  const signal = AbortSignal.any(
-    [AbortSignal.timeout(timeouts.requestMs), deadline.getStore(), options.signal].filter(Boolean),
-  );
+export async function fetchFromUpstream(platform, url, { timeoutMs = timeouts.requestMs, ...options } = {}) {
+  const signal = AbortSignal.any([AbortSignal.timeout(timeoutMs), deadline.getStore(), options.signal].filter(Boolean));
 
   let response;
   try {
