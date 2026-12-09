@@ -18,10 +18,6 @@ export default function StatsChart({ isLoading, userAnalytics, height = 90 }) {
   return <Bar height={height} plugins={[ChartDataLabels]} data={data} options={options} />;
 }
 
-/*
- * Rates are fractions of the opponent's wins (or losses). They are null when there are no wins (or losses), in which
- * case that bar is left empty.
- */
 export function calculateOutcomes({ mateRate, resignRate, outOfTimeRate }) {
   if (mateRate === null || mateRate === undefined) {
     return { mate: 0, resign: 0, flag: 0, other: 0 };

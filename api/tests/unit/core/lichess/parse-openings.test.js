@@ -1,7 +1,6 @@
 import { parseOpeningName, parseOpenings } from "@/core/lichess/parse-openings.js";
 import { lichessGames } from "../../../support/fixtures.js";
 
-// Lichess omits the winner for draws, represented here by null
 const game = (openingName, { winner = "white", status = "resign", accuracy } = {}) => ({
   opening: { name: openingName },
   winner,
@@ -54,7 +53,7 @@ test("should not return accuracy when no games have it", () => {
 });
 
 test("should ignore games without an opening", () => {
-  const { opening, ...gameWithoutOpening } = game("Ruy Lopez");
+  const gameWithoutOpening = { ...game("Ruy Lopez"), opening: undefined };
 
   expect(parseOpenings([gameWithoutOpening], "white")).toEqual([]);
 });

@@ -19,7 +19,6 @@ export default function MoveTimesChart({ isLoading, userAnalytics, height = 110 
 
 function calculateGraphData(moveTimes, { fontColour }) {
   const allMoveTimes = moveTimes.flat();
-  // Leave the axes to auto-scale when there are no move times (e.g. games without clocks)
   const maxMoveTimeLabel = allMoveTimes.length
     ? Math.max(...allMoveTimes.map(([timeRemaining]) => timeRemaining))
     : undefined;
@@ -91,7 +90,6 @@ function calculateGraphData(moveTimes, { fontColour }) {
   return { data, options };
 }
 
-// Whole seconds, or tenths when the axis spans only a few seconds (e.g. UltraBullet moves), e.g. "10s", "0.5s"
 function formatSeconds(seconds, _, ticks) {
   const largest = Math.max(...ticks.map((tick) => tick.value));
   return `${largest < 10 ? Number(seconds.toFixed(1)) : seconds.toFixed(0)}s`;

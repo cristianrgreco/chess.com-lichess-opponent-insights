@@ -1,5 +1,4 @@
 // @vitest-environment node
-// The background script runs in a service worker, which has no DOM
 import { createHash } from "node:crypto";
 import { vi } from "vitest";
 
@@ -28,9 +27,6 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn());
 });
 
-/**
- * Simulates Lichess redirecting back after the user authorises, echoing the state it was sent.
- */
 function authoriseWith(params = {}) {
   chrome.identity.launchWebAuthFlow.mockImplementation(async ({ url }) => {
     const state = new URL(url).searchParams.get("state");
@@ -51,7 +47,6 @@ function connectPort() {
 
 describe("PKCE", () => {
   test("creates the code challenge as the unpadded base64url SHA-256 of the verifier", async () => {
-    // Chosen so the digest's base64 contains both "/" and padding, which base64url must replace/remove
     const verifier = "dBjftJeZ4CVP-mJ0kBXWO2u-pYp0f6AS4p7qpQAh5UQ";
     const expected = createHash("sha256").update(verifier).digest("base64url");
 

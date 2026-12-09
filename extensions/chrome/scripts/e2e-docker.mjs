@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-/*
- * Runs the Playwright e2e tests inside the official Playwright Docker image (linux/arm64), so screenshots render
- * identically on every machine and in CI. Extra arguments are passed to `playwright test`, e.g. --update-snapshots.
- */
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 

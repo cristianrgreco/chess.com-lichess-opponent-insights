@@ -1,10 +1,6 @@
 import { sortByNumberOfGamesDesc } from "../analytics.js";
 import { gameResult } from "./utils.js";
 
-/**
- * Results per opening (e.g. "Sicilian Defense") and per variation within it (e.g. "Najdorf Variation"),
- * most played first.
- */
 export function parseOpenings(games, colour) {
   const openings = new Map();
 
@@ -30,7 +26,6 @@ export function parseOpenings(games, colour) {
     .sort(sortByNumberOfGamesDesc);
 }
 
-/** "Sicilian Defense: Najdorf Variation, English Attack" is the Najdorf variation of the Sicilian. */
 export function parseOpeningName(openingName) {
   const separatorIndex = openingName.indexOf(": ");
   if (separatorIndex === -1) {

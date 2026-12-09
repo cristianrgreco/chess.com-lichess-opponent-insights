@@ -1,8 +1,6 @@
 import { fetchUserAnalytics } from "@/handlers/fetch-user-analytics.js";
 import { expectValidAnalytics, unlikelyUsername } from "./invariants.js";
 
-// The real Chess.com API, through the handler
-
 async function analytics(username, gameType, colour) {
   const response = await fetchUserAnalytics({
     queryStringParameters: { platform: "chesscom", username, gameType, colour },

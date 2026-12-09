@@ -17,13 +17,10 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
 };
 
-/**
- * In-memory stand-in for the backend API. Tests configure responses and inspect the requests made.
- */
 class MockApi {
   userAnalytics = { status: 200, body: {} };
-  opponentNotes = {}; // opponent name -> notes
-  failOpponentNotesFor = new Set(); // opponent names whose notes fail to load
+  opponentNotes = {};
+  failOpponentNotesFor = new Set();
   requests = [];
 
   async handle(route) {
@@ -67,21 +64,19 @@ class MockApi {
 }
 
 export const test = base.extend({
-  // Live tests set this to false to use the real, deployed API
   mockApi: [true, { option: true }],
 
-  // eslint-disable-next-line no-empty-pattern
-  context: async ({}, use) => {
+  context: async ({ viewport, deviceScaleFactor, locale, timezoneId }, use) => {
     if (!fs.existsSync(path.join(EXTENSION_PATH, "manifest.json"))) {
       throw new Error(`Extension not built: run "npm run build" before the e2e tests`);
     }
     const context = await chromium.launchPersistentContext("", {
       channel: "chromium",
       args: [`--disable-extensions-except=${EXTENSION_PATH}`, `--load-extension=${EXTENSION_PATH}`],
-      viewport: { width: 1280, height: 1000 },
-      deviceScaleFactor: 1,
-      locale: "en-GB",
-      timezoneId: "UTC",
+      viewport,
+      deviceScaleFactor,
+      locale,
+      timezoneId,
     });
     await use(context);
     await context.close();
@@ -92,16 +87,14 @@ export const test = base.extend({
     await use(serviceWorker);
   },
 
-  api: async ({ context, mockApi }, use) => {
-    const api = new MockApi();
-    if (mockApi) {
-      await context.route(`${API_URL}/**`, (route) => api.handle(route));
-    }
-    await use(api);
+  api: async ({ mockApi }, use) => {
+    await use(mockApi ? new MockApi() : undefined);
   },
 
-  // eslint-disable-next-line no-unused-vars -- depends on api so that the API is mocked before the page loads
   page: async ({ context, api }, use) => {
+    if (api) {
+      await context.route(`${API_URL}/**`, (route) => api.handle(route));
+    }
     await context.route("https://lichess.org/**", (route) =>
       route.fulfill({ path: fixture("pages", "lichess-game.html"), contentType: "text/html" }),
     );
@@ -113,9 +106,6 @@ export const test = base.extend({
   },
 });
 
-/**
- * Serves a variant of one of the fixture game pages, e.g. to remove an element the extension relies on.
- */
 export async function routeModifiedPage(page, url, fixturePage, modify) {
   const html = fs.readFileSync(fixture("pages", fixturePage), "utf8");
   const modified = modify(html);

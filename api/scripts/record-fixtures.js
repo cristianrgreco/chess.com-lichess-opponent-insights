@@ -1,20 +1,4 @@
 #!/usr/bin/env node
-/*
- * Records real Chess.com and Lichess API responses into tests/fixtures, trimmed to a sensible size.
- *
- *   node scripts/record-fixtures.js
- *
- * The fixtures are public game data only. Re-recording changes the data, so unit tests with
- * hand-checked expectations against these files will need updating afterwards.
- *
- * Lichess games come from two sources:
- * - games.ndjson: a varied sample (draws, increments, every way of winning) from the latest finished
- *   blitz arena with increment. Tournament exports are public.
- * - user-games.ndjson: a player's games from the endpoint production uses. Lichess only allows this with
- *   authentication, so it's only recorded when LICHESS_PAT is set (a personal access token from
- *   https://lichess.org/account/oauth/token). Anonymous rating histories are also unreliable, so the
- *   token is used for those too when available.
- */
 import fs from "node:fs/promises";
 import path from "node:path";
 
@@ -23,7 +7,6 @@ const CHESSCOM_USER = "leanbeansteenmachine";
 const CHESSCOM_SAMPLE_USER = "Hikaru";
 const LICHESS_USER = "Spaghetti_Spoghotti";
 const LICHESS_GAMES_USER = "thibault";
-// Needs a rating history that includes puzzles
 const LICHESS_RATING_HISTORY_USER = "thibault";
 const lichessAuthorisation = process.env.LICHESS_PAT ? { Authorization: `Bearer ${process.env.LICHESS_PAT}` } : {};
 
@@ -52,7 +35,6 @@ async function write(relativePath, content) {
   console.log(`Wrote ${path.relative(process.cwd(), file)}`);
 }
 
-/** Keeps at most `perCategory` items per category, up to `max` items. */
 function sampleByCategory(items, categoryOf, perCategory, max) {
   const counts = new Map();
   const sample = [];
@@ -70,7 +52,6 @@ async function recordChesscom() {
   const base = `https://api.chess.com/pub/player/${CHESSCOM_USER}`;
   await write("chesscom/stats.json", await getJson(`${base}/stats`));
 
-  // Only the latest few monthly archives, so fetching games has a bounded number of requests to mock
   const { archives } = await getJson(`${base}/games/archives`);
   const latestArchives = archives.slice(-3);
   await write("chesscom/archives.json", { archives: latestArchives });
@@ -79,7 +60,6 @@ async function recordChesscom() {
     await write(`chesscom/games-${year}-${month}.json`, await getJson(archive));
   }
 
-  // A varied sample (increments, draws, variants, every kind of result) from a very active player
   const sampleArchives = (await getJson(`https://api.chess.com/pub/player/${CHESSCOM_SAMPLE_USER}/games/archives`))
     .archives;
   const { games } = await getJson(sampleArchives.at(-2));
@@ -130,7 +110,7 @@ async function recordLichess() {
 
 const toNdjson = (values) => values.map((value) => JSON.stringify(value)).join("\n") + "\n";
 
-const only = process.argv[2]; // "chesscom" or "lichess" to record one platform
+const only = process.argv[2];
 if (!only || only === "chesscom") {
   await recordChesscom();
 }

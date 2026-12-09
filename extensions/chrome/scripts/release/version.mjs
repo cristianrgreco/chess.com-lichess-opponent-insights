@@ -1,7 +1,3 @@
-/*
- * Chrome extension versions are 1-4 dot-separated integers (0-65535). Releases use MAJOR.MINOR.PATCH.
- */
-
 export function parseVersion(version) {
   const parts = String(version).split(".");
   if (parts.length < 1 || parts.length > 4 || parts.some((part) => !/^(0|[1-9]\d{0,4})$/.test(part))) {
@@ -29,10 +25,6 @@ export function bumpPatch(version) {
   return `${major}.${minor}.${patch + 1}`;
 }
 
-/**
- * The next version to release: one patch above the latest version the Chrome Web Store has (published or in review),
- * unless manifest.json has been bumped beyond that by hand (e.g. to 1.7.0 for a new feature).
- */
 export function nextVersion(manifestVersion, storeVersions) {
   const latestStoreVersion = storeVersions.filter(Boolean).sort(compareVersions).at(-1);
   const [major, minor, patch] = parseVersion(manifestVersion);

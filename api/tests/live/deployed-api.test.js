@@ -1,10 +1,5 @@
 import { expectValidAnalytics, unlikelyUsername } from "./invariants.js";
 
-/*
- * Smoke tests for the deployed API, e.g. after a deployment:
- *
- *   API_URL=https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod npm run test:live -- deployed-api
- */
 const API_URL = process.env.API_URL?.replace(/\/$/, "");
 const authorisation = process.env.LICHESS_PAT ? `Bearer ${process.env.LICHESS_PAT}` : undefined;
 
@@ -57,7 +52,6 @@ describe.skipIf(!API_URL)("deployed API (needs API_URL)", () => {
   });
 
   test("should read and write opponent notes", async () => {
-    // Always writes the same item, reserved for this test
     const notes = `Smoke test ${new Date().toISOString()}`;
     const saved = await fetch(`${API_URL}/opponent-notes`, {
       method: "POST",

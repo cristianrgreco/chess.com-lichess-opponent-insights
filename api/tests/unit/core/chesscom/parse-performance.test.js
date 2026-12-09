@@ -43,7 +43,7 @@ describe("ratings", () => {
   });
 
   test("should set highest rating to current rating + rating deviation if there is no best rating", () => {
-    const { best, ...withoutBest } = statsResponse.chess_blitz;
+    const withoutBest = { ...statsResponse.chess_blitz, best: undefined };
 
     const performance = parsePerformance({ chess_blitz: withoutBest }, [], "blitz", "white");
 
@@ -109,7 +109,6 @@ describe("disconnects", () => {
 });
 
 describe("streaks", () => {
-  // Games are newest first, and a draw ends a streak
   test.each([
     { games: [], winning: 0, losing: 0, tilt: false },
     { games: [win()], winning: 1, losing: 0, tilt: false },

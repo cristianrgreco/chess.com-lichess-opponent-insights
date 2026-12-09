@@ -106,7 +106,6 @@ test("should throw an upstream error when an archive cannot be fetched", async (
 });
 
 describe("real games", () => {
-  // The latest 3 archives: 2023/08, 2024/09 and 2026/01
   beforeEach(() => {
     chesscom
       .get("/pub/player/leanbeansteenmachine/games/archives")

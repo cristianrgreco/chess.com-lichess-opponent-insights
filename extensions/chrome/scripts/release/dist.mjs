@@ -10,16 +10,13 @@ function listFiles(dir) {
     .sort();
 }
 
-/**
- * A hash of everything that ships in the extension, ignoring the version in manifest.json, so two builds can be
- * compared to tell whether there is anything new to release.
- */
 export function hashDist(dir) {
   const hash = createHash("sha256");
   for (const file of listFiles(dir)) {
     let contents = fs.readFileSync(path.join(dir, file));
     if (file === "manifest.json") {
-      const { version, ...manifest } = JSON.parse(contents);
+      const manifest = JSON.parse(contents);
+      delete manifest.version;
       contents = Buffer.from(JSON.stringify(manifest));
     }
     hash.update(`${file}\0${contents.length}\0`).update(contents);

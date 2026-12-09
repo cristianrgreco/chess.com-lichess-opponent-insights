@@ -45,7 +45,6 @@ test("should return null rates when there are no wins or no losses", () => {
 });
 
 test("should parse stats for real games", () => {
-  // White won 10 (3 by mate, 4 by resignation, 2 on time, 1 by the opponent leaving), lost 9 (3, 4, 2), drew 1
   expect(parseGameStats(lichessGames(), "white")).toEqual({
     numberOfGames: 20,
     win: { mateRate: 0.3, resignRate: 0.4, outOfTimeRate: 0.2 },

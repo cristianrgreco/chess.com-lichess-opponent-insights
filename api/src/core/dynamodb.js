@@ -18,7 +18,6 @@ export function getDocClient() {
   return docClient;
 }
 
-/** For a local DynamoDB, e.g. in tests. */
 function localConfig(endpoint) {
   return {
     endpoint,

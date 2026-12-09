@@ -5,9 +5,6 @@ import { isUsername, trimmed } from "./validation.js";
 
 export const MAX_NOTES_LENGTH = 10_000;
 
-/**
- * GET /opponent-notes?username=&opponentName=
- */
 export const getOpponentNotes = withResponseLog(async function getOpponentNotes(event) {
   const params = event.queryStringParameters ?? {};
   const username = trimmed(params.username);
@@ -28,9 +25,6 @@ export const getOpponentNotes = withResponseLog(async function getOpponentNotes(
   return response(200, { notes: dbResponse.Item?.notes });
 });
 
-/**
- * POST /opponent-notes { username, opponentName, notes }
- */
 export const createOrUpdateOpponentNotes = withResponseLog(async function createOrUpdateOpponentNotes(event) {
   let body;
   try {
@@ -42,7 +36,6 @@ export const createOrUpdateOpponentNotes = withResponseLog(async function create
   const username = trimmed(body?.username);
   const opponentName = trimmed(body?.opponentName);
   const notes = body?.notes;
-  // Notes are private to the user, so only their size is logged
   console.log(`Save opponent notes: ${JSON.stringify({ username, opponentName, notesLength: notes?.length })}`);
 
   if (!isUsername(username) || !isUsername(opponentName)) {

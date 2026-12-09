@@ -116,7 +116,6 @@ describe("outcomes", () => {
     const labels = data.datasets.map((dataset) =>
       dataset.data.map((value, dataIndex) => options.plugins.datalabels.formatter(value, { dataset, dataIndex })),
     );
-    // Mate, Resign, Flag, Other x Wins, Losses: each bar's labels add up to 100
     expect(labels).toEqual([
       ["30", "15"],
       ["55", "60"],

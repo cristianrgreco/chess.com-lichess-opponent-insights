@@ -1,7 +1,3 @@
-/*
- * Assertions that hold for any player's analytics, so live tests don't break as players play more games.
- */
-
 const MIN_RATING = 100;
 const MAX_RATING = 4000;
 
@@ -52,7 +48,6 @@ function expectValidGames({ stats, openings, moveTimes }) {
   expectCount(stats.numberOfGames);
   expect(stats.numberOfGames).toBeLessThanOrEqual(60);
 
-  // Every game is counted in exactly one opening, as a win, loss or draw
   const totals = openings.reduce(
     (sum, { insights }) => ({
       win: sum.win + insights.totals.win,

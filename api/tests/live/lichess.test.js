@@ -10,8 +10,6 @@ import {
   unlikelyUsername,
 } from "./invariants.js";
 
-// The real Lichess API. Exporting a player's games requires authentication, so the full analytics
-// tests only run when LICHESS_PAT is set (a personal access token: https://lichess.org/account/oauth/token).
 const authorisation = process.env.LICHESS_PAT ? `Bearer ${process.env.LICHESS_PAT}` : undefined;
 
 describe("performance and rating history (no authentication needed)", () => {
@@ -31,7 +29,6 @@ describe("performance and rating history (no authentication needed)", () => {
   });
 
   test("should parse a rating history", async () => {
-    // Anonymous rating histories are sometimes empty, so this only checks the puzzle rating is valid if present
     expectValidPuzzleRating(parsePuzzleRating(await fetchRatingHistory(undefined, "DrNykterstein")));
   });
 

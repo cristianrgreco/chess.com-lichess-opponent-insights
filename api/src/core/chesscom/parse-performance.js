@@ -5,12 +5,10 @@ export function parsePerformance(statsResponse, games, gameType, colour) {
   const currentStreak = calculateStreak(games, colour);
 
   return {
-    // Chess.com only gives the current rating and its deviation, so the range is current ± deviation
     lowestRating: performance?.last ? performance.last.rating - performance.last.rd : null,
     lowestRatingDateTime: null,
     ...calculateHighestRating(performance),
     currentRating: performance?.last ? performance.last.rating : null,
-    // Chess.com has no all-time count of disconnects, so both are counted over the games analysed
     totalNumberOfGames: games.length,
     totalNumberOfDisconnects: games.filter((game) => game[colour].result === "abandoned").length,
     currentLosingStreak: currentStreak < 0 ? -currentStreak : 0,
@@ -33,10 +31,6 @@ function calculateHighestRating(performance) {
   }
 }
 
-/**
- * Positive for a winning streak, negative for a losing streak, from games sorted newest first. As on
- * Lichess, a draw ends a streak.
- */
 function calculateStreak(games, colour) {
   let streak = 0;
 

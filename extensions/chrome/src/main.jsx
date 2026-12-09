@@ -9,7 +9,6 @@ import { isChesscomGamePage } from "./chesscom/game-info.js";
 if (document.location.hostname === "lichess.org" && isLichessGamePage(document)) {
   renderLichessApp();
 } else if (document.location.hostname === "www.chess.com") {
-  // Chess.com is a single-page app, so wait until the user navigates to a game
   const interval = setInterval(() => {
     if (isChesscomGamePage(document.location)) {
       clearInterval(interval);
@@ -50,10 +49,9 @@ function renderChesscomApp() {
   const rootDiv = document.createElement("div");
   document.body.appendChild(rootDiv);
 
-  const port = chrome.runtime.connect({ name: "ca-port" });
   ReactDOM.createRoot(rootDiv).render(
     <React.StrictMode>
-      <ChesscomPageWrapper port={port} />
+      <ChesscomPageWrapper />
     </React.StrictMode>,
   );
 }

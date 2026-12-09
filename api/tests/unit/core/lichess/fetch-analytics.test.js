@@ -60,8 +60,6 @@ test("should exclude games that never started", async () => {
 });
 
 test("should return analytics from a real export of a player's games", async () => {
-  // 10 of thibault's blitz games as white: won 5 (1 by mate, 2 by resignation, 2 on time) and lost 5
-  // (2 by mate, 3 by resignation). 3 were the Exchange Variation of the French Defense.
   mockLichess({ games: readFixture("lichess/user-games.ndjson") });
 
   const { games } = await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");

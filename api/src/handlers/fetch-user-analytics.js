@@ -10,12 +10,6 @@ const GAME_TYPES = {
 };
 const COLOURS = ["white", "black"];
 
-/**
- * GET /user-analytics?platform=lichess|chesscom&username=&gameType=&colour=
- *
- * Lichess requests must include the user's Lichess access token in the Authorization header, which is
- * forwarded to Lichess.
- */
 export const fetchUserAnalytics = withResponseLog(async function fetchUserAnalytics(event) {
   const params = event.queryStringParameters ?? {};
   console.log(`Request received: ${JSON.stringify(params)}`);
@@ -53,7 +47,6 @@ export const fetchUserAnalytics = withResponseLog(async function fetchUserAnalyt
 });
 
 function upstreamErrorResponse(err) {
-  // Also when reading a response body takes too long, which happens after fetchFromUpstream returns
   if (isTimeout(err)) {
     return errorResponse(504, `${err.platform ?? "The chess platform"} took too long to respond, try again later`);
   }

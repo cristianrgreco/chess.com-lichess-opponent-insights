@@ -12,12 +12,10 @@ export async function setup(project) {
   container = await new GenericContainer(DYNAMODB_LOCAL_IMAGE)
     .withCommand(["-jar", "DynamoDBLocal.jar", "-inMemory"])
     .withExposedPorts(8000)
-    // DynamoDB Local answers plain HTTP requests with a 400 once it's ready
     .withWaitStrategy(Wait.forHttp("/", 8000).forStatusCode(400))
     .start();
   const endpoint = `http://${container.getHost()}:${container.getMappedPort(8000)}`;
 
-  // Create the tables exactly as they're defined for deployment
   const serverlessYml = yaml.parse(
     fs.readFileSync(path.resolve(import.meta.dirname, "..", "..", "serverless.yml"), "utf8"),
   );

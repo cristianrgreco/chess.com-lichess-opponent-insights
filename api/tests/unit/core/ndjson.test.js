@@ -19,7 +19,7 @@ test("should parse lines split across chunks", async () => {
 
 test("should parse multi-byte characters split across chunks", async () => {
   const bytes = new TextEncoder().encode('{"name":"Ruy López"}\n');
-  const splitAt = bytes.indexOf(0xc3) + 1; // inside the 2-byte "ó"
+  const splitAt = bytes.indexOf(0xc3) + 1;
 
   expect(await parse(bytes.slice(0, splitAt), bytes.slice(splitAt))).toEqual([{ name: "Ruy López" }]);
 });

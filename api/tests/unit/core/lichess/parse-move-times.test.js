@@ -2,7 +2,6 @@ import { parseMoveTimes } from "@/core/lichess/parse-move-times.js";
 import { lichessGames } from "../../../support/fixtures.js";
 
 test("should return the time remaining and time taken for each move, adding back the increment", () => {
-  // A 3+2 game: white's clock after their first 4 moves is 180.03, 180.51, 180.43, 180.99
   const [game] = lichessGames();
   expect(game.clock.increment).toEqual(2);
 
@@ -28,7 +27,6 @@ test("should return move times for black", () => {
 });
 
 test("should keep moves in the order they were played", () => {
-  // Without increment, a player's clock only goes down, but with increment it can go up
   const game = { clocks: [18000, 0, 18100, 0, 17900, 0], clock: { initial: 180, increment: 2 } };
 
   expect(parseMoveTimes([game], "white")).toEqual([

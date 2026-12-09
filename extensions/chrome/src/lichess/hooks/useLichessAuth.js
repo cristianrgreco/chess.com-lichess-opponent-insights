@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
-/**
- * Access token state: `null` while loading, `undefined` when the user needs to authorise, otherwise the token.
- */
 export default function useLichessAuth({ port, user, setError }) {
   const [accessToken, setAccessToken] = useState(null);
+
+  const onAuthFailed = useEffectEvent(() => setError?.("Failed to authorise with Lichess."));
 
   useEffect(() => {
     function listener(message) {
@@ -22,7 +21,7 @@ export default function useLichessAuth({ port, user, setError }) {
           if (message.payload) {
             setAccessToken(message.payload.value);
           } else {
-            setError?.("Failed to authorise with Lichess.");
+            onAuthFailed();
           }
           break;
       }
@@ -38,9 +37,7 @@ export default function useLichessAuth({ port, user, setError }) {
       console.log("Removing access token listener from port");
       port.onMessage.removeListener(listener);
     };
-    // Subscribe and fetch the token once: the port and setError don't change while the app is mounted
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [port]);
 
   function startAuthFlow() {
     port.postMessage({ action: "AUTH_LICHESS", payload: { user } });

@@ -64,9 +64,6 @@ export function shouldRefreshAuthToken(expiresAt) {
   return !(timeRemainingMins >= 60);
 }
 
-/**
- * OAuth 2.0 authorisation code flow with PKCE: https://lichess.org/api#tag/OAuth
- */
 export async function requestAccessToken({ user }) {
   const codeVerifier = randomString(64);
   const state = randomString(16);
@@ -119,7 +116,7 @@ export async function requestAccessToken({ user }) {
 
   return {
     value: responseJson["access_token"],
-    expiresAt: Date.now() + responseJson["expires_in"] * 1000, // `expires_in` is in seconds
+    expiresAt: Date.now() + responseJson["expires_in"] * 1000,
   };
 }
 

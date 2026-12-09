@@ -45,7 +45,6 @@ jobs:
 
   e2e:
     name: E2E tests
-    # Screenshot baselines are rendered in the Playwright Docker image on linux/arm64, locally and here
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
@@ -72,7 +71,6 @@ jobs:
   release:
     name: Release to Chrome Web Store
     needs: [unit, e2e]
-    # Needs the Chrome Web Store repository variables (see extensions/chrome/RELEASING.md), so forks skip it
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CWS_PUBLISHER_ID != ''
     runs-on: ubuntu-24.04-arm
     environment: chrome-web-store
@@ -122,14 +120,11 @@ jobs:
         if: steps.changes.outputs.release == 'true'
         uses: google-github-actions/auth@v3
         with:
-          # Either Workload Identity Federation (preferred, no long-lived key)...
           workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
-          # ...or a service account key
           credentials_json: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/chromewebstore
-          # Only the access token is used: don't write a credentials file into the workspace
           create_credentials_file: false
           export_environment_variables: false
 
@@ -147,7 +142,6 @@ jobs:
 
           node scripts/release/cli.mjs publish "$zip_file"
 
-          # Release notes from the commits that changed the extension (GitHub's generated notes include the API too)
           {
             echo "## Changes"
             echo
