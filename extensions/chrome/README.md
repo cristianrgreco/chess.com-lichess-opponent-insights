@@ -31,11 +31,15 @@ The e2e tests compare screenshots pixel for pixel, so dependency updates that ch
 They run inside the [Playwright Docker image](https://playwright.dev/docs/docker) (linux/arm64) so that rendering is
 identical locally and in CI; the image version follows the installed `@playwright/test` version.
 
-Format your code with:
+Format and lint your code with:
 
 ```bash
 npm run format
+npm run lint
 ```
+
+CI fails on any lint warning. The linter (ESLint) checks the rules of React hooks: if an effect deliberately leaves out a
+dependency, disable `react-hooks/exhaustive-deps` for that line and say why.
 
 ## Releasing
 

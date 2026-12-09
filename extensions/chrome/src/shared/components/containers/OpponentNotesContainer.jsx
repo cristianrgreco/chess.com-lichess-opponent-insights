@@ -39,6 +39,8 @@ export default function OpponentNotesContainer({ shouldInit, gameInfo, setError,
       console.log("Aborting fetching opponent notes");
       abortController.abort();
     };
+    // Only re-fetch for a new game: setError and setOpponentNotes are the parent's state setters
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shouldInit, gameInfo]);
 
   function onSaveOpponentNotes(e) {

@@ -100,6 +100,7 @@ export const test = base.extend({
     await use(api);
   },
 
+  // eslint-disable-next-line no-unused-vars -- depends on api so that the API is mocked before the page loads
   page: async ({ context, api }, use) => {
     await context.route("https://lichess.org/**", (route) =>
       route.fulfill({ path: fixture("pages", "lichess-game.html"), contentType: "text/html" }),

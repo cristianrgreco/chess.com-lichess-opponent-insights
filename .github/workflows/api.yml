@@ -39,6 +39,7 @@ jobs:
           cache-dependency-path: api/package-lock.json
       - run: npm ci
       - run: npm run format:check
+      - run: npm run lint
       # Unit and integration tests: no network access to Chess.com/Lichess, DynamoDB runs in a container
       - run: npm test
 

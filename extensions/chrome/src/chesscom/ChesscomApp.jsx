@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import "./ChesscomApp.css";
 import logo from "@/logo_128x128.png";
 import {
@@ -17,7 +17,7 @@ import {
   ErrorBar,
 } from "@/shared";
 
-export default function ChesscomApp({ port, gameInfo }) {
+export default function ChesscomApp({ gameInfo }) {
   const [visible, setVisible] = useState(false); // panel state
   const [userOpen, setUserOpen] = useState(false); // ← NEW: manual override
   const [opponentNotes, setOpponentNotes] = useState(null);
@@ -31,11 +31,13 @@ export default function ChesscomApp({ port, gameInfo }) {
 
   // show panel automatically when analytics arrive
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- visible is also toggled by the user and auto-hidden, so it can't be derived
     if (userAnalytics) setVisible(true);
   }, [userAnalytics]);
 
   // cancel manual override, and clear errors from the previous game, when a new game starts
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset on a new game without remounting, which would re-fetch
     setUserOpen(false);
     setError(null);
   }, [gameInfo]);

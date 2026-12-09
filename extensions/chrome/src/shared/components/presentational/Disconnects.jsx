@@ -1,5 +1,3 @@
-import React from "react";
-
 export default function Disconnects({ userAnalytics }) {
   return (
     <span className={`ca_disconnects ca_placeholder ${userAnalytics ? "" : "ca_placeholder_enabled"}`}>

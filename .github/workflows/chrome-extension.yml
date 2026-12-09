@@ -40,6 +40,7 @@ jobs:
           cache-dependency-path: extensions/chrome/package-lock.json
       - run: npm ci
       - run: npm run format:check
+      - run: npm run lint
       - run: npm test
 
   e2e:
