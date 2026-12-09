@@ -18,8 +18,6 @@ afterEach(() => {
 });
 
 test("should return analytics for the player's games as white", async () => {
-  // 5 blitz games as white, newest first: lost by mate, lost by resignation, won by resignation,
-  // lost by abandoning, lost by mate
   const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "white");
 
   expect(analytics.performance).toEqual({
@@ -54,8 +52,6 @@ test("should return analytics for the player's games as white", async () => {
 });
 
 test("should return analytics for the player's games as black", async () => {
-  // 6 blitz games as black, newest first: lost by mate, lost by resignation, lost by resignation,
-  // won on time, won by resignation, lost by resignation
   const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "black");
 
   expect(analytics.games.stats).toEqual({

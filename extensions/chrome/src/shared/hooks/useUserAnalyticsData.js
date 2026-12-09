@@ -1,8 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { api } from "@/shared";
 
 export default function useUserAnalyticsData({ platform, gameInfo, setError, accessToken, onUnauthorised }) {
-  const [userAnalytics, setUserAnalytics] = useState(null);
+  const [result, setResult] = useState(null);
+
+  const onFetchFailed = useEffectEvent((err) => {
+    if (err?.status === 401 && onUnauthorised) {
+      console.log("Access token rejected");
+      onUnauthorised();
+    } else {
+      setError("Failed to fetch user analytics.");
+    }
+  });
 
   useEffect(() => {
     if (platform === "lichess" && !accessToken) {
@@ -13,8 +22,6 @@ export default function useUserAnalyticsData({ platform, gameInfo, setError, acc
     const abortController = new AbortController();
 
     console.log("Fetching user analytics");
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- clear the previous opponent's analytics while the new ones load
-    setUserAnalytics(null);
     api
       .fetchUserAnalytics(
         platform,
@@ -24,19 +31,13 @@ export default function useUserAnalyticsData({ platform, gameInfo, setError, acc
         accessToken,
         abortController.signal,
       )
-      .then((response) => {
+      .then((userAnalytics) => {
         console.log("Fetched user analytics");
-        setUserAnalytics(response);
+        setResult({ gameInfo, accessToken, userAnalytics });
       })
       .catch((err) => {
-        if (abortController.signal.aborted) {
-          return;
-        }
-        if (err?.status === 401 && onUnauthorised) {
-          console.log("Access token rejected");
-          onUnauthorised();
-        } else {
-          setError("Failed to fetch user analytics.");
+        if (!abortController.signal.aborted) {
+          onFetchFailed(err);
         }
       });
 
@@ -44,9 +45,7 @@ export default function useUserAnalyticsData({ platform, gameInfo, setError, acc
       console.log("Aborting fetching user analytics");
       abortController.abort();
     };
-    // Only re-fetch for a new game or token: onUnauthorised and setError are callbacks, and clearAccessToken isn't memoised
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [platform, gameInfo, accessToken]);
 
-  return userAnalytics;
+  return result?.gameInfo === gameInfo && result.accessToken === accessToken ? result.userAnalytics : null;
 }

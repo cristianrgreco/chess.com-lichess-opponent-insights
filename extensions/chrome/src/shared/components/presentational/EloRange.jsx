@@ -6,7 +6,6 @@ export default function EloRange({ isLoading, userAnalytics }) {
   const placeholderClass = isLoading ? "ca_placeholder_enabled" : "";
 
   const performance = userAnalytics?.performance ?? {};
-  // Ratings the platform doesn't provide are null (or missing)
   const lowestRating = performance.lowestRating ?? 0;
   const highestRating = performance.highestRating ?? 0;
   const currentRating = performance.currentRating ?? 0;

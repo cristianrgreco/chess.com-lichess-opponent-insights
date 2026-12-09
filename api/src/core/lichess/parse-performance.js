@@ -1,6 +1,3 @@
-/**
- * @param perfResponse the response from the Lichess performance statistics endpoint
- */
 export function parsePerformance({ perf, stat } = {}) {
   const currentLosingStreak = stat?.resultStreak?.loss?.cur?.v ?? 0;
 

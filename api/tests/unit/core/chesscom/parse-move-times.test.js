@@ -47,7 +47,6 @@ test("should return the time remaining and time taken for each of black's moves"
 });
 
 test("should add the increment back to the time taken", () => {
-  // Hikaru (white) in a 5+1 game: clocks after his moves are 300.6, 300.5, 300.9, 301.5, 301
   const game = chesscomSampleGames()[26];
   expect(game.time_control).toEqual("300+1");
 

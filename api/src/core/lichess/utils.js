@@ -9,7 +9,6 @@ export function authorisationHeaders(authorisation) {
   return authorisation ? { Authorization: authorisation } : {};
 }
 
-/** "win", "lose" or "draw" from the point of view of the player with the given colour. */
 export function gameResult(game, colour) {
   if (!game.winner) {
     return "draw";

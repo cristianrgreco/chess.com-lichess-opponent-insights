@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import "chart.js/auto";
 import "./LichessApp.css";
 import Tab from "@/lichess/components/presentational/Tab";
@@ -24,7 +24,7 @@ import {
 } from "@/shared";
 
 export default function LichessApp({ port, gameInfo }) {
-  const [currentTab, setCurrentTab] = useState("STATS");
+  const [selectedTab, setSelectedTab] = useState(null);
   const [opponentNotes, setOpponentNotes] = useState(null);
   const [error, setError] = useState(null);
 
@@ -35,18 +35,10 @@ export default function LichessApp({ port, gameInfo }) {
     gameInfo,
     accessToken,
     setError,
-    onUnauthorised: clearAccessToken, // e.g. the token was revoked: ask the user to authorise again
+    onUnauthorised: clearAccessToken,
   });
 
-  useEffect(() => {
-    if (preferences) {
-      console.log(`Setting current tab from preferences: ${preferences.currentTab}`);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved tab arrives later from the background script, then the user can change it
-      setCurrentTab(preferences.currentTab);
-    } else {
-      console.log("Preferences not found");
-    }
-  }, [preferences]);
+  const currentTab = selectedTab ?? preferences?.currentTab ?? "STATS";
 
   function onClickAuthorise() {
     setError(null);
@@ -54,7 +46,7 @@ export default function LichessApp({ port, gameInfo }) {
   }
 
   function setAndSaveCurrentTab(currentTab) {
-    setCurrentTab(currentTab);
+    setSelectedTab(currentTab);
     console.log("Saving preferences");
     savePreferences({ currentTab });
   }

@@ -18,8 +18,8 @@ import {
 } from "@/shared";
 
 export default function ChesscomApp({ gameInfo }) {
-  const [visible, setVisible] = useState(false); // panel state
-  const [userOpen, setUserOpen] = useState(false); // ← NEW: manual override
+  const [userChoice, setUserChoice] = useState(null);
+  const [autoHidden, setAutoHidden] = useState(false);
   const [opponentNotes, setOpponentNotes] = useState(null);
   const [error, setError] = useState(null);
 
@@ -29,31 +29,15 @@ export default function ChesscomApp({ gameInfo }) {
     setError,
   });
 
-  // show panel automatically when analytics arrive
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- visible is also toggled by the user and auto-hidden, so it can't be derived
-    if (userAnalytics) setVisible(true);
-  }, [userAnalytics]);
+  const visible = userChoice ?? (userAnalytics !== null && !autoHidden);
 
-  // cancel manual override, and clear errors from the previous game, when a new game starts
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset on a new game without remounting, which would re-fetch
-    setUserOpen(false);
-    setError(null);
-  }, [gameInfo]);
+    if (userChoice !== null || userAnalytics === null || autoHidden) return;
+    const timeout = setTimeout(() => setAutoHidden(true), 10_000);
+    return () => clearTimeout(timeout);
+  }, [userChoice, userAnalytics, autoHidden]);
 
-  // auto‑hide 10s after becoming visible, but ONLY if it wasn’t a manual open
-  useEffect(() => {
-    if (!visible || userOpen || !userAnalytics) return;
-    const t = setTimeout(() => setVisible(false), 10_000);
-    return () => clearTimeout(t);
-  }, [visible, userOpen, userAnalytics]);
-
-  const togglePanel = () => {
-    const newVisibility = !visible;
-    setVisible(newVisibility);
-    setUserOpen(newVisibility);
-  };
+  const togglePanel = () => setUserChoice(!visible);
 
   return (
     <PageStylesWrapper>

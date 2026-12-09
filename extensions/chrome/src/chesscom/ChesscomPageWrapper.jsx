@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import ChesscomApp from "@/chesscom/ChesscomApp.jsx";
 import { getChesscomGameInfo, isSameGameInfo } from "@/chesscom/game-info.js";
 
-export default function ChesscomPageWrapper({ port }) {
+export default function ChesscomPageWrapper() {
   const [gameInfo, setGameInfo] = useState(null);
 
   useEffect(() => {
@@ -21,8 +21,6 @@ export default function ChesscomPageWrapper({ port }) {
 
     updateGameInfo();
 
-    // Chess.com is a single-page app: watch for a new game starting, whether the player elements are updated in
-    // place or replaced
     console.log("Starting mutation observer");
     const observer = new MutationObserver(updateGameInfo);
     observer.observe(document.body, { characterData: true, childList: true, subtree: true });
@@ -33,9 +31,9 @@ export default function ChesscomPageWrapper({ port }) {
     };
   }, []);
 
-  // Until a game starts, and against a guest, show nothing. Between games, keep showing the last opponent.
   if (gameInfo === null || gameInfo.opponentIsGuest) {
     return null;
   }
-  return <ChesscomApp port={port} gameInfo={gameInfo} />;
+  const gameKey = [gameInfo.user, gameInfo.opponent, gameInfo.opponentColour, gameInfo.gameType].join("/");
+  return <ChesscomApp key={gameKey} gameInfo={gameInfo} />;
 }

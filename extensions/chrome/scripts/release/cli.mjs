@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-/*
- * Release steps used by .github/workflows/chrome-extension.yml. Chrome Web Store settings come from the environment:
- * CWS_PUBLISHER_ID, CWS_EXTENSION_ID and CWS_ACCESS_TOKEN.
- *
- *   cli.mjs dist-hash <dist>                 Print the hash of what ships (see dist.mjs)
- *   cli.mjs next-version <manifest.json>     Print the next version, based on what the store already has
- *   cli.mjs set-version <dist> <version>     Set the version in the built manifest
- *   cli.mjs publish <zip>                    Upload the zip and submit it for review/publishing
- */
 import fs from "node:fs";
 import { ChromeWebStore } from "./chrome-web-store.mjs";
 import { hashDist, setDistVersion } from "./dist.mjs";

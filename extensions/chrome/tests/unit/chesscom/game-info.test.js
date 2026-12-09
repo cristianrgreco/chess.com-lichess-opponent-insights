@@ -4,7 +4,6 @@ import { loadPage } from "../page-fixtures.js";
 const OPPONENT_WITH_FLAG =
   /OpponentName<\/span>\s*<div class="cc-country-flag-component" data-user-block-part="flag"><\/div>/;
 
-/** Gives the opponent a name, without the country flag that members' names come with. */
 function withOpponentWithoutFlag(name) {
   return (html) => html.replace(OPPONENT_WITH_FLAG, `${name}</span>`);
 }
@@ -56,7 +55,6 @@ test("marks games against guests", () => {
   expect(getChesscomGameInfo(page)).toMatchObject({ opponent: "Guest1498091042", opponentIsGuest: true });
 });
 
-// Chess.com's placeholder in English, Russian and Portuguese
 test.each(["Opponent", "Противник", "Adversário"])(
   "returns null while Chess.com is looking for an opponent (%s)",
   (name) => {

@@ -53,7 +53,7 @@ const toggle = () => act(async () => document.querySelector(".ca_chesscom__colla
 
 async function renderApp() {
   render(<ChesscomApp gameInfo={gameInfo} />);
-  await act(async () => {}); // let the analytics request resolve
+  await act(async () => {});
 }
 
 test("fetches analytics for the opponent without an access token", async () => {

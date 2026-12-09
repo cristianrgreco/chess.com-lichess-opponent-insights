@@ -11,18 +11,12 @@ export default defineConfig([
     languageOptions: {
       globals: globals.node,
     },
-    rules: {
-      // Allow `const { omitted, ...rest } = object` to drop a property
-      "no-unused-vars": ["error", { ignoreRestSiblings: true }],
-    },
   },
   {
-    // Vitest runs with `globals: true` (see vitest.config.js)
     files: ["tests/**/*.js"],
     languageOptions: {
       globals: globals.vitest,
     },
   },
-  // Last, to turn off the rules that conflict with Prettier
   prettier,
 ]);

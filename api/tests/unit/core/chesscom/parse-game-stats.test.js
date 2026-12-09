@@ -65,7 +65,6 @@ test("should return null rates when there are no games", () => {
 });
 
 test("should parse stats for real games", () => {
-  // 40 games: white won 14 (4 by mate, 5 by resignation, 5 on time), lost 15 (4, 6, 5), drew 11
   const { numberOfGames, win, lose } = parseGameStats(chesscomSampleGames(), "white");
 
   expect(numberOfGames).toEqual(40);

@@ -1,7 +1,5 @@
 name: Live
 
-# Checks that everything works for real: the API against the real Chess.com and Lichess APIs, and the extension
-# against the deployed API. Runs daily (to catch upstream changes) and after every API deployment.
 on:
   schedule:
     - cron: "17 6 * * *"

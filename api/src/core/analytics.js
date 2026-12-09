@@ -1,14 +1,3 @@
-/*
- * Calculations shared by both platforms once their data is in a common form.
- */
-
-/**
- * Given the reasons a set of games ended (all wins, or all losses), returns the fraction that ended by
- * mate, resignation, and running out of time. Rates are `null` when there are no games.
- *
- * @param reasons e.g. ["resign", "mate", "resign"]
- * @param codes the platform's codes for each reason, e.g. { mate: "mate", resign: "resign", outOfTime: "outoftime" }
- */
 export function calculateResultRates(reasons, codes) {
   const rate = (code) =>
     reasons.length === 0 ? null : reasons.filter((reason) => reason === code).length / reasons.length;
@@ -20,11 +9,6 @@ export function calculateResultRates(reasons, codes) {
   };
 }
 
-/**
- * Converts the clock times (seconds) after each of a player's moves, in chronological order, into
- * `[timeRemainingBeforeMove, timeTakenForMove]` pairs. The increment is added back so that moves in
- * increment games are not undercounted; rounding errors are removed and times are never negative.
- */
 export function calculateMoveTimeDurations(clocks, increment = 0) {
   const durations = [];
   for (let i = 1; i < clocks.length; i++) {
@@ -35,7 +19,6 @@ export function calculateMoveTimeDurations(clocks, increment = 0) {
   return durations;
 }
 
-/** Every other element of a list of per-ply values, starting with white's or black's first move. */
 export function valuesForColour(values, colour) {
   return values.filter((_, i) => i % 2 === (colour === "white" ? 0 : 1));
 }

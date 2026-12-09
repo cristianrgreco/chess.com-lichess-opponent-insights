@@ -3,7 +3,6 @@ import { flipColour } from "@/core/chesscom/utils.js";
 export const TEST_TIMESTAMP = 1704067200;
 export const TEST_OPENING = "Queens-Pawn-Opening-Mikenas-Defense-2.d5-Ne5";
 
-// The other player's result, e.g. if the player resigned the other player's result is "win"
 const RIVAL_RESULTS = {
   win: "resigned",
   checkmated: "win",
@@ -12,10 +11,6 @@ const RIVAL_RESULTS = {
   abandoned: "win",
 };
 
-/**
- * A Chess.com game from the point of view of the player (the opponent being analysed) with `colour`.
- * Move times are those of a real 5 minute game.
- */
 export function createGame({
   result = "win",
   rivalResult = RIVAL_RESULTS[result] ?? result,

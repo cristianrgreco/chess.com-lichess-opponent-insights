@@ -38,9 +38,6 @@ test("should propagate network errors", async () => {
   await expect(fetchFromUpstream("lichess", "https://example.com/down")).rejects.toThrow();
 });
 
-/**
- * A fetch that never responds, but rejects like the real one when its signal aborts.
- */
 function stalledFetch() {
   return vi
     .spyOn(globalThis, "fetch")

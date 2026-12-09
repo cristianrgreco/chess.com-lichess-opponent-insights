@@ -22,7 +22,7 @@ test("should parse opening names", () => {
 });
 
 test("should parse the opening name from the PGN when there is no ECO URL", () => {
-  const { eco, ...game } = gameWithOpening("Queens-Pawn-Opening");
+  const game = { ...gameWithOpening("Queens-Pawn-Opening"), eco: undefined };
 
   expect(parseOpenings([game], "white")[0].name).toEqual("Alapin Sicilian Defense 2...d6 3.d4 cxd4 4.cxd4");
 });

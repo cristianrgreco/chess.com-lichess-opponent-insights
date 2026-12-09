@@ -1,7 +1,3 @@
-/**
- * Parses a stream of newline-delimited JSON (e.g. a `fetch` response body), yielding one value per
- * non-blank line. Handles lines split across chunks and a final line without a trailing newline.
- */
 export async function* parseNdjson(stream) {
   let buffer = "";
 

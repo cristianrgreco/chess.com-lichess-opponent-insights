@@ -4,7 +4,6 @@ const OPPONENT_NAME = ".player-top [data-test-element='user-tagline-username']";
 const OPPONENT_WITH_FLAG =
   /OpponentName<\/span>\s*<div class="cc-country-flag-component" data-user-block-part="flag"><\/div>/;
 
-/** Gives the opponent a name, without the country flag that members' names come with. */
 function withOpponentWithoutFlag(name) {
   return (html) => html.replace(OPPONENT_WITH_FLAG, `${name}</span>`);
 }
@@ -37,7 +36,6 @@ test("shows the insights panel", async ({ page }) => {
   await expect(panel.locator(".ca_puzzle_rating")).toHaveText("1739");
   await expect(panel.locator(".ca_win_streak_value")).toHaveText("-2");
 
-  // Opening the panel manually keeps it open (otherwise it auto-hides after 10 seconds)
   await panel.locator(".ca_chesscom__collapse").click();
   await expect(panel).toHaveClass(/ca_chesscom_invisible/);
   await panel.locator(".ca_chesscom__collapse").click();

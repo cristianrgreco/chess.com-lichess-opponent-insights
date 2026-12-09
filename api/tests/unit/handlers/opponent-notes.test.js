@@ -1,7 +1,5 @@
 import { createOrUpdateOpponentNotes, getOpponentNotes, MAX_NOTES_LENGTH } from "@/handlers/opponent-notes.js";
 
-// Requests that pass validation are tested against DynamoDB in the integration tests
-
 describe("get opponent notes", () => {
   test.each([
     ["no query parameters", null],

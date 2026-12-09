@@ -1,10 +1,3 @@
-/*
- * Minimal Chrome Web Store API (v2) client.
- *
- * @see https://developer.chrome.com/docs/webstore/using-api
- * @see https://developer.chrome.com/docs/webstore/api/reference/rest
- */
-
 const BASE_URL = "https://chromewebstore.googleapis.com";
 
 export class ChromeWebStore {
@@ -24,9 +17,6 @@ export class ChromeWebStore {
     return this.#request("GET", `${BASE_URL}/v2/${this.itemPath}:fetchStatus`);
   }
 
-  /**
-   * Versions the store already has: published, and submitted for review. A new upload must be greater than these.
-   */
   async fetchVersions() {
     const status = await this.fetchStatus();
     return [status.publishedItemRevisionStatus, status.submittedItemRevisionStatus]

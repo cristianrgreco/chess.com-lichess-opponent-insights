@@ -1,8 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { api, OpponentNotes } from "@/shared";
 
 export default function OpponentNotesContainer({ shouldInit, gameInfo, setError, opponentNotes, setOpponentNotes }) {
   const [savingOpponentNotes, setSavingOpponentNotes] = useState(false);
+
+  const showOpponentNotes = useEffectEvent((notes) => setOpponentNotes(notes));
+  const onFetchFailed = useEffectEvent(() => setError("Failed to fetch opponent notes."));
 
   useEffect(() => {
     if (!shouldInit) {
@@ -14,21 +17,16 @@ export default function OpponentNotesContainer({ shouldInit, gameInfo, setError,
 
     function fetchOpponentNotes() {
       console.log("Fetching opponent notes");
-      // Clear the previous opponent's notes so they can't be shown, or saved, against the new opponent
-      setOpponentNotes(null);
+      showOpponentNotes(null);
       api
         .fetchOpponentNotes(gameInfo.user, gameInfo.opponent, abortController.signal)
         .then((responseJson) => {
           console.log("Fetched opponent notes");
-          if (responseJson.notes) {
-            setOpponentNotes(responseJson.notes);
-          } else {
-            setOpponentNotes(undefined);
-          }
+          showOpponentNotes(responseJson.notes || undefined);
         })
         .catch(() => {
           if (!abortController.signal.aborted) {
-            setError("Failed to fetch opponent notes.");
+            onFetchFailed();
           }
         });
     }
@@ -39,8 +37,6 @@ export default function OpponentNotesContainer({ shouldInit, gameInfo, setError,
       console.log("Aborting fetching opponent notes");
       abortController.abort();
     };
-    // Only re-fetch for a new game: setError and setOpponentNotes are the parent's state setters
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shouldInit, gameInfo]);
 
   function onSaveOpponentNotes(e) {
