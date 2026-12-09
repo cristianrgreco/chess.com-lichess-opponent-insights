@@ -25,6 +25,14 @@ export class ChromeWebStore {
       .filter(Boolean);
   }
 
+  async fetchVersionInReview() {
+    const { submittedItemRevisionStatus: submitted } = await this.fetchStatus();
+    if (submitted?.state !== "PENDING_REVIEW") {
+      return undefined;
+    }
+    return submitted.distributionChannels?.find((channel) => channel.crxVersion)?.crxVersion ?? "unknown";
+  }
+
   async upload(zip, { pollIntervalMs = 5000, maxPolls = 60 } = {}) {
     let { uploadState, crxVersion } = await this.#request("POST", `${BASE_URL}/upload/v2/${this.itemPath}:upload`, {
       body: zip,

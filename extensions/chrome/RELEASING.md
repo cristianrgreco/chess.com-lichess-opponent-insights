@@ -1,14 +1,16 @@
 # Releasing
 
-Releases are automatic. Every push to `main` that touches the extension runs the unit and e2e tests and, if they
-pass, publishes to the Chrome Web Store ([workflow](../../.github/workflows/chrome-extension.yml)):
+Releases are automatic. Every push to `main` that touches the extension, and a daily run, runs the unit and e2e tests
+and, if they pass, publishes to the Chrome Web Store ([workflow](../../.github/workflows/chrome-extension.yml)):
 
 1. Build the extension and hash what ships (everything in `dist/` except the manifest version).
 2. If the hash matches the last release's, stop: nothing user-facing changed (e.g. a dev dependency update).
 3. Work out the next version: one patch above the newest version the store has (published or in review), or the
    version in `manifest.json` if that's higher.
-4. Upload and submit it for review. It's published automatically once Google approves it.
-5. Create a GitHub release `chrome-vX.Y.Z` with the zip and the hash.
+4. If a version is still in review, stop. The store only documents cancelling a review before submitting another, so
+   instead the daily run releases once the review is done, with everything merged in the meantime.
+5. Upload and submit it for review. It's published automatically once Google approves it.
+6. Create a GitHub release `chrome-vX.Y.Z` with the zip and the hash.
 
 To release a new minor or major version, bump `version` in `manifest.json` (e.g. to `1.7.0`). Otherwise leave it alone:
 patch versions are handled by the workflow, so `manifest.json` doesn't track every release.
