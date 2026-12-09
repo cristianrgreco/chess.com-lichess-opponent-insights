@@ -80,8 +80,8 @@ jobs:
       group: chrome-web-store-release
       cancel-in-progress: false
     permissions:
-      contents: write # create the GitHub release
-      id-token: write # authenticate to Google Cloud with OIDC
+      contents: write
+      id-token: write
     env:
       CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
       CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID || 'ldopalelffalhfdpfnljnepkglbocdgg' }}
@@ -89,7 +89,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # history and tags, for the release notes
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -142,8 +142,18 @@ jobs:
             echo "Not released: version $version is still in review. The daily run releases these changes once its review is done." >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Publish
+      - name: Check main hasn't moved on
+        id: latest
         if: steps.changes.outputs.release == 'true' && steps.review.outputs.in_review != 'true'
+        run: |
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$latest" != "$GITHUB_SHA" ]; then
+            echo "superseded=true" >> "$GITHUB_OUTPUT"
+            echo "Not released: main has moved on to $latest. A later run, at the latest the daily one, releases these changes with it." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Publish
+        if: steps.changes.outputs.release == 'true' && steps.review.outputs.in_review != 'true' && steps.latest.outputs.superseded != 'true'
         env:
           CWS_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
           DIST_HASH: ${{ steps.changes.outputs.hash }}

@@ -9,8 +9,10 @@ and, if they pass, publishes to the Chrome Web Store ([workflow](../../.github/w
    version in `manifest.json` if that's higher.
 4. If a version is still in review, stop. The store only documents cancelling a review before submitting another, so
    instead the daily run releases once the review is done, with everything merged in the meantime.
-5. Upload and submit it for review. It's published automatically once Google approves it.
-6. Create a GitHub release `chrome-vX.Y.Z` with the zip and the hash.
+5. If `main` has moved on since the run started, stop: a later run releases the latest commit. This also avoids GitHub
+   refusing to tag an older commit whose workflow files have since changed.
+6. Upload and submit it for review. It's published automatically once Google approves it.
+7. Create a GitHub release `chrome-vX.Y.Z` with the zip and the hash.
 
 To release a new minor or major version, bump `version` in `manifest.json` (e.g. to `1.7.0`). Otherwise leave it alone:
 patch versions are handled by the workflow, so `manifest.json` doesn't track every release.
