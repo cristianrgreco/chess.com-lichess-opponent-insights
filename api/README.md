@@ -63,8 +63,9 @@ filter @message like "Request received" or @message like "Responded "
 A `504` means Chess.com or Lichess took too long, `502` that it failed, and `400` that the request was invalid, e.g.
 a game type the API doesn't support. `error` means the handler threw (see the logs for that request).
 
-## Formatting
+## Formatting and linting
 
 ```bash
 npm run format
+npm run lint
 ```

@@ -41,6 +41,7 @@ export default function LichessApp({ port, gameInfo }) {
   useEffect(() => {
     if (preferences) {
       console.log(`Setting current tab from preferences: ${preferences.currentTab}`);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the saved tab arrives later from the background script, then the user can change it
       setCurrentTab(preferences.currentTab);
     } else {
       console.log("Preferences not found");

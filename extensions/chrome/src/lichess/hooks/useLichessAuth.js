@@ -38,6 +38,8 @@ export default function useLichessAuth({ port, user, setError }) {
       console.log("Removing access token listener from port");
       port.onMessage.removeListener(listener);
     };
+    // Subscribe and fetch the token once: the port and setError don't change while the app is mounted
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function startAuthFlow() {

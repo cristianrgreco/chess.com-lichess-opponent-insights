@@ -1,5 +1,3 @@
-import React from "react";
-
 export default function PuzzleRating({ userAnalytics }) {
   return (
     <span className={`ca_puzzle_rating ca_placeholder ${userAnalytics ? "" : "ca_placeholder_enabled"}`}>
