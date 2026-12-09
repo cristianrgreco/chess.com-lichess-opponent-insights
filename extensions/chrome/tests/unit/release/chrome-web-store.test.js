@@ -112,3 +112,25 @@ test("fails when publishing is rejected", async () => {
 
   await expect(store.publish()).rejects.toThrow("publish failed with state REJECTED");
 });
+
+test("fetches the version in review", async () => {
+  const { store } = createStore([
+    200,
+    {
+      publishedItemRevisionStatus: { state: "PUBLISHED", distributionChannels: [{ crxVersion: "1.6.2" }] },
+      submittedItemRevisionStatus: { state: "PENDING_REVIEW", distributionChannels: [{ crxVersion: "1.6.3" }] },
+    },
+  ]);
+
+  expect(await store.fetchVersionInReview()).toEqual("1.6.3");
+});
+
+test.each([
+  ["nothing is submitted", { publishedItemRevisionStatus: { state: "PUBLISHED" } }],
+  ["the submission was rejected", { submittedItemRevisionStatus: { state: "REJECTED" } }],
+  ["the submission was cancelled", { submittedItemRevisionStatus: { state: "CANCELLED" } }],
+])("has no version in review when %s", async (_, status) => {
+  const { store } = createStore([200, status]);
+
+  expect(await store.fetchVersionInReview()).toBeUndefined();
+});

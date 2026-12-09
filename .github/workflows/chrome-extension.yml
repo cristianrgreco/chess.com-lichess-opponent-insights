@@ -12,6 +12,8 @@ on:
       - "extensions/chrome/**"
       - ".github/workflows/chrome-extension.yml"
       - ".nvmrc"
+  schedule:
+    - cron: "47 6 * * *"
   workflow_dispatch:
 
 concurrency:
@@ -133,8 +135,20 @@ jobs:
           create_credentials_file: false
           export_environment_variables: false
 
-      - name: Publish
+      - name: Check for a version in review
+        id: review
         if: steps.changes.outputs.release == 'true'
+        env:
+          CWS_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+        run: |
+          version=$(node scripts/release/cli.mjs version-in-review)
+          if [ -n "$version" ]; then
+            echo "in_review=true" >> "$GITHUB_OUTPUT"
+            echo "Not released: version $version is still in review. The daily run releases these changes once its review is done." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Publish
+        if: steps.changes.outputs.release == 'true' && steps.review.outputs.in_review != 'true'
         env:
           CWS_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
           DIST_HASH: ${{ steps.changes.outputs.hash }}

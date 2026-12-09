@@ -35,6 +35,13 @@ const commands = {
 
   "set-version": async (dir, version) => setDistVersion(dir, version),
 
+  "version-in-review": async () => {
+    const version = await store().fetchVersionInReview();
+    if (version) {
+      console.log(version);
+    }
+  },
+
   publish: async (zipPath) => {
     const chromeWebStore = store();
     const { crxVersion } = await chromeWebStore.upload(fs.readFileSync(zipPath));
