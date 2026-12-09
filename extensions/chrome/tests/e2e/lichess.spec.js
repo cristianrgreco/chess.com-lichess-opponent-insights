@@ -55,6 +55,20 @@ test.describe("when authorised", () => {
     expect(api.requestsTo("/user-analytics")[0].params.gameType).toEqual("ultraBullet");
   });
 
+  test("does nothing for unsupported game types", async ({ page, api }) => {
+    await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
+      html.replace(
+        '<span title="Fast games: 3 to 8 minutes">Blitz</span>',
+        '<span title="Correspondence">3 days</span>',
+      ),
+    );
+    await page.goto(LICHESS_GAME_URL);
+    await page.waitForTimeout(1500);
+
+    await expect(page.locator(".ca_container_root")).toHaveCount(0);
+    expect(api.requests).toHaveLength(0);
+  });
+
   test("shows the stats tab", async ({ page }) => {
     await page.goto(LICHESS_GAME_URL);
 
@@ -157,20 +171,6 @@ test.describe("when authorised", () => {
 test("does nothing when the opponent is anonymous", async ({ page, api }) => {
   await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
     html.replace('<a class="user-link" href="/@/OpponentName">OpponentName</a> (1843)', "Anonymous"),
-  );
-  await page.goto(LICHESS_GAME_URL);
-  await page.waitForTimeout(1500);
-
-  await expect(page.locator(".ca_container_root")).toHaveCount(0);
-  expect(api.requests).toHaveLength(0);
-});
-
-test("does nothing for unsupported game types", async ({ page, api }) => {
-  await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
-    html.replace(
-      '<span title="Fast games: 3 to 8 minutes">Blitz</span>',
-      '<span title="Days per move">Correspondence</span>',
-    ),
   );
   await page.goto(LICHESS_GAME_URL);
   await page.waitForTimeout(1500);

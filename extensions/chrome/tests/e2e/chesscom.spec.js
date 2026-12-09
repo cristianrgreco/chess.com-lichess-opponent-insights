@@ -1,6 +1,13 @@
 import { CHESSCOM_GAME_URL, expect, readJson, routeModifiedPage, test } from "./fixtures.js";
 
 const OPPONENT_NAME = ".player-top [data-test-element='user-tagline-username']";
+const OPPONENT_WITH_FLAG =
+  /OpponentName<\/span>\s*<div class="cc-country-flag-component" data-user-block-part="flag"><\/div>/;
+
+/** Gives the opponent a name, without the country flag that members' names come with. */
+function withOpponentWithoutFlag(name) {
+  return (html) => html.replace(OPPONENT_WITH_FLAG, `${name}</span>`);
+}
 
 const analytics = readJson("data", "chesscom-analytics.json");
 
@@ -65,20 +72,41 @@ test("reloads analytics when the player elements are re-rendered for a new game"
   expect(api.requestsTo("/user-analytics")[1].params).toMatchObject({ username: "AnotherOpponent", colour: "black" });
 });
 
-test("waits while Chess.com is looking for an opponent", async ({ page, api }) => {
-  await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
-    html.replace(
-      '<span data-test-element="user-tagline-username">OpponentName</span>',
-      '<span data-test-element="user-tagline-username">Opponent</span>',
-    ),
-  );
+test("waits while Chess.com is looking for an opponent, in any language", async ({ page, api }) => {
+  await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", withOpponentWithoutFlag("Противник"));
   await page.goto(CHESSCOM_GAME_URL);
   await page.waitForTimeout(1500);
-  expect(api.requestsTo("/user-analytics")).toHaveLength(0);
+  expect(api.requests).toHaveLength(0);
 
-  await page.locator(OPPONENT_NAME).evaluate((element) => (element.firstChild.data = "OpponentName"));
+  await page.locator(".player-top .cc-user-block-component").evaluate((userBlock) => {
+    userBlock.querySelector("[data-test-element='user-tagline-username']").textContent = "OpponentName";
+    userBlock.insertAdjacentHTML(
+      "beforeend",
+      '<div class="cc-country-flag-component" data-user-block-part="flag"></div>',
+    );
+  });
 
   await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
+  expect(api.requestsTo("/user-analytics")[0].params.username).toEqual("OpponentName");
+});
+
+test("does nothing against a guest", async ({ page, api }) => {
+  await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", withOpponentWithoutFlag("Guest1498091042"));
+  await page.goto(CHESSCOM_GAME_URL);
+  await page.waitForTimeout(2500);
+
+  await expect(page.locator(".ca_chesscom")).toHaveCount(0);
+  expect(api.requests).toHaveLength(0);
+});
+
+test("stops showing the last opponent when the next one is a guest", async ({ page, api }) => {
+  await page.goto(CHESSCOM_GAME_URL);
+  await expect(page.locator(".ca_chesscom__header-title-opponent-name")).toHaveText("OpponentName");
+
+  await page.locator(OPPONENT_NAME).evaluate((element) => (element.firstChild.data = "Guest1498091042"));
+
+  await expect(page.locator(".ca_chesscom")).toHaveCount(0);
+  expect(api.requestsTo("/user-analytics")).toHaveLength(1);
 });
 
 test("does nothing for daily games", async ({ page, api }) => {

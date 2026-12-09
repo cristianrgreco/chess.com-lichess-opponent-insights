@@ -11,7 +11,6 @@ import {
   Disconnects,
   EloRange,
   ErrorBar,
-  LICHESS_GAME_TYPES,
   MoveTimesChart,
   NotesIcon,
   OpeningsChart,
@@ -57,11 +56,6 @@ export default function LichessApp({ port, gameInfo }) {
     setCurrentTab(currentTab);
     console.log("Saving preferences");
     savePreferences({ currentTab });
-  }
-
-  if (!LICHESS_GAME_TYPES.has(gameInfo.gameType)) {
-    console.log(`Skipping unsupported game type ${gameInfo.gameType}`);
-    return null;
   }
 
   return (
