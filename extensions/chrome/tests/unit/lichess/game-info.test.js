@@ -58,6 +58,14 @@ test.each([
     (html) => html.replace('<a class="user-link" href="/@/OpponentName">OpponentName</a>', "Anonymous"),
   ],
   ["the game type is missing", (html) => html.replace('<span title="Fast games: 3 to 8 minutes">Blitz</span>', "")],
+  [
+    "the game type is unsupported",
+    (html) =>
+      html.replace(
+        '<span title="Fast games: 3 to 8 minutes">Blitz</span>',
+        '<span title="Correspondence">3 days</span>',
+      ),
+  ],
 ])("returns null when %s", (_, modify) => {
   expect(getLichessGameInfo(loadPage("lichess-game.html", modify))).toBeNull();
 });

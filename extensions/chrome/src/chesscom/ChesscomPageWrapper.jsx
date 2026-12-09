@@ -33,7 +33,8 @@ export default function ChesscomPageWrapper({ port }) {
     };
   }, []);
 
-  if (gameInfo === null) {
+  // Until a game starts, and against a guest, show nothing. Between games, keep showing the last opponent.
+  if (gameInfo === null || gameInfo.opponentIsGuest) {
     return null;
   }
   return <ChesscomApp port={port} gameInfo={gameInfo} />;

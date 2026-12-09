@@ -1,6 +1,7 @@
 import { CHESSCOM_GAME_TYPES } from "@/shared/constants.js";
 
-const OPPONENT_PLACEHOLDER = "Opponent"; // shown while Chess.com is looking for an opponent
+// Guests, e.g. "Guest1498091042", have no profile or games
+const GUEST_PATTERN = /^Guest\d+$/;
 
 export function isChesscomGamePage(location) {
   return location.pathname.startsWith("/game/");
@@ -8,6 +9,7 @@ export function isChesscomGamePage(location) {
 
 /**
  * Reads the game being played from a Chess.com game page. Returns null if there's no (supported) game in progress.
+ * `opponentIsGuest` is true for a game against a guest, who has no games to analyse.
  */
 export function getChesscomGameInfo(document) {
   const opponent = document
@@ -17,12 +19,26 @@ export function getChesscomGameInfo(document) {
   const opponentClock = document.querySelector(".player-top .clock-top");
   const gameType = getGameType(document);
 
-  if (!opponent || opponent === OPPONENT_PLACEHOLDER || !user || !opponentClock || !CHESSCOM_GAME_TYPES.has(gameType)) {
+  if (!opponent || !user || !opponentClock || !CHESSCOM_GAME_TYPES.has(gameType)) {
     return null;
   }
 
+  const opponentIsGuest = GUEST_PATTERN.test(opponent);
+  if (!opponentIsGuest && !hasCountryFlag(document.querySelector(".player-top"))) {
+    return null; // Chess.com is still looking for an opponent
+  }
+
   const opponentColour = opponentClock.classList.contains("clock-white") ? "white" : "black";
-  return { user, opponent, opponentColour, gameType };
+  return { user, opponent, opponentColour, gameType, opponentIsGuest };
+}
+
+/**
+ * Members' names come with their country's flag, members without one set included. While Chess.com is looking for an
+ * opponent it shows a placeholder name without one, in the user's language, e.g. "Opponent", "Противник" or
+ * "Adversário".
+ */
+function hasCountryFlag(player) {
+  return player.querySelector("[data-user-block-part='flag']") !== null;
 }
 
 const GAME_TYPE_GLYPH_PREFIX = "game-time-";

@@ -41,14 +41,21 @@
     </style>
   </head>
   <body>
+    <!-- Members' names come with a country flag; the placeholder shown while looking for an opponent has none -->
     <div class="board-layout">
       <div class="player-component player-top">
-        <span data-test-element="user-tagline-username">OpponentName</span>
+        <div class="cc-user-block-component">
+          <span data-test-element="user-tagline-username">OpponentName</span>
+          <div class="cc-country-flag-component" data-user-block-part="flag"></div>
+        </div>
         <div class="clock-component clock-top clock-white">5:00</div>
       </div>
       <div class="board"></div>
       <div class="player-component player-bottom">
-        <span data-test-element="user-tagline-username">MyUser</span>
+        <div class="cc-user-block-component">
+          <span data-test-element="user-tagline-username">MyUser</span>
+          <div class="cc-country-flag-component" data-user-block-part="flag"></div>
+        </div>
         <div class="clock-component clock-bottom clock-black">5:00</div>
       </div>
     </div>
