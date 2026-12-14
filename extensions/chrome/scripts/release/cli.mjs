@@ -15,23 +15,14 @@ function store() {
 const commands = {
   "dist-hash": async (dir) => console.log(hashDist(dir)),
 
-  "next-version": async (manifestPath) => {
+  "next-version": async (manifestPath, latestVersion) => {
     const { version } = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-    const storeVersions = await store().fetchVersions();
-    console.error(
-      `manifest.json version: ${version}, Chrome Web Store versions: ${storeVersions.join(", ") || "none"}`,
-    );
-    console.log(nextVersion(version, storeVersions));
+    console.log(nextVersion(version, latestVersion));
   },
 
   "set-version": async (dir, version) => setDistVersion(dir, version),
 
-  "version-in-review": async () => {
-    const version = await store().fetchVersionInReview();
-    if (version) {
-      console.log(version);
-    }
-  },
+  "submission-state": async (version) => console.log(await store().fetchSubmissionState(version)),
 
   publish: async (zipPath) => {
     const chromeWebStore = store();

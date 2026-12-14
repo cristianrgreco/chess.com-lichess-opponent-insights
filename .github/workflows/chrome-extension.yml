@@ -70,21 +70,14 @@ jobs:
             extensions/chrome/test-results
             extensions/chrome/playwright-report
 
-  release:
-    name: Release to Chrome Web Store
+  draft-release:
+    name: Draft release
     needs: [unit, e2e]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CWS_PUBLISHER_ID != ''
     runs-on: ubuntu-24.04-arm
-    environment: chrome-web-store
-    concurrency:
-      group: chrome-web-store-release
-      cancel-in-progress: false
     permissions:
       contents: write
-      id-token: write
     env:
-      CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
-      CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID || 'ldopalelffalhfdpfnljnepkglbocdgg' }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
@@ -99,86 +92,74 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-      - name: Check for changes since the last release
-        id: changes
+      - name: Compare with the latest release and draft
+        id: compare
+        shell: bash
         run: |
+          released_hash() {
+            if [ -n "$1" ]; then
+              gh release download "$1" --pattern dist.sha256 --output - 2>/dev/null || true
+            fi
+          }
+
+          latest_tag=$(gh release list --exclude-drafts --limit 100 --json tagName --jq '.[].tagName | select(startswith("chrome-v"))' | sort -V | tail -n 1)
+          draft_tag=$(gh release list --limit 100 --json tagName,isDraft --jq '[.[] | select(.isDraft and (.tagName | startswith("chrome-v")))][0].tagName // empty')
+          version=$(node scripts/release/cli.mjs next-version manifest.json "${latest_tag#chrome-v}")
           hash=$(node scripts/release/cli.mjs dist-hash dist)
-          echo "hash=$hash" >> "$GITHUB_OUTPUT"
-          last_tag=$(gh release list --limit 100 --json tagName --jq '[.[] | select(.tagName | startswith("chrome-v"))][0].tagName // empty')
-          echo "last_tag=$last_tag" >> "$GITHUB_OUTPUT"
-          last_hash=""
-          if [ -n "$last_tag" ]; then
-            last_hash=$(gh release download "$last_tag" --pattern dist.sha256 --output - 2>/dev/null || true)
-          fi
-          if [ "$hash" = "$last_hash" ]; then
-            echo "Nothing to release: the extension is unchanged since $last_tag (e.g. only dev dependencies changed)." >> "$GITHUB_STEP_SUMMARY"
-            echo "release=false" >> "$GITHUB_OUTPUT"
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+
+          if [ "$hash" = "$(released_hash "$latest_tag")" ]; then
+            action=discard
+            echo "Nothing to release: the extension is unchanged since $latest_tag (e.g. only dev dependencies changed)." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$draft_tag" = "chrome-v$version" ] && [ "$hash" = "$(released_hash "$draft_tag")" ]; then
+            action=keep
+            echo "The draft of $draft_tag is already up to date." >> "$GITHUB_STEP_SUMMARY"
+          elif [ "$head" != "$GITHUB_SHA" ]; then
+            action=keep
+            echo "Draft not updated: main has moved on to $head. A later run, at the latest the daily one, includes these changes." >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "release=true" >> "$GITHUB_OUTPUT"
+            action=replace
           fi
 
-      - name: Authenticate to Google Cloud
-        id: google
-        if: steps.changes.outputs.release == 'true'
-        uses: google-github-actions/auth@v3
-        with:
-          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
-          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
-          credentials_json: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
-          token_format: access_token
-          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
-          create_credentials_file: false
-          export_environment_variables: false
+          {
+            echo "action=$action"
+            echo "draft_tag=$draft_tag"
+            echo "latest_tag=$latest_tag"
+            echo "version=$version"
+            echo "hash=$hash"
+          } >> "$GITHUB_OUTPUT"
 
-      - name: Check for a version in review
-        id: review
-        if: steps.changes.outputs.release == 'true'
+      - name: Delete the outdated draft
+        if: steps.compare.outputs.action != 'keep' && steps.compare.outputs.draft_tag != ''
         env:
-          CWS_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
-        run: |
-          version=$(node scripts/release/cli.mjs version-in-review)
-          if [ -n "$version" ]; then
-            echo "in_review=true" >> "$GITHUB_OUTPUT"
-            echo "Not released: version $version is still in review. The daily run releases these changes once its review is done." >> "$GITHUB_STEP_SUMMARY"
-          fi
+          DRAFT_TAG: ${{ steps.compare.outputs.draft_tag }}
+        run: gh release delete "$DRAFT_TAG" --yes
 
-      - name: Check main hasn't moved on
-        id: latest
-        if: steps.changes.outputs.release == 'true' && steps.review.outputs.in_review != 'true'
-        run: |
-          latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-          if [ "$latest" != "$GITHUB_SHA" ]; then
-            echo "superseded=true" >> "$GITHUB_OUTPUT"
-            echo "Not released: main has moved on to $latest. A later run, at the latest the daily one, releases these changes with it." >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-      - name: Publish
-        if: steps.changes.outputs.release == 'true' && steps.review.outputs.in_review != 'true' && steps.latest.outputs.superseded != 'true'
+      - name: Draft the release
+        if: steps.compare.outputs.action == 'replace'
         env:
-          CWS_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
-          DIST_HASH: ${{ steps.changes.outputs.hash }}
-          LAST_TAG: ${{ steps.changes.outputs.last_tag }}
+          HASH: ${{ steps.compare.outputs.hash }}
+          LATEST_TAG: ${{ steps.compare.outputs.latest_tag }}
+          VERSION: ${{ steps.compare.outputs.version }}
         run: |
-          version=$(node scripts/release/cli.mjs next-version manifest.json)
-          node scripts/release/cli.mjs set-version dist "$version"
-          zip_file="chess-analytics-$version.zip"
+          node scripts/release/cli.mjs set-version dist "$VERSION"
+          zip_file="chess-analytics-$VERSION.zip"
           (cd dist && zip -qr "../$zip_file" .)
-
-          node scripts/release/cli.mjs publish "$zip_file"
+          echo "$HASH" > dist.sha256
 
           {
             echo "## Changes"
             echo
-            git log --format='- %s' "${LAST_TAG:+$LAST_TAG..}HEAD" -- .
-            if [ -n "$LAST_TAG" ]; then
+            git log --format='- %s' "${LATEST_TAG:+$LATEST_TAG..}HEAD" -- .
+            if [ -n "$LATEST_TAG" ]; then
               echo
-              echo "**Full changelog**: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$LAST_TAG...chrome-v$version"
+              echo "**Full changelog**: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$LATEST_TAG...chrome-v$VERSION"
             fi
           } > release-notes.md
 
-          echo "$DIST_HASH" > dist.sha256
-          gh release create "chrome-v$version" "$zip_file" dist.sha256 \
+          url=$(gh release create "chrome-v$VERSION" "$zip_file" dist.sha256 \
+            --draft \
             --target "$GITHUB_SHA" \
-            --title "Chrome extension $version" \
-            --notes-file release-notes.md
-          echo "Submitted version $version to the Chrome Web Store for review." >> "$GITHUB_STEP_SUMMARY"
+            --title "Chrome extension $VERSION" \
+            --notes-file release-notes.md)
+          echo "Drafted [version $VERSION]($url). Publish it to submit it to the Chrome Web Store." >> "$GITHUB_STEP_SUMMARY"

@@ -25,13 +25,12 @@ export function bumpPatch(version) {
   return `${major}.${minor}.${patch + 1}`;
 }
 
-export function nextVersion(manifestVersion, storeVersions) {
-  const latestStoreVersion = storeVersions.filter(Boolean).sort(compareVersions).at(-1);
+export function nextVersion(manifestVersion, latestVersion) {
   const [major, minor, patch] = parseVersion(manifestVersion);
   const normalisedManifestVersion = `${major}.${minor}.${patch}`;
-  if (!latestStoreVersion) {
+  if (!latestVersion) {
     return normalisedManifestVersion;
   }
-  const candidate = bumpPatch(latestStoreVersion);
+  const candidate = bumpPatch(latestVersion);
   return compareVersions(normalisedManifestVersion, candidate) > 0 ? normalisedManifestVersion : candidate;
 }

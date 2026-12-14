@@ -43,4 +43,5 @@ dependency, disable `react-hooks/exhaustive-deps` for that line and say why.
 
 ## Releasing
 
-Merging to `main` releases automatically: see [RELEASING.md](RELEASING.md).
+Merging to `main` drafts a release, and publishing the draft submits it to the Chrome Web Store: see
+[RELEASING.md](RELEASING.md).

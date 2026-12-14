@@ -21,25 +21,21 @@ test("bumps the patch version", () => {
 });
 
 describe("next version", () => {
-  test("is one patch above the latest version in the store", () => {
-    expect(nextVersion("1.6.0", ["1.6.0"])).toEqual("1.6.1");
-    expect(nextVersion("1.6.0", ["1.6.4", "1.6.5"])).toEqual("1.6.6");
-  });
-
-  test("considers versions still in review", () => {
-    expect(nextVersion("1.6.0", ["1.6.4", "1.6.7"])).toEqual("1.6.8");
+  test("is one patch above the latest release", () => {
+    expect(nextVersion("1.6.0", "1.6.0")).toEqual("1.6.1");
+    expect(nextVersion("1.6.0", "1.6.9")).toEqual("1.6.10");
   });
 
   test("uses the manifest version when it has been bumped by hand", () => {
-    expect(nextVersion("1.7.0", ["1.6.4"])).toEqual("1.7.0");
-    expect(nextVersion("2.0", ["1.6.4"])).toEqual("2.0.0");
+    expect(nextVersion("1.7.0", "1.6.4")).toEqual("1.7.0");
+    expect(nextVersion("2.0", "1.6.4")).toEqual("2.0.0");
   });
 
   test("ignores a manifest version that has already been released", () => {
-    expect(nextVersion("1.7.0", ["1.7.0"])).toEqual("1.7.1");
+    expect(nextVersion("1.7.0", "1.7.0")).toEqual("1.7.1");
   });
 
-  test("uses the manifest version when the store has no versions", () => {
-    expect(nextVersion("1.6.0", [])).toEqual("1.6.0");
+  test.each([undefined, ""])("uses the manifest version when there are no releases (%j)", (latestVersion) => {
+    expect(nextVersion("1.6.0", latestVersion)).toEqual("1.6.0");
   });
 });
