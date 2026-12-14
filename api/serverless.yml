@@ -66,6 +66,8 @@ resources:
   Resources:
     opponentNotesTable:
       Type: AWS::DynamoDB::Table
+      DeletionPolicy: Retain
+      UpdateReplacePolicy: Retain
       Properties:
         TableName: opponent_notes
         AttributeDefinitions:
