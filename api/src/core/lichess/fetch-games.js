@@ -26,6 +26,9 @@ export async function fetchGames(authorisation, username, gameType, colour) {
   const games = [];
   for await (const game of parseNdjson(response.body)) {
     games.push(game);
+    if (games.length === NUMBER_OF_GAMES) {
+      break;
+    }
   }
   return games;
 }
