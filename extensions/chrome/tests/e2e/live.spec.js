@@ -1,6 +1,7 @@
 import {
   CHESSCOM_GAME_URL,
   expect,
+  fact,
   LICHESS_GAME_URL,
   routeModifiedPage,
   setLichessAccessToken,
@@ -18,13 +19,13 @@ test.describe("@live", () => {
     await page.goto(CHESSCOM_GAME_URL);
 
     const panel = page.locator(".ca_chesscom");
-    await expect(panel.locator(".ca_elo_range_current_value")).toHaveText(/^\d{3,4}$/, { timeout: 30_000 });
-    await expect(panel.locator(".ca_elo_range_lowest_value")).toHaveText(/^\d{3,4}$/);
-    await expect(panel.locator(".ca_elo_range_highest_value")).toHaveText(/^\d{3,4}$/);
-    await expect(panel.locator(".ca_disconnects")).toHaveText(/^\d+\.\d%$/);
-    await expect(panel.locator(".ca_win_streak_value")).toHaveText(/^([+-]\d+|0)$/);
-    await expect(panel.locator("canvas")).toHaveCount(3);
-    await expect(panel.getByTestId("error-message")).toHaveCount(0);
+    await expect(fact(panel, "Rating")).toHaveText(/^\d{3,4}$/, { timeout: 30_000 });
+    await expect(fact(panel, "Peak")).toHaveText(/^\d{3,4}$/);
+    await expect(fact(panel, "Disconnects")).toHaveText(/^\d+\.\d%$/);
+    await expect(panel.getByRole("img", { name: /^\d+ won, \d+ drawn, \d+ lost$/ })).toBeVisible();
+    await expect(panel.locator(".ca_openings__opening").first()).toBeVisible();
+    await expect(panel.getByText("Time per move")).toBeVisible();
+    await expect(panel.getByRole("alert")).toHaveCount(0);
   });
 
   test("shows insights for a real Lichess player", async ({ page, serviceWorker }) => {
@@ -35,10 +36,13 @@ test.describe("@live", () => {
     );
     await page.goto(LICHESS_GAME_URL);
 
-    const panel = page.locator(".ca_container_root");
-    await expect(panel.locator(".ca_elo_range_current_value")).toHaveText(/^\d{3,4}$/, { timeout: 30_000 });
-    await expect(panel.locator(".ca_disconnects")).toHaveText(/^\d+\.\d%$/);
-    await expect(panel.locator("canvas")).toHaveCount(3);
-    await expect(panel.getByTestId("error-message")).toHaveCount(0);
+    const panel = page.locator(".ca_lichess");
+    await expect(fact(panel, "Rating")).toHaveText(/^\d{3,4}$/, { timeout: 30_000 });
+    await expect(fact(panel, "Disconnects")).toHaveText(/^\d+\.\d%$/);
+    for (const name of ["Openings", "Endings", "Clock"]) {
+      await panel.getByRole("tab", { name }).click();
+      await expect(panel.getByText("No recent games to show.")).toHaveCount(0);
+    }
+    await expect(panel.getByRole("alert")).toHaveCount(0);
   });
 });

@@ -130,14 +130,32 @@ describe("messages", () => {
     );
   });
 
-  test("doesn't return an access token that is about to expire", async () => {
+  test("reports an access token that is about to expire as expired", async () => {
     storage.set("lichessAccessToken", JSON.stringify({ value: "token", expiresAt: Date.now() + 30 * 60 * 1000 }));
     const { port, send } = connectPort();
 
     send({ action: "GET_LICHESS_ACCESS_TOKEN" });
 
     await vi.waitFor(() =>
-      expect(port.postMessage).toHaveBeenCalledWith({ action: "GET_LICHESS_ACCESS_TOKEN", payload: undefined }),
+      expect(port.postMessage).toHaveBeenCalledWith({
+        action: "GET_LICHESS_ACCESS_TOKEN",
+        payload: undefined,
+        expired: true,
+      }),
+    );
+  });
+
+  test("doesn't call a missing access token expired", async () => {
+    const { port, send } = connectPort();
+
+    send({ action: "GET_LICHESS_ACCESS_TOKEN" });
+
+    await vi.waitFor(() =>
+      expect(port.postMessage).toHaveBeenCalledWith({
+        action: "GET_LICHESS_ACCESS_TOKEN",
+        payload: undefined,
+        expired: false,
+      }),
     );
   });
 

@@ -43,6 +43,7 @@ const LAYOUTS = {
   CLOCK: (summary, width) => (summary.clock ? layOutClock(summary, width) : { tiles: [] }),
 };
 const SIGN_IN_HEIGHT = 284;
+const SLIM_SIGN_IN_HEIGHT = 300;
 const PREVIEW_TOP = 106;
 const SIGNED_OUT = new Set([CONNECTION.connect, CONNECTION.waiting, CONNECTION.refused, CONNECTION.expired]);
 
@@ -70,6 +71,8 @@ export default function LichessApp({ port, gameInfo }) {
     return LAYOUTS[savedTab.key](summary, width);
   }, [signedOut, summary, savedTab, width]);
 
+  const signInHeight = isSlim(width) ? SLIM_SIGN_IN_HEIGHT : SIGN_IN_HEIGHT;
+
   function changeTab(currentTab) {
     setSelectedTab(currentTab);
     console.log("Saving preferences");
@@ -88,7 +91,7 @@ export default function LichessApp({ port, gameInfo }) {
         className="ca_view"
         role={signedOut ? undefined : "tabpanel"}
         aria-labelledby={signedOut ? undefined : `${panelId}-${savedTab.key}`}
-        style={{ height: signedOut ? SIGN_IN_HEIGHT : VIEW_HEIGHT }}
+        style={{ height: signedOut ? signInHeight : VIEW_HEIGHT }}
       >
         {failed ? (
           <LoadError site="Lichess" onRetry={retry} />

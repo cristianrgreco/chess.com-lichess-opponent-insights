@@ -1,0 +1,47 @@
+const DEFAULT_RATES = { mateRate: 0.5, resignRate: 0.5, outOfTimeRate: 0 };
+const NO_RATES = { mateRate: null, resignRate: null, outOfTimeRate: null };
+
+export function createOpening(name, { win = 0, draw = 0, lose = 0, accuracy } = {}) {
+  return {
+    name,
+    insights: { numberOfGames: win + draw + lose, totals: { win, draw, lose }, results: {}, accuracy },
+    variations: [],
+  };
+}
+
+export function createAnalytics({ openings, moveTimes, win, lose, performance, puzzles } = {}) {
+  return {
+    games: {
+      stats: { numberOfGames: 60, win: win ?? DEFAULT_RATES, lose: lose ?? DEFAULT_RATES },
+      openings: openings ?? [createOpening("Italian Game", { win: 30, draw: 6, lose: 24 })],
+      moveTimes: moveTimes ?? Array(2).fill(createMoves({ start: 300, taken: 3, moves: 30 })),
+    },
+    performance: {
+      lowestRating: 1000,
+      highestRating: 1400,
+      highestRatingDateTime: "2024-09-12T20:06:53.000Z",
+      currentRating: 1200,
+      totalNumberOfGames: 60,
+      totalNumberOfDisconnects: 3,
+      currentWinningStreak: 2,
+      currentLosingStreak: 0,
+      tilt: false,
+      ...performance,
+    },
+    latestPuzzleRating: puzzles === undefined ? { value: 1800 } : puzzles,
+  };
+}
+
+export function createAnalyticsWithoutGames() {
+  return createAnalytics({
+    openings: [],
+    moveTimes: [],
+    win: NO_RATES,
+    lose: NO_RATES,
+    performance: { totalNumberOfGames: 0, totalNumberOfDisconnects: 0, currentWinningStreak: 0 },
+  });
+}
+
+export function createMoves({ start, taken, moves }) {
+  return Array.from({ length: moves }, (_, i) => [start - i * taken, taken]).filter(([left]) => left > 0);
+}

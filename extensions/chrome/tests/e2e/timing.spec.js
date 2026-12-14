@@ -53,7 +53,7 @@ async function timePageLoad(page, url) {
   });
   await page.goto(url, { waitUntil: "commit" });
   const ratingShown = page.waitForFunction(
-    () => /^\d{3,4}$/.test(document.querySelector(".ca_elo_range_current_value")?.textContent) && Date.now(),
+    () => /^\d{3,4}$/.test(document.querySelector(".ca_facts__fact dd")?.textContent) && Date.now(),
     undefined,
     { timeout: 35_000 },
   );
