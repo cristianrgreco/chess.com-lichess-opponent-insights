@@ -1,9 +1,16 @@
-import { LICHESS_GAME_TYPES } from "@/shared/constants.js";
-
-const GAME_TYPES_BY_LABEL = { ultrabullet: "ultraBullet" };
+const GAME_TYPES_BY_MAX_SECONDS = [
+  [29, "ultraBullet"],
+  [179, "bullet"],
+  [479, "blitz"],
+  [1499, "rapid"],
+  [Infinity, "classical"],
+];
+const MINUTES_BY_FRACTION = { "¼": 0.25, "½": 0.5, "¾": 0.75 };
+const CLOCK_PATTERN = /(\d+(?:\.\d+)?|[¼½¾])\+(\d+)/;
+const MOVES_IN_A_TYPICAL_GAME = 40;
 
 export function isLichessGamePage(document) {
-  return document.title.includes("Play ");
+  return document.querySelector("body.playing main.round") !== null;
 }
 
 export function getLichessGameInfo(document) {
@@ -14,14 +21,29 @@ export function getLichessGameInfo(document) {
       colour: userLink.closest(".player").classList.contains("white") ? "white" : "black",
     }))
     .find((player) => player.name && player.name.toLowerCase() !== user?.toLowerCase());
-  const gameTypeLabel = document
-    .querySelector(".game__meta .header .setup span[title]")
-    ?.textContent.trim()
-    .toLowerCase();
-  const gameType = GAME_TYPES_BY_LABEL[gameTypeLabel] ?? gameTypeLabel;
+  const gameType = getGameType(document.querySelector(".game__meta .header .setup"));
 
-  if (!user || !opponent || !LICHESS_GAME_TYPES.has(gameType)) {
+  if (!user || !opponent || !gameType) {
     return null;
   }
   return { user, opponent: opponent.name, opponentColour: opponent.colour, gameType };
+}
+
+function getGameType(setup) {
+  if (!setup || setup.querySelector(".variant-link")) {
+    return undefined;
+  }
+
+  const ownText = Array.from(setup.childNodes)
+    .filter((node) => node.nodeType === Node.TEXT_NODE)
+    .map((node) => node.textContent)
+    .join(" ");
+  const [, limit, increment] = ownText.match(CLOCK_PATTERN) ?? [];
+  if (!limit) {
+    return undefined;
+  }
+
+  const limitSeconds = (MINUTES_BY_FRACTION[limit] ?? Number(limit)) * 60;
+  const estimatedSeconds = limitSeconds + Number(increment) * MOVES_IN_A_TYPICAL_GAME;
+  return GAME_TYPES_BY_MAX_SECONDS.find(([maxSeconds]) => estimatedSeconds <= maxSeconds)[1];
 }
