@@ -1,24 +1,40 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark-mode">
   <head>
     <meta charset="utf-8" />
     <title>Chess.com</title>
     <style>
       :root {
-        --nodeColor: #ffffffcc;
-        --color-green-400: #81b64c;
-        --color-green-500: #6c9d41;
-        --color-bg-secondary: #1f1e1b;
-        --color-gray-800: #262522;
-        --color-gray-700: #312e2b;
-        --color-gray-600: #3c3a37;
-        --color-gray-200: #c3c2c1;
+        --color-gray-400: #bebdb9;
+        --color-gray-600: #666564;
+        --color-bg-opaque: #fff;
+        --color-bg-subtle: #dad8d6;
+        --color-bg-subtler: #f1f1f1;
+        --color-bg-win: #81b64c;
+        --color-border-default: #dad8d6;
+        --color-icon-loss: #e02828;
+        --color-icon-win: #5d9948;
+        --color-text-boldest: #312e2b;
+        --color-text-default: #666564;
+        --font-family-heading: "Chess Sans", sans-serif;
+        --font-family-system: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+        --theme-background-color: #302e2b;
+      }
+      .dark-mode {
+        --color-bg-opaque: #262421;
+        --color-bg-subtle: rgba(255, 255, 255, 0.1);
+        --color-bg-subtler: rgba(255, 255, 255, 0.05);
+        --color-border-default: rgba(255, 255, 255, 0.1);
+        --color-icon-loss: #fa412d;
+        --color-icon-win: #81b64c;
+        --color-text-boldest: #fff;
+        --color-text-default: rgba(255, 255, 255, 0.72);
       }
       body {
         margin: 0;
-        background: #302e2b;
+        background: var(--theme-background-image, none) center / cover var(--theme-background-color);
         color: #ffffffcc;
-        font-family: sans-serif;
+        font-family: var(--font-family-system);
         font-size: 14px;
       }
       .board-layout {

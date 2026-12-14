@@ -1,29 +1,26 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useState } from "react";
 
-export default function useLichessAuth({ port, user, setError }) {
-  const [accessToken, setAccessToken] = useState(null);
+export const CONNECTION = {
+  checking: "checking",
+  connect: "connect",
+  waiting: "waiting",
+  refused: "refused",
+  expired: "expired",
+  connected: "connected",
+};
 
-  const onAuthFailed = useEffectEvent(() => setError?.("Failed to authorise with Lichess."));
+const toConnected = ({ value }) => ({ state: CONNECTION.connected, accessToken: value });
+
+export default function useLichessAuth({ port, user }) {
+  const [connection, setConnection] = useState({ state: CONNECTION.checking });
 
   useEffect(() => {
-    function listener(message) {
-      switch (message.action) {
-        case "GET_LICHESS_ACCESS_TOKEN":
-          if (message.payload) {
-            console.log("Found access token");
-            setAccessToken(message.payload.value);
-          } else {
-            console.log("Access token not found");
-            setAccessToken(undefined);
-          }
-          break;
-        case "AUTH_LICHESS":
-          if (message.payload) {
-            setAccessToken(message.payload.value);
-          } else {
-            onAuthFailed();
-          }
-          break;
+    function listener({ action, payload, expired }) {
+      if (action === "GET_LICHESS_ACCESS_TOKEN") {
+        console.log(payload ? "Found access token" : "Access token not found");
+        setConnection(payload ? toConnected(payload) : { state: expired ? CONNECTION.expired : CONNECTION.connect });
+      } else if (action === "AUTH_LICHESS") {
+        setConnection(payload ? toConnected(payload) : { state: CONNECTION.refused });
       }
     }
 
@@ -39,14 +36,15 @@ export default function useLichessAuth({ port, user, setError }) {
     };
   }, [port]);
 
-  function startAuthFlow() {
+  function connect() {
+    setConnection({ state: CONNECTION.waiting });
     port.postMessage({ action: "AUTH_LICHESS", payload: { user } });
   }
 
-  function clearAccessToken() {
+  function expire() {
+    setConnection({ state: CONNECTION.expired });
     port.postMessage({ action: "CLEAR_LICHESS_ACCESS_TOKEN" });
-    setAccessToken(undefined);
   }
 
-  return { accessToken, startAuthFlow, clearAccessToken };
+  return { connection: connection.state, accessToken: connection.accessToken, connect, expire };
 }

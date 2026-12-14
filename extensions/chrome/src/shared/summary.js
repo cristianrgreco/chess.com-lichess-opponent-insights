@@ -1,0 +1,148 @@
+import { openingLabel } from "@/shared/opening-label.js";
+
+export const RESULTS = ["win", "draw", "lose"];
+export const MIN_GAMES_FOR_A_REGULAR_OPENING = 3;
+export const CLOCK_COLUMNS = 10;
+export const THINKING_BANDS = [
+  { name: "Long think", range: "10s+", from: 10, to: Infinity },
+  { name: "Slow", range: "5–10s", from: 5, to: 10 },
+  { name: "Quick", range: "2–5s", from: 2, to: 5 },
+  { name: "Instant", range: "0–2s", from: 0, to: 2 },
+];
+
+const ENDINGS = [
+  { key: "mate", label: "Checkmate", rate: "mateRate" },
+  { key: "resign", label: "Resignation", rate: "resignRate" },
+  { key: "time", label: "On time", rate: "outOfTimeRate" },
+];
+const CLOCK_STARTS = [15, 30, 60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600, 5400];
+const MOVES_FOR_A_FULL_SHADE = 9;
+
+export function summarise({ games, performance, latestPuzzleRating }) {
+  const openings = summariseOpenings(games.openings);
+  const [win, draw, lose] = RESULTS.map((result) => sum(openings.map((opening) => opening[result])));
+  const total = win + draw + lose;
+
+  return {
+    games: total,
+    win,
+    draw,
+    lose,
+    winRate: total ? win / total : null,
+    openings,
+    wins: summariseEndings(games.stats.win, win),
+    losses: summariseEndings(games.stats.lose, lose),
+    clock: summariseClock(games.moveTimes),
+    rating: floorOrNull(performance.currentRating),
+    peak: floorOrNull(performance.highestRating),
+    puzzles: latestPuzzleRating?.value ?? null,
+    disconnects: performance.totalNumberOfGames
+      ? performance.totalNumberOfDisconnects / performance.totalNumberOfGames
+      : null,
+    streak: summariseStreak(performance),
+    tilt: performance.tilt === true,
+  };
+}
+
+export function regularOpenings({ openings }) {
+  const regulars = openings.filter((opening) => opening.games >= MIN_GAMES_FOR_A_REGULAR_OPENING);
+  return regulars.length ? regulars : openings.slice(0, 1);
+}
+
+function summariseOpenings(openings) {
+  const byLabel = new Map();
+  for (const { name, insights } of openings) {
+    const label = openingLabel(name);
+    const { win, draw, lose } = insights.totals;
+    const known = byLabel.get(label) ?? { label, games: 0, win: 0, draw: 0, lose: 0, accuracy: null };
+    byLabel.set(label, {
+      label,
+      games: known.games + win + draw + lose,
+      win: known.win + win,
+      draw: known.draw + draw,
+      lose: known.lose + lose,
+      accuracy: insights.accuracy ?? known.accuracy,
+    });
+  }
+  return Array.from(byLabel.values()).sort((a, b) => b.games - a.games);
+}
+
+function summariseEndings(rates, total) {
+  const known = ENDINGS.map(({ key, label, rate }) => ({ key, label, rate: rates[rate] ?? 0 }));
+  const otherRate = rates.mateRate == null ? 0 : Math.max(0, 1 - sum(known.map(({ rate }) => rate)));
+  const endings = [...known, { key: "other", label: "Other", rate: otherRate < 0.005 ? 0 : otherRate }];
+  const counts = shareOut(
+    endings.map(({ rate }) => rate),
+    total,
+  );
+  return endings.map((ending, i) => ({ ...ending, count: counts[i] }));
+}
+
+function shareOut(rates, total) {
+  const exact = rates.map((rate) => rate * total);
+  const counts = exact.map((count) => Math.floor(count + 1e-9));
+  const byRemainder = exact.map((count, i) => [count - counts[i], i]).sort(([a], [b]) => b - a);
+  const missing = rates.some((rate) => rate > 0) ? total - sum(counts) : 0;
+  for (const [, i] of byRemainder.slice(0, missing)) {
+    counts[i]++;
+  }
+  return counts;
+}
+
+function summariseStreak({ currentWinningStreak, currentLosingStreak }) {
+  if (currentWinningStreak == null || currentLosingStreak == null) {
+    return null;
+  }
+  return currentLosingStreak > 0 ? -currentLosingStreak : currentWinningStreak;
+}
+
+function summariseClock(moveTimes) {
+  const gamesByStart = Map.groupBy(
+    moveTimes.filter((moves) => moves.length > 0),
+    ([[firstTimeLeft]]) => nearestClockStart(firstTimeLeft),
+  );
+  if (gamesByStart.size === 0) {
+    return null;
+  }
+
+  const [start, games] = Array.from(gamesByStart).reduce((most, entry) =>
+    entry[1].length > most[1].length ? entry : most,
+  );
+  const thinkingTimes = Array.from({ length: CLOCK_COLUMNS }, () => []);
+  for (const [timeLeft, timeTaken] of games.flat()) {
+    const column = Math.floor(((start - timeLeft) / start) * CLOCK_COLUMNS);
+    thinkingTimes[Math.max(0, Math.min(CLOCK_COLUMNS - 1, column))].push(timeTaken);
+  }
+
+  return {
+    start,
+    columns: thinkingTimes.map((times, i) => ({
+      from: start - (i * start) / CLOCK_COLUMNS,
+      to: start - ((i + 1) * start) / CLOCK_COLUMNS,
+      moves: times.length,
+      median: median(times),
+      bands: summariseBands(times),
+    })),
+  };
+}
+
+function nearestClockStart(timeLeft) {
+  const distance = (start) => Math.abs(Math.log(Math.max(timeLeft, 1) / start));
+  return CLOCK_STARTS.reduce((nearest, start) => (distance(start) < distance(nearest) ? start : nearest));
+}
+
+function summariseBands(times) {
+  const counts = THINKING_BANDS.map(({ from, to }) => times.filter((time) => time >= from && time < to).length);
+  const most = Math.max(...counts);
+  const confidence = Math.min(1, 0.4 + (0.6 * times.length) / MOVES_FOR_A_FULL_SHADE);
+  return counts.map((count) => ({
+    share: times.length ? count / times.length : 0,
+    shade: most ? (count / most) ** 1.3 * confidence : 0,
+  }));
+}
+
+const sum = (values) => values.reduce((total, value) => total + value, 0);
+
+const floorOrNull = (value) => (value == null ? null : Math.floor(value));
+
+const median = (values) => (values.length ? values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)] : null);

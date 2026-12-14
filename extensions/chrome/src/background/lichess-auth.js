@@ -22,7 +22,11 @@ async function handleGetLichessAccessToken(port) {
     port.postMessage({ action: "GET_LICHESS_ACCESS_TOKEN", payload: accessTokenFromStorage });
   } else {
     console.log("Lichess authorisation required");
-    port.postMessage({ action: "GET_LICHESS_ACCESS_TOKEN", payload: undefined });
+    port.postMessage({
+      action: "GET_LICHESS_ACCESS_TOKEN",
+      payload: undefined,
+      expired: accessTokenFromStorage !== undefined,
+    });
   }
 }
 

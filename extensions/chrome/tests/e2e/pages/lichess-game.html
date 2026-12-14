@@ -1,25 +1,41 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="utf-8" />
     <title>Play OpponentName • lichess.org</title>
     <style>
       :root {
+        --c-bad: #c33;
+        --c-bg-box: hsl(37deg 7% 10%);
+        --c-bg-page: hsl(37deg 9% 6%);
+        --c-border: #363636;
         --c-font: #bababa;
-        --c-bg-box: #262421;
-        --c-bg-page: #161512;
-        --c-secondary-dim: #629924;
-        --c-secondary-dimmer: #4e7a1d;
-        --c-border: #404040;
-        --m-accent_bg--mix-15: #24364a;
-        --m-bad_bg--mix-25: #6b3b39;
+        --c-font-clear: #ccc;
+        --c-good: #629924;
+        --c-primary: #3692e7;
+        ---block-gap: 15px;
+      }
+      :root.light {
+        --c-bg-box: #fff;
+        --c-bg-page: hsl(37deg 10% 92%);
+        --c-border: #d9d9d9;
+        --c-font: #4d4d4d;
+        --c-font-clear: #1f1f1f;
+        --c-primary: #1b78d0;
+      }
+      :root.transp {
+        --c-bg-box: #0009;
+        --c-font-clear: #e3e3e3;
       }
       body {
         margin: 0;
         background: var(--c-bg-page);
         color: var(--c-font);
-        font-family: sans-serif;
+        font-family: "Noto Sans", sans-serif;
         font-size: 14px;
+      }
+      :root.transp body {
+        background: linear-gradient(170deg, #33415f, #8a5f78 45%, #142734);
       }
       header {
         padding: 12px 16px;
@@ -32,7 +48,6 @@
         padding: 16px;
         display: flex;
         flex-direction: column;
-        gap: 16px;
       }
       .game__meta,
       .mchat {
@@ -42,6 +57,7 @@
       }
       .mchat {
         height: 120px;
+        margin-top: var(---block-gap);
       }
       .user-link {
         color: var(--c-font);

@@ -1,114 +1,403 @@
 .ca_chesscom {
-  --width: 400px;
-  --collapse-width: 20px;
+  --ca-panel-width: 400px;
+  --ca-handle-width: 20px;
+  --ca-theme-tint: 80%;
+  --ca-gap: 10px;
+  --ca-board-size: 148px;
+  --ca-row-height: 17px;
+  --ca-cell-height: 12px;
 
-  width: var(--width);
-  height: 100vh;
+  --ca-win: var(--color-icon-win, #81b64c);
+  --ca-lose: color-mix(in oklab, var(--color-icon-loss, #fa412d) 66%, var(--color-gray-400, #bebdb9));
+  --ca-draw: color-mix(in srgb, var(--ca-text) 50%, var(--ca-surface));
+  --ca-surface: var(--color-bg-opaque, #262421);
+  --ca-ink: var(--color-text-boldest, #fff);
+  --ca-text: var(--color-text-default, rgba(255, 255, 255, 0.72));
+  --ca-line: var(--color-border-default, rgba(255, 255, 255, 0.1));
+  --ca-field: var(--color-bg-subtle, rgba(255, 255, 255, 0.1));
+  --ca-field-soft: var(--color-bg-subtler, rgba(255, 255, 255, 0.05));
+  --ca-button: var(--color-bg-win, #81b64c);
+  --ca-heading-font: var(--font-family-heading, inherit);
+
   position: fixed;
-  right: 0;
-  top: 0;
-  background-color: var(--color-gray-800);
+  inset: 0 0 0 auto;
   z-index: 999;
-  transition: right 0.5s cubic-bezier(0.15, 0.85, 0.35, 1);
+  display: grid;
+  grid-template-columns: var(--ca-handle-width) minmax(0, 1fr);
+  width: var(--ca-panel-width);
+  overflow: hidden;
+  background: var(--ca-surface);
+  font-family: var(--font-family-system, sans-serif);
+  transition: translate 240ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
 
-  &.ca_chesscom_invisible {
-    right: calc((var(--width) * -1) + var(--collapse-width));
-  }
+.light-mode .ca_chesscom {
+  --ca-theme-tint: 91%;
+  --ca-lose: color-mix(in oklab, var(--color-icon-loss, #e02828) 84%, var(--color-gray-600, #666564));
+}
+
+.ca_chesscom[data-open="false"] {
+  translate: calc(var(--ca-panel-width) - var(--ca-handle-width));
+  transition: translate 170ms ease-in;
+}
+
+.ca_chesscom::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 100vw;
+  background:
+    linear-gradient(color-mix(in srgb, var(--ca-surface) var(--ca-theme-tint), transparent) 0 0),
+    var(--theme-background-image, none) center / cover;
+}
+
+.ca_panel .ca_chesscom__handle {
+  all: unset;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  border-left: 1px solid var(--ca-line);
+  background: var(--ca-field);
+  color: var(--ca-ink);
+  cursor: pointer;
+  transition: background 120ms;
+}
+
+.ca_panel .ca_chesscom__handle:hover {
+  background: color-mix(in srgb, var(--ca-field), var(--ca-ink) 12%);
+}
+
+.ca_chesscom__chevron {
+  transition: rotate 240ms;
+}
+
+.ca_chesscom[data-open="false"] .ca_chesscom__chevron {
+  rotate: 180deg;
+}
+
+.ca_chesscom[data-open="true"] :is(.ca_chesscom__handle-file, .ca_chesscom__handle-alert) {
+  visibility: hidden;
+}
+
+.ca_chesscom__handle-file {
+  display: grid;
+  gap: 1px;
+  width: 10px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.ca_chesscom__handle-file i {
+  height: 10px;
+}
+
+.ca_chesscom__handle-file--waiting i {
+  background: color-mix(in srgb, var(--ca-ink) 18%, transparent);
+  animation: ca_step 1.6s calc(var(--ca-order) * -200ms) infinite;
+}
+
+.ca_chesscom__handle-alert {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ca-lose);
+  color: #110f0e;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.light-mode .ca_chesscom__handle-alert {
+  color: #fff;
 }
 
 .ca_chesscom__content {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 40px;
-  margin-left: var(--collapse-width);
-  padding: 40px 20px;
-  height: 100%;
+  gap: var(--ca-gap);
+  padding: 16px 20px;
   overflow-y: auto;
 }
 
-.ca_chesscom__collapse {
-  position: absolute;
-  left: 0;
-  top: 0;
+.ca_chesscom h1 {
+  overflow: hidden;
+  color: var(--ca-ink);
+  font-family: var(--ca-heading-font);
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ca_chesscom h2 {
+  margin-bottom: 5px;
+  color: var(--ca-ink);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ca_chesscom .ca_insight {
+  line-height: 20px;
+}
+
+.ca_chesscom__insights {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--ca-gap);
+}
+
+.ca_chesscom__insights--loading .ca_results_board {
+  animation: ca_breathe 1.2s ease-in-out infinite alternate;
+}
+
+.ca_chesscom__results {
+  display: grid;
+  grid-template-columns: var(--ca-board-size) minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+
+.ca_chesscom__waiting :is(b, span) {
+  display: block;
+}
+
+.ca_chesscom__waiting b {
+  margin-bottom: 4px;
+  color: var(--ca-ink);
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.ca_chesscom .ca_facts {
+  padding: 9px 0 8px;
+  border-block: 1px solid var(--ca-line);
+}
+
+.ca_results_board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  width: var(--ca-board-size);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.ca_results_board i {
+  display: grid;
+}
+
+.ca_results_board .ca_light {
+  background: var(--ca-field);
+}
+
+.ca_results_board .ca_dark {
+  background: var(--ca-field-soft);
+}
+
+.ca_results_board b {
+  animation: ca_place 160ms calc(var(--ca-order) * 13ms) cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+
+.ca_results_board .ca_square--knight {
+  margin: 0.75px;
+  border-radius: 3px;
+}
+
+.ca_results_board .ca_dark .ca_square--win {
+  background: color-mix(in srgb, var(--ca-win) 84%, #000);
+}
+
+.ca_results_board .ca_dark .ca_square--lose {
+  background: color-mix(in srgb, var(--ca-lose) 84%, #000);
+}
+
+.ca_results_board .ca_dark .ca_square--draw {
+  background: color-mix(in srgb, var(--ca-text) 42%, var(--ca-surface));
+}
+
+.ca_marks {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  height: 11px;
+}
+
+.ca_marks i {
+  flex: 0 1 10px;
+  min-width: 1px;
+  border-radius: 2px;
+  animation: ca_place 140ms calc(var(--ca-order) * 13ms) cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
+
+.ca_openings,
+.ca_endings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ca_openings__opening {
+  display: grid;
+  grid-template-columns: 164px minmax(0, 1fr) 34px;
+  gap: 8px;
+  align-items: center;
+  height: var(--ca-row-height);
+}
+
+.ca_openings__opening span:first-child {
+  overflow: hidden;
+  color: var(--ca-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ca_openings__opening em {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.ca_endings__ending {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 74px minmax(0, 1fr) 34px;
+  gap: 8px;
+  align-items: center;
+  height: calc(var(--ca-row-height) - 2px);
+}
+
+.ca_endings__ending > span:not(.ca_marks) {
+  text-align: center;
+}
+
+.ca_endings__ending em {
+  color: var(--ca-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.ca_endings__ending em:last-child {
+  text-align: right;
+}
+
+.ca_endings .ca_marks {
+  gap: 1px;
+}
+
+.ca_endings .ca_marks:nth-child(2) {
+  justify-content: flex-end;
+}
+
+.ca_endings .ca_marks i {
+  flex-basis: 5px;
+  border-radius: 1px;
+}
+
+.ca_chesscom .ca_clock__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ca_clock__key {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ca-text);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.ca_clock__key i {
+  width: 10px;
+  height: 10px;
+}
+
+.ca_clock i,
+.ca_clock__key i {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ca-ink) calc(7% + var(--ca-shade) * 83%), var(--ca-surface));
+}
+
+.ca_clock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ca_clock__band {
+  display: grid;
+  grid-template-columns: 96px repeat(10, minmax(0, 1fr));
+  gap: 2px;
+  align-items: center;
+  height: var(--ca-cell-height);
+}
+
+.ca_clock__band span {
+  display: flex;
+  justify-content: space-between;
+  padding-right: 4px;
+  font-size: 11px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ca_clock__band b {
+  color: var(--ca-ink);
+  font-weight: 400;
+}
+
+.ca_clock__band i {
   height: 100%;
-  width: var(--collapse-width);
-  background-color: var(--color-gray-700);
-  box-shadow: -5px 0 5px rgba(0, 0, 0, 0.25);
+  animation: ca_place 140ms calc(var(--ca-order) * 13ms) cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+}
 
-  &:hover {
-    background-color: var(--color-gray-600);
-    cursor: pointer;
+.ca_chesscom .ca_clock__axis {
+  display: flex;
+  justify-content: space-between;
+  padding-left: 98px;
+  font-size: 11px;
+}
+
+@keyframes ca_step {
+  0%,
+  12% {
+    background: var(--ca-ink);
   }
-
-  &.ca_chesscom__collapse-visible::after {
-    content: "\27E9";
-  }
-
-  &.ca_chesscom__collapse-invisible::after {
-    content: "\27E8";
-  }
-
-  &::after {
-    font-size: 20px;
-    font-weight: bold;
-    left: 0;
-    height: 100%;
-    width: 20px;
-    display: flex;
-    justify-content: center;
-    color: var(--color-gray-200);
-    align-items: center;
+  25%,
+  100% {
+    background: color-mix(in srgb, var(--ca-ink) 18%, transparent);
   }
 }
 
-@media (max-height: 968px) {
-  .ca_chesscom__collapse-logo {
+@media (max-height: 859px) {
+  .ca_openings__opening:nth-child(n + 5) {
     display: none;
   }
 }
 
-.ca_chesscom__header {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-}
+@media (min-height: 860px) {
+  .ca_chesscom {
+    --ca-gap: 22px;
+    --ca-board-size: 184px;
+    --ca-row-height: 22px;
+    --ca-cell-height: 17px;
+  }
 
-.ca_chesscom__header-title {
-  color: var(--color);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  column-gap: 5px;
-}
+  .ca_chesscom .ca_score__rate {
+    font-size: 52px;
+  }
 
-.ca_chesscom__header-title-opponent-name {
-  color: var(--success);
-  max-width: 200px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
-}
-
-.ca_chesscom__header-caption {
-  position: absolute;
-  top: 100%;
-  color: var(--color);
-  font-size: var(--font-size);
-}
-
-.ca_chesscom__summary {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 10px;
-  color: var(--color);
-}
-
-.ca_charts_container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
+  .ca_chesscom .ca_insight {
+    font-size: 13px;
+    line-height: 25px;
+  }
 }

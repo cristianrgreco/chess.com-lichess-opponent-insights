@@ -4,6 +4,7 @@ import { getChesscomGameInfo, isSameGameInfo } from "@/chesscom/game-info.js";
 
 export default function ChesscomPageWrapper() {
   const [gameInfo, setGameInfo] = useState(null);
+  const [keepOpen, setKeepOpen] = useState(false);
 
   useEffect(() => {
     function updateGameInfo() {
@@ -35,5 +36,5 @@ export default function ChesscomPageWrapper() {
     return null;
   }
   const gameKey = [gameInfo.user, gameInfo.opponent, gameInfo.opponentColour, gameInfo.gameType].join("/");
-  return <ChesscomApp key={gameKey} gameInfo={gameInfo} />;
+  return <ChesscomApp key={gameKey} gameInfo={gameInfo} keepOpen={keepOpen} onToggle={setKeepOpen} />;
 }
