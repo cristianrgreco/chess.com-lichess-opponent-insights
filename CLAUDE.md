@@ -32,7 +32,17 @@ Text has to fit at its longest, not only with the test data:
 
 - Phrases and labels stay on one line in every column width. Only the sign-in, loading and error texts may wrap.
 - Opening names can be any length, so they end in an ellipsis, with the full name in `title`.
-- When adding or changing a phrase, add its longest form to the "longest phrases" e2e test. Measuring an element's text needs one range over the whole element, because React splits `lost last {count}` into several text nodes.
+- `tests/e2e/longest-phrases.spec.js` checks every text in the panels, in both languages and every column width, for opponents that bring out the longest phrases. When adding a phrase, make sure one of its `OPPONENTS` shows the longest form.
+- The text beside the Lichess results board gets the width in `RESULTS_TEXT_WIDTHS`, which differs by language.
+
+All text is in `_locales/en/messages.json` and `_locales/ru/messages.json`, and is read with `t` and `tCount` from `src/shared/i18n.js`:
+
+- Add every message to both languages. Messages that count something need each plural form the language uses: `_one` and `_other` in English, `_one`, `_few` and `_many` in Russian.
+- `_one` isn't only for 1: in Russian it also covers 21, 31 and so on. Use a separate message for text about exactly one game.
+- Chrome picks the language of the browser, not of the site. Browsers in any other language get English.
+- Take Russian chess terms from the sites instead of translating them: Lichess's are in `translation/dest/*/ru-RU.xml` in the `lichess-org/lila` repo, and Chess.com's are in `window.chesscom_translations` on any `chess.com/ru` page. Avoid words for the endgame ("эндшпиль", "окончание") when talking about how a game ended. Say "соперник" for the opponent.
+- The store takes the extension's name and short description from these messages. The full description is typed into the dashboard for each language.
+- The e2e tests load a copy of the build with only one language in it, set with `test.use({ extensionLanguage: "ru" })`, because Chromium on macOS ignores language flags.
 
 The results board has 64 squares, so the API looks up 64 games (`NUMBER_OF_GAMES`, once for each site). Change them together.
 

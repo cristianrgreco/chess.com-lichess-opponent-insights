@@ -6,6 +6,7 @@ categories:
     when:
       paths:
         - "extensions/chrome/src/**"
+        - "extensions/chrome/_locales/**"
         - "extensions/chrome/icons/**"
         - "extensions/chrome/manifest.json"
         - "extensions/chrome/package-lock.json"

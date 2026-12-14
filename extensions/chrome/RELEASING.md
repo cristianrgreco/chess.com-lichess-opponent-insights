@@ -10,7 +10,9 @@ so a release can bundle as many changes as you like.
 3. If it has a section called **With new store screenshots to upload**, replace the ones in the
    [Developer Dashboard](https://chrome.google.com/webstore/devconsole), under **Store listing**, with the files in
    [`screenshots/`](screenshots). The Chrome Web Store API can't upload images.
-4. Press **Publish release**. The version goes up by a minor version if any of the pull requests has the `enhancement`
+4. If the full description needs changing, change it in the dashboard for every language in the dropdown under
+   **Store listing**. The name and short description come from [`_locales`](_locales) in the package.
+5. Press **Publish release**. The version goes up by a minor version if any of the pull requests has the `enhancement`
    label, and by a patch version if not. For a new major version, change the tag and title first, e.g. to
    `chrome-v2.0.0`.
 

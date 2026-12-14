@@ -44,6 +44,15 @@ npm run lint
 CI fails on any lint warning. The linter (ESLint) checks the rules of React hooks: if an effect deliberately leaves out a
 dependency, disable `react-hooks/exhaustive-deps` for that line and say why.
 
+## Languages
+
+The extension is in English and Russian, following the browser's language. The text is in [`_locales`](_locales), in
+[Chrome's format](https://developer.chrome.com/docs/extensions/reference/api/i18n). The unit tests check that both
+languages have the same messages, and `tests/e2e/longest-phrases.spec.js` checks that they fit. Opening names stay in
+English, as the sites provide them.
+
+To run the tests on the live pages in Russian, set `EXTENSION_LANGUAGE=ru` for `npm run test:e2e:sites`.
+
 ## Releasing
 
 Merging to `main` drafts a release, and publishing the draft submits it to the Chrome Web Store: see
