@@ -1,5 +1,5 @@
-name-template: "Chrome extension $NEXT_PATCH_VERSION"
-tag-template: "chrome-v$NEXT_PATCH_VERSION"
+name-template: "Chrome extension $RESOLVED_VERSION"
+tag-template: "chrome-v$RESOLVED_VERSION"
 tag-prefix: "chrome-v"
 categories:
   - type: "pre-include"
@@ -10,6 +10,15 @@ categories:
         - "extensions/chrome/manifest.json"
         - "extensions/chrome/package-lock.json"
         - "extensions/chrome/vite.config.js"
+  - type: "version-resolver"
+    semver-increment: "minor"
+    when:
+      label: "enhancement"
+  - type: "version-resolver"
+    semver-increment: "patch"
+  - title: "With new store screenshots to upload"
+    when:
+      path: "extensions/chrome/screenshots/**"
 change-template: "- $TITLE (#$NUMBER)"
 template: |
   ## Changes

@@ -1,5 +1,6 @@
 export { default as Facts } from "@/shared/components/presentational/Facts.jsx";
 export { default as Insight } from "@/shared/components/presentational/Insight.jsx";
+export { default as OpeningName } from "@/shared/components/presentational/OpeningName.jsx";
 export { default as LoadError } from "@/shared/components/presentational/LoadError.jsx";
 export { default as Score } from "@/shared/components/presentational/Score.jsx";
 

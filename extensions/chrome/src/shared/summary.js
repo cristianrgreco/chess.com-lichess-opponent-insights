@@ -1,4 +1,4 @@
-import { openingLabel } from "@/shared/opening-label.js";
+import { parseOpeningName } from "@/shared/opening-name.js";
 
 export const RESULTS = ["win", "draw", "lose"];
 export const MIN_GAMES_FOR_A_REGULAR_OPENING = 3;
@@ -52,11 +52,14 @@ export function regularOpenings({ openings }) {
 function summariseOpenings(openings) {
   const byLabel = new Map();
   for (const { name, insights } of openings) {
-    const label = openingLabel(name);
+    const { family, line } = parseOpeningName(name);
+    const label = line ? `${family}: ${line}` : family;
     const { win, draw, lose } = insights.totals;
-    const known = byLabel.get(label) ?? { label, games: 0, win: 0, draw: 0, lose: 0, accuracy: null };
+    const known = byLabel.get(label) ?? { games: 0, win: 0, draw: 0, lose: 0, accuracy: null };
     byLabel.set(label, {
       label,
+      family,
+      line,
       games: known.games + win + draw + lose,
       win: known.win + win,
       draw: known.draw + draw,

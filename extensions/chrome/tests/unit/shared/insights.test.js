@@ -73,6 +73,22 @@ describe("openings", () => {
     expect(openings).toEqual({ tone: "down", text: "Struggles in the Pirc Defense", detail: "won 0 of 5" });
   });
 
+  test("doesn't call an opening weak when the opponent still mostly wins with it", () => {
+    const { openings } = insightsFor({
+      openings: [createOpening("Scotch Game", { win: 30 }), createOpening("Pirc Defense", { win: 4, lose: 1 })],
+    });
+
+    expect(openings.text).toEqual("Most often: Scotch Game");
+  });
+
+  test("doesn't call an opening strong when the opponent still mostly loses with it", () => {
+    const { openings } = insightsFor({
+      openings: [createOpening("Scotch Game", { lose: 30 }), createOpening("Pirc Defense", { win: 2, lose: 3 })],
+    });
+
+    expect(openings.text).toEqual("Most often: Scotch Game");
+  });
+
   test("names the most common opening when results are even", () => {
     const { openings } = insightsFor({ openings: [createOpening("Scotch Game", { win: 10, lose: 10 })] });
 

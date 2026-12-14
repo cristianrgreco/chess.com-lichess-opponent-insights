@@ -140,6 +140,23 @@
   line-height: 15px;
 }
 
+.ca_opening_name {
+  display: flex;
+  min-width: 0;
+  color: var(--ca-ink);
+}
+
+.ca_opening_name > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+
+.ca_opening_name > span:first-child:not(:last-child) {
+  flex-shrink: 1000;
+  min-width: 24px;
+}
+
 .ca_insight {
   display: grid;
   grid-template-columns: 13px minmax(0, 1fr) auto;

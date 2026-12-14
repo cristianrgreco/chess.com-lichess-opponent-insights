@@ -5,6 +5,8 @@ const MIN_LOSSES = 10;
 const MIN_GAMES_IN_AN_OPENING = 5;
 const MIN_MOVES_IN_A_CLOCK_COLUMN = 15;
 const NOTABLE_WIN_RATE_GAP = 0.15;
+const LOWEST_STRONG_WIN_RATE = 0.55;
+const HIGHEST_WEAK_WIN_RATE = 0.45;
 const LONG_OPENING_NAME = 20;
 
 const insight = (tone, text, detail) => ({ tone, text, detail });
@@ -46,11 +48,11 @@ function findOpening({ openings, winRate, games }) {
   if (!common.length) return null;
 
   const best = common.reduce((a, b) => (rate(b) > rate(a) ? b : a));
-  if (rate(best) >= winRate + NOTABLE_WIN_RATE_GAP) {
+  if (rate(best) >= Math.max(winRate + NOTABLE_WIN_RATE_GAP, LOWEST_STRONG_WIN_RATE)) {
     return insight("up", named("Strong:", "Strong in the", best.label), `won ${best.win} of ${best.games}`);
   }
   const worst = common.reduce((a, b) => (rate(b) < rate(a) ? b : a));
-  if (rate(worst) <= winRate - NOTABLE_WIN_RATE_GAP) {
+  if (rate(worst) <= Math.min(winRate - NOTABLE_WIN_RATE_GAP, HIGHEST_WEAK_WIN_RATE)) {
     return insight("down", named("Weak:", "Struggles in the", worst.label), `won ${worst.win} of ${worst.games}`);
   }
   return insight("note", `Most often: ${common[0].label}`, `${common[0].games} of ${games} games`);

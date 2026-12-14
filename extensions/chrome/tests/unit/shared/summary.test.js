@@ -35,8 +35,8 @@ describe("openings", () => {
     );
 
     expect(openings).toEqual([
-      { label: "Indian Game", games: 5, win: 2, draw: 1, lose: 2, accuracy: null },
-      { label: "Scotch Game", games: 3, win: 3, draw: 0, lose: 0, accuracy: null },
+      { label: "Indian Game", family: "Indian Game", line: null, games: 5, win: 2, draw: 1, lose: 2, accuracy: null },
+      { label: "Scotch Game", family: "Scotch Game", line: null, games: 3, win: 3, draw: 0, lose: 0, accuracy: null },
     ]);
   });
 

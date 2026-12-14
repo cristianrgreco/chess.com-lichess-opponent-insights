@@ -255,13 +255,6 @@
   height: var(--ca-row-height);
 }
 
-.ca_openings__opening span:first-child {
-  overflow: hidden;
-  color: var(--ca-ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .ca_openings__opening em {
   font-variant-numeric: tabular-nums;
   text-align: right;
