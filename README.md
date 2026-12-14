@@ -6,11 +6,11 @@ https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalh
 - [`api/`](api): AWS Lambda backend that fetches and analyses an opponent's games from Chess.com and Lichess.
 - [`extensions/chrome/`](extensions/chrome): the Chrome extension.
 
-Requires Node 26 (see [`.nvmrc`](.nvmrc)) and Docker for the integration and e2e tests.
+Requires Node 26 (see [`.nvmrc`](.nvmrc)) and Docker for the e2e tests.
 
 ## CI
 
-- **Pull requests** run the deterministic tests: unit, integration and screenshot e2e tests, with no calls to
+- **Pull requests** run the deterministic tests: unit and screenshot e2e tests, with no calls to
   Chess.com or Lichess.
 - **Merging to `main`** deploys the API (then smoke tests it for real), and adds extension changes to a draft release.
 - **Publishing the draft release** submits the extension to the Chrome Web Store
