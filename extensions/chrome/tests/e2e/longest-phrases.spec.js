@@ -18,38 +18,41 @@ const createOpening = (name, { win = 0, draw = 0, lose = 0 }) => ({
   name,
   insights: { totals: { win, draw, lose }, accuracy: 100 },
 });
-const otherOpenings = (totals) =>
-  Array.from({ length: 15 }, (_, i) => createOpening(`Opening ${String.fromCharCode(65 + i)}`, totals));
+const otherOpenings = (length, totals) =>
+  Array.from({ length }, (_, i) => createOpening(`Opening ${String.fromCharCode(65 + i)}`, totals));
 const ends = (way) => ({ mateRate: 0, resignRate: 0, outOfTimeRate: 0, ...way });
 const thinks = (start, taken) => Array(3).fill(Array.from({ length: 64 }, (_, i) => [start * (1 - i / 64), taken]));
 
 const OPPONENTS = {
   "far below their peak and on tilt": {
-    openings: [createOpening(LONG_OPENING_NAME, { win: 10, draw: 2, lose: 2 }), ...otherOpenings({ lose: 2 })],
+    openings: [createOpening(LONG_OPENING_NAME, { win: 10, draw: 2, lose: 2 }), ...otherOpenings(15, { lose: 2 })],
     lose: ends({ outOfTimeRate: 1 }),
     moveTimes: thinks(5400, 125),
     performance: { currentRating: 1843, highestRating: 3187, currentLosingStreak: 12, tilt: true },
   },
   "close to their peak and winning": {
-    openings: [createOpening(LONG_OPENING_NAME, { draw: 2, lose: 20 }), ...otherOpenings({ win: 2 })],
+    openings: [createOpening(LONG_OPENING_NAME, { draw: 4, lose: 20 }), ...otherOpenings(22, { win: 1 })],
     lose: ends({ resignRate: 1 }),
     moveTimes: thinks(600, 8.8),
-    performance: { currentRating: 2888, highestRating: 2987, currentWinningStreak: 12 },
+    performance: { currentRating: 2888, highestRating: 2987, currentWinningStreak: 22 },
   },
   "at their peak after losing once": {
-    openings: [createOpening(LONG_OPENING_NAME, { win: 11, draw: 2, lose: 11 }), ...otherOpenings({ win: 1, lose: 1 })],
+    openings: [
+      createOpening(LONG_OPENING_NAME, { win: 11, draw: 8, lose: 11 }),
+      ...otherOpenings(15, { win: 1, lose: 1 }),
+    ],
     lose: ends({ mateRate: 1 }),
     moveTimes: thinks(180, 2.5),
     performance: { currentRating: 2987, highestRating: 2987, currentLosingStreak: 1 },
   },
   "without a rating after winning once": {
-    openings: [createOpening(LONG_OPENING_NAME, { draw: 20, lose: 14 }), ...otherOpenings({ win: 1, lose: 1 })],
+    openings: [createOpening(LONG_OPENING_NAME, { draw: 20, lose: 14 }), ...otherOpenings(15, { win: 1, lose: 1 })],
     lose: ends(),
     moveTimes: [],
     performance: { currentRating: null, highestRating: null, currentWinningStreak: 1 },
   },
   "without a rating after losing twice": {
-    openings: [createOpening(LONG_OPENING_NAME, { win: 30, draw: 1, lose: 3 }), ...otherOpenings({ win: 1, lose: 1 })],
+    openings: [createOpening(LONG_OPENING_NAME, { win: 32, draw: 1, lose: 1 }), ...otherOpenings(15, { lose: 1 })],
     lose: ends(),
     moveTimes: thinks(60, 0.5),
     performance: { currentRating: null, highestRating: null, currentLosingStreak: 2 },

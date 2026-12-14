@@ -535,7 +535,7 @@
     }
   },
   "slowest": {
-    "message": "Долго думает: $FROM$–$TO$",
+    "message": "Медленнее: $FROM$–$TO$",
     "placeholders": {
       "from": {
         "content": "$1"
@@ -716,7 +716,7 @@
     "message": "Lichess не подтвердил подключение."
   },
   "expiredTitle": {
-    "message": "Пора подключиться снова"
+    "message": "Подключитесь снова"
   },
   "expiredText": {
     "message": "Срок подключения к Lichess истёк."
