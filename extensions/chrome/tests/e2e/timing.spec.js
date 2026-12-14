@@ -13,8 +13,9 @@ const NUMBER_OF_LOADS = 3;
 const MAX_MEDIAN_TOTAL_MS = 8_000;
 const REPORT_PATH = "test-results/timings.md";
 
+test.use({ mockApi: false, trace: "off" });
+
 test.describe("@timing", () => {
-  test.use({ mockApi: false });
   test.describe.configure({ mode: "serial", retries: 0, timeout: 120_000 });
 
   test("shows Chess.com insights soon after the page loads", async ({ page }) => {

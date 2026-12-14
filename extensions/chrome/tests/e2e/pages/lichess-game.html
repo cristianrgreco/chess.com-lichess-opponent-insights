@@ -27,6 +27,37 @@
         --c-bg-box: #0009;
         --c-font-clear: #e3e3e3;
       }
+      *,
+      ::before,
+      ::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      button {
+        appearance: none;
+        border: none;
+        background: none;
+        color: var(--c-font);
+        font: inherit;
+        text-align: inherit;
+        cursor: pointer;
+      }
+      h2 {
+        font-family: Roboto, sans-serif;
+        font-size: calc(11.3333px + 1.55556vw);
+        font-weight: 300;
+      }
+      p {
+        margin-bottom: 1em;
+        unicode-bidi: plaintext;
+      }
+      li {
+        list-style: none;
+      }
+      small {
+        font-size: 0.9em;
+      }
       body {
         margin: 0;
         background: var(--c-bg-page);
@@ -44,6 +75,7 @@
         color: var(--c-font);
       }
       .round__side {
+        box-sizing: content-box;
         width: 340px;
         padding: 16px;
         display: flex;

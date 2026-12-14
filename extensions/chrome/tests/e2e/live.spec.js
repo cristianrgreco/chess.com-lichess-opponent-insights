@@ -8,8 +8,9 @@ import {
   test,
 } from "./fixtures.js";
 
+test.use({ mockApi: false, trace: "off" });
+
 test.describe("@live", () => {
-  test.use({ mockApi: false });
   test.describe.configure({ timeout: 60_000 });
 
   test("shows insights for a real Chess.com player", async ({ page }) => {

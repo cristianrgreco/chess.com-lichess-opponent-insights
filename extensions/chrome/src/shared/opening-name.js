@@ -4,14 +4,15 @@ const FAMILY_PATTERN = new RegExp(
 );
 const CATCH_ALL_FAMILY_PATTERN = /^(?:Queens|Kings) Pawn (?:Opening|Game)$/;
 const NAMED_LINE_PATTERN = new RegExp(`(?:${FAMILY_WORDS}|Accepted|Declined)$`);
-const FIRST_MOVE_PATTERN = /(?:^| )(?:\d|\.\.\.)/;
+const MOVES_PATTERN = /(?: with)?(?: \d|\.\.\.).*$/;
 
 export function parseOpeningName(name) {
   if (!name) {
     return { family: "Unknown opening", line: null };
   }
-  const [, family, rest] = name.match(FAMILY_PATTERN) ?? [null, name, ""];
-  const line = rest.split(FIRST_MOVE_PATTERN)[0].split(" Variation")[0];
+  const nameWithoutMoves = name.replace(MOVES_PATTERN, "");
+  const [, family, rest] = nameWithoutMoves.match(FAMILY_PATTERN) ?? [null, nameWithoutMoves, ""];
+  const [line] = rest.split(" Variation");
   if (!line) {
     return { family, line: null };
   }

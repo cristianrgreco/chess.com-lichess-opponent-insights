@@ -82,7 +82,7 @@ export function layOutEndings(summary, width) {
 }
 
 export function layOutClock({ clock }, width) {
-  const labelWidth = isSlim(width) ? 46 : 62;
+  const labelWidth = isSlim(width) ? 60 : 68;
   const column = (width - labelWidth + GAP) / CLOCK_COLUMNS;
   const row = (VIEW_HEIGHT - CLOCK_TOP - CLOCK_AXIS_HEIGHT) / THINKING_BANDS.length;
   const tiles = THINKING_BANDS.flatMap((_, band) =>

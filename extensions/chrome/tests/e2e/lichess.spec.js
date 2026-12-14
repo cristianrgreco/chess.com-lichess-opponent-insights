@@ -268,6 +268,49 @@ test.describe("when connected", () => {
     }
   });
 
+  test("doesn't widen a column that is sized by its content", async ({ page }) => {
+    await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
+      html.replace("width: 340px", "width: max-content; min-width: 218px"),
+    );
+    await page.goto(LICHESS_GAME_URL);
+    const panel = page.locator(".ca_lichess");
+    await expect(panel.getByText("Last 60 games")).toBeVisible();
+
+    const { width } = await panel.boundingBox();
+
+    for (const name of ["Openings", "Endings", "Clock"]) {
+      await openTab(page, name);
+      expect((await panel.boundingBox()).width).toEqual(width);
+    }
+  });
+
+  for (const width of [218, 340]) {
+    test(`keeps the clock's labels apart in a wider font at ${width}px`, async ({ page }) => {
+      await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
+        html.replace("width: 340px", `width: ${width}px; letter-spacing: 0.5px`),
+      );
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(LICHESS_GAME_URL);
+      await openTab(page, "Clock");
+      const panel = page.locator(".ca_lichess");
+      const edges = (locator) =>
+        locator.evaluate((element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          const { left, right } = range.getBoundingClientRect();
+          return { left, right };
+        });
+
+      const title = await edges(panel.getByText("Time per move"));
+      const key = await edges(panel.locator(".ca_clock_key"));
+      const longestLabel = await edges(panel.getByText("Long think"));
+      const grid = await panel.locator(".ca_tile--shade").first().boundingBox();
+
+      expect(title.right).toBeLessThan(key.left);
+      expect(longestLabel.right).toBeLessThan(grid.x);
+    });
+  }
+
   test("says so when there are no games", async ({ page, api }) => {
     const noRates = { mateRate: null, resignRate: null, outOfTimeRate: null };
     api.userAnalytics.body = {

@@ -26,11 +26,11 @@
   box-sizing: border-box;
 }
 
-.ca_panel :is(h1, h2, p, ul, li, dl, dt, dd, figure) {
+.ca_panel :where(h1, h2, p, ul, li, dl, dt, dd, figure) {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-family: inherit;
+  font: inherit;
   letter-spacing: normal;
   text-transform: none;
 }

@@ -12,6 +12,7 @@
   --ca-button-text: #fff;
   --ca-focus: var(--c-primary, #3692e7);
 
+  contain: inline-size;
   margin-top: var(---block-gap, 15px);
   padding: 0 12px 10px;
   overflow: hidden;
@@ -396,8 +397,16 @@
   line-height: 15px;
 }
 
-.ca_lichess--slim .ca_clock_band {
+.ca_lichess--slim .ca_view_text {
+  font-size: 10.5px;
+}
+
+.ca_lichess--slim :is(.ca_clock_band, .ca_clock_key) {
   font-size: 10px;
+}
+
+.ca_lichess--slim .ca_clock_key {
+  gap: 3px;
 }
 
 .ca_lichess--slim .ca_facts__fact:last-child {
