@@ -1,0 +1,256 @@
+.ca_panel {
+  --ca-win: #81b64c;
+  --ca-lose: #ec7764;
+  --ca-draw: #5c5b58;
+  --ca-surface: #262421;
+  --ca-ink: #fff;
+  --ca-text: #c2c1c0;
+  --ca-line: #3c3a37;
+  --ca-field: #3c3a37;
+  --ca-field-soft: #312f2c;
+  --ca-button: var(--ca-win);
+  --ca-button-text: #262421;
+  --ca-focus: var(--ca-ink);
+  --ca-heading-font: inherit;
+
+  color: var(--ca-text);
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+}
+
+.ca_panel,
+.ca_panel *,
+.ca_panel *::before,
+.ca_panel *::after {
+  box-sizing: border-box;
+}
+
+.ca_panel :where(h1, h2, p, ul, li, dl, dt, dd, figure) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.ca_panel :is(i, em) {
+  font-style: normal;
+}
+
+.ca_square {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.ca_panel .ca_square--win {
+  background: var(--ca-win);
+}
+
+.ca_panel .ca_square--draw {
+  background: var(--ca-draw);
+}
+
+.ca_panel .ca_square--lose {
+  background: var(--ca-lose);
+}
+
+.ca_panel .ca_square--knight {
+  background: color-mix(in srgb, var(--ca-ink) 55%, var(--ca-surface));
+}
+
+.ca_score__rate {
+  display: block;
+  color: var(--ca-ink);
+  font-family: var(--ca-heading-font);
+  font-size: 44px;
+  font-weight: 800;
+  font-variant-numeric: proportional-nums;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.ca_score__label {
+  color: var(--ca-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ca_panel .ca_score__results {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-top: 8px;
+}
+
+.ca_panel .ca_score__results li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.ca_panel .ca_streak {
+  margin-top: 8px;
+  color: var(--ca-ink);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ca_streak::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 7px;
+  border-radius: 50%;
+  background: var(--ca-win);
+}
+
+.ca_streak--lose::before {
+  background: var(--ca-lose);
+}
+
+.ca_panel .ca_facts {
+  display: flex;
+  justify-content: space-between;
+}
+
+.ca_facts__fact {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.ca_panel .ca_facts dd {
+  width: fit-content;
+  color: var(--ca-ink);
+  font-family: var(--ca-heading-font);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ca_panel .ca_facts dt {
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 15px;
+}
+
+.ca_insight {
+  display: grid;
+  grid-template-columns: 13px minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  line-height: 17px;
+}
+
+.ca_insight b {
+  overflow: hidden;
+  color: var(--ca-ink);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ca_insight--up svg {
+  color: var(--ca-win);
+}
+
+.ca_insight--down svg {
+  color: var(--ca-lose);
+}
+
+.ca_load_error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--ca-lose);
+  border-radius: 6px;
+  background: var(--ca-field-soft);
+  font-size: 13px;
+}
+
+.ca_load_error :is(b, span) {
+  display: block;
+}
+
+.ca_load_error b {
+  margin-bottom: 2px;
+  color: var(--ca-ink);
+  font-size: 14px;
+}
+
+.ca_panel .ca_button {
+  all: unset;
+  box-sizing: border-box;
+  padding: 6px 14px;
+  border-radius: 5px;
+  background: var(--ca-button);
+  color: var(--ca-button-text);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  cursor: pointer;
+}
+
+.ca_panel .ca_button:hover {
+  background: color-mix(in oklab, var(--ca-button), #fff 10%);
+}
+
+.ca_panel .ca_button:disabled {
+  opacity: 0.75;
+  cursor: default;
+}
+
+.ca_panel :is(button, [role="tab"]):focus-visible {
+  outline: 2px solid var(--ca-focus);
+  outline-offset: -2px;
+}
+
+.ca_panel .ca_facts .ca_facts__blank {
+  width: 34px;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--ca-field);
+}
+
+.ca_visually_hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@keyframes ca_place {
+  from {
+    scale: 0.2;
+  }
+}
+
+@keyframes ca_breathe {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ca_panel,
+  .ca_panel *,
+  .ca_panel *::before,
+  .ca_panel *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

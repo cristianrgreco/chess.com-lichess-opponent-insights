@@ -1,178 +1,227 @@
-import { render, screen, waitFor, act } from "@testing-library/react";
-import "@testing-library/jest-dom";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
-import LichessApp from "@/lichess/LichessApp";
+import LichessApp from "@/lichess/LichessApp.jsx";
 import { api } from "@/shared";
+import { ApiError } from "@/shared/api.js";
+import { createAnalytics, createAnalyticsWithoutGames } from "../analytics.js";
 
-// Mock the API functions
-vi.mock("@/shared/api", () => ({
+vi.mock("@/shared/api", async (importOriginal) => ({
+  ...(await importOriginal()),
   fetchUserAnalytics: vi.fn(),
-  fetchOpponentNotes: vi.fn(),
-  saveOpponentNotes: vi.fn(),
 }));
 
-// Mock the chart.js components
-vi.mock("react-chartjs-2", () => ({
-  Bar: () => <div data-testid="bar-chart" />,
-  Scatter: () => <div data-testid="scatter-chart" />,
-}));
+vi.stubGlobal("chrome", { runtime: { getURL: (path) => path } });
 
-// Mock the chrome.runtime.getURL function for the logo
-global.chrome = {
-  runtime: {
-    getURL: vi.fn(() => "/path/to/logo_128x128.png"),
+const gameInfo = { user: "me", opponent: "opponent", opponentColour: "black", gameType: "blitz" };
+
+let port;
+let width;
+
+vi.stubGlobal(
+  "ResizeObserver",
+  class {
+    constructor(callback) {
+      this.callback = callback;
+    }
+    observe() {
+      this.callback([{ contentRect: { width } }]);
+    }
+    disconnect() {}
   },
-};
+);
 
-// Mock the port object
-const mockPort = {
-  onMessage: {
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-  },
-  postMessage: vi.fn(),
-};
-
-const mockGameInfo = {
-  user: "testUser",
-  opponent: "testOpponent",
-  opponentColour: "black",
-  gameType: "blitz",
-};
-
-const mockUserAnalytics = {
-  performance: {
-    totalNumberOfGames: 10,
-    totalNumberOfDisconnects: 3, // This will give a 30.0% disconnect rate (3/10 * 100)
-    currentLosingStreak: 3,
-    currentWinningStreak: 0,
-  },
-  games: {
-    stats: {
-      win: {
-        mateRate: 0.5,
-        resignRate: 0.3,
-        outOfTimeRate: 0.1,
-      },
-      lose: {
-        mateRate: 0.4,
-        resignRate: 0.2,
-        outOfTimeRate: 0.2,
-      },
+function createPort() {
+  const listeners = new Set();
+  return {
+    postMessage: vi.fn(),
+    onMessage: {
+      addListener: (listener) => listeners.add(listener),
+      removeListener: (listener) => listeners.delete(listener),
     },
-    openings: [
-      {
-        name: "Sicilian Defense",
-        insights: {
-          numberOfGames: 10,
-          totals: {
-            win: 5,
-            draw: 2,
-            lose: 3,
-          },
-        },
-      },
-    ],
-    moveTimes: [
-      [
-        [10, 5],
-        [5, 7],
-        [3, 6],
-      ],
-      [
-        [12, 4],
-        [7, 8],
-        [2, 3],
-      ],
-    ],
-  },
-  latestPuzzleRating: { value: 2000 },
-};
+    receive: (message) => act(async () => listeners.forEach((listener) => listener(message))),
+  };
+}
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  width = 316;
+  port = createPort();
+  api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
+  render(<LichessApp port={port} gameInfo={gameInfo} />);
 });
 
-test("renders AuthWrapper when accessToken is undefined", async () => {
-  // Render the component
-  render(<LichessApp port={mockPort} gameInfo={mockGameInfo} />);
+const signIn = () => port.receive({ action: "GET_LICHESS_ACCESS_TOKEN", payload: { value: "token" } });
+const signOut = (message) => port.receive({ action: "GET_LICHESS_ACCESS_TOKEN", payload: undefined, ...message });
+const tab = (name) => screen.getByRole("tab", { name });
+const openTab = (name) => act(async () => tab(name).click());
+const selectedTab = () => screen.getByRole("tab", { selected: true }).textContent;
+const tiles = (tone) => document.querySelectorAll(`.ca_tile--${tone}`).length;
 
-  // Simulate receiving a message that sets accessToken to undefined
-  const listener = mockPort.onMessage.addListener.mock.calls[1][0];
-
-  await act(async () => {
-    listener({ action: "GET_LICHESS_ACCESS_TOKEN", payload: undefined });
+describe("signing in", () => {
+  test("doesn't ask to sign in before knowing whether it is needed", () => {
+    expect(screen.queryByRole("button", { name: /connect/i })).not.toBeInTheDocument();
+    expect(screen.getByText("Looking up their games")).toBeInTheDocument();
+    expect(port.postMessage).toHaveBeenCalledWith({ action: "GET_LICHESS_ACCESS_TOKEN" });
   });
 
-  await waitFor(() => {
-    // Check that the authorization prompt is displayed
-    expect(screen.getByText("Lichess Opponent Information")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /authorise with lichess/i })).toBeInTheDocument();
+  test("previews the tabs when there is no access token", async () => {
+    await signOut();
+
+    expect(screen.getByRole("heading", { name: "Know who you’re playing" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual([
+      "Results",
+      "Openings",
+      "Endings",
+      "Clock",
+    ]);
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    expect(api.fetchUserAnalytics).not.toHaveBeenCalled();
+  });
+
+  test("asks to reconnect when the access token has expired", async () => {
+    await signOut({ expired: true });
+
+    expect(screen.getByRole("heading", { name: "Time to reconnect" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Reconnect with Lichess" })).toBeInTheDocument();
+  });
+
+  test("waits for Lichess, then shows the insights", async () => {
+    await signOut();
+    await act(async () => screen.getByRole("button", { name: "Connect with Lichess" }).click());
+
+    expect(port.postMessage).toHaveBeenCalledWith({ action: "AUTH_LICHESS", payload: { user: "me" } });
+    expect(screen.getByRole("heading", { name: "Waiting for Lichess" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Waiting…" })).toBeDisabled();
+
+    await port.receive({ action: "AUTH_LICHESS", payload: { value: "token" } });
+
+    expect(api.fetchUserAnalytics.mock.lastCall[4]).toEqual("token");
+    expect(screen.getByText("Last 60 games")).toBeInTheDocument();
+  });
+
+  test("offers to try again when signing in fails", async () => {
+    await signOut();
+    await act(async () => screen.getByRole("button", { name: "Connect with Lichess" }).click());
+    await port.receive({ action: "AUTH_LICHESS", payload: undefined, error: "The user did not approve access." });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("That didn’t connect");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
+  });
+
+  test("asks to reconnect when Lichess rejects the access token", async () => {
+    api.fetchUserAnalytics.mockRejectedValue(new ApiError(401));
+    await signIn();
+
+    expect(screen.getByRole("heading", { name: "Time to reconnect" })).toBeInTheDocument();
+    expect(port.postMessage).toHaveBeenCalledWith({ action: "CLEAR_LICHESS_ACCESS_TOKEN" });
   });
 });
 
-test("renders user analytics when accessToken is provided", async () => {
-  const mockOpponentNotes = { notes: "Test opponent notes" };
+describe("tabs", () => {
+  test("shows the results first, with one tile for every game", async () => {
+    await signIn();
 
-  // Ensure fetchUserAnalytics returns mockUserAnalytics
-  api.fetchUserAnalytics.mockResolvedValue(mockUserAnalytics);
-  api.fetchOpponentNotes.mockResolvedValue(mockOpponentNotes);
-
-  render(<LichessApp port={mockPort} gameInfo={mockGameInfo} />);
-
-  const listener = mockPort.onMessage.addListener.mock.calls[1][0];
-
-  await act(async () => {
-    listener({ action: "GET_LICHESS_ACCESS_TOKEN", payload: { value: "mock-token" } });
+    expect(selectedTab()).toEqual("Results");
+    expect(screen.getByText("50%", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.getByText("won as Black")).toBeInTheDocument();
+    expect([tiles("win"), tiles("draw"), tiles("lose")]).toEqual([30, 6, 24]);
   });
 
-  await waitFor(() => {
-    expect(api.fetchUserAnalytics).toHaveBeenCalled();
-    expect(api.fetchOpponentNotes).toHaveBeenCalled();
+  test("keeps every game on the board when changing tab", async () => {
+    await signIn();
 
-    // Check that the analytics data is displayed
-    expect(screen.getByText("2000")).toBeInTheDocument(); // Puzzle Rating
-    expect(screen.getByText("30.0%")).toBeInTheDocument(); // Disconnects
-    expect(screen.getByText("-3")).toBeInTheDocument(); // Losing Streak
-    const barCharts = screen.getAllByTestId("bar-chart");
-    expect(barCharts.length).toBe(2); // Ensure there are 2 bar charts
-    expect(barCharts[0]).toBeInTheDocument(); // Check if the first bar chart is present
-    expect(barCharts[1]).toBeInTheDocument(); // Check if the second bar chart is present
-    expect(screen.getByTestId("scatter-chart")).toBeInTheDocument(); // Scatter chart is rendered
+    for (const name of ["Openings", "Endings"]) {
+      await openTab(name);
+      expect([tiles("win"), tiles("draw"), tiles("lose")]).toEqual([30, 6, 24]);
+    }
+  });
+
+  test("turns the tiles into a grid of thinking time on the clock tab", async () => {
+    await signIn();
+    await openTab("Clock");
+
+    expect(tiles("shade")).toEqual(40);
+    expect(screen.getByText("Long think")).toBeInTheDocument();
+    expect(screen.getByText("5:00 left")).toBeInTheDocument();
+  });
+
+  test("gives every tab its own insight", async () => {
+    await signIn();
+    const insights = [];
+    for (const name of ["Results", "Openings", "Endings", "Clock"]) {
+      await openTab(name);
+      insights.push(document.querySelector(".ca_insight b").textContent);
+    }
+
+    expect(insights).toEqual([
+      "Well below their best",
+      "Italian Game",
+      "Resigns most lost games",
+      expect.stringMatching(/^Slowest from/),
+    ]);
+  });
+
+  test("remembers the tab", async () => {
+    await signIn();
+    await openTab("Endings");
+
+    expect(port.postMessage).toHaveBeenCalledWith({ action: "SAVE_PREFERENCES", payload: { currentTab: "ENDINGS" } });
+  });
+
+  test("opens the remembered tab", async () => {
+    await signIn();
+    await port.receive({ action: "GET_PREFERENCES", payload: { currentTab: "CLOCK" } });
+
+    expect(selectedTab()).toEqual("Clock");
+  });
+
+  test.each(["STATS", "NOTES"])(
+    "shows the results when the remembered tab is %s, which no longer exists",
+    async (key) => {
+      await signIn();
+      await port.receive({ action: "GET_PREFERENCES", payload: { currentTab: key } });
+
+      expect(selectedTab()).toEqual("Results");
+    },
+  );
+
+  test("moves between tabs with the arrow keys", async () => {
+    await signIn();
+    fireEvent.keyDown(tab("Results"), { key: "ArrowLeft" });
+    expect(selectedTab()).toEqual("Clock");
+    expect(tab("Clock")).toHaveFocus();
+
+    fireEvent.keyDown(tab("Clock"), { key: "ArrowRight" });
+    expect(selectedTab()).toEqual("Results");
   });
 });
 
-test("asks the user to authorise again when the access token is rejected", async () => {
-  api.fetchUserAnalytics.mockRejectedValue({ status: 401 });
-  api.fetchOpponentNotes.mockResolvedValue({ notes: undefined });
+describe("without insights", () => {
+  test("says so on every tab when there are no games", async () => {
+    api.fetchUserAnalytics.mockResolvedValue(createAnalyticsWithoutGames());
+    await signIn();
+    expect(screen.getByText("No recent games")).toBeInTheDocument();
 
-  render(<LichessApp port={mockPort} gameInfo={mockGameInfo} />);
-  const listener = mockPort.onMessage.addListener.mock.calls[1][0];
-  await act(async () => {
-    listener({ action: "GET_LICHESS_ACCESS_TOKEN", payload: { value: "revoked-token" } });
+    for (const name of ["Openings", "Endings", "Clock"]) {
+      await openTab(name);
+      expect(screen.getByText("No recent games to show.")).toBeInTheDocument();
+    }
   });
 
-  await waitFor(() => {
-    expect(screen.getByRole("button", { name: /authorise with lichess/i })).toBeInTheDocument();
-  });
-  expect(mockPort.postMessage).toHaveBeenCalledWith({ action: "CLEAR_LICHESS_ACCESS_TOKEN" });
-  expect(screen.queryByTestId("error-message")).not.toBeInTheDocument();
-});
+  test("says so on the clock tab when no move times are known", async () => {
+    api.fetchUserAnalytics.mockResolvedValue(createAnalytics({ moveTimes: [] }));
+    await signIn();
+    await openTab("Clock");
 
-test("shows an error when authorisation fails", async () => {
-  render(<LichessApp port={mockPort} gameInfo={mockGameInfo} />);
-  const listener = mockPort.onMessage.addListener.mock.calls[1][0];
-  await act(async () => {
-    listener({ action: "GET_LICHESS_ACCESS_TOKEN", payload: undefined });
+    expect(screen.getByText("No recent games to show.")).toBeInTheDocument();
   });
 
-  await act(async () => screen.getByRole("button", { name: /authorise with lichess/i }).click());
-  expect(mockPort.postMessage).toHaveBeenCalledWith({ action: "AUTH_LICHESS", payload: { user: "testUser" } });
+  test("loads the analytics when tried again after failing", async () => {
+    api.fetchUserAnalytics.mockRejectedValueOnce(new ApiError(502));
+    await signIn();
+    expect(screen.getByRole("alert")).toHaveTextContent("Lichess may be busy.");
 
-  await act(async () => {
-    listener({ action: "AUTH_LICHESS", payload: undefined, error: "The user did not approve access." });
+    await act(async () => screen.getByRole("button", { name: "Try again" }).click());
+
+    expect(screen.getByText("Last 60 games")).toBeInTheDocument();
   });
-
-  expect(screen.getByTestId("error-message")).toHaveTextContent("Failed to authorise with Lichess.");
-  expect(screen.getByRole("button", { name: /authorise with lichess/i })).toBeInTheDocument();
 });

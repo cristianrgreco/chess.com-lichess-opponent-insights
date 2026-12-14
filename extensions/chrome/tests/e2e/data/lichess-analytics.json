@@ -50,7 +50,7 @@
               "draw": 1
             }
           },
-          "accuracy": 80
+          "accuracy": 84.2
         },
         "variations": [
           {
@@ -99,7 +99,7 @@
               "draw": 2
             }
           },
-          "accuracy": 80
+          "accuracy": 77.6
         },
         "variations": [
           {
@@ -148,7 +148,7 @@
               "draw": 0
             }
           },
-          "accuracy": 80
+          "accuracy": 80.9
         },
         "variations": []
       },
@@ -171,8 +171,7 @@
             "draw": {
               "draw": 1
             }
-          },
-          "accuracy": 80
+          }
         },
         "variations": []
       },
@@ -197,6 +196,210 @@
             }
           },
           "accuracy": 80
+        },
+        "variations": []
+      },
+      {
+        "name": "Scandinavian Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Pirc Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Alekhine Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 0,
+            "draw": 1
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Ruy Lopez",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Italian Game",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 2,
+            "lose": 0,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Scotch Game",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 0,
+            "lose": 2,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Vienna Game",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Petrov's Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Four Knights Game",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Philidor Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "King's Gambit",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Bishop's Opening",
+        "insights": {
+          "numberOfGames": 1,
+          "totals": {
+            "win": 0,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
         },
         "variations": []
       }

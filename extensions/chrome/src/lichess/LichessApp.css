@@ -1,0 +1,445 @@
+.ca_lichess {
+  --ca-win: var(--c-good, #629924);
+  --ca-lose: color-mix(in oklab, var(--c-bad, #c33) 74%, var(--ca-text));
+  --ca-draw: color-mix(in srgb, var(--ca-text) 50%, transparent);
+  --ca-surface: var(--c-bg-box, #1b1a18);
+  --ca-ink: var(--c-font-clear, #ccc);
+  --ca-text: var(--c-font, #bababa);
+  --ca-line: var(--c-border, #363636);
+  --ca-field: color-mix(in srgb, var(--ca-text) 13%, transparent);
+  --ca-field-soft: color-mix(in srgb, var(--ca-text) 6%, transparent);
+  --ca-button: color-mix(in oklab, #000 22%, var(--c-good, #629924));
+  --ca-button-text: #fff;
+  --ca-focus: var(--c-primary, #3692e7);
+
+  contain: inline-size;
+  margin-top: var(---block-gap, 15px);
+  padding: 0 12px 10px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--ca-surface);
+  box-shadow:
+    0 2px 2px 0 rgba(0, 0, 0, 0.08),
+    0 3px 1px -2px rgba(0, 0, 0, 0.18),
+    0 1px 5px 0 rgba(0, 0, 0, 0.1);
+  font-family: inherit;
+}
+
+.ca_tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin: 0 -12px 11px;
+  border-bottom: 1px solid var(--ca-line);
+}
+
+.ca_tabs::after {
+  content: "";
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 25%;
+  height: 2px;
+  background: var(--ca-win);
+  translate: calc(var(--ca-tab) * 100%);
+  transition: translate 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.ca_panel .ca_tabs__tab {
+  all: unset;
+  box-sizing: border-box;
+  height: 32px;
+  color: var(--ca-text);
+  font-size: 12.5px;
+  line-height: 32px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.ca_panel .ca_tabs__tab:hover {
+  background: var(--ca-field-soft);
+  color: var(--ca-ink);
+}
+
+.ca_panel .ca_tabs__tab[aria-selected="true"] {
+  color: var(--ca-ink);
+  font-weight: 700;
+}
+
+.ca_view {
+  position: relative;
+  margin-bottom: 8px;
+}
+
+.ca_view:first-child {
+  margin: 10px 0 0;
+}
+
+.ca_view .ca_load_error {
+  margin-top: 18px;
+}
+
+.ca_view:has(.ca_load_error) {
+  display: flow-root;
+}
+
+.ca_panel .ca_view__empty {
+  padding-top: 76px;
+  font-size: 13px;
+  text-align: center;
+}
+
+.ca_tiles__board {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  overflow: hidden;
+  border-radius: 4px;
+  transition: opacity 160ms;
+}
+
+.ca_tiles__board--hidden {
+  opacity: 0;
+}
+
+.ca_tiles__board .ca_light {
+  background: var(--ca-field);
+}
+
+.ca_tiles__board .ca_dark {
+  background: var(--ca-field-soft);
+}
+
+.ca_tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  transform-origin: 0 0;
+  transition:
+    transform 300ms calc(var(--ca-order) * 1.5ms) cubic-bezier(0.3, 0.8, 0.2, 1),
+    opacity 160ms,
+    background 200ms;
+}
+
+.ca_tile--on-board {
+  border-radius: 0;
+}
+
+.ca_tile--win {
+  background: var(--ca-win);
+}
+
+.ca_tile--draw {
+  background: var(--ca-draw);
+}
+
+.ca_tile--lose {
+  background: var(--ca-lose);
+}
+
+.ca_tile--on-board.ca_dark.ca_tile--win {
+  background: color-mix(in srgb, var(--ca-win) 84%, #000);
+}
+
+.ca_tile--on-board.ca_dark.ca_tile--lose {
+  background: color-mix(in srgb, var(--ca-lose) 84%, #000);
+}
+
+.ca_tile--on-board.ca_dark.ca_tile--draw {
+  background: color-mix(in srgb, var(--ca-text) 42%, transparent);
+}
+
+.ca_tile--knight {
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--ca-ink) 78%, transparent);
+}
+
+.ca_tile--shade,
+.ca_clock_key i {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--ca-ink) calc(7% + var(--ca-shade) * 83%), transparent);
+}
+
+.ca_tiles--waiting .ca_tile--knight {
+  animation: ca_breathe 0.9s calc(var(--ca-order) * 9ms) ease-in-out infinite alternate;
+}
+
+.ca_beside_board {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  translate: 0 -50%;
+}
+
+.ca_beside_board small {
+  font-size: 11.5px;
+}
+
+.ca_lichess .ca_score__rate {
+  font-size: 46px;
+  font-weight: 700;
+}
+
+.ca_lichess .ca_score__results {
+  margin-top: 6px;
+}
+
+.ca_waiting :is(b, span) {
+  display: block;
+}
+
+.ca_waiting b {
+  margin-bottom: 6px;
+  color: var(--ca-ink);
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.ca_view_text {
+  position: absolute;
+  font-size: 11.5px;
+  line-height: 13px;
+  white-space: nowrap;
+}
+
+.ca_view_text--strong {
+  color: var(--ca-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.ca_row_label {
+  position: absolute;
+  inset-inline: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(38px, auto);
+  gap: 8px;
+  line-height: 15px;
+}
+
+.ca_row_label b {
+  overflow: hidden;
+  color: var(--ca-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ca_row_label span {
+  font-size: 11px;
+}
+
+.ca_row_label em {
+  color: var(--ca-ink);
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ca_clock_band {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-size: 11px;
+}
+
+.ca_clock_band b {
+  color: var(--ca-ink);
+}
+
+.ca_clock_key {
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.ca_clock_key i {
+  width: 10px;
+  height: 10px;
+}
+
+.ca_tab_insight {
+  height: 18px;
+  margin-bottom: 6px;
+}
+
+.ca_lichess .ca_facts {
+  padding-top: 8px;
+  border-top: 1px solid var(--ca-line);
+}
+
+.ca_sign_in {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.ca_sign_in__intro {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ca_sign_in__logo {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--ca-line);
+}
+
+.ca_sign_in__logo--waiting {
+  animation: ca_breathe 0.9s ease-in-out infinite alternate;
+}
+
+.ca_panel .ca_sign_in h2 {
+  margin-bottom: 4px;
+  color: var(--ca-ink);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ca_panel .ca_sign_in__intro p {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.ca_sign_in__preview {
+  position: absolute;
+  inset-inline: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.ca_panel .ca_sign_in__preview li {
+  color: var(--ca-ink);
+  font-size: 11.5px;
+  line-height: 15px;
+  text-align: center;
+}
+
+.ca_sign_in__action {
+  display: grid;
+  gap: 7px;
+}
+
+.ca_panel .ca_sign_in__action .ca_button {
+  height: 38px;
+  padding: 0 14px;
+  font-size: 14px;
+  line-height: 38px;
+}
+
+.ca_sign_in__action small {
+  font-size: 11.5px;
+  line-height: 15px;
+  text-align: center;
+}
+
+.ca_lichess--slim .ca_tabs {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 10px;
+}
+
+.ca_lichess--slim .ca_tabs::after {
+  display: none;
+}
+
+.ca_lichess--slim .ca_tabs__tab {
+  border-bottom: 2px solid transparent;
+  font-size: 11.5px;
+}
+
+.ca_lichess--slim .ca_tabs__tab[aria-selected="true"] {
+  border-color: var(--ca-win);
+}
+
+.ca_lichess--slim .ca_beside_board {
+  top: 0;
+  translate: none;
+}
+
+.ca_lichess--slim .ca_score__rate {
+  font-size: 30px;
+}
+
+.ca_lichess--slim .ca_score__label {
+  font-size: 11px;
+}
+
+.ca_lichess--slim .ca_score__results li {
+  font-size: 12px;
+}
+
+.ca_lichess--slim .ca_streak {
+  position: absolute;
+  top: 128px;
+  left: calc(-1 * var(--ca-text-left));
+}
+
+.ca_lichess--slim .ca_row_label {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ca_lichess--slim .ca_row_label span {
+  display: none;
+}
+
+.ca_lichess--slim .ca_tab_insight {
+  height: 34px;
+}
+
+.ca_lichess--slim .ca_insight {
+  grid-template-columns: 13px minmax(0, 1fr);
+  row-gap: 0;
+}
+
+.ca_lichess--slim .ca_insight span {
+  grid-column: 2;
+  line-height: 15px;
+}
+
+.ca_lichess--slim .ca_view_text {
+  font-size: 10.5px;
+}
+
+.ca_lichess--slim :is(.ca_clock_band, .ca_clock_key) {
+  font-size: 10px;
+}
+
+.ca_lichess--slim .ca_clock_key {
+  gap: 3px;
+}
+
+.ca_lichess--slim .ca_facts__fact:last-child {
+  display: none;
+}
+
+.ca_lichess--slim .ca_sign_in__intro {
+  gap: 10px;
+}
+
+.ca_lichess--slim .ca_sign_in__logo {
+  width: 54px;
+  height: 54px;
+}
+
+.ca_lichess--slim .ca_sign_in h2 {
+  font-size: 14px;
+}
+
+.ca_lichess--slim .ca_sign_in__intro p {
+  font-size: 12px;
+}
+
+.ca_lichess--slim .ca_sign_in__preview li {
+  font-size: 10px;
+}

@@ -16,7 +16,7 @@ Semantics:
 
 * `games.stats.win.*Rate` are the fractions of the player's wins that ended by mate, resignation or the opponent running out of time; `lose.*Rate` likewise for losses. Draws are excluded. Rates are `null` when there are no wins (or losses).
 * `games.moveTimes` has one list per game of `[timeRemainingBeforeMove, timeTakenForMove]` (seconds) for each of the player's moves in order, with the increment added back.
-* Chess.com games come from the player's 12 most recent months with games, up to 60 games. Months that Chess.com fails to return are skipped, and if it's rate limiting or too slow, the games found so far are used. The request only fails if none of those months could be fetched.
+* Chess.com games come from the player's 12 most recent months with games, up to 64 games. Months that Chess.com fails to return are skipped, and if it's rate limiting or too slow, the games found so far are used. The request only fails if none of those months could be fetched.
 * `performance.currentWinningStreak` and `performance.currentLosingStreak` are `null` if the streak can't be known because it reaches a month that Chess.com failed to return.
 * `performance.totalNumberOfDisconnects` and `performance.totalNumberOfGames` count the same games: all-time for Lichess, the games analysed for Chess.com (which has no all-time count of disconnects).
 * Ratings that a platform doesn't provide are `null`. `latestPuzzleRating` is `null` if the player has no puzzle rating.

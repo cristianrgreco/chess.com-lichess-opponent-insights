@@ -259,6 +259,244 @@
           }
         },
         "variations": []
+      },
+      {
+        "name": "Zukertort Opening",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Queens Pawn Opening Chigorin Variation",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 0,
+            "lose": 1,
+            "draw": 1
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Dutch Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Benoni Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 0,
+            "lose": 2,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Slav Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 0,
+            "draw": 1
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Grunfeld Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Kings Indian Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Old Indian Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 0,
+            "lose": 1,
+            "draw": 1
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Pirc Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 0,
+            "lose": 2,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Modern Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 0,
+            "draw": 1
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Nimzowitsch Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Polish Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 0,
+            "lose": 2,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Owens Defense",
+        "insights": {
+          "numberOfGames": 1,
+          "totals": {
+            "win": 1,
+            "lose": 0,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Scandinavian Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 0,
+            "lose": 2,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
       }
     ],
     "moveTimes": [
@@ -1286,7 +1524,7 @@
     "highestRating": 1346,
     "highestRatingDateTime": "2024-09-12T20:06:53.000Z",
     "currentRating": 1128,
-    "totalNumberOfGames": 149,
+    "totalNumberOfGames": 60,
     "totalNumberOfDisconnects": 1,
     "currentLosingStreak": 2,
     "currentWinningStreak": 0,

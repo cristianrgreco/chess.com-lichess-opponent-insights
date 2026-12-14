@@ -4,7 +4,7 @@ import { timeouts, UpstreamError } from "@/core/upstream.js";
 import { readFixture } from "../../../support/fixtures.js";
 
 const GAMES_PARAMS = {
-  max: "60",
+  max: "64",
   rated: "true",
   perfType: "blitz",
   color: "white",

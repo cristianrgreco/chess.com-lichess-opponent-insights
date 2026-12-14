@@ -13,8 +13,9 @@ const NUMBER_OF_LOADS = 3;
 const MAX_MEDIAN_TOTAL_MS = 8_000;
 const REPORT_PATH = "test-results/timings.md";
 
+test.use({ mockApi: false, trace: "off" });
+
 test.describe("@timing", () => {
-  test.use({ mockApi: false });
   test.describe.configure({ mode: "serial", retries: 0, timeout: 120_000 });
 
   test("shows Chess.com insights soon after the page loads", async ({ page }) => {
@@ -53,7 +54,7 @@ async function timePageLoad(page, url) {
   });
   await page.goto(url, { waitUntil: "commit" });
   const ratingShown = page.waitForFunction(
-    () => /^\d{3,4}$/.test(document.querySelector(".ca_elo_range_current_value")?.textContent) && Date.now(),
+    () => /^\d{3,4}$/.test(document.querySelector(".ca_facts__fact dd")?.textContent) && Date.now(),
     undefined,
     { timeout: 35_000 },
   );

@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { ApiError, fetchOpponentNotes, fetchUserAnalytics, saveOpponentNotes } from "@/shared/api.js";
+import { ApiError, fetchUserAnalytics } from "@/shared/api.js";
 
 const API = "https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod";
 
@@ -37,28 +37,4 @@ test("rejects with the response status when a request fails", async () => {
 
   expect(error).toBeInstanceOf(ApiError);
   expect(error.status).toEqual(401);
-});
-
-test("fetches opponent notes with URL-encoded parameters", async () => {
-  await fetchOpponentNotes("my user", "opp/onent");
-
-  expect(fetch.mock.lastCall[0]).toEqual(`${API}/opponent-notes?username=my+user&opponentName=opp%2Fonent`);
-});
-
-test("saves opponent notes", async () => {
-  await saveOpponentNotes("user", "opponent", "notes");
-
-  expect(fetch.mock.lastCall[0]).toEqual(`${API}/opponent-notes`);
-  expect(fetch.mock.lastCall[1]).toMatchObject({ method: "POST" });
-  expect(JSON.parse(fetch.mock.lastCall[1].body)).toEqual({
-    username: "user",
-    opponentName: "opponent",
-    notes: "notes",
-  });
-});
-
-test("rejects when saving notes fails", async () => {
-  fetch.mockResolvedValue(new Response("", { status: 500 }));
-
-  await expect(saveOpponentNotes("user", "opponent", "notes")).rejects.toMatchObject({ status: 500 });
 });

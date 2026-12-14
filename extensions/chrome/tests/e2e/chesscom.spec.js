@@ -1,4 +1,4 @@
-import { CHESSCOM_GAME_URL, expect, readJson, routeModifiedPage, test } from "./fixtures.js";
+import { CHESSCOM_GAME_URL, expect, fact, lowestTextContrast, readJson, routeModifiedPage, test } from "./fixtures.js";
 
 const OPPONENT_NAME = ".player-top [data-test-element='user-tagline-username']";
 const OPPONENT_WITH_FLAG =
@@ -9,6 +9,10 @@ function withOpponentWithoutFlag(name) {
 }
 
 const analytics = readJson("data", "chesscom-analytics.json");
+
+const PANEL_LEFT_WHEN_OPEN = 880;
+const leftEdge = (panel) => panel.evaluate((element) => element.getBoundingClientRect().left);
+const panelWithInsights = (page) => page.locator(".ca_chesscom", { hasText: "What stands out" });
 
 test.beforeEach(({ api }) => {
   api.userAnalytics = { status: 200, body: analytics };
@@ -38,33 +42,213 @@ test("starts when a game begins without the page reloading", async ({ page, api 
   await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
 });
 
-test("shows the insights panel", async ({ page }) => {
+test("shows insights about the opponent", async ({ page }) => {
   await page.goto(CHESSCOM_GAME_URL);
 
   const panel = page.locator(".ca_chesscom");
-  await expect(panel.locator(".ca_elo_range_current_value")).toHaveText("1128");
-  await expect(panel.locator(".ca_puzzle_rating")).toHaveText("1739");
-  await expect(panel.locator(".ca_win_streak_value")).toHaveText("-2");
-
-  await panel.locator(".ca_chesscom__collapse").click();
-  await expect(panel).toHaveClass(/ca_chesscom_invisible/);
-  await panel.locator(".ca_chesscom__collapse").click();
-  await expect(panel).not.toHaveClass(/ca_chesscom_invisible/);
-
+  await expect(panel.getByText("Last 60 blitz games as White")).toBeVisible();
+  await expect(panel.getByRole("img", { name: "32 won, 4 drawn, 24 lost" })).toBeVisible();
+  await expect(panel.getByText("Strong: Accelerated London System")).toBeVisible();
+  await expect(fact(panel, "Rating")).toHaveText("1128");
+  await expect(fact(panel, "Peak")).toHaveText("1346");
+  await expect(fact(panel, "Puzzles")).toHaveText("1739");
+  await expect(fact(panel, "Disconnects")).toHaveText("1.7%");
   await expect(page).toHaveScreenshot("panel.png");
 });
 
-test("fits the number of games into the header without making the panel taller", async ({ page }) => {
-  await page.goto(CHESSCOM_GAME_URL);
+test.describe("themes", () => {
+  test("follows Chess.com's light theme", async ({ page }) => {
+    await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
+      html.replace('class="dark-mode"', 'class="light-mode"'),
+    );
+    await page.goto(CHESSCOM_GAME_URL);
 
-  const panel = page.locator(".ca_chesscom");
-  const caption = panel.getByText("Based on 60 games");
-  await expect(caption).toBeVisible();
-  const captionBox = await caption.boundingBox();
-  const titleBox = await panel.locator(".ca_chesscom__header-title").boundingBox();
-  const summaryBox = await panel.locator(".ca_chesscom__summary").boundingBox();
-  expect(captionBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
-  expect(captionBox.y + captionBox.height).toBeLessThanOrEqual(summaryBox.y);
+    await expect(panelWithInsights(page)).toHaveScreenshot("panel-light.png");
+  });
+
+  test("shows the player's background picture behind the insights", async ({ page }) => {
+    await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
+      html.replace("<body>", `<body style="--theme-background-image: linear-gradient(#33415f, #8a5f78, #142734)">`),
+    );
+    await page.goto(CHESSCOM_GAME_URL);
+
+    await expect(panelWithInsights(page)).toHaveScreenshot("panel-picture.png");
+  });
+
+  test("stays readable in every theme", async ({ page }) => {
+    await page.goto(CHESSCOM_GAME_URL);
+    const panel = panelWithInsights(page);
+    await expect(panel).toBeVisible();
+
+    for (const theme of ["dark-mode", "light-mode"]) {
+      await page.evaluate((className) => (document.documentElement.className = className), theme);
+      expect(await lowestTextContrast(page, ".ca_chesscom__content")).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+test.describe("window sizes", () => {
+  test.describe("720px tall", () => {
+    test.use({ viewport: { width: 1280, height: 720 } });
+
+    test("fits everything without scrolling", async ({ page }) => {
+      await page.goto(CHESSCOM_GAME_URL);
+
+      const panel = panelWithInsights(page);
+      await expect(panel.getByText("Time per move")).toBeInViewport();
+      const content = panel.locator(".ca_chesscom__content");
+      expect(await content.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(0);
+      await expect(panel).toHaveScreenshot("panel-720.png");
+    });
+  });
+
+  test.describe("500px tall", () => {
+    test.use({ viewport: { width: 1280, height: 500 } });
+
+    test("scrolls to what doesn't fit", async ({ page }) => {
+      await page.goto(CHESSCOM_GAME_URL);
+
+      const clock = panelWithInsights(page).getByText("Time per move");
+      await expect(clock).not.toBeInViewport();
+      await clock.scrollIntoViewIfNeeded();
+      await expect(clock).toBeInViewport();
+    });
+  });
+});
+
+test.describe("opening and closing", () => {
+  test("opens when the insights arrive", async ({ page, api }) => {
+    const release = api.hold();
+    await page.goto(CHESSCOM_GAME_URL);
+    const panel = page.locator(".ca_chesscom");
+    await expect(panel).toHaveAttribute("data-open", "false");
+    await expect(panel.locator(".ca_chesscom__content")).not.toBeInViewport();
+
+    release();
+
+    await expect(panel).toHaveAttribute("data-open", "true");
+    await expect(panel.getByText("What stands out")).toBeInViewport();
+  });
+
+  test("shows that it is loading when opened early", async ({ page, api }) => {
+    api.hold();
+    await page.goto(CHESSCOM_GAME_URL);
+    await page.getByRole("button", { name: "Show insights about OpponentName" }).click();
+
+    const panel = page.locator(".ca_chesscom");
+    await expect(panel.getByText("Looking up their games")).toBeInViewport();
+    await expect(panel).toHaveScreenshot("panel-loading.png");
+  });
+
+  test("can be closed and opened with the keyboard", async ({ page }) => {
+    await page.goto(CHESSCOM_GAME_URL);
+    const panel = panelWithInsights(page);
+    await expect(panel).toBeVisible();
+
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: "Hide insights about OpponentName" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(panel).toHaveAttribute("data-open", "false");
+
+    await page.keyboard.press("Enter");
+    await expect(panel).toHaveAttribute("data-open", "true");
+  });
+
+  test("sums up the results on the handle while closed", async ({ page }) => {
+    await page.goto(CHESSCOM_GAME_URL);
+    await page.getByRole("button", { name: "Hide insights about OpponentName" }).click();
+
+    const handle = page.getByRole("button", { name: "Show insights about OpponentName" });
+    await expect(handle.locator(".ca_square--win")).toHaveCount(4);
+    await expect(handle).toBeInViewport({ ratio: 1 });
+    await expect(page.locator(".ca_chesscom__content")).not.toBeInViewport();
+  });
+
+  test("hides itself after 10 seconds, unless the pointer is over it", async ({ page }) => {
+    test.slow();
+    await page.goto(CHESSCOM_GAME_URL);
+    const panel = panelWithInsights(page);
+    await panel.getByText("What stands out").hover();
+    await page.waitForTimeout(11_000);
+    await expect(panel).toHaveAttribute("data-open", "true");
+
+    await page.mouse.move(10, 10);
+    await expect(panel).toHaveAttribute("data-open", "false", { timeout: 12_000 });
+  });
+
+  test("stays open without moving when the next game starts, if opened by hand", async ({ page, api }) => {
+    await page.goto(CHESSCOM_GAME_URL);
+    await page.getByRole("button", { name: "Hide insights about OpponentName" }).click();
+    await page.getByRole("button", { name: "Show insights about OpponentName" }).click();
+    const panel = page.locator(".ca_chesscom");
+    await expect.poll(() => leftEdge(panel)).toEqual(PANEL_LEFT_WHEN_OPEN);
+
+    api.hold();
+    await page.locator(OPPONENT_NAME).evaluate((element) => (element.firstChild.data = "AnotherOpponent"));
+
+    await expect(panel.getByText("Looking up their games")).toBeVisible();
+    expect(await leftEdge(panel)).toEqual(PANEL_LEFT_WHEN_OPEN);
+  });
+
+  test("doesn't animate for players who prefer reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(panelWithInsights(page)).toBeVisible();
+
+    await page.getByRole("button", { name: "Hide insights about OpponentName" }).click();
+
+    expect(await page.evaluate(() => document.getAnimations().length)).toEqual(0);
+  });
+});
+
+test.describe("unusual opponents", () => {
+  test("says so when there are no games", async ({ page, api }) => {
+    const noRates = { mateRate: null, resignRate: null, outOfTimeRate: null };
+    api.userAnalytics.body = {
+      games: { stats: { numberOfGames: 0, win: noRates, lose: noRates }, openings: [], moveTimes: [] },
+      performance: {
+        lowestRating: null,
+        highestRating: null,
+        currentRating: null,
+        totalNumberOfGames: 0,
+        totalNumberOfDisconnects: 0,
+        currentLosingStreak: 0,
+        currentWinningStreak: 0,
+        tilt: false,
+      },
+      latestPuzzleRating: null,
+    };
+    await page.goto(CHESSCOM_GAME_URL);
+
+    const panel = page.locator(".ca_chesscom");
+    await expect(panel.getByText("No recent blitz games as White")).toBeVisible();
+    await expect(fact(panel, "Rating")).toHaveText("–");
+    await expect(panel).toHaveScreenshot("panel-no-games.png");
+  });
+
+  test("points out an opponent on tilt", async ({ page, api }) => {
+    api.userAnalytics.body = {
+      ...analytics,
+      performance: { ...analytics.performance, currentLosingStreak: 5, tilt: true },
+    };
+    await page.goto(CHESSCOM_GAME_URL);
+
+    await expect(page.locator(".ca_chesscom").getByText("Tilt: lost last 5")).toBeVisible();
+  });
+
+  test("fits the longest username", async ({ page }) => {
+    const username = "W".repeat(25);
+    await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
+      html.replaceAll("OpponentName", username),
+    );
+    await page.goto(CHESSCOM_GAME_URL);
+
+    await expect.poll(() => leftEdge(page.locator(".ca_chesscom"))).toEqual(PANEL_LEFT_WHEN_OPEN);
+    const heading = page.locator(".ca_chesscom").getByRole("heading", { name: username });
+    await expect(heading).toHaveAttribute("title", username);
+    const { x, width } = await heading.boundingBox();
+    expect(x + width).toBeLessThanOrEqual(1260);
+  });
 });
 
 test("reloads analytics when a new game starts against another opponent", async ({ page, api }) => {
@@ -75,7 +259,7 @@ test("reloads analytics when a new game starts against another opponent", async 
 
   await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(2);
   expect(api.requestsTo("/user-analytics")[1].params.username).toEqual("AnotherOpponent");
-  await expect(page.locator(".ca_chesscom__header-title-opponent-name")).toHaveText("AnotherOpponent");
+  await expect(page.locator(".ca_chesscom h1")).toHaveText("AnotherOpponent");
 });
 
 test("reloads analytics when the player elements are re-rendered for a new game", async ({ page, api }) => {
@@ -122,7 +306,7 @@ test("does nothing against a guest", async ({ page, api }) => {
 
 test("stops showing the last opponent when the next one is a guest", async ({ page, api }) => {
   await page.goto(CHESSCOM_GAME_URL);
-  await expect(page.locator(".ca_chesscom__header-title-opponent-name")).toHaveText("OpponentName");
+  await expect(page.locator(".ca_chesscom h1")).toHaveText("OpponentName");
 
   await page.locator(OPPONENT_NAME).evaluate((element) => (element.firstChild.data = "Guest1498091042"));
 
@@ -141,41 +325,26 @@ test("does nothing for daily games", async ({ page, api }) => {
   expect(api.requests).toHaveLength(0);
 });
 
-test("never shows the previous opponent's notes against a new opponent", async ({ page, api }) => {
-  api.opponentNotes = { OpponentName: "Resigns early." };
-  api.failOpponentNotesFor.add("AnotherOpponent");
-  await page.goto(CHESSCOM_GAME_URL);
-  const notes = page.locator(".ca_chesscom").getByPlaceholder("Opponent notes...");
-  await expect(notes).toHaveValue("Resigns early.");
-
-  await page.locator(OPPONENT_NAME).evaluate((element) => (element.firstChild.data = "AnotherOpponent"));
-
-  await expect(page.locator(".ca_chesscom").getByTestId("error-message")).toHaveText("Failed to fetch opponent notes.");
-  await expect(notes).toHaveValue("");
-});
-
-test("loads and saves opponent notes", async ({ page, api }) => {
-  api.opponentNotes = { OpponentName: "Resigns early." };
-  await page.goto(CHESSCOM_GAME_URL);
-
-  const notes = page.locator(".ca_chesscom").getByPlaceholder("Opponent notes...");
-  await expect(notes).toHaveValue("Resigns early.");
-  await notes.fill("Resigns early. Avoid trades.");
-  await page.locator(".ca_chesscom").getByRole("button", { name: "Save" }).click();
-
-  await expect.poll(() => api.requestsTo("/opponent-notes", "POST")).toHaveLength(1);
-  expect(JSON.parse(api.requestsTo("/opponent-notes", "POST")[0].body)).toEqual({
-    username: "MyUser",
-    opponentName: "OpponentName",
-    notes: "Resigns early. Avoid trades.",
-  });
-});
-
-test("shows an error when analytics cannot be fetched", async ({ page, api }) => {
+test("marks the handle when the insights can't be loaded, and can try again", async ({ page, api }) => {
   api.userAnalytics = { status: 500, body: {} };
   await page.goto(CHESSCOM_GAME_URL);
 
-  await expect(page.locator(".ca_chesscom").getByTestId("error-message")).toHaveText("Failed to fetch user analytics.");
+  const panel = page.locator(".ca_chesscom");
+  const handle = page.getByRole("button", {
+    name: "Show insights about OpponentName, which failed to load",
+  });
+  await expect(handle.getByText("!")).toBeInViewport();
+  await expect(panel).toHaveAttribute("data-open", "false");
+
+  await handle.click();
+  await expect(panel.getByRole("alert")).toContainText("Couldn’t load this opponent’s games.");
+  await expect(panel).toHaveScreenshot("panel-error.png");
+
+  api.userAnalytics = { status: 200, body: analytics };
+  await panel.getByRole("button", { name: "Try again" }).click();
+
+  await expect(panel.getByText("Last 60 blitz games as White")).toBeVisible();
+  expect(api.requestsTo("/user-analytics")).toHaveLength(2);
 });
 
 test("does nothing on pages that are not games", async ({ page, api }) => {

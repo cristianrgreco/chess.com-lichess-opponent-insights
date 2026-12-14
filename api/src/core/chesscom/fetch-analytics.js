@@ -7,7 +7,7 @@ import { parseOpenings } from "./parse-openings.js";
 import { parsePerformance } from "./parse-performance.js";
 import { parsePuzzleRating } from "./parse-puzzle-rating.js";
 
-export const NUMBER_OF_GAMES = 60;
+export const NUMBER_OF_GAMES = 64;
 
 export async function fetchAnalytics(username, gameType, colour) {
   const stats = await (await fetchFromUpstream(PLATFORM, `${playerUrl(username)}/stats`)).json();

@@ -14,14 +14,19 @@ export const readJson = (...segments) => JSON.parse(fs.readFileSync(fixture(...s
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "Authorization,Content-Type",
-  "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+  "Access-Control-Allow-Methods": "GET,OPTIONS",
 };
 
 class MockApi {
   userAnalytics = { status: 200, body: {} };
-  opponentNotes = {};
-  failOpponentNotesFor = new Set();
   requests = [];
+  #released = Promise.resolve();
+
+  hold() {
+    const { promise, resolve } = Promise.withResolvers();
+    this.#released = promise;
+    return resolve;
+  }
 
   async handle(route) {
     const request = route.request();
@@ -32,34 +37,21 @@ class MockApi {
     }
 
     this.requests.push({
-      method: request.method(),
       path: url.pathname.replace(/^\/prod/, ""),
       params: Object.fromEntries(url.searchParams),
       headers: await request.allHeaders(),
-      body: request.postData(),
     });
 
     if (url.pathname.endsWith("/user-analytics")) {
+      await this.#released;
       const { status, body } = this.userAnalytics;
       return route.fulfill({ status, headers: CORS_HEADERS, json: body });
-    }
-    if (url.pathname.endsWith("/opponent-notes")) {
-      if (request.method() === "POST") {
-        const { opponentName, notes } = JSON.parse(request.postData());
-        this.opponentNotes[opponentName] = notes;
-        return route.fulfill({ status: 200, headers: CORS_HEADERS });
-      }
-      const opponentName = url.searchParams.get("opponentName");
-      if (this.failOpponentNotesFor.has(opponentName)) {
-        return route.fulfill({ status: 500, headers: CORS_HEADERS });
-      }
-      return route.fulfill({ status: 200, headers: CORS_HEADERS, json: { notes: this.opponentNotes[opponentName] } });
     }
     return route.fulfill({ status: 404, headers: CORS_HEADERS });
   }
 
-  requestsTo(pathname, method = "GET") {
-    return this.requests.filter((request) => request.path === pathname && request.method === method);
+  requestsTo(pathname) {
+    return this.requests.filter((request) => request.path === pathname);
   }
 }
 
@@ -120,11 +112,72 @@ export async function getLichessAccessToken(serviceWorker) {
   return lichessAccessToken ? JSON.parse(lichessAccessToken).value : undefined;
 }
 
-export async function setLichessAccessToken(serviceWorker, value = "test-access-token") {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export async function setLichessAccessToken(serviceWorker, value = "test-access-token", expiresInMs = 365 * DAY_MS) {
   await serviceWorker.evaluate(
     (accessToken) => chrome.storage.sync.set({ lichessAccessToken: JSON.stringify(accessToken) }),
-    { value, expiresAt: Date.now() + 365 * 24 * 60 * 60 * 1000 },
+    { value, expiresAt: Date.now() + expiresInMs },
   );
 }
+
+export async function setPreferences(serviceWorker, preferences) {
+  await serviceWorker.evaluate((saved) => chrome.storage.sync.set({ preferences: JSON.stringify(saved) }), preferences);
+}
+
+export async function answerLichessSignIn(serviceWorker, { approve }) {
+  await serviceWorker.evaluate((isApproved) => {
+    chrome.identity.launchWebAuthFlow = async ({ url }) => {
+      if (!isApproved) {
+        throw new Error("The user did not approve access.");
+      }
+      const request = new URL(url).searchParams;
+      return `${request.get("redirect_uri")}?code=auth-code&state=${request.get("state")}`;
+    };
+    self.fetch = async () => Response.json({ access_token: "new-access-token", expires_in: 31_536_000 });
+  }, approve);
+}
+
+export async function lowestTextContrast(page, selector) {
+  const texts = await page.evaluate((root) => {
+    const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    const toRgba = (colour) => {
+      context.clearRect(0, 0, 1, 1);
+      context.fillStyle = colour;
+      context.fillRect(0, 0, 1, 1);
+      return Array.from(context.getImageData(0, 0, 1, 1).data);
+    };
+    return Array.from(document.querySelectorAll(`${root} *`))
+      .filter((element) => Array.from(element.childNodes).some((node) => node.nodeType === 3 && node.data.trim()))
+      .map((element) => {
+        let surface = element;
+        while (surface.parentElement && toRgba(getComputedStyle(surface).backgroundColor)[3] < 255) {
+          surface = surface.parentElement;
+        }
+        return {
+          colour: toRgba(getComputedStyle(element).color),
+          surface: toRgba(getComputedStyle(surface).backgroundColor),
+        };
+      });
+  }, selector);
+  return Math.min(...texts.map(({ colour, surface }) => contrast(colour, surface)));
+}
+
+function contrast([r, g, b, alpha], surface) {
+  const opacity = alpha / 255;
+  const text = [r, g, b].map((channel, i) => channel * opacity + surface[i] * (1 - opacity));
+  const [darker, lighter] = [luminance(text), luminance(surface)].sort((x, y) => x - y);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function luminance(colour) {
+  const [r, g, b] = colour.slice(0, 3).map((channel) => {
+    const value = channel / 255;
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+export const fact = (panel, label) => panel.locator(".ca_facts__fact", { hasText: label }).locator("dd");
 
 export { expect };

@@ -1,15 +1,16 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { api } from "@/shared";
 
-export default function useUserAnalyticsData({ platform, gameInfo, setError, accessToken, onUnauthorised }) {
+export default function useUserAnalyticsData({ platform, gameInfo, accessToken, onUnauthorised }) {
+  const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(null);
 
-  const onFetchFailed = useEffectEvent((err) => {
+  const onFetchFailed = useEffectEvent((err, request) => {
     if (err?.status === 401 && onUnauthorised) {
       console.log("Access token rejected");
       onUnauthorised();
     } else {
-      setError("Failed to fetch user analytics.");
+      setResult({ ...request, userAnalytics: null, failed: true });
     }
   });
 
@@ -20,6 +21,7 @@ export default function useUserAnalyticsData({ platform, gameInfo, setError, acc
     }
 
     const abortController = new AbortController();
+    const request = { gameInfo, accessToken, attempt };
 
     console.log("Fetching user analytics");
     api
@@ -33,11 +35,11 @@ export default function useUserAnalyticsData({ platform, gameInfo, setError, acc
       )
       .then((userAnalytics) => {
         console.log("Fetched user analytics");
-        setResult({ gameInfo, accessToken, userAnalytics });
+        setResult({ ...request, userAnalytics, failed: false });
       })
       .catch((err) => {
         if (!abortController.signal.aborted) {
-          onFetchFailed(err);
+          onFetchFailed(err, request);
         }
       });
 
@@ -45,7 +47,13 @@ export default function useUserAnalyticsData({ platform, gameInfo, setError, acc
       console.log("Aborting fetching user analytics");
       abortController.abort();
     };
-  }, [platform, gameInfo, accessToken]);
+  }, [platform, gameInfo, accessToken, attempt]);
 
-  return result?.gameInfo === gameInfo && result.accessToken === accessToken ? result.userAnalytics : null;
+  const isCurrent = result?.gameInfo === gameInfo && result.accessToken === accessToken && result.attempt === attempt;
+
+  return {
+    userAnalytics: isCurrent ? result.userAnalytics : null,
+    failed: isCurrent && result.failed,
+    retry: () => setAttempt(attempt + 1),
+  };
 }

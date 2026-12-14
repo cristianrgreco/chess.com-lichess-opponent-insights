@@ -1,100 +1,95 @@
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
+import "@/shared/panel.css";
 import "./ChesscomApp.css";
-import logo from "@/logo_128x128.png";
-import {
-  PageStylesWrapper,
-  useUserAnalyticsData,
-  StatsChart,
-  MoveTimesChart,
-  OpeningsChart,
-  EloRange,
-  GamesAnalysed,
-  DisconnectIcon,
-  PuzzleIcon,
-  OpponentNotesContainer,
-  PuzzleRating,
-  Disconnects,
-  Streak,
-  ErrorBar,
-} from "@/shared";
+import ClockGrid from "@/chesscom/components/presentational/ClockGrid.jsx";
+import Endings from "@/chesscom/components/presentational/Endings.jsx";
+import OpeningsList from "@/chesscom/components/presentational/OpeningsList.jsx";
+import PanelHandle from "@/chesscom/components/presentational/PanelHandle.jsx";
+import ResultsBoard from "@/chesscom/components/presentational/ResultsBoard.jsx";
+import StandsOut from "@/chesscom/components/presentational/StandsOut.jsx";
+import { Facts, findInsights, LoadError, plural, Score, summarise, useUserAnalyticsData } from "@/shared";
 
-export default function ChesscomApp({ gameInfo }) {
-  const [userChoice, setUserChoice] = useState(null);
+const AUTO_HIDE_DELAY_MS = 10_000;
+
+export default function ChesscomApp({ gameInfo, keepOpen = false, onToggle }) {
+  const [userChoice, setUserChoice] = useState(keepOpen ? true : null);
   const [autoHidden, setAutoHidden] = useState(false);
-  const [opponentNotes, setOpponentNotes] = useState(null);
-  const [error, setError] = useState(null);
+  const [hovered, setHovered] = useState(false);
 
-  const userAnalytics = useUserAnalyticsData({
-    platform: "chesscom",
-    gameInfo,
-    setError,
-  });
+  const { userAnalytics, failed, retry } = useUserAnalyticsData({ platform: "chesscom", gameInfo });
+  const summary = useMemo(() => userAnalytics && summarise(userAnalytics), [userAnalytics]);
 
-  const streakIsUnknown = userAnalytics?.performance.currentWinningStreak === null;
-  const visible = userChoice ?? (userAnalytics !== null && !autoHidden);
+  const open = userChoice ?? (summary !== null && !autoHidden);
+  const hidesItself = userChoice === null && summary !== null && !autoHidden && !hovered;
 
   useEffect(() => {
-    if (userChoice !== null || userAnalytics === null || autoHidden) return;
-    const timeout = setTimeout(() => setAutoHidden(true), 10_000);
+    if (!hidesItself) return;
+    const timeout = setTimeout(() => setAutoHidden(true), AUTO_HIDE_DELAY_MS);
     return () => clearTimeout(timeout);
-  }, [userChoice, userAnalytics, autoHidden]);
+  }, [hidesItself]);
 
-  const togglePanel = () => setUserChoice(!visible);
+  function togglePanel() {
+    setUserChoice(!open);
+    onToggle?.(!open);
+  }
 
   return (
-    <PageStylesWrapper>
-      <div className={`ca_chesscom ${visible ? "" : "ca_chesscom_invisible"}`}>
-        {error && <ErrorBar error={error} />}
-        <div
-          onClick={togglePanel}
-          className={`ca_chesscom__collapse ${
-            visible ? "ca_chesscom__collapse-visible" : "ca_chesscom__collapse-invisible"
-          }`}
-        />
-        <div className="ca_chesscom__content">
-          <div className="ca_chesscom__header">
-            <img className="ca_chesscom__collapse-logo" alt="Logo" src={chrome.runtime.getURL(logo)} />
-            <h1 className="ca_chesscom__header-title">
-              <span className="ca_chesscom__header-title-opponent-name">{gameInfo.opponent}</span>
-              <span>Insights</span>
-            </h1>
-            <div className="ca_chesscom__header-caption">
-              <GamesAnalysed userAnalytics={userAnalytics} />
-            </div>
-          </div>
-          <div className="ca_chesscom__summary">
-            <EloRange isLoading={!userAnalytics} userAnalytics={userAnalytics} />
-            <div className="ca_opponent_info_section" title="Puzzle Rating">
-              <PuzzleIcon width="16" height="16" />
-              <PuzzleRating userAnalytics={userAnalytics} />
-            </div>
-            <div className="ca_opponent_info_section" title="Disconnects">
-              <DisconnectIcon width="16" height="16" />
-              <Disconnects userAnalytics={userAnalytics} />
-            </div>
-            {!streakIsUnknown && (
-              <div className="ca_opponent_info_section" title="Streak">
-                <span className={`icon-font-chess ${gameInfo.gameType} tabs-icon`} style={{ fontSize: "16px" }}></span>
-                <Streak userAnalytics={userAnalytics} />
-              </div>
-            )}
-          </div>
-          <div className="ca_charts_container">
-            <StatsChart isLoading={userAnalytics === null} userAnalytics={userAnalytics} height={100} />
-            <OpeningsChart isLoading={userAnalytics === null} userAnalytics={userAnalytics} />
-            <MoveTimesChart isLoading={userAnalytics === null} userAnalytics={userAnalytics} height={100} />
-          </div>
-          <div className="ca_chesscom__opponent-notes">
-            <OpponentNotesContainer
-              shouldInit={true}
-              gameInfo={gameInfo}
-              setError={setError}
-              opponentNotes={opponentNotes}
-              setOpponentNotes={setOpponentNotes}
-            />
-          </div>
-        </div>
+    <aside
+      className="ca_panel ca_chesscom"
+      data-open={open}
+      aria-label="Opponent insights"
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+    >
+      <PanelHandle open={open} opponent={gameInfo.opponent} summary={summary} failed={failed} onClick={togglePanel} />
+      <div className="ca_chesscom__content" inert={!open}>
+        <header>
+          <h1 title={gameInfo.opponent}>{gameInfo.opponent}</h1>
+          <p>{describeGames(summary, gameInfo)}</p>
+        </header>
+        {failed ? (
+          <LoadError site="Chess.com" onRetry={retry} />
+        ) : (
+          <Insights summary={summary} opponentColour={gameInfo.opponentColour} />
+        )}
       </div>
-    </PageStylesWrapper>
+    </aside>
   );
+}
+
+function Insights({ summary, opponentColour }) {
+  const insights = useMemo(() => summary && findInsights(summary), [summary]);
+
+  return (
+    <div className={`ca_chesscom__insights ${summary ? "" : "ca_chesscom__insights--loading"}`}>
+      <section className="ca_chesscom__results">
+        <ResultsBoard summary={summary} />
+        {summary ? (
+          <Score summary={summary} opponentColour={opponentColour} />
+        ) : (
+          <p className="ca_chesscom__waiting">
+            <b>Looking up their games</b>
+            <span>This can take a few seconds.</span>
+          </p>
+        )}
+      </section>
+      <Facts summary={summary} />
+      {summary?.games > 0 && (
+        <>
+          <StandsOut insights={insights} />
+          <OpeningsList summary={summary} />
+          <Endings summary={summary} />
+          {summary.clock && <ClockGrid clock={summary.clock} />}
+        </>
+      )}
+    </div>
+  );
+}
+
+function describeGames(summary, { gameType, opponentColour }) {
+  const colour = opponentColour === "white" ? "White" : "Black";
+  if (!summary) return `Recent ${gameType} games as ${colour}`;
+  if (summary.games === 0) return `No recent ${gameType} games as ${colour}`;
+  if (summary.games === 1) return `Only 1 recent ${gameType} game as ${colour}`;
+  return `Last ${plural(summary.games, `${gameType} game`)} as ${colour}`;
 }

@@ -1,6 +1,5 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import "./index.css";
 import LichessApp from "./lichess/LichessApp";
 import ChesscomPageWrapper from "./chesscom/ChesscomPageWrapper";
 import { getLichessGameInfo, isLichessGamePage } from "./lichess/game-info.js";

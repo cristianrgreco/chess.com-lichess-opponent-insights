@@ -55,7 +55,7 @@ export function expectValidPuzzleRating(puzzleRating) {
 
 function expectValidGames({ stats, openings, moveTimes }) {
   expectCount(stats.numberOfGames);
-  expect(stats.numberOfGames).toBeLessThanOrEqual(60);
+  expect(stats.numberOfGames).toBeLessThanOrEqual(64);
 
   const totals = openings.reduce(
     (sum, { insights }) => ({

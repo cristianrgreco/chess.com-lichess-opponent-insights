@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" class="dark-mode">
+  <head>
+    <meta charset="utf-8" />
+    <title>Chess game</title>
+    <style>
+      :root {
+        --color-gray-400: #bebdb9;
+        --color-bg-opaque: #262421;
+        --color-bg-subtle: rgba(255, 255, 255, 0.1);
+        --color-bg-subtler: rgba(255, 255, 255, 0.05);
+        --color-bg-win: #81b64c;
+        --color-border-default: rgba(255, 255, 255, 0.1);
+        --color-icon-loss: #fa412d;
+        --color-icon-win: #81b64c;
+        --color-text-boldest: #fff;
+        --color-text-default: rgba(255, 255, 255, 0.72);
+        --font-family-heading: sans-serif;
+        --font-family-system: sans-serif;
+      }
+      body {
+        margin: 0;
+        background: #302e2b;
+        color: rgba(255, 255, 255, 0.72);
+        font: 14px/1.4 sans-serif;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 608px 216px;
+        gap: 16px;
+        padding: 34px 20px;
+      }
+      .player {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 56px;
+        font-size: 16px;
+        font-weight: 600;
+      }
+      .avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 5px;
+        background: linear-gradient(135deg, #5a5753, #454340);
+      }
+      .clock-component {
+        margin-left: auto;
+        padding: 5px 14px;
+        border-radius: 5px;
+        background: #262421;
+        font-size: 22px;
+        font-variant-numeric: tabular-nums;
+      }
+      .clock-black {
+        background: #fff;
+        color: #312e2b;
+      }
+      .board {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        overflow: hidden;
+        border-radius: 5px;
+      }
+      .board i {
+        box-sizing: border-box;
+        aspect-ratio: 1;
+        min-width: 0;
+        padding: 6%;
+      }
+      .board svg {
+        display: block;
+      }
+      .board .light {
+        background: #ebecd0;
+      }
+      .board .dark {
+        background: #739552;
+      }
+      .board svg {
+        stroke: #312e2b;
+        stroke-width: 1.6;
+        stroke-linejoin: round;
+      }
+      .board .white {
+        fill: #fff;
+      }
+      .board .black {
+        fill: #4b4847;
+      }
+      .moves {
+        padding: 16px;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, 0.2);
+      }
+      .moves > svg {
+        display: none;
+      }
+      .moves h2 {
+        margin: 0 0 12px;
+        color: #fff;
+        font-size: 15px;
+      }
+      .moves p {
+        display: grid;
+        grid-template-columns: 28px 1fr 1fr;
+        margin: 0 0 8px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <div>
+        <div class="player player-top">
+          <span class="avatar"></span>
+          <span data-test-element="user-tagline-username">YourOpponent</span>
+          <span data-user-block-part="flag"></span>
+          <span class="clock-component clock-top clock-white">4:41</span>
+        </div>
+        <div class="board" data-from="black" data-fen="rnbqkb1r/ppp2ppp/4pn2/3p4/3P1B2/4PN2/PPP2PPP/RN1QKB1R"></div>
+        <div class="player player-bottom">
+          <span class="avatar"></span>
+          <span data-test-element="user-tagline-username">You</span>
+          <span class="clock-component clock-bottom clock-black">4:37</span>
+        </div>
+      </div>
+      <div class="moves" data-tab="game">
+        <svg data-glyph="game-time-blitz" width="0" height="0"></svg>
+        <h2>London System</h2>
+        <p><span>1.</span><span>d4</span><span>d5</span></p>
+        <p><span>2.</span><span>Bf4</span><span>Nf6</span></p>
+        <p><span>3.</span><span>e3</span><span>e6</span></p>
+        <p><span>4.</span><span>Nf3</span></p>
+      </div>
+    </div>
+    <script src="/showcase.js"></script>
+  </body>
+</html>

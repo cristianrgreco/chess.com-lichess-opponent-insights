@@ -1,5 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
+const STORE_SCREENSHOTS = "store-screenshots.spec.js";
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
@@ -10,6 +12,14 @@ export default defineConfig({
   expect: {
     toHaveScreenshot: { maxDiffPixels: 0 },
   },
+  projects: [
+    { testIgnore: STORE_SCREENSHOTS },
+    {
+      testMatch: STORE_SCREENSHOTS,
+      snapshotPathTemplate: "screenshots/{arg}{ext}",
+      use: { viewport: { width: 1280, height: 800 } },
+    },
+  ],
   use: {
     trace: "retain-on-failure",
     viewport: { width: 1280, height: 1000 },

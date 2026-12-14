@@ -1,48 +1,18 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import ChesscomApp from "@/chesscom/ChesscomApp.jsx";
 import { api } from "@/shared";
+import { createAnalytics, createAnalyticsWithoutGames, createOpening } from "../analytics.js";
 
 vi.mock("@/shared/api", () => ({
   fetchUserAnalytics: vi.fn(),
-  fetchOpponentNotes: vi.fn(),
-  saveOpponentNotes: vi.fn(),
 }));
-
-vi.mock("react-chartjs-2", () => ({
-  Bar: () => <div data-testid="bar-chart" />,
-  Scatter: () => <div data-testid="scatter-chart" />,
-}));
-
-vi.stubGlobal("chrome", { runtime: { getURL: vi.fn((path) => path) } });
 
 const gameInfo = { user: "me", opponent: "opponent", opponentColour: "white", gameType: "blitz" };
-const analytics = {
-  performance: {
-    lowestRating: 1000,
-    highestRating: 1400,
-    currentRating: 1200,
-    totalNumberOfGames: 60,
-    totalNumberOfDisconnects: 3,
-    currentLosingStreak: 0,
-    currentWinningStreak: 2,
-  },
-  latestPuzzleRating: { value: 1800 },
-  games: {
-    stats: {
-      numberOfGames: 60,
-      win: { mateRate: 0.5, resignRate: 0.5, outOfTimeRate: 0 },
-      lose: { mateRate: 1, resignRate: 0, outOfTimeRate: 0 },
-    },
-    openings: [],
-    moveTimes: [],
-  },
-};
 
 beforeEach(() => {
   vi.useFakeTimers();
-  api.fetchUserAnalytics.mockResolvedValue(analytics);
-  api.fetchOpponentNotes.mockResolvedValue({ notes: undefined });
+  api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
 });
 
 afterEach(() => {
@@ -50,62 +20,188 @@ afterEach(() => {
 });
 
 const panel = () => document.querySelector(".ca_chesscom");
-const toggle = () => act(async () => document.querySelector(".ca_chesscom__collapse").click());
+const isOpen = () => panel().dataset.open === "true";
+const handle = () => document.querySelector(".ca_chesscom__handle");
+const clickHandle = () => act(async () => handle().click());
+const wait = (ms) => act(async () => vi.advanceTimersByTime(ms));
 
-async function renderApp() {
-  render(<ChesscomApp gameInfo={gameInfo} />);
+async function renderApp(props) {
+  render(<ChesscomApp gameInfo={gameInfo} {...props} />);
   await act(async () => {});
 }
 
-test("fetches analytics for the opponent without an access token", async () => {
-  await renderApp();
+describe("insights", () => {
+  test("fetches analytics for the opponent without an access token", async () => {
+    await renderApp();
 
-  expect(api.fetchUserAnalytics).toHaveBeenCalledWith(
-    "chesscom",
-    "opponent",
-    "white",
-    "blitz",
-    undefined,
-    expect.any(AbortSignal),
-  );
-  expect(screen.getByText("1800")).toBeInTheDocument();
-  expect(screen.getByText("5.0%")).toBeInTheDocument();
-  expect(screen.getByText("+2")).toBeInTheDocument();
-});
-
-test("shows how many games the insights are based on", async () => {
-  await renderApp();
-
-  expect(screen.getByText("Based on 60 games")).toBeInTheDocument();
-});
-
-test("hides the streak when it is unknown", async () => {
-  api.fetchUserAnalytics.mockResolvedValue({
-    ...analytics,
-    performance: { ...analytics.performance, currentLosingStreak: null, currentWinningStreak: null },
+    expect(api.fetchUserAnalytics).toHaveBeenCalledWith(
+      "chesscom",
+      "opponent",
+      "white",
+      "blitz",
+      undefined,
+      expect.any(AbortSignal),
+    );
   });
-  await renderApp();
 
-  expect(screen.queryByTitle("Streak")).not.toBeInTheDocument();
-  expect(screen.getByTitle("Disconnects")).toBeInTheDocument();
+  test("sums up the opponent's recent games", async () => {
+    await renderApp();
+
+    expect(screen.getByRole("heading", { name: "opponent" })).toBeInTheDocument();
+    expect(screen.getByText("Last 60 blitz games as White")).toBeInTheDocument();
+    expect(screen.getByText("50%", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "30 won, 6 drawn, 24 lost" })).toBeInTheDocument();
+    expect(screen.getByText("Won last 2")).toBeInTheDocument();
+    expect(screen.getByText("1800")).toBeInTheDocument();
+    expect(screen.getByText("5.0%")).toBeInTheDocument();
+  });
+
+  test("draws one square for every game", async () => {
+    await renderApp();
+    const squares = (result) => document.querySelectorAll(`.ca_results_board .ca_square--${result}`).length;
+
+    expect([squares("win"), squares("draw"), squares("lose")]).toEqual([30, 6, 24]);
+  });
+
+  test("shows the result as a fraction when there are only a few games", async () => {
+    api.fetchUserAnalytics.mockResolvedValue(
+      createAnalytics({ openings: [createOpening("Italian Game", { win: 1 })] }),
+    );
+    await renderApp();
+
+    expect(screen.getByText("1/1", { selector: "strong" })).toBeInTheDocument();
+    expect(screen.getByText("Only 1 recent blitz game as White")).toBeInTheDocument();
+    expect(screen.getByText("Too few games to spot a pattern.")).toBeInTheDocument();
+  });
+
+  test("says so when there are no games", async () => {
+    api.fetchUserAnalytics.mockResolvedValue(createAnalyticsWithoutGames());
+    await renderApp({ gameInfo: { ...gameInfo, opponentColour: "black" } });
+
+    expect(screen.getByText("No recent blitz games as Black")).toBeInTheDocument();
+    expect(screen.queryByText("What stands out")).not.toBeInTheDocument();
+    expect(screen.getByText("1200")).toBeInTheDocument();
+  });
+
+  test("leaves out the streak when it is unknown", async () => {
+    api.fetchUserAnalytics.mockResolvedValue(
+      createAnalytics({ performance: { currentLosingStreak: null, currentWinningStreak: null } }),
+    );
+    await renderApp();
+
+    expect(screen.queryByText(/last \d/)).not.toBeInTheDocument();
+  });
+
+  test("points out when the opponent is on tilt", async () => {
+    api.fetchUserAnalytics.mockResolvedValue(
+      createAnalytics({ performance: { currentLosingStreak: 4, currentWinningStreak: 0, tilt: true } }),
+    );
+    await renderApp();
+
+    expect(screen.getByText("Tilt: lost last 4")).toBeInTheDocument();
+    expect(screen.getByText("On tilt")).toBeInTheDocument();
+  });
+
+  test("leaves out the clock when no move times are known", async () => {
+    api.fetchUserAnalytics.mockResolvedValue(createAnalytics({ moveTimes: [] }));
+    await renderApp();
+
+    expect(screen.getByText("How games end")).toBeInTheDocument();
+    expect(screen.queryByText("Time per move")).not.toBeInTheDocument();
+  });
 });
 
-test("opens when the analytics arrive, then hides itself after 10 seconds", async () => {
-  await renderApp();
-  expect(panel()).not.toHaveClass("ca_chesscom_invisible");
+describe("opening and closing", () => {
+  test("stays closed while loading", async () => {
+    api.fetchUserAnalytics.mockReturnValue(new Promise(() => {}));
+    await renderApp();
 
-  await act(async () => vi.advanceTimersByTime(10_000));
+    expect(isOpen()).toEqual(false);
+    expect(document.querySelector(".ca_chesscom__handle-file--waiting")).toBeInTheDocument();
+  });
 
-  expect(panel()).toHaveClass("ca_chesscom_invisible");
+  test("shows that it is loading when opened early", async () => {
+    api.fetchUserAnalytics.mockReturnValue(new Promise(() => {}));
+    await renderApp();
+    await clickHandle();
+
+    expect(isOpen()).toEqual(true);
+    expect(screen.getByText("Looking up their games")).toBeInTheDocument();
+  });
+
+  test("opens when the analytics arrive, then hides itself after 10 seconds", async () => {
+    await renderApp();
+    expect(isOpen()).toEqual(true);
+
+    await wait(9_999);
+    expect(isOpen()).toEqual(true);
+
+    await wait(1);
+    expect(isOpen()).toEqual(false);
+  });
+
+  test("doesn't hide itself while the pointer is over it", async () => {
+    await renderApp();
+    fireEvent.pointerEnter(panel());
+    await wait(60_000);
+    expect(isOpen()).toEqual(true);
+
+    fireEvent.pointerLeave(panel());
+    await wait(10_000);
+    expect(isOpen()).toEqual(false);
+  });
+
+  test("stays open when opened by hand", async () => {
+    await renderApp();
+    await clickHandle();
+    expect(isOpen()).toEqual(false);
+
+    await clickHandle();
+    await wait(60_000);
+
+    expect(isOpen()).toEqual(true);
+  });
+
+  test("reports being opened and closed by hand", async () => {
+    const onToggle = vi.fn();
+    await renderApp({ onToggle });
+    await clickHandle();
+    await clickHandle();
+
+    expect(onToggle.mock.calls).toEqual([[false], [true]]);
+  });
+
+  test("describes the handle and takes the closed panel out of reach", async () => {
+    await renderApp();
+    expect(handle()).toHaveAccessibleName("Hide insights about opponent");
+    expect(handle()).toHaveAttribute("aria-expanded", "true");
+
+    await clickHandle();
+
+    expect(handle()).toHaveAccessibleName("Show insights about opponent");
+    expect(document.querySelector(".ca_chesscom__content")).toHaveAttribute("inert");
+  });
 });
 
-test("stays open when opened manually", async () => {
-  await renderApp();
-  await toggle();
-  expect(panel()).toHaveClass("ca_chesscom_invisible");
+describe("failing to load", () => {
+  test("stays closed but marks the handle", async () => {
+    api.fetchUserAnalytics.mockRejectedValue(new Error("Failed"));
+    await renderApp();
 
-  await toggle();
-  await act(async () => vi.advanceTimersByTime(60_000));
+    expect(isOpen()).toEqual(false);
+    expect(document.querySelector(".ca_chesscom__handle-alert")).toBeInTheDocument();
+    expect(handle()).toHaveAccessibleName("Show insights about opponent, which failed to load");
+  });
 
-  expect(panel()).not.toHaveClass("ca_chesscom_invisible");
+  test("loads the analytics when tried again", async () => {
+    api.fetchUserAnalytics.mockRejectedValueOnce(new Error("Failed"));
+    await renderApp();
+    await clickHandle();
+    expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t load this opponent’s games.");
+
+    await act(async () => screen.getByRole("button", { name: "Try again" }).click());
+
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByText("Last 60 blitz games as White")).toBeInTheDocument();
+  });
 });
