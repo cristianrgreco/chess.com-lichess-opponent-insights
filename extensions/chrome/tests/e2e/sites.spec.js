@@ -1,4 +1,4 @@
-import { expect, setLichessAccessToken, test } from "./fixtures.js";
+import { CORS_HEADERS, expect, fixture, setLichessAccessToken, test } from "./fixtures.js";
 import { findMisplacedText } from "./text-fit.js";
 
 const CHESSCOM_GAME_URL = "https://www.chess.com/game/live/189582245626";
@@ -22,8 +22,8 @@ test.describe("@sites", () => {
     const panel = page.locator(".ca_chesscom");
     await expect(panel).toBeVisible({ timeout: BOT_CHECK_TIMEOUT_MS });
     await declineCookies(page);
-    await keepPanelOpen(panel);
     await expect(rating(panel)).toHaveText(/^\d{3,4}$/, { timeout: LOADING_TIMEOUT_MS });
+    await keepPanelOpen(panel);
 
     for (const height of [720, 950]) {
       await page.setViewportSize({ width: 1440, height });
@@ -39,8 +39,12 @@ test.describe("@sites", () => {
   });
 
   test("fits into a real Lichess game page", async ({ context, serviceWorker }) => {
-    test.skip(!process.env.LICHESS_PAT, "Needs a Lichess personal access token in LICHESS_PAT");
     await setLichessAccessToken(serviceWorker, process.env.LICHESS_PAT);
+    if (!process.env.LICHESS_PAT) {
+      await context.route("**/user-analytics?*", (route) =>
+        route.fulfill({ path: fixture("data", "lichess-analytics.json"), headers: CORS_HEADERS }),
+      );
+    }
     const page = await context.newPage();
     await page.addInitScript(turnSpectatorIntoPlayer);
     await page.goto(LICHESS_URL);

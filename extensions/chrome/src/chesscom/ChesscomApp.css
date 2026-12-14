@@ -6,6 +6,7 @@
   --ca-board-size: 148px;
   --ca-row-height: 17px;
   --ca-cell-height: 12px;
+  --ca-clock-label-width: 96px;
 
   --ca-win: var(--color-icon-win, #81b64c);
   --ca-lose: color-mix(in oklab, var(--color-icon-loss, #fa412d) 66%, var(--color-gray-400, #bebdb9));
@@ -29,6 +30,10 @@
   background: var(--ca-surface);
   font-family: var(--font-family-system, sans-serif);
   transition: translate 240ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.ca_chesscom:lang(ru) {
+  --ca-clock-label-width: 104px;
 }
 
 .light-mode .ca_chesscom {
@@ -335,7 +340,7 @@
 
 .ca_clock__band {
   display: grid;
-  grid-template-columns: 96px repeat(10, minmax(0, 1fr));
+  grid-template-columns: var(--ca-clock-label-width) repeat(10, minmax(0, 1fr));
   gap: 2px;
   align-items: center;
   height: var(--ca-cell-height);
@@ -343,6 +348,7 @@
 
 .ca_clock__band span {
   display: flex;
+  gap: 4px;
   justify-content: space-between;
   padding-right: 4px;
   font-size: 11px;
@@ -363,7 +369,7 @@
 .ca_chesscom .ca_clock__axis {
   display: flex;
   justify-content: space-between;
-  padding-left: 98px;
+  padding-left: calc(var(--ca-clock-label-width) + 2px);
   font-size: 11px;
 }
 
@@ -390,6 +396,10 @@
     --ca-board-size: 184px;
     --ca-row-height: 22px;
     --ca-cell-height: 17px;
+  }
+
+  .ca_chesscom:lang(ru) {
+    --ca-board-size: 176px;
   }
 
   .ca_chesscom .ca_score__rate {

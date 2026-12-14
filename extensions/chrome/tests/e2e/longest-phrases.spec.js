@@ -11,8 +11,8 @@ import { findMisplacedText } from "./text-fit.js";
 
 const LONG_OPENING_NAME = "Nimzo Indian Defense Reshevsky Variation";
 const LONG_OPENING_LABEL = "Nimzo Indian";
-const LICHESS_COLUMN_WIDTHS = [218, 274, 307, 340];
-const WIDER_FONT = "letter-spacing: 0.5px";
+const LICHESS_COLUMN_WIDTHS = [212, 218, 274, 307, 340];
+const EXTRA_WIDTH_OF_THE_SITES_FONTS = { lichess: "0.4px", chesscom: "0.6px" };
 
 const createOpening = (name, { win = 0, draw = 0, lose = 0 }) => ({
   name,
@@ -21,10 +21,7 @@ const createOpening = (name, { win = 0, draw = 0, lose = 0 }) => ({
 const otherOpenings = (totals) =>
   Array.from({ length: 15 }, (_, i) => createOpening(`Opening ${String.fromCharCode(65 + i)}`, totals));
 const ends = (way) => ({ mateRate: 0, resignRate: 0, outOfTimeRate: 0, ...way });
-const thinks = (start, taken) => [
-  Array.from({ length: 64 }, (_, i) => [start * (1 - i / 64), taken]),
-  Array.from({ length: 64 }, (_, i) => [start * (1 - i / 64), taken]),
-];
+const thinks = (start, taken) => Array(3).fill(Array.from({ length: 64 }, (_, i) => [start * (1 - i / 64), taken]));
 
 const OPPONENTS = {
   "far below their peak and on tilt": {
@@ -74,7 +71,10 @@ function createAnalytics({ openings, lose, moveTimes, performance }) {
   };
 }
 
-const asBlack = (html) => html.replace("player white", "player black");
+const widenText = (page, site) =>
+  page.addStyleTag({
+    content: `.ca_panel * { letter-spacing: ${EXTRA_WIDTH_OF_THE_SITES_FONTS[site]} !important }`,
+  });
 const setColumnWidth = (page, width) =>
   page.locator(".round__side").evaluate((column, pixels) => (column.style.width = `${pixels}px`), width);
 
@@ -96,9 +96,10 @@ for (const extensionLanguage of ["en", "ru"]) {
         api.userAnalytics = { status: 200, body: createAnalytics(opponent) };
         await setLichessAccessToken(serviceWorker);
         await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
-          asBlack(html).replace("width: 340px", `width: 340px; ${WIDER_FONT}`),
+          html.replace("player white", "player black"),
         );
         await page.goto(LICHESS_GAME_URL);
+        await widenText(page, "lichess");
         const panel = page.locator(".ca_lichess");
         await expect(panel.locator(".ca_score")).toBeVisible();
 
@@ -114,9 +115,10 @@ for (const extensionLanguage of ["en", "ru"]) {
       test(`stay on one line on Chess.com for an opponent ${description}`, async ({ page, api }) => {
         api.userAnalytics = { status: 200, body: createAnalytics(opponent) };
         await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
-          html.replace("clock-white", "clock-black").replace("<body>", `<body style="${WIDER_FONT}">`),
+          html.replace("clock-white", "clock-black"),
         );
         await page.goto(CHESSCOM_GAME_URL);
+        await widenText(page, "chesscom");
         const panel = page.locator(".ca_chesscom");
         await expect(panel.locator(".ca_score")).toBeVisible();
 
@@ -142,14 +144,12 @@ for (const extensionLanguage of ["en", "ru"]) {
       },
     })) {
       test(`leave room for each other when signing in to Lichess: ${state}`, async ({ page, serviceWorker }) => {
-        await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
-          html.replace("width: 340px", `width: 340px; ${WIDER_FONT}`),
-        );
         const panel = page.locator(".ca_lichess");
         if (state !== "expired") await page.goto(LICHESS_GAME_URL);
         await arrange({ panel, serviceWorker });
         if (state === "expired") await page.goto(LICHESS_GAME_URL);
         await expect(panel.locator(".ca_sign_in")).toBeVisible();
+        await widenText(page, "lichess");
 
         for (const width of LICHESS_COLUMN_WIDTHS) {
           await setColumnWidth(page, width);

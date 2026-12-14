@@ -399,7 +399,7 @@
 
 .ca_lichess--slim .ca_insight {
   grid-template-columns: 13px minmax(0, 1fr);
-  row-gap: 0;
+  gap: 0 6px;
 }
 
 .ca_lichess--slim .ca_insight span {

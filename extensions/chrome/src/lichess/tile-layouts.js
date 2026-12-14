@@ -12,7 +12,7 @@ const SLIM_GAP = 12;
 const RESULTS_GAP = 16;
 const RESULTS_TEXT_WIDTHS = {
   en: { slim: 86, wide: 116 },
-  ru: { slim: 102, wide: 140 },
+  ru: { slim: 110, wide: 146 },
 };
 const RESULTS_TEXT_WIDTH = RESULTS_TEXT_WIDTHS[locale];
 const DOT = 11;

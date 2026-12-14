@@ -51,7 +51,8 @@ The extension is in English and Russian, following the browser's language. The t
 languages have the same messages, and `tests/e2e/longest-phrases.spec.js` checks that they fit. Opening names stay in
 English, as the sites provide them.
 
-To run the tests on the live pages in Russian, set `EXTENSION_LANGUAGE=ru` for `npm run test:e2e:sites`.
+For `npm run test:e2e:sites`, set `EXTENSION_LANGUAGE=ru` to see the live pages in Russian. Without `LICHESS_PAT`, it
+shows recorded data on Lichess.
 
 ## Releasing
 

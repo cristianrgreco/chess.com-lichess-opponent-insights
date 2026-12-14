@@ -25,15 +25,15 @@ Playwright traces record request headers. Any test that uses the real `LICHESS_P
 The panels are ordinary elements in the Chess.com and Lichess pages, so the sites' own styles apply to them:
 
 - Chess.com sets sizes on bare elements such as `p`, `ul` and `h2`. The reset at the top of `src/shared/panel.css` undoes this, so add any new element type to it.
-- Lichess uses a wider font than the e2e pages do, and its side column can be as narrow as 218px. Leave room around text.
+- Both sites use wider fonts than the e2e pages do, most of all in Russian, and the Lichess side column can be as narrow as 212px. Leave room around text.
 - The e2e pages in `tests/e2e/pages` copy the sites' base styles. If a site changes, update the copy first, then fix what breaks.
 
 Text has to fit at its longest, not only with the test data:
 
 - Phrases and labels stay on one line in every column width. Only the sign-in, loading and error texts may wrap.
 - Opening names can be any length, so they end in an ellipsis, with the full name in `title`.
-- `tests/e2e/longest-phrases.spec.js` checks every text in the panels, in both languages and every column width, for opponents that bring out the longest phrases. When adding a phrase, make sure one of its `OPPONENTS` shows the longest form.
-- The text beside the Lichess results board gets the width in `RESULTS_TEXT_WIDTHS`, which differs by language.
+- `tests/e2e/longest-phrases.spec.js` checks every text in the panels, in both languages and every column width, for opponents that bring out the longest phrases. It widens the text to match the sites' fonts. When adding a phrase, make sure one of its `OPPONENTS` shows the longest form.
+- Choose shorter wording before changing the layout. Where Russian still needs more room, give it some with `RESULTS_TEXT_WIDTHS` on Lichess and `:lang(ru)` in the CSS on Chess.com.
 
 All text is in `_locales/en/messages.json` and `_locales/ru/messages.json`, and is read with `t` and `tCount` from `src/shared/i18n.js`:
 

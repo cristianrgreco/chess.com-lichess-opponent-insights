@@ -12,7 +12,7 @@ export const CHESSCOM_GAME_URL = "https://www.chess.com/game/live/123456789";
 export const fixture = (...segments) => path.join(import.meta.dirname, ...segments);
 export const readJson = (...segments) => JSON.parse(fs.readFileSync(fixture(...segments), "utf8"));
 
-const CORS_HEADERS = {
+export const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "Authorization,Content-Type",
   "Access-Control-Allow-Methods": "GET,OPTIONS",
