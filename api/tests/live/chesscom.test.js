@@ -13,6 +13,7 @@ test.each([
   ["leanbeansteenmachine", "blitz", "black"],
   ["Hikaru", "blitz", "black"],
   ["Hikaru", "bullet", "white"],
+  ["Hikaru", "rapid", "white"],
 ])("should return analytics for %s (%s, %s)", async (username, gameType, colour) => {
   const { statusCode, body } = await analytics(username, gameType, colour);
 

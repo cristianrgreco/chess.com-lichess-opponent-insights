@@ -8,6 +8,7 @@ import {
   MoveTimesChart,
   OpeningsChart,
   EloRange,
+  GamesAnalysed,
   DisconnectIcon,
   PuzzleIcon,
   OpponentNotesContainer,
@@ -29,6 +30,7 @@ export default function ChesscomApp({ gameInfo }) {
     setError,
   });
 
+  const streakIsUnknown = userAnalytics?.performance.currentWinningStreak === null;
   const visible = userChoice ?? (userAnalytics !== null && !autoHidden);
 
   useEffect(() => {
@@ -56,6 +58,9 @@ export default function ChesscomApp({ gameInfo }) {
               <span className="ca_chesscom__header-title-opponent-name">{gameInfo.opponent}</span>
               <span>Insights</span>
             </h1>
+            <div className="ca_chesscom__header-caption">
+              <GamesAnalysed userAnalytics={userAnalytics} />
+            </div>
           </div>
           <div className="ca_chesscom__summary">
             <EloRange isLoading={!userAnalytics} userAnalytics={userAnalytics} />
@@ -67,10 +72,12 @@ export default function ChesscomApp({ gameInfo }) {
               <DisconnectIcon width="16" height="16" />
               <Disconnects userAnalytics={userAnalytics} />
             </div>
-            <div className="ca_opponent_info_section" title="Streak">
-              <span className={`icon-font-chess ${gameInfo.gameType} tabs-icon`} style={{ fontSize: "16px" }}></span>
-              <Streak userAnalytics={userAnalytics} />
-            </div>
+            {!streakIsUnknown && (
+              <div className="ca_opponent_info_section" title="Streak">
+                <span className={`icon-font-chess ${gameInfo.gameType} tabs-icon`} style={{ fontSize: "16px" }}></span>
+                <Streak userAnalytics={userAnalytics} />
+              </div>
+            )}
           </div>
           <div className="ca_charts_container">
             <StatsChart isLoading={userAnalytics === null} userAnalytics={userAnalytics} height={100} />

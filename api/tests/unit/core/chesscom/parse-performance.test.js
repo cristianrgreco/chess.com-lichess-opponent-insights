@@ -125,4 +125,23 @@ describe("streaks", () => {
     expect(performance.currentLosingStreak).toEqual(losing);
     expect(performance.tilt).toEqual(tilt);
   });
+
+  test.each([
+    { name: "the newest games are missing", games: [win(), loss()], gamesBeforeGap: 0 },
+    { name: "a winning streak reaches the gap", games: [win(), win(), loss()], gamesBeforeGap: 2 },
+    { name: "a losing streak reaches the gap", games: [loss(), loss(), loss()], gamesBeforeGap: 1 },
+    { name: "there are no games", games: [], gamesBeforeGap: 0 },
+  ])("should not know the streak when $name", ({ games, gamesBeforeGap }) => {
+    const performance = parsePerformance(statsResponse, games, "blitz", "white", gamesBeforeGap);
+
+    expect(performance).toMatchObject({ currentWinningStreak: null, currentLosingStreak: null, tilt: false });
+  });
+
+  test("should know the streak when it ended before the gap", () => {
+    const games = [loss(), loss(), loss(), win(), win()];
+
+    const performance = parsePerformance(statsResponse, games, "blitz", "white", 4);
+
+    expect(performance).toMatchObject({ currentWinningStreak: 0, currentLosingStreak: 3, tilt: true });
+  });
 });

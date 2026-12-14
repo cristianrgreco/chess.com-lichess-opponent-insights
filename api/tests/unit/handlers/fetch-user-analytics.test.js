@@ -135,6 +135,22 @@ describe("Chess.com", () => {
     expect(response.statusCode).toEqual(expectedStatus);
   });
 
+  test("should return 502, not 404, when none of an existing player's games can be fetched", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const chesscom = nock("https://api.chess.com/pub/player/leanbeansteenmachine");
+    chesscom.get("/stats").reply(200, readJsonFixture("chesscom/stats.json"));
+    chesscom.get("/games/archives").reply(200, readJsonFixture("chesscom/archives.json"));
+    chesscom
+      .get(/\/games\/\d{4}\/\d{2}/)
+      .times(3)
+      .reply(404, {});
+
+    const response = await fetchUserAnalytics(event(chesscomParams));
+
+    expect(response.statusCode).toEqual(502);
+  });
+
   test("should return 504, with CORS headers, when Chess.com takes too long to respond", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const defaults = { ...timeouts };

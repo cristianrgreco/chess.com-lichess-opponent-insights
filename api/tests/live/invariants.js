@@ -30,10 +30,19 @@ export function expectValidPerformance(performance) {
   expectCount(performance.totalNumberOfDisconnects);
   expect(performance.totalNumberOfDisconnects).toBeLessThanOrEqual(performance.totalNumberOfGames);
 
-  expectCount(performance.currentWinningStreak);
-  expectCount(performance.currentLosingStreak);
-  expect(performance.currentWinningStreak === 0 || performance.currentLosingStreak === 0).toBe(true);
-  expect(performance.tilt).toBe(performance.currentLosingStreak >= 3);
+  expectValidStreaks(performance);
+}
+
+function expectValidStreaks({ currentWinningStreak, currentLosingStreak, tilt }) {
+  if (currentWinningStreak === null) {
+    expect(currentLosingStreak).toBeNull();
+    expect(tilt).toBe(false);
+    return;
+  }
+  expectCount(currentWinningStreak);
+  expectCount(currentLosingStreak);
+  expect(currentWinningStreak === 0 || currentLosingStreak === 0).toBe(true);
+  expect(tilt).toBe(currentLosingStreak >= 3);
 }
 
 export function expectValidPuzzleRating(puzzleRating) {
