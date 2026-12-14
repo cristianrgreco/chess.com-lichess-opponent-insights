@@ -1,5 +1,3 @@
-import { compareVersions } from "./version.mjs";
-
 const BASE_URL = "https://chromewebstore.googleapis.com";
 
 export class ChromeWebStore {
@@ -19,17 +17,12 @@ export class ChromeWebStore {
     return this.#request("GET", `${BASE_URL}/v2/${this.itemPath}:fetchStatus`);
   }
 
-  async fetchSubmissionState(version) {
-    const { publishedItemRevisionStatus: published, submittedItemRevisionStatus: submitted } = await this.fetchStatus();
-    const storeVersions = [published, submitted]
-      .flatMap((revision) => revision?.distributionChannels ?? [])
-      .map((channel) => channel.crxVersion)
-      .filter(Boolean);
-
-    if (storeVersions.some((storeVersion) => compareVersions(storeVersion, version) >= 0)) {
-      return "submitted";
+  async fetchVersionInReview() {
+    const { submittedItemRevisionStatus: submitted } = await this.fetchStatus();
+    if (submitted?.state !== "PENDING_REVIEW") {
+      return undefined;
     }
-    return submitted?.state === "PENDING_REVIEW" ? "waiting" : "ready";
+    return submitted.distributionChannels?.find((channel) => channel.crxVersion)?.crxVersion ?? "unknown";
   }
 
   async upload(zip, { pollIntervalMs = 5000, maxPolls = 60 } = {}) {

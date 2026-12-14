@@ -12,8 +12,8 @@ on:
       - "extensions/chrome/**"
       - ".github/workflows/chrome-extension.yml"
       - ".nvmrc"
-  schedule:
-    - cron: "47 6 * * *"
+  release:
+    types: [published]
   workflow_dispatch:
 
 concurrency:
@@ -72,17 +72,26 @@ jobs:
 
   draft-release:
     name: Draft release
-    needs: [unit, e2e]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CWS_PUBLISHER_ID != ''
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
+      pull-requests: read
+    steps:
+      - uses: release-drafter/release-drafter@v7
+
+  submit:
+    name: Submit to Chrome Web Store
+    needs: [unit, e2e]
+    if: github.event_name == 'release' && vars.CWS_PUBLISHER_ID != ''
+    runs-on: ubuntu-24.04-arm
+    environment: chrome-web-store
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
@@ -91,75 +100,24 @@ jobs:
           cache-dependency-path: extensions/chrome/package-lock.json
       - run: npm ci
       - run: npm run build
-
-      - name: Compare with the latest release and draft
-        id: compare
-        shell: bash
-        run: |
-          released_hash() {
-            if [ -n "$1" ]; then
-              gh release download "$1" --pattern dist.sha256 --output - 2>/dev/null || true
-            fi
-          }
-
-          latest_tag=$(gh release list --exclude-drafts --limit 100 --json tagName --jq '.[].tagName | select(startswith("chrome-v"))' | sort -V | tail -n 1)
-          draft_tag=$(gh release list --limit 100 --json tagName,isDraft --jq '[.[] | select(.isDraft and (.tagName | startswith("chrome-v")))][0].tagName // empty')
-          version=$(node scripts/release/cli.mjs next-version manifest.json "${latest_tag#chrome-v}")
-          hash=$(node scripts/release/cli.mjs dist-hash dist)
-          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
-
-          if [ "$hash" = "$(released_hash "$latest_tag")" ]; then
-            action=discard
-            echo "Nothing to release: the extension is unchanged since $latest_tag (e.g. only dev dependencies changed)." >> "$GITHUB_STEP_SUMMARY"
-          elif [ "$draft_tag" = "chrome-v$version" ] && [ "$hash" = "$(released_hash "$draft_tag")" ]; then
-            action=keep
-            echo "The draft of $draft_tag is already up to date." >> "$GITHUB_STEP_SUMMARY"
-          elif [ "$head" != "$GITHUB_SHA" ]; then
-            action=keep
-            echo "Draft not updated: main has moved on to $head. A later run, at the latest the daily one, includes these changes." >> "$GITHUB_STEP_SUMMARY"
-          else
-            action=replace
-          fi
-
-          {
-            echo "action=$action"
-            echo "draft_tag=$draft_tag"
-            echo "latest_tag=$latest_tag"
-            echo "version=$version"
-            echo "hash=$hash"
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Delete the outdated draft
-        if: steps.compare.outputs.action != 'keep' && steps.compare.outputs.draft_tag != ''
+      - name: Authenticate to Google Cloud
+        id: google
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          credentials_json: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Submit
         env:
-          DRAFT_TAG: ${{ steps.compare.outputs.draft_tag }}
-        run: gh release delete "$DRAFT_TAG" --yes
-
-      - name: Draft the release
-        if: steps.compare.outputs.action == 'replace'
-        env:
-          HASH: ${{ steps.compare.outputs.hash }}
-          LATEST_TAG: ${{ steps.compare.outputs.latest_tag }}
-          VERSION: ${{ steps.compare.outputs.version }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID || 'ldopalelffalhfdpfnljnepkglbocdgg' }}
+          CWS_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          node scripts/release/cli.mjs set-version dist "$VERSION"
-          zip_file="chess-analytics-$VERSION.zip"
-          (cd dist && zip -qr "../$zip_file" .)
-          echo "$HASH" > dist.sha256
-
-          {
-            echo "## Changes"
-            echo
-            git log --format='- %s' "${LATEST_TAG:+$LATEST_TAG..}HEAD" -- .
-            if [ -n "$LATEST_TAG" ]; then
-              echo
-              echo "**Full changelog**: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$LATEST_TAG...chrome-v$VERSION"
-            fi
-          } > release-notes.md
-
-          url=$(gh release create "chrome-v$VERSION" "$zip_file" dist.sha256 \
-            --draft \
-            --target "$GITHUB_SHA" \
-            --title "Chrome extension $VERSION" \
-            --notes-file release-notes.md)
-          echo "Drafted [version $VERSION]($url). Publish it to submit it to the Chrome Web Store." >> "$GITHUB_STEP_SUMMARY"
+          node scripts/release/cli.mjs set-version dist "${TAG#chrome-v}"
+          (cd dist && zip -qr ../extension.zip .)
+          node scripts/release/cli.mjs publish extension.zip

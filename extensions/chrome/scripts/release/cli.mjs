@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import { ChromeWebStore } from "./chrome-web-store.mjs";
-import { hashDist, setDistVersion } from "./dist.mjs";
-import { nextVersion } from "./version.mjs";
+import { setDistVersion } from "./dist.mjs";
 
 function store() {
   return new ChromeWebStore({
@@ -13,19 +12,22 @@ function store() {
 }
 
 const commands = {
-  "dist-hash": async (dir) => console.log(hashDist(dir)),
-
-  "next-version": async (manifestPath, latestVersion) => {
-    const { version } = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
-    console.log(nextVersion(version, latestVersion));
-  },
-
   "set-version": async (dir, version) => setDistVersion(dir, version),
 
-  "submission-state": async (version) => console.log(await store().fetchSubmissionState(version)),
+  "version-in-review": async () => {
+    const version = await store().fetchVersionInReview();
+    if (version) {
+      console.log(version);
+    }
+  },
 
   publish: async (zipPath) => {
     const chromeWebStore = store();
+    const versionInReview = await chromeWebStore.fetchVersionInReview();
+    if (versionInReview) {
+      throw new Error(`Version ${versionInReview} is still in review. Re-run this job once the review is done.`);
+    }
+
     const { crxVersion } = await chromeWebStore.upload(fs.readFileSync(zipPath));
     console.log(`Uploaded version ${crxVersion}`);
     const { state, warningInfo } = await chromeWebStore.publish();

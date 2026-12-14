@@ -27,43 +27,6 @@ test("requires its configuration", () => {
   );
 });
 
-describe("submission state", () => {
-  const published = (crxVersion) => ({
-    publishedItemRevisionStatus: { state: "PUBLISHED", distributionChannels: [{ deployPercentage: 100, crxVersion }] },
-  });
-  const submitted = (crxVersion, state = "PENDING_REVIEW") => ({
-    submittedItemRevisionStatus: { state, distributionChannels: [{ crxVersion }] },
-  });
-
-  test.each([
-    ["ready", "the store has an earlier version", published("1.6.4")],
-    ["ready", "the store has no versions", {}],
-    ["ready", "an earlier submission was rejected", { ...published("1.6.3"), ...submitted("1.6.4", "REJECTED") }],
-    ["ready", "an earlier submission was cancelled", { ...published("1.6.3"), ...submitted("1.6.4", "CANCELLED") }],
-    ["waiting", "an earlier version is in review", { ...published("1.6.3"), ...submitted("1.6.4") }],
-    ["submitted", "it is in review", { ...published("1.6.4"), ...submitted("1.6.5") }],
-    ["submitted", "it is published", published("1.6.5")],
-    ["submitted", "it was rejected", { ...published("1.6.4"), ...submitted("1.6.5", "REJECTED") }],
-    ["submitted", "the store has a later version", published("1.7.0")],
-  ])("is %s when %s", async (state, _, status) => {
-    const { store } = createStore([200, status]);
-
-    expect(await store.fetchSubmissionState("1.6.5")).toEqual(state);
-  });
-
-  test("comes from the item's status", async () => {
-    const { store, fetch } = createStore([200, published("1.6.4")]);
-
-    await store.fetchSubmissionState("1.6.5");
-
-    expect(fetch).toHaveBeenCalledWith(`${ITEM_URL}:fetchStatus`, {
-      method: "GET",
-      body: undefined,
-      headers: { Authorization: "Bearer token" },
-    });
-  });
-});
-
 test("uploads a zip", async () => {
   const { store, fetch } = createStore([200, { uploadState: "SUCCEEDED", crxVersion: "1.6.1" }]);
   const zip = Buffer.from("zip");
@@ -122,4 +85,31 @@ test("fails when publishing is rejected", async () => {
   const { store } = createStore([200, { state: "REJECTED" }]);
 
   await expect(store.publish()).rejects.toThrow("publish failed with state REJECTED");
+});
+
+test("fetches the version in review", async () => {
+  const { store, fetch } = createStore([
+    200,
+    {
+      publishedItemRevisionStatus: { state: "PUBLISHED", distributionChannels: [{ crxVersion: "1.6.2" }] },
+      submittedItemRevisionStatus: { state: "PENDING_REVIEW", distributionChannels: [{ crxVersion: "1.6.3" }] },
+    },
+  ]);
+
+  expect(await store.fetchVersionInReview()).toEqual("1.6.3");
+  expect(fetch).toHaveBeenCalledWith(`${ITEM_URL}:fetchStatus`, {
+    method: "GET",
+    body: undefined,
+    headers: { Authorization: "Bearer token" },
+  });
+});
+
+test.each([
+  ["nothing is submitted", { publishedItemRevisionStatus: { state: "PUBLISHED" } }],
+  ["the submission was rejected", { submittedItemRevisionStatus: { state: "REJECTED" } }],
+  ["the submission was cancelled", { submittedItemRevisionStatus: { state: "CANCELLED" } }],
+])("has no version in review when %s", async (_, status) => {
+  const { store } = createStore([200, status]);
+
+  expect(await store.fetchVersionInReview()).toBeUndefined();
 });
