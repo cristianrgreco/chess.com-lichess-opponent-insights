@@ -25,10 +25,10 @@ test.each([
 test("should return a full set of games for a very active player", async () => {
   const { body } = await analytics("Hikaru", "blitz", "black");
 
-  expect(body.games.stats.numberOfGames).toEqual(60);
-  expect(body.performance.totalNumberOfGames).toEqual(60);
+  expect(body.games.stats.numberOfGames).toEqual(64);
+  expect(body.performance.totalNumberOfGames).toEqual(64);
   expect(body.games.openings.length).toBeGreaterThan(1);
-  expect(body.games.moveTimes.flat().length).toBeGreaterThan(60);
+  expect(body.games.moveTimes.flat().length).toBeGreaterThan(64);
 });
 
 test("should return 404 for a player that does not exist", async () => {

@@ -1,4 +1,4 @@
-import { parseOpeningName } from "@/shared/opening-name.js";
+import { parseOpeningName, shortenOpeningName } from "@/shared/opening-name.js";
 
 test.each([
   ["Queens Pawn Opening Accelerated London System", "Accelerated London System", null],
@@ -23,4 +23,14 @@ test.each([
   ["", "Unknown opening", null],
 ])("splits %s into %s and %s", (name, family, line) => {
   expect(parseOpeningName(name)).toEqual({ family, line });
+});
+
+test.each([
+  [{ family: "Sicilian Defense", line: null }, "Sicilian Defense"],
+  [{ family: "Sicilian Defense", line: "Kan Modern" }, "Sicilian, Kan Modern"],
+  [{ family: "Italian Game", line: "Two Knights" }, "Italian, Two Knights"],
+  [{ family: "Queens Gambit Accepted", line: "Central" }, "Queens Gambit Accepted, Central"],
+  [{ family: "Kings Indian Attack", line: "Double Fianchetto" }, "Kings Indian Attack, Double Fianchetto"],
+])("shortens %j to %s", (opening, name) => {
+  expect(shortenOpeningName(opening)).toEqual(name);
 });

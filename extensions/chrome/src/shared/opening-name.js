@@ -6,6 +6,10 @@ const CATCH_ALL_FAMILY_PATTERN = /^(?:Queens|Kings) Pawn (?:Opening|Game)$/;
 const NAMED_LINE_PATTERN = new RegExp(`(?:${FAMILY_WORDS}|Accepted|Declined)$`);
 const MOVES_PATTERN = /(?: with)?(?: \d|\.\.\.).*$/;
 
+export function shortenOpeningName({ family, line }) {
+  return line ? `${family.replace(/ (?:Defense|Opening|Game)$/, "")}, ${line}` : family;
+}
+
 export function parseOpeningName(name) {
   if (!name) {
     return { family: "Unknown opening", line: null };

@@ -154,7 +154,7 @@ describe("tabs", () => {
 
     expect(insights).toEqual([
       "Well below their best",
-      "Most often: Italian Game",
+      "Italian Game",
       "Resigns most lost games",
       expect.stringMatching(/^Slowest from/),
     ]);

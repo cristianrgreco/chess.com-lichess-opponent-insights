@@ -155,9 +155,9 @@ function Waiting({ width }) {
 }
 
 function BesideBoard({ width, children }) {
-  const gap = isSlim(width) ? 12 : 16;
+  const { textLeft } = boardFrame(width);
   return (
-    <div className="ca_beside_board" style={{ left: boardFrame(width).size + gap }}>
+    <div className="ca_beside_board" style={{ left: textLeft, "--ca-text-left": `${textLeft}px` }}>
       {children}
     </div>
   );

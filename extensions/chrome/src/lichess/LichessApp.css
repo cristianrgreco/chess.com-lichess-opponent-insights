@@ -380,7 +380,17 @@
 }
 
 .ca_lichess--slim .ca_streak {
-  font-size: 11.5px;
+  position: absolute;
+  top: 128px;
+  left: calc(-1 * var(--ca-text-left));
+}
+
+.ca_lichess--slim .ca_row_label {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ca_lichess--slim .ca_row_label span {
+  display: none;
 }
 
 .ca_lichess--slim .ca_tab_insight {

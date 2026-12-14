@@ -20,12 +20,20 @@ Both sites may show a bot check to automated browsers. If one appears, the user 
 
 3. Look at every screenshot in `extensions/chrome/test-results/sites`. The test checks sizes and that data loaded, but only looking shows overlapping text, cut-off names or poor colours.
 
+## Let the user try it
+
+If the user wants to browse with the extension themselves, open a visible Chromium with a copy of `dist` loaded, and leave it open until they close it. Use a copy, because rebuilding `dist` breaks the extension in an open window. Lichess only shows insights to a signed-in player in a game, so tell them to sign in, or mark the page as their game the way `sites.spec.js` does.
+
 ## What it covers
 
 - **Chess.com:** a finished public game, with the panel open in two window heights and both themes.
 - **Lichess:** a live game on Lichess TV, with every tab in two window widths and all three themes. The test marks the page as the viewer's own game, so no account is needed.
 
+Lichess shows a finished game as an analysis page, without the extension, to everyone except its two players. To check on one of the user's own finished games, set `LICHESS_GAME_URL` to the link they give you, and have them sign in to Lichess in the window and open the link again. Don't commit the link: the long form identifies the player.
+
 It doesn't cover playing a game while signed in, such as moving from one game to the next.
+
+Chess.com's end-of-game ad can overlap the panel's left edge. That's their ad, above the panel on purpose so their dialogs stay clickable. The extension doesn't hide ads.
 
 ## When something looks wrong
 

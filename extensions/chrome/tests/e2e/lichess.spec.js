@@ -155,7 +155,7 @@ test.describe("when connected", () => {
     const panel = page.locator(".ca_lichess");
     await expect(panel.getByText("84% accuracy")).toBeVisible();
     await expect(panel.getByText("13 other openings")).toBeVisible();
-    await expect(panel.getByText("Most often: Queens Pawn Game")).toBeVisible();
+    await expect(panel.getByText("in 14 of 60 games")).toBeVisible();
     await expect(panel).toHaveScreenshot("openings.png");
   });
 
@@ -164,7 +164,7 @@ test.describe("when connected", () => {
     await openTab(page, "Endings");
 
     const panel = page.locator(".ca_lichess");
-    await expect(panel.getByText("Can be beaten on the clock")).toBeVisible();
+    await expect(panel.getByText("Can be beaten on time")).toBeVisible();
     await expect(panel).toHaveScreenshot("endings.png");
   });
 
@@ -308,6 +308,48 @@ test.describe("when connected", () => {
 
       expect(title.right).toBeLessThan(key.left);
       expect(longestLabel.right).toBeLessThan(grid.x);
+    });
+  }
+
+  for (const width of [218, 274, 307, 340]) {
+    test(`keeps the longest phrases on one line in a wider font at ${width}px`, async ({ page, api }) => {
+      const losingOnTime = { mateRate: 0, resignRate: 0, outOfTimeRate: 1 };
+      api.userAnalytics.body = {
+        ...analytics,
+        games: { ...analytics.games, stats: { ...analytics.games.stats, lose: losingOnTime } },
+        performance: { ...analytics.performance, currentWinningStreak: 0, currentLosingStreak: 12, tilt: true },
+      };
+      await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
+        html.replace("width: 340px", `width: ${width}px; letter-spacing: 0.5px`),
+      );
+      await page.goto(LICHESS_GAME_URL);
+      const panel = page.locator(".ca_lichess");
+      const expectOneLine = async (locator) => {
+        await expect(locator).toBeVisible();
+        const { lines, hiddenWidth } = await locator.evaluate((element) => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          return {
+            lines: new Set(Array.from(range.getClientRects(), ({ bottom }) => Math.round(bottom))).size,
+            hiddenWidth: element.scrollWidth - element.clientWidth,
+          };
+        });
+        expect({ lines, hiddenWidth }).toEqual({ lines: 1, hiddenWidth: 0 });
+      };
+
+      await expectOneLine(panel.getByText("Tilt: lost last 12"));
+      await expectOneLine(panel.getByText("won as White"));
+      await expectOneLine(panel.getByText("Last 60 games"));
+      const streak = await panel.getByText("Tilt: lost last 12").boundingBox();
+      const box = await panel.boundingBox();
+      expect(streak.x + streak.width).toBeLessThanOrEqual(box.x + box.width);
+      const results = await panel.locator(".ca_score__results").boundingBox();
+      expect(streak.y).toBeGreaterThanOrEqual(results.y + results.height);
+
+      await openTab(page, "Openings");
+      await expectOneLine(panel.getByText("Queens Pawn Game").last());
+      await openTab(page, "Endings");
+      await expectOneLine(panel.getByText("Can be beaten on time"));
     });
   }
 

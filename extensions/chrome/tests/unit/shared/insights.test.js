@@ -70,7 +70,7 @@ describe("openings", () => {
       openings: [createOpening("Scotch Game", { win: 20, lose: 10 }), createOpening("Pirc Defense", { lose: 5 })],
     });
 
-    expect(openings).toEqual({ tone: "down", text: "Struggles in the Pirc Defense", detail: "won 0 of 5" });
+    expect(openings).toEqual({ tone: "down", text: "Weak: Pirc Defense", detail: "won 0 of 5" });
   });
 
   test("doesn't call an opening weak when the opponent still mostly wins with it", () => {
@@ -78,7 +78,7 @@ describe("openings", () => {
       openings: [createOpening("Scotch Game", { win: 30 }), createOpening("Pirc Defense", { win: 4, lose: 1 })],
     });
 
-    expect(openings.text).toEqual("Most often: Scotch Game");
+    expect(openings.text).toEqual("Scotch Game");
   });
 
   test("doesn't call an opening strong when the opponent still mostly loses with it", () => {
@@ -86,13 +86,13 @@ describe("openings", () => {
       openings: [createOpening("Scotch Game", { lose: 30 }), createOpening("Pirc Defense", { win: 2, lose: 3 })],
     });
 
-    expect(openings.text).toEqual("Most often: Scotch Game");
+    expect(openings.text).toEqual("Scotch Game");
   });
 
   test("names the most common opening when results are even", () => {
     const { openings } = insightsFor({ openings: [createOpening("Scotch Game", { win: 10, lose: 10 })] });
 
-    expect(openings).toEqual({ tone: "note", text: "Most often: Scotch Game", detail: "20 of 20 games" });
+    expect(openings).toEqual({ tone: "note", text: "Scotch Game", detail: "in 20 of 20 games" });
   });
 
   test("ignores openings with too few games to judge", () => {
@@ -104,7 +104,7 @@ describe("openings", () => {
 
 describe("endings", () => {
   test.each([
-    [{ mateRate: 0.2, resignRate: 0.6, outOfTimeRate: 0.2 }, "Can be beaten on the clock", "20% of losses"],
+    [{ mateRate: 0.2, resignRate: 0.6, outOfTimeRate: 0.2 }, "Can be beaten on time", "20% of losses"],
     [{ mateRate: 0.3, resignRate: 0.65, outOfTimeRate: 0.05 }, "Resigns most lost games", "65% of losses"],
     [{ mateRate: 0.55, resignRate: 0.4, outOfTimeRate: 0.05 }, "Often plays on until mate", "55% of losses"],
   ])("describes losses that end like %o", (lose, text, detail) => {

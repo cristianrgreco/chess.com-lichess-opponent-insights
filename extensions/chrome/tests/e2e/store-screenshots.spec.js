@@ -8,6 +8,16 @@ import {
   test,
 } from "./fixtures.js";
 
+const FULL_BOARD = 64;
+
+function readAnalytics(file) {
+  const analytics = readJson("data", file);
+  const { stats, openings } = analytics.games;
+  openings[0].insights.totals.win += FULL_BOARD - stats.numberOfGames;
+  stats.numberOfGames = FULL_BOARD;
+  return analytics;
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route("**/showcase.js", (route) => route.fulfill({ path: fixture("pages", "showcase.js") }));
   await page.route(CHESSCOM_GAME_URL, (route) =>
@@ -19,40 +29,28 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("Chess.com", async ({ page, api }) => {
-  api.userAnalytics = { status: 200, body: readJson("data", "chesscom-analytics.json") };
+  api.userAnalytics = { status: 200, body: readAnalytics("chesscom-analytics.json") };
   await page.goto(CHESSCOM_GAME_URL);
 
   await expect(page.getByText("What stands out")).toBeVisible();
   await expect(page).toHaveScreenshot("1-chesscom.png");
 });
 
-test.describe("Lichess", () => {
-  test.beforeEach(({ api }) => {
-    api.userAnalytics = { status: 200, body: readJson("data", "lichess-analytics.json") };
-  });
-
-  test("signing in", async ({ page }) => {
+for (const { name, tab } of [
+  { name: "2-lichess-results", tab: "Results" },
+  { name: "3-lichess-openings", tab: "Openings" },
+  { name: "4-lichess-endings", tab: "Endings" },
+  { name: "5-lichess-clock", tab: "Clock" },
+]) {
+  test(`Lichess ${tab.toLowerCase()}`, async ({ page, serviceWorker, api }) => {
+    api.userAnalytics = { status: 200, body: readAnalytics("lichess-analytics.json") };
+    await setLichessAccessToken(serviceWorker);
     await page.goto(LICHESS_GAME_URL);
+    await page.getByRole("tab", { name: tab }).click();
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => document.activeElement.blur());
 
-    await expect(page.getByRole("button", { name: "Connect with Lichess" })).toBeVisible();
-    await expect(page).toHaveScreenshot("5-lichess-sign-in.png");
+    await expect(page.locator(".ca_insight")).toBeVisible();
+    await expect(page).toHaveScreenshot(`${name}.png`);
   });
-
-  for (const { name, tab, theme } of [
-    { name: "2-lichess-results", tab: "Results", theme: "dark" },
-    { name: "3-lichess-openings", tab: "Openings", theme: "dark" },
-    { name: "4-lichess-clock", tab: "Clock", theme: "light" },
-  ]) {
-    test(`${tab} in the ${theme} theme`, async ({ page, serviceWorker }) => {
-      await setLichessAccessToken(serviceWorker);
-      await page.goto(LICHESS_GAME_URL);
-      await page.evaluate((className) => (document.documentElement.className = className), theme);
-      await page.getByRole("tab", { name: tab }).click();
-      await page.mouse.move(0, 0);
-      await page.evaluate(() => document.activeElement.blur());
-
-      await expect(page.locator(".ca_insight")).toBeVisible();
-      await expect(page).toHaveScreenshot(`${name}.png`);
-    });
-  }
-});
+}

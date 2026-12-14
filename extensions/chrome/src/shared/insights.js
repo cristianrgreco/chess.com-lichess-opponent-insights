@@ -7,7 +7,6 @@ const MIN_MOVES_IN_A_CLOCK_COLUMN = 15;
 const NOTABLE_WIN_RATE_GAP = 0.15;
 const LOWEST_STRONG_WIN_RATE = 0.55;
 const HIGHEST_WEAK_WIN_RATE = 0.45;
-const LONG_OPENING_NAME = 20;
 
 const insight = (tone, text, detail) => ({ tone, text, detail });
 
@@ -49,23 +48,19 @@ function findOpening({ openings, winRate, games }) {
 
   const best = common.reduce((a, b) => (rate(b) > rate(a) ? b : a));
   if (rate(best) >= Math.max(winRate + NOTABLE_WIN_RATE_GAP, LOWEST_STRONG_WIN_RATE)) {
-    return insight("up", named("Strong:", "Strong in the", best.label), `won ${best.win} of ${best.games}`);
+    return insight("up", `Strong: ${best.name}`, `won ${best.win} of ${best.games}`);
   }
   const worst = common.reduce((a, b) => (rate(b) < rate(a) ? b : a));
   if (rate(worst) <= Math.min(winRate - NOTABLE_WIN_RATE_GAP, HIGHEST_WEAK_WIN_RATE)) {
-    return insight("down", named("Weak:", "Struggles in the", worst.label), `won ${worst.win} of ${worst.games}`);
+    return insight("down", `Weak: ${worst.name}`, `won ${worst.win} of ${worst.games}`);
   }
-  return insight("note", `Most often: ${common[0].label}`, `${common[0].games} of ${games} games`);
-}
-
-function named(short, long, label) {
-  return `${label.length > LONG_OPENING_NAME ? short : long} ${label}`;
+  return insight("note", common[0].name, `in ${common[0].games} of ${games} games`);
 }
 
 function findEnding({ losses, lose }) {
   if (lose < MIN_LOSSES) return null;
   const { mate, resign, time } = Object.fromEntries(losses.map(({ key, rate }) => [key, rate]));
-  if (time >= 0.15) return insight("down", "Can be beaten on the clock", `${percent(time)} of losses`);
+  if (time >= 0.15) return insight("down", "Can be beaten on time", `${percent(time)} of losses`);
   if (resign >= 0.5) return insight("note", "Resigns most lost games", `${percent(resign)} of losses`);
   if (mate >= 0.4) return insight("note", "Often plays on until mate", `${percent(mate)} of losses`);
   return null;

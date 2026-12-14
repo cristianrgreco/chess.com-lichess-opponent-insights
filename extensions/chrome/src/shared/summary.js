@@ -1,4 +1,4 @@
-import { parseOpeningName } from "@/shared/opening-name.js";
+import { parseOpeningName, shortenOpeningName } from "@/shared/opening-name.js";
 
 export const RESULTS = ["win", "draw", "lose"];
 export const MIN_GAMES_FOR_A_REGULAR_OPENING = 3;
@@ -58,8 +58,7 @@ function summariseOpenings(openings) {
     const known = byLabel.get(label) ?? { games: 0, win: 0, draw: 0, lose: 0, accuracy: null };
     byLabel.set(label, {
       label,
-      family,
-      line,
+      name: shortenOpeningName({ family, line }),
       games: known.games + win + draw + lose,
       win: known.win + win,
       draw: known.draw + draw,

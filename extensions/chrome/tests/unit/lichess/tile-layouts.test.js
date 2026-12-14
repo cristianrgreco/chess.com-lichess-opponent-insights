@@ -32,7 +32,7 @@ const variedGames = summarise(
 );
 const oneOpeningOnly = summarise(
   createAnalytics({
-    openings: [createOpening("Italian Game", { win: 60 })],
+    openings: [createOpening("Italian Game", { win: 64 })],
     win: { mateRate: 0, resignRate: 1, outOfTimeRate: 0 },
   }),
 );
@@ -74,12 +74,12 @@ describe.each(WIDTHS)("at %ipx wide", (width) => {
     expect(tones(layout)).toEqual({ win: 32, draw: 4, lose: 23 });
   });
 
-  test("fits 60 games with the same opening and ending", () => {
+  test("fits a full board of games with the same opening and ending", () => {
     for (const layOut of [layOutOpenings, layOutEndings]) {
       const layout = layOut(oneOpeningOnly, width);
 
       expectTidy(layout, width);
-      expect(tones(layout)).toEqual({ win: 60 });
+      expect(tones(layout)).toEqual({ win: 64 });
     }
   });
 

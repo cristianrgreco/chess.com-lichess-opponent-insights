@@ -249,10 +249,17 @@
 
 .ca_openings__opening {
   display: grid;
-  grid-template-columns: 164px minmax(0, 1fr) 34px;
+  grid-template-columns: 190px minmax(0, 1fr) 34px;
   gap: 8px;
   align-items: center;
   height: var(--ca-row-height);
+}
+
+.ca_openings__name {
+  overflow: hidden;
+  color: var(--ca-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ca_openings__opening em {

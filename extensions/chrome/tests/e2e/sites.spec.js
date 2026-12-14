@@ -1,7 +1,7 @@
 import { expect, fact, setLichessAccessToken, test } from "./fixtures.js";
 
 const CHESSCOM_GAME_URL = "https://www.chess.com/game/live/189582245626";
-const LICHESS_TV_URL = "https://lichess.org/tv";
+const LICHESS_URL = process.env.LICHESS_GAME_URL ?? "https://lichess.org/tv";
 const BOT_CHECK_TIMEOUT_MS = 5 * 60_000;
 const LOADING_TIMEOUT_MS = 30_000;
 const SCREENSHOTS = "test-results/sites";
@@ -17,7 +17,7 @@ test.describe("@sites", () => {
     const panel = page.locator(".ca_chesscom");
     await expect(panel).toBeVisible({ timeout: BOT_CHECK_TIMEOUT_MS });
     await declineCookies(page);
-    await openPanel(panel);
+    await keepPanelOpen(panel);
     await expect(fact(panel, "Rating")).toHaveText(/^\d{3,4}$/, { timeout: LOADING_TIMEOUT_MS });
 
     for (const height of [720, 950]) {
@@ -37,7 +37,7 @@ test.describe("@sites", () => {
     await setLichessAccessToken(serviceWorker, process.env.LICHESS_PAT);
     const page = await context.newPage();
     await page.addInitScript(turnSpectatorIntoPlayer);
-    await page.goto(LICHESS_TV_URL);
+    await page.goto(LICHESS_URL);
     const panel = page.locator(".ca_lichess");
     await expect(panel).toBeVisible({ timeout: BOT_CHECK_TIMEOUT_MS });
     await expect(fact(panel, "Rating")).toHaveText(/^\d{3,4}$/, { timeout: LOADING_TIMEOUT_MS });
@@ -81,11 +81,13 @@ async function declineCookies(page) {
   }
 }
 
-async function openPanel(panel) {
+async function keepPanelOpen(panel) {
   const handle = panel.locator(".ca_chesscom__handle");
-  if ((await handle.getAttribute("aria-expanded")) === "false") {
+  if ((await handle.getAttribute("aria-expanded")) === "true") {
     await handle.click();
   }
+  await handle.click();
+  await expect(handle).toHaveAttribute("aria-expanded", "true");
 }
 
 async function useTheme(page, themes, theme) {

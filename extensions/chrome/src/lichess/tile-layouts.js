@@ -5,8 +5,9 @@ import { CLOCK_COLUMNS, regularOpenings, RESULTS, THINKING_BANDS } from "@/share
 export const TILES = 64;
 export const VIEW_HEIGHT = 176;
 
-const SLIM_WIDTH = 250;
-const NARROW_WIDTH = 300;
+const SLIM_WIDTH = 280;
+const SLIM_BOARD = 96;
+const RESULTS_TEXT_WIDTH = 116;
 const DOT = 11;
 const DOT_STEP = 13;
 const GAP = 2;
@@ -38,8 +39,13 @@ const toTiles = (tiles) => times(TILES, (i) => tiles[i] ?? null);
 export const isSlim = (width) => width < SLIM_WIDTH;
 
 export function boardFrame(width) {
-  const size = isSlim(width) ? 104 : width < NARROW_WIDTH ? 152 : VIEW_HEIGHT;
-  return { size, square: size / 8, top: isSlim(width) ? 0 : (VIEW_HEIGHT - size) / 2 };
+  if (isSlim(width)) {
+    return { size: SLIM_BOARD, square: SLIM_BOARD / 8, top: 0, textLeft: SLIM_BOARD + 12 };
+  }
+  const gap = 16;
+  const square = Math.min(VIEW_HEIGHT / 8, Math.floor((width - gap - RESULTS_TEXT_WIDTH) / 8));
+  const size = square * 8;
+  return { size, square, top: (VIEW_HEIGHT - size) / 2, textLeft: size + gap };
 }
 
 export function squareOnBoard({ square, top }, i) {
