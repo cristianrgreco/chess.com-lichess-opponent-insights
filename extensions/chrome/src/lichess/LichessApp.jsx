@@ -12,9 +12,7 @@ import {
   EloRange,
   ErrorBar,
   MoveTimesChart,
-  NotesIcon,
   OpeningsChart,
-  OpponentNotesContainer,
   PuzzleIcon,
   PuzzleRating,
   StatsChart,
@@ -23,9 +21,10 @@ import {
   useUserAnalyticsData,
 } from "@/shared";
 
+const TABS = new Set(["STATS", "OPENINGS"]);
+
 export default function LichessApp({ port, gameInfo }) {
   const [selectedTab, setSelectedTab] = useState(null);
-  const [opponentNotes, setOpponentNotes] = useState(null);
   const [error, setError] = useState(null);
 
   const { preferences, savePreferences } = usePreferences({ port });
@@ -38,7 +37,8 @@ export default function LichessApp({ port, gameInfo }) {
     onUnauthorised: clearAccessToken,
   });
 
-  const currentTab = selectedTab ?? preferences?.currentTab ?? "STATS";
+  const savedTab = TABS.has(preferences?.currentTab) ? preferences.currentTab : "STATS";
+  const currentTab = selectedTab ?? savedTab;
 
   function onClickAuthorise() {
     setError(null);
@@ -81,14 +81,6 @@ export default function LichessApp({ port, gameInfo }) {
               <Tab label="OPENINGS" currentTab={currentTab} setCurrentTab={setAndSaveCurrentTab}>
                 Openings
               </Tab>
-              <Tab
-                label="NOTES"
-                currentTab={currentTab}
-                setCurrentTab={setAndSaveCurrentTab}
-                additionalClasses={`ca_tab_icon ${opponentNotes ? "ca_green_colour" : ""}`}
-              >
-                <NotesIcon width="16" height="16" />
-              </Tab>
             </div>
             <TabContent label="STATS" currentTab={currentTab}>
               <StatsChart isLoading={!userAnalytics} userAnalytics={userAnalytics} />
@@ -96,15 +88,6 @@ export default function LichessApp({ port, gameInfo }) {
             </TabContent>
             <TabContent label="OPENINGS" currentTab={currentTab}>
               <OpeningsChart isLoading={!userAnalytics} userAnalytics={userAnalytics} />
-            </TabContent>
-            <TabContent label="NOTES" currentTab={currentTab}>
-              <OpponentNotesContainer
-                shouldInit={accessToken !== undefined && accessToken !== null}
-                gameInfo={gameInfo}
-                setError={setError}
-                opponentNotes={opponentNotes}
-                setOpponentNotes={setOpponentNotes}
-              />
             </TabContent>
           </div>
         </AuthWrapper>

@@ -141,36 +141,6 @@ test("does nothing for daily games", async ({ page, api }) => {
   expect(api.requests).toHaveLength(0);
 });
 
-test("never shows the previous opponent's notes against a new opponent", async ({ page, api }) => {
-  api.opponentNotes = { OpponentName: "Resigns early." };
-  api.failOpponentNotesFor.add("AnotherOpponent");
-  await page.goto(CHESSCOM_GAME_URL);
-  const notes = page.locator(".ca_chesscom").getByPlaceholder("Opponent notes...");
-  await expect(notes).toHaveValue("Resigns early.");
-
-  await page.locator(OPPONENT_NAME).evaluate((element) => (element.firstChild.data = "AnotherOpponent"));
-
-  await expect(page.locator(".ca_chesscom").getByTestId("error-message")).toHaveText("Failed to fetch opponent notes.");
-  await expect(notes).toHaveValue("");
-});
-
-test("loads and saves opponent notes", async ({ page, api }) => {
-  api.opponentNotes = { OpponentName: "Resigns early." };
-  await page.goto(CHESSCOM_GAME_URL);
-
-  const notes = page.locator(".ca_chesscom").getByPlaceholder("Opponent notes...");
-  await expect(notes).toHaveValue("Resigns early.");
-  await notes.fill("Resigns early. Avoid trades.");
-  await page.locator(".ca_chesscom").getByRole("button", { name: "Save" }).click();
-
-  await expect.poll(() => api.requestsTo("/opponent-notes", "POST")).toHaveLength(1);
-  expect(JSON.parse(api.requestsTo("/opponent-notes", "POST")[0].body)).toEqual({
-    username: "MyUser",
-    opponentName: "OpponentName",
-    notes: "Resigns early. Avoid trades.",
-  });
-});
-
 test("shows an error when analytics cannot be fetched", async ({ page, api }) => {
   api.userAnalytics = { status: 500, body: {} };
   await page.goto(CHESSCOM_GAME_URL);

@@ -44,20 +44,6 @@ test("calls setCurrentTab with the correct label when clicked", () => {
   expect(mockSetCurrentTab).toHaveBeenCalledWith("Tab1");
 });
 
-test("applies additional classes if provided", () => {
-  const mockSetCurrentTab = vi.fn();
-  render(
-    <Tab label="Tab1" currentTab="Tab2" setCurrentTab={mockSetCurrentTab} additionalClasses="extra-class">
-      Tab 1 Content
-    </Tab>,
-  );
-
-  const tabElement = screen.getByText("Tab 1 Content");
-
-  // Expect the tab to have the additional class
-  expect(tabElement).toHaveClass("ca_tab extra-class");
-});
-
 test("renders children correctly", () => {
   const mockSetCurrentTab = vi.fn();
   render(

@@ -1,11 +1,8 @@
 import "./Tab.css";
 
-export default function Tab({ label, currentTab, setCurrentTab, additionalClasses = "", children }) {
+export default function Tab({ label, currentTab, setCurrentTab, children }) {
   return (
-    <span
-      className={`ca_tab ${currentTab === label ? "ca_active" : ""} ${additionalClasses}`}
-      onClick={() => setCurrentTab(label)}
-    >
+    <span className={`ca_tab ${currentTab === label ? "ca_active" : ""}`} onClick={() => setCurrentTab(label)}>
       {children}
     </span>
   );

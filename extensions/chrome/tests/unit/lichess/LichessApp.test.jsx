@@ -7,8 +7,6 @@ import { api } from "@/shared";
 // Mock the API functions
 vi.mock("@/shared/api", () => ({
   fetchUserAnalytics: vi.fn(),
-  fetchOpponentNotes: vi.fn(),
-  saveOpponentNotes: vi.fn(),
 }));
 
 // Mock the chart.js components
@@ -112,11 +110,8 @@ test("renders AuthWrapper when accessToken is undefined", async () => {
 });
 
 test("renders user analytics when accessToken is provided", async () => {
-  const mockOpponentNotes = { notes: "Test opponent notes" };
-
   // Ensure fetchUserAnalytics returns mockUserAnalytics
   api.fetchUserAnalytics.mockResolvedValue(mockUserAnalytics);
-  api.fetchOpponentNotes.mockResolvedValue(mockOpponentNotes);
 
   render(<LichessApp port={mockPort} gameInfo={mockGameInfo} />);
 
@@ -128,7 +123,6 @@ test("renders user analytics when accessToken is provided", async () => {
 
   await waitFor(() => {
     expect(api.fetchUserAnalytics).toHaveBeenCalled();
-    expect(api.fetchOpponentNotes).toHaveBeenCalled();
 
     // Check that the analytics data is displayed
     expect(screen.getByText("2000")).toBeInTheDocument(); // Puzzle Rating
@@ -142,9 +136,22 @@ test("renders user analytics when accessToken is provided", async () => {
   });
 });
 
+test("shows the stats tab when the saved tab no longer exists", async () => {
+  api.fetchUserAnalytics.mockResolvedValue(mockUserAnalytics);
+
+  render(<LichessApp port={mockPort} gameInfo={mockGameInfo} />);
+  const [[preferencesListener], [accessTokenListener]] = mockPort.onMessage.addListener.mock.calls;
+  await act(async () => {
+    accessTokenListener({ action: "GET_LICHESS_ACCESS_TOKEN", payload: { value: "mock-token" } });
+    preferencesListener({ action: "GET_PREFERENCES", payload: { currentTab: "REMOVED" } });
+  });
+
+  expect(screen.getByText("Stats")).toHaveClass("ca_active");
+  expect(screen.getByTestId("scatter-chart").closest(".ca_tab_section")).not.toHaveClass("ca_hidden");
+});
+
 test("asks the user to authorise again when the access token is rejected", async () => {
   api.fetchUserAnalytics.mockRejectedValue({ status: 401 });
-  api.fetchOpponentNotes.mockResolvedValue({ notes: undefined });
 
   render(<LichessApp port={mockPort} gameInfo={mockGameInfo} />);
   const listener = mockPort.onMessage.addListener.mock.calls[1][0];

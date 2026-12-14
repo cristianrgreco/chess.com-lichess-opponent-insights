@@ -17,26 +17,6 @@ export function fetchUserAnalytics(platform, opponent, opponentColour, gameType,
   return fetch(`${API}/user-analytics?${params}`, options).then(toJsonOrReject);
 }
 
-export function fetchOpponentNotes(user, opponent, signal) {
-  const params = new URLSearchParams({ username: user, opponentName: opponent });
-  return fetch(`${API}/opponent-notes?${params}`, { signal }).then(toJsonOrReject);
-}
-
-export function saveOpponentNotes(user, opponent, notes) {
-  return fetch(`${API}/opponent-notes`, {
-    method: "POST",
-    body: JSON.stringify({
-      username: user,
-      opponentName: opponent,
-      notes,
-    }),
-  }).then(okOrReject);
-}
-
-function okOrReject(response) {
-  return response.ok ? response : Promise.reject(new ApiError(response.status));
-}
-
 function toJsonOrReject(response) {
   return response.ok ? response.json() : Promise.reject(new ApiError(response.status));
 }

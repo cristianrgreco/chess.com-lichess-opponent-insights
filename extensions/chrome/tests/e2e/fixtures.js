@@ -14,13 +14,11 @@ export const readJson = (...segments) => JSON.parse(fs.readFileSync(fixture(...s
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "Authorization,Content-Type",
-  "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
+  "Access-Control-Allow-Methods": "GET,OPTIONS",
 };
 
 class MockApi {
   userAnalytics = { status: 200, body: {} };
-  opponentNotes = {};
-  failOpponentNotesFor = new Set();
   requests = [];
 
   async handle(route) {
@@ -32,34 +30,20 @@ class MockApi {
     }
 
     this.requests.push({
-      method: request.method(),
       path: url.pathname.replace(/^\/prod/, ""),
       params: Object.fromEntries(url.searchParams),
       headers: await request.allHeaders(),
-      body: request.postData(),
     });
 
     if (url.pathname.endsWith("/user-analytics")) {
       const { status, body } = this.userAnalytics;
       return route.fulfill({ status, headers: CORS_HEADERS, json: body });
     }
-    if (url.pathname.endsWith("/opponent-notes")) {
-      if (request.method() === "POST") {
-        const { opponentName, notes } = JSON.parse(request.postData());
-        this.opponentNotes[opponentName] = notes;
-        return route.fulfill({ status: 200, headers: CORS_HEADERS });
-      }
-      const opponentName = url.searchParams.get("opponentName");
-      if (this.failOpponentNotesFor.has(opponentName)) {
-        return route.fulfill({ status: 500, headers: CORS_HEADERS });
-      }
-      return route.fulfill({ status: 200, headers: CORS_HEADERS, json: { notes: this.opponentNotes[opponentName] } });
-    }
     return route.fulfill({ status: 404, headers: CORS_HEADERS });
   }
 
-  requestsTo(pathname, method = "GET") {
-    return this.requests.filter((request) => request.path === pathname && request.method === method);
+  requestsTo(pathname) {
+    return this.requests.filter((request) => request.path === pathname);
   }
 }
 

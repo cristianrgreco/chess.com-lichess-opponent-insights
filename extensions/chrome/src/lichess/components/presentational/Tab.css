@@ -29,7 +29,3 @@
 .ca_tabs.fill_width .ca_tab {
   flex-grow: 1;
 }
-
-.ca_tab.ca_tab_icon {
-  width: 50px;
-}

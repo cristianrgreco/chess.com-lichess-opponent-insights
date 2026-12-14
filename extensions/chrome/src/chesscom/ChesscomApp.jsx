@@ -11,7 +11,6 @@ import {
   GamesAnalysed,
   DisconnectIcon,
   PuzzleIcon,
-  OpponentNotesContainer,
   PuzzleRating,
   Disconnects,
   Streak,
@@ -21,7 +20,6 @@ import {
 export default function ChesscomApp({ gameInfo }) {
   const [userChoice, setUserChoice] = useState(null);
   const [autoHidden, setAutoHidden] = useState(false);
-  const [opponentNotes, setOpponentNotes] = useState(null);
   const [error, setError] = useState(null);
 
   const userAnalytics = useUserAnalyticsData({
@@ -83,15 +81,6 @@ export default function ChesscomApp({ gameInfo }) {
             <StatsChart isLoading={userAnalytics === null} userAnalytics={userAnalytics} height={100} />
             <OpeningsChart isLoading={userAnalytics === null} userAnalytics={userAnalytics} />
             <MoveTimesChart isLoading={userAnalytics === null} userAnalytics={userAnalytics} height={100} />
-          </div>
-          <div className="ca_chesscom__opponent-notes">
-            <OpponentNotesContainer
-              shouldInit={true}
-              gameInfo={gameInfo}
-              setError={setError}
-              opponentNotes={opponentNotes}
-              setOpponentNotes={setOpponentNotes}
-            />
           </div>
         </div>
       </div>

@@ -5,8 +5,6 @@ import { api } from "@/shared";
 
 vi.mock("@/shared/api", () => ({
   fetchUserAnalytics: vi.fn(),
-  fetchOpponentNotes: vi.fn(),
-  saveOpponentNotes: vi.fn(),
 }));
 
 vi.mock("react-chartjs-2", () => ({
@@ -42,7 +40,6 @@ const analytics = {
 beforeEach(() => {
   vi.useFakeTimers();
   api.fetchUserAnalytics.mockResolvedValue(analytics);
-  api.fetchOpponentNotes.mockResolvedValue({ notes: undefined });
 });
 
 afterEach(() => {

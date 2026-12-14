@@ -12,7 +12,6 @@
   --tab-hover-background-color: var(--m-accent_bg--mix-15);
   --tab-border-color: var(--c-border, var(--nodeColor));
   --placeholder-color: var(--c-bg-page, hsla(0, 0%, 100%, 0.1));
-  --textarea-background-color: var(--c-bg-box, var(--color-bg-secondary));
 }
 
 .ca_placeholder {
@@ -178,11 +177,6 @@
   background-color: var(--success-dark);
 }
 
-.ca_btn-win[disabled] {
-  background-color: var(--success-dark);
-  pointer-events: none;
-}
-
 .ca_btn-lose {
   background-color: var(--error);
 }
@@ -191,33 +185,12 @@
   border: 2px solid var(--color);
 }
 
-.ca_textarea {
-  width: 100%;
-  padding: 4px;
-  color: var(--color);
-  font-size: var(--font-size);
-  background-color: var(--textarea-background-color);
-}
-
 .ca_stats,
-.ca_openings,
-.ca_notes {
+.ca_openings {
   display: flex;
   flex-direction: column;
   align-items: center;
   height: 200px;
-}
-
-#ca_save_opponent_notes_form {
-  width: 100%;
-}
-
-.ca_notes_tab_trigger > svg {
-  height: var(--font-size);
-}
-
-.ca_green_colour {
-  color: var(--success);
 }
 
 @keyframes fadeIn {
