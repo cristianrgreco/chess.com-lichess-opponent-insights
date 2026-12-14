@@ -8,6 +8,8 @@ import {
   test,
 } from "./fixtures.js";
 
+const GAME_SETUP = '3+2 • Rated • <span title="Fast games: 3 to 8 minutes">Blitz</span>';
+
 const analytics = readJson("data", "lichess-analytics.json");
 
 test.beforeEach(({ api }) => {
@@ -42,12 +44,21 @@ test.describe("when authorised", () => {
     expect(request.headers.authorization).toEqual("Bearer test-access-token");
   });
 
+  test("requests analytics when Lichess is in another language", async ({ page, api }) => {
+    await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
+      html
+        .replace("Play OpponentName", "Spielen OpponentName")
+        .replace(GAME_SETUP, '10+5 • Gewertet • <span title="Schnellschach">Schnellschach</span>'),
+    );
+    await page.goto(LICHESS_GAME_URL);
+
+    await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
+    expect(api.requestsTo("/user-analytics")[0].params).toMatchObject({ username: "OpponentName", gameType: "rapid" });
+  });
+
   test("requests analytics for UltraBullet games", async ({ page, api }) => {
     await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
-      html.replace(
-        '<span title="Fast games: 3 to 8 minutes">Blitz</span>',
-        '<span title="Insanely fast games: less than 30 seconds">UltraBullet</span>',
-      ),
+      html.replace(GAME_SETUP, '¼+0 • Rated • <span title="Insanely fast games">UltraBullet</span>'),
     );
     await page.goto(LICHESS_GAME_URL);
 
@@ -57,10 +68,7 @@ test.describe("when authorised", () => {
 
   test("does nothing for unsupported game types", async ({ page, api }) => {
     await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
-      html.replace(
-        '<span title="Fast games: 3 to 8 minutes">Blitz</span>',
-        '<span title="Correspondence">3 days</span>',
-      ),
+      html.replace(GAME_SETUP, '3+2 • Rated • <a class="variant-link" href="/variant/chess960">CHESS960</a>'),
     );
     await page.goto(LICHESS_GAME_URL);
     await page.waitForTimeout(1500);

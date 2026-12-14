@@ -6,15 +6,20 @@ import ChesscomPageWrapper from "./chesscom/ChesscomPageWrapper";
 import { getLichessGameInfo, isLichessGamePage } from "./lichess/game-info.js";
 import { isChesscomGamePage } from "./chesscom/game-info.js";
 
+const CHESSCOM_GAME_CHECK_INTERVAL_MS = 100;
+
 if (document.location.hostname === "lichess.org" && isLichessGamePage(document)) {
   renderLichessApp();
 } else if (document.location.hostname === "www.chess.com") {
-  const interval = setInterval(() => {
-    if (isChesscomGamePage(document.location)) {
-      clearInterval(interval);
-      renderChesscomApp();
-    }
-  }, 1000);
+  renderChesscomAppOnceInGame();
+}
+
+function renderChesscomAppOnceInGame() {
+  if (isChesscomGamePage(document.location)) {
+    renderChesscomApp();
+  } else {
+    setTimeout(renderChesscomAppOnceInGame, CHESSCOM_GAME_CHECK_INTERVAL_MS);
+  }
 }
 
 function renderLichessApp() {

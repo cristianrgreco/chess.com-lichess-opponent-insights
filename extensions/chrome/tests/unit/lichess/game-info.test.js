@@ -1,11 +1,15 @@
 import { getLichessGameInfo, isLichessGamePage } from "@/lichess/game-info.js";
 import { loadPage } from "../page-fixtures.js";
 
-test("recognises a game page from its title", () => {
+test("recognises the page of a game the user is playing", () => {
   expect(isLichessGamePage(loadPage("lichess-game.html"))).toBe(true);
-  expect(
-    isLichessGamePage(loadPage("lichess-game.html", (html) => html.replace("Play OpponentName", "Analysis"))),
-  ).toBe(false);
+});
+
+test.each([
+  ["a game the user is watching", (html) => html.replace('class="playing fixed-scroll"', "")],
+  ["another kind of page", (html) => html.replace('<main class="round">', '<main class="analyse">')],
+])("does not recognise %s", (_, modify) => {
+  expect(isLichessGamePage(loadPage("lichess-game.html", modify))).toBe(false);
 });
 
 test("reads the game being played", () => {
@@ -40,15 +44,53 @@ test("compares usernames case-insensitively", () => {
   expect(getLichessGameInfo(page)).toMatchObject({ user: "MyUser", opponent: "OpponentName" });
 });
 
-test("names UltraBullet games as Lichess's API does", () => {
+const GAME_SETUP = '3+2 • Rated • <span title="Fast games: 3 to 8 minutes">Blitz</span>';
+const withSetup = (setup) => (html) => html.replace(GAME_SETUP, setup);
+
+test.each([
+  ["Spanish", "Jugar", '3+2 • Por puntos • <span title="Partidas rápidas: de 3 a 8 minutos">Blitz</span>', "blitz"],
+  ["German", "Spielen", '10+5 • Gewertet • <span title="Schnellschach">Schnellschach</span>', "rapid"],
+  ["Russian", "Игра", '1+0 • Рейтинговая • <span title="Очень быстрые партии">Пуля</span>', "bullet"],
+])("reads the game in %s", (_, play, setup, gameType) => {
   const page = loadPage("lichess-game.html", (html) =>
-    html.replace(
-      '<span title="Fast games: 3 to 8 minutes">Blitz</span>',
-      '<span title="Insanely fast games: less than 30 seconds">UltraBullet</span>',
-    ),
+    withSetup(setup)(html).replace("Play OpponentName", `${play} OpponentName`),
   );
 
-  expect(getLichessGameInfo(page).gameType).toEqual("ultraBullet");
+  expect(isLichessGamePage(page)).toBe(true);
+  expect(getLichessGameInfo(page)).toEqual({
+    user: "MyUser",
+    opponent: "OpponentName",
+    opponentColour: "white",
+    gameType,
+  });
+});
+
+test.each([
+  ["¼+0", "ultraBullet"],
+  ["½+0", "bullet"],
+  ["0+1", "bullet"],
+  ["¾+0", "bullet"],
+  ["1.5+0", "bullet"],
+  ["2+1", "bullet"],
+  ["2+2", "blitz"],
+  ["3+0", "blitz"],
+  ["5+3", "blitz"],
+  ["5+5", "rapid"],
+  ["8+0", "rapid"],
+  ["15+10", "rapid"],
+  ["25+0", "classical"],
+  ["30+20", "classical"],
+  ["180+180", "classical"],
+])("works out the game type of a %s game as Lichess does (%s)", (clock, gameType) => {
+  const page = loadPage("lichess-game.html", withSetup(`${clock} • Rated • <span title="">Type</span>`));
+
+  expect(getLichessGameInfo(page).gameType).toEqual(gameType);
+});
+
+test("isn't confused by a number before the clock", () => {
+  const page = loadPage("lichess-game.html", withSetup(`<a class="bookmark"><span>12</span></a>${GAME_SETUP}`));
+
+  expect(getLichessGameInfo(page).gameType).toEqual("blitz");
 });
 
 test.each([
@@ -57,15 +99,15 @@ test.each([
     "the opponent is anonymous",
     (html) => html.replace('<a class="user-link" href="/@/OpponentName">OpponentName</a>', "Anonymous"),
   ],
-  ["the game type is missing", (html) => html.replace('<span title="Fast games: 3 to 8 minutes">Blitz</span>', "")],
+  ["the game setup is missing", withSetup("")],
+  ["the game is a variant", withSetup('3+2 • Rated • <a class="variant-link" href="/variant/chess960">CHESS960</a>')],
   [
-    "the game type is unsupported",
-    (html) =>
-      html.replace(
-        '<span title="Fast games: 3 to 8 minutes">Blitz</span>',
-        '<span title="Correspondence">3 days</span>',
-      ),
+    "the game is correspondence",
+    withSetup(
+      '<span title="Correspondence">3 days</span> • Rated • <a class="variant-link" href="/faq">Correspondence</a>',
+    ),
   ],
+  ["the game has no time limit", withSetup('<span title="Unlimited">∞</span> • Casual • <span>Correspondence</span>')],
 ])("returns null when %s", (_, modify) => {
   expect(getLichessGameInfo(loadPage("lichess-game.html", modify))).toBeNull();
 });

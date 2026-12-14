@@ -28,6 +28,16 @@ test("requests analytics for the opponent", async ({ page, api }) => {
   expect(request.headers.authorization).toBeUndefined();
 });
 
+test("starts when a game begins without the page reloading", async ({ page, api }) => {
+  await page.goto("https://www.chess.com/play/online");
+  await page.waitForTimeout(500);
+  expect(api.requests).toHaveLength(0);
+
+  await page.evaluate((url) => history.pushState({}, "", url), CHESSCOM_GAME_URL);
+
+  await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
+});
+
 test("shows the insights panel", async ({ page }) => {
   await page.goto(CHESSCOM_GAME_URL);
 

@@ -26,6 +26,7 @@ HMR is enabled, so you can edit the files in the `src` folder and the extension 
 | `npm run test:e2e:update-snapshots` | As above, updating the screenshot baselines. Review the image diffs before committing.                                                                                   |
 | `npm run test:e2e:native`           | The e2e tests without Docker, skipping screenshot comparisons. Handy for debugging (`-- --headed`, `-- --ui`).                                                           |
 | `npm run test:e2e:live`             | The built extension against the real, deployed API and the real Chess.com/Lichess APIs. Set `LICHESS_PAT` to include Lichess. Runs daily and after API deploys.          |
+| `npm run test:e2e:timing`           | Times page load to data, by phase, against the real APIs. Excludes the sites loading their own pages. `LICHESS_PAT` as above. Runs after the live tests.                 |
 
 The e2e tests compare screenshots pixel for pixel, so dependency updates that change how anything renders are caught.
 They run inside the [Playwright Docker image](https://playwright.dev/docs/docker) (linux/arm64) so that rendering is
