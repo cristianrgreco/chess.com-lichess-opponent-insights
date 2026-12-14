@@ -1,24 +1,26 @@
 # Releasing
 
-Releases are automatic. Every push to `main` that touches the extension, and a daily run, runs the unit and e2e tests
-and, if they pass, publishes to the Chrome Web Store ([workflow](../../.github/workflows/chrome-extension.yml)):
+Merging to `main` adds the change to a draft release. Nothing reaches the Chrome Web Store until you publish the draft,
+so a release can bundle as many changes as you like.
 
-1. Build the extension and hash what ships (everything in `dist/` except the manifest version).
-2. If the hash matches the last release's, stop: nothing user-facing changed (e.g. a dev dependency update).
-3. Work out the next version: one patch above the newest version the store has (published or in review), or the
-   version in `manifest.json` if that's higher.
-4. If a version is still in review, stop. The store only documents cancelling a review before submitting another, so
-   instead the daily run releases once the review is done, with everything merged in the meantime.
-5. If `main` has moved on since the run started, stop: a later run releases the latest commit. This also avoids GitHub
-   refusing to tag an older commit whose workflow files have since changed.
-6. Upload and submit it for review. It's published automatically once Google approves it.
-7. Create a GitHub release `chrome-vX.Y.Z` with the zip and the hash.
+1. Open the draft in [releases](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/releases). It
+   lists the pull requests merged since the last release that change what ships.
+2. Try it: on an up-to-date `main`, run `npm ci && npm run build`, load `dist` with `Load unpacked` in
+   `chrome://extensions/`, and play a game on each site.
+3. Press **Publish release**. For a new minor or major version, change the tag and title first, e.g. to `chrome-v1.7.0`.
 
-To release a new minor or major version, bump `version` in `manifest.json` (e.g. to `1.7.0`). Otherwise leave it alone:
-patch versions are handled by the workflow, so `manifest.json` doesn't track every release.
+Publishing tags the latest commit on `main`, runs the unit and e2e tests on it, builds it with the version from the tag,
+and submits it for review. It goes live once Google approves it.
 
-To add a manual approval step before publishing, add required reviewers to the `chrome-web-store` environment in the
-repository settings.
+If the last version is still in review, the submit job fails and says so, as the store only documents cancelling a
+review before submitting another version. Re-run it once the review is done.
+
+The API isn't part of this: it deploys on every merge. API changes have to keep working with the extension version that
+is in the store.
+
+[Release Drafter](https://github.com/release-drafter/release-drafter) maintains the draft
+([config](../../.github/release-drafter.yml)), and the [workflow](../../.github/workflows/chrome-extension.yml) does the
+rest. The version in `manifest.json` is only used for local builds.
 
 ## Configuration
 
@@ -31,7 +33,7 @@ Set up in December 2026:
 | Workload Identity Federation (lets this repo's workflows act as the service account, keyless) | Pool `github`, provider `github-actions`, restricted to `cristianrgreco/chess.com-lichess-opponent-insights`                                                |
 | Repository variables                                                                          | `CWS_PUBLISHER_ID`, `CWS_SERVICE_ACCOUNT`, `GCP_WORKLOAD_IDENTITY_PROVIDER`; optionally `CWS_EXTENSION_ID` (defaults to `ldopalelffalhfdpfnljnepkglbocdgg`) |
 
-The release job only runs when `CWS_PUBLISHER_ID` is set, so it's skipped on forks.
+The submit job only runs when `CWS_PUBLISHER_ID` is set, so it's skipped on forks.
 
 The Chrome Web Store docs only describe service account keys and impersonation, not Workload Identity Federation. If
 the store rejects the federated token, create a JSON key for the service account instead, store it in the
@@ -93,5 +95,5 @@ gcloud iam service-accounts add-iam-policy-binding "$SA" \
 export CWS_PUBLISHER_ID=<publisher ID> CWS_EXTENSION_ID=ldopalelffalhfdpfnljnepkglbocdgg
 export CWS_ACCESS_TOKEN=$(gcloud auth print-access-token --impersonate-service-account="$SA" \
   --scopes=https://www.googleapis.com/auth/chromewebstore)
-node scripts/release/cli.mjs next-version manifest.json # prints the version the next release would get
+node scripts/release/cli.mjs version-in-review # prints nothing if no version is in review
 ```

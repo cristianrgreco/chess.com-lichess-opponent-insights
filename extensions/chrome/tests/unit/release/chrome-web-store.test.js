@@ -27,32 +27,6 @@ test("requires its configuration", () => {
   );
 });
 
-test("fetches the published and submitted versions", async () => {
-  const { store, fetch } = createStore([
-    200,
-    {
-      publishedItemRevisionStatus: {
-        state: "PUBLISHED",
-        distributionChannels: [{ deployPercentage: 100, crxVersion: "1.6.0" }],
-      },
-      submittedItemRevisionStatus: { state: "PENDING_REVIEW", distributionChannels: [{ crxVersion: "1.6.1" }] },
-    },
-  ]);
-
-  expect(await store.fetchVersions()).toEqual(["1.6.0", "1.6.1"]);
-  expect(fetch).toHaveBeenCalledWith(`${ITEM_URL}:fetchStatus`, {
-    method: "GET",
-    body: undefined,
-    headers: { Authorization: "Bearer token" },
-  });
-});
-
-test("has no versions for an item with nothing published or submitted", async () => {
-  const { store } = createStore([200, {}]);
-
-  expect(await store.fetchVersions()).toEqual([]);
-});
-
 test("uploads a zip", async () => {
   const { store, fetch } = createStore([200, { uploadState: "SUCCEEDED", crxVersion: "1.6.1" }]);
   const zip = Buffer.from("zip");
@@ -114,7 +88,7 @@ test("fails when publishing is rejected", async () => {
 });
 
 test("fetches the version in review", async () => {
-  const { store } = createStore([
+  const { store, fetch } = createStore([
     200,
     {
       publishedItemRevisionStatus: { state: "PUBLISHED", distributionChannels: [{ crxVersion: "1.6.2" }] },
@@ -123,6 +97,11 @@ test("fetches the version in review", async () => {
   ]);
 
   expect(await store.fetchVersionInReview()).toEqual("1.6.3");
+  expect(fetch).toHaveBeenCalledWith(`${ITEM_URL}:fetchStatus`, {
+    method: "GET",
+    body: undefined,
+    headers: { Authorization: "Bearer token" },
+  });
 });
 
 test.each([

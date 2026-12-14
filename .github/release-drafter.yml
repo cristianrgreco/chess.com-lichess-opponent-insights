@@ -1,0 +1,19 @@
+name-template: "Chrome extension $NEXT_PATCH_VERSION"
+tag-template: "chrome-v$NEXT_PATCH_VERSION"
+tag-prefix: "chrome-v"
+categories:
+  - type: "pre-include"
+    when:
+      paths:
+        - "extensions/chrome/src/**"
+        - "extensions/chrome/icons/**"
+        - "extensions/chrome/manifest.json"
+        - "extensions/chrome/package-lock.json"
+        - "extensions/chrome/vite.config.js"
+change-template: "- $TITLE (#$NUMBER)"
+template: |
+  ## Changes
+
+  $CHANGES
+
+  **Full changelog**: https://github.com/$OWNER/$REPOSITORY/compare/$PREVIOUS_TAG...$RESOLVED_TAG

@@ -12,7 +12,8 @@ Requires Node 26 (see [`.nvmrc`](.nvmrc)) and Docker for the integration and e2e
 
 - **Pull requests** run the deterministic tests: unit, integration and screenshot e2e tests, with no calls to
   Chess.com or Lichess.
-- **Merging to `main`** deploys the API (then smoke tests it for real), and releases the extension to the Chrome Web
-  Store if anything that ships has changed ([how releases work](extensions/chrome/RELEASING.md)).
+- **Merging to `main`** deploys the API (then smoke tests it for real), and adds extension changes to a draft release.
+- **Publishing the draft release** submits the extension to the Chrome Web Store
+  ([how releases work](extensions/chrome/RELEASING.md)).
 - **Daily**, the [live tests](.github/workflows/live.yml) check the API and extension against the real Chess.com and
   Lichess APIs, to catch upstream changes.

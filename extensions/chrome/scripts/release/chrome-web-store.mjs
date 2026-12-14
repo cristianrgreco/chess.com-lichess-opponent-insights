@@ -17,14 +17,6 @@ export class ChromeWebStore {
     return this.#request("GET", `${BASE_URL}/v2/${this.itemPath}:fetchStatus`);
   }
 
-  async fetchVersions() {
-    const status = await this.fetchStatus();
-    return [status.publishedItemRevisionStatus, status.submittedItemRevisionStatus]
-      .flatMap((revision) => revision?.distributionChannels ?? [])
-      .map((channel) => channel.crxVersion)
-      .filter(Boolean);
-  }
-
   async fetchVersionInReview() {
     const { submittedItemRevisionStatus: submitted } = await this.fetchStatus();
     if (submitted?.state !== "PENDING_REVIEW") {

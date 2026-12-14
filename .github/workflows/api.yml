@@ -24,7 +24,7 @@ permissions:
 jobs:
   test:
     name: Test
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     defaults:
       run:
         working-directory: api
@@ -46,7 +46,7 @@ jobs:
     name: Deploy
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-26.04-arm
     environment: aws
     concurrency:
       group: api-deploy
