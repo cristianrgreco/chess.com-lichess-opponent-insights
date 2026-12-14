@@ -32,6 +32,7 @@ provider:
 functions:
   fetchUserAnalytics:
     handler: src/handlers/fetch-user-analytics.fetchUserAnalytics
+    memorySize: 512
     events:
       - http:
           path: /user-analytics

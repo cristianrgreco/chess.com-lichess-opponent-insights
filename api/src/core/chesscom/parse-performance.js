@@ -1,8 +1,9 @@
 import { chesscomDateToString, flipColour } from "./utils.js";
 
-export function parsePerformance(statsResponse, games, gameType, colour) {
+export function parsePerformance(statsResponse, games, gameType, colour, gamesBeforeGap = Infinity) {
   const performance = statsResponse[`chess_${gameType}`];
   const currentStreak = calculateStreak(games, colour);
+  const streakReachesGap = Math.abs(currentStreak) >= gamesBeforeGap;
 
   return {
     lowestRating: performance?.last ? performance.last.rating - performance.last.rd : null,
@@ -11,9 +12,9 @@ export function parsePerformance(statsResponse, games, gameType, colour) {
     currentRating: performance?.last ? performance.last.rating : null,
     totalNumberOfGames: games.length,
     totalNumberOfDisconnects: games.filter((game) => game[colour].result === "abandoned").length,
-    currentLosingStreak: currentStreak < 0 ? -currentStreak : 0,
-    currentWinningStreak: currentStreak > 0 ? currentStreak : 0,
-    tilt: currentStreak <= -3,
+    currentLosingStreak: streakReachesGap ? null : Math.max(0, -currentStreak),
+    currentWinningStreak: streakReachesGap ? null : Math.max(0, currentStreak),
+    tilt: !streakReachesGap && currentStreak <= -3,
   };
 }
 

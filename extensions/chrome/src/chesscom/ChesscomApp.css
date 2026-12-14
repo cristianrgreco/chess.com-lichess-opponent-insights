@@ -68,6 +68,7 @@
 }
 
 .ca_chesscom__header {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -88,6 +89,13 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;
+}
+
+.ca_chesscom__header-caption {
+  position: absolute;
+  top: 100%;
+  color: var(--color);
+  font-size: var(--font-size);
 }
 
 .ca_chesscom__summary {

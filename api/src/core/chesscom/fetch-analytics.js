@@ -11,7 +11,7 @@ export const NUMBER_OF_GAMES = 60;
 
 export async function fetchAnalytics(username, gameType, colour) {
   const stats = await (await fetchFromUpstream(PLATFORM, `${playerUrl(username)}/stats`)).json();
-  const games = await fetchGames(NUMBER_OF_GAMES, username, gameType, colour);
+  const { games, gamesBeforeGap } = await fetchGames(NUMBER_OF_GAMES, username, gameType, colour);
 
   return {
     games: {
@@ -19,7 +19,7 @@ export async function fetchAnalytics(username, gameType, colour) {
       openings: parseOpenings(games, colour),
       moveTimes: parseMoveTimes(games, colour),
     },
-    performance: parsePerformance(stats, games, gameType, colour),
+    performance: parsePerformance(stats, games, gameType, colour, gamesBeforeGap),
     latestPuzzleRating: parsePuzzleRating(stats),
   };
 }

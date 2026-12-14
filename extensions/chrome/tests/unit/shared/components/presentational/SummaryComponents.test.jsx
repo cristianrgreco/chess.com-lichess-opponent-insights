@@ -1,5 +1,5 @@
 import { render } from "@testing-library/react";
-import { Disconnects, PuzzleRating, Streak } from "@/shared";
+import { Disconnects, GamesAnalysed, PuzzleRating, Streak } from "@/shared";
 
 const analytics = (performance, latestPuzzleRating) => ({ performance, latestPuzzleRating });
 
@@ -25,6 +25,25 @@ describe("disconnects", () => {
     );
 
     expect(container.firstChild).toHaveTextContent("NA");
+  });
+});
+
+describe("games analysed", () => {
+  test("shows a placeholder while loading", () => {
+    const { container } = render(<GamesAnalysed userAnalytics={null} />);
+
+    expect(container.firstChild).toHaveClass("ca_placeholder_enabled");
+  });
+
+  test.each([
+    [0, "Based on 0 games"],
+    [1, "Based on 1 game"],
+    [60, "Based on 60 games"],
+  ])("shows how many games the insights are based on (%i)", (numberOfGames, text) => {
+    const { container } = render(<GamesAnalysed userAnalytics={{ games: { stats: { numberOfGames } } }} />);
+
+    expect(container.firstChild).toHaveTextContent(text);
+    expect(container.firstChild).not.toHaveClass("ca_placeholder_enabled");
   });
 });
 

@@ -5,6 +5,7 @@ export { default as ChartPlaceholder } from "@/shared/components/presentational/
 export { default as Disconnects } from "@/shared/components/presentational/Disconnects.jsx";
 export { default as EloRange } from "@/shared/components/presentational/EloRange.jsx";
 export { default as ErrorBar } from "@/shared/components/presentational/ErrorBar.jsx";
+export { default as GamesAnalysed } from "@/shared/components/presentational/GamesAnalysed.jsx";
 export * from "@/shared/components/presentational/Icons.jsx";
 export { default as MoveTimesChart } from "@/shared/components/presentational/MoveTimesChart.jsx";
 export { default as OpeningsChart } from "@/shared/components/presentational/OpeningsChart.jsx";

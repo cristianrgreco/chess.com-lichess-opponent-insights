@@ -30,6 +30,7 @@ const analytics = {
   latestPuzzleRating: { value: 1800 },
   games: {
     stats: {
+      numberOfGames: 60,
       win: { mateRate: 0.5, resignRate: 0.5, outOfTimeRate: 0 },
       lose: { mateRate: 1, resignRate: 0, outOfTimeRate: 0 },
     },
@@ -70,6 +71,23 @@ test("fetches analytics for the opponent without an access token", async () => {
   expect(screen.getByText("1800")).toBeInTheDocument();
   expect(screen.getByText("5.0%")).toBeInTheDocument();
   expect(screen.getByText("+2")).toBeInTheDocument();
+});
+
+test("shows how many games the insights are based on", async () => {
+  await renderApp();
+
+  expect(screen.getByText("Based on 60 games")).toBeInTheDocument();
+});
+
+test("hides the streak when it is unknown", async () => {
+  api.fetchUserAnalytics.mockResolvedValue({
+    ...analytics,
+    performance: { ...analytics.performance, currentLosingStreak: null, currentWinningStreak: null },
+  });
+  await renderApp();
+
+  expect(screen.queryByTitle("Streak")).not.toBeInTheDocument();
+  expect(screen.getByTitle("Disconnects")).toBeInTheDocument();
 });
 
 test("opens when the analytics arrive, then hides itself after 10 seconds", async () => {

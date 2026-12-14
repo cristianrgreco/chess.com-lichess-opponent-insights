@@ -44,6 +44,19 @@ test("shows the insights panel", async ({ page }) => {
   await expect(page).toHaveScreenshot("panel.png");
 });
 
+test("fits the number of games into the header without making the panel taller", async ({ page }) => {
+  await page.goto(CHESSCOM_GAME_URL);
+
+  const panel = page.locator(".ca_chesscom");
+  const caption = panel.getByText("Based on 60 games");
+  await expect(caption).toBeVisible();
+  const captionBox = await caption.boundingBox();
+  const titleBox = await panel.locator(".ca_chesscom__header-title").boundingBox();
+  const summaryBox = await panel.locator(".ca_chesscom__summary").boundingBox();
+  expect(captionBox.y).toBeGreaterThanOrEqual(titleBox.y + titleBox.height);
+  expect(captionBox.y + captionBox.height).toBeLessThanOrEqual(summaryBox.y);
+});
+
 test("reloads analytics when a new game starts against another opponent", async ({ page, api }) => {
   await page.goto(CHESSCOM_GAME_URL);
   await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);

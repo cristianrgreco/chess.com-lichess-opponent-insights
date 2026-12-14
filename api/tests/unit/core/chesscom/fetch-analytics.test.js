@@ -8,16 +8,21 @@ beforeEach(() => {
   chesscom = nock("https://api.chess.com/pub/player/leanbeansteenmachine");
   chesscom.get("/stats").reply(200, readJsonFixture("chesscom/stats.json"));
   chesscom.get("/games/archives").reply(200, readJsonFixture("chesscom/archives.json"));
-  for (const month of ["2026/01", "2024/09", "2023/08"]) {
+});
+
+function mockArchives(months = ["2026/01", "2024/09", "2023/08"]) {
+  for (const month of months) {
     chesscom.get(`/games/${month}`).reply(200, readJsonFixture(`chesscom/games-${month.replace("/", "-")}.json`));
   }
-});
+}
 
 afterEach(() => {
   expect(chesscom.isDone()).toBe(true);
 });
 
 test("should return analytics for the player's games as white", async () => {
+  mockArchives();
+
   const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "white");
 
   expect(analytics.performance).toEqual({
@@ -52,6 +57,8 @@ test("should return analytics for the player's games as white", async () => {
 });
 
 test("should return analytics for the player's games as black", async () => {
+  mockArchives();
+
   const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "black");
 
   expect(analytics.games.stats).toEqual({
@@ -62,4 +69,20 @@ test("should return analytics for the player's games as black", async () => {
   expect(analytics.performance).toEqual(
     expect.objectContaining({ totalNumberOfGames: 6, totalNumberOfDisconnects: 0, currentLosingStreak: 3, tilt: true }),
   );
+});
+
+test("should return analytics for the other games, without a streak, when the newest archive is missing", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  chesscom.get("/games/2026/01").reply(404, { code: 0, message: "An internal error has occurred." });
+  mockArchives(["2024/09", "2023/08"]);
+
+  const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "white");
+
+  expect(analytics.games.stats.numberOfGames).toEqual(4);
+  expect(analytics.performance).toMatchObject({
+    currentRating: 1128,
+    totalNumberOfGames: 4,
+    currentLosingStreak: null,
+    currentWinningStreak: null,
+  });
 });
