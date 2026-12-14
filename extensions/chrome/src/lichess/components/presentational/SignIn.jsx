@@ -1,26 +1,27 @@
 import logo from "@/logo_128x128.png";
 import { CONNECTION } from "@/lichess/hooks/useLichessAuth.js";
+import { t } from "@/shared/i18n.js";
 
 const MESSAGES = {
   [CONNECTION.connect]: {
-    title: "Know who you’re playing",
-    text: "See how your opponent wins, loses and spends their clock.",
-    button: "Connect with Lichess",
+    title: t("connectTitle"),
+    text: t("connectText"),
+    button: t("connect"),
   },
   [CONNECTION.waiting]: {
-    title: "Waiting for Lichess",
-    text: "Finish in the window that just opened.",
-    button: "Waiting…",
+    title: t("waitingTitle"),
+    text: t("waitingText"),
+    button: t("waiting"),
   },
   [CONNECTION.refused]: {
-    title: "That didn’t connect",
-    text: "Lichess didn’t confirm the connection.",
-    button: "Try again",
+    title: t("refusedTitle"),
+    text: t("refusedText"),
+    button: t("tryAgain"),
   },
   [CONNECTION.expired]: {
-    title: "Time to reconnect",
-    text: "Your Lichess connection ran out.",
-    button: "Reconnect with Lichess",
+    title: t("expiredTitle"),
+    text: t("expiredText"),
+    button: t("reconnect"),
   },
 };
 
@@ -49,7 +50,7 @@ export default function SignIn({ connection, onConnect, preview }) {
         <button type="button" className="ca_button" onClick={onConnect} disabled={waiting}>
           {button}
         </button>
-        <small>No account permissions needed</small>
+        <small>{t("noPermissions")}</small>
       </div>
     </div>
   );

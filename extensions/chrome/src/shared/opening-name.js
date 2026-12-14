@@ -1,3 +1,5 @@
+import { t } from "@/shared/i18n.js";
+
 const FAMILY_WORDS = "Opening|Game|Defense|Attack|System|Countergambit|Counterattack|Gambit";
 const FAMILY_PATTERN = new RegExp(
   `^(.*?\\b(?:${FAMILY_WORDS})(?: (?:Accepted|Declined))?) (?!(?:Accepted|Declined)$)(.+)$`,
@@ -12,7 +14,7 @@ export function shortenOpeningName({ family, line }) {
 
 export function parseOpeningName(name) {
   if (!name) {
-    return { family: "Unknown opening", line: null };
+    return { family: t("unknownOpening"), line: null };
   }
   const nameWithoutMoves = name.replace(MOVES_PATTERN, "");
   const [, family, rest] = nameWithoutMoves.match(FAMILY_PATTERN) ?? [null, nameWithoutMoves, ""];

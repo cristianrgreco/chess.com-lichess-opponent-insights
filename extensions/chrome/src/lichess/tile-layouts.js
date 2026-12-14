@@ -1,13 +1,20 @@
 import { KNIGHT_SQUARES } from "@/shared/knight.js";
-import { percent, plural } from "@/shared/format.js";
+import { percent } from "@/shared/format.js";
+import { locale, t, tCount } from "@/shared/i18n.js";
 import { CLOCK_COLUMNS, regularOpenings, RESULTS, THINKING_BANDS } from "@/shared/summary.js";
 
 export const TILES = 64;
 export const VIEW_HEIGHT = 176;
 
 const SLIM_WIDTH = 280;
-const SLIM_BOARD = 96;
-const RESULTS_TEXT_WIDTH = 116;
+const SLIM_SQUARE = 12;
+const SLIM_GAP = 12;
+const RESULTS_GAP = 16;
+const RESULTS_TEXT_WIDTHS = {
+  en: { slim: 86, wide: 116 },
+  ru: { slim: 102, wide: 140 },
+};
+const RESULTS_TEXT_WIDTH = RESULTS_TEXT_WIDTHS[locale];
 const DOT = 11;
 const DOT_STEP = 13;
 const GAP = 2;
@@ -26,10 +33,10 @@ const CLOCK_AXIS_HEIGHT = 15;
 const PREVIEW_STEP = 15;
 const PREVIEW_ROWS = 4;
 const PREVIEW_PICTURES = [
-  { label: "Results", rows: ["llll", "lldw", "wwww", "wwww"] },
-  { label: "Openings", rows: ["wwwl", "wwl", "wl", "wl"] },
-  { label: "Endings", rows: ["ww.l.", "ww.ll", ".w.l.", "w..ll"] },
-  { label: "Clock", rows: ["1331", "2421", "3442", "4224"] },
+  { label: t("results"), rows: ["llll", "lldw", "wwww", "wwww"] },
+  { label: t("openings"), rows: ["wwwl", "wwl", "wl", "wl"] },
+  { label: t("endings"), rows: ["ww.l.", "ww.ll", ".w.l.", "w..ll"] },
+  { label: t("clock"), rows: ["1331", "2421", "3442", "4224"] },
 ];
 const PICTURE_TONES = { w: "win", d: "draw", l: "lose" };
 
@@ -40,12 +47,16 @@ export const isSlim = (width) => width < SLIM_WIDTH;
 
 export function boardFrame(width) {
   if (isSlim(width)) {
-    return { size: SLIM_BOARD, square: SLIM_BOARD / 8, top: 0, textLeft: SLIM_BOARD + 12 };
+    const square = squareBeside(RESULTS_TEXT_WIDTH.slim, width - SLIM_GAP, SLIM_SQUARE);
+    return { size: square * 8, square, top: 0, textLeft: square * 8 + SLIM_GAP };
   }
-  const gap = 16;
-  const square = Math.min(VIEW_HEIGHT / 8, Math.floor((width - gap - RESULTS_TEXT_WIDTH) / 8));
+  const square = squareBeside(RESULTS_TEXT_WIDTH.wide, width - RESULTS_GAP, VIEW_HEIGHT / 8);
   const size = square * 8;
-  return { size, square, top: (VIEW_HEIGHT - size) / 2, textLeft: size + gap };
+  return { size, square, top: (VIEW_HEIGHT - size) / 2, textLeft: size + RESULTS_GAP };
+}
+
+function squareBeside(textWidth, width, largest) {
+  return Math.max(0, Math.min(largest, Math.floor((width - textWidth) / 8)));
 }
 
 export function squareOnBoard({ square, top }, i) {
@@ -155,7 +166,7 @@ function listOpeningRows(summary) {
   }
   const total = (key) => rest.reduce((sum, opening) => sum + opening[key], 0);
   const others = {
-    label: plural(rest.length, "other opening"),
+    label: tCount("otherOpenings", rest.length),
     games: total("games"),
     win: total("win"),
     draw: total("draw"),
@@ -191,7 +202,7 @@ function layOutSlimEndings(summary, width) {
       draw: 0,
       lose: lost.count,
     })),
-    { label: "Drawn and other", detail: "", win: other.won.count, draw: summary.draw, lose: other.lost.count },
+    { label: t("drawnAndOther"), detail: "", win: other.won.count, draw: summary.draw, lose: other.lost.count },
   ];
   return { rows, tiles: layOutRows(summary, rows, width) };
 }

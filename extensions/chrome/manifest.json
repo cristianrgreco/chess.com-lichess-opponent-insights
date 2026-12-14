@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "Chess.com/Lichess Opponent Insights",
+  "name": "__MSG_extensionName__",
   "version": "1.6.0",
-  "description": "Get insights about your opponent's openings, move times, and more on Chess.com and Lichess.org",
+  "description": "__MSG_extensionDescription__",
+  "default_locale": "en",
   "icons": {
     "16": "icons/logo_16x16.png",
     "32": "icons/logo_32x32.png",

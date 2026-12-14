@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { t } from "@/shared/i18n.js";
 
 const STEPS = { ArrowRight: 1, ArrowLeft: -1 };
 
@@ -18,7 +19,7 @@ export default function Tabs({ tabs, currentTab, onChange, panelId }) {
       ref={tabList}
       className="ca_tabs"
       role="tablist"
-      aria-label="Opponent insights"
+      aria-label={t("panelLabel")}
       style={{ "--ca-tab": currentIndex }}
       onKeyDown={onKeyDown}
     >

@@ -1,12 +1,17 @@
-import { expect, fact, setLichessAccessToken, test } from "./fixtures.js";
+import { expect, setLichessAccessToken, test } from "./fixtures.js";
+import { findMisplacedText } from "./text-fit.js";
 
 const CHESSCOM_GAME_URL = "https://www.chess.com/game/live/189582245626";
 const LICHESS_URL = process.env.LICHESS_GAME_URL ?? "https://lichess.org/tv";
 const BOT_CHECK_TIMEOUT_MS = 5 * 60_000;
 const LOADING_TIMEOUT_MS = 30_000;
-const SCREENSHOTS = "test-results/sites";
+const EXTENSION_LANGUAGE = process.env.EXTENSION_LANGUAGE ?? "en";
+const SCREENSHOTS = `test-results/sites/${EXTENSION_LANGUAGE}`;
+const LICHESS_TABS = ["results", "openings", "endings", "clock"];
 
-test.use({ mockApi: false, trace: "off" });
+test.use({ mockApi: false, trace: "off", extensionLanguage: EXTENSION_LANGUAGE });
+
+const rating = (panel) => panel.locator(".ca_facts dd").first();
 
 test.describe("@sites", () => {
   test.describe.configure({ timeout: BOT_CHECK_TIMEOUT_MS + 2 * 60_000 });
@@ -18,7 +23,7 @@ test.describe("@sites", () => {
     await expect(panel).toBeVisible({ timeout: BOT_CHECK_TIMEOUT_MS });
     await declineCookies(page);
     await keepPanelOpen(panel);
-    await expect(fact(panel, "Rating")).toHaveText(/^\d{3,4}$/, { timeout: LOADING_TIMEOUT_MS });
+    await expect(rating(panel)).toHaveText(/^\d{3,4}$/, { timeout: LOADING_TIMEOUT_MS });
 
     for (const height of [720, 950]) {
       await page.setViewportSize({ width: 1440, height });
@@ -28,6 +33,7 @@ test.describe("@sites", () => {
       }
       const content = panel.locator(".ca_chesscom__content");
       expect(await content.evaluate((element) => element.scrollHeight - element.clientHeight)).toEqual(0);
+      expect(await findMisplacedText(panel)).toEqual([]);
     }
     await expect(panel.locator(".ca_openings__opening").first()).toHaveCSS("font-size", "12px");
   });
@@ -40,18 +46,19 @@ test.describe("@sites", () => {
     await page.goto(LICHESS_URL);
     const panel = page.locator(".ca_lichess");
     await expect(panel).toBeVisible({ timeout: BOT_CHECK_TIMEOUT_MS });
-    await expect(fact(panel, "Rating")).toHaveText(/^\d{3,4}$/, { timeout: LOADING_TIMEOUT_MS });
+    await expect(rating(panel)).toHaveText(/^\d{3,4}$/, { timeout: LOADING_TIMEOUT_MS });
 
     for (const windowWidth of [1440, 1150]) {
       await page.setViewportSize({ width: windowWidth, height: 900 });
       const { width, height } = await panel.boundingBox();
-      for (const name of ["Results", "Openings", "Endings", "Clock"]) {
-        const tab = panel.getByRole("tab", { name });
+      for (const [i, name] of LICHESS_TABS.entries()) {
+        const tab = panel.getByRole("tab").nth(i);
         await tab.click();
         await expect(tab).toHaveAttribute("aria-selected", "true");
         await page.waitForTimeout(500);
-        await panel.screenshot({ path: `${SCREENSHOTS}/lichess-${windowWidth}-${name.toLowerCase()}.png` });
+        await panel.screenshot({ path: `${SCREENSHOTS}/lichess-${windowWidth}-${name}.png` });
         expect(await panel.boundingBox()).toMatchObject({ width, height });
+        expect(await findMisplacedText(panel)).toEqual([]);
       }
     }
 

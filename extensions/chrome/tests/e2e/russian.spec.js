@@ -1,0 +1,82 @@
+import {
+  CHESSCOM_GAME_URL,
+  expect,
+  fact,
+  LICHESS_GAME_URL,
+  readJson,
+  routeModifiedPage,
+  setLichessAccessToken,
+  test,
+} from "./fixtures.js";
+
+const TABS = [
+  { name: "Итоги", screenshot: "results" },
+  { name: "Дебюты", screenshot: "openings" },
+  { name: "Концовки", screenshot: "endings" },
+  { name: "Часы", screenshot: "clock" },
+];
+
+test.use({ extensionLanguage: "ru" });
+
+test("shows insights about the opponent on Chess.com", async ({ page, api }) => {
+  api.userAnalytics = { status: 200, body: readJson("data", "chesscom-analytics.json") };
+  await page.goto(CHESSCOM_GAME_URL);
+
+  const panel = page.locator(".ca_chesscom");
+  await expect(panel.getByText("Последние 60 партий в блиц за белых")).toBeVisible();
+  await expect(panel.getByRole("img", { name: "32 победы, 4 ничьи, 24 поражения" })).toBeVisible();
+  await expect(fact(panel, "Отключения")).toHaveText("1,7%");
+  await expect(panel).toHaveAttribute("lang", "ru");
+  await expect(panel).toHaveScreenshot("chesscom.png");
+});
+
+test("shows what went wrong on Chess.com", async ({ page, api }) => {
+  api.userAnalytics = { status: 500, body: {} };
+  await page.goto(CHESSCOM_GAME_URL);
+  await page.getByRole("button", { name: "Показать аналитику игрока OpponentName" }).click();
+
+  const panel = page.locator(".ca_chesscom");
+  await expect(panel.getByRole("alert")).toContainText("Не удалось загрузить партии соперника.");
+  await expect(panel).toHaveScreenshot("chesscom-error.png");
+});
+
+for (const width of [222, 340]) {
+  test.describe(`Lichess at ${width}px`, () => {
+    test.beforeEach(async ({ page, api }) => {
+      api.userAnalytics = { status: 200, body: readJson("data", "lichess-analytics.json") };
+      await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
+        html.replace("width: 340px", `width: ${width}px;`),
+      );
+    });
+
+    test("shows insights about the opponent in every tab", async ({ page, serviceWorker }) => {
+      await setLichessAccessToken(serviceWorker);
+      await page.goto(LICHESS_GAME_URL);
+      const panel = page.locator(".ca_lichess");
+      await expect(panel.getByText("За 60 партий")).toBeVisible();
+
+      for (const { name, screenshot } of TABS) {
+        await page.getByRole("tab", { name }).click();
+        await expect(panel).toHaveScreenshot(`lichess-${screenshot}-${width}.png`);
+      }
+    });
+
+    test("asks the player to connect", async ({ page }) => {
+      await page.goto(LICHESS_GAME_URL);
+
+      const panel = page.locator(".ca_lichess");
+      await expect(panel.getByRole("button", { name: "Подключить Lichess" })).toBeVisible();
+      await expect(panel).toHaveScreenshot(`lichess-sign-in-${width}.png`);
+    });
+
+    test("shows that it is loading", async ({ page, api, serviceWorker }) => {
+      api.hold();
+      await setLichessAccessToken(serviceWorker);
+      await page.goto(LICHESS_GAME_URL);
+
+      const panel = page.locator(".ca_lichess");
+      await expect(panel.getByText("Ищем партии соперника")).toBeVisible();
+      await expect(panel).toHaveScreenshot(`lichess-loading-${width}.png`);
+    });
+  });
+}

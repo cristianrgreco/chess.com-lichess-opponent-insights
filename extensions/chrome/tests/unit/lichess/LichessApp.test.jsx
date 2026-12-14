@@ -10,7 +10,7 @@ vi.mock("@/shared/api", async (importOriginal) => ({
   fetchUserAnalytics: vi.fn(),
 }));
 
-vi.stubGlobal("chrome", { runtime: { getURL: (path) => path } });
+vi.stubGlobal("chrome", { ...chrome, runtime: { getURL: (path) => path } });
 
 const gameInfo = { user: "me", opponent: "opponent", opponentColour: "black", gameType: "blitz" };
 

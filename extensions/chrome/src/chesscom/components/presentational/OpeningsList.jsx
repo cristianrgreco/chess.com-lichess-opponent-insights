@@ -1,4 +1,5 @@
 import GameMarks from "@/chesscom/components/presentational/GameMarks.jsx";
+import { t, tCount } from "@/shared/i18n.js";
 import { regularOpenings } from "@/shared/summary.js";
 
 const MAX_OPENINGS = 6;
@@ -6,7 +7,7 @@ const MAX_OPENINGS = 6;
 export default function OpeningsList({ summary }) {
   return (
     <section>
-      <h2>Openings</h2>
+      <h2>{t("openings")}</h2>
       <ul className="ca_openings">
         {regularOpenings(summary)
           .slice(0, MAX_OPENINGS)
@@ -16,7 +17,7 @@ export default function OpeningsList({ summary }) {
                 {opening.name}
               </span>
               <GameMarks counts={opening} />
-              <em aria-label={`won ${opening.win} of ${opening.games}`}>
+              <em aria-label={tCount("wonOf", opening.win, opening.games)}>
                 {opening.win}/{opening.games}
               </em>
             </li>
