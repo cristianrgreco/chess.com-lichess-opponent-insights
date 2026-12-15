@@ -28,8 +28,9 @@ and submits it for review. It goes live once Google approves it.
 If the last version is still in review, the submit job fails and says so, as the store only documents cancelling a
 review before submitting another version. Re-run it once the review is done.
 
-The API isn't part of this: it deploys on every merge. API changes have to keep working with the extension version that
-is in the store.
+The API isn't part of this: it deploys on every merge. API changes have to keep working with every extension version
+people still have installed, not only the one in the store. Chrome updates most people within a day or two of a release,
+but older versions keep calling the API for longer.
 
 [Release Drafter](https://github.com/release-drafter/release-drafter) maintains the draft
 ([config](../../.github/release-drafter.yml)), and the [workflow](../../.github/workflows/chrome-extension.yml) does the

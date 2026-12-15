@@ -2,6 +2,10 @@
 
 Keep this file and the skills in `.claude/skills` up to date as you work. When you find something the next session would need, such as a rule, a trap or a better way to check a change, add it in the same pull request. Correct anything that turns out to be wrong.
 
+## Node
+
+Use Node 26, as `.nvmrc` says. The shell's default `node` may be older, so check `node -v` before running npm: `engines` requires 26, and another npm version can rewrite `package-lock.json`.
+
 ## Comments
 
 Don't add comments: code, JSDoc, config files, workflows or test fixtures. The codebase has almost none, and new code should match by explaining itself through naming and structure. Directives that change behaviour, such as `#!/usr/bin/env node` and `// @vitest-environment node`, are fine.
@@ -20,6 +24,10 @@ Everything here is public, including pull requests, CI logs and CI artifacts. Ne
 
 Playwright traces record request headers. Any test that uses the real `LICHESS_PAT` must set `trace: "off"`, because CI uploads traces when a live test fails.
 
+## Other services
+
+Before telling the user that a service such as the Chrome Web Store, GitHub, AWS, Chess.com or Lichess can't do something, or how it behaves, check its current docs, try it where that's safe, and look at how others do it. Say what you checked and when, and say so when the docs don't cover it.
+
 ## Chrome extension
 
 The panels are ordinary elements in the Chess.com and Lichess pages, so the sites' own styles apply to them:
@@ -27,6 +35,16 @@ The panels are ordinary elements in the Chess.com and Lichess pages, so the site
 - Chess.com sets sizes on bare elements such as `p`, `ul` and `h2`. The reset at the top of `src/shared/panel.css` undoes this, so add any new element type to it.
 - Both sites use wider fonts than the e2e pages do, most of all in Russian, and the Lichess side column can be as narrow as 212px. Leave room around text.
 - The e2e pages in `tests/e2e/pages` copy the sites' base styles. If a site changes, update the copy first, then fix what breaks.
+
+Both sites are translated into many languages, including their placeholders, page titles and game types. Recognise pages and read data from what isn't translated, such as URLs, classes, `data-` attributes and the clock, never from words or lists of words. When changing page scraping, add a unit test with the page in another language.
+
+The panels sit next to a game in progress:
+
+- They must read at a glance. Animations that reveal data are short and run once, data never waits for an animation, and `prefers-reduced-motion` stops them all (at the end of `src/shared/panel.css`).
+- Colours come from the sites' CSS variables, so every theme works: light and dark on Chess.com, and light, dark and transparent on Lichess. Keep text contrast accessible.
+- The Chess.com panel fits a window 720px tall without scrolling.
+- Keep the two sites' panels consistent with each other.
+- When there's nothing useful to show, such as for a guest or an unsupported game type, show nothing rather than adding a message.
 
 Text has to fit at its longest, not only with the test data:
 
@@ -47,9 +65,21 @@ All text is in `_locales/en/messages.json` and `_locales/ru/messages.json`, and 
 
 The results board has 64 squares, so the API looks up 64 games (`NUMBER_OF_GAMES`, once for each site). Change them together. The board shows `games.results` in the order the games were played, newest in the top left.
 
+The e2e tests:
+
+- Screenshot baselines can't be merged by hand. On a merge conflict in them, take either side, run `npm run test:e2e:update-snapshots`, and look at the changed images.
+- To run one test in Docker, build first and name it: `npx vite build && node scripts/e2e-docker.mjs lichess.spec --grep "<title>"`, adding `--update-snapshots` to update its baselines. `scripts/e2e-docker.mjs` neither builds nor leaves out the `@live`, `@timing` and `@sites` tests on its own.
+- The panels animate when data arrives and when the tab changes. A test that measures positions or sizes must call `page.emulateMedia({ reducedMotion: "reduce" })` first; screenshot assertions already stop animations. Run a new test with `--repeat-each 2` to catch flakiness.
+- Signed out, the Lichess panel sends no requests at all, so a test that expects no request must sign in first with `setLichessAccessToken`. Check that a new regression test fails without the fix.
+- `@playwright/test` is pinned to an exact version, because the tests run in the Playwright Docker image of that version. Before bumping it, check that `mcr.microsoft.com/playwright:v<version>-noble` has been published.
+
+The store listing is in `extensions/chrome/store`, with a description and screenshots for each language. The store screenshot e2e test makes the screenshots. When a change adds, removes or renames a feature, update every language's `description.txt` in the same pull request. The store API can't upload the listing: use the `update-store-listing` skill.
+
 ## API
 
-Check any change to what the API asks Lichess or Chess.com for against the real site, with the live tests or a script, before merging: merging deploys it. Mocks only show what you expect. For example, Lichess sends games in batches of 30, so asking for 64 returns 90. `fetchGames` stops reading at 64.
+Check any change to what the API asks Lichess or Chess.com for against the real site, with the live tests or a script, before merging: merging deploys it. Mocks only show what you expect. For example, Lichess's game export is one streamed response that can hold more games than asked for: asking for 64 streams 90. `fetchGames` stops reading at the 64th game.
+
+Pull requests don't run the live tests. To run them with CI's Lichess token, push the branch and run `gh workflow run live.yml --ref <branch>`, then find the run with `gh run list --workflow live.yml --branch <branch> --limit 1`. The API job tests the branch's own code against the real sites. The deployed-API test and the extension's live tests call the deployed API, so they fail on anything that isn't deployed yet. Locally, a password manager's CLI waits for the user to approve reading the token and gives up after about a minute, so warn them before running it.
 
 A Lichess token allows only one game export at a time. The live tests in CI share one token across jobs that run in parallel, so they can make each other slow. Compare timings across runs before blaming a change. Lichess also slows exports from IP addresses it takes for proxies, which some Lambda containers get: see the `check-production` skill.
 
@@ -59,6 +89,28 @@ To see how production is doing after a deploy or release, use the `check-product
 
 When parsing data from the sites, such as opening names, try it on a few thousand real games from the public API as well as the recorded ones.
 
-The store listing is in `extensions/chrome/store`, with a description and screenshots for each language. The store screenshot e2e test makes the screenshots. When a change adds, removes or renames a feature, update every language's `description.txt` in the same pull request. The store API can't upload the listing: use the `update-store-listing` skill.
+Merging deploys the API at once, but a new extension version reaches players only after the store review, and older versions keep calling the API for days or longer. So:
+
+- Keep API changes additive. Remove or rename an endpoint or a field only once the version that stops using it is live and the logs show the old calls have stopped.
+- New extension code must cope with a response that doesn't have a new field yet, because the extension's live tests run against the deployed API.
+- Removing a resource from `serverless.yml` deletes it on the next deploy, data included. To see what a change to `serverless.yml` will do, package it on `main` and on your branch, and compare the `Resources` in `cloudformation-template-update-stack.json`. Packaging works offline with dummy credentials: `env -u AWS_PROFILE AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x npx serverless package --stage prod --package <dir>`.
+
+API Gateway ends a request after 29 seconds with a 504 that the extension can't read. `timeouts.deadlineMs` in `api/src/core/upstream.js` stays below that, and each upstream timeout below the deadline.
+
+`fetchUserAnalytics` has 512 MB for the CPU that comes with it, not for the memory: Lambda gives CPU in proportion to memory, and in a test lookups took a quarter of the time they took with 128 MB. Low memory use is no reason to lower it.
+
+## Pull requests, CI and releases
+
+`main` only takes pull requests, merged by squashing. The jobs named `Test`, `Unit tests` and `E2E tests` must pass, so don't rename them, and don't limit which pull requests run their workflows: a required check from a workflow that never runs stays pending for ever.
 
 Label pull requests that add or change features `enhancement`, so the next release is a minor version. Merging to `main` deploys the API, and publishing the draft release submits the extension to the store: leave both to the user.
+
+When the user says to merge, check that every check passed on the pull request's latest commit, merge with `gh pr merge <number> --squash --match-head-commit <sha>`, and follow the deploy and its smoke test to the end.
+
+Release Drafter only counts pull requests that touch the `pre-include` paths in `.github/release-drafter.yml`. When adding a file or folder under `extensions/chrome` that ships in the extension or changes the store listing, add it there, or its pull requests won't reach the draft release.
+
+Prefer an established action, such as Release Drafter or Dependabot, to custom workflow code or crons. Every job runs on the same pinned runner image. Keep runner and action versions the same everywhere, and when changing one, move them all to the latest stable version. Jobs that need write permission stay separate from the rest.
+
+To try a job that only runs on `main`, push a temporary branch that removes the job's `if`, using its dry-run mode where it has one. Run it with `gh workflow run <workflow> --ref <branch>`, then delete the branch.
+
+Dependabot opens security updates and monthly grouped version updates. Don't run `npm audit fix --force` in `extensions/chrome`: it downgrades `@crxjs/vite-plugin`. For an alert in a package we don't depend on directly, bump the package that brings it in, or wait for an upstream fix.
