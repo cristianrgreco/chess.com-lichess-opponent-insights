@@ -30,16 +30,6 @@ const ENDING_RATE_WIDTH = 36;
 const CLOCK_TOP = 17;
 const CLOCK_AXIS_HEIGHT = 15;
 
-const PREVIEW_STEP = 15;
-const PREVIEW_ROWS = 4;
-const PREVIEW_PICTURES = [
-  { label: t("results"), rows: ["wlww", "lwdw", "wwlw", "wlwl"] },
-  { label: t("openings"), rows: ["wwwl", "wwl", "wl", "wl"] },
-  { label: t("endings"), rows: ["ww.l.", "ww.ll", ".w.l.", "w..ll"] },
-  { label: t("clock"), rows: ["1331", "2421", "3442", "4224"] },
-];
-const PICTURE_TONES = { w: "win", d: "draw", l: "lose" };
-
 const times = (length, create) => Array.from({ length }, (_, i) => create(i));
 const toTiles = (tiles) => times(TILES, (i) => tiles[i] ?? null);
 
@@ -114,36 +104,6 @@ export function layOutClock({ clock }, width) {
   return {
     labelWidth,
     bands: THINKING_BANDS.map((band, i) => ({ ...band, top: CLOCK_TOP + i * row, height: row - GAP })),
-    tiles: toTiles(tiles),
-  };
-}
-
-export function layOutPreview(width, top) {
-  const column = width / PREVIEW_PICTURES.length;
-  const step = Math.min(PREVIEW_STEP, (column - 4) / 5);
-  const tiles = PREVIEW_PICTURES.flatMap(({ rows }, picture) => {
-    const pictureWidth = Math.max(...rows.map((row) => row.length)) * step - GAP;
-    const left = picture * column + (column - pictureWidth) / 2;
-    return rows.flatMap((row, y) =>
-      Array.from(row).flatMap((cell, x) =>
-        cell === "."
-          ? []
-          : [
-              {
-                x: left + x * step,
-                y: top + y * step,
-                width: step - GAP,
-                height: step - GAP,
-                tone: PICTURE_TONES[cell] ?? "shade",
-                shade: PICTURE_TONES[cell] ? undefined : Number(cell) / 4,
-              },
-            ],
-      ),
-    );
-  });
-  return {
-    labels: PREVIEW_PICTURES.map(({ label }) => label),
-    labelsTop: top + PREVIEW_ROWS * step + 4,
     tiles: toTiles(tiles),
   };
 }

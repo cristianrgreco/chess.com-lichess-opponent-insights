@@ -1,11 +1,9 @@
 import { useId, useMemo, useState } from "react";
 import "@/shared/panel.css";
 import "./LichessApp.css";
-import SignIn from "@/lichess/components/presentational/SignIn.jsx";
 import Tabs from "@/lichess/components/presentational/Tabs.jsx";
 import TileBoard from "@/lichess/components/presentational/TileBoard.jsx";
 import { ClockLabels, EndingLabels, OpeningLabels } from "@/lichess/components/presentational/ViewLabels.jsx";
-import useLichessAuth, { CONNECTION } from "@/lichess/hooks/useLichessAuth.js";
 import useWidth from "@/lichess/hooks/useWidth.js";
 import {
   boardFrame,
@@ -14,7 +12,6 @@ import {
   layOutEndings,
   layOutKnight,
   layOutOpenings,
-  layOutPreview,
   layOutResults,
   VIEW_HEIGHT,
 } from "@/lichess/tile-layouts.js";
@@ -44,10 +41,6 @@ const LAYOUTS = {
   ENDINGS: layOutEndings,
   CLOCK: (summary, width) => (summary.clock ? layOutClock(summary, width) : { tiles: [] }),
 };
-const SIGN_IN_HEIGHT = 284;
-const SLIM_SIGN_IN_HEIGHT = 300;
-const PREVIEW_TOP = 106;
-const SIGNED_OUT = new Set([CONNECTION.connect, CONNECTION.waiting, CONNECTION.refused, CONNECTION.expired]);
 
 export default function LichessApp({ port, gameInfo }) {
   const [selectedTab, setSelectedTab] = useState(null);
@@ -55,25 +48,15 @@ export default function LichessApp({ port, gameInfo }) {
   const panelId = useId();
 
   const { preferences, savePreferences } = usePreferences({ port });
-  const { connection, accessToken, connect, expire } = useLichessAuth({ port, user: gameInfo.user });
-  const { userAnalytics, failed, retry } = useUserAnalyticsData({
-    platform: "lichess",
-    gameInfo,
-    accessToken,
-    onUnauthorised: expire,
-  });
+  const { userAnalytics, failed, retry } = useUserAnalyticsData({ platform: "lichess", gameInfo });
   const summary = useMemo(() => userAnalytics && summarise(userAnalytics), [userAnalytics]);
 
   const savedTab = TABS.find(({ key }) => key === (selectedTab ?? preferences?.currentTab)) ?? TABS[0];
-  const signedOut = SIGNED_OUT.has(connection);
   const layout = useMemo(() => {
-    if (signedOut) return layOutPreview(width, PREVIEW_TOP);
     if (!summary) return layOutKnight(width);
     if (summary.games === 0 && savedTab.key !== "RESULTS") return { tiles: [] };
     return LAYOUTS[savedTab.key](summary, width);
-  }, [signedOut, summary, savedTab, width]);
-
-  const signInHeight = isSlim(width) ? SLIM_SIGN_IN_HEIGHT : SIGN_IN_HEIGHT;
+  }, [summary, savedTab, width]);
 
   function changeTab(currentTab) {
     setSelectedTab(currentTab);
@@ -87,23 +70,22 @@ export default function LichessApp({ port, gameInfo }) {
       aria-label={t("panelLabel")}
       lang={locale}
     >
-      {!signedOut && <Tabs tabs={TABS} currentTab={savedTab.key} onChange={changeTab} panelId={panelId} />}
+      <Tabs tabs={TABS} currentTab={savedTab.key} onChange={changeTab} panelId={panelId} />
       <div
         ref={viewRef}
         id={panelId}
         className="ca_view"
-        role={signedOut ? undefined : "tabpanel"}
-        aria-labelledby={signedOut ? undefined : `${panelId}-${savedTab.key}`}
-        style={{ height: signedOut ? signInHeight : VIEW_HEIGHT }}
+        role="tabpanel"
+        aria-labelledby={`${panelId}-${savedTab.key}`}
+        style={{ height: VIEW_HEIGHT }}
       >
         {failed ? (
           <LoadError site="Lichess" onRetry={retry} />
         ) : (
           <>
-            {width > 0 && <TileBoard layout={layout} width={width} waiting={!signedOut && !summary} />}
-            {signedOut && <SignIn connection={connection} onConnect={connect} preview={layout} />}
-            {!signedOut && !summary && <Waiting width={width} />}
-            {!signedOut && summary && (
+            {width > 0 && <TileBoard layout={layout} width={width} waiting={!summary} />}
+            {!summary && <Waiting width={width} />}
+            {summary && (
               <View
                 tab={savedTab.key}
                 summary={summary}
@@ -115,12 +97,8 @@ export default function LichessApp({ port, gameInfo }) {
           </>
         )}
       </div>
-      {!signedOut && (
-        <>
-          <TabInsight summary={summary} kind={savedTab.insight} />
-          <Facts summary={summary} />
-        </>
-      )}
+      <TabInsight summary={summary} kind={savedTab.insight} />
+      <Facts summary={summary} />
     </section>
   );
 }

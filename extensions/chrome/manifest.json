@@ -20,6 +20,5 @@
     "service_worker": "src/background/main.js",
     "type": "module"
   },
-  "permissions": ["identity", "storage"],
-  "host_permissions": ["https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod/*"]
+  "permissions": ["storage"]
 }

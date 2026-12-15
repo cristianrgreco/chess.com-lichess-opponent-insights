@@ -4,7 +4,6 @@ import {
   layOutEndings,
   layOutKnight,
   layOutOpenings,
-  layOutPreview,
   layOutResults,
   VIEW_HEIGHT,
 } from "@/lichess/tile-layouts.js";
@@ -83,10 +82,9 @@ describe.each(WIDTHS)("at %ipx wide", (width) => {
     }
   });
 
-  test("fits the clock, the knight and the preview", () => {
+  test("fits the clock and the knight", () => {
     expectTidy(layOutClock(variedGames, width), width);
     expectTidy(layOutKnight(width), width);
-    expectTidy(layOutPreview(width, 100), width, 180);
   });
 });
 

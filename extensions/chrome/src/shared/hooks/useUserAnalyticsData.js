@@ -1,27 +1,18 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { api } from "@/shared";
 
-export default function useUserAnalyticsData({ platform, gameInfo, accessToken, onUnauthorised }) {
+export default function useUserAnalyticsData({ platform, gameInfo }) {
   const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState(null);
 
   const onFetchFailed = useEffectEvent((err, request) => {
-    if (err?.status === 401 && onUnauthorised) {
-      console.log("Access token rejected");
-      onUnauthorised();
-    } else {
-      setResult({ ...request, userAnalytics: null, failed: true });
-    }
+    console.log("Failed to fetch user analytics", err);
+    setResult({ ...request, userAnalytics: null, failed: true });
   });
 
   useEffect(() => {
-    if (platform === "lichess" && !accessToken) {
-      console.log("Not fetching user analytics");
-      return;
-    }
-
     const abortController = new AbortController();
-    const request = { gameInfo, accessToken, attempt };
+    const request = { gameInfo, attempt };
 
     console.log("Fetching user analytics");
     api
@@ -30,7 +21,6 @@ export default function useUserAnalyticsData({ platform, gameInfo, accessToken, 
         gameInfo.opponent,
         gameInfo.opponentColour,
         gameInfo.gameType,
-        accessToken,
         abortController.signal,
       )
       .then((userAnalytics) => {
@@ -47,9 +37,9 @@ export default function useUserAnalyticsData({ platform, gameInfo, accessToken, 
       console.log("Aborting fetching user analytics");
       abortController.abort();
     };
-  }, [platform, gameInfo, accessToken, attempt]);
+  }, [platform, gameInfo, attempt]);
 
-  const isCurrent = result?.gameInfo === gameInfo && result.accessToken === accessToken && result.attempt === attempt;
+  const isCurrent = result?.gameInfo === gameInfo && result.attempt === attempt;
 
   return {
     userAnalytics: isCurrent ? result.userAnalytics : null,

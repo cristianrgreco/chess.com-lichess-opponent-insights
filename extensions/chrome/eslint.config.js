@@ -46,5 +46,11 @@ export default defineConfig([
       globals: { ...globals.vitest, ...globals.browser, ...globals.webextensions, ...globals.node },
     },
   },
+  {
+    files: ["tests/support/**/*.js"],
+    languageOptions: {
+      globals: { ...globals.vitest, ...globals.node },
+    },
+  },
   prettier,
 ]);
