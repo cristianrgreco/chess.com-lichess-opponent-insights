@@ -29,7 +29,8 @@ export function summarise({ games, performance, latestPuzzleRating }) {
     draw,
     lose,
     winRate: total ? win / total : null,
-    results: games.results,
+    results:
+      games.results ?? RESULTS.flatMap((result) => Array(sum(openings.map((opening) => opening[result]))).fill(result)),
     openings,
     wins: summariseEndings(games.stats.win, win),
     losses: summariseEndings(games.stats.lose, lose),
