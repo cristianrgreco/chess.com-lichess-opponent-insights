@@ -143,6 +143,7 @@ jobs:
     steps:
       - name: Check whether the store's draft already has this commit
         id: draft
+        working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

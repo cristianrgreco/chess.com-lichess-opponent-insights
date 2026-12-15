@@ -39,6 +39,8 @@ gh release edit chrome-vX.Y.Z --draft=false
 
 This tags the latest commit on `main` and runs the **Submit to Chrome Web Store** job. It checks whether that commit is the one uploaded in step 2: if so, it only submits the draft, listing included; if not, it uploads the tagged commit first. Watch the job and tell the user the state it reports, normally pending review.
 
+If the job fails after step 2, nothing is submitted, but the store's draft already holds the package and the listing. Re-running the job uses the workflow from the tagged commit, so it fails the same way if the workflow is at fault. The user can submit the draft themselves with **Submit for review** in the dashboard, choosing to publish once approved. Then fix the workflow for next time.
+
 ## 5. After the review
 
 Reviews have taken from about 10 minutes to about a day. The `check-production` skill shows which version the store serves. Once the new one is live, check production with that skill, and do anything that was waiting for it, such as pull requests marked to merge once the new version is live in the store.
