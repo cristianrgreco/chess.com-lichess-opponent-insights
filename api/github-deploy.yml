@@ -40,12 +40,6 @@ Resources:
             Action: cloudformation:DescribeStacks
             Resource:
               Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/chess-analytics-prod/*
-          - Effect: Allow
-            Action:
-              - dynamodb:GetItem
-              - dynamodb:PutItem
-            Resource:
-              Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/opponent_notes
 
   deployRole:
     Type: AWS::IAM::Role
@@ -110,10 +104,6 @@ Resources:
                   - Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}::/usageplans
                   - Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}::/usageplans/*
                   - Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}::/tags/*
-              - Effect: Allow
-                Action: dynamodb:*
-                Resource:
-                  Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/opponent_notes
               - Effect: Allow
                 Action:
                   - iam:CreateRole
