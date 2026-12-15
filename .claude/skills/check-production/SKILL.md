@@ -34,7 +34,7 @@ Weekly users, installs and languages are only in the Chrome Web Store dashboard,
 
 Stay read-only: read metrics and logs, never DynamoDB items. When the user is there to answer, tell them what you'll read before the first AWS call, because they may need to allow the calls.
 
-The checks have their own IAM user, `chess-analytics-prod-checks`, made by `productionChecksUser` in `api/serverless.yml`. Its policy, next to it, allows only the reads this skill makes and denies DynamoDB. Use its access key, never the user's own sign-in:
+The checks have their own IAM user, `chess-analytics-prod-checks`, made by `productionChecksUser` in `api/serverless.yml`. Its policy, next to it, allows only the reads this skill makes. Use its access key, never the user's own sign-in:
 
 - In a cloud session the key is already in `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
 - On the user's machine, run every AWS command and script with `AWS_PROFILE=chess-analytics-checks`.

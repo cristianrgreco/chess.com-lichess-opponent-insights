@@ -131,6 +131,3 @@ resources:
               Action: cloudformation:DescribeStacks
               Resource:
                 Ref: AWS::StackId
-            - Effect: Deny
-              Action: dynamodb:*
-              Resource: "*"
