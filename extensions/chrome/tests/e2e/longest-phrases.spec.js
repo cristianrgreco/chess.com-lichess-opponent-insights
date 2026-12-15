@@ -28,13 +28,13 @@ const OPPONENTS = {
     openings: [createOpening(LONG_OPENING_NAME, { win: 10, draw: 2, lose: 2 }), ...otherOpenings(15, { lose: 2 })],
     lose: ends({ outOfTimeRate: 1 }),
     moveTimes: thinks(5400, 125),
-    performance: { currentRating: 1843, highestRating: 3187, currentLosingStreak: 12, tilt: true },
+    performance: { currentRating: 1843, highestRating: 3187, currentLosingStreak: 58, tilt: true },
   },
   "close to their peak and winning": {
     openings: [createOpening(LONG_OPENING_NAME, { draw: 4, lose: 20 }), ...otherOpenings(22, { win: 1 })],
     lose: ends({ resignRate: 1 }),
     moveTimes: thinks(600, 8.8),
-    performance: { currentRating: 2888, highestRating: 2987, currentWinningStreak: 22 },
+    performance: { currentRating: 2888, highestRating: 2987, currentWinningStreak: 64 },
   },
   "at their peak after losing once": {
     openings: [
