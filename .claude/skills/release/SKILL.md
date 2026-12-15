@@ -13,7 +13,7 @@ Ask the user before steps 2 and 4: one uploads to the store, the other submits a
 
 - Read the draft: `gh release view chrome-vX.Y.Z` (find the tag with `gh release list`). Note the changes and whether it has a **With store listing changes to upload** section.
 - Check that CI passed on the latest commit on `main`, and ask the user whether any open pull request should go in first.
-- Check the build on the live sites with the `check-real-sites` skill, in English and in every other language in `_locales`. Suggest the user plays a game on each site with it, signed in, because the checks don't cover playing.
+- Check the build on the live sites with the `check-real-sites` skill, in English and in every other language in `_locales`. Then suggest the user plays a game on each site with it, signed in, because the checks don't cover playing: `npm run try:sites` in `extensions/chrome` opens a window for that.
 
 ## 2. Upload the package to the store's draft
 
@@ -41,4 +41,4 @@ This tags the latest commit on `main` and runs the **Submit to Chrome Web Store*
 
 ## 5. After the review
 
-Review usually takes a few days. Once the version is live, check production, and do anything that was waiting for it, such as pull requests marked to merge once the new version is live in the store.
+Reviews have taken from about 10 minutes to about a day. The `check-production` skill shows which version the store serves. Once the new one is live, check production with that skill, and do anything that was waiting for it, such as pull requests marked to merge once the new version is live in the store.

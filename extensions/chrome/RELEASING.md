@@ -5,8 +5,8 @@ so a release can bundle as many changes as you like.
 
 1. Open the draft in [releases](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/releases). It
    lists the pull requests merged since the last release that change what ships.
-2. Try it: on an up-to-date `main`, run `npm ci && npm run build`, load `dist` with `Load unpacked` in
-   `chrome://extensions/`, and play a game on each site.
+2. Try it: on an up-to-date `main`, run `npm ci && npm run try:sites` in `extensions/chrome`, and play a game on each
+   site in the window it opens.
 3. Upload the package to the store's draft: run the **Chrome extension** workflow on `main` from the Actions tab, or
    `gh workflow run chrome-extension.yml --ref main`. Its **Upload to the Chrome Web Store draft** job builds `main`
    with the draft's version and uploads it without submitting.
@@ -30,8 +30,9 @@ uploads the tagged commit first. It goes live once Google approves it.
 If the last version is still in review, the submit job fails and says so, as the store only documents cancelling a
 review before submitting another version. Re-run it once the review is done.
 
-The API isn't part of this: it deploys on every merge. API changes have to keep working with the extension version that
-is in the store.
+The API isn't part of this: it deploys on every merge. API changes have to keep working with every extension version
+people still have installed, not only the one in the store. Chrome updates most people within a day or two of a release,
+but older versions keep calling the API for longer.
 
 [Release Drafter](https://github.com/release-drafter/release-drafter) maintains the draft
 ([config](../../.github/release-drafter.yml)), and the [workflow](../../.github/workflows/chrome-extension.yml) does the
