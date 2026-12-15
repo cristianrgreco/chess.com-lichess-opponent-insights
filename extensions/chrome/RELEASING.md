@@ -1,34 +1,54 @@
 # Releasing
 
 Merging to `main` adds the change to a draft release. Nothing reaches the Chrome Web Store until you publish the draft,
-so a release can bundle as many changes as you like.
+so a release can bundle as many changes as you like. The version goes up by a minor version if any of its pull requests
+has the `enhancement` label, and by a patch version if not. For a new major version, change the tag and title first,
+e.g. to `chrome-v2.0.0`.
+
+## A release
+
+Most releases only change the extension:
 
 1. Open the draft in [releases](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/releases). It
    lists the pull requests merged since the last release that change what ships.
-2. Try it in your own Chrome: on an up-to-date `main`, run `npm ci && npm run build` in `extensions/chrome`. In your own Chrome, turn off the store version at `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose `extensions/chrome/dist`. Play a game on each site, then remove the unpacked copy and turn the store version back on. The sites' APIs turn away automated
-   browsers, so this is the one check of real data in a real browser.
-3. Upload the package to the store's draft: run the **Chrome extension** workflow on `main` from the Actions tab, or
+2. Try it in your own Chrome: on an up-to-date `main`, run `npm ci && npm run build` in `extensions/chrome`. Turn off
+   the store version at `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose
+   `extensions/chrome/dist`. Play a game on each site, then remove the unpacked copy and turn the store version back
+   on. The sites' APIs turn away automated browsers, so this is the one check of real data in a real browser.
+3. Press **Publish release**. This tags the latest commit on `main`, runs the tests on it, uploads it to the store and
+   submits it for review. It goes live once Google approves it.
+
+Claude can do this with you with the `release` skill.
+
+## A release that changes the store listing
+
+If the draft has a section called **With store listing changes to upload**, or the release adds a language, the listing
+in [`store/`](store) has to go into the same submission. The Chrome Web Store API can't change the listing, and Chrome
+doesn't let extensions control the dashboard, so that part is by hand:
+
+1. Open the draft and try it, as above.
+2. Upload the package to the store's draft: run the **Chrome extension** workflow on `main` from the Actions tab, or
    `gh workflow run chrome-extension.yml --ref main`. Its **Upload to the Chrome Web Store draft** job builds `main`
-   with the draft's version and uploads it without submitting.
-4. If the draft has a section called **With store listing changes to upload**, or the release adds a language, update
-   the listing in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole), under **Store listing**,
-   from [`store/`](store): for each language in the dropdown, the description and screenshots in that language's
-   folder. A new language is in the dropdown once step 3 has uploaded a package with it. Then save the draft. The
-   Chrome Web Store API can't change the listing. The name and short description come from [`_locales`](_locales),
-   which ship with the package.
-5. Press **Publish release**. The version goes up by a minor version if any of the pull requests has the `enhancement`
-   label, and by a patch version if not. For a new major version, change the tag and title first, e.g. to
-   `chrome-v2.0.0`.
+   with the draft's version and uploads it without submitting. A new language now appears in the dashboard.
+3. In the [Developer Dashboard](https://chrome.google.com/webstore/devconsole), under **Store listing**, paste each
+   language's description from `store/<language>/description.txt`. Put the English screenshots under **Global
+   screenshots**, each other language's under its **Localised screenshots**, and `store/promo/small-tile.png` under
+   **Small promo tile**. Save the draft, but don't submit it.
+4. Press **Publish release**. The job sees that the tagged commit is already in the store's draft and only submits it,
+   listing included. If something was merged since step 2, it uploads the tagged commit first.
 
-Claude can take you through all of this with the `release` skill. It runs the workflows, and prepares the listing
-changes for you to make in the dashboard: Chrome doesn't let extensions control Chrome Web Store pages.
+Claude can take you through this with the `release-with-store-listing` skill: it runs the workflows and prepares each
+change for you to make. To change only the listing, do step 3 and press **Submit for review** in the dashboard.
 
-Publishing tags the latest commit on `main`, runs the unit and e2e tests on it and submits the store's draft for review,
-listing included. If that commit isn't the one step 3 uploaded, because something was merged since, it builds and
-uploads the tagged commit first. It goes live once Google approves it.
+## When something goes wrong
 
 If the last version is still in review, the submit job fails and says so, as the store only documents cancelling a
 review before submitting another version. Re-run it once the review is done.
+
+If the job fails after uploading, the store's draft already holds the package, and the listing if you changed it. Submit
+it yourself with **Submit for review** in the dashboard, choosing to publish once approved.
+
+## How it fits together
 
 The API isn't part of this: it deploys on every merge. API changes have to keep working with every extension version
 people still have installed, not only the one in the store. Chrome updates most people within a day or two of a release,

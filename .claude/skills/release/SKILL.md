@@ -1,46 +1,34 @@
 ---
 name: release
-description: Release the Chrome extension to the Chrome Web Store, from checking the draft release to submitting it for review, with the user approving the upload and the submission. Use when asked to release, ship or publish the extension, or to plan or prepare a release.
+description: Release a new version of the Chrome extension to the Chrome Web Store when the store listing stays the same, which is the usual case. Use when asked to release, ship or publish the extension, or to plan a release. If the draft release has a "With store listing changes to upload" section, or adds a language, use release-with-store-listing instead.
 ---
 
 # Release the Chrome extension
 
-Merging to `main` adds each change to a draft GitHub release, `chrome-vX.Y.Z`, and deploys the API. Nothing reaches the store until the draft is published. The steps below take the draft to the store, with the listing updated in the same submission. `extensions/chrome/RELEASING.md` describes the same flow for people.
-
-Ask the user before steps 2 and 4: one uploads to the store, the other submits a version for review.
+Merging to `main` adds each change to a draft GitHub release, `chrome-vX.Y.Z`, and deploys the API. Publishing the draft submits the extension to the store. This skill is for a release where only the extension changes. When the store listing changes too, use `release-with-store-listing`.
 
 ## 1. Check what's going out
 
-- Read the draft: `gh release view chrome-vX.Y.Z` (find the tag with `gh release list`). Note the changes and whether it has a **With store listing changes to upload** section.
+- Find the draft with `gh release list` and read it with `gh release view chrome-vX.Y.Z`. If it has a **With store listing changes to upload** section, or the release adds a language to `_locales`, stop and use `release-with-store-listing`.
 - Check that CI passed on the latest commit on `main`, and ask the user whether any open pull request should go in first.
-- Check the build on the live sites with the `check-real-sites` skill, in English and in every other language in `_locales`. Then ask the user to play a game on each site in their own Chrome with the build loaded unpacked, as `RELEASING.md` says. The sites' APIs turn away automated browsers, so nothing else checks real data in a real browser, and the checks don't cover playing.
+- Check the build on the live sites with the `check-real-sites` skill, in every language in `_locales`. Then ask the user to play a game on each site in their own Chrome with the build loaded unpacked, as `RELEASING.md` says. The sites' APIs turn away automated browsers, so nothing else checks real data in a real browser, and the checks don't cover playing.
 
-## 2. Upload the package to the store's draft
+## 2. Publish, once the user approves
 
-```bash
-gh workflow run chrome-extension.yml --ref main
-```
-
-Watch the run. Its **Upload to the Chrome Web Store draft** job builds `main` with the draft's version, uploads it and stops, without submitting. It refuses if a version is still in review. Note the commit it built.
-
-Nothing should be merged to `main` between this step and step 4. If something is, run this step again, or publishing will upload the newer commit itself.
-
-## 3. Update the listing
-
-If the draft has listing changes, or this release adds a language, follow the `update-store-listing` skill: the user makes the changes in the dashboard, which extensions can't control, and you prepare each one. A new language is in the dashboard's dropdown now that the package with it is in the draft. Stop at **Save draft**.
-
-## 4. Submit
-
-Show the user the version, the changes and what changed in the listing, and ask them to approve submitting it. Then publish the draft, or let them press **Publish release** on GitHub:
+Show the user the version and the changes, and ask them to approve submitting it. Then publish the draft, or let them press **Publish release** on GitHub:
 
 ```bash
 gh release edit chrome-vX.Y.Z --draft=false
 ```
 
-This tags the latest commit on `main` and runs the **Submit to Chrome Web Store** job. It checks whether that commit is the one uploaded in step 2: if so, it only submits the draft, listing included; if not, it uploads the tagged commit first. Watch the job and tell the user the state it reports, normally pending review.
+This tags the latest commit on `main` and runs the **Chrome extension** workflow. Its **Submit to Chrome Web Store** job runs the tests, builds the tagged commit with the tag's version, uploads it to the store and submits it for review, to publish once approved. Watch it with `gh run watch` and tell the user the state it reports, normally pending review.
 
-If the job fails after step 2, nothing is submitted, but the store's draft already holds the package and the listing. Re-running the job uses the workflow from the tagged commit, so it fails the same way if the workflow is at fault. The user can submit the draft themselves with **Submit for review** in the dashboard, choosing to publish once approved. Then fix the workflow for next time.
+If the job fails:
 
-## 5. After the review
+- **"Version … is still in review":** the previous version's review isn't done. Re-run the failed job with `gh run rerun <run id> --failed` once it is.
+- **After the upload:** the store's draft holds the new package, so the user can submit it themselves with **Submit for review** in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole), choosing to publish once approved.
+- **Before the upload:** re-running uses the workflow from the tagged commit, so it fails the same way if the workflow is at fault. Fix the workflow on `main`, upload with `gh workflow run chrome-extension.yml --ref main`, then have the user press **Submit for review**.
+
+## 3. After the review
 
 Reviews have taken from about 10 minutes to about a day. The `check-production` skill shows which version the store serves. Once the new one is live, check production with that skill, and do anything that was waiting for it, such as pull requests marked to merge once the new version is live in the store.
