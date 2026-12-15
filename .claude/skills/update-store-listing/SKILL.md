@@ -49,7 +49,7 @@ The public listing, without signing in, is at `https://chromewebstore.google.com
 
 1. Use `main`, so the listing matches what the draft release will ship.
 2. Ask the user to open the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) in Chrome, sign in themselves and go to the extension's **Store listing**.
-3. Open the folder for them with `open extensions/chrome/store`, and put the first language's description on their clipboard with `pbcopy < extensions/chrome/store/en/description.txt`.
+3. Open the folder for them with `open extensions/chrome/store`, and put the first language's description on their clipboard with `LANG=en_US.UTF-8 pbcopy < extensions/chrome/store/en/description.txt`. Without `LANG`, `pbcopy` reads the file as Mac Roman and garbles the bullets and the Russian.
 4. For each language in the dashboard's dropdown, ask them to paste the description over the old one, remove the old screenshots, drag in that language's five in filename order, and press **Save draft**. Once they've finished a language, put the next one's description on the clipboard.
 5. Ask them to reload and check each language's description and its five screenshots in order.
 6. Ask them to look at the **Privacy** tab and compare its answers with what the extension sends: the API gets the opponent's username and, on Lichess, the player's access token. If the answers don't match, say so, and leave the decision to them.
