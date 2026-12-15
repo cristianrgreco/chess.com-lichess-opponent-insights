@@ -1,4 +1,7 @@
-import { parseOpeningName, shortenOpeningName } from "@/shared/opening-name.js";
+import { vi } from "vitest";
+import { familyKey, parseOpeningName, shortenOpeningName } from "@/shared/opening-name.js";
+import russianFamilies from "@/shared/opening-families/ru.json";
+import { createI18n } from "../../chrome-messages.js";
 
 test.each([
   ["Queens Pawn Opening Accelerated London System", "Accelerated London System", null],
@@ -33,4 +36,69 @@ test.each([
   [{ family: "Kings Indian Attack", line: "Double Fianchetto" }, "Kings Indian Attack, Double Fianchetto"],
 ])("shortens %j to %s", (opening, name) => {
   expect(shortenOpeningName(opening)).toEqual(name);
+});
+
+test("names unnamed Chess.com openings as unknown", () => {
+  expect(parseOpeningName("Undefined")).toEqual({ family: "Unknown opening", line: null });
+});
+
+test("keeps English names in English", () => {
+  expect(parseOpeningName("Sicilian Defense Najdorf Variation")).toEqual({
+    family: "Sicilian Defense",
+    line: "Najdorf",
+  });
+});
+
+describe("in Russian", () => {
+  let openingName;
+
+  beforeAll(async () => {
+    vi.resetModules();
+    vi.stubGlobal("chrome", { i18n: createI18n("ru") });
+    openingName = await import("@/shared/opening-name.js");
+  });
+
+  afterAll(() => {
+    vi.stubGlobal("chrome", { i18n: createI18n("en") });
+  });
+
+  test.each([
+    ["Sicilian Defense Najdorf Variation 6.Be3", "Сицилианская защита", "Najdorf"],
+    ["Kings Gambit Accepted", "Принятый королевский гамбит", null],
+    ["King's Gambit Accepted", "Принятый королевский гамбит", null],
+    ["Caro Kann Defense Advance Variation", "Защита Каро-Канн", "Advance"],
+    ["Caro-Kann Defense", "Защита Каро-Канн", null],
+    ["Grunfeld Defense", "Защита Грюнфельда", null],
+    ["Grünfeld Defense", "Защита Грюнфельда", null],
+    ["Van t Kruijs Opening", "Дебют ван Круйса", null],
+    ["Van't Kruijs Opening", "Дебют ван Круйса", null],
+    ["Queens Pawn Opening Accelerated London System", "Accelerated London System", null],
+    ["Pterodactyl Defense", "Pterodactyl Defense", null],
+    ["Undefined", "Неизвестный дебют", null],
+  ])("names %s as %s and %s", (name, family, line) => {
+    expect(openingName.parseOpeningName(name)).toEqual({ family, line });
+  });
+
+  test.each([
+    [{ family: "Сицилианская защита", line: "Najdorf" }, "Сицилианская, Najdorf"],
+    [{ family: "Английское начало", line: "Kings English" }, "Английское, Kings English"],
+    [{ family: "Защита Каро-Канн", line: "Advance" }, "Защита Каро-Канн, Advance"],
+    [{ family: "Ферзевый гамбит", line: "Chigorin" }, "Ферзевый гамбит, Chigorin"],
+  ])("shortens %j to %s", (opening, name) => {
+    expect(openingName.shortenOpeningName(opening)).toEqual(name);
+  });
+});
+
+describe.each(Object.entries({ ru: russianFamilies }))("the %s opening families", (_, families) => {
+  test.each(Object.keys(families))("include %s as a whole family", (family) => {
+    expect(parseOpeningName(family)).toEqual({ family, line: null });
+  });
+
+  test("have one translation for each family", () => {
+    const translations = new Map();
+    for (const [family, translated] of Object.entries(families)) {
+      expect(translations.get(familyKey(family)) ?? translated).toEqual(translated);
+      translations.set(familyKey(family), translated);
+    }
+  });
 });

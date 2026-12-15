@@ -48,8 +48,9 @@ dependency, disable `react-hooks/exhaustive-deps` for that line and say why.
 
 The extension is in English and Russian, following the browser's language. The text is in [`_locales`](_locales), in
 [Chrome's format](https://developer.chrome.com/docs/extensions/reference/api/i18n). The unit tests check that both
-languages have the same messages, and `tests/e2e/longest-phrases.spec.js` checks that they fit. Opening names stay in
-English, as the sites provide them.
+languages have the same messages, and `tests/e2e/longest-phrases.spec.js` checks that they fit. The sites give opening
+names in English. In Russian, the main name of the opening is translated with
+[`src/shared/opening-families/ru.json`](src/shared/opening-families/ru.json), and the variation stays in English.
 
 For `npm run test:e2e:sites`, set `EXTENSION_LANGUAGE=ru` to see the live pages in Russian. Without `LICHESS_PAT`, it
 shows recorded data on Lichess.

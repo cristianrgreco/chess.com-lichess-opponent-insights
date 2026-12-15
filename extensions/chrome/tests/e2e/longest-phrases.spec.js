@@ -10,7 +10,7 @@ import {
 import { findMisplacedText } from "./text-fit.js";
 
 const LONG_OPENING_NAME = "Nimzo Indian Defense Reshevsky Variation";
-const LONG_OPENING_LABEL = "Nimzo Indian";
+const LONG_OPENING_LABELS = { en: "Nimzo Indian", ru: "Защита Нимцовича" };
 const LICHESS_COLUMN_WIDTHS = [212, 218, 274, 307, 340];
 const EXTRA_WIDTH_OF_THE_SITES_FONTS = { lichess: "0.4px", chesscom: "0.6px" };
 
@@ -82,13 +82,14 @@ const setColumnWidth = (page, width) =>
   page.locator(".round__side").evaluate((column, pixels) => (column.style.width = `${pixels}px`), width);
 
 async function expectTextToFit(panel, options) {
-  const fit = () => findMisplacedText(panel, { longOpeningName: LONG_OPENING_LABEL, ...options });
+  const fit = () => findMisplacedText(panel, options);
   await expect.poll(fit).toEqual([]);
 }
 
 for (const extensionLanguage of ["en", "ru"]) {
   test.describe(`the longest phrases in ${extensionLanguage}`, () => {
     test.use({ extensionLanguage });
+    const longOpeningName = LONG_OPENING_LABELS[extensionLanguage];
 
     test.beforeEach(async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
@@ -110,7 +111,8 @@ for (const extensionLanguage of ["en", "ru"]) {
           await setColumnWidth(page, width);
           for (const tab of await panel.getByRole("tab").all()) {
             await tab.click();
-            await test.step(`${await tab.textContent()} at ${width}px`, () => expectTextToFit(panel));
+            await test.step(`${await tab.textContent()} at ${width}px`, () =>
+              expectTextToFit(panel, { longOpeningName }));
           }
         }
       });
@@ -127,7 +129,7 @@ for (const extensionLanguage of ["en", "ru"]) {
 
         for (const height of [720, 1000]) {
           await page.setViewportSize({ width: 1280, height });
-          await test.step(`${height}px tall`, () => expectTextToFit(panel));
+          await test.step(`${height}px tall`, () => expectTextToFit(panel, { longOpeningName }));
         }
       });
     }
@@ -156,7 +158,7 @@ for (const extensionLanguage of ["en", "ru"]) {
 
         for (const width of LICHESS_COLUMN_WIDTHS) {
           await setColumnWidth(page, width);
-          await test.step(`${width}px`, () => expectTextToFit(panel, { mayWrap: true }));
+          await test.step(`${width}px`, () => expectTextToFit(panel, { mayWrap: true, longOpeningName }));
         }
       });
     }
