@@ -57,6 +57,6 @@ The e2e tests can't show how the panels look on the live sites. After changing s
 
 When parsing data from the sites, such as opening names, try it on a few thousand real games from the public API as well as the recorded ones.
 
-The store listing's descriptions and screenshots are in `extensions/chrome/store`. When a change adds, removes or renames a feature, update every language's `description.txt` in the same pull request. The store API can't upload the listing: use the `update-store-listing` skill.
+The store listing is in `extensions/chrome/store`, with a description and screenshots for each language. The store screenshot e2e test makes the screenshots. When a change adds, removes or renames a feature, update every language's `description.txt` in the same pull request. The store API can't upload the listing: use the `update-store-listing` skill.
 
 Label pull requests that add or change features `enhancement`, so the next release is a minor version. Merging to `main` deploys the API, and publishing the draft release submits the extension to the store: leave both to the user.

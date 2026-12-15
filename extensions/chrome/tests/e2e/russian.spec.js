@@ -40,6 +40,24 @@ test("shows what went wrong on Chess.com", async ({ page, api }) => {
   await expect(panel).toHaveScreenshot("chesscom-error.png");
 });
 
+test("says so when there are no games on Chess.com", async ({ page, api }) => {
+  const noRates = { mateRate: null, resignRate: null, outOfTimeRate: null };
+  const analytics = readJson("data", "chesscom-analytics.json");
+  api.userAnalytics = {
+    status: 200,
+    body: {
+      ...analytics,
+      games: { stats: { numberOfGames: 0, win: noRates, lose: noRates }, results: [], openings: [], moveTimes: [] },
+      performance: { ...analytics.performance, currentWinningStreak: 0, currentLosingStreak: 0, tilt: false },
+    },
+  };
+  await page.goto(CHESSCOM_GAME_URL);
+
+  const panel = page.locator(".ca_chesscom");
+  await expect(panel.getByText("Нет недавних партий в блиц за белых")).toBeVisible();
+  await expect(panel).toHaveScreenshot("chesscom-no-games.png");
+});
+
 for (const width of [222, 340]) {
   test.describe(`Lichess at ${width}px`, () => {
     test.beforeEach(async ({ page, api }) => {
@@ -67,6 +85,16 @@ for (const width of [222, 340]) {
       const panel = page.locator(".ca_lichess");
       await expect(panel.getByRole("button", { name: "Подключить Lichess" })).toBeVisible();
       await expect(panel).toHaveScreenshot(`lichess-sign-in-${width}.png`);
+    });
+
+    test("shows what went wrong", async ({ page, api, serviceWorker }) => {
+      api.userAnalytics = { status: 500, body: {} };
+      await setLichessAccessToken(serviceWorker);
+      await page.goto(LICHESS_GAME_URL);
+
+      const panel = page.locator(".ca_lichess");
+      await expect(panel.getByRole("alert")).toContainText("Не удалось загрузить партии соперника.");
+      await expect(panel).toHaveScreenshot(`lichess-error-${width}.png`);
     });
 
     test("shows that it is loading", async ({ page, api, serviceWorker }) => {

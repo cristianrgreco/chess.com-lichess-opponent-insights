@@ -7,8 +7,10 @@ description: Update the Chrome Web Store listing's descriptions and screenshots 
 
 The listing lives in `extensions/chrome/store/`:
 
-- `<language>/description.txt`: the detailed description for each language in the dashboard's language dropdown, named after `_locales` (`en`, `ru`). Paste it as it is: the store shows plain text, so no Markdown.
-- `screenshots/1-*.png` to `5-*.png`: 1280x800, made by the e2e tests, uploaded in filename order. They're shared by every language.
+One folder for each language in the dashboard's language dropdown, named after `_locales` (`en`, `ru`):
+
+- `<language>/description.txt`: the detailed description. Paste it as it is: the store shows plain text, so no Markdown.
+- `<language>/screenshots/1-*.png` to `5-*.png`: 1280x800, made by the store screenshot e2e test, uploaded in filename order. Each language has its own set, so Russian users see the extension in Russian.
 
 The name and the short summary under it come from `extensionName` and `extensionDescription` in `_locales`. They ship with each release, so they aren't part of this.
 
@@ -20,7 +22,7 @@ Before the draft release is published. Publishing uploads the new package into t
 
 While a version is in review, the dashboard won't let the listing be edited. Wait until the review ends.
 
-A language only appears in the dropdown once a package with it has been uploaded. For a language the store hasn't seen, add its description after that release has been reviewed. The listing then has to be submitted on its own: tell the user, and let them press **Submit for review**.
+A language only appears in the dropdown once a package with it has been uploaded. For a language the store hasn't seen, add its listing after that release has been reviewed. The listing then has to be submitted on its own: tell the user, and let them press **Submit for review**.
 
 ## Before uploading
 
@@ -31,8 +33,8 @@ Read each `description.txt` against the extension on `main`. Every feature it li
 1. Use `main`, so the listing matches what the draft release will ship.
 2. Use Claude in Chrome, in the user's own Chrome. Ask the user to sign in to the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) themselves, with 2-step verification. Never enter their Google password or codes.
 3. Open the extension's **Store listing**. For each language in the dropdown, replace the description with the contents of that language's `description.txt`.
-4. Remove the old screenshots and upload the five files in filename order.
-5. Press **Save draft**. Reload, and check each language's description and the five screenshots in order.
+4. For each language, remove the old screenshots and upload that language's five files in filename order.
+5. Press **Save draft**. Reload, and check each language's description and its five screenshots in order.
 6. Stop there. Don't press **Submit for review**: publishing the draft GitHub release submits the new version along with the listing.
 
 If the dashboard asks for anything else, such as confirming account details or accepting terms, stop and hand it to the user.
