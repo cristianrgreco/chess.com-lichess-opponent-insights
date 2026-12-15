@@ -6,7 +6,11 @@ const COLLAPSED_SIZE = 0.5;
 export default function TileBoard({ layout, width, waiting = false }) {
   const frame = boardFrame(width);
   return (
-    <div className={`ca_tiles ${waiting ? "ca_tiles--waiting" : ""}`} aria-hidden="true">
+    <div
+      className={`ca_tiles ${waiting ? "ca_tiles--waiting" : ""}`}
+      title={layout.board && !waiting ? "Each square is a game, newest first" : undefined}
+      aria-hidden="true"
+    >
       <div
         className={`ca_tiles__board ${layout.board ? "" : "ca_tiles__board--hidden"}`}
         style={{ width: frame.size, height: frame.size, top: frame.top }}
@@ -37,7 +41,7 @@ function Tile({ order, tile, home, onBoard }) {
   );
 }
 
-const squareShade = (i) => ((Math.floor(i / 8) + i) % 2 ? "ca_light" : "ca_dark");
+const squareShade = (i) => ((Math.floor(i / 8) + i) % 2 ? "ca_dark" : "ca_light");
 
 const collapse = ({ x, y, width, height }) => ({
   x: x + width / 2,

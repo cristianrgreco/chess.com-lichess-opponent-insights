@@ -3,7 +3,7 @@ const MAX_RATING = 4000;
 
 export function expectValidAnalytics(analytics) {
   expect(Object.keys(analytics).sort()).toEqual(["games", "latestPuzzleRating", "performance"]);
-  expect(Object.keys(analytics.games).sort()).toEqual(["moveTimes", "openings", "stats"]);
+  expect(Object.keys(analytics.games).sort()).toEqual(["moveTimes", "openings", "results", "stats"]);
 
   expectValidPerformance(analytics.performance);
   expectValidPuzzleRating(analytics.latestPuzzleRating);
@@ -53,7 +53,7 @@ export function expectValidPuzzleRating(puzzleRating) {
   }
 }
 
-function expectValidGames({ stats, openings, moveTimes }) {
+function expectValidGames({ stats, results, openings, moveTimes }) {
   expectCount(stats.numberOfGames);
   expect(stats.numberOfGames).toBeLessThanOrEqual(64);
 
@@ -66,6 +66,9 @@ function expectValidGames({ stats, openings, moveTimes }) {
     { win: 0, lose: 0, draw: 0 },
   );
   expect(totals.win + totals.lose + totals.draw).toEqual(stats.numberOfGames);
+  for (const result of ["win", "draw", "lose"]) {
+    expect(results.filter((aResult) => aResult === result)).toHaveLength(totals[result]);
+  }
   expectValidRates(stats.win, totals.win);
   expectValidRates(stats.lose, totals.lose);
 

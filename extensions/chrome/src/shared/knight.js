@@ -1,14 +1,3 @@
-const KNIGHT_FROM_THE_TOP = [
-  "...#....",
-  "..####..",
-  ".##.###.",
-  "########",
-  "########",
-  "##..####",
-  "...#####",
-  ".#######",
-];
+const KNIGHT = ["...#....", "..####..", ".##.###.", "########", "########", "##..####", "...#####", ".#######"];
 
-export const KNIGHT_SQUARES = KNIGHT_FROM_THE_TOP.toReversed().flatMap((rank) =>
-  Array.from(rank, (square) => square === "#"),
-);
+export const KNIGHT_SQUARES = KNIGHT.flatMap((rank) => Array.from(rank, (square) => square === "#"));

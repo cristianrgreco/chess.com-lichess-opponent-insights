@@ -46,7 +46,7 @@ describe("Lichess", () => {
     expect(response.headers).toEqual({ ...CORS, "Content-Type": "application/json" });
     const body = JSON.parse(response.body);
     expect(Object.keys(body).sort()).toEqual(["games", "latestPuzzleRating", "performance"]);
-    expect(Object.keys(body.games).sort()).toEqual(["moveTimes", "openings", "stats"]);
+    expect(Object.keys(body.games).sort()).toEqual(["moveTimes", "openings", "results", "stats"]);
     expect(body.games.stats.numberOfGames).toEqual(20);
     expect(lichess.isDone()).toBe(true);
   });

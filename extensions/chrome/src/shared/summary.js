@@ -29,6 +29,7 @@ export function summarise({ games, performance, latestPuzzleRating }) {
     draw,
     lose,
     winRate: total ? win / total : null,
+    results: games.results,
     openings,
     wins: summariseEndings(games.stats.win, win),
     losses: summariseEndings(games.stats.lose, lose),

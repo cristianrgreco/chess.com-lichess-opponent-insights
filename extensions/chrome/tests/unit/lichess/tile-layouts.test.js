@@ -112,3 +112,13 @@ test("lists endings in rows when there is no room to mirror them", () => {
   ]);
   expect(layOutEndings(variedGames, 319).mirrored.endings).toHaveLength(3);
 });
+
+test("puts the newest game in the top left corner, in reading order", () => {
+  const summary = { ...variedGames, results: ["lose", ...Array(7).fill("win"), "draw"] };
+
+  const { board, tiles } = layOutResults(summary, 319);
+
+  expect(tiles[0]).toMatchObject({ x: 0, y: board.top, tone: "lose" });
+  expect(tiles[7]).toMatchObject({ x: 7 * board.square, y: board.top, tone: "win" });
+  expect(tiles[8]).toMatchObject({ x: 0, y: board.top + board.square, tone: "draw" });
+});
