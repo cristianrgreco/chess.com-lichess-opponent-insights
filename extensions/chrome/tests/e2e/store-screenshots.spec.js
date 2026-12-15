@@ -12,9 +12,12 @@ const FULL_BOARD = 64;
 
 function readAnalytics(file) {
   const analytics = readJson("data", file);
-  const { stats, openings } = analytics.games;
+  const { stats, openings, results } = analytics.games;
   openings[0].insights.totals.win += FULL_BOARD - stats.numberOfGames;
   stats.numberOfGames = FULL_BOARD;
+  while (results.length < FULL_BOARD) {
+    results.splice(results.length - 8 * (FULL_BOARD - results.length), 0, "win");
+  }
   return analytics;
 }
 

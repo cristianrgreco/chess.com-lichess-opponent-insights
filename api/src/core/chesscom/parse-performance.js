@@ -1,8 +1,10 @@
-import { chesscomDateToString, flipColour } from "./utils.js";
+import { calculateStreak } from "../analytics.js";
+import { parseResults } from "./parse-results.js";
+import { chesscomDateToString } from "./utils.js";
 
 export function parsePerformance(statsResponse, games, gameType, colour, gamesBeforeGap = Infinity) {
   const performance = statsResponse[`chess_${gameType}`];
-  const currentStreak = calculateStreak(games, colour);
+  const currentStreak = calculateStreak(parseResults(games, colour));
   const streakReachesGap = Math.abs(currentStreak) >= gamesBeforeGap;
 
   return {
@@ -30,20 +32,4 @@ function calculateHighestRating(performance) {
       highestRatingDateTime: performance?.last ? chesscomDateToString(performance.last.date) : null,
     };
   }
-}
-
-function calculateStreak(games, colour) {
-  let streak = 0;
-
-  for (const game of games) {
-    const isWin = game[colour].result === "win";
-    const isLoss = game[flipColour(colour)].result === "win";
-
-    if ((!isWin && !isLoss) || (isWin && streak < 0) || (isLoss && streak > 0)) {
-      break;
-    }
-    streak += isWin ? 1 : -1;
-  }
-
-  return streak;
 }

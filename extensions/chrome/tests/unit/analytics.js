@@ -9,11 +9,21 @@ export function createOpening(name, { win = 0, draw = 0, lose = 0, accuracy } = 
   };
 }
 
-export function createAnalytics({ openings, moveTimes, win, lose, performance, puzzles } = {}) {
+export function createAnalytics({
+  openings = [createOpening("Italian Game", { win: 30, draw: 6, lose: 24 })],
+  moveTimes,
+  win,
+  lose,
+  performance,
+  puzzles,
+} = {}) {
   return {
     games: {
       stats: { numberOfGames: 60, win: win ?? DEFAULT_RATES, lose: lose ?? DEFAULT_RATES },
-      openings: openings ?? [createOpening("Italian Game", { win: 30, draw: 6, lose: 24 })],
+      results: openings.flatMap(({ insights }) =>
+        Object.entries(insights.totals).flatMap(([result, count]) => Array(count).fill(result)),
+      ),
+      openings,
       moveTimes: moveTimes ?? Array(2).fill(createMoves({ start: 300, taken: 3, moves: 30 })),
     },
     performance: {

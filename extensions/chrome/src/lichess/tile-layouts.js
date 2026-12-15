@@ -26,7 +26,7 @@ const CLOCK_AXIS_HEIGHT = 15;
 const PREVIEW_STEP = 15;
 const PREVIEW_ROWS = 4;
 const PREVIEW_PICTURES = [
-  { label: "Results", rows: ["llll", "lldw", "wwww", "wwww"] },
+  { label: "Results", rows: ["wlww", "lwdw", "wwlw", "wlwl"] },
   { label: "Openings", rows: ["wwwl", "wwl", "wl", "wl"] },
   { label: "Endings", rows: ["ww.l.", "ww.ll", ".w.l.", "w..ll"] },
   { label: "Clock", rows: ["1331", "2421", "3442", "4224"] },
@@ -49,13 +49,12 @@ export function boardFrame(width) {
 }
 
 export function squareOnBoard({ square, top }, i) {
-  return { x: (i % 8) * square, y: top + (7 - Math.floor(i / 8)) * square, width: square, height: square };
+  return { x: (i % 8) * square, y: top + Math.floor(i / 8) * square, width: square, height: square };
 }
 
 export function layOutResults(summary, width) {
   const board = boardFrame(width);
-  const results = listResults(summary);
-  return { board, tiles: toTiles(results.map((tone, i) => ({ ...squareOnBoard(board, i), tone }))) };
+  return { board, tiles: toTiles(summary.results.map((tone, i) => ({ ...squareOnBoard(board, i), tone }))) };
 }
 
 export function layOutKnight(width) {
@@ -138,13 +137,9 @@ export function layOutPreview(width, top) {
   };
 }
 
-function listResults(summary) {
-  return RESULTS.flatMap((result) => times(summary[result], () => result));
-}
-
 function assignSpots(summary, spots) {
   const next = { win: 0, draw: 0, lose: 0 };
-  return toTiles(listResults(summary).map((tone) => ({ ...spots[tone][next[tone]++], tone })));
+  return toTiles(summary.results.map((tone) => ({ ...spots[tone][next[tone]++], tone })));
 }
 
 function listOpeningRows(summary) {

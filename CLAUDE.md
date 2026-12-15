@@ -34,7 +34,13 @@ Text has to fit at its longest, not only with the test data:
 - Opening names can be any length, so they end in an ellipsis, with the full name in `title`.
 - When adding or changing a phrase, add its longest form to the "longest phrases" e2e test. Measuring an element's text needs one range over the whole element, because React splits `lost last {count}` into several text nodes.
 
-The results board has 64 squares, so the API looks up 64 games (`NUMBER_OF_GAMES`, once for each site). Change them together.
+The results board has 64 squares, so the API looks up 64 games (`NUMBER_OF_GAMES`, once for each site). Change them together. The board shows `games.results` in the order the games were played, newest in the top left.
+
+## API
+
+Check any change to what the API asks Lichess or Chess.com for against the real site, with the live tests or a script, before merging: merging deploys it. Mocks only show what you expect. For example, Lichess sends games in batches of 30, so asking for 64 returns 90. `fetchGames` stops reading at 64.
+
+A Lichess token allows only one game export at a time. The live tests in CI share one token across jobs that run in parallel, so they can make each other slow. Compare timings across runs before blaming a change.
 
 The e2e tests can't show how the panels look on the live sites. After changing styles, layout or page scraping, use the `check-real-sites` skill.
 

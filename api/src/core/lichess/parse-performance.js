@@ -1,5 +1,7 @@
-export function parsePerformance({ perf, stat } = {}) {
-  const currentLosingStreak = stat?.resultStreak?.loss?.cur?.v ?? 0;
+import { calculateStreak } from "../analytics.js";
+
+export function parsePerformance({ perf, stat } = {}, results = []) {
+  const currentStreak = calculateStreak(results);
 
   return {
     lowestRating: stat?.lowest?.int ?? null,
@@ -9,8 +11,8 @@ export function parsePerformance({ perf, stat } = {}) {
     currentRating: perf?.glicko?.rating ?? null,
     totalNumberOfGames: stat?.count?.all ?? 0,
     totalNumberOfDisconnects: stat?.count?.disconnects ?? 0,
-    currentLosingStreak,
-    currentWinningStreak: stat?.resultStreak?.win?.cur?.v ?? 0,
-    tilt: currentLosingStreak >= 3,
+    currentLosingStreak: Math.max(0, -currentStreak),
+    currentWinningStreak: Math.max(0, currentStreak),
+    tilt: currentStreak <= -3,
   };
 }

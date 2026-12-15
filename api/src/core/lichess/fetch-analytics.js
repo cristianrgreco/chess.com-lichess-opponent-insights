@@ -6,6 +6,7 @@ import { parseMoveTimes } from "./parse-move-times.js";
 import { parseOpenings } from "./parse-openings.js";
 import { parsePerformance } from "./parse-performance.js";
 import { parsePuzzleRating } from "./parse-puzzle-rating.js";
+import { parseResults } from "./parse-results.js";
 
 export async function fetchAnalytics(authorisation, username, gameType, colour) {
   const allGames = await fetchGames(authorisation, username, gameType, colour);
@@ -13,14 +14,16 @@ export async function fetchAnalytics(authorisation, username, gameType, colour) 
   const ratingHistory = await fetchRatingHistory(authorisation, username);
 
   const games = allGames.filter((game) => game.opening);
+  const results = parseResults(games, colour);
 
   return {
     games: {
       stats: parseGameStats(games, colour),
+      results,
       openings: parseOpenings(games, colour),
       moveTimes: parseMoveTimes(games, colour),
     },
-    performance: parsePerformance(performance),
+    performance: parsePerformance(performance, results),
     latestPuzzleRating: parsePuzzleRating(ratingHistory),
   };
 }
