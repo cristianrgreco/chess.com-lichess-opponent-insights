@@ -55,6 +55,8 @@ A Lichess token allows only one game export at a time. The live tests in CI shar
 
 The e2e tests can't show how the panels look on the live sites. After changing styles, layout or page scraping, use the `check-real-sites` skill.
 
+To see how production is doing after a deploy or release, use the `check-production` skill.
+
 When parsing data from the sites, such as opening names, try it on a few thousand real games from the public API as well as the recorded ones.
 
 The store listing is in `extensions/chrome/store`, with a description and screenshots for each language. The store screenshot e2e test makes the screenshots. When a change adds, removes or renames a feature, update every language's `description.txt` in the same pull request. The store API can't upload the listing: use the `update-store-listing` skill.
