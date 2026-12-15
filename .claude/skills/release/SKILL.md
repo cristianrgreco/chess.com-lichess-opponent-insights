@@ -27,7 +27,7 @@ Nothing should be merged to `main` between this step and step 4. If something is
 
 ## 3. Update the listing
 
-If the draft has listing changes, or this release adds a language, follow the `update-store-listing` skill. A new language is in the dashboard's dropdown now that the package with it is in the draft. Stop at **Save draft**.
+If the draft has listing changes, or this release adds a language, follow the `update-store-listing` skill: the user makes the changes in the dashboard, which extensions can't control, and you prepare each one. A new language is in the dashboard's dropdown now that the package with it is in the draft. Stop at **Save draft**.
 
 ## 4. Submit
 
