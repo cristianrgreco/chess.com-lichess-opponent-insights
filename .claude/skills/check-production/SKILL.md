@@ -1,0 +1,127 @@
+---
+name: check-production
+description: Check how the deployed API is doing since a release or deploy, from CI's live runs, CloudWatch metrics and the Lambda logs. Use after merging to main, after publishing a release, or when asked how things are looking in production.
+---
+
+# Check production
+
+What you find stays in the conversation. The logs hold players' usernames and the repo is public, so never put usernames, request counts or other usage figures in the repo, a pull request or an issue.
+
+## What changed, and when
+
+1. Releases: `gh release list --limit 5`. A draft isn't out yet, and a published one reaches players only after the store review, which has taken from about 10 minutes to about a day. To see the version the store serves now:
+
+   ```bash
+   curl -s "https://clients2.google.com/service/update2/crx?response=updatecheck&acceptformat=crx3&prodversion=140.0&x=id%3Dldopalelffalhfdpfnljnepkglbocdgg%26uc" | grep -o '<updatecheck[^>]*' | grep -o 'version="[^"]*"'
+   ```
+
+   The first `version=` in the reply belongs to the XML header, hence the two greps. Older versions keep calling the API for days after a release.
+
+2. API deploys: every merge to `main` that touches `api/` deploys, then runs the live tests as a smoke test. List them with `gh run list --workflow api.yml --branch main --limit 10`, and check the stack's last update with `AWS_REGION=eu-west-2 aws cloudformation describe-stacks --stack-name chess-analytics-prod --query 'Stacks[0].LastUpdatedTime'`.
+3. When a change might matter, compare the windows between deploys, not whole days.
+
+Weekly users, installs and languages are only in the Chrome Web Store dashboard, which the user can export as CSV. Never commit those figures either.
+
+## CI
+
+- Look at the nightly and manual runs (`gh run list --workflow live.yml --limit 10`) and the smoke tests in the deploy runs. For a failure, `gh run view <id> --log-failed`.
+- `gh run view --log` refuses while the run is still going. For a job that has finished in a run that hasn't, use `gh api --allow-escape-sequences repos/{owner}/{repo}/actions/jobs/<job-id>/logs`.
+- A manual live run tests its own branch against the deployed API, so it fails when the branch expects something that isn't deployed yet. Check the run's `headBranch` before blaming production.
+- Chess.com has stalled for minutes right after a deploy. Before blaming the change, call the API yourself with `curl` and re-run the failed jobs with `gh run rerun <id> --failed`.
+- The timing tests print each site's median times. Compare them across runs with `gh run view <id> --log | grep '| Median |'`.
+
+## AWS
+
+Stay read-only: read metrics and logs, never DynamoDB items. Before the first AWS call, tell the user what you'll read, because they may need to allow the calls.
+
+The AWS CLI needs credentials for the account with the stack in `eu-west-2`. If it says the session has expired, ask the user to run `aws login`. Don't go looking for credentials.
+
+Set the region with `AWS_REGION=eu-west-2`. zsh doesn't split variables into words, so `R="--region eu-west-2"; aws $R ...` fails.
+
+- Functions: `chess-analytics-prod-fetchUserAnalytics`, `-getOpponentNotes` and `-createOrUpdateOpponentNotes`.
+- API Gateway: `prod-chess-analytics`.
+- Logs: `/aws/lambda/chess-analytics-prod-*`, kept for 14 days. Metrics go back further.
+
+The scripts in this folder need `aws`, `jq` and `node`:
+
+- `metrics.sh <start> [end]` prints one row per day: the analytics function's calls, errors, throttles and duration, calls to the notes functions, and API Gateway's requests, 4XX, 5XX and p95 latency. Times are ISO 8601, such as `2026-12-09T20:30:00Z`.
+- `insights.sh <start> <end|now> <query>` runs a Logs Insights query on the analytics function's logs and prints the rows tab-separated.
+
+## Logs Insights queries
+
+Each request logs `Request received: {...}` with its parameters and `Responded <status> in <ms> ms`. Upstream problems log `<platform> <url> timed out` or `responded with <status>: <body>`, and unexpected errors log `ERROR` with a stack trace.
+
+Responses by day and status:
+
+```
+filter @message like /Responded/
+| parse @message "Responded * in * ms" as status, ms
+| stats count(*) as n, pct(ms, 50) as p50, pct(ms, 95) as p95 by bin(1d) as day, status
+| sort day, status
+```
+
+Response times by site, with test players apart:
+
+```
+filter @message like /Request received|Responded/
+| parse @message /"platform":"(?<platform>[a-z]+)"/
+| parse @message /"username":"(?<player>[^"]+)"/
+| parse @message /Responded (?<status>\d+) in (?<ms>\d+) ms/
+| stats earliest(platform) as site, earliest(player) as who, max(ms) as duration, max(status) as code by @requestId
+| filter code = 200
+| stats count(*) as n, pct(duration, 50) as p50, pct(duration, 90) as p90 by site, who =~ /(?i)^(thibault|DrNykterstein|penguingim1|ci-smoke-test|Hikaru|leanbeansteenmachine|no_such_user_.*)$/ as test
+| sort site, test
+```
+
+Failed requests from real players, by player and game type:
+
+```
+filter @message like /Request received|Responded/
+| parse @message /"platform":"(?<platform>[a-z]+)"/
+| parse @message /"username":"(?<player>[^"]+)"/
+| parse @message /"gameType":"(?<type>[^"]+)"/
+| parse @message /Responded (?<status>\d+) in/
+| stats earliest(platform) as site, earliest(player) as who, earliest(type) as game_type, max(status) as code by @requestId
+| filter code != 200 and not (who =~ /(?i)^(thibault|DrNykterstein|penguingim1|ci-smoke-test|Hikaru|leanbeansteenmachine|no_such_user_.*)$/)
+| stats count(*) as n by site, code, who, game_type
+| sort n desc
+```
+
+Upstream problems:
+
+```
+filter @message like /timed out|responded with|Continuing without|ERROR/
+| parse @message /(?<kind>timed out|responded with \d+|Continuing without|ERROR)/
+| stats count(*) as n by kind
+| sort n desc
+```
+
+Lichess times by Lambda container, oldest first:
+
+```
+filter @message like /Request received|Responded/
+| parse @message /"platform":"(?<platform>[a-z]+)"/
+| parse @message /Responded (?<status>\d+) in (?<ms>\d+) ms/
+| stats earliest(@timestamp) as t, earliest(platform) as site, max(ms) as duration, max(status) as code by @requestId, @logStream
+| filter site = "lichess"
+| sort @logStream, t
+```
+
+Everything one request logged: `filter @requestId = "<id>" | sort @timestamp asc`.
+
+## Reading the numbers
+
+- The live tests call the API, in bursts, as `thibault`, `DrNykterstein`, `penguingim1` and `ci-smoke-test` on Lichess, and as `Hikaru`, `leanbeansteenmachine` and a random `no_such_user_*` on Chess.com. Keep the queries' list in step with `api/tests/live` and `extensions/chrome/tests/e2e`.
+- The tests cause most 4XXs: `colour=red` gives 400, Lichess without a token gives 401, and `no_such_user_*` gives 404. Leave them out before calling a 4XX a real player's.
+- A real player's failed request often points to an extension bug: a placeholder name in another language, a "Coach …" bot, a `Guest\d+` opponent or a game type the API doesn't support. Usernames with spaces get a 400.
+- If one site gets no requests from real players, its page detection has probably broken. In December 2026 Chess.com changed its game-type icon. Use the `check-real-sites` skill.
+- Lambda's `Errors` count only crashes. The handler turns upstream failures into 502 and 504 responses, which show as API Gateway 5XXs and in the logs.
+- A 504 after 25 s is the request deadline. On Lichess, one after 15 s is the game export timeout. Both are in `timeouts` in `api/src/core/upstream.js`. A timeout that strikes while games are still arriving logs only the 504, not `timed out`.
+- CI's live jobs share one Lichess token, which allows one game export at a time, so they can slow each other. Real players each use their own token.
+- Lichess slows game exports from IP addresses that its proxy database lists as VPNs or proxies, to between a third and a fifth of the usual 30 games a second (`IpTrust.throttle` in `lichess-org/lila`). Now and then a Lambda container gets such an address and keeps it for as long as it lives. Every Lichess request it handles then takes about 11 s or times out, while its Chess.com requests stay fast, and CI's timing test fails when it lands there. When Lichess times look split in two, run the query by container.
+- Extensions older than 1.7.0 still call the opponent notes endpoints. Once those calls stop, remove the endpoints, and their columns in `metrics.sh`.
+- The usage plan in `serverless.yml` limits nothing, because no method requires an API key.
+
+## Report
+
+Say what's released and deployed, which version the store serves, and how CI is doing. Then list the errors and slow responses since, each with its evidence: when, which request IDs, and whether real players or only tests were affected.
