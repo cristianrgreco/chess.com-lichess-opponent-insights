@@ -20,8 +20,8 @@ so a release can bundle as many changes as you like.
    label, and by a patch version if not. For a new major version, change the tag and title first, e.g. to
    `chrome-v2.0.0`.
 
-Claude can do all of this with you using the `release` skill: you sign in to the dashboard and approve the upload and
-the submission.
+Claude can take you through all of this with the `release` skill. It runs the workflows, and prepares the listing
+changes for you to make in the dashboard: Chrome doesn't let extensions control Chrome Web Store pages.
 
 Publishing tags the latest commit on `main`, runs the unit and e2e tests on it and submits the store's draft for review,
 listing included. If that commit isn't the one step 3 uploaded, because something was merged since, it builds and
