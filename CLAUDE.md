@@ -73,7 +73,7 @@ The e2e tests:
 - Signed out, the Lichess panel sends no requests at all, so a test that expects no request must sign in first with `setLichessAccessToken`. Check that a new regression test fails without the fix.
 - `@playwright/test` is pinned to an exact version, because the tests run in the Playwright Docker image of that version. Before bumping it, check that `mcr.microsoft.com/playwright:v<version>-noble` has been published.
 
-The store listing is in `extensions/chrome/store`, with a description and screenshots for each language. The store screenshot e2e test makes the screenshots. When a change adds, removes or renames a feature, update every language's `description.txt` in the same pull request. The store API can't upload the listing: use the `update-store-listing` skill.
+The store listing is in `extensions/chrome/store`: a description and screenshots for each language, and a promo tile. The store screenshot e2e test makes the images. When a change adds, removes or renames a feature, update every language's `description.txt` in the same pull request. The store API can't upload the listing: see the `release-with-store-listing` skill.
 
 ## API
 
@@ -103,7 +103,7 @@ API Gateway ends a request after 29 seconds with a 504 that the extension can't 
 
 `main` only takes pull requests, merged by squashing. The jobs named `Test`, `Unit tests` and `E2E tests` must pass, so don't rename them, and don't limit which pull requests run their workflows: a required check from a workflow that never runs stays pending for ever.
 
-Label pull requests that add or change features `enhancement`, so the next release is a minor version. Merging to `main` deploys the API, and publishing the draft release submits the extension to the store: leave both to the user. To release, follow the `release` skill: it uploads the package to the store's draft first, so the listing for every language goes into the same submission.
+Label pull requests that add or change features `enhancement`, so the next release is a minor version. Merging to `main` deploys the API, and publishing the draft release submits the extension to the store: leave both to the user. To release, follow the `release` skill, or `release-with-store-listing` when the draft release has store listing changes or adds a language.
 
 When the user says to merge, check that every check passed on the pull request's latest commit, merge with `gh pr merge <number> --squash --match-head-commit <sha>`, and follow the deploy and its smoke test to the end.
 
