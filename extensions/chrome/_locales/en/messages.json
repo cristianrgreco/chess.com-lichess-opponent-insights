@@ -52,6 +52,9 @@
   "loadingBoard": {
     "message": "Looking up their recent games"
   },
+  "eachSquareIsAGame": {
+    "message": "Each square is a game, newest first"
+  },
   "loadFailed": {
     "message": "Couldn’t load this opponent’s games."
   },

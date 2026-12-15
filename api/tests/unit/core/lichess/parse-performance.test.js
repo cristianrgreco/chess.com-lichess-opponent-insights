@@ -10,16 +10,22 @@ test("should parse a real performance response", () => {
     currentRating: 1469.51,
     totalNumberOfGames: 9439,
     totalNumberOfDisconnects: 72,
-    currentLosingStreak: 2,
+    currentLosingStreak: 0,
     currentWinningStreak: 0,
     tilt: false,
   });
 });
 
-test("should be on tilt after 3 losses in a row", () => {
-  const response = { stat: { resultStreak: { loss: { cur: { v: 3 } }, win: { cur: { v: 0 } } } } };
-
-  expect(parsePerformance(response)).toEqual(expect.objectContaining({ currentLosingStreak: 3, tilt: true }));
+test.each([
+  [["win", "win", "lose"], { currentWinningStreak: 2, currentLosingStreak: 0, tilt: false }],
+  [["lose", "lose", "win", "lose"], { currentWinningStreak: 0, currentLosingStreak: 2, tilt: false }],
+  [["lose", "lose", "lose", "draw"], { currentWinningStreak: 0, currentLosingStreak: 3, tilt: true }],
+  [["draw", "win"], { currentWinningStreak: 0, currentLosingStreak: 0, tilt: false }],
+  [["win", "win"], { currentWinningStreak: 2, currentLosingStreak: 0, tilt: false }],
+])("should count the streak from the games shown, newest first: %j", (results, streak) => {
+  expect(parsePerformance(readJsonFixture("lichess/perf-blitz.json"), results)).toEqual(
+    expect.objectContaining(streak),
+  );
 });
 
 test("should handle a player who has never played the game type", () => {

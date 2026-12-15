@@ -40,6 +40,13 @@ describe("openings", () => {
     ]);
   });
 
+  test("groups the results when the API doesn't list each game", () => {
+    const analytics = createAnalytics({ openings: [createOpening("Scotch Game", { win: 2, draw: 1, lose: 1 })] });
+    delete analytics.games.results;
+
+    expect(summarise(analytics).results).toEqual(["win", "win", "draw", "lose"]);
+  });
+
   test("keeps the accuracy that only Lichess provides", () => {
     const openings = [createOpening("Scotch Game", { win: 3, accuracy: 81.4 })];
 

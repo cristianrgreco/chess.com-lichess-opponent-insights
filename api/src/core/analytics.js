@@ -23,6 +23,16 @@ export function valuesForColour(values, colour) {
   return values.filter((_, i) => i % 2 === (colour === "white" ? 0 : 1));
 }
 
+export function calculateStreak(results) {
+  const [latest] = results;
+  if (latest !== "win" && latest !== "lose") {
+    return 0;
+  }
+  const length = results.findIndex((result) => result !== latest);
+  const streak = length === -1 ? results.length : length;
+  return latest === "win" ? streak : -streak;
+}
+
 export const sortByNumberOfGamesDesc = (a, b) => b.insights.numberOfGames - a.insights.numberOfGames;
 
 function roundToHundredths(value) {

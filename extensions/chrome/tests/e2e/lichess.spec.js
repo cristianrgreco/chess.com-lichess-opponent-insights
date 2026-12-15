@@ -288,7 +288,7 @@ test.describe("when connected", () => {
     const noRates = { mateRate: null, resignRate: null, outOfTimeRate: null };
     api.userAnalytics.body = {
       ...analytics,
-      games: { stats: { numberOfGames: 0, win: noRates, lose: noRates }, openings: [], moveTimes: [] },
+      games: { stats: { numberOfGames: 0, win: noRates, lose: noRates }, results: [], openings: [], moveTimes: [] },
     };
     await page.goto(LICHESS_GAME_URL);
 

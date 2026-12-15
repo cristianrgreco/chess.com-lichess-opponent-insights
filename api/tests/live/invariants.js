@@ -3,11 +3,12 @@ const MAX_RATING = 4000;
 
 export function expectValidAnalytics(analytics) {
   expect(Object.keys(analytics).sort()).toEqual(["games", "latestPuzzleRating", "performance"]);
-  expect(Object.keys(analytics.games).sort()).toEqual(["moveTimes", "openings", "stats"]);
+  expect(Object.keys(analytics.games).sort()).toEqual(["moveTimes", "openings", "results", "stats"]);
 
   expectValidPerformance(analytics.performance);
   expectValidPuzzleRating(analytics.latestPuzzleRating);
   expectValidGames(analytics.games);
+  expectStreakToMatchResults(analytics.performance, analytics.games.results);
 }
 
 export function expectValidPerformance(performance) {
@@ -33,6 +34,18 @@ export function expectValidPerformance(performance) {
   expectValidStreaks(performance);
 }
 
+function expectStreakToMatchResults({ currentWinningStreak, currentLosingStreak }, results) {
+  if (currentWinningStreak === null) {
+    return;
+  }
+  const streak = currentWinningStreak || currentLosingStreak;
+  const result = currentWinningStreak ? "win" : "lose";
+  expect(results.slice(0, streak)).toEqual(Array(streak).fill(result));
+  if (streak > 0 && results.length > streak) {
+    expect(results[streak]).not.toEqual(result);
+  }
+}
+
 function expectValidStreaks({ currentWinningStreak, currentLosingStreak, tilt }) {
   if (currentWinningStreak === null) {
     expect(currentLosingStreak).toBeNull();
@@ -53,7 +66,7 @@ export function expectValidPuzzleRating(puzzleRating) {
   }
 }
 
-function expectValidGames({ stats, openings, moveTimes }) {
+function expectValidGames({ stats, results, openings, moveTimes }) {
   expectCount(stats.numberOfGames);
   expect(stats.numberOfGames).toBeLessThanOrEqual(64);
 
@@ -66,6 +79,9 @@ function expectValidGames({ stats, openings, moveTimes }) {
     { win: 0, lose: 0, draw: 0 },
   );
   expect(totals.win + totals.lose + totals.draw).toEqual(stats.numberOfGames);
+  for (const result of ["win", "draw", "lose"]) {
+    expect(results.filter((aResult) => aResult === result)).toHaveLength(totals[result]);
+  }
   expectValidRates(stats.win, totals.win);
   expectValidRates(stats.lose, totals.lose);
 

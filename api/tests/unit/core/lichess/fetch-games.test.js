@@ -38,6 +38,15 @@ test("should not send an authorisation header when there is none", async () => {
   expect(lichess.isDone()).toBe(true);
 });
 
+test("should return 64 games when Lichess sends more, as it does by rounding up to batches of 30", async () => {
+  const games = Array.from({ length: 90 }, (_, i) => JSON.stringify({ id: i }));
+  nock("https://lichess.org").get("/api/games/user/DrNykterstein").query(true).reply(200, games.join("\n"));
+
+  const fetched = await fetchGames("Bearer token", "DrNykterstein", "blitz", "white");
+
+  expect(fetched.map(({ id }) => id)).toEqual(Array.from({ length: 64 }, (_, i) => i));
+});
+
 test("should wait longer than for other requests, as Lichess can take ~10s to export some players' games", async () => {
   const defaults = { ...timeouts };
   Object.assign(timeouts, { requestMs: 20, lichessGameExportMs: 2_000 });

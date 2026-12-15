@@ -43,6 +43,7 @@ test("should return analytics for the player's games as white", async () => {
     win: { mateRate: 0, resignRate: 1, outOfTimeRate: 0 },
     lose: { mateRate: 0.5, resignRate: 0.25, outOfTimeRate: 0 },
   });
+  expect(analytics.games.results).toEqual(["lose", "lose", "win", "lose", "lose"]);
   expect(analytics.games.openings).toHaveLength(5);
   expect(analytics.games.openings[0]).toEqual({
     name: "Queens Pawn Opening 1...d6 2.Bf4",

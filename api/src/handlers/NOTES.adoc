@@ -15,6 +15,7 @@ Responses:
 Semantics:
 
 * `games.stats.win.*Rate` are the fractions of the player's wins that ended by mate, resignation or the opponent running out of time; `lose.*Rate` likewise for losses. Draws are excluded. Rates are `null` when there are no wins (or losses).
+* `games.results` has `win`, `draw` or `lose` for each game, newest first.
 * `games.moveTimes` has one list per game of `[timeRemainingBeforeMove, timeTakenForMove]` (seconds) for each of the player's moves in order, with the increment added back.
 * Chess.com games come from the player's 12 most recent months with games, up to 64 games. Months that Chess.com fails to return are skipped, and if it's rate limiting or too slow, the games found so far are used. The request only fails if none of those months could be fetched.
 * `performance.currentWinningStreak` and `performance.currentLosingStreak` are `null` if the streak can't be known because it reaches a month that Chess.com failed to return.
@@ -53,6 +54,7 @@ Semantics:
                 "outOfTimeRate": 0
             }
         },
+        "results": ["lose", "lose", "lose", "lose", "win", "draw"],
         "openings": [
             {
                 "name": "Queen's Gambit Accepted",

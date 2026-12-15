@@ -205,7 +205,7 @@ test.describe("unusual opponents", () => {
   test("says so when there are no games", async ({ page, api }) => {
     const noRates = { mateRate: null, resignRate: null, outOfTimeRate: null };
     api.userAnalytics.body = {
-      games: { stats: { numberOfGames: 0, win: noRates, lose: noRates }, openings: [], moveTimes: [] },
+      games: { stats: { numberOfGames: 0, win: noRates, lose: noRates }, results: [], openings: [], moveTimes: [] },
       performance: {
         lowestRating: null,
         highestRating: null,
@@ -323,6 +323,39 @@ test("does nothing for daily games", async ({ page, api }) => {
 
   await expect(page.locator(".ca_chesscom")).toHaveCount(0);
   expect(api.requests).toHaveLength(0);
+});
+
+test("keeps the marks of busy openings and endings inside their columns", async ({ page, api }) => {
+  const onlyMates = { mateRate: 1, resignRate: 0, outOfTimeRate: 0 };
+  const opening = {
+    name: "Italian Game",
+    insights: { numberOfGames: 64, totals: { win: 60, draw: 0, lose: 4 }, results: {} },
+    variations: [],
+  };
+  api.userAnalytics.body = {
+    ...analytics,
+    games: {
+      ...analytics.games,
+      stats: { numberOfGames: 64, win: onlyMates, lose: onlyMates },
+      results: [...Array(60).fill("win"), ...Array(4).fill("lose")],
+      openings: [opening],
+    },
+  };
+  await page.goto(CHESSCOM_GAME_URL);
+  const panel = page.locator(".ca_chesscom");
+  await expect(panel.getByText("Last 64 blitz games as White")).toBeVisible();
+
+  const overflowing = await panel.locator(".ca_marks").evaluateAll(
+    (rows) =>
+      rows.filter((row) => {
+        const { left, right } = row.getBoundingClientRect();
+        return Array.from(row.children).some((mark) => {
+          const box = mark.getBoundingClientRect();
+          return box.left < left - 0.5 || box.right > right + 0.5;
+        });
+      }).length,
+  );
+  expect(overflowing).toEqual(0);
 });
 
 test("marks the handle when the insights can't be loaded, and can try again", async ({ page, api }) => {
