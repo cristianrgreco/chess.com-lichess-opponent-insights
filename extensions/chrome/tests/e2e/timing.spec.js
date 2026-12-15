@@ -1,13 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import {
-  CHESSCOM_GAME_URL,
-  expect,
-  LICHESS_GAME_URL,
-  routeModifiedPage,
-  setLichessAccessToken,
-  test,
-} from "./fixtures.js";
+import { CHESSCOM_GAME_URL, expect, LICHESS_GAME_URL, routeModifiedPage, test } from "./fixtures.js";
 
 const NUMBER_OF_LOADS = 3;
 const MAX_MEDIAN_TOTAL_MS = 8_000;
@@ -26,9 +19,7 @@ test.describe("@timing", () => {
     await expectFastInsights(page, "Chess.com", CHESSCOM_GAME_URL);
   });
 
-  test("shows Lichess insights soon after the page loads", async ({ page, serviceWorker }) => {
-    test.skip(!process.env.LICHESS_PAT, "Needs a Lichess personal access token in LICHESS_PAT");
-    await setLichessAccessToken(serviceWorker, process.env.LICHESS_PAT);
+  test("shows Lichess insights soon after the page loads", async ({ page }) => {
     await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
       html.replaceAll("OpponentName", "DrNykterstein"),
     );

@@ -1,12 +1,4 @@
-import {
-  answerLichessSignIn,
-  CHESSCOM_GAME_URL,
-  expect,
-  LICHESS_GAME_URL,
-  routeModifiedPage,
-  setLichessAccessToken,
-  test,
-} from "./fixtures.js";
+import { CHESSCOM_GAME_URL, expect, LICHESS_GAME_URL, routeModifiedPage, test } from "./fixtures.js";
 import { findMisplacedText } from "./text-fit.js";
 
 const LONG_OPENING_NAME = "Nimzo Indian Defense Reshevsky Variation";
@@ -28,13 +20,15 @@ const OPPONENTS = {
     openings: [createOpening(LONG_OPENING_NAME, { win: 10, draw: 2, lose: 2 }), ...otherOpenings(15, { lose: 2 })],
     lose: ends({ outOfTimeRate: 1 }),
     moveTimes: thinks(5400, 125),
-    performance: { currentRating: 1843, highestRating: 3187, currentLosingStreak: 58, tilt: true },
+    performance: { currentRating: 1843, highestRating: 3187 },
+    streak: -30,
   },
   "close to their peak and winning": {
     openings: [createOpening(LONG_OPENING_NAME, { draw: 4, lose: 20 }), ...otherOpenings(22, { win: 1 })],
     lose: ends({ resignRate: 1 }),
     moveTimes: thinks(600, 8.8),
-    performance: { currentRating: 2888, highestRating: 2987, currentWinningStreak: 64 },
+    performance: { currentRating: 2888, highestRating: 2987 },
+    streak: 22,
   },
   "at their peak after losing once": {
     openings: [
@@ -43,33 +37,45 @@ const OPPONENTS = {
     ],
     lose: ends({ mateRate: 1 }),
     moveTimes: thinks(180, 2.5),
-    performance: { currentRating: 2987, highestRating: 2987, currentLosingStreak: 1 },
+    performance: { currentRating: 2987, highestRating: 2987 },
+    streak: -1,
   },
   "without a rating after winning once": {
     openings: [createOpening(LONG_OPENING_NAME, { draw: 20, lose: 14 }), ...otherOpenings(15, { win: 1, lose: 1 })],
     lose: ends(),
     moveTimes: [],
-    performance: { currentRating: null, highestRating: null, currentWinningStreak: 1 },
+    performance: { currentRating: null, highestRating: null },
+    streak: 1,
   },
   "without a rating after losing twice": {
     openings: [createOpening(LONG_OPENING_NAME, { win: 32, draw: 1, lose: 1 }), ...otherOpenings(15, { lose: 1 })],
     lose: ends(),
     moveTimes: thinks(60, 0.5),
-    performance: { currentRating: null, highestRating: null, currentLosingStreak: 2 },
+    performance: { currentRating: null, highestRating: null },
+    streak: -2,
   },
 };
 
-function createAnalytics({ openings, lose, moveTimes, performance }) {
+function resultsWithStreak(openings, streak) {
+  const totals = { win: 0, draw: 0, lose: 0 };
+  for (const { insights } of openings) {
+    for (const result of Object.keys(totals)) totals[result] += insights.totals[result];
+  }
+  const latest = streak > 0 ? "win" : "lose";
+  totals[latest] -= Math.abs(streak);
+  const ender = ["draw", "win", "lose"].find((result) => result !== latest && totals[result] > 0);
+  if (ender) totals[ender]--;
+  return [
+    ...Array(Math.abs(streak)).fill(latest),
+    ...(ender ? [ender] : []),
+    ...Object.entries(totals).flatMap(([result, count]) => Array(count).fill(result)),
+  ];
+}
+
+function createAnalytics({ openings, lose, moveTimes, performance, streak }) {
   return {
-    games: { stats: { win: lose, lose }, openings, moveTimes },
-    performance: {
-      totalNumberOfGames: 1000,
-      totalNumberOfDisconnects: 125,
-      currentWinningStreak: 0,
-      currentLosingStreak: 0,
-      tilt: false,
-      ...performance,
-    },
+    games: { stats: { win: lose, lose }, openings, moveTimes, results: resultsWithStreak(openings, streak) },
+    performance: { totalNumberOfGames: 1000, totalNumberOfDisconnects: 125, ...performance },
     latestPuzzleRating: { value: 3187 },
   };
 }
@@ -96,9 +102,8 @@ for (const extensionLanguage of ["en", "ru"]) {
     });
 
     for (const [description, opponent] of Object.entries(OPPONENTS)) {
-      test(`stay on one line on Lichess for an opponent ${description}`, async ({ page, api, serviceWorker }) => {
+      test(`stay on one line on Lichess for an opponent ${description}`, async ({ page, api }) => {
         api.userAnalytics = { status: 200, body: createAnalytics(opponent) };
-        await setLichessAccessToken(serviceWorker);
         await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
           html.replace("player white", "player black"),
         );
@@ -130,35 +135,6 @@ for (const extensionLanguage of ["en", "ru"]) {
         for (const height of [720, 1000]) {
           await page.setViewportSize({ width: 1280, height });
           await test.step(`${height}px tall`, () => expectTextToFit(panel, { longOpeningName }));
-        }
-      });
-    }
-
-    for (const [state, arrange] of Object.entries({
-      connect: async () => {},
-      expired: ({ serviceWorker }) => setLichessAccessToken(serviceWorker, "old-access-token", 1000),
-      refused: async ({ panel, serviceWorker }) => {
-        await answerLichessSignIn(serviceWorker, { approve: false });
-        await panel.getByRole("button").click();
-        await expect(panel.getByRole("alert")).toBeVisible();
-      },
-      waiting: async ({ panel, serviceWorker }) => {
-        await serviceWorker.evaluate(() => (chrome.identity.launchWebAuthFlow = () => new Promise(() => {})));
-        await panel.getByRole("button").click();
-        await expect(panel.getByRole("button")).toBeDisabled();
-      },
-    })) {
-      test(`leave room for each other when signing in to Lichess: ${state}`, async ({ page, serviceWorker }) => {
-        const panel = page.locator(".ca_lichess");
-        if (state !== "expired") await page.goto(LICHESS_GAME_URL);
-        await arrange({ panel, serviceWorker });
-        if (state === "expired") await page.goto(LICHESS_GAME_URL);
-        await expect(panel.locator(".ca_sign_in")).toBeVisible();
-        await widenText(page, "lichess");
-
-        for (const width of LICHESS_COLUMN_WIDTHS) {
-          await setColumnWidth(page, width);
-          await test.step(`${width}px`, () => expectTextToFit(panel, { mayWrap: true, longOpeningName }));
         }
       });
     }

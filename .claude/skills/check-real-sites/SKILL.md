@@ -16,7 +16,7 @@ Both sites may show a bot check to automated browsers. If one appears, the user 
    npm run test:e2e:sites
    ```
 
-   The Lichess part shows live data with a token in `LICHESS_PAT`, and recorded data without one, which is enough to check text and layout. If the user keeps it in a password manager, have its CLI pass it to the command, for example `LICHESS_PAT="op://..." op run -- npm run test:e2e:sites`. Never print the token or write it to a file. The CLI waits for the user to approve, and gives up after about a minute with `authorization timeout`, so tell them before running it. If they're away, run without the token, or use CI's token with `gh workflow run live.yml --ref <branch>`.
+   Both sites show live data. The extension asks Chess.com and Lichess for the opponent's games itself, without a token.
 
 3. If you changed text or layout, run it again with `EXTENSION_LANGUAGE=ru`. Russian is longer, and the sites' real fonts are wider than the e2e pages' fonts.
 4. Look at every screenshot in `extensions/chrome/test-results/sites/en` and `ru`. The test checks sizes, that data loaded, and that text doesn't wrap or overlap, but only looking shows cut-off names or poor colours. Each run deletes the screenshots of the last one, so look before running it again.

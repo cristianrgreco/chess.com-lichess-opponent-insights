@@ -19,16 +19,16 @@ HMR is enabled, so you can edit the files in the `src` folder and the extension 
 
 ## Testing
 
-| Command                             | What it runs                                                                                                                                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm test`                          | Unit tests (`tests/unit`, Vitest + jsdom): components, hooks, page scraping, the background script, release tooling.                                                                             |
-| `npm run test:e2e`                  | E2E tests (`tests/e2e`, Playwright): the built extension in Chromium, against local copies of the Lichess and Chess.com game pages with the API mocked. Docker required.                         |
-| `npm run test:e2e:update-snapshots` | As above, updating the screenshot baselines. Review the image diffs before committing.                                                                                                           |
-| `npm run test:e2e:native`           | The e2e tests without Docker, skipping screenshot comparisons. Handy for debugging (`-- --headed`, `-- --ui`).                                                                                   |
-| `npm run test:e2e:live`             | The built extension against the real, deployed API and the real Chess.com/Lichess APIs. Set `LICHESS_PAT` to include Lichess. Runs daily and after API deploys.                                  |
-| `npm run test:e2e:sites`            | The built extension on the live Chess.com and Lichess pages, in a visible browser. Complete any bot check by hand, then look at the screenshots in `test-results/sites`. `LICHESS_PAT` as above. |
-| `npm run test:e2e:timing`           | Times page load to data, by phase, against the real APIs. Excludes the sites loading their own pages. `LICHESS_PAT` as above. Runs after the live tests.                                         |
-| `npm run try:sites`                 | Opens the live Chess.com and Lichess pages with the built extension in a visible browser, for trying it by hand. `LICHESS_PAT` as above. Close the window to stop.                               |
+| Command                             | What it runs                                                                                                                                                                      |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`                          | Unit tests (`tests/unit`, Vitest): components, hooks, page scraping, fetching and analysing games, the background script, release tooling.                                        |
+| `npm run test:e2e`                  | E2E tests (`tests/e2e`, Playwright): the built extension in Chromium, against local copies of the Lichess and Chess.com game pages, with the sites' APIs mocked. Docker required. |
+| `npm run test:e2e:update-snapshots` | As above, updating the screenshot baselines. Review the image diffs before committing.                                                                                            |
+| `npm run test:e2e:native`           | The e2e tests without Docker, skipping screenshot comparisons. Handy for debugging (`-- --headed`, `-- --ui`).                                                                    |
+| `npm run test:e2e:live`             | The built extension against the real Chess.com and Lichess APIs. Runs daily.                                                                                                      |
+| `npm run test:e2e:sites`            | The built extension on the live Chess.com and Lichess pages, in a visible browser. Complete any bot check by hand, then look at the screenshots in `test-results/sites`.          |
+| `npm run test:e2e:timing`           | Times page load to data, by phase, against the real APIs. Excludes the sites loading their own pages. Runs after the live tests.                                                  |
+| `npm run try:sites`                 | Opens the live Chess.com and Lichess pages with the built extension in a visible browser, for trying it by hand. Close the window to stop.                                        |
 
 The e2e tests compare screenshots pixel for pixel, so dependency updates that change how anything renders are caught.
 They include the Chrome Web Store screenshots, so those always show the current design. The store listing is in
@@ -54,8 +54,7 @@ languages have the same messages, and `tests/e2e/longest-phrases.spec.js` checks
 names in English. In Russian, the main name of the opening is translated with
 [`src/shared/opening-families/ru.json`](src/shared/opening-families/ru.json), and the variation stays in English.
 
-For `npm run test:e2e:sites`, set `EXTENSION_LANGUAGE=ru` to see the live pages in Russian. Without `LICHESS_PAT`, it
-shows recorded data on Lichess.
+For `npm run test:e2e:sites`, set `EXTENSION_LANGUAGE=ru` to see the live pages in Russian.
 
 ## Releasing
 

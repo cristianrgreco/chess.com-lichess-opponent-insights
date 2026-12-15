@@ -48,7 +48,7 @@ The panels sit next to a game in progress:
 
 Text has to fit at its longest, not only with the test data:
 
-- Phrases and labels stay on one line in every column width. Only the sign-in, loading and error texts may wrap.
+- Phrases and labels stay on one line in every column width. Only the loading and error texts may wrap.
 - Opening names can be any length, so they end in an ellipsis, with the full name in `title`.
 - `tests/e2e/longest-phrases.spec.js` checks every text in the panels, in both languages and every column width, for opponents that bring out the longest phrases. It widens the text to match the sites' fonts. When adding a phrase, make sure one of its `OPPONENTS` shows the longest form.
 - Choose shorter wording before changing the layout. Where Russian still needs more room, give it some with `RESULTS_TEXT_WIDTHS` on Lichess and `:lang(ru)` in the CSS on Chess.com.
@@ -63,25 +63,36 @@ All text is in `_locales/en/messages.json` and `_locales/ru/messages.json`, and 
 - Opening names come from the sites in English. `src/shared/opening-families/ru.json` translates the main name, such as "Sicilian Defense", and the variation stays in English. Only add names that Chess.com's Russian openings page (`chess.com/ru/openings`) or Russian Wikipedia uses, and leave the rest in English, as Chess.com does. Lichess doesn't translate opening names.
 - The e2e tests load a copy of the build with only one language in it, set with `test.use({ extensionLanguage: "ru" })`, because Chromium on macOS ignores language flags.
 
-The results board has 64 squares, so the API looks up 64 games (`NUMBER_OF_GAMES`, once for each site). Change them together. The board shows `games.results` in the order the games were played, newest in the top left.
+The results board has 64 squares, so the extension looks up 64 games (`NUMBER_OF_GAMES`, once for each site). Change them together. The board shows `games.results` in the order the games were played, newest in the top left.
 
 The e2e tests:
 
 - Screenshot baselines can't be merged by hand. On a merge conflict in them, take either side, run `npm run test:e2e:update-snapshots`, and look at the changed images.
 - To run one test in Docker, build first and name it: `npx vite build && node scripts/e2e-docker.mjs lichess.spec --grep "<title>"`, adding `--update-snapshots` to update its baselines. `scripts/e2e-docker.mjs` neither builds nor leaves out the `@live`, `@timing` and `@sites` tests on its own.
 - The panels animate when data arrives and when the tab changes. A test that measures positions or sizes must call `page.emulateMedia({ reducedMotion: "reduce" })` first; screenshot assertions already stop animations. Run a new test with `--repeat-each 2` to catch flakiness.
-- Signed out, the Lichess panel sends no requests at all, so a test that expects no request must sign in first with `setLichessAccessToken`. Check that a new regression test fails without the fix.
+- They mock the sites' APIs. `api.userAnalytics` takes the analytics a lookup should produce, and `tests/support/site-responses.js` turns them into Chess.com and Lichess responses, so the extension's own fetching and parsing runs. The analytics must be ones real games can produce, such as a streak no longer than the games: the mock throws otherwise. `tests/unit/analytics/site-responses.test.js` checks that the recorded analytics in `tests/e2e/data` read back the same.
+- Check that a new regression test fails without the fix.
 - `@playwright/test` is pinned to an exact version, because the tests run in the Playwright Docker image of that version. Before bumping it, check that `mcr.microsoft.com/playwright:v<version>-noble` has been published.
 
 The store listing is in `extensions/chrome/store`, with a description and screenshots for each language. The store screenshot e2e test makes the screenshots. When a change adds, removes or renames a feature, update every language's `description.txt` in the same pull request. The store API can't upload the listing: use the `update-store-listing` skill.
 
+## Fetching games
+
+The extension asks the sites for the opponent's games itself, from the content script, with the code in `src/analytics`. On Lichess pages, `lichess.org/api` is same-origin, and `api.chess.com` allows any origin, so this needs no permission. Adding a permission makes the store warn every player and can disable the extension until they accept, so don't.
+
+Lichess needs no token from a browser. It allows two game exports at a time per IP address and per signed-in account, and sends 25 games a second without OAuth against 30 with it. It answers 404 to requests without a User-Agent, which browsers always send but Node's `fetch` doesn't, so scripts that call it must set one. It also slows exports from IP addresses it takes for proxies, VPNs included.
+
+Check any change to what the extension asks the sites for against the real sites with `npm run test:e2e:live`, which runs it in Chromium against the real APIs. Mocks only show what you expect.
+
 ## API
+
+The API in `api/` did the fetching before the extension did, and only older versions of the extension still call it. Once the `check-production` skill shows no more calls, delete `api/`, its workflows and the AWS stack.
 
 Check any change to what the API asks Lichess or Chess.com for against the real site, with the live tests or a script, before merging: merging deploys it. Mocks only show what you expect. For example, Lichess's game export is one streamed response that can hold more games than asked for: asking for 64 streams 90. `fetchGames` stops reading at the 64th game.
 
-Pull requests don't run the live tests. To run them with CI's Lichess token, push the branch and run `gh workflow run live.yml --ref <branch>`, then find the run with `gh run list --workflow live.yml --branch <branch> --limit 1`. The API job tests the branch's own code against the real sites. The deployed-API test and the extension's live tests call the deployed API, so they fail on anything that isn't deployed yet. Locally, a password manager's CLI waits for the user to approve reading the token and gives up after about a minute, so warn them before running it.
+Pull requests don't run the live tests. To run them with CI's Lichess token, push the branch and run `gh workflow run live.yml --ref <branch>`, then find the run with `gh run list --workflow live.yml --branch <branch> --limit 1`. The API job tests the branch's own code against the real sites. The deployed-API test calls the deployed API, so it fails on anything that isn't deployed yet. Locally, a password manager's CLI waits for the user to approve reading the token and gives up after about a minute, so warn them before running it.
 
-A Lichess token allows only one game export at a time. The live tests in CI share one token across jobs that run in parallel, so they can make each other slow. Compare timings across runs before blaming a change. Lichess also slows exports from IP addresses it takes for proxies, which some Lambda containers get: see the `check-production` skill.
+Lichess allows two game exports at a time per account, whatever its error message says. The API's live tests in CI share one token across jobs that run in parallel, so they can make each other slow. Compare timings across runs before blaming a change. Lichess also slows exports from IP addresses it takes for proxies, which some Lambda containers get: see the `check-production` skill.
 
 The e2e tests can't show how the panels look on the live sites. After changing styles, layout or page scraping, use the `check-real-sites` skill.
 

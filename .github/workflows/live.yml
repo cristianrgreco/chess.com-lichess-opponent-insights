@@ -52,11 +52,9 @@ jobs:
       - run: npm run test:e2e:live
         env:
           CI: true
-          LICHESS_PAT: ${{ secrets.LICHESS_PAT }}
       - run: npm run test:e2e:timing
         env:
           CI: true
-          LICHESS_PAT: ${{ secrets.LICHESS_PAT }}
       - name: Summarise timings
         if: always()
         run: if [ -f test-results/timings.md ]; then cat test-results/timings.md >> "$GITHUB_STEP_SUMMARY"; fi

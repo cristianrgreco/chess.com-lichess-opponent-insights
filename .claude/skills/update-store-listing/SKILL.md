@@ -52,7 +52,7 @@ The public listing, without signing in, is at `https://chromewebstore.google.com
 3. Open the extension's **Store listing**. For each language in the dropdown, replace the description with the contents of that language's `description.txt`.
 4. For each language, remove the old screenshots and upload that language's five files in filename order.
 5. Press **Save draft**. Reload, and check each language's description and its five screenshots in order.
-6. Open the **Privacy** tab and compare its answers with what the extension sends. The API gets the opponent's username and, on Lichess, the player's access token. If the answers don't match, tell the user. Don't change them yourself.
+6. Open the **Privacy** tab and compare its answers with what the extension sends. The extension sends nothing to us: it asks Chess.com and Lichess for the opponent's public games itself, and keeps only the player's last tab. Versions before the one that moved this into the extension sent the opponent's username to our API and, on Lichess, the player's access token. If the answers don't match, tell the user. Don't change them yourself.
 7. Stop there. Don't press **Submit for review**: publishing the draft GitHub release submits the new version along with the listing.
 
 If the dashboard asks for anything else, such as confirming account details or accepting terms, stop and hand it to the user.

@@ -2,9 +2,14 @@ import { test as base, chromium, expect } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { siteResponse } from "../support/site-responses.js";
 
 const EXTENSION_PATH = path.resolve(import.meta.dirname, "..", "..", "dist");
-const API_URL = "https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod";
+const SITE_APIS = ["https://lichess.org/api/**", "https://api.chess.com/pub/**"];
+const LOOKUPS = [
+  [/^https:\/\/lichess\.org\/api\/games\/user\/([^/?]+)/, "lichess"],
+  [/^https:\/\/api\.chess\.com\/pub\/player\/([^/]+)\/stats$/, "chesscom"],
+];
 
 export const LICHESS_GAME_URL = "https://lichess.org/abcd1234";
 export const CHESSCOM_GAME_URL = "https://www.chess.com/game/live/123456789";
@@ -21,7 +26,7 @@ export const CORS_HEADERS = {
   "Access-Control-Allow-Methods": "GET,OPTIONS",
 };
 
-class MockApi {
+class MockSites {
   userAnalytics = { status: 200, body: {} };
   requests = [];
   #released = Promise.resolve();
@@ -34,28 +39,32 @@ class MockApi {
 
   async handle(route) {
     const request = route.request();
-    const url = new URL(request.url());
-
     if (request.method() === "OPTIONS") {
       return route.fulfill({ status: 204, headers: CORS_HEADERS });
     }
 
-    this.requests.push({
-      path: url.pathname.replace(/^\/prod/, ""),
-      params: Object.fromEntries(url.searchParams),
-      headers: await request.allHeaders(),
-    });
+    const url = new URL(request.url());
+    this.requests.push({ url, headers: await request.allHeaders() });
+    await this.#released;
 
-    if (url.pathname.endsWith("/user-analytics")) {
-      await this.#released;
-      const { status, body } = this.userAnalytics;
+    const { status, body } = this.userAnalytics;
+    if (status !== 200) {
       return route.fulfill({ status, headers: CORS_HEADERS, json: body });
     }
-    return route.fulfill({ status: 404, headers: CORS_HEADERS });
+    const response = siteResponse(url.href, body);
+    return route.fulfill({ status: response.status ?? 200, headers: CORS_HEADERS, ...response });
   }
 
-  requestsTo(pathname) {
-    return this.requests.filter((request) => request.path === pathname);
+  lookups() {
+    return this.requests.flatMap(({ url, headers }) => {
+      const [pattern, platform] = LOOKUPS.find(([lookup]) => lookup.test(url.href)) ?? [];
+      if (!pattern) {
+        return [];
+      }
+      const username = decodeURIComponent(url.href.match(pattern)[1]);
+      const { perfType: gameType, color: colour } = Object.fromEntries(url.searchParams);
+      return [{ platform, username, ...(gameType && { gameType, colour }), headers }];
+    });
   }
 }
 
@@ -93,19 +102,19 @@ export const test = base.extend({
   },
 
   api: async ({ mockApi }, use) => {
-    await use(mockApi ? new MockApi() : undefined);
+    await use(mockApi ? new MockSites() : undefined);
   },
 
   page: async ({ context, api }, use) => {
-    if (api) {
-      await context.route(`${API_URL}/**`, (route) => api.handle(route));
-    }
     await context.route("https://lichess.org/**", (route) =>
       route.fulfill({ path: fixture("pages", "lichess-game.html"), contentType: "text/html" }),
     );
     await context.route("https://www.chess.com/**", (route) =>
       route.fulfill({ path: fixture("pages", "chesscom-game.html"), contentType: "text/html" }),
     );
+    for (const siteApi of SITE_APIS) {
+      await context.route(siteApi, (route) => (api ? api.handle(route) : route.continue()));
+    }
     const page = context.pages()[0] ?? (await context.newPage());
     await use(page);
   },
@@ -131,20 +140,6 @@ export async function routeModifiedPage(page, url, fixturePage, modify) {
   await page.route(url, (route) => route.fulfill({ contentType: "text/html", body: modified }));
 }
 
-export async function getLichessAccessToken(serviceWorker) {
-  const { lichessAccessToken } = await serviceWorker.evaluate(() => chrome.storage.sync.get("lichessAccessToken"));
-  return lichessAccessToken ? JSON.parse(lichessAccessToken).value : undefined;
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-export async function setLichessAccessToken(serviceWorker, value = "test-access-token", expiresInMs = 365 * DAY_MS) {
-  await serviceWorker.evaluate(
-    (accessToken) => chrome.storage.sync.set({ lichessAccessToken: JSON.stringify(accessToken) }),
-    { value, expiresAt: Date.now() + expiresInMs },
-  );
-}
-
 export function turnSpectatorIntoPlayer() {
   document.addEventListener("DOMContentLoaded", () => {
     if (!document.querySelector(".round__side")) {
@@ -159,19 +154,6 @@ export function turnSpectatorIntoPlayer() {
 
 export async function setPreferences(serviceWorker, preferences) {
   await serviceWorker.evaluate((saved) => chrome.storage.sync.set({ preferences: JSON.stringify(saved) }), preferences);
-}
-
-export async function answerLichessSignIn(serviceWorker, { approve }) {
-  await serviceWorker.evaluate((isApproved) => {
-    chrome.identity.launchWebAuthFlow = async ({ url }) => {
-      if (!isApproved) {
-        throw new Error("The user did not approve access.");
-      }
-      const request = new URL(url).searchParams;
-      return `${request.get("redirect_uri")}?code=auth-code&state=${request.get("state")}`;
-    };
-    self.fetch = async () => Response.json({ access_token: "new-access-token", expires_in: 31_536_000 });
-  }, approve);
 }
 
 export async function lowestTextContrast(page, selector) {

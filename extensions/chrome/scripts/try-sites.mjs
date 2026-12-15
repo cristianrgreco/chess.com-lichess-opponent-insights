@@ -2,12 +2,7 @@ import { chromium } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import {
-  LIVE_CHESSCOM_GAME_URL,
-  LIVE_LICHESS_URL,
-  setLichessAccessToken,
-  turnSpectatorIntoPlayer,
-} from "../tests/e2e/fixtures.js";
+import { LIVE_CHESSCOM_GAME_URL, LIVE_LICHESS_URL, turnSpectatorIntoPlayer } from "../tests/e2e/fixtures.js";
 
 const dist = path.resolve(import.meta.dirname, "..", "dist");
 const extension = fs.mkdtempSync(path.join(os.tmpdir(), "try-extension-"));
@@ -19,10 +14,6 @@ const context = await chromium.launchPersistentContext("", {
   viewport: null,
   args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
 });
-const serviceWorker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
-if (process.env.LICHESS_PAT) {
-  await setLichessAccessToken(serviceWorker, process.env.LICHESS_PAT);
-}
 await context.addInitScript(turnSpectatorIntoPlayer);
 
 const chesscom = context.pages()[0] ?? (await context.newPage());

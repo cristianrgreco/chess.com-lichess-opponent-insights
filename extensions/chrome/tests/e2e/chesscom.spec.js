@@ -14,22 +14,26 @@ const PANEL_LEFT_WHEN_OPEN = 880;
 const leftEdge = (panel) => panel.evaluate((element) => element.getBoundingClientRect().left);
 const panelWithInsights = (page) => page.locator(".ca_chesscom", { hasText: "What stands out" });
 
+function lastLostInARow(length) {
+  const rest = [...analytics.games.results];
+  const take = (result) => rest.splice(rest.indexOf(result), 1);
+  Array.from({ length }, () => take("lose"));
+  take("win");
+  return [...Array(length).fill("lose"), "win", ...rest];
+}
+
 test.beforeEach(({ api }) => {
   api.userAnalytics = { status: 200, body: analytics };
 });
 
-test("requests analytics for the opponent", async ({ page, api }) => {
+test("looks up the opponent's games on Chess.com", async ({ page, api }) => {
   await page.goto(CHESSCOM_GAME_URL);
 
-  await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
-  const [request] = api.requestsTo("/user-analytics");
-  expect(request.params).toEqual({
-    platform: "chesscom",
-    username: "OpponentName",
-    gameType: "blitz",
-    colour: "white",
-  });
-  expect(request.headers.authorization).toBeUndefined();
+  await expect.poll(() => api.lookups()).toHaveLength(1);
+  const [{ headers, ...lookup }] = api.lookups();
+  expect(lookup).toEqual({ platform: "chesscom", username: "OpponentName" });
+  expect(headers.authorization).toBeUndefined();
+  await expect(page.locator(".ca_chesscom").getByText("Last 60 blitz games as White")).toBeVisible();
 });
 
 test("starts when a game begins without the page reloading", async ({ page, api }) => {
@@ -39,7 +43,7 @@ test("starts when a game begins without the page reloading", async ({ page, api 
 
   await page.evaluate((url) => history.pushState({}, "", url), CHESSCOM_GAME_URL);
 
-  await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
+  await expect.poll(() => api.lookups()).toHaveLength(1);
 });
 
 test("shows insights about the opponent", async ({ page }) => {
@@ -227,10 +231,7 @@ test.describe("unusual opponents", () => {
   });
 
   test("points out an opponent on tilt", async ({ page, api }) => {
-    api.userAnalytics.body = {
-      ...analytics,
-      performance: { ...analytics.performance, currentLosingStreak: 5, tilt: true },
-    };
+    api.userAnalytics.body = { ...analytics, games: { ...analytics.games, results: lastLostInARow(5) } };
     await page.goto(CHESSCOM_GAME_URL);
 
     await expect(page.locator(".ca_chesscom").getByText("Tilt: lost last 5")).toBeVisible();
@@ -253,18 +254,18 @@ test.describe("unusual opponents", () => {
 
 test("reloads analytics when a new game starts against another opponent", async ({ page, api }) => {
   await page.goto(CHESSCOM_GAME_URL);
-  await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
+  await expect.poll(() => api.lookups()).toHaveLength(1);
 
   await page.locator(OPPONENT_NAME).evaluate((element) => (element.firstChild.data = "AnotherOpponent"));
 
-  await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(2);
-  expect(api.requestsTo("/user-analytics")[1].params.username).toEqual("AnotherOpponent");
+  await expect.poll(() => api.lookups()).toHaveLength(2);
+  expect(api.lookups()[1].username).toEqual("AnotherOpponent");
   await expect(page.locator(".ca_chesscom h1")).toHaveText("AnotherOpponent");
 });
 
 test("reloads analytics when the player elements are re-rendered for a new game", async ({ page, api }) => {
   await page.goto(CHESSCOM_GAME_URL);
-  await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
+  await expect.poll(() => api.lookups()).toHaveLength(1);
 
   await page.locator(".player-top").evaluate((player) => {
     const newPlayer = player.cloneNode(true);
@@ -273,8 +274,9 @@ test("reloads analytics when the player elements are re-rendered for a new game"
     player.replaceWith(newPlayer);
   });
 
-  await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(2);
-  expect(api.requestsTo("/user-analytics")[1].params).toMatchObject({ username: "AnotherOpponent", colour: "black" });
+  await expect.poll(() => api.lookups()).toHaveLength(2);
+  expect(api.lookups()[1].username).toEqual("AnotherOpponent");
+  await expect(page.locator(".ca_chesscom").getByText("Last 60 blitz games as Black")).toBeVisible();
 });
 
 test("waits while Chess.com is looking for an opponent, in any language", async ({ page, api }) => {
@@ -291,8 +293,8 @@ test("waits while Chess.com is looking for an opponent, in any language", async 
     );
   });
 
-  await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
-  expect(api.requestsTo("/user-analytics")[0].params.username).toEqual("OpponentName");
+  await expect.poll(() => api.lookups()).toHaveLength(1);
+  expect(api.lookups()[0].username).toEqual("OpponentName");
 });
 
 test("does nothing against a guest", async ({ page, api }) => {
@@ -311,7 +313,7 @@ test("stops showing the last opponent when the next one is a guest", async ({ pa
   await page.locator(OPPONENT_NAME).evaluate((element) => (element.firstChild.data = "Guest1498091042"));
 
   await expect(page.locator(".ca_chesscom")).toHaveCount(0);
-  expect(api.requestsTo("/user-analytics")).toHaveLength(1);
+  expect(api.lookups()).toHaveLength(1);
 });
 
 test("does nothing for daily games", async ({ page, api }) => {
@@ -377,7 +379,7 @@ test("marks the handle when the insights can't be loaded, and can try again", as
   await panel.getByRole("button", { name: "Try again" }).click();
 
   await expect(panel.getByText("Last 60 blitz games as White")).toBeVisible();
-  expect(api.requestsTo("/user-analytics")).toHaveLength(2);
+  expect(api.lookups()).toHaveLength(2);
 });
 
 test("does nothing on pages that are not games", async ({ page, api }) => {

@@ -1,13 +1,4 @@
-import {
-  CORS_HEADERS,
-  expect,
-  fixture,
-  LIVE_CHESSCOM_GAME_URL,
-  LIVE_LICHESS_URL,
-  setLichessAccessToken,
-  test,
-  turnSpectatorIntoPlayer,
-} from "./fixtures.js";
+import { expect, LIVE_CHESSCOM_GAME_URL, LIVE_LICHESS_URL, test, turnSpectatorIntoPlayer } from "./fixtures.js";
 import { findMisplacedText } from "./text-fit.js";
 
 const BOT_CHECK_TIMEOUT_MS = 5 * 60_000;
@@ -45,13 +36,7 @@ test.describe("@sites", () => {
     await expect(panel.locator(".ca_openings__opening").first()).toHaveCSS("font-size", "12px");
   });
 
-  test("fits into a real Lichess game page", async ({ context, serviceWorker }) => {
-    await setLichessAccessToken(serviceWorker, process.env.LICHESS_PAT);
-    if (!process.env.LICHESS_PAT) {
-      await context.route("**/user-analytics?*", (route) =>
-        route.fulfill({ path: fixture("data", "lichess-analytics.json"), headers: CORS_HEADERS }),
-      );
-    }
+  test("fits into a real Lichess game page", async ({ context }) => {
     const page = await context.newPage();
     await page.addInitScript(turnSpectatorIntoPlayer);
     await page.goto(LIVE_LICHESS_URL);

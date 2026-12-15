@@ -1,12 +1,4 @@
-import {
-  CHESSCOM_GAME_URL,
-  expect,
-  fact,
-  LICHESS_GAME_URL,
-  routeModifiedPage,
-  setLichessAccessToken,
-  test,
-} from "./fixtures.js";
+import { CHESSCOM_GAME_URL, expect, fact, LICHESS_GAME_URL, routeModifiedPage, test } from "./fixtures.js";
 
 test.use({ mockApi: false, trace: "off" });
 
@@ -29,9 +21,7 @@ test.describe("@live", () => {
     await expect(panel.getByRole("alert")).toHaveCount(0);
   });
 
-  test("shows insights for a real Lichess player", async ({ page, serviceWorker }) => {
-    test.skip(!process.env.LICHESS_PAT, "Needs a Lichess personal access token in LICHESS_PAT");
-    await setLichessAccessToken(serviceWorker, process.env.LICHESS_PAT);
+  test("shows insights for a real Lichess player", async ({ page }) => {
     await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
       html.replaceAll("OpponentName", "DrNykterstein"),
     );
