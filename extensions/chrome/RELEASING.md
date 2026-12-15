@@ -7,10 +7,12 @@ so a release can bundle as many changes as you like.
    lists the pull requests merged since the last release that change what ships.
 2. Try it: on an up-to-date `main`, run `npm ci && npm run build`, load `dist` with `Load unpacked` in
    `chrome://extensions/`, and play a game on each site.
-3. If it has a section called **With new store screenshots to upload**, replace the ones in the
-   [Developer Dashboard](https://chrome.google.com/webstore/devconsole), under **Store listing**, with the files in
-   [`screenshots/`](screenshots), and save the draft. The Chrome Web Store API can't upload images. Claude can do this
-   in your Chrome once you're signed in to the dashboard: see the `upload-store-screenshots` skill.
+3. If it has a section called **With store listing changes to upload**, update the listing in the
+   [Developer Dashboard](https://chrome.google.com/webstore/devconsole), under **Store listing**, from
+   [`store/`](store): the description from `description.txt` and the screenshots from `screenshots/`. Then save the
+   draft. The Chrome Web Store API can't change the listing. Claude can do this in your Chrome once you're signed in
+   to the dashboard: see the `update-store-listing` skill. The short summary under the name is `description` in
+   `manifest.json`, which ships with the release.
 4. Press **Publish release**. The version goes up by a minor version if any of the pull requests has the `enhancement`
    label, and by a patch version if not. For a new major version, change the tag and title first, e.g. to
    `chrome-v2.0.0`.

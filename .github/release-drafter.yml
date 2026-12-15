@@ -10,15 +10,16 @@ categories:
         - "extensions/chrome/manifest.json"
         - "extensions/chrome/package-lock.json"
         - "extensions/chrome/vite.config.js"
+        - "extensions/chrome/store/**"
   - type: "version-resolver"
     semver-increment: "minor"
     when:
       label: "enhancement"
   - type: "version-resolver"
     semver-increment: "patch"
-  - title: "With new store screenshots to upload"
+  - title: "With store listing changes to upload"
     when:
-      path: "extensions/chrome/screenshots/**"
+      path: "extensions/chrome/store/**"
 change-template: "- $TITLE (#$NUMBER)"
 template: |
   ## Changes
