@@ -81,3 +81,51 @@ resources:
         ProvisionedThroughput:
           ReadCapacityUnits: 1
           WriteCapacityUnits: 1
+    productionChecksUser:
+      Type: AWS::IAM::User
+      Properties:
+        UserName:
+          Fn::Sub: ${AWS::StackName}-checks
+    productionChecksPolicy:
+      Type: AWS::IAM::ManagedPolicy
+      Properties:
+        ManagedPolicyName:
+          Fn::Sub: ${AWS::StackName}-checks
+        Users:
+          - Ref: productionChecksUser
+        PolicyDocument:
+          Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action:
+                - cloudwatch:GetMetricData
+                - cloudwatch:GetMetricStatistics
+                - cloudwatch:ListMetrics
+                - logs:DescribeLogGroups
+                - logs:StopQuery
+                - lambda:ListFunctions
+              Resource: "*"
+            - Effect: Allow
+              Action:
+                - logs:StartQuery
+                - logs:GetQueryResults
+                - logs:FilterLogEvents
+                - logs:GetLogEvents
+              Resource:
+                Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-*
+            - Effect: Allow
+              Action: lambda:GetFunctionConfiguration
+              Resource:
+                Fn::Sub: arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-*
+            - Effect: Allow
+              Action: apigateway:GET
+              Resource:
+                - Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis/${ApiGatewayRestApi}
+                - Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis/${ApiGatewayRestApi}/*
+            - Effect: Allow
+              Action: cloudformation:DescribeStacks
+              Resource:
+                Ref: AWS::StackId
+            - Effect: Deny
+              Action: dynamodb:*
+              Resource: "*"

@@ -32,9 +32,14 @@ Weekly users, installs and languages are only in the Chrome Web Store dashboard,
 
 ## AWS
 
-Stay read-only: read metrics and logs, never DynamoDB items. Before the first AWS call, tell the user what you'll read, because they may need to allow the calls.
+Stay read-only: read metrics and logs, never DynamoDB items. When the user is there to answer, tell them what you'll read before the first AWS call, because they may need to allow the calls.
 
-The AWS CLI needs credentials for the account with the stack in `eu-west-2`. If it says the session has expired, ask the user to run `aws login`. Don't go looking for credentials.
+The checks have their own IAM user, `chess-analytics-prod-checks`, made by `productionChecksUser` in `api/serverless.yml`. Its policy, next to it, allows only the reads this skill makes and denies DynamoDB. Use its access key, never the user's own sign-in:
+
+- In a cloud session the key is already in `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
+- On the user's machine, run every AWS command and script with `AWS_PROFILE=chess-analytics-checks`.
+
+Check with `aws sts get-caller-identity --query Arn --output text | cut -d: -f6`, which should print `user/chess-analytics-prod-checks`. If the key is missing or refused, or a call is denied, tell the user. Don't look for other credentials or ask them to `aws login` instead. A call the policy doesn't allow needs a change to the policy, merged and deployed.
 
 Set the region with `AWS_REGION=eu-west-2`. zsh doesn't split variables into words, so `R="--region eu-west-2"; aws $R ...` fails.
 
