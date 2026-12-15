@@ -16,7 +16,7 @@ export default defineConfig({
     { testIgnore: STORE_SCREENSHOTS },
     {
       testMatch: STORE_SCREENSHOTS,
-      snapshotPathTemplate: "screenshots/{arg}{ext}",
+      snapshotPathTemplate: "store/screenshots/{arg}{ext}",
       use: { viewport: { width: 1280, height: 800 } },
     },
   ],

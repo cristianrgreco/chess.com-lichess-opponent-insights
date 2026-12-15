@@ -41,7 +41,7 @@ All text is in `_locales/en/messages.json` and `_locales/ru/messages.json`, and 
 - `_one` isn't only for 1: in Russian it also covers 21, 31 and so on. Use a separate message for text about exactly one game.
 - Chrome picks the language of the browser, not of the site. Browsers in any other language get English.
 - Take Russian chess terms from the sites instead of translating them: Lichess's are in `translation/dest/*/ru-RU.xml` in the `lichess-org/lila` repo, and Chess.com's are in `window.chesscom_translations` on any `chess.com/ru` page. Avoid words for the endgame ("эндшпиль", "окончание") when talking about how a game ended. Say "соперник" for the opponent.
-- The store takes the extension's name and short description from these messages. The full description is typed into the dashboard for each language.
+- The store takes the extension's name and short description from these messages. The full description for each language is in `extensions/chrome/store/<language>/description.txt`.
 - Opening names come from the sites in English. `src/shared/opening-families/ru.json` translates the main name, such as "Sicilian Defense", and the variation stays in English. Only add names that Chess.com's Russian openings page (`chess.com/ru/openings`) or Russian Wikipedia uses, and leave the rest in English, as Chess.com does. Lichess doesn't translate opening names.
 - The e2e tests load a copy of the build with only one language in it, set with `test.use({ extensionLanguage: "ru" })`, because Chromium on macOS ignores language flags.
 
@@ -56,5 +56,7 @@ A Lichess token allows only one game export at a time. The live tests in CI shar
 The e2e tests can't show how the panels look on the live sites. After changing styles, layout or page scraping, use the `check-real-sites` skill.
 
 When parsing data from the sites, such as opening names, try it on a few thousand real games from the public API as well as the recorded ones.
+
+The store listing's descriptions and screenshots are in `extensions/chrome/store`. When a change adds, removes or renames a feature, update every language's `description.txt` in the same pull request. The store API can't upload the listing: use the `update-store-listing` skill.
 
 Label pull requests that add or change features `enhancement`, so the next release is a minor version. Merging to `main` deploys the API, and publishing the draft release submits the extension to the store: leave both to the user.

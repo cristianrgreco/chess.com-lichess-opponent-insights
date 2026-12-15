@@ -7,13 +7,18 @@ so a release can bundle as many changes as you like.
    lists the pull requests merged since the last release that change what ships.
 2. Try it: on an up-to-date `main`, run `npm ci && npm run build`, load `dist` with `Load unpacked` in
    `chrome://extensions/`, and play a game on each site.
-3. If it has a section called **With new store screenshots to upload**, replace the ones in the
-   [Developer Dashboard](https://chrome.google.com/webstore/devconsole), under **Store listing**, with the files in
-   [`screenshots/`](screenshots), and save the draft. The Chrome Web Store API can't upload images. Claude can do this
-   in your Chrome once you're signed in to the dashboard: see the `upload-store-screenshots` skill.
-4. If the full description needs changing, change it in the dashboard for every language in the dropdown under
-   **Store listing**. The name and short description come from [`_locales`](_locales) in the package.
-5. Press **Publish release**. The version goes up by a minor version if any of the pull requests has the `enhancement`
+3. If it has a section called **With store listing changes to upload**, update the listing in the
+   [Developer Dashboard](https://chrome.google.com/webstore/devconsole), under **Store listing**, from
+   [`store/`](store): for each language in the dropdown, the description from `<language>/description.txt`, and the
+   screenshots from `screenshots/`. Then save the draft, before publishing: the next step submits the draft, listing
+   included, so both go live together once approved. The Chrome Web Store API can't change the listing. Claude can do
+   this in your Chrome once you're signed in to the dashboard: see the `update-store-listing` skill. The name and short
+   description come from [`_locales`](_locales), which ship with the release.
+
+   A new language only appears in the dropdown once a package with it has been uploaded. Add its description after
+   that release has been reviewed, and submit the listing on its own.
+
+4. Press **Publish release**. The version goes up by a minor version if any of the pull requests has the `enhancement`
    label, and by a patch version if not. For a new major version, change the tag and title first, e.g. to
    `chrome-v2.0.0`.
 
