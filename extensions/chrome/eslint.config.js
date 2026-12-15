@@ -47,7 +47,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["tests/support/**/*.js"],
+    files: ["tests/support/**/*.js", "tests/live/**/*.js"],
     languageOptions: {
       globals: { ...globals.vitest, ...globals.node },
     },

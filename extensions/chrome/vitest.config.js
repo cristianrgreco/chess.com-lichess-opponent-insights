@@ -33,6 +33,19 @@ export default defineConfig({
           include: ["tests/unit/analytics/**/*.test.js"],
         },
       },
+      {
+        extends: true,
+        test: {
+          name: "live",
+          globals: true,
+          environment: "node",
+          setupFiles: "./tests/live/setup.js",
+          include: ["tests/live/**/*.test.js"],
+          testTimeout: 120_000,
+          fileParallelism: false,
+          retry: 1,
+        },
+      },
     ],
   },
 });

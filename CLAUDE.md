@@ -82,7 +82,9 @@ The extension asks the sites for the opponent's games itself, from the content s
 
 Lichess needs no token from a browser. It allows two game exports at a time per IP address and per signed-in account, and sends 25 games a second without OAuth against 30 with it. It answers 404 to requests without a User-Agent, which browsers always send but Node's `fetch` doesn't, so scripts that call it must set one. It also slows exports from IP addresses it takes for proxies, VPNs included.
 
-Check any change to what the extension asks the sites for against the real sites with `npm run test:e2e:live`, which runs it in Chromium against the real APIs. Mocks only show what you expect.
+Check any change to what the extension asks the sites for against the real sites with `npm run test:live`, before merging. Mocks only show what you expect. The live tests run `src/analytics` in Node with a User-Agent that names this project, as both sites ask of scripts, and send the page's `Origin` so they also check CORS.
+
+Automated browsers can't reach the sites' APIs. Lichess answers 404 to `HeadlessChrome`, among the User-Agents it takes for crawlers (`crawlerMatcher` in lila's `HttpFilter.scala`), and Chess.com's Cloudflare answers headless Chromium with a 403 challenge and no CORS header. Never disguise a browser to get past them. Real data in a real browser is checked by hand before each release, in the user's own Chrome with `dist` loaded unpacked.
 
 ## API
 

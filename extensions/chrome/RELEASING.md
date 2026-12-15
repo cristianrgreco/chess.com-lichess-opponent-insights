@@ -5,8 +5,8 @@ so a release can bundle as many changes as you like.
 
 1. Open the draft in [releases](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/releases). It
    lists the pull requests merged since the last release that change what ships.
-2. Try it: on an up-to-date `main`, run `npm ci && npm run try:sites` in `extensions/chrome`, and play a game on each
-   site in the window it opens.
+2. Try it in your own Chrome: on an up-to-date `main`, run `npm ci && npm run build` in `extensions/chrome`. In your own Chrome, turn off the store version at `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose `extensions/chrome/dist`. Play a game on each site, then remove the unpacked copy and turn the store version back on. The sites' APIs turn away automated
+   browsers, so this is the one check of real data in a real browser.
 3. Upload the package to the store's draft: run the **Chrome extension** workflow on `main` from the Actions tab, or
    `gh workflow run chrome-extension.yml --ref main`. Its **Upload to the Chrome Web Store draft** job builds `main`
    with the draft's version and uploads it without submitting.

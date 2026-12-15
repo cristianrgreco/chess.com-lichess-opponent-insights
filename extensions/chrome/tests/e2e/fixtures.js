@@ -5,7 +5,11 @@ import path from "node:path";
 import { siteResponse } from "../support/site-responses.js";
 
 const EXTENSION_PATH = path.resolve(import.meta.dirname, "..", "..", "dist");
-const SITE_APIS = ["https://lichess.org/api/**", "https://api.chess.com/pub/**"];
+const SITE_APIS = [
+  "https://lichess.org/api/games/user/**",
+  "https://lichess.org/api/user/**",
+  "https://api.chess.com/pub/**",
+];
 const LOOKUPS = [
   [/^https:\/\/lichess\.org\/api\/games\/user\/([^/?]+)/, "lichess"],
   [/^https:\/\/api\.chess\.com\/pub\/player\/([^/]+)\/stats$/, "chesscom"],
@@ -112,9 +116,7 @@ export const test = base.extend({
     await context.route("https://www.chess.com/**", (route) =>
       route.fulfill({ path: fixture("pages", "chesscom-game.html"), contentType: "text/html" }),
     );
-    for (const siteApi of SITE_APIS) {
-      await context.route(siteApi, (route) => (api ? api.handle(route) : route.continue()));
-    }
+    await routeSiteApis(context, api);
     const page = context.pages()[0] ?? (await context.newPage());
     await use(page);
   },
@@ -128,6 +130,12 @@ function keepOneLanguage(extensionPath, language) {
   const locales = path.join(extensionPath, "_locales");
   for (const other of fs.readdirSync(locales).filter((name) => name !== language)) {
     fs.rmSync(path.join(locales, other), { recursive: true });
+  }
+}
+
+export async function routeSiteApis(context, api) {
+  for (const siteApi of SITE_APIS) {
+    await context.route(siteApi, (route) => (api ? api.handle(route) : route.continue()));
   }
 }
 

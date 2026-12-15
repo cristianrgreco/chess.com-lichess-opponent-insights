@@ -10,17 +10,16 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "vitest run",
+    "test": "vitest run --project unit --project analytics",
     "test:e2e": "vite build && node scripts/e2e-docker.mjs --grep-invert \"@live|@timing|@sites\"",
     "test:e2e:update-snapshots": "vite build && node scripts/e2e-docker.mjs --grep-invert \"@live|@timing|@sites\" --update-snapshots",
     "format": "prettier --write manifest.json _locales vite.config.js playwright.config.js vitest.config.js eslint.config.js jsconfig.json README.md RELEASING.md scripts src tests",
     "test:e2e:native": "vite build && playwright test --grep-invert \"@live|@timing|@sites\" --ignore-snapshots",
-    "test:e2e:live": "vite build && node scripts/e2e-docker.mjs --grep @live",
     "test:e2e:sites": "vite build && playwright test --grep @sites --headed --workers 1",
     "try:sites": "vite build && node scripts/try-sites.mjs",
-    "test:e2e:timing": "vite build && node scripts/e2e-docker.mjs --grep @timing --workers 1",
     "format:check": "prettier --check manifest.json _locales vite.config.js playwright.config.js vitest.config.js eslint.config.js jsconfig.json README.md RELEASING.md scripts src tests",
-    "lint": "eslint --max-warnings 0 ."
+    "lint": "eslint --max-warnings 0 .",
+    "test:live": "vitest run --project live"
   },
   "dependencies": {
     "react": "^19.3.1",

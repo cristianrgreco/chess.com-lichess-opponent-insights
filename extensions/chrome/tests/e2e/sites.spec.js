@@ -1,4 +1,12 @@
-import { expect, LIVE_CHESSCOM_GAME_URL, LIVE_LICHESS_URL, test, turnSpectatorIntoPlayer } from "./fixtures.js";
+import {
+  expect,
+  LIVE_CHESSCOM_GAME_URL,
+  LIVE_LICHESS_URL,
+  readJson,
+  routeSiteApis,
+  test,
+  turnSpectatorIntoPlayer,
+} from "./fixtures.js";
 import { findMisplacedText } from "./text-fit.js";
 
 const BOT_CHECK_TIMEOUT_MS = 5 * 60_000;
@@ -7,14 +15,16 @@ const EXTENSION_LANGUAGE = process.env.EXTENSION_LANGUAGE ?? "en";
 const SCREENSHOTS = `test-results/sites/${EXTENSION_LANGUAGE}`;
 const LICHESS_TABS = ["results", "openings", "endings", "clock"];
 
-test.use({ mockApi: false, trace: "off", extensionLanguage: EXTENSION_LANGUAGE });
+test.use({ trace: "off", extensionLanguage: EXTENSION_LANGUAGE });
 
 const rating = (panel) => panel.locator(".ca_facts dd").first();
 
 test.describe("@sites", () => {
   test.describe.configure({ timeout: BOT_CHECK_TIMEOUT_MS + 2 * 60_000 });
 
-  test("fits into a real Chess.com game page", async ({ context }) => {
+  test("fits into a real Chess.com game page", async ({ context, api }) => {
+    api.userAnalytics = { status: 200, body: readJson("data", "chesscom-analytics.json") };
+    await routeSiteApis(context, api);
     const page = await context.newPage();
     await page.goto(LIVE_CHESSCOM_GAME_URL);
     const panel = page.locator(".ca_chesscom");
@@ -36,7 +46,9 @@ test.describe("@sites", () => {
     await expect(panel.locator(".ca_openings__opening").first()).toHaveCSS("font-size", "12px");
   });
 
-  test("fits into a real Lichess game page", async ({ context }) => {
+  test("fits into a real Lichess game page", async ({ context, api }) => {
+    api.userAnalytics = { status: 200, body: readJson("data", "lichess-analytics.json") };
+    await routeSiteApis(context, api);
     const page = await context.newPage();
     await page.addInitScript(turnSpectatorIntoPlayer);
     await page.goto(LIVE_LICHESS_URL);
