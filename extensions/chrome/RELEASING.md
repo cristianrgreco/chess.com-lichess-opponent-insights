@@ -7,23 +7,25 @@ so a release can bundle as many changes as you like.
    lists the pull requests merged since the last release that change what ships.
 2. Try it: on an up-to-date `main`, run `npm ci && npm run build`, load `dist` with `Load unpacked` in
    `chrome://extensions/`, and play a game on each site.
-3. If it has a section called **With store listing changes to upload**, update the listing in the
-   [Developer Dashboard](https://chrome.google.com/webstore/devconsole), under **Store listing**, from
-   [`store/`](store): for each language in the dropdown, the description and screenshots in that language's folder.
-   Then save the draft, before publishing: the next step submits the draft, listing included, so both go live together
-   once approved. The Chrome Web Store API can't change the listing. Claude can do this in your Chrome once you're
-   signed in to the dashboard: see the `update-store-listing` skill. The name and short description come from
-   [`_locales`](_locales), which ship with the release.
-
-   A new language only appears in the dropdown once a package with it has been uploaded. Add its listing after that
-   release has been reviewed, and submit the listing on its own.
-
-4. Press **Publish release**. The version goes up by a minor version if any of the pull requests has the `enhancement`
+3. Upload the package to the store's draft: run the **Chrome extension** workflow on `main` from the Actions tab, or
+   `gh workflow run chrome-extension.yml --ref main`. Its **Upload to the Chrome Web Store draft** job builds `main`
+   with the draft's version and uploads it without submitting.
+4. If the draft has a section called **With store listing changes to upload**, or the release adds a language, update
+   the listing in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole), under **Store listing**,
+   from [`store/`](store): for each language in the dropdown, the description and screenshots in that language's
+   folder. A new language is in the dropdown once step 3 has uploaded a package with it. Then save the draft. The
+   Chrome Web Store API can't change the listing. The name and short description come from [`_locales`](_locales),
+   which ship with the package.
+5. Press **Publish release**. The version goes up by a minor version if any of the pull requests has the `enhancement`
    label, and by a patch version if not. For a new major version, change the tag and title first, e.g. to
    `chrome-v2.0.0`.
 
-Publishing tags the latest commit on `main`, runs the unit and e2e tests on it, builds it with the version from the tag,
-and submits it for review. It goes live once Google approves it.
+Claude can do all of this with you using the `release` skill: you sign in to the dashboard and approve the upload and
+the submission.
+
+Publishing tags the latest commit on `main`, runs the unit and e2e tests on it and submits the store's draft for review,
+listing included. If that commit isn't the one step 3 uploaded, because something was merged since, it builds and
+uploads the tagged commit first. It goes live once Google approves it.
 
 If the last version is still in review, the submit job fails and says so, as the store only documents cancelling a
 review before submitting another version. Re-run it once the review is done.

@@ -59,4 +59,4 @@ When parsing data from the sites, such as opening names, try it on a few thousan
 
 The store listing is in `extensions/chrome/store`, with a description and screenshots for each language. The store screenshot e2e test makes the screenshots. When a change adds, removes or renames a feature, update every language's `description.txt` in the same pull request. The store API can't upload the listing: use the `update-store-listing` skill.
 
-Label pull requests that add or change features `enhancement`, so the next release is a minor version. Merging to `main` deploys the API, and publishing the draft release submits the extension to the store: leave both to the user.
+Label pull requests that add or change features `enhancement`, so the next release is a minor version. Merging to `main` deploys the API, and publishing the draft release submits the extension to the store: leave both to the user. To release, follow the `release` skill.

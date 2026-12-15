@@ -1,0 +1,44 @@
+---
+name: release
+description: Release the Chrome extension to the Chrome Web Store, from checking the draft release to submitting it for review, with the user approving the upload and the submission. Use when asked to release, ship or publish the extension, or to plan or prepare a release.
+---
+
+# Release the Chrome extension
+
+Merging to `main` adds each change to a draft GitHub release, `chrome-vX.Y.Z`, and deploys the API. Nothing reaches the store until the draft is published. The steps below take the draft to the store, with the listing updated in the same submission. `extensions/chrome/RELEASING.md` describes the same flow for people.
+
+Ask the user before steps 2 and 4: one uploads to the store, the other submits a version for review.
+
+## 1. Check what's going out
+
+- Read the draft: `gh release view chrome-vX.Y.Z` (find the tag with `gh release list`). Note the changes and whether it has a **With store listing changes to upload** section.
+- Check that CI passed on the latest commit on `main`, and ask the user whether any open pull request should go in first.
+- Check the build on the live sites with the `check-real-sites` skill, in English and in every other language in `_locales`. Suggest the user plays a game on each site with it, signed in, because the checks don't cover playing.
+
+## 2. Upload the package to the store's draft
+
+```bash
+gh workflow run chrome-extension.yml --ref main
+```
+
+Watch the run. Its **Upload to the Chrome Web Store draft** job builds `main` with the draft's version, uploads it and stops, without submitting. It refuses if a version is still in review. Note the commit it built.
+
+Nothing should be merged to `main` between this step and step 4. If something is, run this step again, or publishing will upload the newer commit itself.
+
+## 3. Update the listing
+
+If the draft has listing changes, or this release adds a language, follow the `update-store-listing` skill. A new language is in the dashboard's dropdown now that the package with it is in the draft. Stop at **Save draft**.
+
+## 4. Submit
+
+Show the user the version, the changes and what changed in the listing, and ask them to approve submitting it. Then publish the draft, or let them press **Publish release** on GitHub:
+
+```bash
+gh release edit chrome-vX.Y.Z --draft=false
+```
+
+This tags the latest commit on `main` and runs the **Submit to Chrome Web Store** job. It checks whether that commit is the one uploaded in step 2: if so, it only submits the draft, listing included; if not, it uploads the tagged commit first. Watch the job and tell the user the state it reports, normally pending review.
+
+## 5. After the review
+
+Review usually takes a few days. Once the version is live, check production, and do anything that was waiting for it, such as pull requests marked to merge once the new version is live in the store.
