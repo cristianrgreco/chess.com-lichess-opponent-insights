@@ -1,8 +1,15 @@
-import { CORS_HEADERS, expect, fixture, setLichessAccessToken, test } from "./fixtures.js";
+import {
+  CORS_HEADERS,
+  expect,
+  fixture,
+  LIVE_CHESSCOM_GAME_URL,
+  LIVE_LICHESS_URL,
+  setLichessAccessToken,
+  test,
+  turnSpectatorIntoPlayer,
+} from "./fixtures.js";
 import { findMisplacedText } from "./text-fit.js";
 
-const CHESSCOM_GAME_URL = "https://www.chess.com/game/live/189582245626";
-const LICHESS_URL = process.env.LICHESS_GAME_URL ?? "https://lichess.org/tv";
 const BOT_CHECK_TIMEOUT_MS = 5 * 60_000;
 const LOADING_TIMEOUT_MS = 30_000;
 const EXTENSION_LANGUAGE = process.env.EXTENSION_LANGUAGE ?? "en";
@@ -18,7 +25,7 @@ test.describe("@sites", () => {
 
   test("fits into a real Chess.com game page", async ({ context }) => {
     const page = await context.newPage();
-    await page.goto(CHESSCOM_GAME_URL);
+    await page.goto(LIVE_CHESSCOM_GAME_URL);
     const panel = page.locator(".ca_chesscom");
     await expect(panel).toBeVisible({ timeout: BOT_CHECK_TIMEOUT_MS });
     await declineCookies(page);
@@ -47,7 +54,7 @@ test.describe("@sites", () => {
     }
     const page = await context.newPage();
     await page.addInitScript(turnSpectatorIntoPlayer);
-    await page.goto(LICHESS_URL);
+    await page.goto(LIVE_LICHESS_URL);
     const panel = page.locator(".ca_lichess");
     await expect(panel).toBeVisible({ timeout: BOT_CHECK_TIMEOUT_MS });
     await expect(rating(panel)).toHaveText(/^\d{3,4}$/, { timeout: LOADING_TIMEOUT_MS });
@@ -72,18 +79,6 @@ test.describe("@sites", () => {
     }
   });
 });
-
-function turnSpectatorIntoPlayer() {
-  document.addEventListener("DOMContentLoaded", () => {
-    if (!document.querySelector(".round__side")) {
-      return;
-    }
-    document.body.classList.add("playing");
-    if (!document.querySelector("#user_tag")) {
-      document.body.insertAdjacentHTML("afterbegin", '<a id="user_tag" href="/@/Spectator" hidden>Spectator</a>');
-    }
-  });
-}
 
 async function declineCookies(page) {
   const decline = page.getByRole("button", { name: "Reject All" });
