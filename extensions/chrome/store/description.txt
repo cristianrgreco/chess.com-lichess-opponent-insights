@@ -10,6 +10,4 @@ When a game starts on Chess.com or Lichess, a panel next to the board shows how 
 • Rating: their current rating against their best, and how far off it they are
 • Disconnect rate and puzzle rating
 
-Opponent Insights only reads opponents' public game history. It never looks at the position you're playing or suggests moves.
-
-On Lichess, you'll be asked to authorise with your Lichess account, because the extension uses the Lichess API.
+This extension only reads opponents' public game history. It never looks at the position you're playing or suggests moves.

@@ -10,7 +10,8 @@ so a release can bundle as many changes as you like.
 3. If it has a section called **With store listing changes to upload**, update the listing in the
    [Developer Dashboard](https://chrome.google.com/webstore/devconsole), under **Store listing**, from
    [`store/`](store): the description from `description.txt` and the screenshots from `screenshots/`. Then save the
-   draft. The Chrome Web Store API can't change the listing. Claude can do this in your Chrome once you're signed in
+   draft, before publishing: the next step submits the draft, listing included, so both go live together once
+   approved. The Chrome Web Store API can't change the listing. Claude can do this in your Chrome once you're signed in
    to the dashboard: see the `update-store-listing` skill. The short summary under the name is `description` in
    `manifest.json`, which ships with the release.
 4. Press **Publish release**. The version goes up by a minor version if any of the pull requests has the `enhancement`

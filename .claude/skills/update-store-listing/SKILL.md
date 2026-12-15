@@ -14,6 +14,12 @@ The short summary under the extension's name is `description` in `manifest.json`
 
 The Chrome Web Store API can upload and publish a package, but can't change the listing (checked December 2026). The dashboard is the only way. Third-party tools that drive it, such as `cws-listing-sync`, need a long-lived Google session and depend on an unsupported page, so do it with the user instead.
 
+## When
+
+Before the draft release is published. Publishing uploads the new package into the dashboard's draft and submits that draft for review, so a listing saved there first goes live with the version it describes. A listing saved after that waits for the next submission.
+
+While a version is in review, the dashboard won't let the listing be edited. Wait until the review ends.
+
 ## Before uploading
 
 Read `description.txt` against the extension on `main`. Every feature it lists must exist, and nothing removed may still be listed. Fix the file in a pull request first if not.
