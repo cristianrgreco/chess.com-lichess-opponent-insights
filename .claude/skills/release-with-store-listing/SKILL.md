@@ -22,6 +22,7 @@ The store screenshot e2e test makes the screenshots, from the showcase pages in 
 - Keep the screenshots in the dark theme, so they look like one set, and spend the five on the panels' main views, not the sign-in screen.
 - Show only what the extension really does, with realistic data.
 - Keep the piece drawings in `showcase.js` original. Don't copy a licensed piece set.
+- The promo tile is a small advert, not a screenshot: the logo and "Chess.com · Lichess", the headline "Know your opponent." with "opponent" in the panel's green (`#81b64c`), one short line under it, and a slightly tilted results board in game order with the "56% won as White" card overlapping its corner. Keep the text that short, as the store shows the tile small. To change it, edit `promo-tile.html`, look at it rendered at twice the size, then update the baseline in Docker, whose fonts it's drawn with.
 - In the descriptions, call the extension "this extension", or by its full name from `extensionName` ("Chess.com/Lichess Opponent Insights"). Never shorten it. Describe what players see, not setup steps such as signing in to Lichess. Every claim must be true of the code on `main`, and the languages must say the same thing.
 
 The public listing is at `https://chromewebstore.google.com/detail/ldopalelffalhfdpfnljnepkglbocdgg?hl=<language>`. Read it with `curl`.
