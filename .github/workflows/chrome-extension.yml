@@ -68,7 +68,7 @@ jobs:
 
   draft-release:
     name: Draft release
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04-arm
     permissions:
       contents: write
@@ -76,14 +76,14 @@ jobs:
     steps:
       - uses: release-drafter/release-drafter@v7
 
-  submit:
-    name: Submit to Chrome Web Store
+  upload:
+    name: Upload to the Chrome Web Store draft
     needs: [unit, e2e]
-    if: github.event_name == 'release' && vars.CWS_PUBLISHER_ID != ''
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.CWS_PUBLISHER_ID != ''
     runs-on: ubuntu-26.04-arm
     environment: chrome-web-store
     permissions:
-      contents: read
+      contents: write
       id-token: write
     steps:
       - uses: actions/checkout@v7
@@ -94,8 +94,77 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: extensions/chrome/package-lock.json
+      - name: Find the draft release
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(gh release list --repo "$GITHUB_REPOSITORY" --json tagName,isDraft --jq '[.[] | select(.isDraft)][0].tagName')
+          if [ -z "$tag" ]; then
+            echo "::error::There is no draft release to upload"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npm run build
+      - name: Authenticate to Google Cloud
+        id: google
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          credentials_json: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Upload
+        env:
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID || 'ldopalelffalhfdpfnljnepkglbocdgg' }}
+          CWS_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          TAG: ${{ steps.draft.outputs.tag }}
+        run: |
+          node scripts/release/cli.mjs set-version dist "${TAG#chrome-v}"
+          (cd dist && zip -qr ../extension.zip .)
+          node scripts/release/cli.mjs upload extension.zip
+          echo "Uploaded ${TAG#chrome-v}, built from ${GITHUB_SHA}, to the store's draft." >> "$GITHUB_STEP_SUMMARY"
+
+  submit:
+    name: Submit to Chrome Web Store
+    needs: [unit, e2e]
+    if: github.event_name == 'release' && vars.CWS_PUBLISHER_ID != ''
+    runs-on: ubuntu-26.04-arm
+    environment: chrome-web-store
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - name: Check whether the store's draft already has this commit
+        id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow chrome-extension.yml --event workflow_dispatch \
+            --branch main --status completed --limit 1 --json databaseId,headSha \
+            --jq ".[] | select(.headSha == \"$GITHUB_SHA\") | .databaseId")
+          if [ -n "$run" ] && gh run view "$run" --repo "$GITHUB_REPOSITORY" --json jobs \
+            --jq '.jobs[] | select(.name == "Upload to the Chrome Web Store draft") | .conclusion' | grep -qx success; then
+            echo "Run $run already uploaded this commit"
+            echo "uploaded=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: extensions/chrome/package-lock.json
+      - run: npm ci
+      - run: npm run build
+        if: steps.draft.outputs.uploaded != 'true'
       - name: Authenticate to Google Cloud
         id: google
         uses: google-github-actions/auth@v3
@@ -113,7 +182,12 @@ jobs:
           CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID || 'ldopalelffalhfdpfnljnepkglbocdgg' }}
           CWS_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
           TAG: ${{ github.event.release.tag_name }}
+          ALREADY_UPLOADED: ${{ steps.draft.outputs.uploaded }}
         run: |
-          node scripts/release/cli.mjs set-version dist "${TAG#chrome-v}"
-          (cd dist && zip -qr ../extension.zip .)
-          node scripts/release/cli.mjs publish extension.zip
+          if [ "$ALREADY_UPLOADED" = "true" ]; then
+            node scripts/release/cli.mjs submit
+          else
+            node scripts/release/cli.mjs set-version dist "${TAG#chrome-v}"
+            (cd dist && zip -qr ../extension.zip .)
+            node scripts/release/cli.mjs publish extension.zip
+          fi

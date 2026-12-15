@@ -103,7 +103,7 @@ API Gateway ends a request after 29 seconds with a 504 that the extension can't 
 
 `main` only takes pull requests, merged by squashing. The jobs named `Test`, `Unit tests` and `E2E tests` must pass, so don't rename them, and don't limit which pull requests run their workflows: a required check from a workflow that never runs stays pending for ever.
 
-Label pull requests that add or change features `enhancement`, so the next release is a minor version. Merging to `main` deploys the API, and publishing the draft release submits the extension to the store: leave both to the user.
+Label pull requests that add or change features `enhancement`, so the next release is a minor version. Merging to `main` deploys the API, and publishing the draft release submits the extension to the store: leave both to the user. To release, follow the `release` skill: it uploads the package to the store's draft first, so the listing for every language goes into the same submission.
 
 When the user says to merge, check that every check passed on the pull request's latest commit, merge with `gh pr merge <number> --squash --match-head-commit <sha>`, and follow the deploy and its smoke test to the end.
 

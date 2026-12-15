@@ -1,6 +1,6 @@
 ---
 name: update-store-listing
-description: Update the Chrome Web Store listing's descriptions and screenshots from extensions/chrome/store, through the Developer Dashboard in the user's own Chrome. Use when a draft release lists "With store listing changes to upload", or when asked to update the store description or screenshots.
+description: Update the Chrome Web Store listing's descriptions and screenshots from extensions/chrome/store, through the Developer Dashboard in the user's own Chrome. Use during a release, when the draft release lists "With store listing changes to upload", or when asked to update the store description or screenshots.
 ---
 
 # Update the store listing
@@ -18,11 +18,11 @@ The Chrome Web Store API can upload and publish a package, but can't change the 
 
 ## When
 
-Before the draft release is published. Publishing uploads the new package into the dashboard's draft and submits that draft for review, so a listing saved there first goes live with the version it describes. A listing saved after that waits for the next submission.
+During a release, after the package has been uploaded to the store's draft and before it is submitted: see the `release` skill. Submitting sends the draft for review, listing included, so the listing goes live with the version it describes.
+
+A language only appears in the dashboard's dropdown once a package with it has been uploaded, which is why the upload comes first.
 
 While a version is in review, the dashboard won't let the listing be edited. Wait until the review ends.
-
-A language only appears in the dropdown once a package with it has been uploaded. For a language the store hasn't seen, add its listing after that release has been reviewed. The listing then has to be submitted on its own: tell the user, and let them press **Submit for review**.
 
 ## Writing the description
 

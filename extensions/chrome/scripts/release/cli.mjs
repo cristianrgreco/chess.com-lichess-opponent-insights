@@ -21,22 +21,45 @@ const commands = {
     }
   },
 
+  upload: async (zipPath) => {
+    const chromeWebStore = store();
+    await refuseWhileInReview(chromeWebStore);
+    await upload(chromeWebStore, zipPath);
+  },
+
+  submit: async () => {
+    const chromeWebStore = store();
+    await refuseWhileInReview(chromeWebStore);
+    await submit(chromeWebStore);
+  },
+
   publish: async (zipPath) => {
     const chromeWebStore = store();
-    const versionInReview = await chromeWebStore.fetchVersionInReview();
-    if (versionInReview) {
-      throw new Error(`Version ${versionInReview} is still in review. Re-run this job once the review is done.`);
-    }
-
-    const { crxVersion } = await chromeWebStore.upload(fs.readFileSync(zipPath));
-    console.log(`Uploaded version ${crxVersion}`);
-    const { state, warningInfo } = await chromeWebStore.publish();
-    console.log(`Submitted for publishing: ${state}`);
-    for (const warning of warningInfo?.warnings ?? []) {
-      console.log(`::warning title=Chrome Web Store::${warning.reason}: ${warning.description}`);
-    }
+    await refuseWhileInReview(chromeWebStore);
+    await upload(chromeWebStore, zipPath);
+    await submit(chromeWebStore);
   },
 };
+
+async function refuseWhileInReview(chromeWebStore) {
+  const versionInReview = await chromeWebStore.fetchVersionInReview();
+  if (versionInReview) {
+    throw new Error(`Version ${versionInReview} is still in review. Re-run this job once the review is done.`);
+  }
+}
+
+async function upload(chromeWebStore, zipPath) {
+  const { crxVersion } = await chromeWebStore.upload(fs.readFileSync(zipPath));
+  console.log(`Uploaded version ${crxVersion}`);
+}
+
+async function submit(chromeWebStore) {
+  const { state, warningInfo } = await chromeWebStore.publish();
+  console.log(`Submitted for publishing: ${state}`);
+  for (const warning of warningInfo?.warnings ?? []) {
+    console.log(`::warning title=Chrome Web Store::${warning.reason}: ${warning.description}`);
+  }
+}
 
 const [command, ...args] = process.argv.slice(2);
 if (!commands[command]) {
