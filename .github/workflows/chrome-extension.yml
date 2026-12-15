@@ -2,10 +2,6 @@ name: Chrome extension
 
 on:
   pull_request:
-    paths:
-      - "extensions/chrome/**"
-      - ".github/workflows/chrome-extension.yml"
-      - ".nvmrc"
   push:
     branches: [main]
     paths:

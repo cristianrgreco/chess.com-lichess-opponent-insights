@@ -2,10 +2,6 @@ name: API
 
 on:
   pull_request:
-    paths:
-      - "api/**"
-      - ".github/workflows/api.yml"
-      - ".nvmrc"
   push:
     branches: [main]
     paths:
