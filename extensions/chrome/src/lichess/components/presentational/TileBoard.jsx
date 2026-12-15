@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n.js";
 import { boardFrame, squareOnBoard, TILES } from "@/lichess/tile-layouts.js";
 
 const TILE_SIZE = 24;
@@ -8,7 +9,7 @@ export default function TileBoard({ layout, width, waiting = false }) {
   return (
     <div
       className={`ca_tiles ${waiting ? "ca_tiles--waiting" : ""}`}
-      title={layout.board && !waiting ? "Each square is a game, newest first" : undefined}
+      title={layout.board && !waiting ? t("eachSquareIsAGame") : undefined}
       aria-hidden="true"
     >
       <div

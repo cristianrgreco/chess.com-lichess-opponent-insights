@@ -1,4 +1,5 @@
 import { clockTime, percent } from "@/shared/format.js";
+import { t, tCount } from "@/shared/i18n.js";
 import { isSlim, ROW_HEIGHT, VIEW_HEIGHT } from "@/lichess/tile-layouts.js";
 
 const ENDING_TEXT_OFFSET = 11;
@@ -10,9 +11,9 @@ export function OpeningLabels({ rows, width }) {
       key={label}
       index={i}
       label={label}
-      note={accuracy === null || isSlim(width) ? "" : `${Math.round(accuracy)}% accuracy`}
+      note={accuracy === null || isSlim(width) ? "" : t("accuracy", Math.round(accuracy))}
       value={`${win}/${games}`}
-      valueLabel={`won ${win} of ${games}`}
+      valueLabel={tCount("wonOf", win, games)}
     />
   ));
 }
@@ -26,7 +27,7 @@ export function EndingLabels({ layout, summary: { win, draw, lose }, width }) {
   const { endings, labelLeft, labelWidth, rateWidth, footTop, others } = layout.mirrored;
   return (
     <>
-      <span className="ca_visually_hidden">Share of wins, how the game ended, share of losses</span>
+      <span className="ca_visually_hidden">{t("endingsOrder")}</span>
       {endings.map(({ key, label, won, lost, top }) => (
         <div key={key}>
           <ViewText left={0} top={top + ENDING_TEXT_OFFSET} width={rateWidth} strong>
@@ -42,12 +43,12 @@ export function EndingLabels({ layout, summary: { win, draw, lose }, width }) {
       ))}
       {draw > 0 && (
         <ViewText left={0} top={footTop} width={120}>
-          {draw} drawn
+          {tCount("drawn", draw)}
         </ViewText>
       )}
       {others > 0 && (
         <ViewText left={width - 150} top={footTop} width={150} align="right">
-          {others} other
+          {t("otherCount", others)}
         </ViewText>
       )}
     </>
@@ -58,12 +59,12 @@ export function ClockLabels({ layout: { labelWidth, bands }, start, width }) {
   return (
     <>
       <ViewText left={0} top={0} width={labelWidth + 90}>
-        Time per move
+        {t("timePerMove")}
       </ViewText>
       <span className="ca_view_text ca_clock_key">
-        rarely <i style={{ "--ca-shade": 0.15 }} />
+        {t("rarely")} <i style={{ "--ca-shade": 0.15 }} />
         <i style={{ "--ca-shade": 0.5 }} />
-        <i style={{ "--ca-shade": 1 }} /> usually
+        <i style={{ "--ca-shade": 1 }} /> {t("usually")}
       </span>
       {bands.map(({ name, range, top, height }) => (
         <span key={name} className="ca_view_text ca_clock_band" style={{ left: 0, top, height }}>
@@ -72,7 +73,7 @@ export function ClockLabels({ layout: { labelWidth, bands }, start, width }) {
         </span>
       ))}
       <ViewText left={labelWidth} top={AXIS_TOP} width={90}>
-        {clockTime(start)} left
+        {t("timeLeft", clockTime(start))}
       </ViewText>
       <ViewText left={width - 60} top={AXIS_TOP} width={60} align="right">
         0:00

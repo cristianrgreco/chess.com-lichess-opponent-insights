@@ -30,8 +30,8 @@ HMR is enabled, so you can edit the files in the `src` folder and the extension 
 | `npm run test:e2e:timing`           | Times page load to data, by phase, against the real APIs. Excludes the sites loading their own pages. `LICHESS_PAT` as above. Runs after the live tests.                                         |
 
 The e2e tests compare screenshots pixel for pixel, so dependency updates that change how anything renders are caught.
-They include the Chrome Web Store screenshots in [`store/screenshots/`](store/screenshots), so those always show the current
-design. The store's description is in [`store/description.txt`](store/description.txt).
+They include the Chrome Web Store screenshots, so those always show the current design. The store listing is in
+[`store/`](store), with a description and screenshots for each language.
 They run inside the [Playwright Docker image](https://playwright.dev/docs/docker) (linux/arm64) so that rendering is
 identical locally and in CI; the image version follows the installed `@playwright/test` version.
 
@@ -44,6 +44,17 @@ npm run lint
 
 CI fails on any lint warning. The linter (ESLint) checks the rules of React hooks: if an effect deliberately leaves out a
 dependency, disable `react-hooks/exhaustive-deps` for that line and say why.
+
+## Languages
+
+The extension is in English and Russian, following the browser's language. The text is in [`_locales`](_locales), in
+[Chrome's format](https://developer.chrome.com/docs/extensions/reference/api/i18n). The unit tests check that both
+languages have the same messages, and `tests/e2e/longest-phrases.spec.js` checks that they fit. The sites give opening
+names in English. In Russian, the main name of the opening is translated with
+[`src/shared/opening-families/ru.json`](src/shared/opening-families/ru.json), and the variation stays in English.
+
+For `npm run test:e2e:sites`, set `EXTENSION_LANGUAGE=ru` to see the live pages in Russian. Without `LICHESS_PAT`, it
+shows recorded data on Lichess.
 
 ## Releasing
 

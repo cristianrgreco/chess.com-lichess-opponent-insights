@@ -1,5 +1,6 @@
 import GameMarks from "@/chesscom/components/presentational/GameMarks.jsx";
 import { percent } from "@/shared/format.js";
+import { t } from "@/shared/i18n.js";
 
 export default function Endings({ summary: { win, lose, wins, losses } }) {
   const endings = wins
@@ -8,8 +9,8 @@ export default function Endings({ summary: { win, lose, wins, losses } }) {
 
   return (
     <section>
-      <h2>How games end</h2>
-      <div className="ca_visually_hidden">Share of wins, how the game ended, share of losses</div>
+      <h2>{t("howGamesEnd")}</h2>
+      <div className="ca_visually_hidden">{t("endingsOrder")}</div>
       <ul className="ca_endings">
         {endings.map(({ key, label, won, lost }) => (
           <li key={key} className="ca_endings__ending">

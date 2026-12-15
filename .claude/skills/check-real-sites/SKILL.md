@@ -16,9 +16,10 @@ Both sites may show a bot check to automated browsers. If one appears, the user 
    npm run test:e2e:sites
    ```
 
-   The Lichess part needs a token in `LICHESS_PAT`, and is skipped without one. If the user keeps it in a password manager, have its CLI pass it to the command, for example `LICHESS_PAT="op://..." op run -- npm run test:e2e:sites`. Never print the token or write it to a file.
+   The Lichess part shows live data with a token in `LICHESS_PAT`, and recorded data without one, which is enough to check text and layout. If the user keeps it in a password manager, have its CLI pass it to the command, for example `LICHESS_PAT="op://..." op run -- npm run test:e2e:sites`. Never print the token or write it to a file.
 
-3. Look at every screenshot in `extensions/chrome/test-results/sites`. The test checks sizes and that data loaded, but only looking shows overlapping text, cut-off names or poor colours.
+3. If you changed text or layout, run it again with `EXTENSION_LANGUAGE=ru`. Russian is longer, and the sites' real fonts are wider than the e2e pages' fonts.
+4. Look at every screenshot in `extensions/chrome/test-results/sites/en` and `ru`. The test checks sizes, that data loaded, and that text doesn't wrap or overlap, but only looking shows cut-off names or poor colours. Each run deletes the screenshots of the last one, so look before running it again.
 
 ## Let the user try it
 

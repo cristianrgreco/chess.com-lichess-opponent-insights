@@ -1,5 +1,6 @@
 import { test as base, chromium, expect } from "@playwright/test";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 
 const EXTENSION_PATH = path.resolve(import.meta.dirname, "..", "..", "dist");
@@ -11,7 +12,7 @@ export const CHESSCOM_GAME_URL = "https://www.chess.com/game/live/123456789";
 export const fixture = (...segments) => path.join(import.meta.dirname, ...segments);
 export const readJson = (...segments) => JSON.parse(fs.readFileSync(fixture(...segments), "utf8"));
 
-const CORS_HEADERS = {
+export const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "Authorization,Content-Type",
   "Access-Control-Allow-Methods": "GET,OPTIONS",
@@ -57,14 +58,23 @@ class MockApi {
 
 export const test = base.extend({
   mockApi: [true, { option: true }],
+  extensionLanguage: ["en", { option: true }],
 
-  context: async ({ viewport, deviceScaleFactor, locale, timezoneId }, use) => {
+  extensionPath: async ({ extensionLanguage }, use) => {
     if (!fs.existsSync(path.join(EXTENSION_PATH, "manifest.json"))) {
       throw new Error(`Extension not built: run "npm run build" before the e2e tests`);
     }
+    const copy = fs.mkdtempSync(path.join(os.tmpdir(), "extension-"));
+    fs.cpSync(EXTENSION_PATH, copy, { recursive: true });
+    keepOneLanguage(copy, extensionLanguage);
+    await use(copy);
+    fs.rmSync(copy, { recursive: true });
+  },
+
+  context: async ({ viewport, deviceScaleFactor, locale, timezoneId, extensionPath }, use) => {
     const context = await chromium.launchPersistentContext("", {
       channel: "chromium",
-      args: [`--disable-extensions-except=${EXTENSION_PATH}`, `--load-extension=${EXTENSION_PATH}`],
+      args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
       viewport,
       deviceScaleFactor,
       locale,
@@ -97,6 +107,17 @@ export const test = base.extend({
     await use(page);
   },
 });
+
+function keepOneLanguage(extensionPath, language) {
+  const manifestPath = path.join(extensionPath, "manifest.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  fs.writeFileSync(manifestPath, JSON.stringify({ ...manifest, default_locale: language }));
+
+  const locales = path.join(extensionPath, "_locales");
+  for (const other of fs.readdirSync(locales).filter((name) => name !== language)) {
+    fs.rmSync(path.join(locales, other), { recursive: true });
+  }
+}
 
 export async function routeModifiedPage(page, url, fixturePage, modify) {
   const html = fs.readFileSync(fixture("pages", fixturePage), "utf8");

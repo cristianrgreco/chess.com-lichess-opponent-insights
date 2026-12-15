@@ -23,18 +23,20 @@ import {
   findInsights,
   Insight,
   LoadError,
-  plural,
+  locale,
   Score,
   summarise,
+  t,
+  tCount,
   usePreferences,
   useUserAnalyticsData,
 } from "@/shared";
 
 const TABS = [
-  { key: "RESULTS", label: "Results", insight: "results" },
-  { key: "OPENINGS", label: "Openings", insight: "openings" },
-  { key: "ENDINGS", label: "Endings", insight: "endings" },
-  { key: "CLOCK", label: "Clock", insight: "clock" },
+  { key: "RESULTS", label: t("results"), insight: "results" },
+  { key: "OPENINGS", label: t("openings"), insight: "openings" },
+  { key: "ENDINGS", label: t("endings"), insight: "endings" },
+  { key: "CLOCK", label: t("clock"), insight: "clock" },
 ];
 const LAYOUTS = {
   RESULTS: layOutResults,
@@ -82,7 +84,8 @@ export default function LichessApp({ port, gameInfo }) {
   return (
     <section
       className={`ca_panel ca_lichess ${isSlim(width) ? "ca_lichess--slim" : ""}`}
-      aria-label="Opponent insights"
+      aria-label={t("panelLabel")}
+      lang={locale}
     >
       {!signedOut && <Tabs tabs={TABS} currentTab={savedTab.key} onChange={changeTab} panelId={panelId} />}
       <div
@@ -126,13 +129,13 @@ function View({ tab, summary, layout, width, opponentColour }) {
   if (tab === "RESULTS") {
     return (
       <BesideBoard width={width}>
-        <small>{summary.games === 0 ? "No recent games" : `Last ${plural(summary.games, "game")}`}</small>
+        <small>{summary.games === 0 ? t("noGames") : tCount("lastGames", summary.games)}</small>
         <Score summary={summary} opponentColour={opponentColour} />
       </BesideBoard>
     );
   }
   if (summary.games === 0 || (tab === "CLOCK" && !summary.clock)) {
-    return <p className="ca_view__empty">No recent games to show.</p>;
+    return <p className="ca_view__empty">{t("nothingToShow")}</p>;
   }
   if (tab === "OPENINGS") {
     return <OpeningLabels rows={layout.rows} width={width} />;
@@ -147,8 +150,8 @@ function Waiting({ width }) {
   return (
     <BesideBoard width={width}>
       <p className="ca_waiting">
-        <b>Looking up their games</b>
-        <span>This can take a few seconds.</span>
+        <b>{t("loading")}</b>
+        <span>{t("loadingTime")}</span>
       </p>
     </BesideBoard>
   );

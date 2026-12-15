@@ -1,3 +1,4 @@
+import { t } from "@/shared/i18n.js";
 import { RESULTS } from "@/shared/summary.js";
 
 const SQUARES = 8;
@@ -8,7 +9,7 @@ export default function PanelHandle({ open, opponent, summary, failed, onClick }
       type="button"
       className="ca_chesscom__handle"
       aria-expanded={open}
-      aria-label={`${open ? "Hide" : "Show"} insights about ${opponent}${failed ? ", which failed to load" : ""}`}
+      aria-label={t(handleMessage(open, failed), opponent)}
       onClick={onClick}
     >
       <HandleSummary summary={summary} failed={failed} />
@@ -24,6 +25,11 @@ export default function PanelHandle({ open, opponent, summary, failed, onClick }
       </svg>
     </button>
   );
+}
+
+function handleMessage(open, failed) {
+  if (failed) return open ? "hideFailedInsights" : "showFailedInsights";
+  return open ? "hideInsights" : "showInsights";
 }
 
 function HandleSummary({ summary, failed }) {

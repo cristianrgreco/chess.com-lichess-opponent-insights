@@ -1,18 +1,20 @@
+import { t, tCount } from "@/shared/i18n.js";
 import { KNIGHT_SQUARES } from "@/shared/knight.js";
+import { RESULT_MESSAGES, RESULTS } from "@/shared/summary.js";
 
 const SQUARES = Array.from({ length: 64 }, (_, i) => ({ row: Math.floor(i / 8), column: i % 8 }));
 
 export default function ResultsBoard({ summary }) {
   const label = summary
-    ? `${summary.win} won, ${summary.draw} drawn, ${summary.lose} lost`
-    : "Looking up their recent games";
+    ? RESULTS.map((result) => tCount(RESULT_MESSAGES[result], summary[result])).join(", ")
+    : t("loadingBoard");
 
   return (
     <div
       className="ca_results_board"
       role="img"
       aria-label={label}
-      title={summary?.games ? "Each square is a game, newest first" : undefined}
+      title={summary?.games ? t("eachSquareIsAGame") : undefined}
     >
       {SQUARES.map(({ row, column }, i) => {
         const content = summary ? summary.results[i] : KNIGHT_SQUARES[i] && "knight";

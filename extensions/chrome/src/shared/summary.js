@@ -1,19 +1,21 @@
+import { t } from "@/shared/i18n.js";
 import { parseOpeningName, shortenOpeningName } from "@/shared/opening-name.js";
 
 export const RESULTS = ["win", "draw", "lose"];
+export const RESULT_MESSAGES = { win: "won", draw: "drawn", lose: "lost" };
 export const MIN_GAMES_FOR_A_REGULAR_OPENING = 3;
 export const CLOCK_COLUMNS = 10;
 export const THINKING_BANDS = [
-  { name: "Long think", range: "10s+", from: 10, to: Infinity },
-  { name: "Slow", range: "5–10s", from: 5, to: 10 },
-  { name: "Quick", range: "2–5s", from: 2, to: 5 },
-  { name: "Instant", range: "0–2s", from: 0, to: 2 },
+  { name: t("longThink"), range: t("secondsOrMore", "10"), from: 10, to: Infinity },
+  { name: t("slow"), range: t("seconds", "5–10"), from: 5, to: 10 },
+  { name: t("quick"), range: t("seconds", "2–5"), from: 2, to: 5 },
+  { name: t("instant"), range: t("seconds", "0–2"), from: 0, to: 2 },
 ];
 
 const ENDINGS = [
-  { key: "mate", label: "Checkmate", rate: "mateRate" },
-  { key: "resign", label: "Resignation", rate: "resignRate" },
-  { key: "time", label: "On time", rate: "outOfTimeRate" },
+  { key: "mate", label: t("checkmate"), rate: "mateRate" },
+  { key: "resign", label: t("resignation"), rate: "resignRate" },
+  { key: "time", label: t("onTime"), rate: "outOfTimeRate" },
 ];
 const CLOCK_STARTS = [15, 30, 60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600, 5400];
 const MOVES_FOR_A_FULL_SHADE = 9;
@@ -73,7 +75,7 @@ function summariseOpenings(openings) {
 function summariseEndings(rates, total) {
   const known = ENDINGS.map(({ key, label, rate }) => ({ key, label, rate: rates[rate] ?? 0 }));
   const otherRate = rates.mateRate == null ? 0 : Math.max(0, 1 - sum(known.map(({ rate }) => rate)));
-  const endings = [...known, { key: "other", label: "Other", rate: otherRate < 0.005 ? 0 : otherRate }];
+  const endings = [...known, { key: "other", label: t("other"), rate: otherRate < 0.005 ? 0 : otherRate }];
   const counts = shareOut(
     endings.map(({ rate }) => rate),
     total,

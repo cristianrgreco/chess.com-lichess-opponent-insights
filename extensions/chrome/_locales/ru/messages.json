@@ -1,0 +1,733 @@
+{
+  "locale": {
+    "message": "ru"
+  },
+  "extensionName": {
+    "message": "Аналитика соперника для Chess.com и Lichess"
+  },
+  "extensionDescription": {
+    "message": "Дебюты, время на ход, рейтинг и другая статистика соперника прямо во время партии на Chess.com и Lichess.org"
+  },
+  "panelLabel": {
+    "message": "Аналитика соперника"
+  },
+  "showInsights": {
+    "message": "Показать аналитику игрока $OPPONENT$",
+    "placeholders": {
+      "opponent": {
+        "content": "$1"
+      }
+    }
+  },
+  "hideInsights": {
+    "message": "Скрыть аналитику игрока $OPPONENT$",
+    "placeholders": {
+      "opponent": {
+        "content": "$1"
+      }
+    }
+  },
+  "showFailedInsights": {
+    "message": "Показать аналитику игрока $OPPONENT$: загрузить её не удалось",
+    "placeholders": {
+      "opponent": {
+        "content": "$1"
+      }
+    }
+  },
+  "hideFailedInsights": {
+    "message": "Скрыть аналитику игрока $OPPONENT$: загрузить её не удалось",
+    "placeholders": {
+      "opponent": {
+        "content": "$1"
+      }
+    }
+  },
+  "loading": {
+    "message": "Ищем партии соперника"
+  },
+  "loadingTime": {
+    "message": "Это может занять несколько секунд."
+  },
+  "loadingBoard": {
+    "message": "Ищем недавние партии соперника"
+  },
+  "eachSquareIsAGame": {
+    "message": "Каждое поле — одна партия, сначала новые"
+  },
+  "loadFailed": {
+    "message": "Не удалось загрузить партии соперника."
+  },
+  "siteBusy": {
+    "message": "Возможно, сайт $SITE$ перегружен.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryAgain": {
+    "message": "Повторить"
+  },
+  "asWhite": {
+    "message": "за белых"
+  },
+  "asBlack": {
+    "message": "за чёрных"
+  },
+  "bullet": {
+    "message": "в пулю"
+  },
+  "blitz": {
+    "message": "в блиц"
+  },
+  "rapid": {
+    "message": "в рапид"
+  },
+  "recentGamesOfType": {
+    "message": "Недавние партии $TYPE$ $SIDE$",
+    "placeholders": {
+      "type": {
+        "content": "$1"
+      },
+      "side": {
+        "content": "$2"
+      }
+    }
+  },
+  "noGamesOfType": {
+    "message": "Нет недавних партий $TYPE$ $SIDE$",
+    "placeholders": {
+      "type": {
+        "content": "$1"
+      },
+      "side": {
+        "content": "$2"
+      }
+    }
+  },
+  "oneGameOfType": {
+    "message": "Только 1 недавняя партия $TYPE$ $SIDE$",
+    "placeholders": {
+      "type": {
+        "content": "$1"
+      },
+      "side": {
+        "content": "$2"
+      }
+    }
+  },
+  "lastGamesOfType_one": {
+    "message": "Последняя $COUNT$ партия $TYPE$ $SIDE$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "type": {
+        "content": "$2"
+      },
+      "side": {
+        "content": "$3"
+      }
+    }
+  },
+  "lastGamesOfType_few": {
+    "message": "Последние $COUNT$ партии $TYPE$ $SIDE$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "type": {
+        "content": "$2"
+      },
+      "side": {
+        "content": "$3"
+      }
+    }
+  },
+  "lastGamesOfType_many": {
+    "message": "Последние $COUNT$ партий $TYPE$ $SIDE$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "type": {
+        "content": "$2"
+      },
+      "side": {
+        "content": "$3"
+      }
+    }
+  },
+  "lastGames_one": {
+    "message": "За $COUNT$ партию",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "lastGames_few": {
+    "message": "За $COUNT$ партии",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "lastGames_many": {
+    "message": "За $COUNT$ партий",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noGames": {
+    "message": "Нет партий"
+  },
+  "nothingToShow": {
+    "message": "Нет недавних партий."
+  },
+  "wonAs": {
+    "message": "побед $SIDE$",
+    "placeholders": {
+      "side": {
+        "content": "$1"
+      }
+    }
+  },
+  "won_one": {
+    "message": "$COUNT$ победа",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "won_few": {
+    "message": "$COUNT$ победы",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "won_many": {
+    "message": "$COUNT$ побед",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "drawn_one": {
+    "message": "$COUNT$ ничья",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "drawn_few": {
+    "message": "$COUNT$ ничьи",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "drawn_many": {
+    "message": "$COUNT$ ничьих",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "lost_one": {
+    "message": "$COUNT$ поражение",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "lost_few": {
+    "message": "$COUNT$ поражения",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "lost_many": {
+    "message": "$COUNT$ поражений",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "wonLastGame": {
+    "message": "Прошлую выиграл"
+  },
+  "lostLastGame": {
+    "message": "Прошлую проиграл"
+  },
+  "winningStreak": {
+    "message": "Выиграл $COUNT$ подряд",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "losingStreak": {
+    "message": "Проиграл $COUNT$ подряд",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tiltStreak": {
+    "message": "Тильт: $COUNT$ подряд",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "rating": {
+    "message": "Рейтинг"
+  },
+  "peak": {
+    "message": "Максимум"
+  },
+  "puzzles": {
+    "message": "Задачи"
+  },
+  "disconnects": {
+    "message": "Отключения"
+  },
+  "standsOut": {
+    "message": "На что обратить внимание"
+  },
+  "tooFewGames": {
+    "message": "Слишком мало партий для выводов."
+  },
+  "onTilt": {
+    "message": "В тильте"
+  },
+  "outOfForm": {
+    "message": "Не в форме"
+  },
+  "inForm": {
+    "message": "В форме"
+  },
+  "lostInARow_one": {
+    "message": "$COUNT$ поражение подряд",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "lostInARow_few": {
+    "message": "$COUNT$ поражения подряд",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "lostInARow_many": {
+    "message": "$COUNT$ поражений подряд",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "wonInARow_one": {
+    "message": "$COUNT$ победа подряд",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "wonInARow_few": {
+    "message": "$COUNT$ победы подряд",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "wonInARow_many": {
+    "message": "$COUNT$ побед подряд",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "rarelyDraws": {
+    "message": "Редко играет вничью"
+  },
+  "oftenDraws": {
+    "message": "Часто играет вничью"
+  },
+  "countOfGames_one": {
+    "message": "$COUNT$ из $GAMES$ партии",
+    "placeholders": {
+      "games": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "countOfGames_few": {
+    "message": "$COUNT$ из $GAMES$ партий",
+    "placeholders": {
+      "games": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "countOfGames_many": {
+    "message": "$COUNT$ из $GAMES$ партий",
+    "placeholders": {
+      "games": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "atTheirBest": {
+    "message": "На пике формы"
+  },
+  "closeToTheirBest": {
+    "message": "Почти на пике формы"
+  },
+  "belowTheirBest": {
+    "message": "Не в лучшей форме"
+  },
+  "bestRating": {
+    "message": "максимум $RATING$",
+    "placeholders": {
+      "rating": {
+        "content": "$1"
+      }
+    }
+  },
+  "belowPeak": {
+    "message": "до максимума $GAP$",
+    "placeholders": {
+      "gap": {
+        "content": "$1"
+      }
+    }
+  },
+  "strongOpening": {
+    "message": "Хорошо: $OPENING$",
+    "placeholders": {
+      "opening": {
+        "content": "$1"
+      }
+    }
+  },
+  "weakOpening": {
+    "message": "Плохо: $OPENING$",
+    "placeholders": {
+      "opening": {
+        "content": "$1"
+      }
+    }
+  },
+  "wonOf_one": {
+    "message": "$WON$ победа из $GAMES$",
+    "placeholders": {
+      "won": {
+        "content": "$1"
+      },
+      "games": {
+        "content": "$2"
+      }
+    }
+  },
+  "wonOf_few": {
+    "message": "$WON$ победы из $GAMES$",
+    "placeholders": {
+      "won": {
+        "content": "$1"
+      },
+      "games": {
+        "content": "$2"
+      }
+    }
+  },
+  "wonOf_many": {
+    "message": "$WON$ побед из $GAMES$",
+    "placeholders": {
+      "won": {
+        "content": "$1"
+      },
+      "games": {
+        "content": "$2"
+      }
+    }
+  },
+  "inGames_one": {
+    "message": "в $COUNT$ из $GAMES$ партии",
+    "placeholders": {
+      "games": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "inGames_few": {
+    "message": "в $COUNT$ из $GAMES$ партий",
+    "placeholders": {
+      "games": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "inGames_many": {
+    "message": "в $COUNT$ из $GAMES$ партий",
+    "placeholders": {
+      "games": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "losesOnTime": {
+    "message": "Просрочивает время"
+  },
+  "resignsLostGames": {
+    "message": "Обычно сдаётся"
+  },
+  "playsUntilMate": {
+    "message": "Часто играет до мата"
+  },
+  "shareOfLosses": {
+    "message": "$PERCENT$ поражений",
+    "placeholders": {
+      "percent": {
+        "content": "$1"
+      }
+    }
+  },
+  "slowest": {
+    "message": "Медленнее: $FROM$–$TO$",
+    "placeholders": {
+      "from": {
+        "content": "$1"
+      },
+      "to": {
+        "content": "$2"
+      }
+    }
+  },
+  "eachMove": {
+    "message": "$TIME$ на ход",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "results": {
+    "message": "Итоги"
+  },
+  "openings": {
+    "message": "Дебюты"
+  },
+  "endings": {
+    "message": "Концовки"
+  },
+  "clock": {
+    "message": "Часы"
+  },
+  "otherOpenings_one": {
+    "message": "Ещё $COUNT$ дебют",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "otherOpenings_few": {
+    "message": "Ещё $COUNT$ дебюта",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "otherOpenings_many": {
+    "message": "Ещё $COUNT$ дебютов",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unknownOpening": {
+    "message": "Неизвестный дебют"
+  },
+  "accuracy": {
+    "message": "точность $ACCURACY$%",
+    "placeholders": {
+      "accuracy": {
+        "content": "$1"
+      }
+    }
+  },
+  "howGamesEnd": {
+    "message": "Как заканчиваются партии"
+  },
+  "endingsOrder": {
+    "message": "Доля побед, чем закончилась партия, доля поражений"
+  },
+  "checkmate": {
+    "message": "Мат"
+  },
+  "resignation": {
+    "message": "Сдача"
+  },
+  "onTime": {
+    "message": "По времени"
+  },
+  "other": {
+    "message": "Другое"
+  },
+  "drawnAndOther": {
+    "message": "Ничьи и другое"
+  },
+  "otherCount": {
+    "message": "другое: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "timePerMove": {
+    "message": "Время на ход"
+  },
+  "rarely": {
+    "message": "редко"
+  },
+  "usually": {
+    "message": "часто"
+  },
+  "longThink": {
+    "message": "Долго"
+  },
+  "slow": {
+    "message": "Медленно"
+  },
+  "quick": {
+    "message": "Быстро"
+  },
+  "instant": {
+    "message": "Сразу"
+  },
+  "seconds": {
+    "message": "$SECONDS$ с",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "secondsOrMore": {
+    "message": "$SECONDS$+ с",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "timeLeft": {
+    "message": "осталось $TIME$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "shareOfMoves": {
+    "message": "Осталось $FROM$–$TO$: $PERCENT$ ходов занимают $RANGE$",
+    "placeholders": {
+      "from": {
+        "content": "$1"
+      },
+      "to": {
+        "content": "$2"
+      },
+      "percent": {
+        "content": "$3"
+      },
+      "range": {
+        "content": "$4"
+      }
+    }
+  },
+  "connectTitle": {
+    "message": "Узнайте соперника"
+  },
+  "connectText": {
+    "message": "Как он выигрывает, проигрывает и тратит время."
+  },
+  "connect": {
+    "message": "Подключить Lichess"
+  },
+  "waitingTitle": {
+    "message": "Ждём Lichess"
+  },
+  "waitingText": {
+    "message": "Завершите вход в открывшемся окне."
+  },
+  "waiting": {
+    "message": "Ожидание…"
+  },
+  "refusedTitle": {
+    "message": "Не удалось подключиться"
+  },
+  "refusedText": {
+    "message": "Lichess не подтвердил подключение."
+  },
+  "expiredTitle": {
+    "message": "Подключитесь снова"
+  },
+  "expiredText": {
+    "message": "Срок подключения к Lichess истёк."
+  },
+  "reconnect": {
+    "message": "Подключить снова"
+  },
+  "noPermissions": {
+    "message": "Доступ к аккаунту не нужен"
+  }
+}

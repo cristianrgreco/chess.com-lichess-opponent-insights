@@ -1,9 +1,12 @@
+import { precisePercent } from "@/shared/format.js";
+import { t } from "@/shared/i18n.js";
+
 export default function Facts({ summary }) {
   const facts = [
-    { label: "Rating", value: summary?.rating },
-    { label: "Peak", value: summary?.peak },
-    { label: "Puzzles", value: summary?.puzzles },
-    { label: "Disconnects", value: formatDisconnects(summary) },
+    { label: t("rating"), value: summary?.rating },
+    { label: t("peak"), value: summary?.peak },
+    { label: t("puzzles"), value: summary?.puzzles },
+    { label: t("disconnects"), value: formatDisconnects(summary) },
   ];
   return (
     <dl className="ca_facts">
@@ -18,5 +21,5 @@ export default function Facts({ summary }) {
 }
 
 function formatDisconnects(summary) {
-  return summary && summary.disconnects !== null ? `${(summary.disconnects * 100).toFixed(1)}%` : null;
+  return summary && summary.disconnects !== null ? precisePercent(summary.disconnects) : null;
 }

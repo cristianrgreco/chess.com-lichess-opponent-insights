@@ -7,7 +7,18 @@ import OpeningsList from "@/chesscom/components/presentational/OpeningsList.jsx"
 import PanelHandle from "@/chesscom/components/presentational/PanelHandle.jsx";
 import ResultsBoard from "@/chesscom/components/presentational/ResultsBoard.jsx";
 import StandsOut from "@/chesscom/components/presentational/StandsOut.jsx";
-import { Facts, findInsights, LoadError, plural, Score, summarise, useUserAnalyticsData } from "@/shared";
+import {
+  Facts,
+  findInsights,
+  LoadError,
+  locale,
+  Score,
+  summarise,
+  t,
+  tCount,
+  tSide,
+  useUserAnalyticsData,
+} from "@/shared";
 
 const AUTO_HIDE_DELAY_MS = 10_000;
 
@@ -37,7 +48,8 @@ export default function ChesscomApp({ gameInfo, keepOpen = false, onToggle }) {
     <aside
       className="ca_panel ca_chesscom"
       data-open={open}
-      aria-label="Opponent insights"
+      aria-label={t("panelLabel")}
+      lang={locale}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
     >
@@ -68,8 +80,8 @@ function Insights({ summary, opponentColour }) {
           <Score summary={summary} opponentColour={opponentColour} />
         ) : (
           <p className="ca_chesscom__waiting">
-            <b>Looking up their games</b>
-            <span>This can take a few seconds.</span>
+            <b>{t("loading")}</b>
+            <span>{t("loadingTime")}</span>
           </p>
         )}
       </section>
@@ -87,9 +99,9 @@ function Insights({ summary, opponentColour }) {
 }
 
 function describeGames(summary, { gameType, opponentColour }) {
-  const colour = opponentColour === "white" ? "White" : "Black";
-  if (!summary) return `Recent ${gameType} games as ${colour}`;
-  if (summary.games === 0) return `No recent ${gameType} games as ${colour}`;
-  if (summary.games === 1) return `Only 1 recent ${gameType} game as ${colour}`;
-  return `Last ${plural(summary.games, `${gameType} game`)} as ${colour}`;
+  const kind = [t(gameType), tSide(opponentColour)];
+  if (!summary) return t("recentGamesOfType", ...kind);
+  if (summary.games === 0) return t("noGamesOfType", ...kind);
+  if (summary.games === 1) return t("oneGameOfType", ...kind);
+  return tCount("lastGamesOfType", summary.games, ...kind);
 }

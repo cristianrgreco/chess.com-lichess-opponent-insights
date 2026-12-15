@@ -1,0 +1,630 @@
+{
+  "locale": {
+    "message": "en"
+  },
+  "extensionName": {
+    "message": "Chess.com/Lichess Opponent Insights"
+  },
+  "extensionDescription": {
+    "message": "Get insights about your opponent's openings, move times, and more on Chess.com and Lichess.org"
+  },
+  "panelLabel": {
+    "message": "Opponent insights"
+  },
+  "showInsights": {
+    "message": "Show insights about $OPPONENT$",
+    "placeholders": {
+      "opponent": {
+        "content": "$1"
+      }
+    }
+  },
+  "hideInsights": {
+    "message": "Hide insights about $OPPONENT$",
+    "placeholders": {
+      "opponent": {
+        "content": "$1"
+      }
+    }
+  },
+  "showFailedInsights": {
+    "message": "Show insights about $OPPONENT$, which failed to load",
+    "placeholders": {
+      "opponent": {
+        "content": "$1"
+      }
+    }
+  },
+  "hideFailedInsights": {
+    "message": "Hide insights about $OPPONENT$, which failed to load",
+    "placeholders": {
+      "opponent": {
+        "content": "$1"
+      }
+    }
+  },
+  "loading": {
+    "message": "Looking up their games"
+  },
+  "loadingTime": {
+    "message": "This can take a few seconds."
+  },
+  "loadingBoard": {
+    "message": "Looking up their recent games"
+  },
+  "eachSquareIsAGame": {
+    "message": "Each square is a game, newest first"
+  },
+  "loadFailed": {
+    "message": "Couldn’t load this opponent’s games."
+  },
+  "siteBusy": {
+    "message": "$SITE$ may be busy.",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "tryAgain": {
+    "message": "Try again"
+  },
+  "asWhite": {
+    "message": "as White"
+  },
+  "asBlack": {
+    "message": "as Black"
+  },
+  "bullet": {
+    "message": "bullet"
+  },
+  "blitz": {
+    "message": "blitz"
+  },
+  "rapid": {
+    "message": "rapid"
+  },
+  "recentGamesOfType": {
+    "message": "Recent $TYPE$ games $SIDE$",
+    "placeholders": {
+      "type": {
+        "content": "$1"
+      },
+      "side": {
+        "content": "$2"
+      }
+    }
+  },
+  "noGamesOfType": {
+    "message": "No recent $TYPE$ games $SIDE$",
+    "placeholders": {
+      "type": {
+        "content": "$1"
+      },
+      "side": {
+        "content": "$2"
+      }
+    }
+  },
+  "oneGameOfType": {
+    "message": "Only 1 recent $TYPE$ game $SIDE$",
+    "placeholders": {
+      "type": {
+        "content": "$1"
+      },
+      "side": {
+        "content": "$2"
+      }
+    }
+  },
+  "lastGamesOfType_one": {
+    "message": "Last $COUNT$ $TYPE$ game $SIDE$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "type": {
+        "content": "$2"
+      },
+      "side": {
+        "content": "$3"
+      }
+    }
+  },
+  "lastGamesOfType_other": {
+    "message": "Last $COUNT$ $TYPE$ games $SIDE$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "type": {
+        "content": "$2"
+      },
+      "side": {
+        "content": "$3"
+      }
+    }
+  },
+  "lastGames_one": {
+    "message": "Last $COUNT$ game",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "lastGames_other": {
+    "message": "Last $COUNT$ games",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "noGames": {
+    "message": "No recent games"
+  },
+  "nothingToShow": {
+    "message": "No recent games to show."
+  },
+  "wonAs": {
+    "message": "won $SIDE$",
+    "placeholders": {
+      "side": {
+        "content": "$1"
+      }
+    }
+  },
+  "won_one": {
+    "message": "$COUNT$ won",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "won_other": {
+    "message": "$COUNT$ won",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "drawn_one": {
+    "message": "$COUNT$ drawn",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "drawn_other": {
+    "message": "$COUNT$ drawn",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "lost_one": {
+    "message": "$COUNT$ lost",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "lost_other": {
+    "message": "$COUNT$ lost",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "wonLastGame": {
+    "message": "Won last game"
+  },
+  "lostLastGame": {
+    "message": "Lost last game"
+  },
+  "winningStreak": {
+    "message": "Won last $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "losingStreak": {
+    "message": "Lost last $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "tiltStreak": {
+    "message": "Tilt: lost last $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "rating": {
+    "message": "Rating"
+  },
+  "peak": {
+    "message": "Peak"
+  },
+  "puzzles": {
+    "message": "Puzzles"
+  },
+  "disconnects": {
+    "message": "Disconnects"
+  },
+  "standsOut": {
+    "message": "What stands out"
+  },
+  "tooFewGames": {
+    "message": "Too few games to spot a pattern."
+  },
+  "onTilt": {
+    "message": "On tilt"
+  },
+  "outOfForm": {
+    "message": "Out of form"
+  },
+  "inForm": {
+    "message": "In form"
+  },
+  "lostInARow_one": {
+    "message": "lost the last $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "lostInARow_other": {
+    "message": "lost the last $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "wonInARow_one": {
+    "message": "won the last $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "wonInARow_other": {
+    "message": "won the last $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "rarelyDraws": {
+    "message": "Rarely draws"
+  },
+  "oftenDraws": {
+    "message": "Often draws"
+  },
+  "countOfGames_one": {
+    "message": "$COUNT$ of $GAMES$ game",
+    "placeholders": {
+      "games": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "countOfGames_other": {
+    "message": "$COUNT$ of $GAMES$ games",
+    "placeholders": {
+      "games": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "atTheirBest": {
+    "message": "Playing at their best"
+  },
+  "closeToTheirBest": {
+    "message": "Close to their best"
+  },
+  "belowTheirBest": {
+    "message": "Well below their best"
+  },
+  "bestRating": {
+    "message": "best ever $RATING$",
+    "placeholders": {
+      "rating": {
+        "content": "$1"
+      }
+    }
+  },
+  "belowPeak": {
+    "message": "$GAP$ below peak",
+    "placeholders": {
+      "gap": {
+        "content": "$1"
+      }
+    }
+  },
+  "strongOpening": {
+    "message": "Strong: $OPENING$",
+    "placeholders": {
+      "opening": {
+        "content": "$1"
+      }
+    }
+  },
+  "weakOpening": {
+    "message": "Weak: $OPENING$",
+    "placeholders": {
+      "opening": {
+        "content": "$1"
+      }
+    }
+  },
+  "wonOf_one": {
+    "message": "won $WON$ of $GAMES$",
+    "placeholders": {
+      "won": {
+        "content": "$1"
+      },
+      "games": {
+        "content": "$2"
+      }
+    }
+  },
+  "wonOf_other": {
+    "message": "won $WON$ of $GAMES$",
+    "placeholders": {
+      "won": {
+        "content": "$1"
+      },
+      "games": {
+        "content": "$2"
+      }
+    }
+  },
+  "inGames_one": {
+    "message": "in $COUNT$ of $GAMES$ game",
+    "placeholders": {
+      "games": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "inGames_other": {
+    "message": "in $COUNT$ of $GAMES$ games",
+    "placeholders": {
+      "games": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "losesOnTime": {
+    "message": "Can be beaten on time"
+  },
+  "resignsLostGames": {
+    "message": "Resigns most lost games"
+  },
+  "playsUntilMate": {
+    "message": "Often plays on until mate"
+  },
+  "shareOfLosses": {
+    "message": "$PERCENT$ of losses",
+    "placeholders": {
+      "percent": {
+        "content": "$1"
+      }
+    }
+  },
+  "slowest": {
+    "message": "Slowest from $FROM$ to $TO$",
+    "placeholders": {
+      "from": {
+        "content": "$1"
+      },
+      "to": {
+        "content": "$2"
+      }
+    }
+  },
+  "eachMove": {
+    "message": "$TIME$ a move",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "results": {
+    "message": "Results"
+  },
+  "openings": {
+    "message": "Openings"
+  },
+  "endings": {
+    "message": "Endings"
+  },
+  "clock": {
+    "message": "Clock"
+  },
+  "otherOpenings_one": {
+    "message": "$COUNT$ other opening",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "otherOpenings_other": {
+    "message": "$COUNT$ other openings",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "unknownOpening": {
+    "message": "Unknown opening"
+  },
+  "accuracy": {
+    "message": "$ACCURACY$% accuracy",
+    "placeholders": {
+      "accuracy": {
+        "content": "$1"
+      }
+    }
+  },
+  "howGamesEnd": {
+    "message": "How games end"
+  },
+  "endingsOrder": {
+    "message": "Share of wins, how the game ended, share of losses"
+  },
+  "checkmate": {
+    "message": "Checkmate"
+  },
+  "resignation": {
+    "message": "Resignation"
+  },
+  "onTime": {
+    "message": "On time"
+  },
+  "other": {
+    "message": "Other"
+  },
+  "drawnAndOther": {
+    "message": "Drawn and other"
+  },
+  "otherCount": {
+    "message": "$COUNT$ other",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "timePerMove": {
+    "message": "Time per move"
+  },
+  "rarely": {
+    "message": "rarely"
+  },
+  "usually": {
+    "message": "usually"
+  },
+  "longThink": {
+    "message": "Long think"
+  },
+  "slow": {
+    "message": "Slow"
+  },
+  "quick": {
+    "message": "Quick"
+  },
+  "instant": {
+    "message": "Instant"
+  },
+  "seconds": {
+    "message": "$SECONDS$s",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "secondsOrMore": {
+    "message": "$SECONDS$s+",
+    "placeholders": {
+      "seconds": {
+        "content": "$1"
+      }
+    }
+  },
+  "timeLeft": {
+    "message": "$TIME$ left",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "shareOfMoves": {
+    "message": "$FROM$ to $TO$ left: $PERCENT$ of moves take $RANGE$",
+    "placeholders": {
+      "from": {
+        "content": "$1"
+      },
+      "to": {
+        "content": "$2"
+      },
+      "percent": {
+        "content": "$3"
+      },
+      "range": {
+        "content": "$4"
+      }
+    }
+  },
+  "connectTitle": {
+    "message": "Know who you’re playing"
+  },
+  "connectText": {
+    "message": "See how your opponent wins, loses and spends their clock."
+  },
+  "connect": {
+    "message": "Connect with Lichess"
+  },
+  "waitingTitle": {
+    "message": "Waiting for Lichess"
+  },
+  "waitingText": {
+    "message": "Finish in the window that just opened."
+  },
+  "waiting": {
+    "message": "Waiting…"
+  },
+  "refusedTitle": {
+    "message": "That didn’t connect"
+  },
+  "refusedText": {
+    "message": "Lichess didn’t confirm the connection."
+  },
+  "expiredTitle": {
+    "message": "Time to reconnect"
+  },
+  "expiredText": {
+    "message": "Your Lichess connection ran out."
+  },
+  "reconnect": {
+    "message": "Reconnect with Lichess"
+  },
+  "noPermissions": {
+    "message": "No account permissions needed"
+  }
+}

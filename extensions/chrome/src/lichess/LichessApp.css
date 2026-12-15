@@ -332,7 +332,7 @@
 
 .ca_panel .ca_sign_in__action .ca_button {
   height: 38px;
-  padding: 0 14px;
+  padding: 0 8px;
   font-size: 14px;
   line-height: 38px;
 }
@@ -399,7 +399,7 @@
 
 .ca_lichess--slim .ca_insight {
   grid-template-columns: 13px minmax(0, 1fr);
-  row-gap: 0;
+  gap: 0 6px;
 }
 
 .ca_lichess--slim .ca_insight span {
