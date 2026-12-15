@@ -1,5 +1,6 @@
 import { readMessages } from "../chrome-messages.js";
 import fs from "node:fs";
+import path from "node:path";
 import { CHESSCOM_GAME_URL, expect, fixture, LICHESS_GAME_URL, readJson, test } from "./fixtures.js";
 
 const FULL_BOARD = 64;
@@ -86,3 +87,18 @@ for (const language of ["en", "ru"]) {
     }
   });
 }
+
+test("small promo tile", async ({ page }) => {
+  const tileUrl = "https://promo.test/tile";
+  await page.route(tileUrl, (route) =>
+    route.fulfill({ path: fixture("pages", "promo-tile.html"), contentType: "text/html" }),
+  );
+  await page.route("https://promo.test/icons/logo.png", (route) =>
+    route.fulfill({ path: path.join(import.meta.dirname, "..", "..", "icons", "logo.png") }),
+  );
+  await page.setViewportSize({ width: 440, height: 280 });
+  await page.goto(tileUrl);
+
+  await expect(page.locator(".board i")).toHaveCount(64);
+  await expect(page).toHaveScreenshot(["promo", "small-tile.png"]);
+});

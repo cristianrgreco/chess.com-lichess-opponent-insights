@@ -27,7 +27,7 @@ Nothing should be merged to `main` between this step and step 4. If something is
 
 ## 3. Update the listing
 
-If the draft has listing changes, or this release adds a language, follow the `update-store-listing` skill. A new language is in the dashboard's dropdown now that the package with it is in the draft. Stop at **Save draft**.
+If the draft has listing changes, or this release adds a language, follow the `update-store-listing` skill: the user makes the changes in the dashboard, which extensions can't control, and you prepare each one. A new language is in the dashboard's dropdown now that the package with it is in the draft. Stop at **Save draft**.
 
 ## 4. Submit
 
@@ -38,6 +38,8 @@ gh release edit chrome-vX.Y.Z --draft=false
 ```
 
 This tags the latest commit on `main` and runs the **Submit to Chrome Web Store** job. It checks whether that commit is the one uploaded in step 2: if so, it only submits the draft, listing included; if not, it uploads the tagged commit first. Watch the job and tell the user the state it reports, normally pending review.
+
+If the job fails after step 2, nothing is submitted, but the store's draft already holds the package and the listing. Re-running the job uses the workflow from the tagged commit, so it fails the same way if the workflow is at fault. The user can submit the draft themselves with **Submit for review** in the dashboard, choosing to publish once approved. Then fix the workflow for next time.
 
 ## 5. After the review
 
