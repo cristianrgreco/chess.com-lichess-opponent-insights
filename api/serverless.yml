@@ -21,6 +21,8 @@ provider:
 
   iam:
     role:
+      permissionsBoundary:
+        Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/chess-analytics-boundary
       statements:
         - Effect: "Allow"
           Action:
@@ -61,6 +63,7 @@ package:
     - "!vitest.config.js"
     - "!**/*.adoc"
     - "!.prettierrc"
+    - "!github-deploy.yml"
 
 resources:
   Resources:
@@ -86,6 +89,8 @@ resources:
       Properties:
         UserName:
           Fn::Sub: ${AWS::StackName}-checks
+        PermissionsBoundary:
+          Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/chess-analytics-boundary
     productionChecksPolicy:
       Type: AWS::IAM::ManagedPolicy
       Properties:

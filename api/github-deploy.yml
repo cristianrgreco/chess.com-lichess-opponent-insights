@@ -1,0 +1,179 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Resources:
+  gitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList:
+        - sts.amazonaws.com
+
+  boundary:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: chess-analytics-boundary
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: logs:*
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/chess-analytics-prod-*
+          - Effect: Allow
+            Action:
+              - logs:DescribeLogGroups
+              - logs:StopQuery
+              - cloudwatch:GetMetricData
+              - cloudwatch:GetMetricStatistics
+              - cloudwatch:ListMetrics
+              - lambda:ListFunctions
+            Resource: "*"
+          - Effect: Allow
+            Action: lambda:GetFunctionConfiguration
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:chess-analytics-prod-*
+          - Effect: Allow
+            Action: apigateway:GET
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis/*
+          - Effect: Allow
+            Action: cloudformation:DescribeStacks
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/chess-analytics-prod/*
+          - Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+            Resource:
+              Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/opponent_notes
+
+  deployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: chess-analytics-github-deploy
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated:
+                Ref: gitHubOidcProvider
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: repo:cristianrgreco/chess.com-lichess-opponent-insights:environment:aws
+      Policies:
+        - PolicyName: deploy-chess-analytics-prod
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - cloudformation:CreateChangeSet
+                  - cloudformation:DeleteChangeSet
+                  - cloudformation:DescribeChangeSet
+                  - cloudformation:ExecuteChangeSet
+                  - cloudformation:DescribeStacks
+                  - cloudformation:DescribeStackEvents
+                  - cloudformation:DescribeStackResource
+                  - cloudformation:DescribeStackResources
+                  - cloudformation:ListStackResources
+                  - cloudformation:GetTemplate
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/chess-analytics-prod/*
+              - Effect: Allow
+                Action:
+                  - cloudformation:ValidateTemplate
+                  - logs:DescribeLogGroups
+                  - logs:DescribeResourcePolicies
+                  - logs:DescribeIndexPolicies
+                Resource: "*"
+              - Effect: Allow
+                Action: s3:*
+                Resource:
+                  - Fn::Sub: arn:${AWS::Partition}:s3:::chess-analytics-prod-serverlessdeploymentbucket-*
+                  - Fn::Sub: arn:${AWS::Partition}:s3:::chess-analytics-prod-serverlessdeploymentbucket-*/*
+              - Effect: Allow
+                Action: lambda:*
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:chess-analytics-prod-*
+              - Effect: Allow
+                Action: logs:*
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/chess-analytics-prod-*
+              - Effect: Allow
+                Action: apigateway:*
+                Resource:
+                  - Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis
+                  - Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis/*
+                  - Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}::/usageplans
+                  - Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}::/usageplans/*
+                  - Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}::/tags/*
+              - Effect: Allow
+                Action: dynamodb:*
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:dynamodb:${AWS::Region}:${AWS::AccountId}:table/opponent_notes
+              - Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:PutRolePolicy
+                  - iam:AttachRolePolicy
+                  - iam:PutRolePermissionsBoundary
+                  - iam:CreateUser
+                  - iam:PutUserPolicy
+                  - iam:AttachUserPolicy
+                  - iam:PutUserPermissionsBoundary
+                Resource:
+                  - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/chess-analytics-prod-*
+                  - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:user/chess-analytics-prod-*
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary:
+                      Ref: boundary
+              - Effect: Allow
+                Action:
+                  - iam:Get*
+                  - iam:List*
+                  - iam:DeleteRole
+                  - iam:DeleteRolePolicy
+                  - iam:DetachRolePolicy
+                  - iam:UpdateRole
+                  - iam:UpdateRoleDescription
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:DeleteUser
+                  - iam:DeleteUserPolicy
+                  - iam:DetachUserPolicy
+                  - iam:DeleteAccessKey
+                  - iam:TagUser
+                  - iam:UntagUser
+                Resource:
+                  - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/chess-analytics-prod-*
+                  - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:user/chess-analytics-prod-*
+              - Effect: Allow
+                Action:
+                  - iam:Get*
+                  - iam:List*
+                  - iam:CreatePolicy
+                  - iam:CreatePolicyVersion
+                  - iam:DeletePolicy
+                  - iam:DeletePolicyVersion
+                  - iam:SetDefaultPolicyVersion
+                  - iam:TagPolicy
+                  - iam:UntagPolicy
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/chess-analytics-prod-*
+              - Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/chess-analytics-prod-*
+                Condition:
+                  StringEquals:
+                    iam:PassedToService: lambda.amazonaws.com
+
+Outputs:
+  deployRoleArn:
+    Value:
+      Fn::GetAtt: [deployRole, Arn]
