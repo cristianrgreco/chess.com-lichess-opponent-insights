@@ -1,9 +1,14 @@
 import { CHESSCOM_GAME_TYPES } from "@/shared/constants.js";
 
 const GUEST_PATTERN = /^Guest\d+$/;
+const USERNAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 export function isChesscomGamePage(location) {
   return location.pathname.startsWith("/game/");
+}
+
+export function isChesscomBotGame(location) {
+  return location.pathname.startsWith("/game/computer/");
 }
 
 export function getChesscomGameInfo(document) {
@@ -24,7 +29,8 @@ export function getChesscomGameInfo(document) {
   }
 
   const opponentColour = opponentClock.classList.contains("clock-white") ? "white" : "black";
-  return { user, opponent, opponentColour, gameType, opponentIsGuest };
+  const canLookUpOpponent = !opponentIsGuest && USERNAME_PATTERN.test(opponent);
+  return { user, opponent, opponentColour, gameType, canLookUpOpponent };
 }
 
 function hasCountryFlag(player) {
