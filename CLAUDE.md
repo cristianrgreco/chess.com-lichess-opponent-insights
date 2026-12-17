@@ -20,7 +20,7 @@ Never silence a rule without the user's confirmation. That includes `eslint-disa
 
 ## Public repo
 
-Everything here is public, including pull requests, CI logs and CI artifacts. Never commit or post tokens, where they are stored, or usage and user figures.
+Everything here is public, including pull requests, CI logs and CI artifacts. Never commit or post tokens, where they are stored, the AWS account ID, or usage and user figures. Build ARNs in `serverless.yml` from `${AWS::AccountId}` and the other pseudo parameters.
 
 Playwright traces record request headers. Any test that uses the real `LICHESS_PAT` must set `trace: "off"`, because CI uploads traces when a live test fails.
 
