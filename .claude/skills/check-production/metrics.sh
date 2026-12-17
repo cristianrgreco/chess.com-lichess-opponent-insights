@@ -27,8 +27,6 @@ queries=$(
     lambda p50_ms fetchUserAnalytics Duration p50
     lambda p95_ms fetchUserAnalytics Duration p95
     lambda max_ms fetchUserAnalytics Duration Maximum
-    lambda notes_get getOpponentNotes Invocations Sum
-    lambda notes_post createOrUpdateOpponentNotes Invocations Sum
     gateway api_requests Count Sum
     gateway api_4xx 4XXError Sum
     gateway api_5xx 5XXError Sum

@@ -9,6 +9,9 @@ const API_URL = "https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod";
 export const LICHESS_GAME_URL = "https://lichess.org/abcd1234";
 export const CHESSCOM_GAME_URL = "https://www.chess.com/game/live/123456789";
 
+export const LIVE_CHESSCOM_GAME_URL = "https://www.chess.com/game/live/189582245626";
+export const LIVE_LICHESS_URL = process.env.LICHESS_GAME_URL ?? "https://lichess.org/tv";
+
 export const fixture = (...segments) => path.join(import.meta.dirname, ...segments);
 export const readJson = (...segments) => JSON.parse(fs.readFileSync(fixture(...segments), "utf8"));
 
@@ -140,6 +143,18 @@ export async function setLichessAccessToken(serviceWorker, value = "test-access-
     (accessToken) => chrome.storage.sync.set({ lichessAccessToken: JSON.stringify(accessToken) }),
     { value, expiresAt: Date.now() + expiresInMs },
   );
+}
+
+export function turnSpectatorIntoPlayer() {
+  document.addEventListener("DOMContentLoaded", () => {
+    if (!document.querySelector(".round__side")) {
+      return;
+    }
+    document.body.classList.add("playing");
+    if (!document.querySelector("#user_tag")) {
+      document.body.insertAdjacentHTML("afterbegin", '<a id="user_tag" href="/@/Spectator" hidden>Spectator</a>');
+    }
+  });
 }
 
 export async function setPreferences(serviceWorker, preferences) {

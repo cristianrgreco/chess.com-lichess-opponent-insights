@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import ChesscomApp from "@/chesscom/ChesscomApp.jsx";
-import { getChesscomGameInfo, isSameGameInfo } from "@/chesscom/game-info.js";
+import { getChesscomGameInfo, isChesscomBotGame, isSameGameInfo } from "@/chesscom/game-info.js";
 
 export default function ChesscomPageWrapper() {
   const [gameInfo, setGameInfo] = useState(null);
@@ -32,7 +32,7 @@ export default function ChesscomPageWrapper() {
     };
   }, []);
 
-  if (gameInfo === null || gameInfo.opponentIsGuest) {
+  if (gameInfo === null || !gameInfo.canLookUpOpponent || isChesscomBotGame(document.location)) {
     return null;
   }
   const gameKey = [gameInfo.user, gameInfo.opponent, gameInfo.opponentColour, gameInfo.gameType].join("/");
