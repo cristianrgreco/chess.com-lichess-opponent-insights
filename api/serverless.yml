@@ -19,6 +19,11 @@ provider:
   timeout: 30
   logRetentionInDays: 14
 
+  iam:
+    role:
+      permissionsBoundary:
+        Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/chess-analytics-boundary
+
 functions:
   fetchUserAnalytics:
     handler: src/handlers/fetch-user-analytics.fetchUserAnalytics
@@ -37,6 +42,7 @@ package:
     - "!vitest.config.js"
     - "!**/*.adoc"
     - "!.prettierrc"
+    - "!github-deploy.yml"
 
 resources:
   Resources:
@@ -45,6 +51,8 @@ resources:
       Properties:
         UserName:
           Fn::Sub: ${AWS::StackName}-checks
+        PermissionsBoundary:
+          Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/chess-analytics-boundary
     productionChecksPolicy:
       Type: AWS::IAM::ManagedPolicy
       Properties:
