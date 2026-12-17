@@ -113,7 +113,7 @@ Everything one request logged: `filter @requestId = "<id>" | sort @timestamp asc
 
 - The live tests call the API, in bursts, as `thibault`, `DrNykterstein`, `penguingim1` and `ci-smoke-test` on Lichess, and as `Hikaru`, `leanbeansteenmachine` and a random `no_such_user_*` on Chess.com. Keep the queries' list in step with `api/tests/live` and `extensions/chrome/tests/e2e`.
 - The tests cause most 4XXs: `colour=red` gives 400, Lichess without a token gives 401, and `no_such_user_*` gives 404. Leave them out before calling a 4XX a real player's.
-- A real player's failed request often points to an extension bug: a placeholder name in another language, a "Coach …" bot, a `Guest\d+` opponent or a game type the API doesn't support. Usernames with spaces get a 400.
+- A real player's failed request often points to an extension bug: a placeholder name in another language, a bot's display name ("Gotham Chess" gets a 400, "Li" a 404), a `Guest\d+` opponent or a game type the API doesn't support. Usernames with spaces get a 400. Before calling a 404 a missing player, look the name up at `https://api.chess.com/pub/player/<name>`.
 - If one site gets no requests from real players, its page detection has probably broken. In December 2026 Chess.com changed its game-type icon. Use the `check-real-sites` skill.
 - Lambda's `Errors` count only crashes. The handler turns upstream failures into 502 and 504 responses, which show as API Gateway 5XXs and in the logs.
 - A 504 after 25 s is the request deadline. On Lichess, one after 15 s is the game export timeout. Both are in `timeouts` in `api/src/core/upstream.js`. A timeout that strikes while games are still arriving logs only the 504, not `timed out`.

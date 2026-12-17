@@ -35,6 +35,7 @@ The panels are ordinary elements in the Chess.com and Lichess pages, so the site
 - Chess.com sets sizes on bare elements such as `p`, `ul` and `h2`. The reset at the top of `src/shared/panel.css` undoes this, so add any new element type to it.
 - Both sites use wider fonts than the e2e pages do, most of all in Russian, and the Lichess side column can be as narrow as 212px. Leave room around text.
 - The e2e pages in `tests/e2e/pages` copy the sites' base styles. If a site changes, update the copy first, then fix what breaks.
+- Chess.com shows a bot like a player: its display name, such as "Grook" or "Gotham Chess", with a country flag. Many one-word bot names are also real accounts, so the extension skips bot games by their path, `/game/computer/<id>`. The panel only looks up names that can be usernames (letters, digits, `_` and `-`).
 
 Both sites are translated into many languages, including their placeholders, page titles and game types. Recognise pages and read data from what isn't translated, such as URLs, classes, `data-` attributes and the clock, never from words or lists of words. When changing page scraping, add a unit test with the page in another language.
 

@@ -1,4 +1,4 @@
-import { getChesscomGameInfo, isChesscomGamePage, isSameGameInfo } from "@/chesscom/game-info.js";
+import { getChesscomGameInfo, isChesscomBotGame, isChesscomGamePage, isSameGameInfo } from "@/chesscom/game-info.js";
 import { loadPage } from "../page-fixtures.js";
 
 const OPPONENT_WITH_FLAG =
@@ -13,13 +13,18 @@ test("recognises a game page from its path", () => {
   expect(isChesscomGamePage(new URL("https://www.chess.com/play/online"))).toBe(false);
 });
 
+test("recognises a game against a bot from its path", () => {
+  expect(isChesscomBotGame(new URL("https://www.chess.com/game/computer/123"))).toBe(true);
+  expect(isChesscomBotGame(new URL("https://www.chess.com/game/live/123"))).toBe(false);
+});
+
 test("reads the game being played", () => {
   expect(getChesscomGameInfo(loadPage("chesscom-game.html"))).toEqual({
     user: "MyUser",
     opponent: "OpponentName",
     opponentColour: "white",
     gameType: "blitz",
-    opponentIsGuest: false,
+    canLookUpOpponent: true,
   });
 });
 
@@ -46,14 +51,23 @@ test("reads the game type from the icon font on older pages", () => {
 test("recognises the opponent by their flag, whatever their name", () => {
   const page = loadPage("chesscom-game.html", (html) => html.replace(">OpponentName</span>", ">Opponent</span>"));
 
-  expect(getChesscomGameInfo(page)).toMatchObject({ opponent: "Opponent", opponentIsGuest: false });
+  expect(getChesscomGameInfo(page)).toMatchObject({ opponent: "Opponent", canLookUpOpponent: true });
 });
 
-test("marks games against guests", () => {
+test("doesn't look up guests", () => {
   const page = loadPage("chesscom-game.html", withOpponentWithoutFlag("Guest1498091042"));
 
-  expect(getChesscomGameInfo(page)).toMatchObject({ opponent: "Guest1498091042", opponentIsGuest: true });
+  expect(getChesscomGameInfo(page)).toMatchObject({ opponent: "Guest1498091042", canLookUpOpponent: false });
 });
+
+test.each(["Gotham Chess", "Coach Levy", "Ẩn danh 2"])(
+  "doesn't look up an opponent whose name can't be a username (%s)",
+  (name) => {
+    const page = loadPage("chesscom-game.html", (html) => html.replace(">OpponentName</span>", `>${name}</span>`));
+
+    expect(getChesscomGameInfo(page)).toMatchObject({ opponent: name, canLookUpOpponent: false });
+  },
+);
 
 test.each(["Opponent", "Противник", "Adversário"])(
   "returns null while Chess.com is looking for an opponent (%s)",
