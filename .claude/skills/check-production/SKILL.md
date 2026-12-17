@@ -37,11 +37,11 @@ Stay read-only: read metrics and logs, and change nothing. When the user is ther
 The checks have their own IAM user, `chess-analytics-prod-checks`, made by `productionChecksUser` in `api/serverless.yml`. Its policy, next to it, allows only the reads this skill makes. Use its access key, never the user's own sign-in:
 
 - In a cloud session the key is already in `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
-- On the user's machine, run every AWS command and script with `AWS_PROFILE=chess-analytics-checks`.
+- On the user's machine there is no profile for it. The user keeps the key in a password manager, so have its CLI pass it to each command, for example `env -u AWS_PROFILE AWS_ACCESS_KEY_ID="op://..." AWS_SECRET_ACCESS_KEY="op://..." AWS_REGION=eu-west-2 op run -- .claude/skills/check-production/metrics.sh <start>`. Never print the key or write it to a file. The CLI waits for the user to approve, so tell them before the first call.
 
 Check with `aws sts get-caller-identity --query Arn --output text | cut -d: -f6`, which should print `user/chess-analytics-prod-checks`. If the key is missing or refused, or a call is denied, tell the user. Don't look for other credentials or ask them to `aws login` instead. A call the policy doesn't allow needs a change to the policy, merged and deployed.
 
-Set the region with `AWS_REGION=eu-west-2`. zsh doesn't split variables into words, so `R="--region eu-west-2"; aws $R ...` fails.
+Set the region with `AWS_REGION=eu-west-2`. zsh doesn't split variables into words, so `R="--region eu-west-2"; aws $R ...` fails. zsh also reads `:l`, `:t` and similar after a variable as modifiers, so `"$A:log-group"` loses the `:l`: write `"${A}:log-group"` when building ARNs.
 
 - Function: `chess-analytics-prod-fetchUserAnalytics`.
 - API Gateway: `prod-chess-analytics`.
