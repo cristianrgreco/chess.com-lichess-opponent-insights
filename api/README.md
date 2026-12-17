@@ -1,28 +1,26 @@
 # Chess.com/Lichess Opponent Insights API
 
-AWS Lambda functions (Node.js 26) behind API Gateway, deployed with [osls](https://github.com/oss-serverless/serverless) (a maintained fork of Serverless Framework v3):
+An AWS Lambda function (Node.js 26) behind API Gateway, deployed with [osls](https://github.com/oss-serverless/serverless) (a maintained fork of Serverless Framework v3):
 
 - `GET /user-analytics`: analytics for a player's recent games on Lichess or Chess.com. See the [contract](src/handlers/NOTES.adoc).
-- `GET /opponent-notes` and `POST /opponent-notes`: a user's notes on an opponent, stored in DynamoDB.
 
 Code for each platform is in `src/core/{chesscom,lichess}`: `fetch-*.js` modules call the platform's API and pure `parse-*.js` modules turn the responses into analytics.
 
 ## Testing
 
-There are three suites:
+There are two suites:
 
-| Suite       | Command                    | Needs   | What it tests                                                                    |
-| ----------- | -------------------------- | ------- | -------------------------------------------------------------------------------- |
-| unit        | `npm run test:unit`        | nothing | All logic and the handlers, against recorded Chess.com/Lichess responses         |
-| integration | `npm run test:integration` | Docker  | The opponent notes handlers against DynamoDB Local (started with Testcontainers) |
-| live        | `npm run test:live`        | network | The real Chess.com and Lichess APIs, and optionally the deployed API             |
+| Suite | Command             | Needs   | What it tests                                                            |
+| ----- | ------------------- | ------- | ------------------------------------------------------------------------ |
+| unit  | `npm test`          | nothing | All logic and the handlers, against recorded Chess.com/Lichess responses |
+| live  | `npm run test:live` | network | The real Chess.com and Lichess APIs, and optionally the deployed API     |
 
-`npm test` runs the unit and integration suites. They're deterministic: any network request that isn't mocked fails.
+The unit suite is deterministic: any network request that isn't mocked fails.
 
 The live suite checks properties that hold for any player (rates between 0 and 1, totals add up, and so on) rather than exact values, so it keeps passing as players play more games. Some of it needs environment variables, and is skipped without them:
 
 - `LICHESS_PAT`: a [Lichess personal access token](https://lichess.org/account/oauth/token) (no scopes needed). Lichess only allows exporting a player's games with authentication, so the Lichess analytics tests need it.
-- `API_URL`: the deployed API, e.g. `https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod`, to smoke test a deployment. This writes to the opponent notes table, always to the same item (`ci-smoke-test`).
+- `API_URL`: the deployed API, e.g. `https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod`, to smoke test a deployment.
 
 ```bash
 LICHESS_PAT=... API_URL=... npm run test:live
@@ -40,11 +38,48 @@ Several unit tests have hand-checked expectations against these recordings (e.g.
 
 ## Deploying
 
-Merging to `main` deploys with GitHub Actions. To deploy manually, with AWS credentials for the account:
+Merging to `main` deploys with GitHub Actions. The deploy job signs in to AWS as the `chess-analytics-github-deploy` role through GitHub's OIDC, so the repo holds no AWS keys. To deploy manually, with admin credentials for the account:
 
 ```bash
 npm run deploy
 ```
+
+### Setting up AWS from scratch
+
+The API lives in two CloudFormation stacks in `eu-west-2`:
+
+- `chess-analytics-github-deploy`, from `github-deploy.yml`: GitHub's OIDC provider, the deploy role and the `chess-analytics-boundary` permissions boundary. It's deployed by hand, never by CI, so that a deploy can't widen its own permissions.
+- `chess-analytics-prod`, from `serverless.yml`: the API, and the read-only `chess-analytics-prod-checks` user for the `check-production` skill. CI deploys it.
+
+With admin credentials for the account, in `api/`:
+
+1. Deploy the first stack. It has to exist before the second, because `serverless.yml` gives the Lambda role and the checks user its boundary.
+
+   ```bash
+   aws cloudformation deploy --region eu-west-2 --stack-name chess-analytics-github-deploy --template-file github-deploy.yml --capabilities CAPABILITY_NAMED_IAM
+   ```
+
+2. Give the deploy job the role. The role trusts any job in the repo's `aws` environment, so first create the environment if it's missing, and let only `main` use it:
+
+   ```bash
+   gh api -X PUT "repos/{owner}/{repo}/environments/aws" -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
+   gh api -X POST "repos/{owner}/{repo}/environments/aws/deployment-branch-policies" -f name=main -f type=branch
+   ```
+
+   Then put the role in the environment's secret:
+
+   ```bash
+   aws cloudformation describe-stacks --region eu-west-2 --stack-name chess-analytics-github-deploy --query "Stacks[0].Outputs[?OutputKey=='deployRoleArn'].OutputValue" --output text | gh secret set AWS_DEPLOY_ROLE_ARN --env aws
+   ```
+
+3. Deploy the API by merging to `main`, or with `gh workflow run api.yml --ref main`.
+4. Create the checks user's access key, and keep it in a password manager. CloudFormation doesn't create it, because the secret would show in the stack.
+
+   ```bash
+   aws iam create-access-key --user-name chess-analytics-prod-checks
+   ```
+
+To change what deploys may do, edit `github-deploy.yml`, then deploy it with step 1 before merging the pull request that needs it.
 
 ## Monitoring
 

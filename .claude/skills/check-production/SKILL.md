@@ -32,19 +32,24 @@ Weekly users, installs and languages are only in the Chrome Web Store dashboard,
 
 ## AWS
 
-Stay read-only: read metrics and logs, never DynamoDB items. Before the first AWS call, tell the user what you'll read, because they may need to allow the calls.
+Stay read-only: read metrics and logs, and change nothing. When the user is there to answer, tell them what you'll read before the first AWS call, because they may need to allow the calls.
 
-The AWS CLI needs credentials for the account with the stack in `eu-west-2`. If it says the session has expired, ask the user to run `aws login`. Don't go looking for credentials.
+The checks have their own IAM user, `chess-analytics-prod-checks`, made by `productionChecksUser` in `api/serverless.yml`. Its policy, next to it, allows only the reads this skill makes. Use its access key, never the user's own sign-in:
 
-Set the region with `AWS_REGION=eu-west-2`. zsh doesn't split variables into words, so `R="--region eu-west-2"; aws $R ...` fails.
+- In a cloud session the key is already in `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`.
+- On the user's machine there is no profile for it. The user keeps the key in a password manager, so have its CLI pass it to each command, for example `env -u AWS_PROFILE AWS_ACCESS_KEY_ID="op://..." AWS_SECRET_ACCESS_KEY="op://..." AWS_REGION=eu-west-2 op run -- .claude/skills/check-production/metrics.sh <start>`. Never print the key or write it to a file. The CLI waits for the user to approve, so tell them before the first call.
 
-- Functions: `chess-analytics-prod-fetchUserAnalytics`, `-getOpponentNotes` and `-createOrUpdateOpponentNotes`.
+Check with `aws sts get-caller-identity --query Arn --output text | cut -d: -f6`, which should print `user/chess-analytics-prod-checks`. If the key is missing or refused, or a call is denied, tell the user. Don't look for other credentials or ask them to `aws login` instead. A call the policy doesn't allow needs a change to the policy, merged and deployed.
+
+Set the region with `AWS_REGION=eu-west-2`. zsh doesn't split variables into words, so `R="--region eu-west-2"; aws $R ...` fails. zsh also reads `:l`, `:t` and similar after a variable as modifiers, so `"$A:log-group"` loses the `:l`: write `"${A}:log-group"` when building ARNs.
+
+- Function: `chess-analytics-prod-fetchUserAnalytics`.
 - API Gateway: `prod-chess-analytics`.
 - Logs: `/aws/lambda/chess-analytics-prod-*`, kept for 14 days. Metrics go back further.
 
 The scripts in this folder need `aws`, `jq` and `node`:
 
-- `metrics.sh <start> [end]` prints one row per day: the analytics function's calls, errors, throttles and duration, calls to the notes functions, and API Gateway's requests, 4XX, 5XX and p95 latency. Times are ISO 8601, such as `2026-12-09T20:30:00Z`.
+- `metrics.sh <start> [end]` prints one row per day: the analytics function's calls, errors, throttles and duration, and API Gateway's requests, 4XX, 5XX and p95 latency. Times are ISO 8601, such as `2026-12-09T20:30:00Z`.
 - `insights.sh <start> <end|now> <query>` runs a Logs Insights query on the analytics function's logs and prints the rows tab-separated.
 
 ## Logs Insights queries
@@ -121,7 +126,7 @@ Everything one request logged: `filter @requestId = "<id>" | sort @timestamp asc
 - A 504 after 25 s is the request deadline. On Lichess, one after 15 s is the game export timeout. Both are in `timeouts` in `api/src/core/upstream.js`. A timeout that strikes while games are still arriving logs only the 504, not `timed out`.
 - CI's live jobs share one Lichess token, which allows one game export at a time, so they can slow each other. Real players each use their own token.
 - Lichess slows game exports from IP addresses that its proxy database lists as VPNs or proxies, to between a third and a fifth of the usual 30 games a second (`IpTrust.throttle` in `lichess-org/lila`). Now and then a Lambda container gets such an address and keeps it for as long as it lives. Every Lichess request it handles then takes about 11 s or times out, while its Chess.com requests stay fast, and CI's timing test fails when it lands there. When Lichess times look split in two, run the query by container.
-- Extensions older than 1.7.0 still call the opponent notes endpoints. Once those calls stop, remove the endpoints, and their columns in `metrics.sh`.
+- Extensions older than 1.7.0 still ask for opponent notes on every game page. The route is gone, so API Gateway answers 403 `Missing Authentication Token`: these 4XXs come from neither the tests nor a function, and appear in no logs. Those players see "Failed to fetch opponent notes." above a panel that otherwise works.
 - The usage plan in `serverless.yml` limits nothing, because no method requires an API key.
 
 ## Report

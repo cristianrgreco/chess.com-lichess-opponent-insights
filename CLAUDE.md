@@ -20,7 +20,7 @@ Never silence a rule without the user's confirmation. That includes `eslint-disa
 
 ## Public repo
 
-Everything here is public, including pull requests, CI logs and CI artifacts. Never commit or post tokens, where they are stored, or usage and user figures.
+Everything here is public, including pull requests, CI logs and CI artifacts. Never commit or post tokens, where they are stored, the AWS account ID, or usage and user figures. Build ARNs in `serverless.yml` from `${AWS::AccountId}` and the other pseudo parameters.
 
 Playwright traces record request headers. Any test that uses the real `LICHESS_PAT` must set `trace: "off"`, because CI uploads traces when a live test fails.
 
@@ -110,6 +110,8 @@ The e2e tests can't show how the panels look on the live sites. After changing s
 
 To see how production is doing after a deploy or release, use the `check-production` skill.
 
+`api/github-deploy.yml` holds what deploys are allowed to do: the deploy role for GitHub Actions and the `chess-analytics-boundary` permissions boundary. CI doesn't deploy it. The user does, by hand, so a change to it has to be deployed before the pull request that needs it merges. The deploy role can only touch resources named `chess-analytics-prod-*`. Every IAM role or user in `serverless.yml` needs `chess-analytics-boundary` as its permissions boundary, and can do no more than the boundary allows. A new AWS service, or more access for the Lambda functions or the checks user, needs both changed first. Setting AWS up from scratch is under "Deploying" in `api/README.md`.
+
 When parsing data from the sites, such as opening names, try it on a few thousand real games from the public API as well as the recorded ones.
 
 Merging deploys the API at once, but a new extension version reaches players only after the store review, and older versions keep calling the API for days or longer. So:
@@ -135,6 +137,8 @@ Release Drafter only counts pull requests that touch the `pre-include` paths in 
 Prefer an established action, such as Release Drafter or Dependabot, to custom workflow code or crons. Every job runs on the same pinned runner image. Keep runner and action versions the same everywhere, and when changing one, move them all to the latest stable version. Jobs that need write permission stay separate from the rest.
 
 Workflow steps run in `extensions/chrome` or `api` by default, which don't exist before `actions/checkout`, so a step before it needs `working-directory: .`. The release jobs only run against the store, so read a new step's first run closely.
+
+The extension is opted in to the store's verified CRX uploads, so the store rejects anything not signed with the `CWS_SIGNING_KEY` secret. The release jobs sign `dist` with the runner image's Google Chrome (`--pack-extension`) and upload `dist.crx`, never a zip.
 
 To try a job that only runs on `main`, push a temporary branch that removes the job's `if`, using its dry-run mode where it has one. Run it with `gh workflow run <workflow> --ref <branch>`, then delete the branch.
 

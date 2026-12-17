@@ -14,8 +14,8 @@ test("should log an error when the handler throws, and rethrow", async () => {
 
   await expect(
     withResponseLog(async () => {
-      throw new Error("DynamoDB is down");
+      throw new Error("Something broke");
     })({}),
-  ).rejects.toThrow("DynamoDB is down");
+  ).rejects.toThrow("Something broke");
   expect(log).toHaveBeenLastCalledWith(expect.stringMatching(/^Responded error in \d+ ms$/));
 });

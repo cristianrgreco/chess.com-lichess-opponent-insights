@@ -21,13 +21,8 @@ provider:
 
   iam:
     role:
-      statements:
-        - Effect: "Allow"
-          Action:
-            - "dynamodb:GetItem"
-            - "dynamodb:PutItem"
-          Resource:
-            - Fn::GetAtt: [opponentNotesTable, Arn]
+      permissionsBoundary:
+        Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/chess-analytics-boundary
 
 functions:
   fetchUserAnalytics:
@@ -38,20 +33,6 @@ functions:
           path: /user-analytics
           method: get
           cors: true
-  getOpponentNotes:
-    handler: src/handlers/opponent-notes.getOpponentNotes
-    events:
-      - http:
-          path: /opponent-notes
-          method: get
-          cors: true
-  createOrUpdateOpponentNotes:
-    handler: src/handlers/opponent-notes.createOrUpdateOpponentNotes
-    events:
-      - http:
-          path: /opponent-notes
-          method: post
-          cors: true
 
 package:
   patterns:
@@ -61,23 +42,54 @@ package:
     - "!vitest.config.js"
     - "!**/*.adoc"
     - "!.prettierrc"
+    - "!github-deploy.yml"
 
 resources:
   Resources:
-    opponentNotesTable:
-      Type: AWS::DynamoDB::Table
+    productionChecksUser:
+      Type: AWS::IAM::User
       Properties:
-        TableName: opponent_notes
-        AttributeDefinitions:
-          - AttributeName: username
-            AttributeType: S
-          - AttributeName: opponent_name
-            AttributeType: S
-        KeySchema:
-          - AttributeName: username
-            KeyType: HASH
-          - AttributeName: opponent_name
-            KeyType: RANGE
-        ProvisionedThroughput:
-          ReadCapacityUnits: 1
-          WriteCapacityUnits: 1
+        UserName:
+          Fn::Sub: ${AWS::StackName}-checks
+        PermissionsBoundary:
+          Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/chess-analytics-boundary
+    productionChecksPolicy:
+      Type: AWS::IAM::ManagedPolicy
+      Properties:
+        ManagedPolicyName:
+          Fn::Sub: ${AWS::StackName}-checks
+        Users:
+          - Ref: productionChecksUser
+        PolicyDocument:
+          Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action:
+                - cloudwatch:GetMetricData
+                - cloudwatch:GetMetricStatistics
+                - cloudwatch:ListMetrics
+                - logs:DescribeLogGroups
+                - logs:StopQuery
+                - lambda:ListFunctions
+              Resource: "*"
+            - Effect: Allow
+              Action:
+                - logs:StartQuery
+                - logs:GetQueryResults
+                - logs:FilterLogEvents
+                - logs:GetLogEvents
+              Resource:
+                Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-*
+            - Effect: Allow
+              Action: lambda:GetFunctionConfiguration
+              Resource:
+                Fn::Sub: arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-*
+            - Effect: Allow
+              Action: apigateway:GET
+              Resource:
+                - Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis/${ApiGatewayRestApi}
+                - Fn::Sub: arn:${AWS::Partition}:apigateway:${AWS::Region}::/restapis/${ApiGatewayRestApi}/*
+            - Effect: Allow
+              Action: cloudformation:DescribeStacks
+              Resource:
+                Ref: AWS::StackId

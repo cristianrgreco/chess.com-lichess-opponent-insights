@@ -21,10 +21,10 @@ const commands = {
     }
   },
 
-  upload: async (zipPath) => {
+  upload: async (crxPath) => {
     const chromeWebStore = store();
     await refuseWhileInReview(chromeWebStore);
-    await upload(chromeWebStore, zipPath);
+    await upload(chromeWebStore, crxPath);
   },
 
   submit: async () => {
@@ -33,10 +33,10 @@ const commands = {
     await submit(chromeWebStore);
   },
 
-  publish: async (zipPath) => {
+  publish: async (crxPath) => {
     const chromeWebStore = store();
     await refuseWhileInReview(chromeWebStore);
-    await upload(chromeWebStore, zipPath);
+    await upload(chromeWebStore, crxPath);
     await submit(chromeWebStore);
   },
 };
@@ -48,8 +48,8 @@ async function refuseWhileInReview(chromeWebStore) {
   }
 }
 
-async function upload(chromeWebStore, zipPath) {
-  const { crxVersion } = await chromeWebStore.upload(fs.readFileSync(zipPath));
+async function upload(chromeWebStore, crxPath) {
+  const { crxVersion } = await chromeWebStore.upload(fs.readFileSync(crxPath));
   console.log(`Uploaded version ${crxVersion}`);
 }
 

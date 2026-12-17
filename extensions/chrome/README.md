@@ -32,8 +32,8 @@ HMR is enabled, so you can edit the files in the `src` folder and the extension 
 The e2e tests compare screenshots pixel for pixel, so dependency updates that change how anything renders are caught.
 They include the Chrome Web Store screenshots, so those always show the current design. The store listing is in
 [`store/`](store), with a description and screenshots for each language.
-They run inside the [Playwright Docker image](https://playwright.dev/docs/docker) (linux/arm64) so that rendering is
-identical locally and in CI; the image version follows the installed `@playwright/test` version.
+They run inside the [Playwright Docker image](https://playwright.dev/docs/docker) so that rendering is identical locally
+and in CI; the image version follows the installed `@playwright/test` version.
 
 Format and lint your code with:
 

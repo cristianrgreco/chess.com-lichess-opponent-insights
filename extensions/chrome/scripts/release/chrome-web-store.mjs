@@ -25,10 +25,10 @@ export class ChromeWebStore {
     return submitted.distributionChannels?.find((channel) => channel.crxVersion)?.crxVersion ?? "unknown";
   }
 
-  async upload(zip, { pollIntervalMs = 5000, maxPolls = 60 } = {}) {
+  async upload(crx, { pollIntervalMs = 5000, maxPolls = 60 } = {}) {
     let { uploadState, crxVersion } = await this.#request("POST", `${BASE_URL}/upload/v2/${this.itemPath}:upload`, {
-      body: zip,
-      headers: { "Content-Type": "application/zip" },
+      body: crx,
+      headers: { "X-Goog-Upload-Protocol": "raw", "X-Goog-Upload-File-Name": "extension.crx" },
     });
 
     for (let polls = 0; uploadState === "IN_PROGRESS"; polls++) {
