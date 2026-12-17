@@ -27,15 +27,19 @@ test("requires its configuration", () => {
   );
 });
 
-test("uploads a zip", async () => {
+test("uploads a signed package", async () => {
   const { store, fetch } = createStore([200, { uploadState: "SUCCEEDED", crxVersion: "1.6.1" }]);
-  const zip = Buffer.from("zip");
+  const crx = Buffer.from("crx");
 
-  expect(await store.upload(zip)).toEqual({ crxVersion: "1.6.1" });
+  expect(await store.upload(crx)).toEqual({ crxVersion: "1.6.1" });
   expect(fetch).toHaveBeenCalledWith(UPLOAD_URL, {
     method: "POST",
-    body: zip,
-    headers: { Authorization: "Bearer token", "Content-Type": "application/zip" },
+    body: crx,
+    headers: {
+      Authorization: "Bearer token",
+      "X-Goog-Upload-Protocol": "raw",
+      "X-Goog-Upload-File-Name": "extension.crx",
+    },
   });
 });
 
@@ -46,7 +50,7 @@ test("waits for an upload that is processed asynchronously", async () => {
     [200, { lastAsyncUploadState: "SUCCEEDED" }],
   );
 
-  await store.upload(Buffer.from("zip"), { pollIntervalMs: 10 });
+  await store.upload(Buffer.from("crx"), { pollIntervalMs: 10 });
 
   expect(fetch).toHaveBeenCalledTimes(3);
   expect(fetch.mock.calls[1][0]).toEqual(`${ITEM_URL}:fetchStatus`);
@@ -56,19 +60,19 @@ test("waits for an upload that is processed asynchronously", async () => {
 test("gives up waiting for an upload eventually", async () => {
   const { store } = createStore([200, { uploadState: "IN_PROGRESS" }], [200, { lastAsyncUploadState: "IN_PROGRESS" }]);
 
-  await expect(store.upload(Buffer.from("zip"), { maxPolls: 1 })).rejects.toThrow("Timed out");
+  await expect(store.upload(Buffer.from("crx"), { maxPolls: 1 })).rejects.toThrow("Timed out");
 });
 
 test("fails when the upload fails", async () => {
   const { store } = createStore([200, { uploadState: "FAILED" }]);
 
-  await expect(store.upload(Buffer.from("zip"))).rejects.toThrow("upload failed with state FAILED");
+  await expect(store.upload(Buffer.from("crx"))).rejects.toThrow("upload failed with state FAILED");
 });
 
 test("fails with the response body when a request is rejected", async () => {
   const { store } = createStore([400, { error: { message: "Version must be greater than 1.6.1" } }]);
 
-  await expect(store.upload(Buffer.from("zip"))).rejects.toThrow(/status 400: .*Version must be greater than 1.6.1/);
+  await expect(store.upload(Buffer.from("crx"))).rejects.toThrow(/status 400: .*Version must be greater than 1.6.1/);
 });
 
 test("publishes", async () => {

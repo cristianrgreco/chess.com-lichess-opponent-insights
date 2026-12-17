@@ -12,7 +12,6 @@ const result = spawnSync(
     "--rm",
     "--init",
     "--ipc=host",
-    "--platform=linux/arm64",
     "--volume",
     `${process.cwd()}:/work`,
     "--workdir",

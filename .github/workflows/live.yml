@@ -15,7 +15,7 @@ env:
 jobs:
   api:
     name: API
-    runs-on: ubuntu-26.04-arm
+    runs-on: ubuntu-26.04
     defaults:
       run:
         working-directory: api
@@ -35,7 +35,7 @@ jobs:
 
   chrome-extension:
     name: Chrome extension
-    runs-on: ubuntu-26.04-arm
+    runs-on: ubuntu-26.04
     defaults:
       run:
         working-directory: extensions/chrome
