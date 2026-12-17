@@ -13,8 +13,8 @@ Most releases only change the extension:
    lists the pull requests merged since the last release that change what ships.
 2. Try it: on an up-to-date `main`, run `npm ci && npm run try:sites` in `extensions/chrome`, and play a game on each
    site in the window it opens.
-3. Press **Publish release**. This tags the latest commit on `main`, runs the tests on it, uploads it to the store and
-   submits it for review. It goes live once Google approves it.
+3. Press **Publish release**. This tags the latest commit on `main`, runs the tests on it, signs it, uploads it to the
+   store and submits it for review. It goes live once Google approves it.
 
 Claude can do this with you with the `release` skill.
 
@@ -66,8 +66,13 @@ Set up in December 2026:
 | Service account, added in the Chrome Web Store dashboard under **Account**                    | `chrome-web-store-publisher@chess-analytics-516420.iam.gserviceaccount.com`                                                                                 |
 | Workload Identity Federation (lets this repo's workflows act as the service account, keyless) | Pool `github`, provider `github-actions`, restricted to `cristianrgreco/chess.com-lichess-opponent-insights`                                                |
 | Repository variables                                                                          | `CWS_PUBLISHER_ID`, `CWS_SERVICE_ACCOUNT`, `GCP_WORKLOAD_IDENTITY_PROVIDER`; optionally `CWS_EXTENSION_ID` (defaults to `ldopalelffalhfdpfnljnepkglbocdgg`) |
+| Signing key, opted in on the dashboard under **Package > Verified CRX Uploads**               | `CWS_SIGNING_KEY` secret in the `chrome-web-store` environment, which only `main` and `chrome-v*` tags can use                                              |
 
 The submit job only runs when `CWS_PUBLISHER_ID` is set, so it's skipped on forks.
+
+The store only accepts packages signed with the signing key. Keep a copy of it outside GitHub, which can't show a secret
+again. If it's lost, Chrome Web Store support has to replace it, which can take up to a week, and no update can be
+submitted until then.
 
 The Chrome Web Store docs only describe service account keys and impersonation, not Workload Identity Federation. If
 the store rejects the federated token, create a JSON key for the service account instead, store it in the
@@ -115,6 +120,26 @@ Then set the repository variables (Settings > Secrets and variables > Actions > 
 gh variable set CWS_PUBLISHER_ID --body "<publisher ID>"
 gh variable set CWS_SERVICE_ACCOUNT --body "<printed above>"
 gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --body "<printed above>"
+```
+
+Create the signing key, give it to the release jobs, and print its public key:
+
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out signing-key.pem
+gh secret set CWS_SIGNING_KEY --env chrome-web-store < signing-key.pem
+openssl rsa -in signing-key.pem -pubout
+```
+
+In the dashboard, under **Package > Verified CRX Uploads**, press **Opt In** and paste the public key. Keep
+`signing-key.pem` somewhere safe outside the repository, then delete it.
+
+Let only `main` and release tags use the `chrome-web-store` environment, and so the key:
+
+```bash
+gh api -X PUT "repos/{owner}/{repo}/environments/chrome-web-store" \
+  -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
+gh api -X POST "repos/{owner}/{repo}/environments/chrome-web-store/deployment-branch-policies" -f name=main -f type=branch
+gh api -X POST "repos/{owner}/{repo}/environments/chrome-web-store/deployment-branch-policies" -f name='chrome-v*' -f type=tag
 ```
 
 ### Checking access
