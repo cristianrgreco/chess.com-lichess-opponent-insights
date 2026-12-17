@@ -128,7 +128,10 @@ describe("Chess.com", () => {
     [429, 429],
     [500, 502],
   ])("should map a Chess.com %i to a %i", async (chesscomStatus, expectedStatus) => {
-    nock("https://api.chess.com").get("/pub/player/leanbeansteenmachine/stats").reply(chesscomStatus, {});
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const chesscom = nock("https://api.chess.com/pub/player/leanbeansteenmachine");
+    chesscom.get("/stats").reply(chesscomStatus, {});
+    chesscom.get("/games/archives").optionally().reply(chesscomStatus, {});
 
     const response = await fetchUserAnalytics(event(chesscomParams));
 
