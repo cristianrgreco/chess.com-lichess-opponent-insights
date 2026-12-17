@@ -98,7 +98,7 @@ Automated browsers can't reach the sites' APIs. Lichess answers 404 to `Headless
 
 ## API
 
-The API in `api/` did the fetching before the extension did, and only older versions of the extension still call it. Once the `check-production` skill shows no more calls, delete `api/`, its workflows and the AWS stack.
+The API in `api/` did the fetching before the extension did, and only older versions of the extension still call it. Once the `check-production` skill shows no more calls, delete `api/`, its workflows and the AWS stack. Until then, `api/src/core` and `extensions/chrome/src/analytics` are copies: make a fix to the sites' code in both, with its tests.
 
 Check any change to what the API asks Lichess or Chess.com for against the real site, with the live tests or a script, before merging: merging deploys it. Mocks only show what you expect. For example, Lichess's game export is one streamed response that can hold more games than asked for: asking for 64 streams 90. `fetchGames` stops reading at the 64th game.
 
