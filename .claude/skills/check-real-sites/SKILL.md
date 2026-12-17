@@ -59,6 +59,8 @@ Chess.com's end-of-game ad can overlap the panel's left edge. That's their ad, a
 
 To refresh the e2e pages in `tests/e2e/pages`, or to check a selector against the live markup, read a public page in the built-in browser, such as a Chess.com game or `chess.com/play/online`, or `lichess.org/tv`. It can run JavaScript in the page to read styles and the DOM, but can't load the extension, and Lichess sometimes shows it a bot check. Headless Playwright gets Cloudflare's 403 page on Chess.com. Lichess's styles are also in the `lichess-org/lila` repo, under `ui/`. To find a recent public Chess.com game, take a `url` from `https://api.chess.com/pub/player/<name>/games/<yyyy>/<mm>`.
 
+Bot games aren't in the public API, and a guest's bot games aren't saved. To see one, the user signs in to Chess.com in their Chrome and plays at least 4 moves each against a bot at `chess.com/play/computer`. Wait for the end-of-game dialog before leaving the page, or the game isn't saved. Its Game Review link, `/analysis/game/computer/<id>/review`, gives the game page, `/game/computer/<id>`.
+
 ## When something looks wrong
 
 Reproduce it in the e2e tests before fixing it, so it stays fixed:

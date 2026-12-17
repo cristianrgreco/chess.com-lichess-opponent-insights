@@ -38,6 +38,16 @@ The panels are ordinary elements in the Chess.com and Lichess pages, so the site
 
 Both sites are translated into many languages, including their placeholders, page titles and game types. Recognise pages and read data from what isn't translated, such as URLs, classes, `data-` attributes and the clock, never from words or lists of words. When changing page scraping, add a unit test with the page in another language.
 
+Not every opponent is a player whose games can be looked up. Looking up the wrong name is worse than showing nothing, because the panel then shows someone else's games as if they were the opponent's:
+
+- **Chess.com bots** look like players: the page shows the bot's display name, such as "Grook" or "Gotham Chess", where the username goes, with a country flag. Many one-word bot names are also real accounts. Only the path tells them apart: bot games are at `/game/computer/<id>`, and the panel does nothing there.
+- **Chess.com guests** are `Guest` and digits, with no flag. The panel does nothing for them.
+- **Chess.com's placeholder** shows while it looks for an opponent: "Opponent" in the page's language, with no flag. The panel waits for the real name.
+- **Anything else on Chess.com** that can't be a username (letters, digits, `_` and `-`) isn't looked up either.
+- **Lichess** gives the username in the profile link's `href`, so the panel never reads a display name. Lichess bots are accounts with the BOT title and real games, so they're looked up like players. An opponent without a profile link isn't looked up.
+
+Keep the unit and e2e tests for each of these passing when changing how the panels find the opponent, and add one for any new kind. `test:e2e:sites` only opens a game between players, so check bot games as the `check-real-sites` skill describes. In production, a real player's 400 or 404 for a name that isn't a username usually means a new kind of opponent has got through.
+
 The panels sit next to a game in progress:
 
 - They must read at a glance. Animations that reveal data are short and run once, data never waits for an animation, and `prefers-reduced-motion` stops them all (at the end of `src/shared/panel.css`).

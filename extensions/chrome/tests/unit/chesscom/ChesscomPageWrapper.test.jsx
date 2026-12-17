@@ -27,6 +27,10 @@ beforeEach(async () => {
   await act(async () => {});
 });
 
+afterEach(() => {
+  window.history.replaceState(null, "", "/");
+});
+
 test("shows insights about the opponent on the page", () => {
   expect(screen.getByRole("heading", { name: "OpponentName" })).toBeInTheDocument();
 });
@@ -54,6 +58,19 @@ test("opens for the next opponent even if it was closed by hand", async () => {
 
 test("goes away when the next opponent is a guest", async () => {
   await meet("Guest1498091042");
+
+  expect(document.querySelector(".ca_chesscom")).not.toBeInTheDocument();
+});
+
+test("goes away when the next opponent's name can't be a username", async () => {
+  await meet("Gotham Chess");
+
+  expect(document.querySelector(".ca_chesscom")).not.toBeInTheDocument();
+});
+
+test("goes away when the next game is against a bot", async () => {
+  window.history.pushState(null, "", "/game/computer/123");
+  await meet("Grook");
 
   expect(document.querySelector(".ca_chesscom")).not.toBeInTheDocument();
 });
