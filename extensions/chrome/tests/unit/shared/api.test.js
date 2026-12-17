@@ -1,40 +1,35 @@
 import { vi } from "vitest";
-import { ApiError, fetchUserAnalytics } from "@/shared/api.js";
+import { fetchAnalytics as fetchChesscomAnalytics } from "@/analytics/chesscom/fetch-analytics.js";
+import { fetchAnalytics as fetchLichessAnalytics } from "@/analytics/lichess/fetch-analytics.js";
+import { fetchUserAnalytics } from "@/shared/api.js";
 
-const API = "https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod";
+vi.mock("@/analytics/chesscom/fetch-analytics.js", () => ({
+  fetchAnalytics: vi.fn(async () => ({ site: "chesscom" })),
+}));
+vi.mock("@/analytics/lichess/fetch-analytics.js", () => ({ fetchAnalytics: vi.fn(async () => ({ site: "lichess" })) }));
 
-beforeEach(() => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => new Response(JSON.stringify({ ok: true }))),
-  );
+test("looks up the opponent's analytics on their site", async () => {
+  expect(await fetchUserAnalytics("chesscom", "opponent", "white", "blitz")).toEqual({ site: "chesscom" });
+  expect(fetchChesscomAnalytics).toHaveBeenCalledWith("opponent", "blitz", "white", expect.any(AbortSignal));
+
+  expect(await fetchUserAnalytics("lichess", "opponent", "black", "rapid")).toEqual({ site: "lichess" });
+  expect(fetchLichessAnalytics).toHaveBeenCalledWith("opponent", "rapid", "black", expect.any(AbortSignal));
 });
 
-afterEach(() => {
-  vi.unstubAllGlobals();
+test("stops looking when the caller aborts", async () => {
+  const controller = new AbortController();
+  await fetchUserAnalytics("chesscom", "opponent", "white", "blitz", controller.signal);
+  const signal = fetchChesscomAnalytics.mock.lastCall[3];
+
+  controller.abort();
+
+  expect(signal.aborted).toBe(true);
 });
 
-test("fetches user analytics with URL-encoded parameters", async () => {
-  await fetchUserAnalytics("chesscom", "name&admin=true", "white", "blitz");
-
-  const [url, options] = fetch.mock.lastCall;
-  expect(url).toEqual(
-    `${API}/user-analytics?platform=chesscom&username=name%26admin%3Dtrue&gameType=blitz&colour=white`,
-  );
-  expect(options.headers).toBeUndefined();
-});
-
-test("sends the access token when there is one", async () => {
-  await fetchUserAnalytics("lichess", "opponent", "black", "rapid", "token");
-
-  expect(fetch.mock.lastCall[1].headers).toEqual({ Authorization: "Bearer token" });
-});
-
-test("rejects with the response status when a request fails", async () => {
-  fetch.mockResolvedValue(new Response("", { status: 401 }));
-
-  const error = await fetchUserAnalytics("lichess", "opponent", "black", "rapid", "token").catch((err) => err);
-
-  expect(error).toBeInstanceOf(ApiError);
-  expect(error.status).toEqual(401);
-});
+test.each(["Coach Levy", "Ẩn danh 2", "name&admin=true", ""])(
+  "doesn't look up %j, which isn't a username",
+  async (name) => {
+    await expect(fetchUserAnalytics("chesscom", name, "white", "blitz")).rejects.toThrow("isn't a chesscom username");
+    expect(fetchChesscomAnalytics).not.toHaveBeenCalled();
+  },
+);

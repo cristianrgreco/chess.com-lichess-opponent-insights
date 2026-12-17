@@ -1,0 +1,214 @@
+{
+  "user": {
+    "name": "Spaghetti_Spoghotti"
+  },
+  "perf": {
+    "glicko": {
+      "rating": 1469.51,
+      "deviation": 55.36
+    },
+    "nb": 9177,
+    "progress": 4
+  },
+  "rank": 323533,
+  "percentile": 52.9,
+  "stat": {
+    "highest": {
+      "int": 1638,
+      "at": "2023-07-28T18:31:41.865Z",
+      "gameId": "QJuaVAYn"
+    },
+    "lowest": {
+      "int": 1115,
+      "at": "2021-03-10T22:15:05.253Z",
+      "gameId": "hmQnM7ff"
+    },
+    "bestWins": {
+      "results": [
+        {
+          "opRating": 1698,
+          "opId": {
+            "name": "Naska_Amba",
+            "id": "naska_amba"
+          },
+          "at": "2023-08-03T10:28:40.958Z",
+          "gameId": "8X16DT5X"
+        },
+        {
+          "opRating": 1690,
+          "opId": {
+            "name": "thymesenior",
+            "id": "thymesenior"
+          },
+          "at": "2023-04-30T08:44:48.021Z",
+          "gameId": "8r6WOrm7"
+        },
+        {
+          "opRating": 1685,
+          "opId": {
+            "name": "aethelstan",
+            "id": "aethelstan"
+          },
+          "at": "2023-06-19T19:10:19.983Z",
+          "gameId": "wQ9ryDIe"
+        },
+        {
+          "opRating": 1671,
+          "opId": {
+            "name": "Keijo_Haataja",
+            "id": "keijo_haataja"
+          },
+          "at": "2023-04-26T16:09:25.459Z",
+          "gameId": "j2OMI8JI"
+        },
+        {
+          "opRating": 1670,
+          "opId": {
+            "name": "Kwayku",
+            "id": "kwayku"
+          },
+          "at": "2023-02-28T13:37:19.623Z",
+          "gameId": "mR9nJPDj"
+        }
+      ]
+    },
+    "worstLosses": {
+      "results": [
+        {
+          "opRating": 1050,
+          "opId": {
+            "name": "Fish122",
+            "id": "fish122"
+          },
+          "at": "2021-03-12T20:41:51.623Z",
+          "gameId": "bWA2M2B8"
+        },
+        {
+          "opRating": 1056,
+          "opId": {
+            "name": "Rotemna",
+            "id": "rotemna"
+          },
+          "at": "2021-03-23T16:48:26.223Z",
+          "gameId": "ni62slir"
+        },
+        {
+          "opRating": 1068,
+          "opId": {
+            "name": "OveRathlos",
+            "id": "overathlos"
+          },
+          "at": "2021-03-26T23:22:59.948Z",
+          "gameId": "6V7q2XPp"
+        },
+        {
+          "opRating": 1070,
+          "opId": {
+            "name": "Pacha70",
+            "id": "pacha70"
+          },
+          "at": "2021-04-19T14:36:30.982Z",
+          "gameId": "ACzAs1ZG"
+        },
+        {
+          "opRating": 1070,
+          "opId": {
+            "name": "cogito_vd",
+            "id": "cogito_vd"
+          },
+          "at": "2021-03-26T23:09:56.282Z",
+          "gameId": "iqgyrTvy"
+        }
+      ]
+    },
+    "count": {
+      "all": 9439,
+      "rated": 9177,
+      "win": 4523,
+      "loss": 4480,
+      "draw": 436,
+      "tour": 0,
+      "berserk": 0,
+      "opAvg": 1429.69,
+      "seconds": 2767391,
+      "disconnects": 72
+    },
+    "resultStreak": {
+      "win": {
+        "cur": {
+          "v": 0
+        },
+        "max": {
+          "v": 11,
+          "from": {
+            "at": "2022-07-14T19:14:47.143Z",
+            "gameId": "oiuHDour"
+          },
+          "to": {
+            "at": "2022-07-15T18:03:58.856Z",
+            "gameId": "94GrlPYs"
+          }
+        }
+      },
+      "loss": {
+        "cur": {
+          "v": 2,
+          "from": {
+            "at": "2026-11-25T20:25:01.941Z",
+            "gameId": "b1LYaZBV"
+          },
+          "to": {
+            "at": "2026-11-30T15:49:16.89Z",
+            "gameId": "GB6pGDk4"
+          }
+        },
+        "max": {
+          "v": 11,
+          "from": {
+            "at": "2023-12-02T17:55:28.974Z",
+            "gameId": "4wG5yPVS"
+          },
+          "to": {
+            "at": "2023-12-04T10:32:40.774Z",
+            "gameId": "c6zQAMJt"
+          }
+        }
+      }
+    },
+    "playStreak": {
+      "nb": {
+        "cur": {
+          "v": 0
+        },
+        "max": {
+          "v": 35,
+          "from": {
+            "at": "2021-07-12T19:13:54Z",
+            "gameId": "UeN4u3Vn"
+          },
+          "to": {
+            "at": "2021-07-12T21:32:05.914Z",
+            "gameId": "J6AGzhgN"
+          }
+        }
+      },
+      "time": {
+        "cur": {
+          "v": 0
+        },
+        "max": {
+          "v": 10580,
+          "from": {
+            "at": "2021-03-12T17:26:46.364Z",
+            "gameId": "ExS5WsDk"
+          },
+          "to": {
+            "at": "2021-03-12T22:52:13.394Z",
+            "gameId": "HNfKwsMP"
+          }
+        }
+      },
+      "lastDate": "2026-11-30T15:49:16.89Z"
+    }
+  }
+}

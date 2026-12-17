@@ -272,77 +272,6 @@
   border-top: 1px solid var(--ca-line);
 }
 
-.ca_sign_in {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.ca_sign_in__intro {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.ca_sign_in__logo {
-  flex: none;
-  width: 76px;
-  height: 76px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--ca-line);
-}
-
-.ca_sign_in__logo--waiting {
-  animation: ca_breathe 0.9s ease-in-out infinite alternate;
-}
-
-.ca_panel .ca_sign_in h2 {
-  margin-bottom: 4px;
-  color: var(--ca-ink);
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.ca_panel .ca_sign_in__intro p {
-  font-size: 13px;
-  line-height: 1.35;
-}
-
-.ca_sign_in__preview {
-  position: absolute;
-  inset-inline: 0;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-}
-
-.ca_panel .ca_sign_in__preview li {
-  color: var(--ca-ink);
-  font-size: 11.5px;
-  line-height: 15px;
-  text-align: center;
-}
-
-.ca_sign_in__action {
-  display: grid;
-  gap: 7px;
-}
-
-.ca_panel .ca_sign_in__action .ca_button {
-  height: 38px;
-  padding: 0 8px;
-  font-size: 14px;
-  line-height: 38px;
-}
-
-.ca_sign_in__action small {
-  font-size: 11.5px;
-  line-height: 15px;
-  text-align: center;
-}
-
 .ca_lichess--slim .ca_tabs {
   display: flex;
   justify-content: space-between;
@@ -421,25 +350,4 @@
 
 .ca_lichess--slim .ca_facts__fact:last-child {
   display: none;
-}
-
-.ca_lichess--slim .ca_sign_in__intro {
-  gap: 10px;
-}
-
-.ca_lichess--slim .ca_sign_in__logo {
-  width: 54px;
-  height: 54px;
-}
-
-.ca_lichess--slim .ca_sign_in h2 {
-  font-size: 14px;
-}
-
-.ca_lichess--slim .ca_sign_in__intro p {
-  font-size: 12px;
-}
-
-.ca_lichess--slim .ca_sign_in__preview li {
-  font-size: 10px;
 }

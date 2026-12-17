@@ -16,7 +16,7 @@ Both sites may show a bot check to automated browsers. If one appears, the user 
    npm run test:e2e:sites
    ```
 
-   The Lichess part shows live data with a token in `LICHESS_PAT`, and recorded data without one, which is enough to check text and layout. If the user keeps it in a password manager, have its CLI pass it to the command, for example `LICHESS_PAT="op://..." op run -- npm run test:e2e:sites`. Never print the token or write it to a file. The CLI waits for the user to approve, and gives up after about a minute with `authorization timeout`, so tell them before running it. If they're away, run without the token, or use CI's token with `gh workflow run live.yml --ref <branch>`.
+   The pages are live, but the panels show recorded data: the test mocks the sites' APIs, which turn away automated browsers. Layout and text are what this checks. Real data in a real browser is the user's own check, below.
 
 3. If you changed text or layout, run it again with `EXTENSION_LANGUAGE=ru`. Russian is longer, and the sites' real fonts are wider than the e2e pages' fonts.
 4. Look at every screenshot in `extensions/chrome/test-results/sites/en` and `ru`. The test checks sizes, that data loaded, and that text doesn't wrap or overlap, but only looking shows cut-off names or poor colours. Each run deletes the screenshots of the last one, so look before running it again.
@@ -29,9 +29,20 @@ If the user wants to browse with the extension themselves, run this from `extens
 npm run try:sites
 ```
 
-It builds the extension and opens a visible Chromium with a copy of `dist` loaded, on the same Chess.com game and Lichess page as the test. It uses a copy, so rebuilding `dist` doesn't break the extension in the open window. It stores `LICHESS_PAT`, if set, as the extension's Lichess token, and marks Lichess pages as the viewer's own game, as `sites.spec.js` does. Without a token, Lichess shows the extension's sign-in screen. It exits, and deletes the copy, once the user closes the window. `LICHESS_GAME_URL` works here too.
+It builds the extension and opens a visible Chromium with a copy of `dist` loaded, on the same Chess.com game and Lichess page as the test. It uses a copy, so rebuilding `dist` doesn't break the extension in the open window. It marks Lichess pages as the viewer's own game, as `sites.spec.js` does. It exits, and deletes the copy, once the user closes the window. `LICHESS_GAME_URL` works here too.
 
-For real data from other players, such as players with few, many or unrated games, without a bot check, route the site to the e2e page the way `live.spec.js` does and change the player names.
+The panels ask the real sites' APIs here. Lichess accepts a visible Chromium, but Chess.com's Cloudflare may challenge it, and then the Chess.com panel shows an error. That's a limit of the automated browser, not of the extension.
+
+## Check real data in the user's own Chrome
+
+Only the user's own Chrome shows whether the sites' APIs serve the extension to real players. Do this before a release, and after any change to what it asks the sites for:
+
+1. From `extensions/chrome`, run `npm run build`.
+2. Ask the user to turn off the store version at `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose the `dist` folder. Give them its full path.
+3. Ask them to open a Chess.com game and a Lichess game of their own, and to tell you whether the panels fill in. Lichess shows the panel only to a player in the game.
+4. Afterwards, they remove the unpacked copy and turn the store version back on.
+
+Don't load the extension or change Chrome's settings yourself.
 
 ## What it covers
 

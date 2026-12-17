@@ -1,15 +1,7 @@
 import { readMessages } from "../chrome-messages.js";
 import fs from "node:fs";
 import path from "node:path";
-import {
-  CHESSCOM_GAME_URL,
-  expect,
-  fixture,
-  LICHESS_GAME_URL,
-  readJson,
-  setLichessAccessToken,
-  test,
-} from "./fixtures.js";
+import { CHESSCOM_GAME_URL, expect, fixture, LICHESS_GAME_URL, readJson, test } from "./fixtures.js";
 
 const FULL_BOARD = 64;
 
@@ -82,9 +74,8 @@ for (const language of ["en", "ru"]) {
       { name: "4-lichess-endings", tab: "endings" },
       { name: "5-lichess-clock", tab: "clock" },
     ]) {
-      test(`Lichess ${tab}`, async ({ page, serviceWorker, api }) => {
+      test(`Lichess ${tab}`, async ({ page, api }) => {
         api.userAnalytics = { status: 200, body: readAnalytics("lichess-analytics.json") };
-        await setLichessAccessToken(serviceWorker);
         await page.goto(LICHESS_GAME_URL);
         await page.getByRole("tab", { name: messages[tab].message }).click();
         await page.mouse.move(0, 0);

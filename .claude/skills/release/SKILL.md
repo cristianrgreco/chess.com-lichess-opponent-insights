@@ -11,7 +11,7 @@ Merging to `main` adds each change to a draft GitHub release, `chrome-vX.Y.Z`, a
 
 - Find the draft with `gh release list` and read it with `gh release view chrome-vX.Y.Z`. If it has a **With store listing changes to upload** section, or the release adds a language to `_locales`, stop and use `release-with-store-listing`.
 - Check that CI passed on the latest commit on `main`, and ask the user whether any open pull request should go in first.
-- Check the build on the live sites with the `check-real-sites` skill, in every language in `_locales`. Then suggest the user plays a game on each site with it, signed in, because the checks don't cover playing: `npm run try:sites` in `extensions/chrome` opens a window for that.
+- Check the build on the live sites with the `check-real-sites` skill, in every language in `_locales`. Then ask the user to play a game on each site in their own Chrome with the build loaded unpacked, as `RELEASING.md` says. The sites' APIs turn away automated browsers, so nothing else checks real data in a real browser, and the checks don't cover playing.
 
 ## 2. Publish, once the user approves
 

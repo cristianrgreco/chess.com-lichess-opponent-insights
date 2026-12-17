@@ -3,14 +3,14 @@
     "stats": {
       "numberOfGames": 60,
       "win": {
-        "mateRate": 0.45,
-        "resignRate": 0.4,
-        "outOfTimeRate": 0.1
+        "mateRate": 0.4375,
+        "resignRate": 0.40625,
+        "outOfTimeRate": 0.09375
       },
       "lose": {
         "mateRate": 0.25,
         "resignRate": 0.5,
-        "outOfTimeRate": 0.2
+        "outOfTimeRate": 0.20833333333333334
       }
     },
     "results": [
@@ -87,33 +87,11 @@
           },
           "results": {
             "win": {
-              "resigned": 4,
-              "checkmated": 3,
-              "timeout": 2
+              "checkmated": 9
             },
             "lose": {
-              "resigned": 1
+              "checkmated": 1
             },
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "Indian Game 2.Bf4 g6 3.e3 Bg7",
-        "insights": {
-          "numberOfGames": 3,
-          "totals": {
-            "win": 3,
-            "lose": 0,
-            "draw": 0
-          },
-          "results": {
-            "win": {
-              "checkmated": 1,
-              "resigned": 2
-            },
-            "lose": {},
             "draw": {}
           }
         },
@@ -130,8 +108,7 @@
           },
           "results": {
             "win": {
-              "resigned": 1,
-              "checkmated": 1
+              "checkmated": 2
             },
             "lose": {
               "checkmated": 1
@@ -155,9 +132,50 @@
               "checkmated": 1
             },
             "lose": {
-              "resigned": 2
+              "checkmated": 2
             },
             "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Indian Game 2.Bf4 g6 3.e3 Bg7",
+        "insights": {
+          "numberOfGames": 3,
+          "totals": {
+            "win": 3,
+            "lose": 0,
+            "draw": 0
+          },
+          "results": {
+            "win": {
+              "checkmated": 2,
+              "resigned": 1
+            },
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Queens Pawn Opening Chigorin Variation",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 0,
+            "lose": 1,
+            "draw": 1
+          },
+          "results": {
+            "win": {},
+            "lose": {
+              "checkmated": 1
+            },
+            "draw": {
+              "agreed": 1
+            }
           }
         },
         "variations": []
@@ -173,10 +191,10 @@
           },
           "results": {
             "win": {
-              "checkmated": 1
+              "resigned": 1
             },
             "lose": {
-              "resigned": 1
+              "checkmated": 1
             },
             "draw": {}
           }
@@ -194,31 +212,11 @@
           },
           "results": {
             "win": {
-              "timeout": 1
+              "resigned": 1
             },
             "lose": {
               "resigned": 1
             },
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "English Defense",
-        "insights": {
-          "numberOfGames": 2,
-          "totals": {
-            "win": 2,
-            "lose": 0,
-            "draw": 0
-          },
-          "results": {
-            "win": {
-              "timeout": 1,
-              "checkmated": 1
-            },
-            "lose": {},
             "draw": {}
           }
         },
@@ -239,6 +237,248 @@
             },
             "lose": {
               "resigned": 1
+            },
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Zukertort Opening",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {
+              "resigned": 1
+            },
+            "lose": {
+              "resigned": 1
+            },
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Slav Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 0,
+            "draw": 1
+          },
+          "results": {
+            "win": {
+              "resigned": 1
+            },
+            "lose": {},
+            "draw": {
+              "agreed": 1
+            }
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Dutch Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {
+              "resigned": 1
+            },
+            "lose": {
+              "resigned": 1
+            },
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Benoni Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 0,
+            "lose": 2,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {
+              "resigned": 2
+            },
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Grunfeld Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {
+              "resigned": 1
+            },
+            "lose": {
+              "resigned": 1
+            },
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Kings Indian Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {
+              "resigned": 1
+            },
+            "lose": {
+              "resigned": 1
+            },
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Old Indian Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 0,
+            "lose": 1,
+            "draw": 1
+          },
+          "results": {
+            "win": {},
+            "lose": {
+              "resigned": 1
+            },
+            "draw": {
+              "agreed": 1
+            }
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Pirc Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 0,
+            "lose": 2,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {
+              "resigned": 2
+            },
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "English Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 2,
+            "lose": 0,
+            "draw": 0
+          },
+          "results": {
+            "win": {
+              "resigned": 2
+            },
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Nimzowitsch Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 1,
+            "draw": 0
+          },
+          "results": {
+            "win": {
+              "resigned": 1
+            },
+            "lose": {
+              "resigned": 1
+            },
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Polish Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 0,
+            "lose": 2,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {
+              "timeout": 2
+            },
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Scandinavian Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 0,
+            "lose": 2,
+            "draw": 0
+          },
+          "results": {
+            "win": {},
+            "lose": {
+              "timeout": 2
             },
             "draw": {}
           }
@@ -276,7 +516,47 @@
           },
           "results": {
             "win": {
-              "checkmated": 2
+              "timeout": 2
+            },
+            "lose": {},
+            "draw": {}
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Modern Defense",
+        "insights": {
+          "numberOfGames": 2,
+          "totals": {
+            "win": 1,
+            "lose": 0,
+            "draw": 1
+          },
+          "results": {
+            "win": {
+              "abandoned": 1
+            },
+            "lose": {},
+            "draw": {
+              "agreed": 1
+            }
+          }
+        },
+        "variations": []
+      },
+      {
+        "name": "Owens Defense",
+        "insights": {
+          "numberOfGames": 1,
+          "totals": {
+            "win": 1,
+            "lose": 0,
+            "draw": 0
+          },
+          "results": {
+            "win": {
+              "abandoned": 1
             },
             "lose": {},
             "draw": {}
@@ -296,7 +576,7 @@
           "results": {
             "win": {},
             "lose": {
-              "checkmated": 1
+              "timeout": 1
             },
             "draw": {}
           }
@@ -315,246 +595,8 @@
           "results": {
             "win": {},
             "lose": {
-              "resigned": 1
+              "abandoned": 1
             },
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "Zukertort Opening",
-        "insights": {
-          "numberOfGames": 2,
-          "totals": {
-            "win": 1,
-            "lose": 1,
-            "draw": 0
-          },
-          "results": {
-            "win": {},
-            "lose": {},
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "Queens Pawn Opening Chigorin Variation",
-        "insights": {
-          "numberOfGames": 2,
-          "totals": {
-            "win": 0,
-            "lose": 1,
-            "draw": 1
-          },
-          "results": {
-            "win": {},
-            "lose": {},
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "Dutch Defense",
-        "insights": {
-          "numberOfGames": 2,
-          "totals": {
-            "win": 1,
-            "lose": 1,
-            "draw": 0
-          },
-          "results": {
-            "win": {},
-            "lose": {},
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "Benoni Defense",
-        "insights": {
-          "numberOfGames": 2,
-          "totals": {
-            "win": 0,
-            "lose": 2,
-            "draw": 0
-          },
-          "results": {
-            "win": {},
-            "lose": {},
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "Slav Defense",
-        "insights": {
-          "numberOfGames": 2,
-          "totals": {
-            "win": 1,
-            "lose": 0,
-            "draw": 1
-          },
-          "results": {
-            "win": {},
-            "lose": {},
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "Grunfeld Defense",
-        "insights": {
-          "numberOfGames": 2,
-          "totals": {
-            "win": 1,
-            "lose": 1,
-            "draw": 0
-          },
-          "results": {
-            "win": {},
-            "lose": {},
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "Kings Indian Defense",
-        "insights": {
-          "numberOfGames": 2,
-          "totals": {
-            "win": 1,
-            "lose": 1,
-            "draw": 0
-          },
-          "results": {
-            "win": {},
-            "lose": {},
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "Old Indian Defense",
-        "insights": {
-          "numberOfGames": 2,
-          "totals": {
-            "win": 0,
-            "lose": 1,
-            "draw": 1
-          },
-          "results": {
-            "win": {},
-            "lose": {},
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "Pirc Defense",
-        "insights": {
-          "numberOfGames": 2,
-          "totals": {
-            "win": 0,
-            "lose": 2,
-            "draw": 0
-          },
-          "results": {
-            "win": {},
-            "lose": {},
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "Modern Defense",
-        "insights": {
-          "numberOfGames": 2,
-          "totals": {
-            "win": 1,
-            "lose": 0,
-            "draw": 1
-          },
-          "results": {
-            "win": {},
-            "lose": {},
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "Nimzowitsch Defense",
-        "insights": {
-          "numberOfGames": 2,
-          "totals": {
-            "win": 1,
-            "lose": 1,
-            "draw": 0
-          },
-          "results": {
-            "win": {},
-            "lose": {},
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "Polish Defense",
-        "insights": {
-          "numberOfGames": 2,
-          "totals": {
-            "win": 0,
-            "lose": 2,
-            "draw": 0
-          },
-          "results": {
-            "win": {},
-            "lose": {},
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "Owens Defense",
-        "insights": {
-          "numberOfGames": 1,
-          "totals": {
-            "win": 1,
-            "lose": 0,
-            "draw": 0
-          },
-          "results": {
-            "win": {},
-            "lose": {},
-            "draw": {}
-          }
-        },
-        "variations": []
-      },
-      {
-        "name": "Scandinavian Defense",
-        "insights": {
-          "numberOfGames": 2,
-          "totals": {
-            "win": 0,
-            "lose": 2,
-            "draw": 0
-          },
-          "results": {
-            "win": {},
-            "lose": {},
             "draw": {}
           }
         },
@@ -1577,7 +1619,37 @@
         [7.1, 0.1],
         [7, 0.1],
         [6.9, 0.4]
-      ]
+      ],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      [],
+      []
     ]
   },
   "performance": {

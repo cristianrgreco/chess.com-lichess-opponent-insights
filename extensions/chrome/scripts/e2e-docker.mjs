@@ -18,8 +18,6 @@ const result = spawnSync(
     "/work",
     "--env",
     "CI",
-    "--env",
-    "LICHESS_PAT",
     image,
     "npx",
     "playwright",

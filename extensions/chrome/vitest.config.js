@@ -8,12 +8,44 @@ export default defineConfig({
   plugins: [react()],
   resolve: { alias },
   test: {
-    globals: true,
-    environment: "jsdom",
-    setupFiles: "./tests/setup.js",
-    include: ["tests/unit/**/*.test.{js,jsx}"],
-    clearMocks: true,
     silent: "passed-only",
-    pool: "vmThreads",
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          globals: true,
+          environment: "jsdom",
+          setupFiles: "./tests/setup.js",
+          include: ["tests/unit/**/*.test.{js,jsx}"],
+          exclude: ["tests/unit/analytics/**"],
+          clearMocks: true,
+          pool: "vmThreads",
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "analytics",
+          globals: true,
+          environment: "node",
+          setupFiles: "./tests/support/no-network.js",
+          include: ["tests/unit/analytics/**/*.test.js"],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "live",
+          globals: true,
+          environment: "node",
+          setupFiles: "./tests/live/setup.js",
+          include: ["tests/live/**/*.test.js"],
+          testTimeout: 120_000,
+          fileParallelism: false,
+          retry: 1,
+        },
+      },
+    ],
   },
 });

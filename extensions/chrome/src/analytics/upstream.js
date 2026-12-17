@@ -1,0 +1,46 @@
+export class UpstreamError extends Error {
+  constructor(platform, status, message = `${platform} responded with status ${status}`) {
+    super(message);
+    this.name = "UpstreamError";
+    this.platform = platform;
+    this.status = status;
+  }
+}
+
+export const timeouts = {
+  requestMs: 10_000,
+  lichessGameExportMs: 15_000,
+  chesscomGamesMs: 10_000,
+  deadlineMs: 25_000,
+};
+
+export function withDeadline(signal) {
+  return AbortSignal.any([AbortSignal.timeout(timeouts.deadlineMs), signal].filter(Boolean));
+}
+
+export function isTimeout(err) {
+  return err?.name === "TimeoutError" || (err instanceof UpstreamError && err.status === 504);
+}
+
+export async function fetchFromUpstream(platform, url, { timeoutMs = timeouts.requestMs, signal, ...options } = {}) {
+  const requestSignal = AbortSignal.any([AbortSignal.timeout(timeoutMs), signal].filter(Boolean));
+
+  let response;
+  try {
+    response = await fetch(url, { ...options, signal: requestSignal });
+  } catch (err) {
+    if (isTimeout(err)) {
+      console.log(`${platform} ${url.split("?")[0]} timed out`);
+      throw new UpstreamError(platform, 504, `${platform} took too long to respond`);
+    }
+    throw err;
+  }
+
+  if (!response.ok) {
+    const body = await response.text().catch(() => "");
+    console.log(`${platform} ${url.split("?")[0]} responded with ${response.status}: ${body.slice(0, 300)}`);
+    throw new UpstreamError(platform, response.status);
+  }
+
+  return response;
+}

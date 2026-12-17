@@ -693,41 +693,5 @@
         "content": "$4"
       }
     }
-  },
-  "connectTitle": {
-    "message": "Узнайте соперника"
-  },
-  "connectText": {
-    "message": "Как он выигрывает, проигрывает и тратит время."
-  },
-  "connect": {
-    "message": "Подключить Lichess"
-  },
-  "waitingTitle": {
-    "message": "Ждём Lichess"
-  },
-  "waitingText": {
-    "message": "Завершите вход в открывшемся окне."
-  },
-  "waiting": {
-    "message": "Ожидание…"
-  },
-  "refusedTitle": {
-    "message": "Не удалось подключиться"
-  },
-  "refusedText": {
-    "message": "Lichess не подтвердил подключение."
-  },
-  "expiredTitle": {
-    "message": "Подключитесь снова"
-  },
-  "expiredText": {
-    "message": "Срок подключения к Lichess истёк."
-  },
-  "reconnect": {
-    "message": "Подключить снова"
-  },
-  "noPermissions": {
-    "message": "Доступ к аккаунту не нужен"
   }
 }

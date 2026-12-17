@@ -1,13 +1,10 @@
 import {
-  answerLichessSignIn,
   expect,
   fact,
-  getLichessAccessToken,
   LICHESS_GAME_URL,
   lowestTextContrast,
   readJson,
   routeModifiedPage,
-  setLichessAccessToken,
   setPreferences,
   test,
 } from "./fixtures.js";
@@ -22,83 +19,33 @@ test.beforeEach(({ api }) => {
 
 const openTab = (page, name) => page.getByRole("tab", { name }).click();
 
-test.describe("signing in", () => {
-  test("asks the player to connect when there is no access token", async ({ page, api }) => {
-    await page.goto(LICHESS_GAME_URL);
-
-    const panel = page.locator(".ca_lichess");
-    await expect(panel.getByRole("button", { name: "Connect with Lichess" })).toBeVisible();
-    await expect(panel).toHaveScreenshot("sign-in.png");
-    expect(api.requestsTo("/user-analytics")).toHaveLength(0);
-  });
-
-  for (const width of [222, 350]) {
-    test(`shows insights after connecting, without changing size at ${width}px`, async ({
-      page,
-      api,
-      serviceWorker,
-    }) => {
-      await answerLichessSignIn(serviceWorker, { approve: true });
-      const release = api.hold();
-      await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
-        html.replace("width: 340px", `width: ${width}px`),
-      );
-      await page.goto(LICHESS_GAME_URL);
-      await expect(page.locator(".ca_lichess").getByText("No account permissions needed")).toBeVisible();
-      const panel = page.locator(".ca_lichess");
-      const height = (await panel.boundingBox()).height;
-
-      await panel.getByRole("button", { name: "Connect with Lichess" }).click();
-
-      await expect(panel.getByText("Looking up their games")).toBeVisible();
-      expect((await panel.boundingBox()).height).toEqual(height);
-      release();
-      await expect(panel.getByText("Last 60 games")).toBeVisible();
-      expect((await panel.boundingBox()).height).toEqual(height);
-      expect(api.requestsTo("/user-analytics")[0].headers.authorization).toEqual("Bearer new-access-token");
-      await expect.poll(() => getLichessAccessToken(serviceWorker)).toEqual("new-access-token");
-    });
-  }
-
-  test("offers to try again when the player doesn't approve", async ({ page, serviceWorker }) => {
-    await answerLichessSignIn(serviceWorker, { approve: false });
+for (const width of [222, 350]) {
+  test(`keeps its size from looking up the games to showing them at ${width}px`, async ({ page, api }) => {
+    const release = api.hold();
+    await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
+      html.replace("width: 340px", `width: ${width}px`),
+    );
     await page.goto(LICHESS_GAME_URL);
     const panel = page.locator(".ca_lichess");
-    await panel.getByRole("button", { name: "Connect with Lichess" }).click();
+    await expect(panel.getByText("Looking up their games")).toBeVisible();
+    const height = (await panel.boundingBox()).height;
 
-    await expect(panel.getByRole("alert")).toContainText("That didn’t connect");
+    release();
 
-    await answerLichessSignIn(serviceWorker, { approve: true });
-    await panel.getByRole("button", { name: "Try again" }).click();
     await expect(panel.getByText("Last 60 games")).toBeVisible();
+    expect((await panel.boundingBox()).height).toEqual(height);
   });
+}
 
-  test("asks to reconnect when the access token has expired", async ({ page, api, serviceWorker }) => {
-    await setLichessAccessToken(serviceWorker, "old-access-token", 1000);
+test.describe("on a game page", () => {
+  test("looks up the opponent's games on Lichess, without a token", async ({ page, api }) => {
     await page.goto(LICHESS_GAME_URL);
 
-    await expect(page.locator(".ca_lichess").getByRole("heading", { name: "Time to reconnect" })).toBeVisible();
-    expect(api.requests).toHaveLength(0);
-  });
-});
-
-test.describe("when connected", () => {
-  test.beforeEach(async ({ serviceWorker }) => {
-    await setLichessAccessToken(serviceWorker, "test-access-token");
-  });
-
-  test("requests analytics for the opponent", async ({ page, api }) => {
-    await page.goto(LICHESS_GAME_URL);
-
-    await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
-    const [request] = api.requestsTo("/user-analytics");
-    expect(request.params).toEqual({
-      platform: "lichess",
-      username: "OpponentName",
-      gameType: "blitz",
-      colour: "white",
-    });
-    expect(request.headers.authorization).toEqual("Bearer test-access-token");
+    await expect.poll(() => api.lookups()).toHaveLength(1);
+    const [{ headers, ...lookup }] = api.lookups();
+    expect(lookup).toEqual({ platform: "lichess", username: "OpponentName", gameType: "blitz", colour: "white" });
+    expect(headers.authorization).toBeUndefined();
+    await expect(page.locator(".ca_lichess").getByText("Last 60 games")).toBeVisible();
   });
 
   test("requests analytics when Lichess is in another language", async ({ page, api }) => {
@@ -109,8 +56,8 @@ test.describe("when connected", () => {
     );
     await page.goto(LICHESS_GAME_URL);
 
-    await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
-    expect(api.requestsTo("/user-analytics")[0].params).toMatchObject({ username: "OpponentName", gameType: "rapid" });
+    await expect.poll(() => api.lookups()).toHaveLength(1);
+    expect(api.lookups()[0]).toMatchObject({ username: "OpponentName", gameType: "rapid" });
   });
 
   test("requests analytics for UltraBullet games", async ({ page, api }) => {
@@ -119,8 +66,8 @@ test.describe("when connected", () => {
     );
     await page.goto(LICHESS_GAME_URL);
 
-    await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
-    expect(api.requestsTo("/user-analytics")[0].params.gameType).toEqual("ultraBullet");
+    await expect.poll(() => api.lookups()).toHaveLength(1);
+    expect(api.lookups()[0].gameType).toEqual("ultraBullet");
   });
 
   test("does nothing for unsupported game types", async ({ page, api }) => {
@@ -321,15 +268,6 @@ test.describe("when connected", () => {
     await expect(panel.getByText("Last 60 games")).toBeVisible();
   });
 
-  test("asks to reconnect when Lichess rejects the access token", async ({ page, api, serviceWorker }) => {
-    api.userAnalytics = { status: 401, body: { message: "Unauthorised" } };
-    await page.goto(LICHESS_GAME_URL);
-
-    const panel = page.locator(".ca_lichess");
-    await expect(panel.getByRole("button", { name: "Reconnect with Lichess" })).toBeVisible();
-    await expect.poll(() => getLichessAccessToken(serviceWorker)).toBeUndefined();
-  });
-
   test("renders below the game info when the chat is disabled", async ({ page, api }) => {
     await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
       html.replace('<section class="mchat">Chat room</section>', ""),
@@ -337,7 +275,7 @@ test.describe("when connected", () => {
     await page.goto(LICHESS_GAME_URL);
 
     await expect(page.locator(".round__side > :last-child .ca_lichess")).toBeVisible();
-    await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
+    await expect.poll(() => api.lookups()).toHaveLength(1);
   });
 });
 

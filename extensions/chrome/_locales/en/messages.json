@@ -590,41 +590,5 @@
         "content": "$4"
       }
     }
-  },
-  "connectTitle": {
-    "message": "Know who you’re playing"
-  },
-  "connectText": {
-    "message": "See how your opponent wins, loses and spends their clock."
-  },
-  "connect": {
-    "message": "Connect with Lichess"
-  },
-  "waitingTitle": {
-    "message": "Waiting for Lichess"
-  },
-  "waitingText": {
-    "message": "Finish in the window that just opened."
-  },
-  "waiting": {
-    "message": "Waiting…"
-  },
-  "refusedTitle": {
-    "message": "That didn’t connect"
-  },
-  "refusedText": {
-    "message": "Lichess didn’t confirm the connection."
-  },
-  "expiredTitle": {
-    "message": "Time to reconnect"
-  },
-  "expiredText": {
-    "message": "Your Lichess connection ran out."
-  },
-  "reconnect": {
-    "message": "Reconnect with Lichess"
-  },
-  "noPermissions": {
-    "message": "No account permissions needed"
   }
 }

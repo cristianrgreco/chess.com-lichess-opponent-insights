@@ -1,22 +1,13 @@
-const API = "https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod";
+import { fetchAnalytics as fetchChesscomAnalytics } from "@/analytics/chesscom/fetch-analytics.js";
+import { fetchAnalytics as fetchLichessAnalytics } from "@/analytics/lichess/fetch-analytics.js";
+import { withDeadline } from "@/analytics/upstream.js";
 
-export class ApiError extends Error {
-  constructor(status) {
-    super(`API request failed with status ${status}`);
-    this.status = status;
+const USERNAME_PATTERN = /^[A-Za-z0-9_-]{1,50}$/;
+const FETCH_ANALYTICS = { chesscom: fetchChesscomAnalytics, lichess: fetchLichessAnalytics };
+
+export async function fetchUserAnalytics(platform, opponent, opponentColour, gameType, signal) {
+  if (!USERNAME_PATTERN.test(opponent)) {
+    throw new Error(`${opponent} isn't a ${platform} username`);
   }
-}
-
-export function fetchUserAnalytics(platform, opponent, opponentColour, gameType, accessToken, signal) {
-  const params = new URLSearchParams({ platform, username: opponent, gameType, colour: opponentColour });
-  const options = { signal };
-  if (accessToken) {
-    options.headers = { Authorization: `Bearer ${accessToken}` };
-  }
-
-  return fetch(`${API}/user-analytics?${params}`, options).then(toJsonOrReject);
-}
-
-function toJsonOrReject(response) {
-  return response.ok ? response.json() : Promise.reject(new ApiError(response.status));
+  return FETCH_ANALYTICS[platform](opponent, gameType, opponentColour, withDeadline(signal));
 }

@@ -1,7 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 import { api, useUserAnalyticsData } from "@/shared";
-import { ApiError } from "@/shared/api.js";
 
 vi.mock("@/shared/api", async (importOriginal) => ({
   ...(await importOriginal()),
@@ -10,13 +9,6 @@ vi.mock("@/shared/api", async (importOriginal) => ({
 
 const gameInfo = { user: "user", opponent: "opponent", opponentColour: "white", gameType: "blitz" };
 const analytics = { performance: {} };
-
-test("doesn't fetch Lichess analytics without an access token", () => {
-  const { result } = renderHook(() => useUserAnalyticsData({ platform: "lichess", gameInfo }));
-
-  expect(api.fetchUserAnalytics).not.toHaveBeenCalled();
-  expect(result.current).toMatchObject({ userAnalytics: null, failed: false });
-});
 
 test("returns the analytics", async () => {
   api.fetchUserAnalytics.mockResolvedValue(analytics);
@@ -29,13 +21,14 @@ test("returns the analytics", async () => {
     "opponent",
     "white",
     "blitz",
-    undefined,
     expect.any(AbortSignal),
   );
 });
 
 test("fails when the analytics can't be fetched, and can try again", async () => {
-  api.fetchUserAnalytics.mockRejectedValueOnce(new ApiError(502)).mockResolvedValueOnce(analytics);
+  api.fetchUserAnalytics
+    .mockRejectedValueOnce(new Error("Chess.com responded with status 502"))
+    .mockResolvedValueOnce(analytics);
 
   const { result } = renderHook(() => useUserAnalyticsData({ platform: "chesscom", gameInfo }));
   await waitFor(() => expect(result.current).toMatchObject({ userAnalytics: null, failed: true }));
@@ -43,18 +36,6 @@ test("fails when the analytics can't be fetched, and can try again", async () =>
   act(() => result.current.retry());
   expect(result.current.failed).toEqual(false);
   await waitFor(() => expect(result.current).toMatchObject({ userAnalytics: analytics, failed: false }));
-});
-
-test("calls onUnauthorised instead of failing when the access token is rejected", async () => {
-  api.fetchUserAnalytics.mockRejectedValue(new ApiError(401));
-  const onUnauthorised = vi.fn();
-
-  const { result } = renderHook(() =>
-    useUserAnalyticsData({ platform: "lichess", gameInfo, accessToken: "token", onUnauthorised }),
-  );
-
-  await waitFor(() => expect(onUnauthorised).toHaveBeenCalled());
-  expect(result.current.failed).toEqual(false);
 });
 
 test("drops the analytics of the previous opponent", async () => {
@@ -71,7 +52,7 @@ test("drops the analytics of the previous opponent", async () => {
 
 test("doesn't fail for a request aborted by unmounting", async () => {
   api.fetchUserAnalytics.mockImplementation(
-    (platform, opponent, colour, gameType, accessToken, signal) =>
+    (platform, opponent, colour, gameType, signal) =>
       new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(new DOMException("Aborted")))),
   );
 

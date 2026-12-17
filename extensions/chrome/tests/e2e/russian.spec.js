@@ -1,13 +1,4 @@
-import {
-  CHESSCOM_GAME_URL,
-  expect,
-  fact,
-  LICHESS_GAME_URL,
-  readJson,
-  routeModifiedPage,
-  setLichessAccessToken,
-  test,
-} from "./fixtures.js";
+import { CHESSCOM_GAME_URL, expect, fact, LICHESS_GAME_URL, readJson, routeModifiedPage, test } from "./fixtures.js";
 
 const TABS = [
   { name: "Итоги", screenshot: "results" },
@@ -67,8 +58,7 @@ for (const width of [222, 340]) {
       );
     });
 
-    test("shows insights about the opponent in every tab", async ({ page, serviceWorker }) => {
-      await setLichessAccessToken(serviceWorker);
+    test("shows insights about the opponent in every tab", async ({ page }) => {
       await page.goto(LICHESS_GAME_URL);
       const panel = page.locator(".ca_lichess");
       await expect(panel.getByText("За 60 партий")).toBeVisible();
@@ -79,17 +69,8 @@ for (const width of [222, 340]) {
       }
     });
 
-    test("asks the player to connect", async ({ page }) => {
-      await page.goto(LICHESS_GAME_URL);
-
-      const panel = page.locator(".ca_lichess");
-      await expect(panel.getByRole("button", { name: "Подключить Lichess" })).toBeVisible();
-      await expect(panel).toHaveScreenshot(`lichess-sign-in-${width}.png`);
-    });
-
-    test("shows what went wrong", async ({ page, api, serviceWorker }) => {
+    test("shows what went wrong", async ({ page, api }) => {
       api.userAnalytics = { status: 500, body: {} };
-      await setLichessAccessToken(serviceWorker);
       await page.goto(LICHESS_GAME_URL);
 
       const panel = page.locator(".ca_lichess");
@@ -97,9 +78,8 @@ for (const width of [222, 340]) {
       await expect(panel).toHaveScreenshot(`lichess-error-${width}.png`);
     });
 
-    test("shows that it is loading", async ({ page, api, serviceWorker }) => {
+    test("shows that it is loading", async ({ page, api }) => {
       api.hold();
-      await setLichessAccessToken(serviceWorker);
       await page.goto(LICHESS_GAME_URL);
 
       const panel = page.locator(".ca_lichess");

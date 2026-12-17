@@ -31,7 +31,7 @@ async function renderApp(props) {
 }
 
 describe("insights", () => {
-  test("fetches analytics for the opponent without an access token", async () => {
+  test("fetches analytics for the opponent", async () => {
     await renderApp();
 
     expect(api.fetchUserAnalytics).toHaveBeenCalledWith(
@@ -39,7 +39,6 @@ describe("insights", () => {
       "opponent",
       "white",
       "blitz",
-      undefined,
       expect.any(AbortSignal),
     );
   });
