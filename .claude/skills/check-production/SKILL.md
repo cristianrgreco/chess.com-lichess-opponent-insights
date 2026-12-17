@@ -38,13 +38,13 @@ The AWS CLI needs credentials for the account with the stack in `eu-west-2`. If 
 
 Set the region with `AWS_REGION=eu-west-2`. zsh doesn't split variables into words, so `R="--region eu-west-2"; aws $R ...` fails.
 
-- Functions: `chess-analytics-prod-fetchUserAnalytics`, `-getOpponentNotes` and `-createOrUpdateOpponentNotes`.
+- Function: `chess-analytics-prod-fetchUserAnalytics`.
 - API Gateway: `prod-chess-analytics`.
 - Logs: `/aws/lambda/chess-analytics-prod-*`, kept for 14 days. Metrics go back further.
 
 The scripts in this folder need `aws`, `jq` and `node`:
 
-- `metrics.sh <start> [end]` prints one row per day: the analytics function's calls, errors, throttles and duration, calls to the notes functions, and API Gateway's requests, 4XX, 5XX and p95 latency. Times are ISO 8601, such as `2026-12-09T20:30:00Z`.
+- `metrics.sh <start> [end]` prints one row per day: the analytics function's calls, errors, throttles and duration, and API Gateway's requests, 4XX, 5XX and p95 latency. Times are ISO 8601, such as `2026-12-09T20:30:00Z`.
 - `insights.sh <start> <end|now> <query>` runs a Logs Insights query on the analytics function's logs and prints the rows tab-separated.
 
 ## Logs Insights queries
@@ -120,7 +120,7 @@ Everything one request logged: `filter @requestId = "<id>" | sort @timestamp asc
 - A 504 after 25 s is the request deadline. On Lichess, one after 15 s is the game export timeout. Both are in `timeouts` in `api/src/core/upstream.js`. A timeout that strikes while games are still arriving logs only the 504, not `timed out`.
 - CI's live jobs share one Lichess token, which allows one game export at a time, so they can slow each other. Real players each use their own token.
 - Lichess slows game exports from IP addresses that its proxy database lists as VPNs or proxies, to between a third and a fifth of the usual 30 games a second (`IpTrust.throttle` in `lichess-org/lila`). Now and then a Lambda container gets such an address and keeps it for as long as it lives. Every Lichess request it handles then takes about 11 s or times out, while its Chess.com requests stay fast, and CI's timing test fails when it lands there. When Lichess times look split in two, run the query by container.
-- Extensions older than 1.7.0 still call the opponent notes endpoints. Once those calls stop, remove the endpoints, and their columns in `metrics.sh`.
+- Extensions older than 1.7.0 still ask for opponent notes on every game page. The route is gone, so API Gateway answers 403 `Missing Authentication Token`: these 4XXs come from neither the tests nor a function, and appear in no logs. Those players see "Failed to fetch opponent notes." above a panel that otherwise works.
 - The usage plan in `serverless.yml` limits nothing, because no method requires an API key.
 
 ## Report

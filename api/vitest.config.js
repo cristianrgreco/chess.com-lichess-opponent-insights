@@ -19,18 +19,6 @@ export default defineConfig({
       {
         resolve,
         test: {
-          name: "integration",
-          globals: true,
-          include: ["tests/integration/**/*.test.js"],
-          globalSetup: ["tests/integration/global-setup.js"],
-          setupFiles: ["tests/integration/setup.js", "tests/setup/no-network.js"],
-          testTimeout: 30_000,
-          hookTimeout: 120_000,
-        },
-      },
-      {
-        resolve,
-        test: {
           name: "live",
           globals: true,
           include: ["tests/live/**/*.test.js"],
