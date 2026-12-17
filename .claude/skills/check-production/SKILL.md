@@ -32,7 +32,7 @@ Weekly users, installs and languages are only in the Chrome Web Store dashboard,
 
 ## AWS
 
-Stay read-only: read metrics and logs, never DynamoDB items. When the user is there to answer, tell them what you'll read before the first AWS call, because they may need to allow the calls.
+Stay read-only: read metrics and logs, and change nothing. When the user is there to answer, tell them what you'll read before the first AWS call, because they may need to allow the calls.
 
 The checks have their own IAM user, `chess-analytics-prod-checks`, made by `productionChecksUser` in `api/serverless.yml`. Its policy, next to it, allows only the reads this skill makes. Use its access key, never the user's own sign-in:
 
@@ -43,13 +43,13 @@ Check with `aws sts get-caller-identity --query Arn --output text | cut -d: -f6`
 
 Set the region with `AWS_REGION=eu-west-2`. zsh doesn't split variables into words, so `R="--region eu-west-2"; aws $R ...` fails.
 
-- Functions: `chess-analytics-prod-fetchUserAnalytics`, `-getOpponentNotes` and `-createOrUpdateOpponentNotes`.
+- Function: `chess-analytics-prod-fetchUserAnalytics`.
 - API Gateway: `prod-chess-analytics`.
 - Logs: `/aws/lambda/chess-analytics-prod-*`, kept for 14 days. Metrics go back further.
 
 The scripts in this folder need `aws`, `jq` and `node`:
 
-- `metrics.sh <start> [end]` prints one row per day: the analytics function's calls, errors, throttles and duration, calls to the notes functions, and API Gateway's requests, 4XX, 5XX and p95 latency. Times are ISO 8601, such as `2026-12-09T20:30:00Z`.
+- `metrics.sh <start> [end]` prints one row per day: the analytics function's calls, errors, throttles and duration, and API Gateway's requests, 4XX, 5XX and p95 latency. Times are ISO 8601, such as `2026-12-09T20:30:00Z`.
 - `insights.sh <start> <end|now> <query>` runs a Logs Insights query on the analytics function's logs and prints the rows tab-separated.
 
 ## Logs Insights queries
@@ -118,13 +118,14 @@ Everything one request logged: `filter @requestId = "<id>" | sort @timestamp asc
 
 - The live tests call the API, in bursts, as `thibault`, `DrNykterstein`, `penguingim1` and `ci-smoke-test` on Lichess, and as `Hikaru`, `leanbeansteenmachine` and a random `no_such_user_*` on Chess.com. Keep the queries' list in step with `api/tests/live` and `extensions/chrome/tests/e2e`.
 - The tests cause most 4XXs: `colour=red` gives 400, Lichess without a token gives 401, and `no_such_user_*` gives 404. Leave them out before calling a 4XX a real player's.
-- A real player's failed request often points to an extension bug: a placeholder name in another language, a "Coach …" bot, a `Guest\d+` opponent or a game type the API doesn't support. Usernames with spaces get a 400.
+- A real player's failed request often points to an extension bug: a placeholder name in another language, a bot's display name ("Gotham Chess" gets a 400, "Li" a 404), a `Guest\d+` opponent or a game type the API doesn't support. Usernames with spaces get a 400. Before calling a 404 a missing player, look the name up at `https://api.chess.com/pub/player/<name>`.
 - If one site gets no requests from real players, its page detection has probably broken. In December 2026 Chess.com changed its game-type icon. Use the `check-real-sites` skill.
 - Lambda's `Errors` count only crashes. The handler turns upstream failures into 502 and 504 responses, which show as API Gateway 5XXs and in the logs.
+- Chess.com's `/stats` answers 404 for some players who exist, every time for a few and now and then for others, with "An internal error has occurred" in the body. A missing player's 404 says `User "<name>" not found.` instead. The API carries on without ratings, logging `Continuing without …/stats`, and the archives call still gives a missing player 404.
 - A 504 after 25 s is the request deadline. On Lichess, one after 15 s is the game export timeout. Both are in `timeouts` in `api/src/core/upstream.js`. A timeout that strikes while games are still arriving logs only the 504, not `timed out`.
 - CI's live jobs share one Lichess token, which allows one game export at a time, so they can slow each other. Real players each use their own token.
 - Lichess slows game exports from IP addresses that its proxy database lists as VPNs or proxies, to between a third and a fifth of the usual 30 games a second (`IpTrust.throttle` in `lichess-org/lila`). Now and then a Lambda container gets such an address and keeps it for as long as it lives. Every Lichess request it handles then takes about 11 s or times out, while its Chess.com requests stay fast, and CI's timing test fails when it lands there. When Lichess times look split in two, run the query by container.
-- Extensions older than 1.7.0 still call the opponent notes endpoints. Once those calls stop, remove the endpoints, and their columns in `metrics.sh`.
+- Extensions older than 1.7.0 still ask for opponent notes on every game page. The route is gone, so API Gateway answers 403 `Missing Authentication Token`: these 4XXs come from neither the tests nor a function, and appear in no logs. Those players see "Failed to fetch opponent notes." above a panel that otherwise works.
 - The usage plan in `serverless.yml` limits nothing, because no method requires an API key.
 
 ## Report

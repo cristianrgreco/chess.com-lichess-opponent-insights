@@ -304,6 +304,36 @@ test("does nothing against a guest", async ({ page, api }) => {
   expect(api.requests).toHaveLength(0);
 });
 
+test("does nothing against an opponent whose name can't be a username", async ({ page, api }) => {
+  await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
+    html.replace(">OpponentName</span>", ">Gotham Chess</span>"),
+  );
+  await page.goto(CHESSCOM_GAME_URL);
+  await page.waitForTimeout(2500);
+
+  await expect(page.locator(".ca_chesscom")).toHaveCount(0);
+  expect(api.requests).toHaveLength(0);
+});
+
+test("does nothing in a game against a bot", async ({ page, api }) => {
+  await page.goto("https://www.chess.com/game/computer/123456789");
+  await page.waitForTimeout(2500);
+
+  await expect(page.locator(".ca_chesscom")).toHaveCount(0);
+  expect(api.requests).toHaveLength(0);
+});
+
+test("stops showing the last opponent when the next game is against a bot", async ({ page, api }) => {
+  await page.goto(CHESSCOM_GAME_URL);
+  await expect(page.locator(".ca_chesscom h1")).toHaveText("OpponentName");
+
+  await page.evaluate(() => window.history.pushState(null, "", "/game/computer/123456789"));
+  await page.locator(OPPONENT_NAME).evaluate((element) => (element.firstChild.data = "Grook"));
+
+  await expect(page.locator(".ca_chesscom")).toHaveCount(0);
+  expect(api.requestsTo("/user-analytics")).toHaveLength(1);
+});
+
 test("stops showing the last opponent when the next one is a guest", async ({ page, api }) => {
   await page.goto(CHESSCOM_GAME_URL);
   await expect(page.locator(".ca_chesscom h1")).toHaveText("OpponentName");

@@ -6,9 +6,12 @@ let chesscom;
 
 beforeEach(() => {
   chesscom = nock("https://api.chess.com/pub/player/leanbeansteenmachine");
-  chesscom.get("/stats").reply(200, readJsonFixture("chesscom/stats.json"));
   chesscom.get("/games/archives").reply(200, readJsonFixture("chesscom/archives.json"));
 });
+
+function mockStats() {
+  chesscom.get("/stats").reply(200, readJsonFixture("chesscom/stats.json"));
+}
 
 function mockArchives(months = ["2026/01", "2024/09", "2023/08"]) {
   for (const month of months) {
@@ -21,6 +24,7 @@ afterEach(() => {
 });
 
 test("should return analytics for the player's games as white", async () => {
+  mockStats();
   mockArchives();
 
   const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "white");
@@ -58,6 +62,7 @@ test("should return analytics for the player's games as white", async () => {
 });
 
 test("should return analytics for the player's games as black", async () => {
+  mockStats();
   mockArchives();
 
   const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "black");
@@ -74,6 +79,7 @@ test("should return analytics for the player's games as black", async () => {
 
 test("should return analytics for the other games, without a streak, when the newest archive is missing", async () => {
   vi.spyOn(console, "log").mockImplementation(() => {});
+  mockStats();
   chesscom.get("/games/2026/01").reply(404, { code: 0, message: "An internal error has occurred." });
   mockArchives(["2024/09", "2023/08"]);
 
@@ -86,4 +92,23 @@ test("should return analytics for the other games, without a streak, when the ne
     currentLosingStreak: null,
     currentWinningStreak: null,
   });
+});
+
+test("should return analytics without ratings when Chess.com has no stats for the player", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  chesscom.get("/stats").reply(404, { code: 0, message: "An internal error has occurred." });
+  mockArchives();
+
+  const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "white");
+
+  expect(analytics.games.stats.numberOfGames).toEqual(5);
+  expect(analytics.performance).toMatchObject({
+    lowestRating: null,
+    highestRating: null,
+    highestRatingDateTime: null,
+    currentRating: null,
+    totalNumberOfGames: 5,
+    currentLosingStreak: 2,
+  });
+  expect(analytics.latestPuzzleRating).toBeNull();
 });

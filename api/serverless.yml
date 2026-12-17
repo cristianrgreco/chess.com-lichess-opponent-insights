@@ -19,16 +19,6 @@ provider:
   timeout: 30
   logRetentionInDays: 14
 
-  iam:
-    role:
-      statements:
-        - Effect: "Allow"
-          Action:
-            - "dynamodb:GetItem"
-            - "dynamodb:PutItem"
-          Resource:
-            - Fn::GetAtt: [opponentNotesTable, Arn]
-
 functions:
   fetchUserAnalytics:
     handler: src/handlers/fetch-user-analytics.fetchUserAnalytics
@@ -37,20 +27,6 @@ functions:
       - http:
           path: /user-analytics
           method: get
-          cors: true
-  getOpponentNotes:
-    handler: src/handlers/opponent-notes.getOpponentNotes
-    events:
-      - http:
-          path: /opponent-notes
-          method: get
-          cors: true
-  createOrUpdateOpponentNotes:
-    handler: src/handlers/opponent-notes.createOrUpdateOpponentNotes
-    events:
-      - http:
-          path: /opponent-notes
-          method: post
           cors: true
 
 package:
@@ -64,23 +40,6 @@ package:
 
 resources:
   Resources:
-    opponentNotesTable:
-      Type: AWS::DynamoDB::Table
-      Properties:
-        TableName: opponent_notes
-        AttributeDefinitions:
-          - AttributeName: username
-            AttributeType: S
-          - AttributeName: opponent_name
-            AttributeType: S
-        KeySchema:
-          - AttributeName: username
-            KeyType: HASH
-          - AttributeName: opponent_name
-            KeyType: RANGE
-        ProvisionedThroughput:
-          ReadCapacityUnits: 1
-          WriteCapacityUnits: 1
     productionChecksUser:
       Type: AWS::IAM::User
       Properties:

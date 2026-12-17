@@ -16,14 +16,22 @@ Both sites may show a bot check to automated browsers. If one appears, the user 
    npm run test:e2e:sites
    ```
 
-   The Lichess part shows live data with a token in `LICHESS_PAT`, and recorded data without one, which is enough to check text and layout. If the user keeps it in a password manager, have its CLI pass it to the command, for example `LICHESS_PAT="op://..." op run -- npm run test:e2e:sites`. Never print the token or write it to a file.
+   The Lichess part shows live data with a token in `LICHESS_PAT`, and recorded data without one, which is enough to check text and layout. If the user keeps it in a password manager, have its CLI pass it to the command, for example `LICHESS_PAT="op://..." op run -- npm run test:e2e:sites`. Never print the token or write it to a file. The CLI waits for the user to approve, and gives up after about a minute with `authorization timeout`, so tell them before running it. If they're away, run without the token, or use CI's token with `gh workflow run live.yml --ref <branch>`.
 
 3. If you changed text or layout, run it again with `EXTENSION_LANGUAGE=ru`. Russian is longer, and the sites' real fonts are wider than the e2e pages' fonts.
 4. Look at every screenshot in `extensions/chrome/test-results/sites/en` and `ru`. The test checks sizes, that data loaded, and that text doesn't wrap or overlap, but only looking shows cut-off names or poor colours. Each run deletes the screenshots of the last one, so look before running it again.
 
 ## Let the user try it
 
-If the user wants to browse with the extension themselves, open a visible Chromium with a copy of `dist` loaded, and leave it open until they close it. Use a copy, because rebuilding `dist` breaks the extension in an open window. Lichess only shows insights to a signed-in player in a game, so tell them to sign in, or mark the page as their game the way `sites.spec.js` does.
+If the user wants to browse with the extension themselves, run this from `extensions/chrome` in the background:
+
+```bash
+npm run try:sites
+```
+
+It builds the extension and opens a visible Chromium with a copy of `dist` loaded, on the same Chess.com game and Lichess page as the test. It uses a copy, so rebuilding `dist` doesn't break the extension in the open window. It stores `LICHESS_PAT`, if set, as the extension's Lichess token, and marks Lichess pages as the viewer's own game, as `sites.spec.js` does. Without a token, Lichess shows the extension's sign-in screen. It exits, and deletes the copy, once the user closes the window. `LICHESS_GAME_URL` works here too.
+
+For real data from other players, such as players with few, many or unrated games, without a bot check, route the site to the e2e page the way `live.spec.js` does and change the player names.
 
 ## What it covers
 
@@ -35,6 +43,12 @@ Lichess shows a finished game as an analysis page, without the extension, to eve
 It doesn't cover playing a game while signed in, such as moving from one game to the next.
 
 Chess.com's end-of-game ad can overlap the panel's left edge. That's their ad, above the panel on purpose so their dialogs stay clickable. The extension doesn't hide ads.
+
+## Reading the sites' own pages
+
+To refresh the e2e pages in `tests/e2e/pages`, or to check a selector against the live markup, read a public page in the built-in browser, such as a Chess.com game or `chess.com/play/online`, or `lichess.org/tv`. It can run JavaScript in the page to read styles and the DOM, but can't load the extension, and Lichess sometimes shows it a bot check. Headless Playwright gets Cloudflare's 403 page on Chess.com. Lichess's styles are also in the `lichess-org/lila` repo, under `ui/`. To find a recent public Chess.com game, take a `url` from `https://api.chess.com/pub/player/<name>/games/<yyyy>/<mm>`.
+
+Bot games aren't in the public API, and a guest's bot games aren't saved. To see one, the user signs in to Chess.com in their Chrome and plays at least 4 moves each against a bot at `chess.com/play/computer`. Wait for the end-of-game dialog before leaving the page, or the game isn't saved. Its Game Review link, `/analysis/game/computer/<id>/review`, gives the game page, `/game/computer/<id>`.
 
 ## When something looks wrong
 
