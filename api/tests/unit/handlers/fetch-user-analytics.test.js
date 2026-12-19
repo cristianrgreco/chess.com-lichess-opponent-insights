@@ -131,11 +131,12 @@ describe("Chess.com", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const chesscom = nock("https://api.chess.com/pub/player/leanbeansteenmachine");
     chesscom.get("/stats").reply(chesscomStatus, {});
-    chesscom.get("/games/archives").optionally().reply(chesscomStatus, {});
+    chesscom.get("/games/archives").reply(chesscomStatus, {});
 
     const response = await fetchUserAnalytics(event(chesscomParams));
 
     expect(response.statusCode).toEqual(expectedStatus);
+    expect(chesscom.isDone()).toBe(true);
   });
 
   test("should return 502, not 404, when none of an existing player's games can be fetched", async () => {
@@ -158,6 +159,7 @@ describe("Chess.com", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const defaults = { ...timeouts };
     timeouts.requestMs = 50;
+    timeouts.chesscomStatsMs = 50;
     vi.spyOn(globalThis, "fetch").mockImplementation(
       (url, { signal }) =>
         new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
@@ -180,14 +182,16 @@ describe("Chess.com", () => {
   });
 
   test("should return 502 when Chess.com responds with something unexpected", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
-    nock("https://api.chess.com")
-      .get("/pub/player/leanbeansteenmachine/stats")
-      .reply(200, "<html>Just a moment...</html>");
+    const chesscom = nock("https://api.chess.com/pub/player/leanbeansteenmachine");
+    chesscom.get("/stats").reply(200, "<html>Just a moment...</html>");
+    chesscom.get("/games/archives").reply(200, "<html>Just a moment...</html>");
 
     const response = await fetchUserAnalytics(event(chesscomParams));
 
     expect(response.statusCode).toEqual(502);
+    expect(chesscom.isDone()).toBe(true);
   });
 });
 
