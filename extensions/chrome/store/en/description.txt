@@ -2,7 +2,7 @@ Know your opponent before the first move.
 
 When a game starts on Chess.com or Lichess, a panel next to the board shows how your opponent plays, based on their recent games. No profile digging, no extra tabs.
 
-• Recent results: their last 64 games with the colour they have now, one square each, newest first
+• Recent results: wins, draws and losses in their last 64 games with the colour they have now, one square each
 • Openings: the openings they play most, and how often they win, draw and lose with each
 • Clock habits: whether they move fast or let their clock run down
 • How their games end: wins and losses by checkmate, resignation or timeout
