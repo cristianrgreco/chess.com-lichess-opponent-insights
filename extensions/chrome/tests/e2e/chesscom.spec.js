@@ -1,4 +1,5 @@
 import { CHESSCOM_GAME_URL, expect, fact, lowestTextContrast, readJson, routeModifiedPage, test } from "./fixtures.js";
+import { findMisplacedText } from "./text-fit.js";
 
 const OPPONENT_NAME = ".player-top [data-test-element='user-tagline-username']";
 const OPPONENT_WITH_FLAG =
@@ -199,6 +200,58 @@ test.describe("opening and closing", () => {
 
     expect(await page.evaluate(() => document.getAnimations().length)).toEqual(0);
   });
+});
+
+test.describe("partial data", () => {
+  const noRatings = { lowestRating: null, highestRating: null, highestRatingDateTime: null, currentRating: null };
+  const noStreak = { currentLosingStreak: null, currentWinningStreak: null, tilt: false };
+  const withoutParts = ({ performance, latestPuzzleRating = analytics.latestPuzzleRating, moveTimes }) => ({
+    games: { ...analytics.games, moveTimes: moveTimes ?? analytics.games.moveTimes },
+    performance: { ...analytics.performance, ...performance },
+    latestPuzzleRating,
+  });
+
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  test("shows everything else when the ratings are missing", async ({ page, api }) => {
+    api.userAnalytics.body = withoutParts({ performance: noRatings, latestPuzzleRating: null });
+    await page.goto(CHESSCOM_GAME_URL);
+
+    const panel = panelWithInsights(page);
+    for (const rating of ["Rating", "Peak", "Puzzles"]) {
+      await expect(fact(panel, rating)).toHaveText("–");
+    }
+    await expect(fact(panel, "Disconnects")).toHaveText("1.7%");
+    await expect(panel.getByRole("img", { name: "32 won, 4 drawn, 24 lost" })).toBeVisible();
+    await expect(panel.getByText("Strong: Accelerated London System")).toBeVisible();
+    await expect(panel.getByText("How games end")).toBeVisible();
+    await expect(panel.getByText("Time per move")).toBeVisible();
+    await expect(panel).toHaveScreenshot("panel-no-ratings.png");
+  });
+
+  for (const [missing, parts] of Object.entries({
+    ratings: { performance: noRatings, latestPuzzleRating: null },
+    streak: { performance: noStreak },
+    "ratings and streak": { performance: { ...noRatings, ...noStreak }, latestPuzzleRating: null },
+    "ratings, streak and move times": {
+      performance: { ...noRatings, ...noStreak },
+      latestPuzzleRating: null,
+      moveTimes: [],
+    },
+  })) {
+    test(`fits without the ${missing}`, async ({ page, api }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      api.userAnalytics.body = withoutParts(parts);
+      await page.goto(CHESSCOM_GAME_URL);
+
+      const panel = panelWithInsights(page);
+      await expect(panel).toBeVisible();
+      expect(await findMisplacedText(panel)).toEqual([]);
+      const content = panel.locator(".ca_chesscom__content");
+      expect(await content.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(0);
+      expect(await content.innerText()).not.toMatch(/null|undefined|NaN/);
+    });
+  }
 });
 
 test.describe("unusual opponents", () => {

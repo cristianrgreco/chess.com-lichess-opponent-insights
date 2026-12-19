@@ -83,6 +83,21 @@ describe("insights", () => {
     expect(screen.getByText("1200")).toBeInTheDocument();
   });
 
+  test("shows a dash for unknown ratings, next to everything else", async () => {
+    api.fetchUserAnalytics.mockResolvedValue(
+      createAnalytics({ performance: { currentRating: null, highestRating: null }, puzzles: null }),
+    );
+    await renderApp();
+
+    const facts = Array.from(document.querySelectorAll(".ca_facts__fact"), ({ textContent }) => textContent);
+    expect(facts).toEqual(["Rating–", "Peak–", "Puzzles–", "Disconnects5.0%"]);
+    expect(screen.getByText("Last 60 blitz games as White")).toBeInTheDocument();
+    expect(screen.getByText("Won last 2")).toBeInTheDocument();
+    for (const section of ["What stands out", "Openings", "How games end", "Time per move"]) {
+      expect(screen.getByText(section)).toBeInTheDocument();
+    }
+  });
+
   test("leaves out the streak when it is unknown", async () => {
     api.fetchUserAnalytics.mockResolvedValue(
       createAnalytics({ performance: { currentLosingStreak: null, currentWinningStreak: null } }),
