@@ -47,10 +47,18 @@ Don't merge anything to `main` until step 4, so the release is tagged at the com
 
 ## 3. Update the listing with the user
 
+Only ask for what changed since the version the store shows now, and say what's different in it, such as the one line of a description:
+
+```bash
+git diff chrome-vX.Y.Z origin/main -- extensions/chrome/store
+```
+
+Use the tag of the live version. If the listing was updated on its own since then, compare the descriptions with the public listing instead. Leave out the steps below for anything that's the same, and any language where nothing changed.
+
 1. Ask the user to open the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) in Chrome, sign in themselves and go to the extension's **Store listing**.
-2. Open the folder for them with `open extensions/chrome/store`, and put the first language's description on their clipboard with `LANG=en_US.UTF-8 pbcopy < extensions/chrome/store/en/description.txt`. Without `LANG`, `pbcopy` reads the file as Mac Roman and garbles the bullets and the Russian.
-3. For each language in the dropdown at the top, ask them to paste the description over the old one and press **Save draft**. Once they've finished a language, put the next one's description on the clipboard.
-4. Screenshots go in two places. **Global screenshots** are shared by every language: the English set goes there. **Localised screenshots** belong to the language selected at the top and replace the global ones for it: each other language's set goes there, and English's stays empty. Changing the global ones from another language's page changes them for English too.
+2. Open the folder for them with `open extensions/chrome/store`, and, if the first language's description changed, put it on their clipboard with `LANG=en_US.UTF-8 pbcopy < extensions/chrome/store/en/description.txt`. Without `LANG`, `pbcopy` reads the file as Mac Roman and garbles the bullets and the Russian.
+3. For each language whose description changed, ask them to select it in the dropdown at the top, paste the description over the old one and press **Save draft**. Once they've finished a language, put the next one's description on the clipboard.
+4. Ask for only the screenshots that changed, by filename. They go in two places. **Global screenshots** are shared by every language: the English set goes there. **Localised screenshots** belong to the language selected at the top and replace the global ones for it: each other language's set goes there, and English's stays empty. Changing the global ones from another language's page changes them for English too.
 5. If `promo/small-tile.png` changed, ask them to drop it on **Small promo tile**. It's shared by every language, so once is enough.
 6. To check, ask to see Chrome: request computer use access to Google Chrome, which is granted read-only. Have the user select each language and scroll to the description and to both screenshot sections in turn, telling you each time, and zoom in on the thumbnails. The showcase pages' own text, such as "London System" or «Лондонская система», tells the languages apart. **Save draft** is greyed out once everything is saved.
 7. Ask them not to press **Submit for review**: the next step submits the package and the listing together.
