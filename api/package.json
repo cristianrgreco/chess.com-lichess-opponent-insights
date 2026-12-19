@@ -17,7 +17,7 @@
     "lint": "eslint --max-warnings 0 ."
   },
   "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.16.0",
