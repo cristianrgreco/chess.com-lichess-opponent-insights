@@ -1,4 +1,4 @@
-import { fetchFromUpstream } from "../upstream.js";
+import { fetchFromUpstream, timeouts } from "../upstream.js";
 import { PLATFORM, playerUrl } from "./utils.js";
 import { fetchGames } from "./fetch-games.js";
 import { parseGameStats } from "./parse-game-stats.js";
@@ -29,7 +29,7 @@ export async function fetchAnalytics(username, gameType, colour) {
 async function fetchStats(username) {
   const url = `${playerUrl(username)}/stats`;
   try {
-    return await (await fetchFromUpstream(PLATFORM, url)).json();
+    return await (await fetchFromUpstream(PLATFORM, url, { timeoutMs: timeouts.chesscomStatsMs })).json();
   } catch (err) {
     console.log(`Continuing without ${url}: ${err.message}`);
     return {};

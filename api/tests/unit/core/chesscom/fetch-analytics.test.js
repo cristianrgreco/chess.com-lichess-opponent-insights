@@ -21,7 +21,7 @@ function mockArchives(months = ["2026/01", "2024/09", "2023/08"]) {
 }
 
 function stallStats() {
-  timeouts.requestMs = 200;
+  timeouts.chesscomStatsMs = 20;
   const fetch = globalThis.fetch;
   vi.spyOn(globalThis, "fetch").mockImplementation((url, options) =>
     url.endsWith("/stats")

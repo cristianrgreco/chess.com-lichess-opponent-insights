@@ -12,6 +12,7 @@ export class UpstreamError extends Error {
 export const timeouts = {
   requestMs: 10_000,
   lichessGameExportMs: 15_000,
+  chesscomStatsMs: 3_000,
   chesscomGamesMs: 10_000,
   deadlineMs: 25_000,
 };

@@ -159,6 +159,7 @@ describe("Chess.com", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const defaults = { ...timeouts };
     timeouts.requestMs = 50;
+    timeouts.chesscomStatsMs = 50;
     vi.spyOn(globalThis, "fetch").mockImplementation(
       (url, { signal }) =>
         new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
