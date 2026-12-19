@@ -54,7 +54,7 @@ The scripts in this folder need `aws`, `jq` and `node`:
 
 ## Logs Insights queries
 
-Each request logs `Request received: {...}` with its parameters and `Responded <status> in <ms> ms`. Upstream problems log `<platform> <url> timed out` or `responded with <status>: <body>`, and unexpected errors log `ERROR` with a stack trace.
+Each request logs `Request received: {...}` with its parameters and `Responded <status> in <ms> ms`. Each request to Chess.com or Lichess logs `<platform> <url> answered <status> in <ms> ms`, up to when the answer starts to arrive, or `timed out after <ms> ms`. Upstream errors also log `responded with <status>: <body>`, and unexpected errors log `ERROR` with a stack trace.
 
 Responses by day and status:
 
@@ -99,6 +99,16 @@ filter @message like /timed out|responded with|Continuing without|ERROR/
 | parse @message /(?<kind>timed out|responded with \d+|Continuing without|ERROR)/
 | stats count(*) as n by kind
 | sort n desc
+```
+
+How long each kind of upstream request takes, with timeouts counted at the time they were given up on. `games/2` is a month of Chess.com games:
+
+```
+filter @message like /answered \d+ in|timed out after/
+| parse @message /(?<site>chesscom|lichess) https:\S+?\/(?<endpoint>stats|games\/archives|games\/2|games\/user|perf|rating-history)/
+| parse @message /(answered \d+ in|timed out after) (?<ms>\d+) ms/
+| stats count(*) as n, pct(ms, 50) as p50, pct(ms, 99) as p99, pct(ms, 99.9) as p999, max(ms) as slowest, sum(ms > 2000) as over_2s, sum(ms > 3000) as over_3s, sum(ms > 5000) as over_5s by site, endpoint
+| sort site, endpoint
 ```
 
 Lichess times by Lambda container, oldest first:

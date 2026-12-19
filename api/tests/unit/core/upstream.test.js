@@ -32,6 +32,21 @@ test("should not log query parameters or headers", async () => {
   log.mockRestore();
 });
 
+test.each([200, 404])("should log how long a %i took to arrive", async (status) => {
+  const log = vi.spyOn(console, "log").mockImplementation(() => {});
+  vi.spyOn(globalThis, "fetch").mockImplementation(
+    () => new Promise((resolve) => setTimeout(resolve, 50, new Response("{}", { status }))),
+  );
+
+  await fetchFromUpstream("chesscom", "https://example.com/timed").catch(() => {});
+
+  const [, ms] = log.mock.calls[0][0].match(
+    new RegExp(`^chesscom https://example.com/timed answered ${status} in (\\d+) ms$`),
+  );
+  expect(Number(ms)).toBeGreaterThanOrEqual(45);
+  expect(Number(ms)).toBeLessThan(1_000);
+});
+
 test("should propagate network errors", async () => {
   nock("https://example.com").get("/down").replyWithError("connection refused");
 
@@ -67,6 +82,9 @@ describe("timeouts", () => {
     expect(error).toBeInstanceOf(UpstreamError);
     expect(error).toMatchObject({ platform: "chesscom", status: 504 });
     expect(isTimeout(error)).toBe(true);
+    expect(console.log).toHaveBeenCalledWith(
+      expect.stringMatching(/^chesscom https:\/\/example\.com\/slow timed out after \d+ ms$/),
+    );
   });
 
   test("should abort the request, including reading its body, when it takes too long", async () => {
