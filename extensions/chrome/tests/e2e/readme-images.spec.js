@@ -1,0 +1,62 @@
+import path from "node:path";
+import { CHESSCOM_GAME_URL, expect, fixture, LICHESS_GAME_URL, setLichessAccessToken, test } from "./fixtures.js";
+import { readFullBoardAnalytics, routeShowcases } from "./showcase.js";
+
+const HERO_URL = "https://readme.test/hero";
+
+test.beforeEach(({ page }) => routeShowcases(page));
+
+async function openChesscomPanel(page, api) {
+  api.userAnalytics = { status: 200, body: readFullBoardAnalytics("chesscom-analytics.json") };
+  await page.goto(CHESSCOM_GAME_URL);
+  await expect(page.locator(".ca_clock")).toBeVisible();
+}
+
+async function openLichessPanel(page, api, serviceWorker) {
+  api.userAnalytics = { status: 200, body: readFullBoardAnalytics("lichess-analytics.json") };
+  await setLichessAccessToken(serviceWorker);
+  await page.goto(LICHESS_GAME_URL);
+  await expect(page.locator(".ca_insight")).toBeVisible();
+}
+
+test("hero", async ({ page, serviceWorker, api }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openChesscomPanel(page, api);
+  const chesscomPanel = await page.locator(".ca_chesscom__content").screenshot({ animations: "disabled" });
+  await openLichessPanel(page, api, serviceWorker);
+  const lichessPanel = await page.locator(".ca_lichess").screenshot({ animations: "disabled" });
+
+  for (const [url, response] of [
+    [HERO_URL, { path: fixture("pages", "readme-hero.html"), contentType: "text/html" }],
+    ["**/icons/logo.png", { path: path.join(import.meta.dirname, "..", "..", "icons", "logo.png") }],
+    ["**/panels/chesscom.png", { body: chesscomPanel, contentType: "image/png" }],
+    ["**/panels/lichess.png", { body: lichessPanel, contentType: "image/png" }],
+  ]) {
+    await page.route(url, (route) => route.fulfill(response));
+  }
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await page.goto(HERO_URL);
+
+  await expect(page).toHaveScreenshot("hero.png", { scale: "device" });
+});
+
+for (const { name, parts } of [
+  { name: "results", parts: [".ca_chesscom__results", ".ca_facts"] },
+  { name: "stands-out", parts: ["section:has(> .ca_insight)"] },
+  { name: "openings", parts: ["section:has(> .ca_openings)"] },
+  { name: "endings", parts: ["section:has(> .ca_endings)"] },
+  { name: "clock", parts: ["section:has(> .ca_clock)"] },
+]) {
+  test(`close-up of ${name}`, async ({ page, api }) => {
+    await openChesscomPanel(page, api);
+    await page.addStyleTag({
+      content: `
+        .ca_chesscom { bottom: auto }
+        .ca_chesscom__content { padding: 20px }
+        .ca_chesscom__content > header, .ca_chesscom__insights > :not(${parts.join(", ")}) { display: none }
+      `,
+    });
+
+    await expect(page.locator(".ca_chesscom__content")).toHaveScreenshot(`${name}.png`, { scale: "device" });
+  });
+}

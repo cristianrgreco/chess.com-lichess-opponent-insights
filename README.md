@@ -1,20 +1,137 @@
+<div align="center">
+
+<img src="extensions/chrome/icons/logo_128x128.png" alt="" width="96">
+
 # Chess.com/Lichess Opponent Insights
 
-Chrome extension:
-https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg
+**Know your opponent before the first move.**
 
-- [`api/`](api): AWS Lambda backend that fetches and analyses an opponent's games from Chess.com and Lichess.
-- [`extensions/chrome/`](extensions/chrome): the Chrome extension.
+A Chrome extension that shows how your opponent plays, next to the board, when a game starts.
 
-Requires Node 26 (see [`.nvmrc`](.nvmrc)) and Docker for the e2e tests.
+<a href="https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg"><img src="extensions/chrome/readme/chrome-web-store-badge.png" alt="Available in the Chrome Web Store" height="58"></a>
 
-## CI
+[![Version in the Chrome Web Store](https://img.shields.io/chrome-web-store/v/ldopalelffalhfdpfnljnepkglbocdgg?label=version&color=81b64c)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/releases)
+[![Chrome extension workflow](https://img.shields.io/github/actions/workflow/status/cristianrgreco/chess.com-lichess-opponent-insights/chrome-extension.yml?branch=main&label=extension)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/actions/workflows/chrome-extension.yml)
+[![API workflow](https://img.shields.io/github/actions/workflow/status/cristianrgreco/chess.com-lichess-opponent-insights/api.yml?branch=main&label=API)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/actions/workflows/api.yml)
+[![Daily live tests](https://img.shields.io/github/actions/workflow/status/cristianrgreco/chess.com-lichess-opponent-insights/live.yml?branch=main&label=daily%20live%20tests)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/actions/workflows/live.yml)
 
-- **Pull requests** run the deterministic tests: unit and screenshot e2e tests, with no calls to
-  Chess.com or Lichess.
-- **Merging to `main`** deploys API changes (then smoke tests the API for real), and adds extension changes to a draft
-  release.
-- **Publishing the draft release** submits the extension to the Chrome Web Store
-  ([how releases work](extensions/chrome/RELEASING.md)).
-- **Daily**, the [live tests](.github/workflows/live.yml) check the API and extension against the real Chess.com and
-  Lichess APIs, to catch upstream changes.
+[Features](#features) · [Getting started](#getting-started) · [Privacy and fair play](#privacy-and-fair-play) · [How it works](#how-it-works) · [Development](#development)
+
+</div>
+
+![The extension's panels on Lichess and Chess.com, with an opponent's results, openings and clock habits](extensions/chrome/readme/hero.png)
+
+## Features
+
+<table>
+  <tr>
+    <td width="50%">
+      <h3>Results at a glance</h3>
+      <p>Their last 64 games at this speed, with the colour they have now, one square each. Beside it, their current streak, rating against their best, puzzle rating and how often they disconnect.</p>
+    </td>
+    <td width="50%"><img src="extensions/chrome/readme/results.png" alt="A board of 64 squares coloured by result: 36 won, 4 drawn and 24 lost, or 56% won as White"></td>
+  </tr>
+  <tr>
+    <td>
+      <h3>What stands out</h3>
+      <p>The few things worth knowing before you move: whether they're in form or on tilt, their strongest or weakest opening, how they tend to lose, and when they slow down.</p>
+    </td>
+    <td><img src="extensions/chrome/readme/stands-out.png" alt="Out of form, strong in the Accelerated London System, can be beaten on time, and slowest from 4:30 to 4:00"></td>
+  </tr>
+  <tr>
+    <td>
+      <h3>Openings</h3>
+      <p>The openings they play most, and how they score with each.</p>
+    </td>
+    <td><img src="extensions/chrome/readme/openings.png" alt="Four openings with a mark for each game won or lost, such as 15 won of 16 in the Accelerated London System"></td>
+  </tr>
+  <tr>
+    <td>
+      <h3>How their games end</h3>
+      <p>Checkmate, resignation or time, for their wins and their losses. See who plays on to the end, and who can be flagged.</p>
+    </td>
+    <td><img src="extensions/chrome/readme/endings.png" alt="Wins and losses by checkmate, resignation, time and other endings"></td>
+  </tr>
+  <tr>
+    <td>
+      <h3>Clock habits</h3>
+      <p>How long they think as their clock runs down, from instant moves to long thinks.</p>
+    </td>
+    <td><img src="extensions/chrome/readme/clock.png" alt="A grid of time per move against time left on the clock"></td>
+  </tr>
+</table>
+
+### Made for both sites
+
+The panel follows each site's theme, light or dark, and appears in English or Russian to match your browser.
+
+|                                          Chess.com                                          |                                             Lichess                                              |
+| :-----------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------: |
+| ![The panel beside a Chess.com game](extensions/chrome/store/en/screenshots/1-chesscom.png) | ![The panel beside a Lichess game](extensions/chrome/store/en/screenshots/2-lichess-results.png) |
+
+## Getting started
+
+1. [Add the extension to Chrome](https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg).
+2. Start a game against another player.
+   - **Chess.com**: the panel slides in from the right. There's nothing to set up.
+   - **Lichess**: connect your Lichess account from the panel the first time, because Lichess only shares a player's games with signed-in users.
+
+It covers standard chess played on a clock: bullet, blitz and rapid on both sites, and also UltraBullet and classical on Lichess. It stays out of the way in games against Chess.com's bots and guests.
+
+## Privacy and fair play
+
+- **No help with your moves.** It only reads your opponent's public game history. It never looks at the position you're playing or suggests moves.
+- **Only what a lookup needs.** The extension sends the site, your opponent's username and colour, and the game's speed to this project's API. The API has no database. Its logs hold those lookups for 14 days, to keep the service healthy.
+- **A Lichess token without extra permissions.** Connecting asks Lichess for no access beyond your public data. The token is kept in Chrome's extension storage, and the API only passes it on to Lichess.
+
+## How it works
+
+```mermaid
+flowchart LR
+    page["Game page"] -- "opponent, colour, speed" --> panel["Extension panel<br>(React)"]
+    panel -- "lookup" --> api["API<br>(AWS Lambda)"]
+    api -- "recent games, ratings" --> chesscom["Chess.com API"]
+    api -- "recent games, ratings" --> lichess["Lichess API"]
+    api -- "insights" --> panel
+```
+
+| Folder                                    | What's in it                                                                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| [`extensions/chrome/`](extensions/chrome) | The Chrome extension, built with React and Vite, and its [store listing](extensions/chrome/store).                       |
+| [`api/`](api)                             | The AWS Lambda backend, which fetches and analyses an opponent's games. See [its contract](api/src/handlers/NOTES.adoc). |
+
+## Development
+
+You need Node 26 (see [`.nvmrc`](.nvmrc)), and Docker for the e2e tests.
+
+```bash
+git clone https://github.com/cristianrgreco/chess.com-lichess-opponent-insights.git
+cd chess.com-lichess-opponent-insights/extensions/chrome
+npm ci
+npm run dev
+```
+
+Then open `chrome://extensions`, turn on **Developer mode**, press **Load unpacked** and choose `extensions/chrome/dist`. The panel uses the deployed API, so there's no backend to run.
+
+| To                                             | Read                                                  |
+| ---------------------------------------------- | ----------------------------------------------------- |
+| Work on the extension, test it or translate it | [The extension's README](extensions/chrome/README.md) |
+| Work on the API or deploy your own             | [The API's README](api/README.md)                     |
+| Release a version to the Chrome Web Store      | [Releasing](extensions/chrome/RELEASING.md)           |
+
+### CI
+
+- **Pull requests** run the deterministic tests: unit and screenshot e2e tests, with no calls to Chess.com or Lichess.
+- **Merging to `main`** deploys API changes, then smoke tests them for real, and adds extension changes to a draft release.
+- **Publishing the draft release** submits the extension to the Chrome Web Store.
+- **Daily**, the [live tests](.github/workflows/live.yml) check the API and extension against the real Chess.com and Lichess APIs, to catch upstream changes.
+
+## Feedback
+
+Found a bug, or want to see something else about your opponent? [Open an issue](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/issues).
+
+---
+
+<div align="center">
+<sub>An independent project, not affiliated with Chess.com or Lichess.</sub>
+</div>
