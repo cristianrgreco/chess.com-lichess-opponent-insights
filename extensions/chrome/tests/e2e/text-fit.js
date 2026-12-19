@@ -1,4 +1,4 @@
-const OBSTACLES = ".ca_tile, .ca_clock i, .ca_marks i, .ca_results_board, .ca_tiles__board, .ca_sign_in__logo";
+const OBSTACLES = ".ca_tile, .ca_track, .ca_clock i, .ca_bar, .ca_results_board, .ca_tiles__board, .ca_sign_in__logo";
 const NOT_SHOWN = ".ca_visually_hidden, .ca_tiles__board--hidden, .ca_chesscom__handle";
 
 export function findMisplacedText(panel, { mayWrap = false, longOpeningName = "" } = {}) {

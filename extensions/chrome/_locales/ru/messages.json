@@ -621,17 +621,6 @@
   "other": {
     "message": "Другое"
   },
-  "drawnAndOther": {
-    "message": "Ничьи и другое"
-  },
-  "otherCount": {
-    "message": "другое: $COUNT$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "timePerMove": {
     "message": "Время на ход"
   },

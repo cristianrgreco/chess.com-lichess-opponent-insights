@@ -63,6 +63,47 @@ describe("insights", () => {
     expect([squares("win"), squares("draw"), squares("lose")]).toEqual([30, 6, 24]);
   });
 
+  test("draws openings as bars split by result, and endings as shares of the wins and losses", async () => {
+    api.fetchUserAnalytics.mockResolvedValue(
+      createAnalytics({
+        openings: [
+          createOpening("Italian Game", { win: 15, lose: 1 }),
+          createOpening("Scotch Game", { win: 1, draw: 1, lose: 1 }),
+        ],
+        win: { mateRate: 0.25, resignRate: 0.75, outOfTimeRate: 0 },
+        lose: { mateRate: 0, resignRate: 0.5, outOfTimeRate: 0.5 },
+      }),
+    );
+    await renderApp();
+    const bars = (selector) =>
+      Array.from(document.querySelectorAll(selector), ({ children }) =>
+        Array.from(children, ({ className, style }) => [
+          className.replace("ca_square--", ""),
+          style.width || style.flexGrow,
+        ]),
+      );
+
+    expect(bars(".ca_openings .ca_bar")).toEqual([
+      [
+        ["win", "15"],
+        ["lose", "1"],
+      ],
+      [
+        ["win", "1"],
+        ["draw", "1"],
+        ["lose", "1"],
+      ],
+    ]);
+    expect(bars(".ca_endings .ca_bar")).toEqual([
+      [["win", "25%"]],
+      [],
+      [["win", "75%"]],
+      [["lose", "50%"]],
+      [],
+      [["lose", "50%"]],
+    ]);
+  });
+
   test("shows the result as a fraction when there are only a few games", async () => {
     api.fetchUserAnalytics.mockResolvedValue(
       createAnalytics({ openings: [createOpening("Italian Game", { win: 1 })] }),

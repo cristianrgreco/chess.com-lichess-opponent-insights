@@ -52,6 +52,12 @@ export function regularOpenings({ openings }) {
   return regulars.length ? regulars : openings.slice(0, 1);
 }
 
+export function pairEndings({ wins, losses }) {
+  return wins
+    .map((won, i) => ({ key: won.key, label: won.label, won, lost: losses[i] }))
+    .filter(({ key, won, lost }) => key !== "other" || won.count > 0 || lost.count > 0);
+}
+
 function summariseOpenings(openings) {
   const byLabel = new Map();
   for (const { name, insights } of openings) {

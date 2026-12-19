@@ -75,6 +75,10 @@ All text is in `_locales/en/messages.json` and `_locales/ru/messages.json`, and 
 
 The results board has 64 squares, so the API looks up 64 games (`NUMBER_OF_GAMES`, once for each site). Change them together. The board groups the games by result, wins first, then draws, then losses, like the list beside it. Version 1.7 showed them in the order they were played, from the API's `games.results`, but that looked like noise at a glance. Later versions don't read that field.
 
+A square stands for one game, and only the results board has them. Openings and endings are proportions, drawn as bars: every opening's bar has the same width, split into wins, draws and losses, and an ending's bar is as long as its percentage. Don't go back to a square for each game there. The squares shrank when there were many, so their size looked as if it meant something.
+
+On Lichess, the 64 squares of the board turn into the bars when the tab changes. Every game's square moves to its bar, and then all but one of each bar fade out (`merged` in `tile-layouts.js`).
+
 The e2e tests:
 
 - Screenshot baselines can't be merged by hand. On a merge conflict in them, take either side, run `npm run test:e2e:update-snapshots`, and look at the changed images.
