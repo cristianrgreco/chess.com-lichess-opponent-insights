@@ -3,7 +3,8 @@
 The backend of the [Chrome extension](../extensions/chrome). Give it a player, a game speed and a colour, and it looks up their last 64 games on Chess.com or Lichess and returns how they play.
 
 ```bash
-curl "https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod/user-analytics?platform=chesscom&username=hikaru&gameType=blitz&colour=white"
+curl -G https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod/user-analytics \
+  -d platform=chesscom -d username=hikaru -d gameType=blitz -d colour=white
 ```
 
 ```json
