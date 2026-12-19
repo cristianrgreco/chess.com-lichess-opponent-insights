@@ -53,7 +53,7 @@
     "message": "Looking up their recent games"
   },
   "eachSquareIsAGame": {
-    "message": "Each square is a game, newest first"
+    "message": "Each square is a game"
   },
   "loadFailed": {
     "message": "Couldn’t load this opponent’s games."

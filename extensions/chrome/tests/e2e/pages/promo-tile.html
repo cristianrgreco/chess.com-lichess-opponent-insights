@@ -129,7 +129,7 @@
     <div class="board" id="board"></div>
     <div class="score"><b>56%</b><small>won as White</small></div>
     <script>
-      const results = "llwwdwllwwlwwlwwwwwlllwdwwlllwwlwwwwwllwllwwllwlldwwwwwlwlldwwww";
+      const results = "w".repeat(36) + "d".repeat(4) + "l".repeat(24);
       document.getElementById("board").innerHTML = Array.from(results, (r, i) => {
         const dark = (Math.floor(i / 8) + i) % 2 ? " d" : "";
         return `<i class="${{ w: "w", l: "l", d: "x" }[r]}${dark}"></i>`;

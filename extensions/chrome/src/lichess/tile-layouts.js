@@ -33,7 +33,7 @@ const CLOCK_AXIS_HEIGHT = 15;
 const PREVIEW_STEP = 15;
 const PREVIEW_ROWS = 4;
 const PREVIEW_PICTURES = [
-  { label: t("results"), rows: ["wlww", "lwdw", "wwlw", "wlwl"] },
+  { label: t("results"), rows: ["wwww", "wwww", "wwdl", "llll"] },
   { label: t("openings"), rows: ["wwwl", "wwl", "wl", "wl"] },
   { label: t("endings"), rows: ["ww.l.", "ww.ll", ".w.l.", "w..ll"] },
   { label: t("clock"), rows: ["1331", "2421", "3442", "4224"] },

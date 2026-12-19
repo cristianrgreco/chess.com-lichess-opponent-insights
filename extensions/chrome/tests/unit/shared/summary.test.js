@@ -17,6 +17,13 @@ describe("results", () => {
     expect(summary).toMatchObject({ games: 10, win: 6, draw: 1, lose: 3, winRate: 0.6 });
   });
 
+  test("groups wins, then draws, then losses, whatever order the games were played in", () => {
+    const analytics = createAnalytics({ openings: [createOpening("Scotch Game", { win: 2, draw: 1, lose: 1 })] });
+    analytics.games.results = ["lose", "win", "draw", "win"];
+
+    expect(summarise(analytics).results).toEqual(["win", "win", "draw", "lose"]);
+  });
+
   test("has no win rate without games", () => {
     expect(summarise(createAnalyticsWithoutGames())).toMatchObject({ games: 0, winRate: null, clock: null });
   });
@@ -38,13 +45,6 @@ describe("openings", () => {
       { label: "Indian Game", name: "Indian Game", games: 5, win: 2, draw: 1, lose: 2, accuracy: null },
       { label: "Scotch Game", name: "Scotch Game", games: 3, win: 3, draw: 0, lose: 0, accuracy: null },
     ]);
-  });
-
-  test("groups the results when the API doesn't list each game", () => {
-    const analytics = createAnalytics({ openings: [createOpening("Scotch Game", { win: 2, draw: 1, lose: 1 })] });
-    delete analytics.games.results;
-
-    expect(summarise(analytics).results).toEqual(["win", "win", "draw", "lose"]);
   });
 
   test("keeps the accuracy that only Lichess provides", () => {
