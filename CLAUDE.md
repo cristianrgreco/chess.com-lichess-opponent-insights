@@ -77,7 +77,9 @@ The results board has 64 squares, so the API looks up 64 games (`NUMBER_OF_GAMES
 
 A square stands for one game, and only the results board has them. Openings and endings are proportions, drawn as bars: every opening's bar has the same width, split into wins, draws and losses, and an ending's bar is as long as its percentage. Don't go back to a square for each game there. The squares shrank when there were many, so their size looked as if it meant something.
 
-On Lichess, the 64 squares of the board turn into the bars when the tab changes. Every game's square moves to its bar, and then all but one of each bar fade out (`merged` in `tile-layouts.js`).
+The clock has ten columns, one for each tenth of the clock, as tall as the typical (median) time per move there. The slowest is highlighted and labelled, and is the one that the insight names, so both take it from `isSlowest` in `summary.js`. Columns with few moves are faint and can't be the slowest, unless all of them have few. It replaced a grid of shaded squares for how often moves were long or instant, which hardly showed anything about a fast player.
+
+On Lichess, the 64 squares of the board turn into the bars and columns when the tab changes. Every game's square moves to its bar, and then all but one of each bar fade out (`merged` in `tile-layouts.js`).
 
 The e2e tests:
 

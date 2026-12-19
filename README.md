@@ -55,9 +55,9 @@ A Chrome extension that shows how your opponent plays, next to the board, when a
   <tr>
     <td>
       <h3>Clock habits</h3>
-      <p>How long they think as their clock runs down, from instant moves to long thinks.</p>
+      <p>How long they typically take over a move as their clock runs down, and when they're slowest.</p>
     </td>
-    <td><img src="extensions/chrome/readme/clock.png" alt="A grid of time per move against time left on the clock"></td>
+    <td><img src="extensions/chrome/readme/clock.png" alt="Ten columns of their typical time per move as the clock runs down, with the slowest labelled 5.2s"></td>
   </tr>
 </table>
 

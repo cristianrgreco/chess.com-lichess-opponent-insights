@@ -54,6 +54,8 @@ const signOut = (message) => port.receive({ action: "GET_LICHESS_ACCESS_TOKEN", 
 const tab = (name) => screen.getByRole("tab", { name });
 const openTab = (name) => act(async () => tab(name).click());
 const selectedTab = () => screen.getByRole("tab", { selected: true }).textContent;
+const visibleTiles = () =>
+  Array.from(document.querySelectorAll(".ca_tile")).filter(({ style }) => style.opacity === "1");
 const tiles = (tone) => document.querySelectorAll(`.ca_tile--${tone}`).length;
 
 describe("signing in", () => {
@@ -137,26 +139,25 @@ describe("tabs", () => {
 
   test("merges the squares into bars, and takes them apart again on the board", async () => {
     await signIn();
-    const visible = () =>
-      Array.from(document.querySelectorAll(".ca_tile")).filter(({ style }) => style.opacity === "1");
-    expect(visible()).toHaveLength(60);
+    expect(visibleTiles()).toHaveLength(60);
 
     await openTab("Openings");
-    expect(visible()).toHaveLength(3);
+    expect(visibleTiles()).toHaveLength(3);
 
     await openTab("Endings");
-    expect(visible()).toHaveLength(5);
+    expect(visibleTiles()).toHaveLength(5);
 
     await openTab("Results");
-    expect(visible()).toHaveLength(60);
+    expect(visibleTiles()).toHaveLength(60);
   });
 
-  test("turns the tiles into a grid of thinking time on the clock tab", async () => {
+  test("merges the squares into columns of the typical time per move on the clock tab", async () => {
     await signIn();
     await openTab("Clock");
 
-    expect(tiles("shade")).toEqual(40);
-    expect(screen.getByText("Long think")).toBeInTheDocument();
+    expect(tiles("shade")).toEqual(64);
+    expect(visibleTiles()).toHaveLength(10);
+    expect(screen.getByText("3s")).toBeInTheDocument();
     expect(screen.getByText("5:00 left")).toBeInTheDocument();
   });
 

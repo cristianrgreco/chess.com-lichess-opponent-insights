@@ -158,6 +158,19 @@ describe("insights", () => {
     expect(screen.getByText("On tilt")).toBeInTheDocument();
   });
 
+  test("labels the slowest part of the clock, and says how long a move takes in the others", async () => {
+    const moves = (timeLeft, taken) => Array(20).fill([timeLeft, taken]);
+    api.fetchUserAnalytics.mockResolvedValue(
+      createAnalytics({ moveTimes: [[...moves(300, 1.5), ...moves(250, 5.2), ...moves(200, 3)]] }),
+    );
+    await renderApp();
+    const columns = Array.from(document.querySelectorAll(".ca_clock__column"));
+
+    expect(columns.map(({ textContent }) => textContent)).toEqual(["", "5.2s", ...Array(8).fill("")]);
+    expect(columns[0].title).toEqual("5:00 to 4:30 left: typically 1.5s a move");
+    expect(columns[2].title).toEqual("");
+  });
+
   test("leaves out the clock when no move times are known", async () => {
     api.fetchUserAnalytics.mockResolvedValue(createAnalytics({ moveTimes: [] }));
     await renderApp();

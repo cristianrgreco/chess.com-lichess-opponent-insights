@@ -521,34 +521,8 @@
   "timePerMove": {
     "message": "Time per move"
   },
-  "rarely": {
-    "message": "rarely"
-  },
-  "usually": {
-    "message": "usually"
-  },
-  "longThink": {
-    "message": "Long think"
-  },
-  "slow": {
-    "message": "Slow"
-  },
-  "quick": {
-    "message": "Quick"
-  },
-  "instant": {
-    "message": "Instant"
-  },
   "seconds": {
     "message": "$SECONDS$s",
-    "placeholders": {
-      "seconds": {
-        "content": "$1"
-      }
-    }
-  },
-  "secondsOrMore": {
-    "message": "$SECONDS$s+",
     "placeholders": {
       "seconds": {
         "content": "$1"
@@ -563,8 +537,8 @@
       }
     }
   },
-  "shareOfMoves": {
-    "message": "$FROM$ to $TO$ left: $PERCENT$ of moves take $RANGE$",
+  "typicalMove": {
+    "message": "$FROM$ to $TO$ left: typically $TIME$ a move",
     "placeholders": {
       "from": {
         "content": "$1"
@@ -572,11 +546,8 @@
       "to": {
         "content": "$2"
       },
-      "percent": {
+      "time": {
         "content": "$3"
-      },
-      "range": {
-        "content": "$4"
       }
     }
   },

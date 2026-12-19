@@ -624,34 +624,8 @@
   "timePerMove": {
     "message": "Время на ход"
   },
-  "rarely": {
-    "message": "редко"
-  },
-  "usually": {
-    "message": "часто"
-  },
-  "longThink": {
-    "message": "Долго"
-  },
-  "slow": {
-    "message": "Медленно"
-  },
-  "quick": {
-    "message": "Быстро"
-  },
-  "instant": {
-    "message": "Сразу"
-  },
   "seconds": {
     "message": "$SECONDS$ с",
-    "placeholders": {
-      "seconds": {
-        "content": "$1"
-      }
-    }
-  },
-  "secondsOrMore": {
-    "message": "$SECONDS$+ с",
     "placeholders": {
       "seconds": {
         "content": "$1"
@@ -666,8 +640,8 @@
       }
     }
   },
-  "shareOfMoves": {
-    "message": "Осталось $FROM$–$TO$: $PERCENT$ ходов занимают $RANGE$",
+  "typicalMove": {
+    "message": "Осталось $FROM$–$TO$: обычно $TIME$ на ход",
     "placeholders": {
       "from": {
         "content": "$1"
@@ -675,11 +649,8 @@
       "to": {
         "content": "$2"
       },
-      "percent": {
+      "time": {
         "content": "$3"
-      },
-      "range": {
-        "content": "$4"
       }
     }
   },
