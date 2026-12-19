@@ -12,12 +12,12 @@
     "test:live": "vitest run --project live",
     "record-fixtures": "node scripts/record-fixtures.js",
     "deploy": "serverless deploy --stage prod",
-    "format": "prettier --write src tests scripts serverless.yml github-deploy.yml vitest.config.js eslint.config.js jsconfig.json README.md",
-    "format:check": "prettier --check src tests scripts serverless.yml github-deploy.yml vitest.config.js eslint.config.js jsconfig.json README.md",
+    "format": "prettier --write src tests scripts serverless.yml github-deploy.yml vitest.config.js eslint.config.js jsconfig.json README.md DEPLOYING.md",
+    "format:check": "prettier --check src tests scripts serverless.yml github-deploy.yml vitest.config.js eslint.config.js jsconfig.json README.md DEPLOYING.md",
     "lint": "eslint --max-warnings 0 ."
   },
   "author": "",
-  "license": "ISC",
+  "license": "UNLICENSED",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.16.0",

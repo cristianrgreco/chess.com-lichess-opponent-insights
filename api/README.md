@@ -1,12 +1,119 @@
 # Chess.com/Lichess Opponent Insights API
 
-An AWS Lambda function (Node.js 26) behind API Gateway, deployed with [osls](https://github.com/oss-serverless/serverless) (a maintained fork of Serverless Framework v3):
+The backend of the [Chrome extension](../extensions/chrome). Give it a player, a game speed and a colour, and it looks up their last 64 games on Chess.com or Lichess and returns how they play.
 
-- `GET /user-analytics`: analytics for a player's recent games on Lichess or Chess.com. See the [contract](src/handlers/NOTES.adoc).
+```bash
+curl -G https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod/user-analytics \
+  -d platform=chesscom -d username=hikaru -d gameType=blitz -d colour=white
+```
 
-Code for each platform is in `src/core/{chesscom,lichess}`: `fetch-*.js` modules call the platform's API and pure `parse-*.js` modules turn the responses into analytics.
+```json
+{
+  "performance": {
+    "currentRating": 3430,
+    "highestRating": 3515,
+    "highestRatingDateTime": "2026-12-12T16:48:59.000Z",
+    "totalNumberOfGames": 64,
+    "totalNumberOfDisconnects": 0,
+    "currentWinningStreak": 0,
+    "currentLosingStreak": 1,
+    "tilt": false
+  },
+  "games": {
+    "stats": {
+      "numberOfGames": 64,
+      "win": { "mateRate": 0.14, "resignRate": 0.79, "outOfTimeRate": 0.07 },
+      "lose": { "mateRate": 0.17, "resignRate": 0.67, "outOfTimeRate": 0.17 }
+    },
+    "results": ["lose", "draw", "win"],
+    "openings": [
+      {
+        "name": "Nimzowitsch Larsen Attack Classical Variation 2.Bb2 Nf6",
+        "insights": {
+          "numberOfGames": 4,
+          "totals": { "win": 4, "lose": 0, "draw": 0 },
+          "results": { "win": { "resigned": 4 }, "lose": {}, "draw": {} }
+        },
+        "variations": []
+      }
+    ],
+    "moveTimes": [
+      [
+        [179.9, 1.4],
+        [178.5, 0.3],
+        [178.2, 2.8]
+      ]
+    ]
+  },
+  "latestPuzzleRating": { "date": "2026-12-08T14:17:09.000Z", "value": 2746 }
+}
+```
 
-## Testing
+That's a real response, rounded and cut short: `results` and `moveTimes` have an entry for each game, and `openings` has every opening they played.
+
+## Reference
+
+`GET /user-analytics`
+
+| Parameter  | Value                                                                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `platform` | `chesscom` or `lichess`                                                                                                                 |
+| `username` | The player to look up                                                                                                                   |
+| `gameType` | Chess.com: `bullet`, `blitz`, `rapid` or `daily`<br>Lichess: `ultraBullet`, `bullet`, `blitz`, `rapid`, `classical` or `correspondence` |
+| `colour`   | `white` or `black`, the colour the player has                                                                                           |
+
+Lichess only shares a player's games with signed-in users, so Lichess requests also need a Lichess access token, as `Authorization: Bearer <token>`. The API passes it on to Lichess.
+
+### Response
+
+| Field                                                          | Meaning                                                                                                                                                                                                      |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `performance.currentRating`, `.highestRating`, `.lowestRating` | Their ratings at this speed, and when they reached the highest and lowest. Chess.com has no lowest rating, so that one is an estimate without a date.                                                        |
+| `performance.totalNumberOfDisconnects`, `.totalNumberOfGames`  | How many games they abandoned, and out of how many: all their games at this speed on Lichess, or the games looked up on Chess.com.                                                                           |
+| `performance.currentWinningStreak`, `.currentLosingStreak`     | How many games in a row they've just won or lost.                                                                                                                                                            |
+| `performance.tilt`                                             | Whether they've lost three or more in a row.                                                                                                                                                                 |
+| `games.stats.win`, `.lose`                                     | The fractions of their wins and losses that ended by checkmate, resignation and time. They're `null` when there are no wins, or no losses.                                                                   |
+| `games.results`                                                | `win`, `draw` or `lose` for each game, newest first.                                                                                                                                                         |
+| `games.openings`                                               | Their openings, most played first, with the result and the site's own name for how each game ended. On Lichess, each opening also has its `variations`, and an `accuracy` if any of its games were analysed. |
+| `games.moveTimes`                                              | One list for each game, with `[seconds left, seconds taken]` for each of their moves. The increment is added back.                                                                                           |
+| `latestPuzzleRating`                                           | Their puzzle rating and its date, or `null` if they don't have one.                                                                                                                                          |
+
+Any rating is `null` if the site doesn't have it or, on Chess.com, if the ratings can't be fetched.
+
+Chess.com only gives games a month at a time, so the API reads back through the player's 12 most recent months with games until it has 64. If some months can't be fetched, it uses the games it found, and the request only fails if none can. Both streaks are `null` if they reach a missing month, because they could be longer.
+
+### Errors
+
+Errors have a body of `{ "message": "..." }`.
+
+| Status | Meaning                                                       |
+| ------ | ------------------------------------------------------------- |
+| `400`  | A parameter is missing or invalid                             |
+| `401`  | A Lichess request has no access token, or Lichess rejected it |
+| `404`  | The player doesn't exist                                      |
+| `429`  | Chess.com or Lichess is limiting requests                     |
+| `502`  | Chess.com or Lichess failed in another way                    |
+| `504`  | Chess.com or Lichess took too long                            |
+
+## How it's built
+
+One AWS Lambda function (Node.js 26) behind API Gateway, deployed with [osls](https://github.com/oss-serverless/serverless), a maintained fork of Serverless Framework v3.
+
+| Folder                                                                           | What's in it                                                                                                                      |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| [`src/handlers`](src/handlers)                                                   | The endpoint: checks the request and turns failures into errors                                                                   |
+| [`src/core/chesscom`](src/core/chesscom), [`src/core/lichess`](src/core/lichess) | A folder for each site. `fetch-*.js` modules call the site's API, and pure `parse-*.js` modules turn the responses into analytics |
+
+## Development
+
+You need Node 26 (see [`.nvmrc`](../.nvmrc)). Install the dependencies with `npm ci`, then format and lint with:
+
+```bash
+npm run format
+npm run lint
+```
+
+### Testing
 
 There are two suites:
 
@@ -26,7 +133,7 @@ The live suite checks properties that hold for any player (rates between 0 and 1
 LICHESS_PAT=... API_URL=... npm run test:live
 ```
 
-### Fixtures
+### Recorded responses
 
 The unit tests use real responses recorded into `tests/fixtures` by:
 
@@ -38,48 +145,7 @@ Several unit tests have hand-checked expectations against these recordings (e.g.
 
 ## Deploying
 
-Merging a change to the API into `main` deploys it with GitHub Actions. The paths that count are in `on.push.paths` in `.github/workflows/api.yml`. The deploy job signs in to AWS as the `chess-analytics-github-deploy` role through GitHub's OIDC, so the repo holds no AWS keys. To deploy manually, with admin credentials for the account:
-
-```bash
-npm run deploy
-```
-
-### Setting up AWS from scratch
-
-The API lives in two CloudFormation stacks in `eu-west-2`:
-
-- `chess-analytics-github-deploy`, from `github-deploy.yml`: GitHub's OIDC provider, the deploy role and the `chess-analytics-boundary` permissions boundary. It's deployed by hand, never by CI, so that a deploy can't widen its own permissions.
-- `chess-analytics-prod`, from `serverless.yml`: the API, and the read-only `chess-analytics-prod-checks` user for the `check-production` skill. CI deploys it.
-
-With admin credentials for the account, in `api/`:
-
-1. Deploy the first stack. It has to exist before the second, because `serverless.yml` gives the Lambda role and the checks user its boundary.
-
-   ```bash
-   aws cloudformation deploy --region eu-west-2 --stack-name chess-analytics-github-deploy --template-file github-deploy.yml --capabilities CAPABILITY_NAMED_IAM
-   ```
-
-2. Give the deploy job the role. The role trusts any job in the repo's `aws` environment, so first create the environment if it's missing, and let only `main` use it:
-
-   ```bash
-   gh api -X PUT "repos/{owner}/{repo}/environments/aws" -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
-   gh api -X POST "repos/{owner}/{repo}/environments/aws/deployment-branch-policies" -f name=main -f type=branch
-   ```
-
-   Then put the role in the environment's secret:
-
-   ```bash
-   aws cloudformation describe-stacks --region eu-west-2 --stack-name chess-analytics-github-deploy --query "Stacks[0].Outputs[?OutputKey=='deployRoleArn'].OutputValue" --output text | gh secret set AWS_DEPLOY_ROLE_ARN --env aws
-   ```
-
-3. Deploy the API with `gh workflow run api.yml --ref main`.
-4. Create the checks user's access key, and keep it in a password manager. CloudFormation doesn't create it, because the secret would show in the stack.
-
-   ```bash
-   aws iam create-access-key --user-name chess-analytics-prod-checks
-   ```
-
-To change what deploys may do, edit `github-deploy.yml`, then deploy it with step 1 before merging the pull request that needs it.
+Merging a change to the API into `main` deploys it. See [DEPLOYING.md](DEPLOYING.md) for how that works, deploying by hand, and setting up AWS from scratch.
 
 ## Monitoring
 
@@ -99,10 +165,3 @@ Each request to Chess.com or Lichess logs how long it took to answer (`chesscom 
 
 A `504` means Chess.com or Lichess took too long, `502` that it failed, and `400` that the request was invalid, e.g.
 a game type the API doesn't support. `error` means the handler threw (see the logs for that request).
-
-## Formatting and linting
-
-```bash
-npm run format
-npm run lint
-```

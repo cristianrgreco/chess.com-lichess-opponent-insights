@@ -38,9 +38,8 @@ package:
   patterns:
     - "!tests/**"
     - "!scripts/**"
-    - "!README.md"
+    - "!*.md"
     - "!vitest.config.js"
-    - "!**/*.adoc"
     - "!.prettierrc"
     - "!github-deploy.yml"
 

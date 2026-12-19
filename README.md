@@ -103,10 +103,10 @@ flowchart TB
     api <-- "games, ratings" --> lichess["Lichess API"]
 ```
 
-| Folder                                    | What's in it                                                                                                             |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| [`extensions/chrome/`](extensions/chrome) | The Chrome extension, built with React and Vite, and its [store listing](extensions/chrome/store).                       |
-| [`api/`](api)                             | The AWS Lambda backend, which fetches and analyses an opponent's games. See [its contract](api/src/handlers/NOTES.adoc). |
+| Folder                                    | What's in it                                                                                                  |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| [`extensions/chrome/`](extensions/chrome) | The Chrome extension, built with React and Vite, and its [store listing](extensions/chrome/store).            |
+| [`api/`](api)                             | The AWS Lambda backend, which fetches and analyses an opponent's games. See [what it returns](api/README.md). |
 
 ## Development
 
@@ -124,7 +124,8 @@ Then open `chrome://extensions`, turn on **Developer mode**, press **Load unpack
 | To                                             | Read                                                  |
 | ---------------------------------------------- | ----------------------------------------------------- |
 | Work on the extension, test it or translate it | [The extension's README](extensions/chrome/README.md) |
-| Work on the API or deploy your own             | [The API's README](api/README.md)                     |
+| Work on the API                                | [The API's README](api/README.md)                     |
+| Deploy your own API                            | [Deploying](api/DEPLOYING.md)                         |
 | Release a version to the Chrome Web Store      | [Releasing](extensions/chrome/RELEASING.md)           |
 
 ### CI
