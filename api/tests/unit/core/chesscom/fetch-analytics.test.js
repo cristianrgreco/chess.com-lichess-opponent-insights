@@ -1,5 +1,6 @@
 import nock from "nock";
 import { fetchAnalytics } from "@/core/chesscom/fetch-analytics.js";
+import { timeouts } from "@/core/upstream.js";
 import { readJsonFixture } from "../../../support/fixtures.js";
 
 let chesscom;
@@ -17,6 +18,16 @@ function mockArchives(months = ["2026/01", "2024/09", "2023/08"]) {
   for (const month of months) {
     chesscom.get(`/games/${month}`).reply(200, readJsonFixture(`chesscom/games-${month.replace("/", "-")}.json`));
   }
+}
+
+function stallStats() {
+  timeouts.chesscomStatsMs = 20;
+  const fetch = globalThis.fetch;
+  vi.spyOn(globalThis, "fetch").mockImplementation((url, options) =>
+    url.endsWith("/stats")
+      ? new Promise((_, reject) => options.signal.addEventListener("abort", () => reject(options.signal.reason)))
+      : fetch(url, options),
+  );
 }
 
 afterEach(() => {
@@ -94,21 +105,50 @@ test("should return analytics for the other games, without a streak, when the ne
   });
 });
 
-test("should return analytics without ratings when Chess.com has no stats for the player", async () => {
-  vi.spyOn(console, "log").mockImplementation(() => {});
-  chesscom.get("/stats").reply(404, { code: 0, message: "An internal error has occurred." });
-  mockArchives();
+describe("without stats", () => {
+  const defaults = { ...timeouts };
 
-  const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "white");
-
-  expect(analytics.games.stats.numberOfGames).toEqual(5);
-  expect(analytics.performance).toMatchObject({
-    lowestRating: null,
-    highestRating: null,
-    highestRatingDateTime: null,
-    currentRating: null,
-    totalNumberOfGames: 5,
-    currentLosingStreak: 2,
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
   });
-  expect(analytics.latestPuzzleRating).toBeNull();
+
+  afterEach(() => {
+    Object.assign(timeouts, defaults);
+  });
+
+  test.each([
+    [
+      "has none for the player",
+      () => chesscom.get("/stats").reply(404, { code: 0, message: "An internal error has occurred." }),
+    ],
+    ["limits the rate of requests", () => chesscom.get("/stats").reply(429, "<!doctype html>")],
+    ["is down", () => chesscom.get("/stats").reply(502, "<!doctype html>")],
+    ["cannot be reached", () => chesscom.get("/stats").replyWithError("connection reset")],
+    ["responds with something unexpected", () => chesscom.get("/stats").reply(200, "<html>Just a moment...</html>")],
+    ["takes too long to respond", stallStats],
+  ])("should return analytics without ratings when Chess.com %s", async (_, failStats) => {
+    failStats();
+    mockArchives();
+
+    const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "white");
+
+    expect(analytics.performance).toEqual({
+      lowestRating: null,
+      lowestRatingDateTime: null,
+      highestRating: null,
+      highestRatingDateTime: null,
+      currentRating: null,
+      totalNumberOfGames: 5,
+      totalNumberOfDisconnects: 1,
+      currentLosingStreak: 2,
+      currentWinningStreak: 0,
+      tilt: false,
+    });
+    expect(analytics.latestPuzzleRating).toBeNull();
+    expect(analytics.games.stats.numberOfGames).toEqual(5);
+    expect(analytics.games.results).toEqual(["lose", "lose", "win", "lose", "lose"]);
+    expect(analytics.games.openings).toHaveLength(5);
+    expect(analytics.games.moveTimes).toHaveLength(5);
+    expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^Continuing without .*\/stats: ./));
+  });
 });

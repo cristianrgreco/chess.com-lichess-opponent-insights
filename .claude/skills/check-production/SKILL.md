@@ -54,7 +54,7 @@ The scripts in this folder need `aws`, `jq` and `node`:
 
 ## Logs Insights queries
 
-Each request logs `Request received: {...}` with its parameters and `Responded <status> in <ms> ms`. Upstream problems log `<platform> <url> timed out` or `responded with <status>: <body>`, and unexpected errors log `ERROR` with a stack trace.
+Each request logs `Request received: {...}` with its parameters and `Responded <status> in <ms> ms`. Each request to Chess.com or Lichess logs `<platform> <url> answered <status> in <ms> ms`, up to when the answer starts to arrive, or `timed out after <ms> ms`. Upstream errors also log `responded with <status>: <body>`, and unexpected errors log `ERROR` with a stack trace.
 
 Responses by day and status:
 
@@ -101,6 +101,16 @@ filter @message like /timed out|responded with|Continuing without|ERROR/
 | sort n desc
 ```
 
+How long each kind of upstream request takes, with timeouts counted at the time they were given up on. `games/2` is a month of Chess.com games:
+
+```
+filter @message like /answered \d+ in|timed out after/
+| parse @message /(?<site>chesscom|lichess) https:\S+?\/(?<endpoint>stats|games\/archives|games\/2|games\/user|perf|rating-history)/
+| parse @message /(answered \d+ in|timed out after) (?<ms>\d+) ms/
+| stats count(*) as n, pct(ms, 50) as p50, pct(ms, 99) as p99, pct(ms, 99.9) as p999, max(ms) as slowest, sum(ms > 2000) as over_2s, sum(ms > 3000) as over_3s, sum(ms > 5000) as over_5s by site, endpoint
+| sort site, endpoint
+```
+
 Lichess times by Lambda container, oldest first:
 
 ```
@@ -121,7 +131,8 @@ Everything one request logged: `filter @requestId = "<id>" | sort @timestamp asc
 - A real player's failed request often points to an extension bug: a placeholder name in another language, a bot's display name ("Gotham Chess" gets a 400, "Li" a 404), a `Guest\d+` opponent or a game type the API doesn't support. Usernames with spaces get a 400. Before calling a 404 a missing player, look the name up at `https://api.chess.com/pub/player/<name>`.
 - If one site gets no requests from real players, its page detection has probably broken. In December 2026 Chess.com changed its game-type icon. Use the `check-real-sites` skill.
 - Lambda's `Errors` count only crashes. The handler turns upstream failures into 502 and 504 responses, which show as API Gateway 5XXs and in the logs.
-- Chess.com's `/stats` answers 404 for some players who exist, every time for a few and now and then for others, with "An internal error has occurred" in the body. A missing player's 404 says `User "<name>" not found.` instead. The API carries on without ratings, logging `Continuing without …/stats`, and the archives call still gives a missing player 404.
+- Chess.com's `/stats` answers 404 for some players who exist, every time for a few and now and then for others, with "An internal error has occurred" in the body. A missing player's 404 says `User "<name>" not found.` instead. The archives call still gives a missing player 404.
+- When `/stats` fails in any way, the API carries on without ratings and logs `Continuing without …/stats`, and the panel shows "–" for them. `/stats` has only 3 s to answer (`chesscomStatsMs`), because the player waits for it before the games are fetched. To see whether that cuts off too many answers, compare its timeouts with its slowest answers in the query for upstream requests.
 - A 504 after 25 s is the request deadline. On Lichess, one after 15 s is the game export timeout. Both are in `timeouts` in `api/src/core/upstream.js`. A timeout that strikes while games are still arriving logs only the 504, not `timed out`.
 - CI's live jobs share one Lichess token, which allows one game export at a time, so they can slow each other. Real players each use their own token.
 - Lichess slows game exports from IP addresses that its proxy database lists as VPNs or proxies, to between a third and a fifth of the usual 30 games a second (`IpTrust.throttle` in `lichess-org/lila`). Now and then a Lambda container gets such an address and keeps it for as long as it lives. Every Lichess request it handles then takes about 11 s or times out, while its Chess.com requests stay fast, and CI's timing test fails when it lands there. When Lichess times look split in two, run the query by container.

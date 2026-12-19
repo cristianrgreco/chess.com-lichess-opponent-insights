@@ -12,6 +12,7 @@ export class UpstreamError extends Error {
 export const timeouts = {
   requestMs: 10_000,
   lichessGameExportMs: 15_000,
+  chesscomStatsMs: 3_000,
   chesscomGamesMs: 10_000,
   deadlineMs: 25_000,
 };
@@ -28,21 +29,25 @@ export function isTimeout(err) {
 
 export async function fetchFromUpstream(platform, url, { timeoutMs = timeouts.requestMs, ...options } = {}) {
   const signal = AbortSignal.any([AbortSignal.timeout(timeoutMs), deadline.getStore(), options.signal].filter(Boolean));
+  const request = `${platform} ${url.split("?")[0]}`;
+  const started = Date.now();
 
   let response;
   try {
     response = await fetch(url, { ...options, signal });
   } catch (err) {
     if (isTimeout(err)) {
-      console.log(`${platform} ${url.split("?")[0]} timed out`);
+      console.log(`${request} timed out after ${Date.now() - started} ms`);
       throw new UpstreamError(platform, 504, `${platform} took too long to respond`);
     }
     throw err;
   }
 
+  console.log(`${request} answered ${response.status} in ${Date.now() - started} ms`);
+
   if (!response.ok) {
     const body = await response.text().catch(() => "");
-    console.log(`${platform} ${url.split("?")[0]} responded with ${response.status}: ${body.slice(0, 300)}`);
+    console.log(`${request} responded with ${response.status}: ${body.slice(0, 300)}`);
     throw new UpstreamError(platform, response.status);
   }
 
