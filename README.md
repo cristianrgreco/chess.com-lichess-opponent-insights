@@ -96,7 +96,7 @@ It covers standard chess played on a clock: bullet, blitz and rapid on both site
 The extension reads who you're playing from the game page and asks the API about them. The API fetches their recent games and ratings from the site, works out the insights and sends them back.
 
 ```mermaid
-flowchart LR
+flowchart TB
     extension["Extension<br>(React)"] -- "opponent" --> api["API<br>(AWS Lambda)"]
     api -- "insights" --> extension
     api <-- "games, ratings" --> chesscom["Chess.com API"]
