@@ -5,7 +5,7 @@ description: Release a new version of the Chrome extension to the Chrome Web Sto
 
 # Release the Chrome extension
 
-Merging to `main` adds each change to a draft GitHub release, `chrome-vX.Y.Z`, and deploys the API. Publishing the draft submits the extension to the store. This skill is for a release where only the extension changes. When the store listing changes too, use `release-with-store-listing`.
+Merging an extension change to `main` adds it to a draft GitHub release, `chrome-vX.Y.Z`. API changes deploy when they're merged, separately from releases. Publishing the draft submits the extension to the store. This skill is for a release where only the extension changes. When the store listing changes too, use `release-with-store-listing`.
 
 ## 1. Check what's going out
 

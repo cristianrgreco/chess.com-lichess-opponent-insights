@@ -101,7 +101,7 @@ To see how production is doing after a deploy or release, use the `check-product
 
 When parsing data from the sites, such as opening names, try it on a few thousand real games from the public API as well as the recorded ones.
 
-Merging deploys the API at once, but a new extension version reaches players only after the store review, and older versions keep calling the API for days or longer. So:
+Merging an API change deploys it at once, but a new extension version reaches players only after the store review, and older versions keep calling the API for days or longer. So:
 
 - Keep API changes additive. Remove or rename an endpoint or a field only once the version that stops using it is live and the logs show the old calls have stopped.
 - New extension code must cope with a response that doesn't have a new field yet, because the extension's live tests run against the deployed API.
@@ -115,9 +115,15 @@ API Gateway ends a request after 29 seconds with a 504 that the extension can't 
 
 `main` only takes pull requests, merged by squashing. The jobs named `Test`, `Unit tests` and `E2E tests` must pass, so don't rename them, and don't limit which pull requests run their workflows: a required check from a workflow that never runs stays pending for ever.
 
-Label pull requests that add or change features `enhancement`, so the next release is a minor version. Merging to `main` deploys the API, and publishing the draft release submits the extension to the store: leave both to the user. To release, follow the `release` skill, or `release-with-store-listing` when the draft release has store listing changes or adds a language.
+Label pull requests that add or change features `enhancement`, so the next release is a minor version. Merging an API change deploys it, and publishing the draft release submits the extension to the store: leave both to the user. To release, follow the `release` skill, or `release-with-store-listing` when the draft release has store listing changes or adds a language.
 
-When the user says to merge, check that every check passed on the pull request's latest commit, merge with `gh pr merge <number> --squash --match-head-commit <sha>`, and follow the deploy and its smoke test to the end.
+Not every merge deploys. On `main`, each workflow only runs when the merge changes one of its `on.push.paths`, so a pull request that only touches the extension deploys nothing, and one that only touches `api/README.md` does deploy. Before telling the user what a merge will do, compare `gh pr diff <number> --name-only` with those paths.
+
+When the user says to merge:
+
+1. Check that every check passed on the pull request's latest commit, and that `main` hasn't moved since they ran. If it has, merge `main` into the branch and wait for the checks again: two pull requests can each pass and still break `main` together, such as when one adds a screenshot of something the other changes.
+2. Merge with `gh pr merge <number> --squash --match-head-commit <sha>`.
+3. List what the merge started with `gh run list --commit <merge commit>`, and follow every run to the end. If the API workflow is there, that includes the deploy and its smoke test. If a run you expected is missing, find out why before reporting.
 
 Release Drafter only counts pull requests that touch the `pre-include` paths in `.github/release-drafter.yml`. When adding a file or folder under `extensions/chrome` that ships in the extension or changes the store listing, add it there, or its pull requests won't reach the draft release.
 

@@ -38,7 +38,7 @@ Several unit tests have hand-checked expectations against these recordings (e.g.
 
 ## Deploying
 
-Merging to `main` deploys with GitHub Actions. The deploy job signs in to AWS as the `chess-analytics-github-deploy` role through GitHub's OIDC, so the repo holds no AWS keys. To deploy manually, with admin credentials for the account:
+Merging a change to the API into `main` deploys it with GitHub Actions. The paths that count are in `on.push.paths` in `.github/workflows/api.yml`. The deploy job signs in to AWS as the `chess-analytics-github-deploy` role through GitHub's OIDC, so the repo holds no AWS keys. To deploy manually, with admin credentials for the account:
 
 ```bash
 npm run deploy
@@ -72,7 +72,7 @@ With admin credentials for the account, in `api/`:
    aws cloudformation describe-stacks --region eu-west-2 --stack-name chess-analytics-github-deploy --query "Stacks[0].Outputs[?OutputKey=='deployRoleArn'].OutputValue" --output text | gh secret set AWS_DEPLOY_ROLE_ARN --env aws
    ```
 
-3. Deploy the API by merging to `main`, or with `gh workflow run api.yml --ref main`.
+3. Deploy the API with `gh workflow run api.yml --ref main`.
 4. Create the checks user's access key, and keep it in a password manager. CloudFormation doesn't create it, because the secret would show in the stack.
 
    ```bash
