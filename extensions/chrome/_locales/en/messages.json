@@ -518,17 +518,6 @@
   "other": {
     "message": "Other"
   },
-  "drawnAndOther": {
-    "message": "Drawn and other"
-  },
-  "otherCount": {
-    "message": "$COUNT$ other",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "timePerMove": {
     "message": "Time per move"
   },

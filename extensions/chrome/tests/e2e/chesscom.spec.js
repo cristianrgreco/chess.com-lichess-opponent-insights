@@ -408,7 +408,7 @@ test("does nothing for daily games", async ({ page, api }) => {
   expect(api.requests).toHaveLength(0);
 });
 
-test("keeps the marks of busy openings and endings inside their columns", async ({ page, api }) => {
+test("keeps the bars of lopsided openings and endings inside their columns", async ({ page, api }) => {
   const onlyMates = { mateRate: 1, resignRate: 0, outOfTimeRate: 0 };
   const opening = {
     name: "Italian Game",
@@ -424,17 +424,20 @@ test("keeps the marks of busy openings and endings inside their columns", async 
       openings: [opening],
     },
   };
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(CHESSCOM_GAME_URL);
   const panel = page.locator(".ca_chesscom");
   await expect(panel.getByText("Last 64 blitz games as White")).toBeVisible();
 
-  const overflowing = await panel.locator(".ca_marks").evaluateAll(
-    (rows) =>
-      rows.filter((row) => {
-        const { left, right } = row.getBoundingClientRect();
-        return Array.from(row.children).some((mark) => {
-          const box = mark.getBoundingClientRect();
-          return box.left < left - 0.5 || box.right > right + 0.5;
+  const bars = panel.locator(".ca_bar");
+  await expect(bars).toHaveCount(7);
+  const overflowing = await bars.evaluateAll(
+    (tracks) =>
+      tracks.filter((track) => {
+        const { left, right } = track.getBoundingClientRect();
+        return Array.from(track.children).some((bar) => {
+          const box = bar.getBoundingClientRect();
+          return box.width < 3 || box.left < left - 0.5 || box.right > right + 0.5;
         });
       }).length,
   );

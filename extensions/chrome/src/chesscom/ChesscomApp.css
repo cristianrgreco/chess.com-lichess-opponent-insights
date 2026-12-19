@@ -231,17 +231,35 @@
   background: color-mix(in srgb, var(--ca-text) 42%, var(--ca-surface));
 }
 
-.ca_marks {
+.ca_bar {
   display: flex;
   min-width: 0;
-  height: 11px;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 2px;
+  transform-origin: left;
+  animation: ca_grow 240ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
 
-.ca_marks i {
-  flex: 0 1 12px;
-  min-width: 0;
-  clip-path: inset(0 min(2px, 30%) 0 0 round 2px);
-  animation: ca_place 140ms calc(var(--ca-order) * 13ms) cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+.ca_bar i {
+  min-width: 3px;
+}
+
+.ca_bar--results {
+  gap: 2px;
+}
+
+.ca_bar--results i {
+  flex: 1 1 0;
+}
+
+.ca_bar--share {
+  background: var(--ca-field);
+}
+
+.ca_bar--share.ca_bar--win {
+  justify-content: flex-end;
+  transform-origin: right;
 }
 
 .ca_openings,
@@ -279,7 +297,7 @@
   height: calc(var(--ca-row-height) - 2px);
 }
 
-.ca_endings__ending > span:not(.ca_marks) {
+.ca_endings__ending > span:not(.ca_bar) {
   text-align: center;
 }
 
@@ -290,19 +308,6 @@
 
 .ca_endings__ending em:last-child {
   text-align: right;
-}
-
-.ca_endings .ca_marks:nth-child(2) {
-  justify-content: flex-end;
-}
-
-.ca_endings .ca_marks i {
-  flex-basis: 6px;
-  clip-path: inset(0 min(1px, 30%) 0 0 round 1px);
-}
-
-.ca_endings .ca_marks:nth-child(2) i {
-  clip-path: inset(0 0 0 min(1px, 30%) round 1px);
 }
 
 .ca_chesscom .ca_clock__title {
@@ -370,6 +375,12 @@
   justify-content: space-between;
   padding-left: calc(var(--ca-clock-label-width) + 2px);
   font-size: 11px;
+}
+
+@keyframes ca_grow {
+  from {
+    scale: 0 1;
+  }
 }
 
 @keyframes ca_step {

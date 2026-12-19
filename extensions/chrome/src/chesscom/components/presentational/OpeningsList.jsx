@@ -1,4 +1,4 @@
-import GameMarks from "@/chesscom/components/presentational/GameMarks.jsx";
+import ResultsBar from "@/chesscom/components/presentational/ResultsBar.jsx";
 import { t, tCount } from "@/shared/i18n.js";
 import { regularOpenings } from "@/shared/summary.js";
 
@@ -16,7 +16,7 @@ export default function OpeningsList({ summary }) {
               <span className="ca_openings__name" title={opening.label}>
                 {opening.name}
               </span>
-              <GameMarks counts={opening} />
+              <ResultsBar counts={opening} />
               <em aria-label={tCount("wonOf", opening.win, opening.games)}>
                 {opening.win}/{opening.games}
               </em>

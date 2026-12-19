@@ -43,7 +43,7 @@ A Chrome extension that shows how your opponent plays, next to the board, when a
       <h3>Openings</h3>
       <p>The openings they play most, and how they score with each.</p>
     </td>
-    <td><img src="extensions/chrome/readme/openings.png" alt="Four openings with a mark for each game won or lost, such as 15 won of 16 in the Accelerated London System"></td>
+    <td><img src="extensions/chrome/readme/openings.png" alt="Four openings with a bar for the share of games won, drawn and lost, such as 15 won of 16 in the Accelerated London System"></td>
   </tr>
   <tr>
     <td>

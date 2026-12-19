@@ -66,7 +66,7 @@ test.describe("@sites", () => {
         const tab = panel.getByRole("tab").nth(i);
         await tab.click();
         await expect(tab).toHaveAttribute("aria-selected", "true");
-        await page.waitForTimeout(500);
+        await waitForAnimations(panel);
         await panel.screenshot({ path: `${SCREENSHOTS}/lichess-${windowWidth}-${name}.png` });
         expect(await panel.boundingBox()).toMatchObject({ width, height });
         expect(await findMisplacedText(panel)).toEqual([]);
@@ -89,12 +89,17 @@ async function declineCookies(page) {
 
 async function keepPanelOpen(panel) {
   const handle = panel.locator(".ca_chesscom__handle");
-  if ((await handle.getAttribute("aria-expanded")) === "true") {
+  await handle.click();
+  if ((await handle.getAttribute("aria-expanded")) === "false") {
     await handle.click();
   }
-  await handle.click();
   await expect(handle).toHaveAttribute("aria-expanded", "true");
 }
+
+const waitForAnimations = (panel) =>
+  panel.evaluate((element) =>
+    Promise.allSettled(element.getAnimations({ subtree: true }).map(({ finished }) => finished)),
+  );
 
 async function useTheme(page, themes, theme) {
   await page.evaluate(

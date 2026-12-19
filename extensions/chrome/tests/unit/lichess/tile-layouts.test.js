@@ -1,5 +1,4 @@
 import {
-  isSlim,
   layOutClock,
   layOutEndings,
   layOutKnight,
@@ -38,6 +37,7 @@ const oneOpeningOnly = summarise(
 );
 
 const placed = (layout) => layout.tiles.filter(Boolean);
+const shown = (layout) => placed(layout).filter(({ merged }) => !merged);
 const tones = (layout) =>
   placed(layout).reduce((counts, { tone }) => ({ ...counts, [tone]: (counts[tone] ?? 0) + 1 }), {});
 
@@ -51,10 +51,9 @@ function findOverlap(tiles) {
 }
 
 function expectTidy(layout, width, height = VIEW_HEIGHT) {
-  const tiles = placed(layout);
   expect(layout.tiles).toHaveLength(64);
-  expect(findOverlap(tiles)).toEqual([]);
-  for (const tile of tiles) {
+  expect(findOverlap(shown(layout))).toEqual([]);
+  for (const tile of placed(layout)) {
     expect(tile.x).toBeGreaterThanOrEqual(-0.01);
     expect(tile.y).toBeGreaterThanOrEqual(0);
     expect(tile.x + tile.width).toBeLessThanOrEqual(width + 0.01);
@@ -102,15 +101,48 @@ test("collects openings beyond the fourth in one row", () => {
   ]);
 });
 
-test("lists endings in rows when there is no room to mirror them", () => {
-  expect(isSlim(198)).toEqual(true);
-  expect(layOutEndings(variedGames, 198).rows.map(({ label }) => label)).toEqual([
+test.each(WIDTHS)("draws every opening as a bar of the same width at %ipx wide", (width) => {
+  const layout = layOutOpenings(variedGames, width);
+
+  for (const { top } of layout.rows) {
+    const bars = shown(layout).filter(({ y }) => y === top + 18);
+    expect(Math.min(...bars.map(({ x }) => x))).toEqual(0);
+    expect(Math.max(...bars.map((bar) => bar.x + bar.width))).toEqual(width);
+  }
+});
+
+test("splits an opening's bar by its share of wins, draws and losses", () => {
+  const summary = summarise(
+    createAnalytics({ openings: [createOpening("Italian Game", { win: 5, draw: 3, lose: 2 })] }),
+  );
+
+  expect(shown(layOutOpenings(summary, 204))).toEqual([
+    expect.objectContaining({ tone: "win", x: 0, width: 100 }),
+    expect.objectContaining({ tone: "draw", x: 102, width: 60 }),
+    expect.objectContaining({ tone: "lose", x: 164, width: 40 }),
+  ]);
+});
+
+test.each(WIDTHS)("draws endings as long as their share of the wins or losses at %ipx wide", (width) => {
+  const layout = layOutEndings(variedGames, width);
+  const trackWidth = layout.tracks[0].width;
+  const lengths = (tone) =>
+    shown(layout)
+      .filter((tile) => tile.tone === tone)
+      .map((tile) => Math.round((tile.width / trackWidth) * 20) / 20);
+
+  expect(layout.endings.map(({ label }) => label)).toEqual(["Checkmate", "Resignation", "On time", "Other"]);
+  expect(lengths("win")).toEqual([0.3, 0.5, 0.15, 0.05]);
+  expect(lengths("lose")).toEqual([0.3, 0.5, 0.15, 0.05]);
+  expect(shown(layout).filter(({ tone }) => tone === "draw")).toHaveLength(1);
+});
+
+test("leaves out other endings when there are none", () => {
+  expect(layOutEndings(oneOpeningOnly, 319).endings.map(({ label }) => label)).toEqual([
     "Checkmate",
     "Resignation",
     "On time",
-    "Drawn and other",
   ]);
-  expect(layOutEndings(variedGames, 319).mirrored.endings).toHaveLength(3);
 });
 
 test("fills the board from the top left corner with wins, then draws, then losses", () => {

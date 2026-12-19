@@ -124,6 +124,19 @@
     background 200ms;
 }
 
+.ca_tile--merged {
+  transition:
+    transform 300ms calc(var(--ca-order) * 1.5ms) cubic-bezier(0.3, 0.8, 0.2, 1),
+    opacity 100ms 400ms,
+    background 200ms;
+}
+
+.ca_track {
+  position: absolute;
+  border-radius: 2px;
+  background: var(--ca-field);
+}
+
 .ca_tile--on-board {
   border-radius: 0;
 }

@@ -75,6 +75,10 @@ All text is in `_locales/en/messages.json` and `_locales/ru/messages.json`, and 
 
 The results board has 64 squares, so the API looks up 64 games (`NUMBER_OF_GAMES`, once for each site). Change them together. The board groups the games by result, wins first, then draws, then losses, like the list beside it. Version 1.7 showed them in the order they were played, from the API's `games.results`, but that looked like noise at a glance. Later versions don't read that field.
 
+A square stands for one game, and only the results board has them. Openings and endings are proportions, drawn as bars: every opening's bar has the same width, split into wins, draws and losses, and an ending's bar is as long as its percentage. Don't go back to a square for each game there. The squares shrank when there were many, so their size looked as if it meant something.
+
+On Lichess, the 64 squares of the board turn into the bars when the tab changes. Every game's square moves to its bar, and then all but one of each bar fade out (`merged` in `tile-layouts.js`).
+
 The e2e tests:
 
 - Screenshot baselines can't be merged by hand. On a merge conflict in them, take either side, run `npm run test:e2e:update-snapshots`, and look at the changed images.
@@ -85,7 +89,18 @@ The e2e tests:
 
 The store listing is in `extensions/chrome/store`: a description and screenshots for each language, and a promo tile. The store screenshot e2e test makes the images. When a change adds, removes or renames a feature, update every language's `description.txt` in the same pull request. The store API can't upload the listing: see the `release-with-store-listing` skill.
 
-The repo's `README.md` shows the same features, so update it along with the descriptions. Its images are in `extensions/chrome/readme`, made by `tests/e2e/readme-images.spec.js` at twice the size so that they're sharp on GitHub, plus the first Chess.com and Lichess store screenshots. They aren't in `store`, because any change there marks the next release as having a store listing to upload. `chrome-web-store-badge.png` is Google's: its [rules](https://developer.chrome.com/docs/webstore/branding) allow only resizing it, and it must link to the store page. `hero.png` is sized for the repo's social preview, which GitHub's docs only describe uploading by hand in the repo's settings (checked on 19 December 2026).
+The repo's `README.md` shows the same features, so update it along with the descriptions. Its images are in `extensions/chrome/readme`, made by `tests/e2e/readme-images.spec.js` at twice the size so that they're sharp on GitHub, plus the first Chess.com and Lichess store screenshots. They aren't in `store`, because any change there marks the next release as having a store listing to upload. `chrome-web-store-badge.png` is Google's: its [rules](https://developer.chrome.com/docs/webstore/branding) allow only resizing it, and it must link to the store page.
+
+When a change alters how the panels look, update everything that shows them in the same pull request:
+
+- `npm run test:e2e:update-snapshots` remakes the baselines, the store screenshots and the README images. Look at every image that changed, and at those that didn't but should have.
+- Nothing remakes what's drawn or written by hand: the small pictures on the Lichess sign-in screen (`PREVIEW_PICTURES` in `tile-layouts.js`), the promo tile (`tests/e2e/pages/promo-tile.html`), the README's text and the `alt` of its images, and the store descriptions. Check each one.
+- The repo's social preview, the picture that links to the repo show, is a copy of `hero.png`. Only the user can replace it, by hand: GitHub's docs describe no other way, and its API can only read it (checked on 19 December 2026). When `hero.png` changes, say so in the pull request. Once it's merged, ask the user to upload the new one from `main`, in the repo's **Settings**, under **Social preview**. It has to stay under 1 MB. It's out of date when these two differ:
+
+  ```bash
+  curl -sL "$(gh api graphql -F owner='{owner}' -F name='{repo}' -f query='query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { openGraphImageUrl } }' -q .data.repository.openGraphImageUrl)" | shasum
+  git show origin/main:extensions/chrome/readme/hero.png | shasum
+  ```
 
 ## API
 
@@ -127,6 +142,7 @@ When the user says to merge:
 1. Check that every check passed on the pull request's latest commit, and that `main` hasn't moved since they ran. If it has, merge `main` into the branch and wait for the checks again: two pull requests can each pass and still break `main` together, such as when one adds a screenshot of something the other changes.
 2. Merge with `gh pr merge <number> --squash --match-head-commit <sha>`.
 3. List what the merge started with `gh run list --commit <merge commit>`, and follow every run to the end. If the API workflow is there, that includes the deploy and its smoke test. If a run you expected is missing, find out why before reporting.
+4. If the merge changed `extensions/chrome/readme/hero.png`, ask the user to upload it as the repo's social preview, as described under the store listing.
 
 Release Drafter only counts pull requests that touch the `pre-include` paths in `.github/release-drafter.yml`. When adding a file or folder under `extensions/chrome` that ships in the extension or changes the store listing, add it there, or its pull requests won't reach the draft release.
 

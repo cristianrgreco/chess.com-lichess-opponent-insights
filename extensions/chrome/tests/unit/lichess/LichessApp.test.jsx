@@ -135,6 +135,22 @@ describe("tabs", () => {
     }
   });
 
+  test("merges the squares into bars, and takes them apart again on the board", async () => {
+    await signIn();
+    const visible = () =>
+      Array.from(document.querySelectorAll(".ca_tile")).filter(({ style }) => style.opacity === "1");
+    expect(visible()).toHaveLength(60);
+
+    await openTab("Openings");
+    expect(visible()).toHaveLength(3);
+
+    await openTab("Endings");
+    expect(visible()).toHaveLength(5);
+
+    await openTab("Results");
+    expect(visible()).toHaveLength(60);
+  });
+
   test("turns the tiles into a grid of thinking time on the clock tab", async () => {
     await signIn();
     await openTab("Clock");
