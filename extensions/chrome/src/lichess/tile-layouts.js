@@ -1,6 +1,6 @@
 import { KNIGHT_SQUARES } from "@/shared/knight.js";
 import { locale, t, tCount } from "@/shared/i18n.js";
-import { CLOCK_COLUMNS, pairEndings, regularOpenings, RESULTS, THINKING_BANDS } from "@/shared/summary.js";
+import { CLOCK_COLUMNS, CLOCK_SHADES, pairEndings, regularOpenings, RESULTS } from "@/shared/summary.js";
 
 export const TILES = 64;
 export const VIEW_HEIGHT = 176;
@@ -28,20 +28,40 @@ const ENDING_RATE_WIDTH = 36;
 const SLIM_ENDINGS_GAP = 8;
 export const DRAWS_SQUARE = { x: 0, y: ENDINGS_HEIGHT + 11, width: 10, height: 10 };
 
-const CLOCK_TOP = 17;
-const CLOCK_AXIS_HEIGHT = 15;
+const CLOCK_TOP = 34;
+const CLOCK_HEIGHT = 123;
+const CLOCK_GAP = 3;
 
 const PREVIEW_STEP = 15;
 const PREVIEW_ROWS = 4;
+const PICTURE_TONES = { w: "win", d: "draw", l: "lose" };
+const drawRows = (shapes, rows) =>
+  rows.flatMap((row, y) =>
+    Array.from(row.matchAll(shapes), ({ 0: cells, index: x }) => ({
+      x,
+      y,
+      width: cells.length,
+      height: 1,
+      tone: PICTURE_TONES[cells[0]],
+    })),
+  );
+const drawColumns = (heights) =>
+  heights.map((height, x) => ({
+    x,
+    y: PREVIEW_ROWS - height,
+    width: 1,
+    height,
+    tone: "shade",
+    shade: height === PREVIEW_ROWS ? CLOCK_SHADES.slowest : CLOCK_SHADES.usual,
+  }));
 const SQUARES = /\w/g;
 const BARS = /w+|l+/g;
 const PREVIEW_PICTURES = [
-  { label: t("results"), shapes: SQUARES, rows: ["wwww", "wwww", "wwdl", "llll"] },
-  { label: t("openings"), shapes: BARS, rows: ["wwwl", "wwll", "wlll", "wwwl"] },
-  { label: t("endings"), shapes: BARS, rows: ["ww.l.", "ww.ll", ".w.l.", ".w.ll"] },
-  { label: t("clock"), shapes: SQUARES, rows: ["1331", "2421", "3442", "4224"] },
+  { label: t("results"), columns: 4, shapes: drawRows(SQUARES, ["wwww", "wwww", "wwdl", "llll"]) },
+  { label: t("openings"), columns: 4, shapes: drawRows(BARS, ["wwwl", "wwll", "wlll", "wwwl"]) },
+  { label: t("endings"), columns: 5, shapes: drawRows(BARS, ["ww.l.", "ww.ll", ".w.l.", ".w.ll"]) },
+  { label: t("clock"), columns: 4, shapes: drawColumns([2, 4, 3, 1]) },
 ];
-const PICTURE_TONES = { w: "win", d: "draw", l: "lose" };
 
 const times = (length, create) => Array.from({ length }, (_, i) => create(i));
 const toTiles = (tiles) => times(TILES, (i) => tiles[i] ?? null);
@@ -137,43 +157,39 @@ export function layOutEndings(summary, width) {
 }
 
 export function layOutClock({ clock }, width) {
-  const labelWidth = isSlim(width) ? 60 : 68;
-  const column = (width - labelWidth + GAP) / CLOCK_COLUMNS;
-  const row = (VIEW_HEIGHT - CLOCK_TOP - CLOCK_AXIS_HEIGHT) / THINKING_BANDS.length;
-  const tiles = THINKING_BANDS.flatMap((_, band) =>
-    clock.columns.map(({ bands }, i) => ({
-      x: labelWidth + i * column,
-      y: CLOCK_TOP + band * row,
-      width: column - GAP,
-      height: row - GAP,
+  const step = (width + CLOCK_GAP) / CLOCK_COLUMNS;
+  const columns = clock.columns.map(({ height, shade }, i) => {
+    const columnHeight = Math.max(SHORTEST_BAR, Math.round(height * CLOCK_HEIGHT));
+    return {
+      x: i * step,
+      y: CLOCK_TOP + CLOCK_HEIGHT - columnHeight,
+      width: step - CLOCK_GAP,
+      height: columnHeight,
       tone: "shade",
-      shade: bands[band].shade,
-    })),
-  );
+      shade,
+    };
+  });
+  const slowest = clock.columns.findIndex(({ isSlowest }) => isSlowest);
+  const tilesBefore = (i) => Math.floor((i * TILES) / CLOCK_COLUMNS);
   return {
-    labelWidth,
-    bands: THINKING_BANDS.map((band, i) => ({ ...band, top: CLOCK_TOP + i * row, height: row - GAP })),
-    tiles: toTiles(tiles),
+    slowest: { ...clock.columns[slowest], middle: columns[slowest].x + columns[slowest].width / 2 },
+    tiles: columns.flatMap((column, i) => mergeIntoBar(tilesBefore(i + 1) - tilesBefore(i), column)),
   };
 }
 
 export function layOutPreview(width, top) {
   const column = width / PREVIEW_PICTURES.length;
   const step = Math.min(PREVIEW_STEP, (column - 4) / 5);
-  const tiles = PREVIEW_PICTURES.flatMap(({ shapes, rows }, picture) => {
-    const pictureWidth = Math.max(...rows.map((row) => row.length)) * step - GAP;
-    const left = picture * column + (column - pictureWidth) / 2;
-    return rows.flatMap((row, y) =>
-      Array.from(row.matchAll(shapes), ({ 0: cells, index: x }) => ({
-        x: left + x * step,
-        y: top + y * step,
-        width: cells.length * step - GAP,
-        height: step - GAP,
-        bar: shapes === BARS,
-        tone: PICTURE_TONES[cells[0]] ?? "shade",
-        shade: PICTURE_TONES[cells[0]] ? undefined : Number(cells) / 4,
-      })),
-    );
+  const tiles = PREVIEW_PICTURES.flatMap(({ columns, shapes }, picture) => {
+    const left = picture * column + (column - columns * step + GAP) / 2;
+    return shapes.map(({ x, y, width: cellsWide, height: cellsHigh, ...shape }) => ({
+      ...shape,
+      x: left + x * step,
+      y: top + y * step,
+      width: cellsWide * step - GAP,
+      height: cellsHigh * step - GAP,
+      bar: cellsWide !== cellsHigh,
+    }));
   });
   return {
     labels: PREVIEW_PICTURES.map(({ label }) => label),
@@ -216,4 +232,4 @@ function splitIntoBars(row, width) {
   });
 }
 
-const mergeIntoBar = (games, bar) => times(games, (i) => ({ height: BAR_HEIGHT, ...bar, bar: true, merged: i > 0 }));
+const mergeIntoBar = (count, bar) => times(count, (i) => ({ height: BAR_HEIGHT, ...bar, bar: true, merged: i > 0 }));

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import "@/shared/panel.css";
 import "./ChesscomApp.css";
-import ClockGrid from "@/chesscom/components/presentational/ClockGrid.jsx";
+import ClockColumns from "@/chesscom/components/presentational/ClockColumns.jsx";
 import Endings from "@/chesscom/components/presentational/Endings.jsx";
 import OpeningsList from "@/chesscom/components/presentational/OpeningsList.jsx";
 import PanelHandle from "@/chesscom/components/presentational/PanelHandle.jsx";
@@ -91,7 +91,7 @@ function Insights({ summary, opponentColour }) {
           <StandsOut insights={insights} />
           <OpeningsList summary={summary} />
           <Endings summary={summary} />
-          {summary.clock && <ClockGrid clock={summary.clock} />}
+          {summary.clock && <ClockColumns clock={summary.clock} />}
         </>
       )}
     </div>

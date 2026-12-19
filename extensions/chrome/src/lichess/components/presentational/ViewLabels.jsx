@@ -1,8 +1,10 @@
-import { clockTime, percent } from "@/shared/format.js";
+import { clockTime, percent, secondsPerMove } from "@/shared/format.js";
 import { t, tCount } from "@/shared/i18n.js";
 import { DRAWS_SQUARE, isSlim, VIEW_HEIGHT } from "@/lichess/tile-layouts.js";
 
 const AXIS_TOP = VIEW_HEIGHT - 13;
+const SLOWEST_TOP = 19;
+const SLOWEST_WIDTH = 44;
 
 export function OpeningLabels({ rows, width }) {
   return rows.map(({ label, accuracy, win, games, top }) => (
@@ -50,24 +52,17 @@ export function EndingLabels({ layout, summary: { win, draw, lose }, width }) {
   );
 }
 
-export function ClockLabels({ layout: { labelWidth, bands }, start, width }) {
+export function ClockLabels({ layout: { slowest }, start, width }) {
+  const slowestLeft = Math.max(0, Math.min(width - SLOWEST_WIDTH, slowest.middle - SLOWEST_WIDTH / 2));
   return (
     <>
-      <ViewText left={0} top={0} width={labelWidth + 90}>
+      <ViewText left={0} top={0} width={width}>
         {t("timePerMove")}
       </ViewText>
-      <span className="ca_view_text ca_clock_key">
-        {t("rarely")} <i style={{ "--ca-shade": 0.15 }} />
-        <i style={{ "--ca-shade": 0.5 }} />
-        <i style={{ "--ca-shade": 1 }} /> {t("usually")}
-      </span>
-      {bands.map(({ name, range, top, height }) => (
-        <span key={name} className="ca_view_text ca_clock_band" style={{ left: 0, top, height }}>
-          <b>{name}</b>
-          {range}
-        </span>
-      ))}
-      <ViewText left={labelWidth} top={AXIS_TOP} width={90}>
+      <ViewText left={slowestLeft} top={SLOWEST_TOP} width={SLOWEST_WIDTH} align="center" strong>
+        {secondsPerMove(slowest.median)}
+      </ViewText>
+      <ViewText left={0} top={AXIS_TOP} width={width - 60}>
         {t("timeLeft", clockTime(start))}
       </ViewText>
       <ViewText left={width - 60} top={AXIS_TOP} width={60} align="right">

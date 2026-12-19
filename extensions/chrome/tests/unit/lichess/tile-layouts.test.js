@@ -137,6 +137,16 @@ test.each(WIDTHS)("draws endings as long as their share of the wins or losses at
   expect(shown(layout).filter(({ tone }) => tone === "draw")).toHaveLength(1);
 });
 
+test.each(WIDTHS)("draws a column for each part of the clock, all standing on one line, at %ipx wide", (width) => {
+  const layout = layOutClock(variedGames, width);
+  const columns = shown(layout);
+
+  expect(columns).toHaveLength(10);
+  expect(new Set(columns.map((column) => column.y + column.height)).size).toEqual(1);
+  expect(new Set(columns.map((column) => column.width)).size).toEqual(1);
+  expect(columns.at(-1).x + columns.at(-1).width).toBeCloseTo(width);
+});
+
 test("leaves out other endings when there are none", () => {
   expect(layOutEndings(oneOpeningOnly, 319).endings.map(({ label }) => label)).toEqual([
     "Checkmate",

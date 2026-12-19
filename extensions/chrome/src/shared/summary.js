@@ -5,12 +5,7 @@ export const RESULTS = ["win", "draw", "lose"];
 export const RESULT_MESSAGES = { win: "won", draw: "drawn", lose: "lost" };
 export const MIN_GAMES_FOR_A_REGULAR_OPENING = 3;
 export const CLOCK_COLUMNS = 10;
-export const THINKING_BANDS = [
-  { name: t("longThink"), range: t("secondsOrMore", "10"), from: 10, to: Infinity },
-  { name: t("slow"), range: t("seconds", "5–10"), from: 5, to: 10 },
-  { name: t("quick"), range: t("seconds", "2–5"), from: 2, to: 5 },
-  { name: t("instant"), range: t("seconds", "0–2"), from: 0, to: 2 },
-];
+export const CLOCK_SHADES = { slowest: 0.92, usual: 0.45, unsure: 0.16 };
 
 const ENDINGS = [
   { key: "mate", label: t("checkmate"), rate: "mateRate" },
@@ -18,7 +13,7 @@ const ENDINGS = [
   { key: "time", label: t("onTime"), rate: "outOfTimeRate" },
 ];
 const CLOCK_STARTS = [15, 30, 60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600, 5400];
-const MOVES_FOR_A_FULL_SHADE = 9;
+const MIN_MOVES_IN_A_CLOCK_COLUMN = 15;
 
 export function summarise({ games, performance, latestPuzzleRating }) {
   const openings = summariseOpenings(games.openings);
@@ -125,31 +120,33 @@ function summariseClock(moveTimes) {
     thinkingTimes[Math.max(0, Math.min(CLOCK_COLUMNS - 1, column))].push(timeTaken);
   }
 
-  return {
-    start,
-    columns: thinkingTimes.map((times, i) => ({
-      from: start - (i * start) / CLOCK_COLUMNS,
-      to: start - ((i + 1) * start) / CLOCK_COLUMNS,
-      moves: times.length,
-      median: median(times),
-      bands: summariseBands(times),
-    })),
-  };
+  const columns = thinkingTimes.map((times, i) => ({
+    from: start - (i * start) / CLOCK_COLUMNS,
+    to: start - ((i + 1) * start) / CLOCK_COLUMNS,
+    moves: times.length,
+    median: median(times),
+    enoughMoves: times.length >= MIN_MOVES_IN_A_CLOCK_COLUMN,
+  }));
+  return { start, columns: compareWithSlowest(columns) };
+}
+
+function compareWithSlowest(columns) {
+  const wellKnown = columns.filter(({ enoughMoves }) => enoughMoves);
+  const slowest = (wellKnown.length ? wellKnown : columns).reduce((a, b) => (b.median > a.median ? b : a));
+  return columns.map((column) => {
+    const isSlowest = column === slowest;
+    return {
+      ...column,
+      isSlowest,
+      height: slowest.median ? Math.min(1, column.median / slowest.median) : 0,
+      shade: CLOCK_SHADES[!column.enoughMoves ? "unsure" : isSlowest ? "slowest" : "usual"],
+    };
+  });
 }
 
 function nearestClockStart(timeLeft) {
   const distance = (start) => Math.abs(Math.log(Math.max(timeLeft, 1) / start));
   return CLOCK_STARTS.reduce((nearest, start) => (distance(start) < distance(nearest) ? start : nearest));
-}
-
-function summariseBands(times) {
-  const counts = THINKING_BANDS.map(({ from, to }) => times.filter((time) => time >= from && time < to).length);
-  const most = Math.max(...counts);
-  const confidence = Math.min(1, 0.4 + (0.6 * times.length) / MOVES_FOR_A_FULL_SHADE);
-  return counts.map((count) => ({
-    share: times.length ? count / times.length : 0,
-    shade: most ? (count / most) ** 1.3 * confidence : 0,
-  }));
 }
 
 const sum = (values) => values.reduce((total, value) => total + value, 0);

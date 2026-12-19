@@ -128,15 +128,37 @@ describe("clock", () => {
     expect(clock.columns[1]).toMatchObject({ moves: 0, median: null });
   });
 
-  test("shades how often each length of think happens", () => {
-    const moves = [1, 1, 1, 3, 12].map((taken) => [300, taken]);
-    const [{ bands }] = summarise(createAnalytics({ moveTimes: [moves, moves] })).clock.columns;
+  describe("compares each part of the clock with the slowest", () => {
+    const moves = (count, timeLeft, taken) => Array(count).fill([timeLeft, taken]);
+    const columnsFor = (...game) => summarise(createAnalytics({ moveTimes: [game.flat()] })).clock.columns;
 
-    expect(bands.map(({ share }) => share)).toEqual([0.2, 0, 0.2, 0.6]);
-    expect(bands[3].shade).toEqual(1);
-    expect(bands[0].shade).toBeGreaterThan(0);
-    expect(bands[0].shade).toBeLessThan(0.5);
-    expect(bands[1].shade).toEqual(0);
+    test("by the height and shade of its column", () => {
+      const columns = columnsFor(moves(15, 300, 2), moves(15, 250, 8), moves(15, 200, 4));
+
+      expect(columns.map(({ height }) => height)).toEqual([0.25, 1, 0, 0.5, 0, 0, 0, 0, 0, 0]);
+      expect(columns.map(({ isSlowest }) => isSlowest).indexOf(true)).toEqual(1);
+      expect(columns[1].shade).toBeGreaterThan(columns[0].shade);
+      expect(columns[3].shade).toEqual(columns[0].shade);
+    });
+
+    test("without letting a few long thinks count as the slowest", () => {
+      const columns = columnsFor(moves(15, 300, 2), moves(15, 250, 4), moves(14, 20, 30));
+
+      expect(columns[1]).toMatchObject({ isSlowest: true, height: 1 });
+      expect(columns[9]).toMatchObject({ isSlowest: false, height: 1, enoughMoves: false });
+      expect(columns[9].shade).toBeLessThan(columns[0].shade);
+    });
+
+    test("even when every part has only a few moves", () => {
+      const columns = columnsFor(moves(1, 300, 2), moves(1, 250, 4));
+
+      expect(columns[1]).toMatchObject({ isSlowest: true, height: 1, enoughMoves: false });
+      expect(new Set(columns.map(({ shade }) => shade)).size).toEqual(1);
+    });
+
+    test("when every move was instant", () => {
+      expect(columnsFor(moves(20, 300, 0)).every(({ height }) => height === 0)).toEqual(true);
+    });
   });
 
   test("uses the time control played most often", () => {

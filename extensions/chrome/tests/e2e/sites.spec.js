@@ -53,12 +53,14 @@ test.describe("@sites", () => {
       );
     }
     const page = await context.newPage();
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.addInitScript(turnSpectatorIntoPlayer);
     await page.goto(LIVE_LICHESS_URL);
     const panel = page.locator(".ca_lichess");
     await expect(panel).toBeVisible({ timeout: BOT_CHECK_TIMEOUT_MS });
     await expect(rating(panel)).toHaveText(/^\d{3,4}$/, { timeout: LOADING_TIMEOUT_MS });
 
+    await ignoreNavigation(page);
     for (const windowWidth of [1440, 1150]) {
       await page.setViewportSize({ width: windowWidth, height: 900 });
       const { width, height } = await panel.boundingBox();
@@ -66,7 +68,6 @@ test.describe("@sites", () => {
         const tab = panel.getByRole("tab").nth(i);
         await tab.click();
         await expect(tab).toHaveAttribute("aria-selected", "true");
-        await waitForAnimations(panel);
         await panel.screenshot({ path: `${SCREENSHOTS}/lichess-${windowWidth}-${name}.png` });
         expect(await panel.boundingBox()).toMatchObject({ width, height });
         expect(await findMisplacedText(panel)).toEqual([]);
@@ -96,10 +97,12 @@ async function keepPanelOpen(panel) {
   await expect(handle).toHaveAttribute("aria-expanded", "true");
 }
 
-const waitForAnimations = (panel) =>
-  panel.evaluate((element) =>
-    Promise.allSettled(element.getAnimations({ subtree: true }).map(({ finished }) => finished)),
-  );
+const ignoreNavigation = (page) =>
+  page.route("**/*", (route) => {
+    const request = route.request();
+    const leavesPage = request.isNavigationRequest() && request.frame() === page.mainFrame();
+    return leavesPage ? route.fulfill({ status: 204 }) : route.fallback();
+  });
 
 async function useTheme(page, themes, theme) {
   await page.evaluate(

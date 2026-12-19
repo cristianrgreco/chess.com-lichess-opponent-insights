@@ -4,7 +4,6 @@ import { t, tCount } from "@/shared/i18n.js";
 const MIN_GAMES = 10;
 const MIN_LOSSES = 10;
 const MIN_GAMES_IN_AN_OPENING = 5;
-const MIN_MOVES_IN_A_CLOCK_COLUMN = 15;
 const NOTABLE_WIN_RATE_GAP = 0.15;
 const LOWEST_STRONG_WIN_RATE = 0.55;
 const HIGHEST_WEAK_WIN_RATE = 0.45;
@@ -68,9 +67,8 @@ function findEnding({ losses, lose }) {
 }
 
 function findClock({ clock }) {
-  const columns = clock?.columns.filter(({ moves }) => moves >= MIN_MOVES_IN_A_CLOCK_COLUMN) ?? [];
-  if (!columns.length) return null;
-  const slowest = columns.reduce((a, b) => (b.median > a.median ? b : a));
+  const slowest = clock?.columns.find(({ isSlowest }) => isSlowest);
+  if (!slowest?.enoughMoves) return null;
   return insight(
     "note",
     t("slowest", clockTime(slowest.from), clockTime(slowest.to)),
