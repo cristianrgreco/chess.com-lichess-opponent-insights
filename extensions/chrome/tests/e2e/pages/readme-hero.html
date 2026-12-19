@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        position: relative;
+        width: 1280px;
+        height: 640px;
+        overflow: hidden;
+        background: repeating-conic-gradient(#242220 0 25%, #1e1c1b 0 50%) 0 0 / 160px 160px;
+        color: #fff;
+        font-family: "Liberation Sans", Arial, Helvetica, sans-serif;
+      }
+      .copy {
+        position: absolute;
+        left: 56px;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        width: 440px;
+        height: 100%;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        color: #bab9b6;
+        font-size: 24px;
+        font-weight: 700;
+      }
+      .brand img {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        background: #fff;
+      }
+      h1 {
+        margin-top: 36px;
+        font-size: 74px;
+        line-height: 1;
+        letter-spacing: -0.02em;
+      }
+      h1 span {
+        color: #81b64c;
+      }
+      p {
+        margin-top: 28px;
+        color: #bab9b6;
+        font-size: 26px;
+        line-height: 1.35;
+      }
+      .panel {
+        position: absolute;
+        border-radius: 12px;
+        box-shadow:
+          0 16px 32px rgba(0, 0, 0, 0.5),
+          0 0 0 1px rgba(255, 255, 255, 0.1);
+      }
+      .chesscom {
+        right: 40px;
+        top: 40px;
+        width: 380px;
+      }
+      .lichess {
+        right: 444px;
+        top: 186px;
+        width: 310px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="copy">
+      <div class="brand"><img src="/icons/logo.png" alt="" /> Chess.com &middot; Lichess</div>
+      <h1>Know your <span>opponent</span>.</h1>
+      <p>Openings, clock and form,<br />before your first move.</p>
+    </div>
+    <img class="panel chesscom" src="/panels/chesscom.png" alt="" />
+    <img class="panel lichess" src="/panels/lichess.png" alt="" />
+  </body>
+</html>

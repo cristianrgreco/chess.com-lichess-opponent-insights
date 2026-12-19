@@ -85,6 +85,8 @@ The e2e tests:
 
 The store listing is in `extensions/chrome/store`: a description and screenshots for each language, and a promo tile. The store screenshot e2e test makes the images. When a change adds, removes or renames a feature, update every language's `description.txt` in the same pull request. The store API can't upload the listing: see the `release-with-store-listing` skill.
 
+The repo's `README.md` shows the same features, so update it along with the descriptions. Its images are in `extensions/chrome/readme`, made by `tests/e2e/readme-images.spec.js` at twice the size so that they're sharp on GitHub, plus the first Chess.com and Lichess store screenshots. They aren't in `store`, because any change there marks the next release as having a store listing to upload. `chrome-web-store-badge.png` is Google's: its [rules](https://developer.chrome.com/docs/webstore/branding) allow only resizing it, and it must link to the store page. `hero.png` is sized for the repo's social preview, which GitHub's docs only describe uploading by hand in the repo's settings (checked on 19 December 2026).
+
 ## API
 
 Check any change to what the API asks Lichess or Chess.com for against the real site, with the live tests or a script, before merging: merging deploys it. Mocks only show what you expect. For example, Lichess's game export is one streamed response that can hold more games than asked for: asking for 64 streams 90. `fetchGames` stops reading at the 64th game.

@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 const STORE_SCREENSHOTS = "store-screenshots.spec.js";
+const README_IMAGES = "readme-images.spec.js";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -13,11 +14,16 @@ export default defineConfig({
     toHaveScreenshot: { maxDiffPixels: 0 },
   },
   projects: [
-    { testIgnore: STORE_SCREENSHOTS },
+    { testIgnore: [STORE_SCREENSHOTS, README_IMAGES] },
     {
       testMatch: STORE_SCREENSHOTS,
       snapshotPathTemplate: "store/{arg}{ext}",
       use: { viewport: { width: 1280, height: 800 } },
+    },
+    {
+      testMatch: README_IMAGES,
+      snapshotPathTemplate: "readme/{arg}{ext}",
+      use: { viewport: { width: 1280, height: 900 }, deviceScaleFactor: 2 },
     },
   ],
   use: {
