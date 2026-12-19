@@ -65,9 +65,16 @@ A Chrome extension that shows how your opponent plays, next to the board, when a
 
 The panel follows each site's theme, light or dark, and appears in English or Russian to match your browser.
 
-|                                          Chess.com                                          |                                             Lichess                                              |
-| :-----------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------: |
-| ![The panel beside a Chess.com game](extensions/chrome/store/en/screenshots/1-chesscom.png) | ![The panel beside a Lichess game](extensions/chrome/store/en/screenshots/2-lichess-results.png) |
+<table>
+  <tr>
+    <th width="50%">Chess.com</th>
+    <th width="50%">Lichess</th>
+  </tr>
+  <tr>
+    <td><img src="extensions/chrome/store/en/screenshots/1-chesscom.png" alt="The panel beside a Chess.com game"></td>
+    <td><img src="extensions/chrome/store/en/screenshots/2-lichess-results.png" alt="The panel beside a Lichess game"></td>
+  </tr>
+</table>
 
 ## Getting started
 
