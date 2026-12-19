@@ -48,9 +48,9 @@ it yourself with **Submit for review** in the dashboard, choosing to publish onc
 
 ## How it fits together
 
-The API isn't part of this: it deploys on every merge. API changes have to keep working with every extension version
-people still have installed, not only the one in the store. Chrome updates most people within a day or two of a release,
-but older versions keep calling the API for longer.
+The API isn't part of this: API changes deploy when they're merged. They have to keep working with every extension
+version people still have installed, not only the one in the store. Chrome updates most people within a day or two of a
+release, but older versions keep calling the API for longer.
 
 [Release Drafter](https://github.com/release-drafter/release-drafter) maintains the draft
 ([config](../../.github/release-drafter.yml)), and the [workflow](../../.github/workflows/chrome-extension.yml) does the
