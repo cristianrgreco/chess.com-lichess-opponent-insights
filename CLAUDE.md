@@ -99,12 +99,13 @@ The e2e tests can't show how the panels look on the live sites. After changing s
 
 To see how production is doing after a deploy or release, use the `check-production` skill.
 
-`api/github-deploy.yml` holds what deploys are allowed to do: the deploy role for GitHub Actions and the `chess-analytics-boundary` permissions boundary. CI doesn't deploy it. The user does, by hand, so a change to it has to be deployed before the pull request that needs it merges. The deploy role can only touch resources named `chess-analytics-prod-*`. Every IAM role or user in `serverless.yml` needs `chess-analytics-boundary` as its permissions boundary, and can do no more than the boundary allows. A new AWS service, or more access for the Lambda functions or the checks user, needs both changed first. Setting AWS up from scratch is under "Deploying" in `api/README.md`.
+`api/github-deploy.yml` holds what deploys are allowed to do: the deploy role for GitHub Actions and the `chess-analytics-boundary` permissions boundary. CI doesn't deploy it. The user does, by hand, so a change to it has to be deployed before the pull request that needs it merges. The deploy role can only touch resources named `chess-analytics-prod-*`. Every IAM role or user in `serverless.yml` needs `chess-analytics-boundary` as its permissions boundary, and can do no more than the boundary allows. A new AWS service, or more access for the Lambda functions or the checks user, needs both changed first. Setting AWS up from scratch is in `api/DEPLOYING.md`.
 
 When parsing data from the sites, such as opening names, try it on a few thousand real games from the public API as well as the recorded ones.
 
 Merging an API change deploys it at once, but a new extension version reaches players only after the store review, and older versions keep calling the API for days or longer. So:
 
+- Update the reference in `api/README.md` when a parameter, a field or an error changes.
 - Keep API changes additive. Remove or rename an endpoint or a field only once the version that stops using it is live and the logs show the old calls have stopped.
 - New extension code must cope with a response that doesn't have a new field yet, because the extension's live tests run against the deployed API.
 - Removing a resource from `serverless.yml` deletes it on the next deploy, data included. To see what a change to `serverless.yml` will do, package it on `main` and on your branch, and compare the `Resources` in `cloudformation-template-update-stack.json`. Packaging works offline with dummy credentials: `env -u AWS_PROFILE AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x npx serverless package --stage prod --package <dir>`.
