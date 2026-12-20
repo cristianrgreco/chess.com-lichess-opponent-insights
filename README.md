@@ -91,6 +91,8 @@ It covers standard chess played on a clock: bullet, blitz and rapid on both site
 - **Nothing about you in the logs.** The extension sends the site, your opponent's username and colour, and the game's speed to this project's API, which has no database. Its logs keep those lookups for 14 days, to keep the service healthy. The username is your opponent's public one, and nothing in the logs says who looked it up.
 - **A Lichess token without extra permissions.** Connecting asks Lichess for no access beyond your public data. The token is kept in Chrome's extension storage, and the API only passes it on to Lichess.
 
+The [privacy policy](PRIVACY.md) has the details.
+
 ## How it works
 
 The extension reads who you're playing from the game page and asks the API about them. The API fetches their recent games and ratings from the site, works out the insights and sends them back.
