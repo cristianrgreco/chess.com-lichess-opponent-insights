@@ -200,7 +200,7 @@ for (const extensionLanguage of ["en", "ru"]) {
           await expect(panel.locator(".ca_score")).toBeVisible();
           await finishLichessGame(page, game);
           const card = panel.locator(".ca_postgame");
-          await expect(card).toBeVisible();
+          await expect(card.getByRole("link")).toBeVisible();
 
           for (const width of LICHESS_COLUMN_WIDTHS) {
             await setColumnWidth(page, width);
@@ -220,7 +220,7 @@ for (const extensionLanguage of ["en", "ru"]) {
           await expect(panel.locator(".ca_score")).toBeVisible();
           await finishChesscomGame(page, game);
           const card = panel.locator(".ca_postgame");
-          await expect(card).toBeVisible();
+          await expect(card.getByRole("link")).toBeVisible();
 
           await test.step(game.kind, async () => {
             await expect.poll(() => cardOverflow(card)).toEqual([]);
