@@ -1,0 +1,89 @@
+import { fromChesscom } from "../src/parsers/chesscom.js";
+import { fromLichess } from "../src/parsers/lichess.js";
+
+const CHESSCOM_GAME = {
+  url: "https://www.chess.com/game/live/123456789",
+  rules: "chess",
+  rated: true,
+  time_class: "blitz",
+  time_control: "180+2",
+  end_time: 1_797_000_000,
+  white: { username: "Opponent", rating: 1300, result: "win" },
+  black: { username: "Player", rating: 1250, result: "checkmated" },
+  pgn: '[Event "Live Chess"]\n[Site "Chess.com"]\n\n1. e4 {[%clk 0:03:00.9]} 1... f6 {[%clk 0:02:58]} 2. d4 {[%clk 0:03:01]} 2... g5 {[%clk 0:02:55.5]} 3. Qh5# {[%clk 0:03:00]} 1-0\n',
+};
+const LICHESS_GAME = {
+  id: "abcd1234",
+  rated: true,
+  variant: "standard",
+  speed: "blitz",
+  status: "mate",
+  winner: "white",
+  lastMoveAt: 1_797_000_000_000,
+  players: { white: { user: { name: "Player" }, rating: 1500 }, black: { user: { name: "Opponent" }, rating: 1510 } },
+  moves: "e4 f6 d4 g5 Qh5#",
+  clocks: [18003, 17800, 18100, 17500, 17900, 17500],
+  clock: { initial: 180, increment: 2 },
+};
+
+test("reads a Chess.com game from the loser's side", () => {
+  const game = fromChesscom(CHESSCOM_GAME, "player");
+
+  expect(game).toMatchObject({
+    site: "chesscom",
+    id: "123456789",
+    side: "black",
+    result: "lost",
+    ending: "checkmate",
+    playedAt: 1_797_000_000_000,
+    players: { you: { name: "Player", rating: 1250 }, opponent: { name: "Opponent", rating: 1300 } },
+    timeControl: { initial: 180, increment: 2 },
+  });
+  expect(game.moves.map(({ san }) => san)).toEqual(["e4", "f6", "d4", "g5", "Qh5#"]);
+  expect(game.moves.map(({ clock }) => clock)).toEqual([180.9, 178, 181, 175.5, 180]);
+});
+
+test("leaves out Chess.com variants", () => {
+  expect(fromChesscom({ ...CHESSCOM_GAME, rules: "chess960" }, "player")).toBeNull();
+});
+
+test.each([
+  ["win", "timeout", "won", "time"],
+  ["resigned", "win", "lost", "resignation"],
+  ["agreed", "agreed", "drew", "agreement"],
+  ["timevsinsufficient", "timevsinsufficient", "drew", "other"],
+])("reads the Chess.com result %s against %s", (black, white, result, ending) => {
+  const game = fromChesscom(
+    {
+      ...CHESSCOM_GAME,
+      white: { ...CHESSCOM_GAME.white, result: white },
+      black: { ...CHESSCOM_GAME.black, result: black },
+    },
+    "player",
+  );
+
+  expect(game).toMatchObject({ result, ending });
+});
+
+test("reads a Lichess game, leaving out the clock after the last move", () => {
+  const game = fromLichess(LICHESS_GAME, { username: "player" });
+
+  expect(game).toMatchObject({ site: "lichess", id: "abcd1234", side: "white", result: "won", ending: "checkmate" });
+  expect(game.moves.map(({ clock }) => clock)).toEqual([180.03, 178, 181, 175, 179]);
+});
+
+test("can be told which side was yours", () => {
+  expect(fromLichess(LICHESS_GAME, { side: "black" })).toMatchObject({ side: "black", result: "lost" });
+});
+
+test.each([["started"], ["aborted"], ["noStart"]])("leaves out a Lichess game that's %s", (status) => {
+  expect(fromLichess({ ...LICHESS_GAME, status }, { username: "player" })).toBeNull();
+});
+
+test.each([
+  ["a variant", { variant: "chess960" }],
+  ["a custom position", { initialFen: "8/8/8/8/8/8/8/K6k w - - 0 1" }],
+  ["moves that don't replay", { moves: "e4 e5 Qh8#" }],
+])("leaves out a Lichess game with %s", (_, change) => {
+  expect(fromLichess({ ...LICHESS_GAME, ...change }, { username: "player" })).toBeNull();
+});

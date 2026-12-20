@@ -1,0 +1,29 @@
+{
+  "name": "chess-analytics-insights",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Explains finished chess games, for the website and the extension",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "record-games": "node scripts/record-games.js",
+    "format": "prettier --write src tests scripts vitest.config.js eslint.config.js README.md",
+    "format:check": "prettier --check src tests scripts vitest.config.js eslint.config.js README.md",
+    "lint": "eslint --max-warnings 0 ."
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "chess.js": "^1.4.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.1",
+    "vitest": "^5.1.2"
+  }
+}
