@@ -47,7 +47,7 @@ export function parseTimeControl(text) {
 function parseMoves(pgn) {
   const movetext = pgn.split("\n\n").at(-1);
   return movetext
-    .replace(/\{[^}]*\}/g, " ")
+    .replace(/\{[^{}]*\}/g, " ")
     .split(/\s+/)
     .filter((token) => token && !/^\d+\.+$/.test(token) && !/^(1-0|0-1|1\/2-1\/2|\*)$/.test(token));
 }

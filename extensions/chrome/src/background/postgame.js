@@ -2,7 +2,7 @@ import { createHookCard } from "@/postgame/create-card.js";
 import { readGame } from "@/postgame/read-game.js";
 
 const ANALYSIS_PAGE = "src/offscreen/index.html";
-const LONGEST_ANALYSIS_MS = 15_000;
+const LONGEST_ANALYSIS_MS = 30_000;
 const SHORTEST_GAME = 10;
 
 let analyses = 0;

@@ -18,7 +18,10 @@ beforeAll(async () => {
       .filter(({ recorded, moves }) => recorded && moves.split(" ").length >= 10)
       .map(async (data) => {
         const game = toGame(data);
-        return { game, analysis: await analyseGame(game, createRecordedEngine(game, answers[data.id])) };
+        return {
+          game,
+          analysis: await analyseGame(game, createRecordedEngine(game, answers[data.id])),
+        };
       }),
   );
 }, 60_000);

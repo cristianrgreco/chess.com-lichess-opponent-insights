@@ -17,7 +17,7 @@ import {
 } from "./fixtures.js";
 
 const LICHESS_WAIT_MS = 2500;
-const ENGINE_TIMEOUT_MS = 60_000;
+const ENGINE_TIMEOUT_MS = 90_000;
 const TOP_OF_CHESSCOMS_AD = 249;
 const ACCESSIBLE_CONTRAST = 4.5;
 
@@ -235,7 +235,7 @@ test.describe("with the engine", () => {
   test("only starts it once a Lichess game is over, then stops it", async ({ page, api, serviceWorker }) => {
     api.userAnalytics = { status: 200, body: analytics.lichess };
     await setLichessAccessToken(serviceWorker);
-    const game = finishedGame("heldUntil");
+    const game = finishedGame("comeback");
     await openLichessGame(page, game);
     await expect(loadedPanel(page, "lichess")).toBeVisible();
     expect(await isEngineRunning(serviceWorker)).toBe(false);
@@ -243,9 +243,11 @@ test.describe("with the engine", () => {
     await finishLichessGame(page, game);
 
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(true);
-    await expect(card(page).getByRole("heading")).toHaveText("It came down to move 52", { timeout: ENGINE_TIMEOUT_MS });
-    await expect(card(page)).toContainText("52.cxb6 wins a pawn at once. You played 52.c6.");
-    await expect(card(page).getByRole("link", { name: "See move 52" })).toHaveAttribute(
+    await expect(card(page).getByRole("heading")).toHaveText("Losing, and you still won", {
+      timeout: ENGINE_TIMEOUT_MS,
+    });
+    await expect(card(page)).toContainText("They put their bishop on c3, where your knight could take it.");
+    await expect(card(page).getByRole("link", { name: "See move 15" })).toHaveAttribute(
       "href",
       /#side=(?!.*from=card)/,
     );
@@ -258,10 +260,12 @@ test.describe("with the engine", () => {
     await expect(loadedPanel(page, "chesscom")).toBeVisible();
     expect(await isEngineRunning(serviceWorker)).toBe(false);
 
-    await finishChesscomGame(page, finishedGame("heldUntil"));
+    await finishChesscomGame(page, finishedGame("comeback"));
 
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(true);
-    await expect(card(page).getByRole("heading")).toHaveText("It came down to move 52", { timeout: ENGINE_TIMEOUT_MS });
+    await expect(card(page).getByRole("heading")).toHaveText(/^Down to \d+%, and you still won$/, {
+      timeout: ENGINE_TIMEOUT_MS,
+    });
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
   });
 });

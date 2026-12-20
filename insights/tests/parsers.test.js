@@ -91,3 +91,12 @@ test.each([
 ])("leaves out a Lichess game with %s", (_, change) => {
   expect(fromLichess({ ...LICHESS_GAME, ...change }, { username: "player" })).toBeNull();
 });
+
+test("reads a Chess.com game quickly, whatever is in its comments", () => {
+  const pgn = `${CHESSCOM_GAME.pgn.trim().replace(" 1-0", "")} {${"{".repeat(50_000)} 1-0`;
+  const started = performance.now();
+
+  fromChesscom({ ...CHESSCOM_GAME, pgn }, "player");
+
+  expect(performance.now() - started).toBeLessThan(500);
+});

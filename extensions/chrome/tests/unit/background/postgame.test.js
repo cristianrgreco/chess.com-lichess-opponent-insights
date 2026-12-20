@@ -59,7 +59,7 @@ test("doesn't wait for ever", async () => {
   sendMessage.mockReturnValue(new Promise(() => {}));
 
   const card = findCard(payload);
-  await vi.advanceTimersByTimeAsync(15_000);
+  await vi.advanceTimersByTimeAsync(30_000);
 
   expect((await card).hook.kind).toEqual("missedMate");
   expect(offscreen.closeDocument).toHaveBeenCalledTimes(1);
