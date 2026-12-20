@@ -141,7 +141,7 @@ test.describe("opening and closing", () => {
     release();
 
     await expect(panel).toHaveAttribute("data-open", "true");
-    await expect(panel.getByText("Strong: Accelerated London System")).toBeInViewport();
+    await expect(panel.getByText("in 12 of 60 games")).toBeInViewport();
   });
 
   test("can be closed and opened with the keyboard", async ({ page }) => {
