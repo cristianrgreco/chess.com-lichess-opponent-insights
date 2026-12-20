@@ -1,6 +1,6 @@
 # Website
 
-Shows where a finished game from Chess.com or Lichess turned, and why. "Aftermove" is a working name, kept in `src/config.js` and `index.html`. It isn't hosted yet: it only runs locally.
+Shows where a finished game from Chess.com or Lichess turned, and why. "Aftermove" is a working name, kept in `src/config.js` and `index.html`. It isn't hosted yet. How it will be is in [Deploying](../api/DEPLOYING.md#hosting-the-website).
 
 ```bash
 npm install

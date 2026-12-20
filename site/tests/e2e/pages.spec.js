@@ -98,6 +98,18 @@ test("names the engine's licence and source, and changes language", async ({ pag
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("О сайте");
 });
 
+test("runs under the hosted site's security policy", async ({ page }) => {
+  const blocked = [];
+  page.on("console", (message) => message.text().includes("Content Security Policy") && blocked.push(message.text()));
+  page.on("pageerror", (error) => blocked.push(error.message));
+
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost");
+  await page.getByRole("button", { name: "Try move 14 again" }).click();
+
+  expect(blocked).toEqual([]);
+});
+
 test("leaves the trial's extras out of the real build", async ({ page }) => {
   await page.goto("/situations?lang=en");
 

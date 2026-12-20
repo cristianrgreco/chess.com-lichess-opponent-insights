@@ -73,3 +73,80 @@ jobs:
           path: |
             site/test-results
             site/playwright-report
+
+  deploy:
+    name: Deploy website
+    needs: [insights, website]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.WEBSITE_HOSTED == 'true'
+    runs-on: ubuntu-26.04
+    environment: aws
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: website-deploy
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-west-2
+          mask-aws-account-id: true
+      - name: Find the bucket and the distribution
+        id: stack
+        run: |
+          output() {
+            aws cloudformation describe-stacks --stack-name chess-analytics-prod \
+              --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
+          }
+          bucket=$(output siteBucketName)
+          distribution=$(output siteDistributionId)
+          echo "::add-mask::$bucket"
+          echo "::add-mask::$distribution"
+          echo "bucket=$bucket" >> "$GITHUB_OUTPUT"
+          echo "distribution=$distribution" >> "$GITHUB_OUTPUT"
+          echo "url=$(output siteUrl)" >> "$GITHUB_OUTPUT"
+      - name: Upload
+        env:
+          BUCKET: ${{ steps.stack.outputs.bucket }}
+        run: |
+          aws s3 sync dist/assets "s3://$BUCKET/assets" --only-show-errors \
+            --cache-control "public, max-age=31536000, immutable"
+          aws s3 sync dist "s3://$BUCKET" --only-show-errors --delete \
+            --exclude "assets/*" --exclude index.html --exclude "*.wasm" --cache-control "public, max-age=86400"
+          for wasm in $(cd dist && find . -name "*.wasm" | sed 's|^\./||'); do
+            aws s3 cp "dist/$wasm" "s3://$BUCKET/$wasm" --only-show-errors \
+              --content-type application/wasm --cache-control "public, max-age=86400"
+          done
+          aws s3 cp dist/index.html "s3://$BUCKET/index.html" --only-show-errors --cache-control "no-cache"
+          aws s3 sync dist/assets "s3://$BUCKET/assets" --only-show-errors --delete
+      - name: Clear the CDN's cache
+        env:
+          DISTRIBUTION: ${{ steps.stack.outputs.distribution }}
+        run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*" > /dev/null
+      - name: Smoke test
+        env:
+          URL: ${{ steps.stack.outputs.url }}
+        run: |
+          for attempt in $(seq 1 20); do
+            curl -fsS "$URL/lichess/abcd1234" | grep -q 'id="root"' && break
+            sleep 15
+          done
+          curl -fsS "$URL/lichess/abcd1234" | grep -q 'id="root"'
+          curl -fsSI "$URL/" | grep -qi "^content-security-policy: default-src 'self'"
+          curl -fsSI "$URL/" | grep -qi "^strict-transport-security:"
+          curl -fsSI "$URL/engine/stockfish-19-lite-single.wasm" | grep -qi "^content-type: application/wasm"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "http://${URL#https://}/")" = "301"
