@@ -51,6 +51,7 @@ Keep the unit and e2e tests for each of these passing when changing how the pane
 The panels sit next to a game in progress:
 
 - They must read at a glance. Animations that reveal data are short and run once, data never waits for an animation, and `prefers-reduced-motion` stops them all (at the end of `src/shared/panel.css`).
+- On Lichess, each bar is a stack of the board's squares with all but one faded out. See-through colours, such as the greys, look lighter while stacked, so those squares fade as they move. Don't make the greys opaque instead: the bars would lose contrast in the transparent theme.
 - Colours come from the sites' CSS variables, so every theme works: light and dark on Chess.com, and light, dark and transparent on Lichess. Keep text contrast accessible.
 - The Chess.com panel fits a window 720px tall without scrolling.
 - Keep the two sites' panels consistent with each other.
