@@ -76,6 +76,7 @@ test.describe("on Lichess", () => {
 
     await expect(postgameTab(page)).toHaveAttribute("aria-selected", "true");
     await expect(postgameTab(page)).toHaveText("");
+    await expect(card(page).getByRole("link")).toBeVisible();
     expect(await heightOf(panel)).toEqual(height);
     await expect(panel).toHaveScreenshot("lichess-narrow.png");
   });
@@ -213,7 +214,7 @@ test.describe("on Chess.com", () => {
 
     await finishChesscomGame(page, finishedGame("missedMate"));
 
-    await expect(card(page)).toBeVisible();
+    await expect(card(page).getByRole("link")).toBeVisible();
     expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
     await expect(card(page)).toHaveScreenshot("chesscom-light.png");
   });
