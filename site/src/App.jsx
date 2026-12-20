@@ -1,0 +1,83 @@
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { Link } from "@/components/Link.jsx";
+import { CopyVerdicts } from "@/components/Verdict.jsx";
+import { IS_TRIAL, NAME } from "@/config.js";
+import { readLanguage, readPlayers, saveLanguage } from "@/games/saved.js";
+import { useLocation } from "@/hooks/useLocation.js";
+import { TextContext } from "@/hooks/useText.js";
+import { AboutPage } from "@/pages/AboutPage.jsx";
+import { GamePage } from "@/pages/GamePage.jsx";
+import { GamesPage } from "@/pages/GamesPage.jsx";
+import { HomePage } from "@/pages/HomePage.jsx";
+import { createText, detectLanguage, LANGUAGES } from "@/text/index.js";
+
+const GAME_PATH = /^\/(chesscom|lichess)\/([\w-]+)\/?$/;
+const LANGUAGE_NAMES = { en: "English", ru: "Русский" };
+const SituationsPage =
+  import.meta.env.DEV || import.meta.env.MODE === "trial" ? lazy(() => import("@/trial/SituationsPage.jsx")) : null;
+
+export function App() {
+  const { path, query } = useLocation();
+  const [chosen, setChosen] = useState(readLanguage);
+  const code = [query.get("lang"), chosen].find((option) => option in LANGUAGES) ?? detectLanguage();
+  const text = useMemo(() => createText(code), [code]);
+  const { t } = text;
+  const hasPlayers = Object.values(readPlayers()).some(Boolean);
+
+  useEffect(() => {
+    document.documentElement.lang = code;
+    document.title = `${NAME}: ${t("tagline")}`;
+  }, [code, t]);
+
+  return (
+    <TextContext value={text}>
+      <div className="page">
+        <header className="header">
+          <Link href="/" className="brand">
+            <img src="/logo.png" alt="" width="32" height="32" />
+            {NAME}
+          </Link>
+          <nav>
+            {IS_TRIAL && <Link href="/situations">{t("situations")}</Link>}
+            {hasPlayers && <Link href="/games">{t("yourGames")}</Link>}
+          </nav>
+        </header>
+        <main>
+          <Suspense fallback={null}>
+            <Page path={path} />
+          </Suspense>
+        </main>
+        <footer className="footer">
+          <span>{t("notAffiliated")}</span>
+          <Link href="/about">{t("about")}</Link>
+          {Object.entries(LANGUAGE_NAMES)
+            .filter(([other]) => other !== code)
+            .map(([other, name]) => (
+              <button
+                key={other}
+                type="button"
+                className="link-button"
+                lang={other}
+                onClick={() => {
+                  saveLanguage(other);
+                  setChosen(other);
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          {IS_TRIAL && <CopyVerdicts key={path} />}
+        </footer>
+      </div>
+    </TextContext>
+  );
+}
+
+function Page({ path }) {
+  const [, site, id] = path.match(GAME_PATH) ?? [];
+  if (id) return <GamePage key={path} site={site} id={id} />;
+  if (path === "/games") return <GamesPage />;
+  if (path === "/about") return <AboutPage />;
+  if (path === "/situations" && SituationsPage) return <SituationsPage />;
+  return <HomePage />;
+}

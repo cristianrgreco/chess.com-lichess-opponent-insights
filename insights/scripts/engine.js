@@ -5,7 +5,10 @@ import { createInterface } from "node:readline";
 const ENGINE = path.resolve(import.meta.dirname, "../../site/public/engine/stockfish-19-lite-single.js");
 
 export async function startEngine() {
-  const engine = spawn(process.execPath, [ENGINE]);
+  const engine = spawn(process.execPath, [ENGINE], { stdio: ["pipe", "pipe", "inherit"] });
+  engine.once("exit", (code) => {
+    if (code) throw new Error(`The engine stopped with code ${code}`);
+  });
   const lines = createInterface({ input: engine.stdout });
   const ask = (command, answer, onLine = () => {}) =>
     new Promise((resolve) => {
@@ -20,14 +23,20 @@ export async function startEngine() {
       engine.stdin.write(`${command}\n`);
     });
   await ask("uci", "uciok");
+  let queue = Promise.resolve();
+
+  async function search(fen, nodes) {
+    let latest = { cp: 0, mate: null, pv: [] };
+    await ask(`ucinewgame\nposition fen ${fen}\ngo nodes ${nodes}`, "bestmove", (line) => {
+      latest = parseScore(line) ?? latest;
+    });
+    return latest;
+  }
 
   return {
-    async evaluate(fen, nodes) {
-      let latest = { cp: 0, mate: null, pv: [] };
-      await ask(`ucinewgame\nposition fen ${fen}\ngo nodes ${nodes}`, "bestmove", (line) => {
-        latest = parseScore(line) ?? latest;
-      });
-      return latest;
+    evaluate(fen, nodes) {
+      queue = queue.then(() => search(fen, nodes));
+      return queue;
     },
     stop: () => engine.kill(),
   };

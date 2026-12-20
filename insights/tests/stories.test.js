@@ -9,12 +9,21 @@ import { checkHeadline, checkReason } from "./support/truth.js";
 const answers = readAnswers();
 const recorded = readGames().filter(({ recorded: isRecorded }) => isRecorded);
 
-describe.each(recorded.map((data) => [data.id, data]))("%s", (id, data) => {
+const analyses = new Map();
+function analyse(data) {
+  if (!analyses.has(data.id)) {
+    const game = toGame(data);
+    analyses.set(data.id, analyseGame(game, createRecordedEngine(game, answers[data.id])));
+  }
+  return analyses.get(data.id);
+}
+
+describe.each(recorded.map((data) => [data.id, data]))("%s", (_, data) => {
   const game = toGame(data);
   let analysis;
 
   beforeAll(async () => {
-    analysis = await analyseGame(game, createRecordedEngine(game, answers[id]));
+    analysis = await analyse(data);
   });
 
   test("tells the expected story", () => {
@@ -38,8 +47,7 @@ describe.each(recorded.map((data) => [data.id, data]))("%s", (id, data) => {
 test("gives most turning moves a concrete reason", async () => {
   const turns = [];
   for (const data of recorded) {
-    const game = toGame(data);
-    const { moments } = await analyseGame(game, createRecordedEngine(game, answers[data.id]));
+    const { moments } = await analyse(data);
     turns.push(...moments.filter(({ isTurn }) => isTurn));
   }
 
@@ -57,8 +65,8 @@ function summarise(game, { story, level, accuracy, moments }) {
     `card: ${findHook(game)?.kind ?? "none"}`,
     `accuracy: ${accuracy.you} and ${accuracy.opponent}`,
     ...moments.map(
-      ({ ply, mine, isTurn, before, after, reason }) =>
-        `${isTurn ? "* " : "  "}${mine ? "you" : "they"} ${notation(ply, game.moves[ply].san)} ${Math.round(before)}>${Math.round(after)} ${reason.kind}`,
+      ({ ply, mine, isTurn, isOnCard, before, after, reason }) =>
+        `${isTurn ? "*" : " "}${isOnCard ? "+" : " "}${mine ? "you" : "they"} ${notation(ply, game.moves[ply].san)} ${Math.round(before)}>${Math.round(after)} ${reason.kind}`,
     ),
   ].join("\n");
 }

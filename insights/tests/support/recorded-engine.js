@@ -16,7 +16,8 @@ export function nameOf(game, fen) {
       parts[5] === fullmoves
     );
   };
-  return `${game.positions.findIndex(isPassed)} passed`;
+  const passed = game.positions.findIndex(isPassed);
+  return passed >= 0 ? `${passed} passed` : fen;
 }
 
 export const pack = ({ cp, mate, pv }) =>

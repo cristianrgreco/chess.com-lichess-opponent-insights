@@ -4,9 +4,10 @@ exports[`chesscom-000 > tells the expected story 1`] = `
 "lost by resignation: lostInOneMove, plain
 headline: levelUntil 14
 card: theyMissedMate
-accuracy: 82 and 91
+accuracy: 83 and 91
 * you 14…O-O 51>12 ignoredMaterialThreat
-  they 17.Bxc6 7>22 better"
+  they 17.Bxc6 7>22 better
+ +they 41.Qd3 0>0 notAMistake"
 `;
 
 exports[`chesscom-001 > tells the expected story 1`] = `
@@ -35,7 +36,7 @@ card: missedPiece
 accuracy: 64 and 71
   you 7.d4 89>48 fork
   they 9…g6 38>92 pieceLeft
-* you 10.Bc4 92>41 missesPiece"
+*+you 10.Bc4 92>41 missesPiece"
 `;
 
 exports[`chesscom-004 > tells the expected story 1`] = `
@@ -72,6 +73,7 @@ card: theyMissedPiece
 accuracy: 68 and 61
   they 8.Nd5 37>82 better
   you 18…Qc6 98>50 pieceMovedIntoDanger
+ +they 19.Be6+ 50>52 notAMistake
 * they 20.Bh3 53>97 losesMaterial"
 `;
 
@@ -90,7 +92,8 @@ card: theyMissedPiece
 accuracy: 78 and 83
   they 2…g6 47>90 fork
 * you 27.Rxe7+ 88>45 pieceMovedIntoDanger
-  you 29.e5 44>22 losesMaterial"
+  you 29.e5 44>22 losesMaterial
+ +they 36…Kg6 3>12 missesPiece"
 `;
 
 exports[`chesscom-010 > tells the expected story 1`] = `
@@ -144,9 +147,10 @@ exports[`chesscom-017 > tells the expected story 1`] = `
 "won by resignation: punishedMistake, plain
 headline: inControl 17
 card: missedPiece
-accuracy: 92 and 86
+accuracy: 93 and 86
   they 8…d6 48>70 missesMaterial
-* they 17…Rf3 51>80 ignoredMaterialThreat"
+* they 17…Rf3 51>80 ignoredMaterialThreat
+ +you 19.Rc1 91>89 notAMistake"
 `;
 
 exports[`chesscom-021 > tells the expected story 1`] = `
@@ -202,7 +206,7 @@ accuracy: 36 and 41
   they 10…O-O-O 78>92 losesMaterial
   you 11.Re1 92>73 missesMaterial
   you 13.Qa4 83>10 pieceMovedIntoDanger
-  they 13…Nf6 10>92 ignoredThreat
+ +they 13…Nf6 10>92 ignoredThreat
 * you 14.Nb5 92>4 ignoredThreat"
 `;
 
@@ -238,7 +242,7 @@ accuracy: 66 and 56
   they 8…Ng6 61>85 losesMaterial
   they 11…Qe7 68>82 better
 * they 12…Bg4 69>93 pieceMovedIntoDanger
-  you 13.Qg3 93>76 missesPiece
+ +you 13.Qg3 93>76 missesPiece
   they 13…Nd7 76>93 ignoredThreat"
 `;
 
@@ -249,7 +253,7 @@ card: missedPiece
 accuracy: 69 and 79
   you 5.Bb5 55>9 ignoredThreat
   they 16…Qc4 16>76 pieceMovedIntoDanger
-* you 17.dxc5 76>13 missesPiece"
+*+you 17.dxc5 76>13 missesPiece"
 `;
 
 exports[`chesscom-037 > tells the expected story 1`] = `
@@ -259,7 +263,8 @@ card: missedMate
 accuracy: 92 and 87
 * they 10…Be6 66>90 fork
   you 12.Qd4 92>70 missesPiece
-  they 15…f6 76>96 kingAttack"
+  they 15…f6 76>96 kingAttack
+ +you 27.Rad1 100>98 notAMistake"
 `;
 
 exports[`chesscom-039 > tells the expected story 1`] = `
@@ -269,7 +274,7 @@ card: theyMissedPiece
 accuracy: 71 and 74
   they 28.Kc2 28>77 losesMaterial
   you 31…g6 59>11 ignoredThreat
-  they 32.Rh6 11>59 missesPiece
+ +they 32.Rh6 11>59 missesPiece
   you 32…Nf5 59>22 ignoredMaterialThreat
   you 61…a3 50>8 promotion"
 `;
@@ -279,6 +284,7 @@ exports[`chesscom-046 > tells the expected story 1`] = `
 headline: losingButTheyRanOut
 card: theyMissedPiece
 accuracy: 82 and 87
+ +they 5…Bc5 51>52 notAMistake
   you 9.Qc3 53>22 better
   they 29…Ng4 49>72 betterDefence
   you 41.Re1 86>65 betterDefence
@@ -356,7 +362,7 @@ card: hugeThink
 accuracy: 64 and 65
   they 8…Nh5 51>81 better
   you 9.Bg5 81>51 lostAdvantage
-* you 21.Rf3 95>51 better
+*+you 21.Rf3 95>51 better
   they 21…Rg8 51>73 better
   you 22.Rbf1 73>40 lostAdvantage
   they 26…b6 54>95 losesMaterial"
@@ -390,7 +396,8 @@ accuracy: 81 and 89
   you 36.Qxb4 69>50 better
   they 41…Qf5 67>79 better
   you 42.Qf3 79>50 lostAdvantage
-* you 48.Qg2 50>2 fork"
+* you 48.Qg2 50>2 fork
+ +they 68…Qb5+ 0>0 notAMistake"
 `;
 
 exports[`chesscom-077 > tells the expected story 1`] = `
@@ -398,7 +405,8 @@ exports[`chesscom-077 > tells the expected story 1`] = `
 headline: evenDraw
 card: longThink
 accuracy: 94 and 94
-  you 25…g6 44>36 better"
+  you 25…g6 44>36 better
+ +you 31…Qf6 52>50 notAMistake"
 `;
 
 exports[`chesscom-080 > tells the expected story 1`] = `
@@ -416,6 +424,7 @@ exports[`chesscom-082 > tells the expected story 1`] = `
 headline: outplayed
 card: longThink
 accuracy: 83 and 91
+ +you 16.Bd2 57>54 notAMistake
   they 28…Qc6 50>61 better
   they 29…Ne4 62>72 betterDefence
   you 30.Bxe4 72>50 lostAdvantage
@@ -444,8 +453,9 @@ exports[`chesscom-092 > tells the expected story 1`] = `
 "lost by time: outplayed, strong
 headline: outplayed
 card: longThink
-accuracy: 84 and 87
+accuracy: 85 and 88
   they 27.a5 32>47 ignoredMaterialThreat
+ +you 29…Ree8 49>49 notAMistake
   you 31…Nd5 55>46 better
   you 37…Ne6 54>39 better
   they 39.Kg1 26>48 lostAdvantage
@@ -473,11 +483,12 @@ exports[`chesscom-099 > tells the expected story 1`] = `
 "lost by resignation: outplayed, strong
 headline: outplayed
 card: missedPiece
-accuracy: 78 and 85
+accuracy: 78 and 84
   they 4.f3 47>56 missesMaterial
   you 4…Nf6 56>46 ignoredMaterialThreat
   they 6.d5 39>50 better
-  you 8…d4 42>29 kingAttack"
+  you 8…d4 42>29 kingAttack
+ +you 12…Qd8 10>8 notAMistake"
 `;
 
 exports[`chesscom-104 > tells the expected story 1`] = `
@@ -496,7 +507,8 @@ accuracy: 57 and 82
   you 25.Rxc7 87>73 better
   you 44.Rxh6 76>50 lostAdvantage
   they 44…Rf7 50>86 better
-* you 48.f7 92>9 promotion"
+* you 48.f7 92>9 promotion
+ +they 50…Qe7+ 0>9 missesMate"
 `;
 
 exports[`lichess-108 > tells the expected story 1`] = `
@@ -525,7 +537,7 @@ headline: outOfTimeAhead
 card: missedPiece
 accuracy: 58 and 56
   you 29…Qd7 90>58 lostAdvantage
-  you 33…Bxh3 95>43 missesPiece
+ +you 33…Bxh3 95>43 missesPiece
   they 34.Bf4 43>100 allowsMate
   you 34…Bg4 100>41 missesMate
   they 35.Ne4 41>98 fork"
@@ -536,7 +548,8 @@ exports[`lichess-117 > tells the expected story 1`] = `
 headline: outplayed
 card: theyMissedMate
 accuracy: 81 and 96
-  you 6…b4 25>5 ignoredThreat"
+  you 6…b4 25>5 ignoredThreat
+ +they 24.Bxg4+ 0>0 notAMistake"
 `;
 
 exports[`lichess-129 > tells the expected story 1`] = `
@@ -609,5 +622,6 @@ accuracy: 84 and 80
   they 13.Qc2 57>69 betterDefence
   you 15…Bg4 70>53 lostAdvantage
   they 18.Rd1 63>88 fork
-  you 19…Qd7 85>60 better"
+  you 19…Qd7 85>60 better
+ +you 28…Nxa3+ 100>100 notAMistake"
 `;

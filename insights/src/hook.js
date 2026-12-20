@@ -21,6 +21,12 @@ export function findHook(game) {
   return hooks.reduce((best, hook) => (hook.strength > best.strength ? hook : best));
 }
 
+const MISSED_PIECES = ["missedPiece", "theyMissedPiece"];
+const ABOUT_ONE_MOVE = ["missedMate", "theyMissedMate", ...MISSED_PIECES, "hugeThink", "longThink"];
+
+export const isAboutOneMove = (hook) => ABOUT_ONE_MOVE.includes(hook?.kind);
+export const isMissedPiece = (hook) => MISSED_PIECES.includes(hook?.kind);
+
 function missedChanceHooks(game) {
   return findMissedChances(game).map(({ type, ply, mine, number, played, piece, by, best }) => {
     if (type === "mate") {

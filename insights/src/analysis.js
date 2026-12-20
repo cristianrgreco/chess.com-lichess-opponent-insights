@@ -1,8 +1,9 @@
 import { Chess } from "chess.js";
-import { opposite } from "./board.js";
+import { opposite, toMove } from "./board.js";
 import { accuracyOf, winningChance } from "./chances.js";
 import { explainMove, isConcrete } from "./explain.js";
 import { isMine } from "./game.js";
+import { findHook, isAboutOneMove, isMissedPiece } from "./hook.js";
 import { findMoments, findSwings, levelOf, tellStory } from "./story.js";
 
 export const NODES = { read: 10_000, recheck: 100_000, reason: 400_000, threat: 100_000 };
@@ -10,16 +11,36 @@ const RECHECKED_SWING = 8;
 const MOST_RECHECKED = 6;
 const MOST_RETELLINGS = 3;
 
-export async function readGame(game, engine, { nodes = NODES.read, onPosition } = {}) {
-  const evaluations = [];
-  for (const fen of game.positions) {
-    evaluations.push(await evaluatePosition(engine, fen, nodes));
-    onPosition?.({ read: evaluations.length, total: game.positions.length, chances: chancesOf(game, evaluations) });
-  }
+export async function readGame(game, engine, { nodes = NODES.read, onPosition = () => {} } = {}) {
+  const { positions } = game;
+  const evaluations = Array(positions.length).fill(null);
+  let read = 0;
+  await Promise.all(
+    positions.map(async (fen, ply) => {
+      evaluations[ply] = await evaluatePosition(engine, fen, nodes);
+      const firstUnread = evaluations.indexOf(null);
+      const next = firstUnread < 0 ? positions.length : firstUnread;
+      if (next === read) return;
+      read = next;
+      onPosition({ read, total: positions.length, chances: chancesOf(game, evaluations.slice(0, read)) });
+    }),
+  );
   return evaluations;
 }
 
-export async function analyseGame(game, engine, { onUpdate = () => {} } = {}) {
+function rememberAnswers(engine) {
+  const answers = new Map();
+  return {
+    evaluate(fen, nodes) {
+      const question = `${nodes} ${fen}`;
+      if (!answers.has(question)) answers.set(question, engine.evaluate(fen, nodes));
+      return answers.get(question);
+    },
+  };
+}
+
+export async function analyseGame(game, askedEngine, { onUpdate = () => {}, startsWithHook = false } = {}) {
+  const engine = rememberAnswers(askedEngine);
   const evaluations = await readGame(game, engine, {
     onPosition: (progress) => onUpdate({ phase: "reading", ...progress }),
   });
@@ -37,24 +58,30 @@ export async function analyseGame(game, engine, { onUpdate = () => {} } = {}) {
     story = tellStory(game, chancesOf(game, evaluations));
   }
   const level = levelOf(game.players?.you.rating ?? null);
+  const hook = await checkHook(game, engine, findHook(game));
+  const shown = isAboutOneMove(hook) ? hook.ply : null;
   const describe = (isComplete) => {
     const chances = chancesOf(game, evaluations);
     return {
       phase: isComplete ? "complete" : "explaining",
       story,
+      hook,
       level,
       chances,
       accuracy: accuracyOfBoth(game, evaluations),
-      moments: describeMoments(game, chances, story, explanations),
+      moments: describeMoments(game, chances, { turn: story.turn, shown }, explanations),
     };
   };
+  if (startsWithHook && shown !== null) await explain(shown);
   onUpdate(describe(false));
 
   const moments = story.kind === "tooShort" ? [] : findMoments(game, chancesOf(game, evaluations), story, level);
-  for (const ply of moments) {
-    await explain(ply);
-    onUpdate(describe(false));
-  }
+  await Promise.all(
+    Array.from(new Set(shown === null ? moments : [shown, ...moments]), async (ply) => {
+      await explain(ply);
+      onUpdate(describe(false));
+    }),
+  );
   const analysis = describe(true);
   onUpdate(analysis);
   return analysis;
@@ -94,9 +121,11 @@ async function recheckSwings(game, engine, evaluations) {
     .toSorted((a, b) => Math.abs(b.change) - Math.abs(a.change))
     .slice(0, MOST_RECHECKED)
     .flatMap(({ ply }) => [ply, ply + 1]);
-  for (const ply of new Set(plies)) {
-    evaluations[ply] = await evaluatePosition(engine, game.positions[ply], NODES.recheck);
-  }
+  await Promise.all(
+    Array.from(new Set(plies), async (ply) => {
+      evaluations[ply] = await evaluatePosition(engine, game.positions[ply], NODES.recheck);
+    }),
+  );
 }
 
 async function explainPly(game, engine, evaluations, ply) {
@@ -104,19 +133,17 @@ async function explainPly(game, engine, evaluations, ply) {
   const { san } = game.moves[ply];
   const evaluate = (position, nodes) => evaluatePosition(engine, position, nodes);
 
-  const threat = await findThreat(engine, fen);
-  const quick = explainMove({
-    fen,
-    san,
-    before: await evaluate(fen, NODES.recheck),
-    after: await evaluate(next, NODES.recheck),
-    threat,
-  });
-  const before = await evaluate(fen, NODES.reason);
-  const after = await evaluate(next, NODES.reason);
+  const [threat, quickBefore, quickAfter, before, after] = await Promise.all([
+    findThreat(engine, fen),
+    evaluate(fen, NODES.recheck),
+    evaluate(next, NODES.recheck),
+    evaluate(fen, NODES.reason),
+    evaluate(next, NODES.reason),
+  ]);
   evaluations[ply] = before;
   evaluations[ply + 1] = after;
 
+  const quick = explainMove({ fen, san, before: quickBefore, after: quickAfter, threat });
   const careful = explainMove({ fen, san, before, after, threat });
   const isSure = isConcrete(quick) && isConcrete(careful);
   return isSure || !isConcrete(careful) ? careful : { ...careful, kind: "better" };
@@ -130,15 +157,24 @@ async function findThreat(engine, fen) {
   return evaluatePosition(engine, passed, NODES.threat);
 }
 
-function describeMoments(game, chances, { turn }, explanations) {
+async function checkHook(game, engine, hook) {
+  if (!isMissedPiece(hook)) return hook;
+  const chess = new Chess(game.positions[hook.ply]);
+  const { san } = chess.move({ ...toMove(hook.arrow), promotion: "q" });
+  const mover = winningChance(await evaluatePosition(engine, chess.fen(), NODES.recheck));
+  return { ...hook, capture: san, chance: game.moves[hook.ply].mine ? 100 - mover : mover };
+}
+
+function describeMoments(game, chances, { turn, shown }, explanations) {
   return Array.from(explanations, ([ply, reason]) => ({
     ply,
     mine: isMine(game, ply),
     isTurn: ply === turn,
+    isOnCard: ply === shown,
     before: chances[ply],
     after: chances[ply + 1],
     reason,
   }))
-    .filter(({ isTurn, reason }) => isTurn || reason.kind !== "notAMistake")
+    .filter(({ isTurn, isOnCard, reason }) => isTurn || isOnCard || reason.kind !== "notAMistake")
     .toSorted((a, b) => a.ply - b.ply);
 }

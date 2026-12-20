@@ -1,0 +1,106 @@
+import { useId } from "react";
+import { hasClocks } from "@insights/game.js";
+import { useText } from "@/hooks/useText.js";
+import { moveName } from "@/text/describe.js";
+
+const WIDTH = 1200;
+const HEIGHT = 130;
+const BARS_HEIGHT = 56;
+const LONGEST_BAR = 26;
+const TYPICAL_SHARE = 0.93;
+
+const pointsOf = (chances, plies) =>
+  chances.map((chance, ply) => `L${((ply / plies) * WIDTH).toFixed(1)} ${(HEIGHT * (1 - chance / 100)).toFixed(1)}`);
+
+export function ChancesArea({ chances, plies, children, label }) {
+  const end = ((chances.length - 1) / plies) * WIDTH;
+  return (
+    <svg className="chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={label}>
+      {chances.length > 0 && (
+        <path className="chart__area" d={`M0 ${HEIGHT}${pointsOf(chances, plies).join("")}L${end} ${HEIGHT}z`} />
+      )}
+      <path className="chart__middle" d={`M0 ${HEIGHT / 2}H${WIDTH}`} />
+      {children}
+    </svg>
+  );
+}
+
+export function Chart({ game, analysis, position, onMove, isPlain }) {
+  const { t } = useText();
+  const id = useId();
+  const { chances, story, moments } = analysis;
+  const plies = game.moves.length;
+  const at = (ply) => `M${((ply / plies) * WIDTH).toFixed(1)} 0V${HEIGHT}`;
+  const turn = moments.find(({ ply }) => ply === story.turn);
+  const name = position === 0 ? t("start") : moveName(game, position - 1);
+  const chance = t("accuracy", { accuracy: Math.round(chances[position]) });
+
+  return (
+    <section className="chances">
+      <div className="chances__heading">
+        <h2>
+          <label htmlFor={id}>{t("yourChances")}</label>
+        </h2>
+        <b>{isPlain ? name : `${name}, ${chance}`}</b>
+      </div>
+      <ChancesArea chances={chances} plies={plies} label={t("chancesLabel")}>
+        {turn && (
+          <path
+            className={`chart__turn chart__turn--${turn.after >= turn.before ? "good" : "bad"}`}
+            d={at(turn.ply + 1)}
+          />
+        )}
+        <path className="chart__cursor" d={at(position)} />
+      </ChancesArea>
+      <input
+        id={id}
+        className="chances__slider"
+        type="range"
+        min="0"
+        max={plies}
+        value={position}
+        aria-valuetext={name}
+        onChange={(event) => onMove(Number(event.target.value))}
+      />
+      {hasClocks(game) && <TimeBars game={game} turn={story.turn} />}
+    </section>
+  );
+}
+
+function TimeBars({ game, turn }) {
+  const { t } = useText();
+  const spent = game.moves.map((move) => move.spent);
+  const sorted = spent.toSorted((a, b) => a - b);
+  const typical = sorted[Math.floor(sorted.length * TYPICAL_SHARE)];
+  const most = Math.max(1, Math.min(sorted.at(-1), typical * 2.5));
+  const pairs = Math.ceil(spent.length / 2);
+  const longest = t("secondsPerMove", { longest: Math.round(sorted.at(-1)) });
+
+  return (
+    <>
+      <svg
+        className="times"
+        viewBox={`0 0 ${WIDTH} ${BARS_HEIGHT}`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={longest}
+      >
+        {game.moves.map(({ ply, mine }) => {
+          const height = Math.max(1, Math.min(1, spent[ply] / most) * LONGEST_BAR);
+          const isTurn = ply === turn && mine && game.result !== "won";
+          return (
+            <rect
+              key={ply}
+              className={`times__bar ${isTurn ? "times__bar--turn" : mine ? "times__bar--yours" : ""}`}
+              x={(Math.floor(ply / 2) / pairs) * WIDTH + 1}
+              y={mine ? BARS_HEIGHT / 2 - 1 - height : BARS_HEIGHT / 2 + 1}
+              width={WIDTH / pairs - 3}
+              height={height}
+            />
+          );
+        })}
+      </svg>
+      <p className="small">{longest}</p>
+    </>
+  );
+}

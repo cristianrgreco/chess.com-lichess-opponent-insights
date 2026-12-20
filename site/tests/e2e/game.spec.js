@@ -1,0 +1,132 @@
+import { expect, test } from "@playwright/test";
+import { addressOf, gameCalled } from "./fixtures.js";
+
+const card = (page) => page.locator(".card").first();
+const heading = (page) => card(page).getByRole("heading");
+
+test("explains a game carried in the link, without asking either site", async ({ page }) => {
+  const outside = [];
+  page.on("request", (request) => {
+    if (!request.url().startsWith("http://localhost")) outside.push(request.url());
+  });
+
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost");
+  await expect(heading(page)).toHaveText("Move 14 decided it");
+  await expect(card(page)).toContainText("They were already threatening Bxa4, taking your queen.");
+  expect(outside).toEqual([]);
+});
+
+test("lets you try the move again, and answers a bad and a good move", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  await page.getByRole("button", { name: "Try move 14 again" }).click();
+  await expect(heading(page)).toHaveText("What would you play?");
+
+  await page.getByRole("button", { name: "c3, knight, White" }).click();
+  await page.getByRole("button", { name: "d5", exact: true }).click();
+  await expect(heading(page)).toHaveText("Nd5 isn’t it");
+  await expect(card(page)).toContainText("Bxa4");
+
+  await page.getByRole("button", { name: "Take it back" }).click();
+  await page.getByRole("button", { name: "a4, queen, White" }).click();
+  await page.getByRole("button", { name: "c2, bishop, Black" }).click();
+  await expect(heading(page)).toHaveText("Qxc2 works");
+});
+
+test("plays through a better move and their reply", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+
+  await page.getByRole("button", { name: "Show a better move" }).click();
+  await expect(heading(page)).toContainText("14.Qxc2");
+  await page.getByRole("button", { name: "Back to the game" }).click();
+  await page.getByRole("button", { name: "Show their reply" }).click();
+
+  await expect(heading(page)).toContainText("After 14.Nb5");
+});
+
+test("lists the moves that mattered, and shows each one on the board", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  const queenMove = page.getByRole("button", { name: /13\.Qa4/ });
+
+  await queenMove.click();
+
+  await expect(queenMove).toHaveAttribute("aria-pressed", "true");
+  await expect(heading(page)).toHaveText("13.Qa4");
+  await expect(card(page)).toContainText("13.Qa4 puts your queen where the bishop can take it.");
+  await page.getByRole("button", { name: "Back to move 14" }).click();
+  await expect(heading(page)).toHaveText("Move 14 decided it");
+});
+
+test("keeps the card's promise to find the mate", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-037"), { card: true }));
+  await expect(heading(page)).toHaveText("Find the mate");
+
+  await page.getByRole("button", { name: "Show me" }).click();
+
+  await expect(card(page)).toContainText(/It was .*#\. Play it on the board\./);
+});
+
+test("opens on the piece that the card was about", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("lichess-113"), { card: true }));
+
+  await expect(heading(page)).toHaveText(/^33….*Bxh3/);
+});
+
+test("moves through the game with the keyboard", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  const slider = page.getByRole("slider");
+  await slider.focus();
+
+  await page.keyboard.press("Home");
+  await expect(page.locator(".chances b")).toHaveText("Start, 53%");
+  await page.keyboard.press("ArrowRight");
+
+  await expect(page.locator(".chances b")).toContainText("1.");
+});
+
+test("asks the engine only once for the same game", async ({ page }) => {
+  const game = gameCalled("chesscom-003");
+  await page.goto(addressOf(game));
+  await expect(page.getByRole("heading", { name: "Next time" })).toBeVisible();
+  await expect(page.getByText("Working out why")).toHaveCount(0);
+  const engines = [];
+  page.on("worker", (worker) => engines.push(worker.url()));
+
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("You missed a free rook");
+
+  expect(engines).toEqual([]);
+});
+
+test("says when a game is too short", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("lichess-193")));
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Too short to learn from");
+});
+
+const overflowing = (page) =>
+  page.evaluate(() =>
+    [document.documentElement, ...document.querySelectorAll("main *")]
+      .filter(({ scrollWidth, clientWidth }) => clientWidth > 0 && scrollWidth > clientWidth + 1)
+      .map(({ tagName, className }) => `${tagName} ${className}`),
+  );
+
+for (const id of ["chesscom-031", "chesscom-047", "chesscom-062", "lichess-113"]) {
+  test(`fits ${id} at every width, in both languages`, async ({ page }, { project }) => {
+    test.skip(project.name !== "desktop", "It sets its own widths");
+    await page.goto(addressOf(gameCalled(id)));
+    await expect(page.locator(".advice")).toBeVisible();
+    await expect(page.locator(".moments__note")).toHaveCount(0);
+
+    for (const lang of ["en", "ru"]) {
+      await page.goto(addressOf(gameCalled(id), { lang }));
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(page.locator(".advice")).toBeVisible();
+      for (const width of [320, 390, 768, 900, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await overflowing(page), `${lang} at ${width}`).toEqual([]);
+      }
+    }
+  });
+}

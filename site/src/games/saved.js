@@ -1,0 +1,61 @@
+const DATABASE = "games";
+const STORE = "analyses";
+const VERSION = 1;
+
+const toPromise = (request) =>
+  new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+
+function openDatabase() {
+  const request = indexedDB.open(DATABASE, VERSION);
+  request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+  return toPromise(request);
+}
+
+async function withStore(mode, run) {
+  try {
+    const database = await openDatabase();
+    const result = await toPromise(run(database.transaction(STORE, mode).objectStore(STORE)));
+    database.close();
+    return result;
+  } catch (err) {
+    console.log("Couldn't use the browser's storage", err);
+    return undefined;
+  }
+}
+
+export const ANALYSIS_VERSION = 1;
+export const keyOf = ({ site, id, side }) => [ANALYSIS_VERSION, site, id, side].join("/");
+
+export const saveAnalysis = (game, analysis) => withStore("readwrite", (store) => store.put(analysis, keyOf(game)));
+export const readAnalysis = (game) => withStore("readonly", (store) => store.get(keyOf(game)));
+export async function readAnalyses(games) {
+  const analyses = await Promise.all(games.map(readAnalysis));
+  return new Map(games.map((game, i) => [keyOf(game), analyses[i]]));
+}
+
+const PLAYERS = "players";
+export function readPlayers() {
+  try {
+    return JSON.parse(localStorage.getItem(PLAYERS)) ?? {};
+  } catch {
+    return {};
+  }
+}
+export const savePlayers = (players) => localStorage.setItem(PLAYERS, JSON.stringify(players));
+
+const VERDICTS = "verdicts";
+export function readVerdicts() {
+  try {
+    return JSON.parse(localStorage.getItem(VERDICTS)) ?? {};
+  } catch {
+    return {};
+  }
+}
+export const saveVerdicts = (verdicts) => localStorage.setItem(VERDICTS, JSON.stringify(verdicts));
+
+const LANGUAGE = "language";
+export const readLanguage = () => localStorage.getItem(LANGUAGE);
+export const saveLanguage = (code) => localStorage.setItem(LANGUAGE, code);

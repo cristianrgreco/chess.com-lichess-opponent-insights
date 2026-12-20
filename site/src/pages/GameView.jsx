@@ -1,0 +1,227 @@
+import { useEffect, useRef, useState } from "react";
+import { Board } from "@/components/Board.jsx";
+import { Card } from "@/components/Card.jsx";
+import { Chart } from "@/components/Chart.jsx";
+import { Moments } from "@/components/Moments.jsx";
+import { PlayerRow } from "@/components/PlayerRow.jsx";
+import { Usual } from "@/components/Usual.jsx";
+import { Verdict } from "@/components/Verdict.jsx";
+import { IS_TRIAL } from "@/config.js";
+import { createBrowserEngine } from "@/engine/browser-engine.js";
+import {
+  arrowOf,
+  askForLine,
+  bestLineOf,
+  isFair,
+  isPlain,
+  isYourPiece,
+  judge,
+  mateQuiz,
+  movesFrom,
+  openingMoment,
+  quizOf,
+  replyLineOf,
+  toneOf,
+  turnOf,
+} from "@/game/moments.js";
+import { useText } from "@/hooks/useText.js";
+import { describeAdvice, describeHeadline, moveName } from "@/text/describe.js";
+import { describeCard } from "@/text/describe-card.js";
+
+const STEP_MS = 1000;
+const prefersStillness = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const mainPosition = (game, { story }) => (story.turn === null ? game.positions.length - 1 : story.turn + 1);
+const showMain = (game, analysis) => ({ mode: "game", selected: null, position: mainPosition(game, analysis) });
+const showMoment = ({ ply, isTurn }) => ({ mode: "game", selected: isTurn ? null : ply, position: ply + 1 });
+const showQuiz = (view, quiz) => ({ ...view, mode: "try", quiz, picked: null, attempt: null, isShown: false });
+const showLine = (view, line) => ({ ...view, mode: "line", line, step: prefersStillness() ? line.moves.length : 0 });
+
+function openingView(game, analysis, isFromCard) {
+  const moment = isFromCard ? openingMoment(analysis) : null;
+  if (!moment) return showMain(game, analysis);
+  const view = showMoment(moment);
+  return analysis.hook.kind === "missedMate" ? showQuiz(view, mateQuiz(game, moment.ply)) : view;
+}
+
+export function GameView({ game, analysis, isFromCard }) {
+  const text = useText();
+  const [engine] = useState(() => createBrowserEngine());
+  const [chosenView, setView] = useState(null);
+  const view = chosenView ?? openingView(game, analysis, isFromCard);
+  const boardColumn = useRef(null);
+  const { moments, chances } = analysis;
+
+  useEffect(() => () => engine.stop(), [engine]);
+
+  const isPlayingLine = view.mode === "line" && view.step < view.line.moves.length;
+  useEffect(() => {
+    if (!isPlayingLine) return undefined;
+    const timer = setTimeout(
+      () => setView((current) => (current?.mode === "line" ? { ...current, step: current.step + 1 } : current)),
+      STEP_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [isPlayingLine, view.step]);
+
+  const moment = view.selected === null ? turnOf(analysis) : moments.find(({ ply }) => ply === view.selected);
+  const quiz = quizOf(game, analysis, moment);
+  const reply = moment && replyLineOf(game, analysis, moment);
+
+  function select(next) {
+    setView(next ? showMoment(next) : showMain(game, analysis));
+    const { top } = boardColumn.current.getBoundingClientRect();
+    if (top < 0) boardColumn.current.scrollIntoView({ behavior: prefersStillness() ? "auto" : "smooth" });
+  }
+
+  function scrub(position) {
+    const here = moments.find(({ ply, isTurn }) => ply === position - 1 && !isTurn);
+    setView({ mode: "game", selected: here?.ply ?? null, position });
+  }
+
+  function pick(square) {
+    if (view.mode !== "try" || view.attempt) return;
+    const fen = game.positions[view.quiz.ply];
+    const move = view.picked && movesFrom(fen, view.picked).find(({ to }) => to === square);
+    if (move) return attempt(move);
+    const isNewPiece = isYourPiece(fen, square) && square !== view.picked;
+    setView({ ...view, picked: isNewPiece ? square : null });
+  }
+
+  async function attempt(move) {
+    const settle = (result) =>
+      setView((current) => (current?.attempt?.move === move ? { ...current, attempt: { move, ...result } } : current));
+    setView({ ...view, picked: null, attempt: { move, status: "checking" } });
+    try {
+      settle({ status: "judged", ...(await judge(engine, game, view.quiz, move)) });
+    } catch (err) {
+      console.error("Couldn't judge the move", err);
+      settle({ status: "failed" });
+    }
+  }
+
+  async function showBest() {
+    if (moment) return setView(showLine(view, bestLineOf(game, analysis, moment)));
+    const line = await askForLine(engine, game, analysis, quiz);
+    setView((current) => (current === chosenView ? showLine(view, line) : current));
+  }
+
+  const position = view.mode === "game" ? view.position : (view.quiz?.ply ?? view.position);
+  const shownPosition = view.mode === "line" ? view.line.start : view.mode === "try" ? view.quiz.ply : view.position;
+  const board = describeBoard(game, view, moment);
+  const chance = chanceShown(view, chances);
+  const clocks = clocksAt(game, shownPosition);
+  const actions = {
+    startQuiz: () => setView(showQuiz(view, quiz)),
+    showBest,
+    showReply: () => setView(showLine(view, reply)),
+    showAnswer: () => setView({ ...view, isShown: true, picked: null }),
+    takeBack: () => setView(showQuiz(view, view.quiz)),
+    backToMoment: () => setView(moment ? showMoment(moment) : showMain(game, analysis)),
+    backToMain: () => select(null),
+  };
+  const card = describeCard(text, game, analysis, { view, moment, quiz, reply });
+
+  return (
+    <div className="game">
+      <div className="game__story">
+        <h1>{describeHeadline(text, game, analysis)}</h1>
+        <Card {...card} actions={actions}>
+          {IS_TRIAL && view.mode === "game" && (
+            <Verdict
+              key={view.selected ?? "story"}
+              game={game}
+              ply={view.selected}
+              sentence={[card.heading, ...card.sentences].join(" ")}
+            />
+          )}
+        </Card>
+        <Moments
+          game={game}
+          analysis={analysis}
+          selected={view.mode === "game" ? board.momentPly : null}
+          onSelect={select}
+        />
+        <section className="advice">
+          <h2>{text.t("nextTime")}</h2>
+          <p>{describeAdvice(text, game, analysis)}</p>
+        </section>
+        <Usual game={game} accuracy={analysis.accuracy} />
+      </div>
+      <div className="game__board-column">
+        <div className="game__board" ref={boardColumn}>
+          <PlayerRow {...game.players.opponent} fallback={text.t("opponentFallback")} clock={clocks.theirs} />
+          <div className="game__position">
+            <div className="chance-bar" aria-hidden="true">
+              <div style={{ height: `${chance}%` }} />
+            </div>
+            <Board
+              {...board}
+              isFlipped={game.side === "black"}
+              label={
+                position === 0
+                  ? text.t("start")
+                  : text.t("afterMove", { move: moveName(game, shownPosition - 1 < 0 ? 0 : shownPosition - 1) })
+              }
+              onPick={view.mode === "try" ? pick : null}
+            />
+          </div>
+          <PlayerRow {...game.players.you} fallback={text.t("youFallback")} clock={clocks.yours} />
+        </div>
+        <Chart game={game} analysis={analysis} position={shownPosition} onMove={scrub} isPlain={isPlain(analysis)} />
+      </div>
+    </div>
+  );
+}
+
+function describeBoard(game, view, moment) {
+  if (view.mode === "line") return describeLine(view);
+  if (view.mode === "try") return describeAttempt(game, view);
+  const { position } = view;
+  const last = game.moves[position - 1];
+  const isMoment = moment?.ply === position - 1;
+  const tone = isMoment && !isFair(moment) ? toneOf(moment) : "on";
+  const arrow = isMoment && arrowOf(game, moment);
+  return {
+    fen: game.positions[position],
+    marks: last ? markMove(last.uci, tone) : {},
+    arrows: arrow ? [arrow] : [],
+    momentPly: isMoment ? moment.ply : null,
+  };
+}
+
+function describeLine({ line, step }) {
+  const move = line.moves[step - 1];
+  return { fen: move?.fen ?? line.fen, marks: move ? markMove(move.uci, line.tone) : {} };
+}
+
+function describeAttempt(game, { quiz, picked, attempt }) {
+  const fen = game.positions[quiz.ply];
+  if (!attempt) {
+    const targets = picked ? movesFrom(fen, picked).map(({ to }) => to) : [];
+    return { fen, marks: picked ? { [picked]: "on" } : {}, targets };
+  }
+  const { move, status, isGood, replyUci } = attempt;
+  const tone = status === "judged" ? (isGood ? "good" : "bad") : "on";
+  return {
+    fen: move.fen,
+    marks: markMove(move.uci, tone),
+    arrows: replyUci && !isGood ? [{ uci: replyUci, tone: "bad" }] : [],
+  };
+}
+
+const markMove = (uci, tone) => ({ [uci.slice(0, 2)]: tone, [uci.slice(2, 4)]: tone });
+
+function chanceShown({ mode, position, line, quiz, attempt }, chances) {
+  if (mode === "line") return line.chance;
+  if (mode === "try") return attempt?.chance ?? chances[quiz.ply];
+  return chances[position];
+}
+
+function clocksAt(game, position) {
+  const clockOf = (mine) => {
+    const last = game.moves.findLast((move) => move.ply < position && move.mine === mine);
+    return last ? last.clock : (game.timeControl?.initial ?? null);
+  };
+  return { yours: clockOf(true), theirs: clockOf(false) };
+}

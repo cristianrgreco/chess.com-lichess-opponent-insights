@@ -1,0 +1,142 @@
+import { useEffect, useMemo, useState } from "react";
+import { moveNumber } from "@insights/board.js";
+import { isMine } from "@insights/game.js";
+import { decodeGame } from "@insights/handoff.js";
+import { findSwings } from "@insights/story.js";
+import { Board } from "@/components/Board.jsx";
+import { ChancesArea } from "@/components/Chart.jsx";
+import { Message } from "@/components/Message.jsx";
+import { readPlayers } from "@/games/saved.js";
+import { PROBLEMS, readGame, SiteError } from "@/games/sites.js";
+import { useAnalysis } from "@/hooks/useAnalysis.js";
+import { useLocation } from "@/hooks/useLocation.js";
+import { useText } from "@/hooks/useText.js";
+import { GameView } from "@/pages/GameView.jsx";
+import { describeOutcome, formatTimeControl, moveName, siteName } from "@/text/describe.js";
+
+const SHORTEST_GAME = 10;
+const STANDS_OUT = 15;
+
+export function GamePage({ site, id }) {
+  const { hash, query } = useLocation();
+  const carried = useMemo(() => decodeGame({ site, id, hash }), [site, id, hash]);
+  const isFromCard = new URLSearchParams(hash.slice(1)).get("from") === "card";
+  const username = query.get("as") ?? readPlayers()[site];
+
+  return carried ? (
+    <ReadyGame game={carried} isFromCard={isFromCard} />
+  ) : (
+    <FetchedGame site={site} id={id} username={username} side={query.get("side") ?? undefined} />
+  );
+}
+
+function FetchedGame({ site, id, username, side }) {
+  const { t } = useText();
+  const [attempt, setAttempt] = useState(0);
+  const [{ game, problem }, setState] = useState({});
+
+  useEffect(() => {
+    let isCurrent = true;
+    readGame({ site, id, username, side })
+      .then((found) => isCurrent && setState({ game: found }))
+      .catch((err) => {
+        console.error("Couldn't read the game", err);
+        if (isCurrent) setState({ problem: err instanceof SiteError ? err.problem : PROBLEMS.offline });
+      });
+    return () => {
+      isCurrent = false;
+    };
+  }, [site, id, username, side, attempt]);
+
+  function tryAgain() {
+    setState({});
+    setAttempt(attempt + 1);
+  }
+
+  if (game) return <ReadyGame game={game} />;
+  if (!problem) return <Message title={t("readingGames")} />;
+  return (
+    <Message
+      title={t(`problem_${problem}`)}
+      action={
+        <button type="button" className="button button--main" onClick={tryAgain}>
+          {t("tryRequestAgain")}
+        </button>
+      }
+    >
+      {t(`problem_${problem}Why`)}
+    </Message>
+  );
+}
+
+function ReadyGame({ game, isFromCard = false }) {
+  const text = useText();
+  const { t, tCount } = text;
+  const details = { site: siteName(game.site), outcome: describeOutcome(text, game) };
+  return (
+    <>
+      <p className="game-line">
+        {game.timeControl
+          ? t("gameLine", { ...details, time: formatTimeControl(game.timeControl) })
+          : t("gameLineUntimed", details)}
+      </p>
+      {game.moves.length < SHORTEST_GAME ? (
+        <Message title={t("problem_tooShort")}>
+          {tCount("problem_tooShortWhy", Math.ceil(game.moves.length / 2))}
+        </Message>
+      ) : (
+        <AnalysedGame key={`${game.site}/${game.id}/${game.side}`} game={game} isFromCard={isFromCard} />
+      )}
+    </>
+  );
+}
+
+function AnalysedGame({ game, isFromCard }) {
+  const { t } = useText();
+  const analysis = useAnalysis(game, { startsWithHook: isFromCard });
+
+  if (analysis.phase === "failed") return <Message title={t("problem_engine")}>{t("problem_engineWhy")}</Message>;
+  if (analysis.phase === "reading") return <Reading game={game} chances={analysis.chances} />;
+  return <GameView game={game} analysis={analysis} isFromCard={isFromCard} />;
+}
+
+function Reading({ game, chances }) {
+  const { t } = useText();
+  const plies = game.moves.length;
+  const read = Math.max(0, chances.length - 1);
+  const [biggest] = findSwings(chances)
+    .filter(({ ply, change }) => (isMine(game, ply) ? -change : change) >= STANDS_OUT)
+    .toSorted((a, b) => Math.abs(b.change) - Math.abs(a.change));
+
+  return (
+    <div className="reading">
+      <div className="reading__board">
+        <Board fen={game.positions[read]} isFlipped={game.side === "black"} label={t("board")} />
+      </div>
+      <div className="reading__progress">
+        <h1>{t("reading")}</h1>
+        <progress max={plies} value={read} aria-label={t("reading")} />
+        <p>{t("readingMove", { move: moveNumber(Math.max(0, read - 1)), total: Math.ceil(plies / 2) })}</p>
+        <div className="card">
+          {biggest ? (
+            <>
+              <h2>{t("standsOut")}</h2>
+              <p>
+                {t("standsOutText", {
+                  move: moveName(game, biggest.ply),
+                  before: Math.round(biggest.before),
+                  after: Math.round(biggest.after),
+                })}
+              </p>
+            </>
+          ) : (
+            <p>{t(read === plies ? "explaining" : "nothingYet")}</p>
+          )}
+        </div>
+      </div>
+      <div className="reading__chart">
+        <ChancesArea chances={chances} plies={plies} label={t("chancesLabel")} />
+      </div>
+    </div>
+  );
+}
