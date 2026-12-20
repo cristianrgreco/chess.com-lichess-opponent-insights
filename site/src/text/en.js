@@ -41,6 +41,7 @@ export default {
     readingGames: "Reading your games…",
     noGames: "No finished games found.",
     notReadYet: "Not read yet",
+    readingThis: "Reading…",
     about: "About",
     white: "White",
     black: "Black",

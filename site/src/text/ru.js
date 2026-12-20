@@ -68,6 +68,7 @@ export default {
     readingGames: "Читаем ваши партии…",
     noGames: "Завершённых партий не нашлось.",
     notReadYet: "Ещё не разобрана",
+    readingThis: "Читаем…",
     about: "О сайте",
     white: "белые",
     black: "чёрные",
