@@ -85,6 +85,38 @@ test("moves through the game with the keyboard", async ({ page }) => {
   await expect(page.locator(".chances b")).toContainText("1.");
 });
 
+test("drags a piece to try a move", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  await page.getByRole("button", { name: "Try move 14 again" }).click();
+  const board = page.locator(".board");
+  const box = await board.boundingBox();
+  const centreOf = (column, row) => [box.x + ((column + 0.5) * box.width) / 8, box.y + ((row + 0.5) * box.height) / 8];
+
+  await page.mouse.move(...centreOf(0, 4));
+  await page.mouse.down();
+  await page.mouse.move(...centreOf(1, 5), { steps: 4 });
+  await page.mouse.move(...centreOf(2, 6), { steps: 4 });
+  await page.mouse.up();
+
+  await expect(heading(page)).toHaveText("Qxc2 works");
+});
+
+test("steps through the game with the arrow keys and the move list", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  const current = page.locator(".move-list [aria-current]");
+  await expect(current).toHaveText("Nb5");
+
+  await page.keyboard.press("ArrowLeft");
+  await expect(current).toHaveText("Nf6");
+  await page.keyboard.press("Home");
+  await expect(current).toHaveCount(0);
+  await page.keyboard.press("End");
+  await expect(page.locator(".chances b")).toContainText("20…");
+  await page.locator(".move-list").getByRole("button", { name: "Qa4", exact: true }).click();
+
+  await expect(heading(page)).toHaveText("13.Qa4");
+});
+
 test("asks the engine only once for the same game", async ({ page }) => {
   const game = gameCalled("chesscom-003");
   await page.goto(addressOf(game));

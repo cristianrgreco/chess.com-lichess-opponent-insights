@@ -313,6 +313,7 @@ export default {
     chancesLabel: "Your winning chances through the game",
     secondsPerMove: "Seconds per move: you above, them below. Longest {longest}.",
     moveInGame: "Move in the game",
+    moves: "Moves",
     start: "Start",
     opponentFallback: "Your opponent",
     youFallback: "You",

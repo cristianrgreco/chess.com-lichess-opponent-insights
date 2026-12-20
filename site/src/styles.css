@@ -234,6 +234,7 @@ main {
 .board {
   position: relative;
   width: 100%;
+  user-select: none;
   aspect-ratio: 1;
   border-radius: 5px;
   overflow: hidden;
@@ -289,18 +290,61 @@ main {
   outline-offset: -3px;
 }
 
-.square img {
+.board__pieces {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  pointer-events: none;
 }
 
-.square__target {
+.piece {
   position: absolute;
-  inset: 35%;
+  top: 0;
+  left: 0;
+  width: 12.5%;
+  height: 12.5%;
+  transition: translate 0.16s ease-out;
+}
+
+.piece--held {
+  z-index: 2;
+  transition: none;
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 35%));
+}
+
+.board--playable {
+  touch-action: none;
+}
+
+.board--dragging {
+  cursor: grabbing;
+}
+
+.board__targets {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.target {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12.5%;
+  height: 12.5%;
+}
+
+.target::after {
+  position: absolute;
+  inset: 36%;
   border-radius: 50%;
   background: rgb(10 30 35 / 45%);
+  content: "";
+}
+
+.target--capture::after {
+  inset: 4%;
+  border: 0.35em solid rgb(10 30 35 / 45%);
+  background: none;
 }
 
 .board__arrows {
@@ -400,8 +444,12 @@ main {
   order: 6;
 }
 
-.usual {
+.move-list {
   order: 7;
+}
+
+.usual {
+  order: 8;
 }
 
 .game__board {
@@ -611,6 +659,75 @@ main {
   flex-direction: column;
   align-items: flex-start;
   gap: 8px;
+}
+
+.move-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.move-list ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 2px 12px;
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.move-list li {
+  display: grid;
+  grid-template-columns: 34px 1fr 1fr;
+  align-items: center;
+}
+
+.move-list__number {
+  color: var(--mute);
+  font-size: 0.875rem;
+}
+
+.move-list__move {
+  position: relative;
+  min-height: 32px;
+  border: 0;
+  border-radius: 4px;
+  padding: 2px 6px 2px 14px;
+  background: none;
+  color: var(--ink);
+  font-size: 0.9375rem;
+  text-align: left;
+}
+
+.move-list__move:hover {
+  background: var(--card);
+}
+
+.move-list__move[aria-current="step"] {
+  background: var(--field);
+  font-weight: 700;
+}
+
+.move-list__move--good::before,
+.move-list__move--bad::before,
+.move-list__move--mate::before {
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--good);
+  content: "";
+  translate: 0 -50%;
+}
+
+.move-list__move--bad::before,
+.move-list__move--mate::before {
+  background: var(--bad);
 }
 
 .dots {

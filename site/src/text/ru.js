@@ -347,6 +347,7 @@ export default {
     chancesLabel: "Ваши шансы на победу по ходу партии",
     secondsPerMove: "Время на ход: сверху вы, снизу соперник. Самый долгий: {longest} с.",
     moveInGame: "Ход партии",
+    moves: "Ходы",
     start: "Начало",
     opponentFallback: "Соперник",
     youFallback: "Вы",

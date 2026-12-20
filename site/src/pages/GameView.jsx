@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Board } from "@/components/Board.jsx";
 import { Card } from "@/components/Card.jsx";
 import { Chart } from "@/components/Chart.jsx";
 import { Moments } from "@/components/Moments.jsx";
+import { MoveList } from "@/components/MoveList.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { Usual } from "@/components/Usual.jsx";
 import { Verdict } from "@/components/Verdict.jsx";
@@ -67,6 +68,23 @@ export function GameView({ game, analysis, isFromCard }) {
   const moment = view.selected === null ? turnOf(analysis) : moments.find(({ ply }) => ply === view.selected);
   const quiz = quizOf(game, analysis, moment);
   const reply = moment && replyLineOf(game, analysis, moment);
+
+  const stepThrough = useEffectEvent((event) => {
+    const isTyping = event.target.closest("input, textarea, select, .board");
+    if (isTyping || event.altKey || event.ctrlKey || event.metaKey) return;
+    const last = game.positions.length - 1;
+    const from = view.mode === "game" ? view.position : shownPosition;
+    const steps = { ArrowLeft: from - 1, ArrowRight: from + 1, Home: 0, End: last };
+    if (!(event.key in steps)) return;
+    event.preventDefault();
+    scrub(Math.max(0, Math.min(last, steps[event.key])));
+  });
+
+  useEffect(() => {
+    const onKeyDown = (event) => stepThrough(event);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   function select(next) {
     setView(next ? showMoment(next) : showMain(game, analysis));
@@ -161,11 +179,15 @@ export function GameView({ game, analysis, isFromCard }) {
                 shownPosition === 0 ? text.t("start") : text.t("afterMove", { move: moveName(game, shownPosition - 1) })
               }
               onPick={view.mode === "try" ? pick : null}
+              canDrag={(square) =>
+                view.mode === "try" && !view.attempt && isYourPiece(game.positions[view.quiz.ply], square)
+              }
             />
           </div>
           <PlayerRow {...game.players.you} fallback={text.t("youFallback")} clock={clocks.yours} />
         </div>
         <Chart game={game} analysis={analysis} position={shownPosition} onMove={scrub} isPlain={isPlain(analysis)} />
+        <MoveList game={game} analysis={analysis} position={shownPosition} onMove={scrub} />
       </div>
     </div>
   );
