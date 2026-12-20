@@ -24,6 +24,8 @@ Everything here is public, including pull requests, CI logs and CI artifacts. Ne
 
 Playwright traces record request headers. Any test that uses the real `LICHESS_PAT` must set `trace: "off"`, because CI uploads traces when a live test fails.
 
+`PRIVACY.md` is the privacy policy that the Chrome Web Store listing links to. When a change affects what the extension stores or sends, or what the API logs, update it and the README's privacy section in the same pull request, and tell the user if the data disclosures in the store dashboard need to change too. A policy isn't enough for sending anything new from the browser: the store also requires the player's consent inside the extension (question 10 of its User Data FAQ), so raise it with the user first.
+
 ## Other services
 
 Before telling the user that a service such as the Chrome Web Store, GitHub, AWS, Chess.com or Lichess can't do something, or how it behaves, check its current docs, try it where that's safe, and look at how others do it. Say what you checked and when, and say so when the docs don't cover it.

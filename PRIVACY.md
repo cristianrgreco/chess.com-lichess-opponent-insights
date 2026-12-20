@@ -1,0 +1,53 @@
+# Privacy policy
+
+*Last updated: 20 December 2026*
+
+This policy covers the [Chess.com/Lichess Opponent Insights](https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg) Chrome extension and the API behind it.
+
+The extension shows how your opponent plays, based on their public games. It uses data only for that and to keep it working and improve it. It has no ads, and we never sell data.
+
+## What the extension sends to our API
+
+When you start a game, the extension reads the game page and sends our API:
+
+- the site: Chess.com or Lichess
+- your opponent's username and colour
+- the game's speed, such as blitz
+- on Lichess, the access token you get by connecting your account
+
+It doesn't send your own username, your moves or the position on the board.
+
+## What our API does with it
+
+The API asks Chess.com or Lichess for your opponent's public games and ratings, works out the insights and sends them back. It has no database.
+
+Its logs keep each lookup for 14 days: the site, your opponent's username and colour, the game's speed, your opponent's rating to within 200 points, how long it took and any errors. We use them to fix problems and to see what speeds and levels the extension is used at. They don't say who looked the opponent up.
+
+The Lichess token is passed on to Lichess and never logged or stored by the API. As with any web request, your IP address and browser version reach the server. We don't log them.
+
+## What stays in your browser
+
+Chrome's extension storage keeps:
+
+- your Lichess access token, so you don't have to connect every time
+- how you left our panel, so it looks the same next time: whether it was open, and which of its own views was showing, such as Results or Openings. This is never about your browser's tabs or the pages you visit
+
+If you have Chrome sync turned on, Chrome may copy the token and the panel's last view to your other devices through your Google account. Removing the extension clears its storage in your browser.
+
+Connecting your account happens on Lichess's own page. The extension tells Lichess your username there, asks for no access beyond your public data, and never sees your password. You can withdraw its access in your Lichess account's security settings.
+
+## Who else receives data
+
+- **Chess.com and Lichess** receive the lookups described above, under their own privacy policies.
+- **Amazon Web Services** hosts our API and its logs, in London.
+- **Google** runs the Chrome Web Store, and gives us statistics about the extension's users and its store page, such as countries, languages and screen sizes. They're totals that don't identify anyone.
+
+Nobody else receives data from us, unless the law requires it.
+
+## Chrome Web Store user data policy
+
+Our use of information received from Google APIs, and of all user data, complies with the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements.
+
+## Changes and questions
+
+We update this page when what we do with data changes. Its [history](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/commits/main/PRIVACY.md) shows every change. If you have a question, [open an issue](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/issues). Issues are public, so leave out anything private.
