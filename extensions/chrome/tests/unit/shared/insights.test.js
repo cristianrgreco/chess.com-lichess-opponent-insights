@@ -54,48 +54,19 @@ describe("results", () => {
 });
 
 describe("openings", () => {
-  test("points out a strong opening", () => {
+  test("names the opening they play most, however well they do with it", () => {
     const { openings } = insightsFor({
       openings: [
         createOpening("Queens Pawn Opening Accelerated London System", { win: 9, lose: 1 }),
         createOpening("Scotch Game", { win: 5, lose: 10 }),
+        createOpening("Pirc Defense", { lose: 7 }),
       ],
     });
 
-    expect(openings).toEqual({ tone: "up", text: "Strong: Accelerated London System", detail: "won 9 of 10" });
+    expect(openings).toEqual({ tone: "note", text: "Scotch Game", detail: "in 15 of 32 games" });
   });
 
-  test("points out a weak opening when none is strong", () => {
-    const { openings } = insightsFor({
-      openings: [createOpening("Scotch Game", { win: 20, lose: 10 }), createOpening("Pirc Defense", { lose: 5 })],
-    });
-
-    expect(openings).toEqual({ tone: "down", text: "Weak: Pirc Defense", detail: "won 0 of 5" });
-  });
-
-  test("doesn't call an opening weak when the opponent still mostly wins with it", () => {
-    const { openings } = insightsFor({
-      openings: [createOpening("Scotch Game", { win: 30 }), createOpening("Pirc Defense", { win: 4, lose: 1 })],
-    });
-
-    expect(openings.text).toEqual("Scotch Game");
-  });
-
-  test("doesn't call an opening strong when the opponent still mostly loses with it", () => {
-    const { openings } = insightsFor({
-      openings: [createOpening("Scotch Game", { lose: 30 }), createOpening("Pirc Defense", { win: 2, lose: 3 })],
-    });
-
-    expect(openings.text).toEqual("Scotch Game");
-  });
-
-  test("names the most common opening when results are even", () => {
-    const { openings } = insightsFor({ openings: [createOpening("Scotch Game", { win: 10, lose: 10 })] });
-
-    expect(openings).toEqual({ tone: "note", text: "Scotch Game", detail: "in 20 of 20 games" });
-  });
-
-  test("ignores openings with too few games to judge", () => {
+  test("says nothing when they play no opening often", () => {
     const openings = ["Scotch Game", "Pirc Defense", "Ruy Lopez"].map((name) => createOpening(name, { win: 4 }));
 
     expect(insightsFor({ openings }).openings).toBeNull();

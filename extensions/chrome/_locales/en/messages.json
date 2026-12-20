@@ -365,22 +365,6 @@
       }
     }
   },
-  "strongOpening": {
-    "message": "Strong: $OPENING$",
-    "placeholders": {
-      "opening": {
-        "content": "$1"
-      }
-    }
-  },
-  "weakOpening": {
-    "message": "Weak: $OPENING$",
-    "placeholders": {
-      "opening": {
-        "content": "$1"
-      }
-    }
-  },
   "wonOf_one": {
     "message": "won $WON$ of $GAMES$",
     "placeholders": {
