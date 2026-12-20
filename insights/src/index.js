@@ -1,6 +1,6 @@
 export { analyseGame, accuracyOfBoth, evaluatePosition, NODES, readGame } from "./analysis.js";
 export { moveNumber, notation, PIECE_NAMES } from "./board.js";
-export { inferTimeControl, remainingClocks } from "./clocks.js";
+export { inferTimeControl, remainingClocks, speedOf } from "./clocks.js";
 export { isConcrete } from "./explain.js";
 export { createGame, hasClocks, isMine, lastClock, settledMaterial } from "./game.js";
 export { decodeGame, encodeGame } from "./handoff.js";

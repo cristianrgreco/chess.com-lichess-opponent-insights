@@ -112,7 +112,8 @@ headline: winningUntil 9
 card: lostQueen
 accuracy: 71 and 88
 * you 9.d5 89>57 losesMaterial
-  you 10.e6 58>17 losesMaterial"
+  you 10.e6 58>17 losesMaterial
+ +you 19.Qa6 11>2 pieceMovedIntoDanger"
 `;
 
 exports[`chesscom-012 > tells the expected story 1`] = `
@@ -140,7 +141,8 @@ card: heldUntil
 accuracy: 78 and 82
   you 5…Be6 45>22 better
   they 15.g3 14>50 losesMaterial
-* you 15…Bh6 50>26 missesMaterial"
+* you 15…Bh6 50>26 missesMaterial
+ +you 17…Nc6 25>8 ignoredThreat"
 `;
 
 exports[`chesscom-017 > tells the expected story 1`] = `
@@ -217,7 +219,8 @@ card: aheadUntil
 accuracy: 52 and 68
   you 9…g3 50>23 gainsTime
   they 12.Qh5 24>73 losesMaterial
-* you 14…d6 70>11 ignoredMaterialThreat"
+* you 14…d6 70>11 ignoredMaterialThreat
+ +you 15…Nf6 12>9 notAMistake"
 `;
 
 exports[`chesscom-034 > tells the expected story 1`] = `
@@ -333,12 +336,13 @@ exports[`chesscom-054 > tells the expected story 1`] = `
 "lost by resignation: lostInOneMove, middle
 headline: levelUntil 52
 card: heldUntil
-accuracy: 83 and 86
+accuracy: 82 and 86
   you 21.Rd1 42>14 pieceMovedIntoDanger
   they 21…Ne2+ 14>34 missesPiece
   they 29…e5+ 25>44 lostAdvantage
   you 31.Bc6 45>29 better
   they 31…g5 29>50 missesMaterial
+ +you 51.c5+ 50>34 better
 * you 52.c6 43>20 missesMaterial"
 `;
 
@@ -351,7 +355,7 @@ accuracy: 79 and 83
   they 23…b4 47>75 better
   you 24.c4 75>48 lostAdvantage
   they 24…f5 48>84 losesMaterial
-* you 36.b3 90>51 ignoredThreat
+*+you 36.b3 90>51 ignoredThreat
   you 37.g3 52>31 better"
 `;
 
@@ -383,7 +387,8 @@ exports[`chesscom-073 > tells the expected story 1`] = `
 headline: outplayed
 card: heldUntil
 accuracy: 88 and 95
-  you 7…d6 26>12 better"
+  you 7…d6 26>12 better
+ +you 21…Rxd6 7>7 notAMistake"
 `;
 
 exports[`chesscom-076 > tells the expected story 1`] = `
@@ -437,6 +442,7 @@ exports[`chesscom-084 > tells the expected story 1`] = `
 headline: savedDraw 18
 card: aheadUntil
 accuracy: 91 and 89
+ +you 12…Qxd4 45>45 notAMistake
   you 24…g4 32>18 better
 * they 25.a4 18>39 better"
 `;
@@ -445,7 +451,8 @@ exports[`chesscom-087 > tells the expected story 1`] = `
 "drew by stalemate: savedDraw, strong
 headline: savedDraw 4
 card: aheadUntil
-accuracy: 92 and 86
+accuracy: 90 and 85
+ +you 39.Bxd4 40>28 betterDefence
 * they 68…g3 4>50 lostAdvantage"
 `;
 
@@ -474,6 +481,7 @@ exports[`chesscom-097 > tells the expected story 1`] = `
 headline: evenDraw
 card: aheadUntil
 accuracy: 92 and 93
+ +you 14…Nxe4 50>50 notAMistake
   you 25…Rc8 48>20 better
   they 26.c5 20>35 gainsTime
   they 48.gxf5+ 57>64 better"
@@ -560,7 +568,7 @@ accuracy: 80 and 88
   you 7.dxc5 54>35 ignoredMaterialThreat
   you 8.cxd6 35>18 betterDefence
   they 9…Bxc3+ 13>46 missesMaterial
-* you 20.Bxb7 51>12 pieceMovedIntoDanger"
+*+you 20.Bxb7 51>12 pieceMovedIntoDanger"
 `;
 
 exports[`lichess-130 > tells the expected story 1`] = `
@@ -579,7 +587,8 @@ exports[`lichess-131 > tells the expected story 1`] = `
 "lost by resignation: resignedEven, middle
 headline: resignedEven
 card: aheadUntil
-accuracy: 92 and 92"
+accuracy: 92 and 92
+ +you 33…Rxe1 50>49 notAMistake"
 `;
 
 exports[`lichess-149 > tells the expected story 1`] = `

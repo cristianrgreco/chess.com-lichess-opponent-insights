@@ -1,0 +1,75 @@
+name: Website
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - "insights/**"
+      - "site/**"
+      - ".github/workflows/website.yml"
+      - ".nvmrc"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  insights:
+    name: Insights tests
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: insights
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: insights/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm test
+
+  website:
+    name: Website tests
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            insights/package-lock.json
+            site/package-lock.json
+      - run: npm ci
+        working-directory: insights
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:e2e
+        env:
+          CI: true
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: website-e2e-test-results
+          path: |
+            site/test-results
+            site/playwright-report

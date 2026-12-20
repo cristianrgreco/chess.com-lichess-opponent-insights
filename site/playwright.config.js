@@ -10,7 +10,12 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: 2,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
-  use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure", contextOptions: { reducedMotion: "reduce" } },
+  use: {
+    channel: process.env.CI ? "chrome" : undefined,
+    baseURL: `http://localhost:${PORT}`,
+    trace: "retain-on-failure",
+    contextOptions: { reducedMotion: "reduce" },
+  },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
     { name: "phone", use: { ...devices["Pixel 7"] } },

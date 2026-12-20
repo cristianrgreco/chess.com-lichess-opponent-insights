@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { accuracyOfBoth, readGame } from "@insights/analysis.js";
+import { speedOf } from "@insights/clocks.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { readGames } from "@/games/sites.js";
 import { useText } from "@/hooks/useText.js";
@@ -12,13 +13,14 @@ export function Usual({ game, accuracy }) {
   const { t } = useText();
   const [isAsked, setIsAsked] = useState(false);
   const { name } = game.players.opponent;
-  if (!name || !game.speed || accuracy.opponent === null) return null;
+  const speed = speedOf(game.site, game.timeControl);
+  if (!name || !speed || accuracy.opponent === null) return null;
 
   return (
     <section className="usual">
       <h2>{t("usual")}</h2>
       {isAsked ? (
-        <UsualGames game={game} accuracy={accuracy.opponent} name={name} />
+        <UsualGames game={game} accuracy={accuracy.opponent} name={name} speed={speed} />
       ) : (
         <button type="button" className="button" onClick={() => setIsAsked(true)}>
           {t("usualStart")}
@@ -28,9 +30,9 @@ export function Usual({ game, accuracy }) {
   );
 }
 
-function UsualGames({ game, accuracy, name }) {
+function UsualGames({ game, accuracy, name, speed }) {
   const { t } = useText();
-  const { status, accuracies, total } = useUsualAccuracies(game, name);
+  const { status, accuracies, total } = useUsualAccuracies(game, name, speed);
 
   if (status === "failed") return <p>{t("usualFailed")}</p>;
   if (status === "tooFew") return <p>{t("usualTooFew")}</p>;
@@ -44,7 +46,7 @@ function UsualGames({ game, accuracy, name }) {
   );
 }
 
-function useUsualAccuracies(game, username) {
+function useUsualAccuracies(game, username, speed) {
   const [state, setState] = useState({ status: "reading", accuracies: [], total: COMPARED });
 
   useEffect(() => {
@@ -53,7 +55,7 @@ function useUsualAccuracies(game, username) {
     const update = (next) => isCurrent && setState(next);
 
     async function compare() {
-      const games = await readGames({ site: game.site, username, most: COMPARED + 1, speed: game.speed });
+      const games = await readGames({ site: game.site, username, most: COMPARED + 1, speed });
       const others = games
         .filter(({ id, moves }) => id !== game.id && moves.length >= SHORTEST_GAME)
         .slice(0, COMPARED);
@@ -77,7 +79,7 @@ function useUsualAccuracies(game, username) {
       isCurrent = false;
       engine.stop();
     };
-  }, [game, username]);
+  }, [game, username, speed]);
 
   return state;
 }

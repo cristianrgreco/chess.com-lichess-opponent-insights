@@ -48,6 +48,28 @@ function wentBerserk(firstClock, initial) {
   return firstClock !== undefined && firstClock <= initial / 2 + 1 && firstClock > initial / 2 - 15;
 }
 
+const TYPICAL_MOVES = 40;
+const SPEEDS = {
+  chesscom: [
+    [180, "bullet"],
+    [600, "blitz"],
+    [Infinity, "rapid"],
+  ],
+  lichess: [
+    [30, "ultraBullet"],
+    [180, "bullet"],
+    [480, "blitz"],
+    [1500, "rapid"],
+    [Infinity, "classical"],
+  ],
+};
+
+export function speedOf(site, timeControl) {
+  if (!timeControl) return null;
+  const seconds = timeControl.initial + timeControl.increment * TYPICAL_MOVES;
+  return SPEEDS[site].find(([limit]) => seconds < limit)[1];
+}
+
 export function inferTimeControl(spent, finalClocks) {
   const toMove = spent.length % 2;
   const errorOf = ([initial, increment]) =>

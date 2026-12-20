@@ -1,5 +1,6 @@
-import { inferTimeControl, remainingClocks } from "../src/clocks.js";
+import { inferTimeControl, remainingClocks, speedOf } from "../src/clocks.js";
 import { createGame, lastClock } from "../src/game.js";
+import { readGames } from "./support/games.js";
 
 const MOVES = ["e4", "e5", "Nf3", "Nc6"];
 const createTimedGame = (details) =>
@@ -65,4 +66,11 @@ test("knows how much time was left when the game ended, not only after the last 
 
   expect([lastClock(game, true), lastClock(game, false)]).toEqual([12, 45]);
   expect(lastClock(createTimedGame(timed), true)).toEqual(50);
+});
+
+test("names the speed as each site does", () => {
+  for (const { site, speed, timeControl } of readGames()) {
+    if (timeControl) expect([timeControl, speedOf(site, timeControl)]).toEqual([timeControl, speed]);
+  }
+  expect(speedOf("lichess", null)).toBeNull();
 });

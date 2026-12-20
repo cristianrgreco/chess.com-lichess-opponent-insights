@@ -22,7 +22,8 @@ export function findHook(game) {
 }
 
 const MISSED_PIECES = ["missedPiece", "theyMissedPiece"];
-const ABOUT_ONE_MOVE = ["missedMate", "theyMissedMate", ...MISSED_PIECES, "hugeThink", "longThink"];
+const ABOUT_YOUR_LOSS = ["lostQueen", "heldUntil", "aheadUntil"];
+const ABOUT_ONE_MOVE = ["missedMate", "theyMissedMate", ...MISSED_PIECES, ...ABOUT_YOUR_LOSS, "hugeThink", "longThink"];
 
 export const isAboutOneMove = (hook) => ABOUT_ONE_MOVE.includes(hook?.kind);
 export const isMissedPiece = (hook) => MISSED_PIECES.includes(hook?.kind);
@@ -111,7 +112,7 @@ function materialHooks({ result, ending, moves }, material) {
       !mine && captured === "q" && material[Math.min(last, ply + 2)] - material[Math.max(0, ply - 1)] <= -4,
   );
   if (queenLoss && result !== "won") {
-    hooks.push({ kind: "lostQueen", strength: 80, ply: queenLoss.ply, number: moveNumber(queenLoss.ply) });
+    hooks.push({ kind: "lostQueen", strength: 80, ...yourMoveBefore(moves, queenLoss.ply) });
   }
   if (result === "won" && least <= -3 && ending !== "time") {
     const ply = material.lastIndexOf(least);
@@ -123,15 +124,19 @@ function materialHooks({ result, ending, moves }, material) {
     hooks.push({
       kind: "aheadUntil",
       strength: 62 + ahead * 3,
-      ply: lastAhead,
-      number: moveNumber(lastAhead),
+      ...yourMoveBefore(moves, lastAhead),
       material: ahead,
     });
   }
-  return [...hooks, ...turningMaterial(result, material)];
+  return [...hooks, ...turningMaterial(result, moves, material)];
 }
 
-function turningMaterial(result, material) {
+function yourMoveBefore(moves, ply) {
+  const yours = moves[ply].mine ? ply : Math.max(0, ply - 1);
+  return { ply: yours, number: moveNumber(yours) };
+}
+
+function turningMaterial(result, moves, material) {
   const direction = { won: 1, lost: -1, drew: 0 }[result];
   const last = material.length - 1;
   if (direction === 0 || material[last] * direction < 2) return [];
@@ -145,8 +150,7 @@ function turningMaterial(result, material) {
     {
       kind: direction > 0 ? "aheadForGood" : "heldUntil",
       strength: 65,
-      ply,
-      number: moveNumber(ply),
+      ...(direction > 0 ? { ply, number: moveNumber(ply) } : yourMoveBefore(moves, ply)),
       size:
         change >= 8 ? "queen" : change >= 5 && change <= 6 ? "rook" : change >= 3 && change <= 4 ? "piece" : "material",
     },

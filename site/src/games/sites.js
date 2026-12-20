@@ -49,15 +49,12 @@ async function* readChesscomArchives(username) {
 async function readChesscomGames({ username, most, speed }) {
   const games = [];
   for await (const archive of readChesscomArchives(username)) {
-    games.push(
-      ...archive
-        .filter((game) => !speed || game.time_class === speed)
-        .map((game) => fromChesscom(game, username))
-        .filter(Boolean),
-    );
-    if (games.length >= most) break;
+    for (const json of archive) {
+      const game = !speed || json.time_class === speed ? fromChesscom(json, username) : null;
+      if (game && games.push(game) === most) return games;
+    }
   }
-  return games.slice(0, most);
+  return games;
 }
 
 async function readLichessGames({ username, most, speed }) {
@@ -68,7 +65,8 @@ async function readLichessGames({ username, most, speed }) {
     .split("\n")
     .filter(Boolean)
     .map((line) => fromLichess(JSON.parse(line), { username }))
-    .filter(Boolean);
+    .filter(Boolean)
+    .slice(0, most);
 }
 
 export const readGames = ({ site, ...options }) =>

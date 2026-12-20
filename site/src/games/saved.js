@@ -27,7 +27,7 @@ async function withStore(mode, run) {
 }
 
 export const ANALYSIS_VERSION = 1;
-export const keyOf = ({ site, id, side }) => [ANALYSIS_VERSION, site, id, side].join("/");
+export const keyOf = ({ site, id, side, moves }) => [ANALYSIS_VERSION, site, id, side, moves.length].join("/");
 
 export const saveAnalysis = (game, analysis) => withStore("readwrite", (store) => store.put(analysis, keyOf(game)));
 export const readAnalysis = (game) => withStore("readonly", (store) => store.get(keyOf(game)));

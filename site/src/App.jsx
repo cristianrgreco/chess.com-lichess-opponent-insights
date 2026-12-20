@@ -1,10 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { ErrorBoundary } from "@/components/ErrorBoundary.jsx";
 import { Link } from "@/components/Link.jsx";
+import { Message } from "@/components/Message.jsx";
 import { CopyVerdicts } from "@/components/Verdict.jsx";
 import { IS_TRIAL, NAME } from "@/config.js";
 import { readLanguage, readPlayers, saveLanguage } from "@/games/saved.js";
 import { useLocation } from "@/hooks/useLocation.js";
-import { TextContext } from "@/hooks/useText.js";
+import { TextContext, useText } from "@/hooks/useText.js";
 import { AboutPage } from "@/pages/AboutPage.jsx";
 import { GamePage } from "@/pages/GamePage.jsx";
 import { GamesPage } from "@/pages/GamesPage.jsx";
@@ -43,9 +45,11 @@ export function App() {
           </nav>
         </header>
         <main>
-          <Suspense fallback={null}>
-            <Page path={path} />
-          </Suspense>
+          <ErrorBoundary key={path} fallback={<Failure />}>
+            <Suspense fallback={null}>
+              <Page path={path} />
+            </Suspense>
+          </ErrorBoundary>
         </main>
         <footer className="footer">
           <span>{t("notAffiliated")}</span>
@@ -70,6 +74,22 @@ export function App() {
         </footer>
       </div>
     </TextContext>
+  );
+}
+
+function Failure() {
+  const { t } = useText();
+  return (
+    <Message
+      title={t("problem_unknown")}
+      action={
+        <button type="button" className="button button--main" onClick={() => window.location.reload()}>
+          {t("reload")}
+        </button>
+      }
+    >
+      {t("problem_unknownWhy")}
+    </Message>
   );
 }
 

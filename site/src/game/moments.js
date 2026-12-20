@@ -10,6 +10,7 @@ const CLOSE_ENOUGH = 10;
 const BEST_MOVES = { plain: 3, middle: 3, strong: 7 };
 const REPLIES = { plain: 3, middle: 3, strong: 5 };
 const STORIES_WITHOUT_A_MOVE = ["outOfTimeAhead", "resignedEven"];
+const ABOUT_MATERIAL = ["lostQueen", "heldUntil", "aheadUntil", "aheadForGood"];
 const NEARBY_PLIES = 3;
 
 export const isPlain = ({ level }) => level === LEVELS.plain;
@@ -27,10 +28,9 @@ export const isSmall = ({ isTurn, isOnCard, reason }) => !isTurn && !isOnCard &&
 
 export function openingMoment({ hook, moments }) {
   if (!hook) return null;
-  const onCard = moments.find(({ isOnCard }) => isOnCard);
-  if (onCard) return onCard;
-  if (!["lostQueen", "heldUntil", "aheadForGood", "aheadUntil"].includes(hook.kind)) return null;
-  return moments.findLast(({ ply }) => ply <= hook.ply && hook.ply - ply <= NEARBY_PLIES) ?? null;
+  const onCard = moments.find(({ isOnCard }) => isOnCard) ?? null;
+  if (!ABOUT_MATERIAL.includes(hook.kind) || (onCard && !isFair(onCard))) return onCard;
+  return moments.findLast(({ ply }) => ply < hook.ply && hook.ply - ply <= NEARBY_PLIES) ?? onCard;
 }
 
 export function arrowOf(game, { ply, mine, reason }) {

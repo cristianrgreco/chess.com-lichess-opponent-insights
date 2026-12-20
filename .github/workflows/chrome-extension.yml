@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "extensions/chrome/**"
+      - "insights/**"
+      - "site/public/pieces/**"
       - ".github/workflows/chrome-extension.yml"
       - ".nvmrc"
   release:
