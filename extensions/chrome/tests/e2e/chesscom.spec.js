@@ -165,22 +165,8 @@ test.describe("opening and closing", () => {
     await expect(page.locator(".ca_chesscom__content")).not.toBeInViewport();
   });
 
-  test("hides itself after 10 seconds, unless the pointer is over it", async ({ page }) => {
-    test.slow();
+  test("stays open without moving when the next game starts", async ({ page, api }) => {
     await page.goto(CHESSCOM_GAME_URL);
-    const panel = panelWithInsights(page);
-    await panel.getByText("What stands out").hover();
-    await page.waitForTimeout(11_000);
-    await expect(panel).toHaveAttribute("data-open", "true");
-
-    await page.mouse.move(10, 10);
-    await expect(panel).toHaveAttribute("data-open", "false", { timeout: 12_000 });
-  });
-
-  test("stays open without moving when the next game starts, if opened by hand", async ({ page, api }) => {
-    await page.goto(CHESSCOM_GAME_URL);
-    await page.getByRole("button", { name: "Hide insights about OpponentName" }).click();
-    await page.getByRole("button", { name: "Show insights about OpponentName" }).click();
     const panel = page.locator(".ca_chesscom");
     await expect.poll(() => leftEdge(panel)).toEqual(PANEL_LEFT_WHEN_OPEN);
 
@@ -189,6 +175,24 @@ test.describe("opening and closing", () => {
 
     await expect(panel.getByText("Looking up their games")).toBeVisible();
     expect(await leftEdge(panel)).toEqual(PANEL_LEFT_WHEN_OPEN);
+  });
+
+  test("stays closed on the next page once closed, until it's opened again", async ({ page }) => {
+    const handle = page.locator(".ca_chesscom__handle");
+    const panel = page.locator(".ca_chesscom");
+    await page.goto(CHESSCOM_GAME_URL);
+    await page.getByRole("button", { name: "Hide insights about OpponentName" }).click();
+    await expect(panel).toHaveAttribute("data-open", "false");
+
+    await page.reload();
+    await expect(handle.locator(".ca_square--win")).toHaveCount(4);
+    await expect(panel).toHaveAttribute("data-open", "false");
+    await handle.click();
+    await expect(panel).toHaveAttribute("data-open", "true");
+
+    await page.reload();
+    await expect(handle.locator(".ca_square--win")).toHaveCount(4);
+    await expect(panel).toHaveAttribute("data-open", "true");
   });
 
   test("doesn't animate for players who prefer reduced motion", async ({ page }) => {

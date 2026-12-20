@@ -1,14 +1,16 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import ChesscomPageWrapper from "@/chesscom/ChesscomPageWrapper.jsx";
 import { api } from "@/shared";
 import { createAnalytics } from "../analytics.js";
+import { createStorageArea } from "../chrome-storage.js";
 import { loadPage } from "../page-fixtures.js";
 
 vi.mock("@/shared/api", () => ({
   fetchUserAnalytics: vi.fn(),
 }));
 
+const { i18n } = chrome;
 const page = document.createElement("div");
 const isOpen = () => document.querySelector(".ca_chesscom").dataset.open === "true";
 const clickHandle = () => act(async () => document.querySelector(".ca_chesscom__handle").click());
@@ -20,6 +22,7 @@ async function meet(opponent) {
 }
 
 beforeEach(async () => {
+  vi.stubGlobal("chrome", { i18n, storage: { local: createStorageArea() } });
   api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
   page.innerHTML = loadPage("chesscom-game.html").body.innerHTML;
   document.body.append(page);
@@ -35,9 +38,8 @@ test("shows insights about the opponent on the page", () => {
   expect(screen.getByRole("heading", { name: "OpponentName" })).toBeInTheDocument();
 });
 
-test("stays open while the next opponent loads if it was opened by hand", async () => {
-  await clickHandle();
-  await clickHandle();
+test("stays open while the next opponent loads", async () => {
+  expect(isOpen()).toEqual(true);
   api.fetchUserAnalytics.mockReturnValue(new Promise(() => {}));
 
   await meet("AnotherOpponent");
@@ -47,8 +49,30 @@ test("stays open while the next opponent loads if it was opened by hand", async 
   expect(isOpen()).toEqual(true);
 });
 
-test("opens for the next opponent even if it was closed by hand", async () => {
+test("stays closed for the next opponent if it was closed", async () => {
   await clickHandle();
+  expect(isOpen()).toEqual(false);
+
+  await meet("AnotherOpponent");
+
+  expect(screen.getByText("AnotherOpponent", { selector: "h1" })).toBeInTheDocument();
+  expect(isOpen()).toEqual(false);
+});
+
+test("stays closed if it was closed before a game against a guest", async () => {
+  await clickHandle();
+  await meet("Guest1498091042");
+
+  await meet("AnotherOpponent");
+
+  expect(isOpen()).toEqual(false);
+});
+
+test("opens for the next opponent if the last one failed to load", async () => {
+  api.fetchUserAnalytics.mockRejectedValueOnce(new Error("Failed"));
+  cleanup();
+  render(<ChesscomPageWrapper />);
+  await act(async () => {});
   expect(isOpen()).toEqual(false);
 
   await meet("AnotherOpponent");

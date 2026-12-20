@@ -54,6 +54,8 @@ The panels sit next to a game in progress:
 - On Lichess, each bar is a stack of the board's squares with all but one faded out. See-through colours, such as the greys, look lighter while stacked, so those squares fade as they move. Don't make the greys opaque instead: the bars would lose contrast in the transparent theme.
 - Colours come from the sites' CSS variables, so every theme works: light and dark on Chess.com, and light, dark and transparent on Lichess. Keep text contrast accessible.
 - The Chess.com panel fits a window 720px tall without scrolling.
+- The Chess.com panel covers part of the site's sidebar, with the moves, the chat and the draw and resign buttons, on most screens. So it opens when the data arrives, then stays open or closed as the player left it, in later games too (`src/chesscom/hooks/usePanelOpen.js`). It never closes by itself, because nobody can say how long reading takes. The choice is in `chrome.storage.local`, not `sync`, so closing it on a laptop doesn't close it on a bigger screen.
+- Chess.com's sidebar sits further right for players without ads, so the panel covers more of it: 43% at 1920×1080, against 12% with ads. To see that layout signed out, remove the `with-und` class from the page's `body`.
 - Keep the two sites' panels consistent with each other.
 - When there's nothing useful to show, such as for a guest or an unsupported game type, show nothing rather than adding a message.
 

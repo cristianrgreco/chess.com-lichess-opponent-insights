@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import "@/shared/panel.css";
 import "./ChesscomApp.css";
 import ClockColumns from "@/chesscom/components/presentational/ClockColumns.jsx";
@@ -7,6 +7,7 @@ import OpeningsList from "@/chesscom/components/presentational/OpeningsList.jsx"
 import PanelHandle from "@/chesscom/components/presentational/PanelHandle.jsx";
 import ResultsBoard from "@/chesscom/components/presentational/ResultsBoard.jsx";
 import StandsOut from "@/chesscom/components/presentational/StandsOut.jsx";
+import usePanelOpen from "@/chesscom/hooks/usePanelOpen.js";
 import {
   Facts,
   findInsights,
@@ -20,39 +21,13 @@ import {
   useUserAnalyticsData,
 } from "@/shared";
 
-const AUTO_HIDE_DELAY_MS = 10_000;
-
-export default function ChesscomApp({ gameInfo, keepOpen = false, onToggle }) {
-  const [userChoice, setUserChoice] = useState(keepOpen ? true : null);
-  const [autoHidden, setAutoHidden] = useState(false);
-  const [hovered, setHovered] = useState(false);
-
+export default function ChesscomApp({ gameInfo }) {
   const { userAnalytics, failed, retry } = useUserAnalyticsData({ platform: "chesscom", gameInfo });
   const summary = useMemo(() => userAnalytics && summarise(userAnalytics), [userAnalytics]);
-
-  const open = userChoice ?? (summary !== null && !autoHidden);
-  const hidesItself = userChoice === null && summary !== null && !autoHidden && !hovered;
-
-  useEffect(() => {
-    if (!hidesItself) return;
-    const timeout = setTimeout(() => setAutoHidden(true), AUTO_HIDE_DELAY_MS);
-    return () => clearTimeout(timeout);
-  }, [hidesItself]);
-
-  function togglePanel() {
-    setUserChoice(!open);
-    onToggle?.(!open);
-  }
+  const { open, togglePanel } = usePanelOpen({ hasInsights: summary !== null });
 
   return (
-    <aside
-      className="ca_panel ca_chesscom"
-      data-open={open}
-      aria-label={t("panelLabel")}
-      lang={locale}
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
-    >
+    <aside className="ca_panel ca_chesscom" data-open={open} aria-label={t("panelLabel")} lang={locale}>
       <PanelHandle open={open} opponent={gameInfo.opponent} summary={summary} failed={failed} onClick={togglePanel} />
       <div className="ca_chesscom__content" inert={!open}>
         <header>

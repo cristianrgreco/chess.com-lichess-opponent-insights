@@ -1,29 +1,28 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import ChesscomApp from "@/chesscom/ChesscomApp.jsx";
 import { api } from "@/shared";
 import { createAnalytics, createAnalyticsWithoutGames, createOpening } from "../analytics.js";
+import { createStorageArea } from "../chrome-storage.js";
 
 vi.mock("@/shared/api", () => ({
   fetchUserAnalytics: vi.fn(),
 }));
 
 const gameInfo = { user: "me", opponent: "opponent", opponentColour: "white", gameType: "blitz" };
+const { i18n } = chrome;
+let storage;
 
 beforeEach(() => {
-  vi.useFakeTimers();
+  storage = createStorageArea();
+  vi.stubGlobal("chrome", { i18n, storage: { local: storage } });
   api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
-});
-
-afterEach(() => {
-  vi.useRealTimers();
 });
 
 const panel = () => document.querySelector(".ca_chesscom");
 const isOpen = () => panel().dataset.open === "true";
 const handle = () => document.querySelector(".ca_chesscom__handle");
 const clickHandle = () => act(async () => handle().click());
-const wait = (ms) => act(async () => vi.advanceTimersByTime(ms));
 
 async function renderApp(props) {
   render(<ChesscomApp gameInfo={gameInfo} {...props} />);
@@ -198,46 +197,56 @@ describe("opening and closing", () => {
     expect(screen.getByText("Looking up their games")).toBeInTheDocument();
   });
 
-  test("opens when the analytics arrive, then hides itself after 10 seconds", async () => {
+  test("opens when the analytics arrive and stays open", async () => {
+    vi.useFakeTimers();
     await renderApp();
     expect(isOpen()).toEqual(true);
 
-    await wait(9_999);
-    expect(isOpen()).toEqual(true);
-
-    await wait(1);
-    expect(isOpen()).toEqual(false);
-  });
-
-  test("doesn't hide itself while the pointer is over it", async () => {
-    await renderApp();
-    fireEvent.pointerEnter(panel());
-    await wait(60_000);
-    expect(isOpen()).toEqual(true);
-
-    fireEvent.pointerLeave(panel());
-    await wait(10_000);
-    expect(isOpen()).toEqual(false);
-  });
-
-  test("stays open when opened by hand", async () => {
-    await renderApp();
-    await clickHandle();
-    expect(isOpen()).toEqual(false);
-
-    await clickHandle();
-    await wait(60_000);
+    await act(async () => vi.advanceTimersByTime(60 * 60_000));
+    vi.useRealTimers();
 
     expect(isOpen()).toEqual(true);
   });
 
-  test("reports being opened and closed by hand", async () => {
-    const onToggle = vi.fn();
-    await renderApp({ onToggle });
+  test("stays closed on the next page if it was closed", async () => {
+    await renderApp();
+    await clickHandle();
+    expect(isOpen()).toEqual(false);
+
+    cleanup();
+    await renderApp();
+
+    expect(isOpen()).toEqual(false);
+    expect(handle()).toHaveAccessibleName("Show insights about opponent");
+    expect(document.querySelector(".ca_chesscom__handle-file .ca_square--win")).toBeInTheDocument();
+  });
+
+  test("opens on the next page if it was opened again", async () => {
+    await renderApp();
     await clickHandle();
     await clickHandle();
 
-    expect(onToggle.mock.calls).toEqual([[false], [true]]);
+    cleanup();
+    await renderApp();
+
+    expect(isOpen()).toEqual(true);
+  });
+
+  test("stays closed until it knows whether it was closed before", async () => {
+    storage.get = () => new Promise(() => {});
+    await renderApp();
+
+    expect(isOpen()).toEqual(false);
+  });
+
+  test("opens and closes when the browser's storage isn't available", async () => {
+    vi.stubGlobal("chrome", { i18n });
+    await renderApp();
+    expect(isOpen()).toEqual(true);
+
+    await clickHandle();
+
+    expect(isOpen()).toEqual(false);
   });
 
   test("describes the handle and takes the closed panel out of reach", async () => {

@@ -30,7 +30,7 @@ test.describe("@sites", () => {
     await expect(panel).toBeVisible({ timeout: BOT_CHECK_TIMEOUT_MS });
     await declineCookies(page);
     await expect(rating(panel)).toHaveText(/^\d{3,4}$/, { timeout: LOADING_TIMEOUT_MS });
-    await keepPanelOpen(panel);
+    await expect(panel).toHaveAttribute("data-open", "true");
 
     for (const height of [720, 950]) {
       await page.setViewportSize({ width: 1440, height });
@@ -86,15 +86,6 @@ async function declineCookies(page) {
   if (await decline.isVisible()) {
     await decline.click();
   }
-}
-
-async function keepPanelOpen(panel) {
-  const handle = panel.locator(".ca_chesscom__handle");
-  await handle.click();
-  if ((await handle.getAttribute("aria-expanded")) === "false") {
-    await handle.click();
-  }
-  await expect(handle).toHaveAttribute("aria-expanded", "true");
 }
 
 const ignoreNavigation = (page) =>
