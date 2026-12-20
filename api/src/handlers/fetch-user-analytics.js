@@ -1,5 +1,6 @@
 import { fetchAnalytics as fetchChesscomAnalytics } from "../core/chesscom/fetch-analytics.js";
 import { fetchAnalytics as fetchLichessAnalytics } from "../core/lichess/fetch-analytics.js";
+import { ratingBand } from "../core/rating-band.js";
 import { isTimeout, UpstreamError, withDeadline } from "../core/upstream.js";
 import { errorResponse, response, withResponseLog } from "./responses.js";
 import { getHeader, isUsername, trimmed } from "./validation.js";
@@ -37,14 +38,20 @@ export const fetchUserAnalytics = withResponseLog(async function fetchUserAnalyt
       if (!authorisation) {
         return errorResponse(401, "A Lichess access token is required");
       }
-      return response(200, await withDeadline(() => fetchLichessAnalytics(authorisation, username, gameType, colour)));
+      return await analyticsResponse(() => fetchLichessAnalytics(authorisation, username, gameType, colour));
     } else {
-      return response(200, await withDeadline(() => fetchChesscomAnalytics(username, gameType, colour)));
+      return await analyticsResponse(() => fetchChesscomAnalytics(username, gameType, colour));
     }
   } catch (err) {
     return upstreamErrorResponse(err);
   }
 });
+
+async function analyticsResponse(fetchAnalytics) {
+  const analytics = await withDeadline(fetchAnalytics);
+  console.log(`Opponent rating: ${ratingBand(analytics.performance)}`);
+  return response(200, analytics);
+}
 
 function upstreamErrorResponse(err) {
   if (isTimeout(err)) {

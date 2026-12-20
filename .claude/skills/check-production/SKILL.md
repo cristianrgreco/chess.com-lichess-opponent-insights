@@ -54,7 +54,7 @@ The scripts in this folder need `aws`, `jq` and `node`:
 
 ## Logs Insights queries
 
-Each request logs `Request received: {...}` with its parameters and `Responded <status> in <ms> ms`. Each request to Chess.com or Lichess logs `<platform> <url> answered <status> in <ms> ms`, up to when the answer starts to arrive, or `timed out after <ms> ms`. Upstream errors also log `responded with <status>: <body>`, and unexpected errors log `ERROR` with a stack trace.
+Each request logs `Request received: {...}` with its parameters and `Responded <status> in <ms> ms`. A successful one also logs `Opponent rating: <band>`. Each request to Chess.com or Lichess logs `<platform> <url> answered <status> in <ms> ms`, up to when the answer starts to arrive, or `timed out after <ms> ms`. Upstream errors also log `responded with <status>: <body>`, and unexpected errors log `ERROR` with a stack trace.
 
 Responses by day and status:
 
@@ -90,6 +90,20 @@ filter @message like /Request received|Responded/
 | filter code != 200 and not (who =~ /(?i)^(thibault|DrNykterstein|penguingim1|ci-smoke-test|Hikaru|leanbeansteenmachine|no_such_user_.*)$/)
 | stats count(*) as n by site, code, who, game_type
 | sort n desc
+```
+
+Opponents' ratings, by site and game type, without the test players. They roughly show the level of our own users, because both sites mostly pair similar ratings. They count lookups, not people:
+
+```
+filter @message like /Request received|Opponent rating/
+| parse @message /"platform":"(?<platform>[a-z]+)"/
+| parse @message /"username":"(?<player>[^"]+)"/
+| parse @message /"gameType":"(?<type>[^"]+)"/
+| parse @message /Opponent rating: (?<band>\S+)/
+| stats earliest(platform) as site, earliest(player) as who, earliest(type) as game_type, latest(band) as rating by @requestId
+| filter ispresent(rating) and not (who =~ /(?i)^(thibault|DrNykterstein|penguingim1|ci-smoke-test|Hikaru|leanbeansteenmachine|no_such_user_.*)$/)
+| stats count(*) as n by site, game_type, rating
+| sort site, game_type, n desc
 ```
 
 Upstream problems:
