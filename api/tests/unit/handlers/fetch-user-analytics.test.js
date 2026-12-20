@@ -51,6 +51,15 @@ describe("Lichess", () => {
     expect(lichess.isDone()).toBe(true);
   });
 
+  test("should log the opponent's rating band", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    mockLichess();
+
+    await fetchUserAnalytics(event(lichessParams, lichessAuth));
+
+    expect(log).toHaveBeenCalledWith("Opponent rating: 1400-1599");
+  });
+
   test("should accept a lower case authorization header", async () => {
     mockLichess();
 
@@ -112,6 +121,26 @@ describe("Chess.com", () => {
     expect(body.performance.totalNumberOfGames).toEqual(5);
     expect(body.games.stats.numberOfGames).toEqual(5);
     expect(chesscom.isDone()).toBe(true);
+  });
+
+  test("should log the opponent's rating band", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    mockChesscom();
+
+    await fetchUserAnalytics(event(chesscomParams));
+
+    expect(log).toHaveBeenCalledWith("Opponent rating: 1000-1199");
+  });
+
+  test("should log an opponent as unrated when the ratings can't be fetched", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const chesscom = nock("https://api.chess.com/pub/player/leanbeansteenmachine");
+    chesscom.get("/stats").reply(500, {});
+    chesscom.get("/games/archives").reply(200, { archives: [] });
+
+    await fetchUserAnalytics(event(chesscomParams));
+
+    expect(log).toHaveBeenCalledWith("Opponent rating: unrated");
   });
 
   test("should trim the username", async () => {

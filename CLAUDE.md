@@ -78,6 +78,10 @@ All text is in `_locales/en/messages.json` and `_locales/ru/messages.json`, and 
 - Opening names come from the sites in English. `src/shared/opening-families/ru.json` translates the main name, such as "Sicilian Defense", and the variation stays in English. Only add names that Chess.com's Russian openings page (`chess.com/ru/openings`) or Russian Wikipedia uses, and leave the rest in English, as Chess.com does. Lichess doesn't translate opening names.
 - The e2e tests load a copy of the build with only one language in it, set with `test.use({ extensionLanguage: "ru" })`, because Chromium on macOS ignores language flags.
 
+What the panels say is for a glance, by players of any level, so it has to be about right rather than proven. Naming the opponent's strong or weak opening is a hint, kept on purpose: an opening 26 points better or worse than their average was 3 points better or worse in their next 64 games (6 under 1000, 1 above), and stricter rules only made it rare.
+
+It also has to say something about this opponent. Half of all bullet losses on Lichess are on time, so a share that's remarkable in rapid is normal in bullet. "Can be beaten on time" has a threshold for each game type (`NOTABLE_SHARE_OF_LOSSES_ON_TIME` in `insights.js`), set so that it shows for about a third of players or fewer.
+
 The results board has 64 squares, so the API looks up 64 games (`NUMBER_OF_GAMES`, once for each site). Change them together. The board groups the games by result, wins first, then draws, then losses, like the list beside it. Version 1.7 showed them in the order they were played, from the API's `games.results`, but that looked like noise at a glance. Later versions don't read that field.
 
 A square stands for one game, and only the results board has them. Openings and endings are proportions, drawn as bars: every opening's bar has the same width, split into wins, draws and losses, and an ending's bar is as long as its percentage. Don't go back to a square for each game there. The squares shrank when there were many, so their size looked as if it meant something.
@@ -129,6 +133,8 @@ The e2e tests can't show how the panels look on the live sites. After changing s
 To see how production is doing after a deploy or release, use the `check-production` skill.
 
 `api/github-deploy.yml` holds what deploys are allowed to do: the deploy role for GitHub Actions and the `chess-analytics-boundary` permissions boundary. CI doesn't deploy it. The user does, by hand, so a change to it has to be deployed before the pull request that needs it merges. The deploy role can only touch resources named `chess-analytics-prod-*`. Every IAM role or user in `serverless.yml` needs `chess-analytics-boundary` as its permissions boundary, and can do no more than the boundary allows. A new AWS service, or more access for the Lambda functions or the checks user, needs both changed first. Setting AWS up from scratch is in `api/DEPLOYING.md`.
+
+Lichess gives players a default rating, usually 1500, at speeds they've never played. Check the number of games before counting it as a rating.
 
 When parsing data from the sites, such as opening names, try it on a few thousand real games from the public API as well as the recorded ones.
 

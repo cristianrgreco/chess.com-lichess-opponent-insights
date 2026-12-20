@@ -163,5 +163,7 @@ filter @message like "Request received" or @message like "Responded "
 
 Each request to Chess.com or Lichess logs how long it took to answer (`chesscom https://api.chess.com/pub/player/<name>/stats answered 200 in 234 ms`) or to time out (`... timed out after 10003 ms`). The time stops when the answer starts to arrive, before its body is read.
 
+Each successful request also logs the player's rating in bands of 200 (`Opponent rating: 1200-1399`), or `unrated` when the site gives no rating or the player has no games. Both sites mostly pair players with similar ratings, so this roughly shows the level of the people using the extension.
+
 A `504` means Chess.com or Lichess took too long, `502` that it failed, and `400` that the request was invalid, e.g.
 a game type the API doesn't support. `error` means the handler threw (see the logs for that request).
