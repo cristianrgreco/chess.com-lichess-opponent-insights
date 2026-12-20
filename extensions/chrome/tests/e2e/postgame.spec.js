@@ -288,6 +288,28 @@ test.describe("with the engine", () => {
     });
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
   });
+
+  test("stops it as soon as the next game starts", async ({ page, api, serviceWorker }) => {
+    api.userAnalytics = { status: 200, body: analytics.chesscom };
+    await serviceWorker.evaluate(() => {
+      chrome.runtime.sendMessage = () => new Promise(() => {});
+    });
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(loadedPanel(page, "chesscom")).toBeVisible();
+    await finishChesscomGame(page, finishedGame("heldUntil"));
+    await expect.poll(() => isEngineRunning(serviceWorker)).toBe(true);
+
+    await page.evaluate(() => {
+      history.pushState(null, "", "/game/live/123456790");
+      document.querySelector(".result-row").remove();
+      document
+        .querySelector(".board-layout-sidebar")
+        .insertAdjacentHTML("beforeend", '<div class="resign-button-component"></div>');
+    });
+
+    await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
+    await expect(card(page)).toHaveCount(0);
+  });
 });
 
 test.describe("in the released extension", () => {

@@ -1,13 +1,20 @@
 import { useEffect, useState } from "react";
 import { fetchFinishedLichessGame, isLichessGameOver } from "@/lichess/finished-game.js";
 import { POSTGAME_ENABLED } from "@/postgame/config.js";
-import { requestCard } from "@/postgame/request-card.js";
+import { requestCard, stopAnalysis } from "@/postgame/request-card.js";
 
 const READING = { isReading: true };
 
 export default function usePostgameCard({ opponentColour }) {
   const [isOver, setIsOver] = useState(false);
   const [found, setFound] = useState(undefined);
+
+  useEffect(() => {
+    if (!POSTGAME_ENABLED) return undefined;
+    if (!isLichessGameOver(document)) stopAnalysis();
+    window.addEventListener("pagehide", stopAnalysis);
+    return () => window.removeEventListener("pagehide", stopAnalysis);
+  }, []);
 
   useEffect(() => {
     if (!POSTGAME_ENABLED || isOver) return undefined;

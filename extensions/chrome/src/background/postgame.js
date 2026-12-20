@@ -6,17 +6,26 @@ const LONGEST_ANALYSIS_MS = 30_000;
 const SHORTEST_GAME = 10;
 
 let analyses = 0;
+let stops = 0;
+let pageSteps = Promise.resolve();
 
 const giveUpAfter = (ms) => new Promise((resolve) => setTimeout(() => resolve(null), ms));
+const onPage = (step) => (pageSteps = pageSteps.then(step, step));
 
-async function openAnalysisPage() {
-  if (await chrome.offscreen.hasDocument()) return;
-  await chrome.offscreen.createDocument({
-    url: ANALYSIS_PAGE,
-    reasons: ["WORKERS"],
-    justification: "Analyses a game once it has finished",
+const openAnalysisPage = () =>
+  onPage(async () => {
+    if (await chrome.offscreen.hasDocument()) return;
+    await chrome.offscreen.createDocument({
+      url: ANALYSIS_PAGE,
+      reasons: ["WORKERS"],
+      justification: "Analyses a game once it has finished",
+    });
   });
-}
+
+const closeAnalysisPage = () =>
+  onPage(async () => {
+    if (await chrome.offscreen.hasDocument()) await chrome.offscreen.closeDocument();
+  });
 
 async function analyse(payload) {
   analyses++;
@@ -31,18 +40,30 @@ async function analyse(payload) {
     return null;
   } finally {
     analyses--;
-    if (analyses === 0) await chrome.offscreen.closeDocument().catch(() => {});
+    if (analyses === 0) await closeAnalysisPage().catch(() => {});
   }
 }
 
 export async function findCard(payload) {
   const game = readGame(payload.game);
   if (!game || game.moves.length < SHORTEST_GAME) return null;
-  return (await analyse(payload)) ?? createHookCard(game);
+  const stopsBefore = stops;
+  const card = await analyse(payload);
+  if (stops !== stopsBefore) return null;
+  return card ?? createHookCard(game);
+}
+
+export function stopAnalyses() {
+  stops++;
+  return closeAnalysisPage().catch((err) => console.error("Couldn't stop the analysis", err));
 }
 
 export function answerCardRequests() {
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message.action === "STOP_POSTGAME_ANALYSIS") {
+      stopAnalyses();
+      return undefined;
+    }
     if (message.action !== "FIND_POSTGAME_CARD") return undefined;
     findCard(message.payload).then(sendResponse, (err) => {
       console.error("Couldn't read the finished game", err);

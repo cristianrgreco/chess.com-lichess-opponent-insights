@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { answerCardRequests, findCard } from "@/background/postgame.js";
+import { answerCardRequests, findCard, stopAnalyses } from "@/background/postgame.js";
 import { finishedGame, toLichessExport } from "../../finished-games.js";
 
 const ENGINE_CARD = { words: { title: "Level until move 52" } };
@@ -45,6 +45,26 @@ test("keeps the page open until every game is done", async () => {
   expect(offscreen.closeDocument).toHaveBeenCalledTimes(1);
 });
 
+test("opens only one page for games that end at the same time", async () => {
+  await Promise.all([findCard(payload), findCard(payload), findCard(payload)]);
+
+  expect(offscreen.createDocument).toHaveBeenCalledTimes(1);
+  expect(await offscreen.hasDocument()).toBe(false);
+});
+
+test("stops at once when a game starts, and shows nothing for the game it was reading", async () => {
+  const answer = Promise.withResolvers();
+  sendMessage.mockReturnValue(answer.promise);
+  const card = findCard(payload);
+  await vi.waitFor(() => expect(sendMessage).toHaveBeenCalled());
+
+  await stopAnalyses();
+  answer.resolve(ENGINE_CARD);
+
+  expect(await offscreen.hasDocument()).toBe(false);
+  expect(await card).toBeNull();
+});
+
 test.each([
   ["has no answer", () => sendMessage.mockResolvedValue(null)],
   ["can't start", () => offscreen.createDocument.mockRejectedValue(new Error("No page"))],
@@ -82,6 +102,7 @@ test("answers the page, even when the game can't be read", async () => {
   const ask = (message) => new Promise((resolve) => expect(listener(message, {}, resolve)).toBe(true));
 
   expect(listener({ action: "SOMETHING_ELSE" }, {}, () => {})).toBeUndefined();
+  expect(listener({ action: "STOP_POSTGAME_ANALYSIS" }, {}, () => {})).toBeUndefined();
   expect(await ask({ action: "FIND_POSTGAME_CARD", payload: { game: { site: "lichess" } } })).toBeNull();
   expect(await ask({ action: "FIND_POSTGAME_CARD", payload })).toEqual(ENGINE_CARD);
 });

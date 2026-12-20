@@ -24,13 +24,14 @@ function findWinner(document) {
 export function readFinishedChesscomGame(document, location, { wasPlaying }) {
   const winner = findWinner(document);
   const side = document.querySelector(".clock-bottom")?.classList.contains("clock-white") ? "white" : "black";
-  if (!winner || !isOwnGame(document, { winner, side, wasPlaying })) return null;
+  const id = getChesscomGameId(location);
+  if (!winner || id === null || !isOwnGame(document, { winner, side, wasPlaying })) return null;
 
   const moves = readMoves(document);
   const result = winner === "nobody" ? "drew" : winner === side ? "won" : "lost";
   return {
     site: "chesscom",
-    id: getChesscomGameId(location),
+    id,
     side,
     result,
     ending: readEnding(document, { result, side, lastMove: moves.at(-1) ?? "" }),
