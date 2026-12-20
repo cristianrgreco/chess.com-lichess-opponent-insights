@@ -27,7 +27,8 @@ npm run build:trial
 ```
 
 Load the `dist-trial` folder in `chrome://extensions/`, in a Chrome profile without the store version, or you'll see
-two panels. Then finish a game on either site.
+two panels. Then finish a game on either site. Once the game is over, the extension runs Stockfish in a hidden page
+for a few seconds, then closes it. It never runs during a game.
 
 ## Testing
 
