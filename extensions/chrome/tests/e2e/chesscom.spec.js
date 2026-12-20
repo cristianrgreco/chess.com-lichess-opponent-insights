@@ -62,7 +62,7 @@ test("shows insights about the opponent", async ({ page }) => {
   const panel = page.locator(".ca_chesscom");
   await expect(panel.getByText("Last 60 blitz games as White")).toBeVisible();
   await expect(panel.getByRole("img", { name: "32 won, 4 drawn, 24 lost" })).toBeVisible();
-  await expect(panel.getByText("in 12 of 60 games")).toBeVisible();
+  await expect(panel.getByText("Strong: Accelerated London System")).toBeVisible();
   await expect(fact(panel, "Rating")).toHaveText("1128");
   await expect(fact(panel, "Peak")).toHaveText("1346");
   await expect(fact(panel, "Puzzles")).toHaveText("1739");
@@ -141,7 +141,7 @@ test.describe("opening and closing", () => {
     release();
 
     await expect(panel).toHaveAttribute("data-open", "true");
-    await expect(panel.getByText("in 12 of 60 games")).toBeInViewport();
+    await expect(panel.getByText("Strong: Accelerated London System")).toBeInViewport();
   });
 
   test("can be closed and opened with the keyboard", async ({ page }) => {
@@ -401,7 +401,7 @@ test.describe("partial data", () => {
     }
     await expect(fact(panel, "Disconnects")).toHaveText("1.7%");
     await expect(panel.getByRole("img", { name: "32 won, 4 drawn, 24 lost" })).toBeVisible();
-    await expect(panel.getByText("in 12 of 60 games")).toBeVisible();
+    await expect(panel.getByText("Strong: Accelerated London System")).toBeVisible();
     await expect(panel.getByText("How games end")).toBeVisible();
     await expect(panel.getByText("Time per move")).toBeVisible();
     await expect(panel).toHaveScreenshot("panel-no-ratings.png");

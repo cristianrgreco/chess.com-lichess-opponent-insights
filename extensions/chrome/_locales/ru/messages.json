@@ -435,6 +435,22 @@
       }
     }
   },
+  "strongOpening": {
+    "message": "Хорошо: $OPENING$",
+    "placeholders": {
+      "opening": {
+        "content": "$1"
+      }
+    }
+  },
+  "weakOpening": {
+    "message": "Плохо: $OPENING$",
+    "placeholders": {
+      "opening": {
+        "content": "$1"
+      }
+    }
+  },
   "wonOf_one": {
     "message": "$WON$ победа из $GAMES$",
     "placeholders": {

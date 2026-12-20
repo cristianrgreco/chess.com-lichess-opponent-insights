@@ -4,6 +4,9 @@ import { t, tCount } from "@/shared/i18n.js";
 const MIN_GAMES = 10;
 const MIN_LOSSES = 10;
 const MIN_GAMES_IN_AN_OPENING = 5;
+const NOTABLE_WIN_RATE_GAP = 0.15;
+const LOWEST_STRONG_WIN_RATE = 0.55;
+const HIGHEST_WEAK_WIN_RATE = 0.45;
 const NOTABLE_SHARE_OF_LOSSES_ON_TIME = { ultraBullet: 0.85, bullet: 0.6, blitz: 0.35, rapid: 0.2, classical: 0.2 };
 
 const insight = (tone, text, detail) => ({ tone, text, detail });
@@ -39,9 +42,20 @@ function findRating({ rating, peak, draw, games }) {
   return insight("down", t("belowTheirBest"), t("belowPeak", gap));
 }
 
-function findOpening({ openings: [mostPlayed], games }) {
-  if (mostPlayed.games < MIN_GAMES_IN_AN_OPENING) return null;
-  return insight("note", mostPlayed.name, tCount("inGames", games, mostPlayed.games));
+function findOpening({ openings, winRate, games }) {
+  const rate = (opening) => opening.win / opening.games;
+  const common = openings.filter((opening) => opening.games >= MIN_GAMES_IN_AN_OPENING);
+  if (!common.length) return null;
+
+  const best = common.reduce((a, b) => (rate(b) > rate(a) ? b : a));
+  if (rate(best) >= Math.max(winRate + NOTABLE_WIN_RATE_GAP, LOWEST_STRONG_WIN_RATE)) {
+    return insight("up", t("strongOpening", best.name), tCount("wonOf", best.win, best.games));
+  }
+  const worst = common.reduce((a, b) => (rate(b) < rate(a) ? b : a));
+  if (rate(worst) <= Math.min(winRate - NOTABLE_WIN_RATE_GAP, HIGHEST_WEAK_WIN_RATE)) {
+    return insight("down", t("weakOpening", worst.name), tCount("wonOf", worst.win, worst.games));
+  }
+  return insight("note", common[0].name, tCount("inGames", games, common[0].games));
 }
 
 function findEnding({ losses, lose }, gameType) {
