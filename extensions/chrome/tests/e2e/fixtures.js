@@ -243,6 +243,11 @@ export function expectNothingMoved(before, after) {
   }
 }
 
+export async function pauseAnimations(page) {
+  const style = await page.addStyleTag({ content: ".ca_panel * { animation-play-state: paused !important }" });
+  return () => style.evaluate((element) => element.remove());
+}
+
 export const runningAnimations = (page, name) =>
   page.evaluate(
     (prefix) => document.getAnimations().filter(({ animationName }) => animationName?.startsWith(prefix)).length,

@@ -84,7 +84,7 @@ On Lichess, the 64 squares of the board turn into the bars and columns when the 
 
 While the games load, each tab and section shows its own outline: the text that's already known, and pale shapes where the rest will go. "Looking up their games" takes the place of the insight. It replaced a knight made of squares, which didn't look like any tab.
 
-- Nothing moves when the games arrive, unless the opponent has fewer rows than the outline, such as three openings: then what's below moves up. When changing a view, change its outline too: the `outline…` functions in `tile-layouts.js` on Lichess, and `InsightsOutline.jsx` on Chess.com. The tests named "nothing moves" compare the two.
+- Nothing moves when the games arrive, unless the opponent has fewer rows than the outline, such as three openings. Then, on Chess.com, what's below slides up from where the outline had it (`ca_settle`), but only if the player saw the outline: by default the panel opens when the games arrive. `--ca-outline-height` has to match the outline's rows. When changing a view, change its outline too: the `outline…` functions in `tile-layouts.js` on Lichess, and `InsightsOutline.jsx` on Chess.com. The tests named "nothing moves" compare the two.
 - The outline has the usual number of rows, checked on real players in December 2026: six openings on Chess.com, as most players have at least that many, and four ways to end a game, as most have some under "Other".
 - The shapes are grey and the clock's columns are equally tall, so they can't be read as data.
 - The outline has the same headings, labels and classes as the insights, so a test can't wait for those. Wait for `loadedPanel`, which looks for the ratings.

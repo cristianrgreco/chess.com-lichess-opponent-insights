@@ -4,7 +4,10 @@
   --ca-theme-tint: 80%;
   --ca-gap: 10px;
   --ca-board-size: 148px;
+  --ca-insight-height: 20px;
   --ca-row-height: 17px;
+  --ca-row-gap: 4px;
+  --ca-outline-openings: 4;
   --ca-clock-height: 54px;
 
   --ca-win: var(--color-icon-win, #81b64c);
@@ -146,7 +149,7 @@
 }
 
 .ca_chesscom .ca_insight {
-  line-height: 20px;
+  line-height: var(--ca-insight-height);
 }
 
 .ca_chesscom__insights {
@@ -252,7 +255,7 @@
 .ca_endings {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--ca-row-gap);
 }
 
 .ca_openings__opening {
@@ -273,6 +276,24 @@
 .ca_openings__opening em {
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+.ca_chesscom__insights--settling :is(.ca_stands_out, .ca_openings, .ca_endings) {
+  animation: ca_settle 280ms cubic-bezier(0.3, 0.8, 0.2, 1);
+}
+
+.ca_stands_out {
+  --ca-outline-height: calc(4 * var(--ca-insight-height));
+}
+
+.ca_openings {
+  --ca-outline-height: calc(
+    var(--ca-outline-openings) * (var(--ca-row-height) + var(--ca-row-gap)) - var(--ca-row-gap)
+  );
+}
+
+.ca_endings {
+  --ca-outline-height: calc(4 * (var(--ca-row-height) - 2px) + 3 * var(--ca-row-gap));
 }
 
 .ca_endings__ending {
@@ -340,6 +361,15 @@
   font-size: 11px;
 }
 
+@keyframes ca_settle {
+  from {
+    height: calc-size(auto, max(size, var(--ca-outline-height)));
+  }
+  to {
+    height: calc-size(auto, size);
+  }
+}
+
 @keyframes ca_rise {
   from {
     scale: 1 0;
@@ -373,7 +403,9 @@
   .ca_chesscom {
     --ca-gap: 22px;
     --ca-board-size: 184px;
+    --ca-insight-height: 25px;
     --ca-row-height: 22px;
+    --ca-outline-openings: 6;
     --ca-clock-height: 74px;
   }
 
@@ -387,6 +419,5 @@
 
   .ca_chesscom .ca_insight {
     font-size: 13px;
-    line-height: 25px;
   }
 }

@@ -50,7 +50,7 @@ test("hero", async ({ page, serviceWorker, api }) => {
 
 for (const { name, parts } of [
   { name: "results", parts: [".ca_chesscom__results", ".ca_facts"] },
-  { name: "stands-out", parts: ["section:has(> .ca_insight)"] },
+  { name: "stands-out", parts: ["section:has(.ca_insight)"] },
   { name: "openings", parts: ["section:has(> .ca_openings)"] },
   { name: "endings", parts: ["section:has(> .ca_endings)"] },
   { name: "clock", parts: ["section:has(> .ca_clock)"] },

@@ -6,10 +6,12 @@ export default function StandsOut({ insights }) {
   return (
     <section>
       <h2>{t("standsOut")}</h2>
-      {found.map((insight) => (
-        <Insight key={insight.text} insight={insight} />
-      ))}
-      {found.length === 0 && <p>{t("tooFewGames")}</p>}
+      <div className="ca_stands_out">
+        {found.map((insight) => (
+          <Insight key={insight.text} insight={insight} />
+        ))}
+        {found.length === 0 && <p>{t("tooFewGames")}</p>}
+      </div>
     </section>
   );
 }
