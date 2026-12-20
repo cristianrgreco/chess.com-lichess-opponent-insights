@@ -9,6 +9,7 @@ import { POSTGAME_ENABLED } from "@/postgame/config.js";
 import { requestCard } from "@/postgame/request-card.js";
 
 const SETTLING_MS = 500;
+const READING = { isReading: true };
 
 export default function usePostgameCard() {
   const [card, setCard] = useState(null);
@@ -21,8 +22,12 @@ export default function usePostgameCard() {
 
     async function readGame(id) {
       const game = readFinishedChesscomGame(document, document.location, { wasPlaying: playedId === id });
-      if (!game) console.log("No postgame card, because this doesn't look like a game of yours");
-      const found = game && (await requestCard(game));
+      if (!game) {
+        console.log("No postgame card, because this doesn't look like a game of yours");
+        return;
+      }
+      setCard(READING);
+      const found = await requestCard(game);
       if (finishedId === id) setCard(found ?? null);
     }
 

@@ -587,6 +587,9 @@
   "postgame": {
     "message": "Postgame"
   },
+  "postgameReading": {
+    "message": "Reading your game"
+  },
   "hookTakenBy_p": {
     "message": "pawn"
   },

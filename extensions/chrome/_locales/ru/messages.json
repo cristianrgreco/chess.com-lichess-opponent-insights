@@ -690,6 +690,9 @@
   "postgame": {
     "message": "Разбор"
   },
+  "postgameReading": {
+    "message": "Разбираем партию"
+  },
   "hookTakenBy_p": {
     "message": "пешкой"
   },

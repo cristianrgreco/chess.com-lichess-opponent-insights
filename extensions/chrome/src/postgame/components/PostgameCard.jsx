@@ -1,10 +1,13 @@
 import "@/postgame/postgame.css";
 import Position from "@/postgame/components/Position.jsx";
+import Blank from "@/shared/components/presentational/Blank.jsx";
+import { t } from "@/shared/i18n.js";
 import { describeCard } from "@/postgame/describe-hook.js";
 
 const LONGEST_BESIDE_THE_BOARD = 85;
 
 export default function PostgameCard({ card, stacks = "never" }) {
+  if (card.isReading) return <PostgameOutline isStacked={stacks === "always"} />;
   const { position, side, arrow, address } = card;
   const { title, text, button } = describeCard(card);
   const isStacked = stacks === "always" || (stacks === "when-long" && text.length > LONGEST_BESIDE_THE_BOARD);
@@ -26,6 +29,23 @@ export default function PostgameCard({ card, stacks = "never" }) {
           />
         </svg>
       </a>
+    </div>
+  );
+}
+
+const BLANK_LINES = ["100%", "92%", "64%"];
+
+function PostgameOutline({ isStacked }) {
+  return (
+    <div className={`ca_postgame ca_postgame--outline ${isStacked ? "ca_postgame--stacked" : ""}`} role="status">
+      <span className="ca_position ca_position--blank ca_sweep" />
+      <h2>{t("postgameReading")}</h2>
+      <p>
+        {BLANK_LINES.map((width) => (
+          <Blank key={width} width={width} />
+        ))}
+      </p>
+      <span className="ca_button ca_button--blank ca_sweep" />
     </div>
   );
 }

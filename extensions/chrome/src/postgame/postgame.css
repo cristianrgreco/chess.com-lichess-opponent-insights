@@ -100,3 +100,28 @@
 .ca_lichess--slim .ca_postgame .ca_button svg {
   display: none;
 }
+
+.ca_position--blank {
+  aspect-ratio: 1;
+  background: var(--ca-field);
+}
+
+.ca_postgame--outline p {
+  display: grid;
+  gap: 7px;
+  padding-top: 3px;
+}
+
+.ca_postgame--outline .ca_blank {
+  height: 9px;
+}
+
+.ca_panel .ca_postgame .ca_button--blank {
+  min-height: 44px;
+  background: var(--ca-field);
+  cursor: default;
+}
+
+.ca_panel .ca_postgame .ca_button--blank:hover {
+  background: var(--ca-field);
+}

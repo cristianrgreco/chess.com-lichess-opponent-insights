@@ -38,7 +38,7 @@ export default function ChesscomApp({ gameInfo }) {
       aria-label={t("panelLabel")}
       lang={locale}
     >
-      {card && !open && <PostgameTab title={describeCard(card).title} onClick={togglePanel} />}
+      {card && !card.isReading && !open && <PostgameTab title={describeCard(card).title} onClick={togglePanel} />}
       <PanelHandle open={open} opponent={gameInfo.opponent} summary={summary} failed={failed} onClick={togglePanel} />
       <div className="ca_chesscom__content" inert={!open}>
         {card && (

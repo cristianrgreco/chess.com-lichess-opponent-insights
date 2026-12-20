@@ -102,6 +102,26 @@ test.describe("on Lichess", () => {
     await expect.poll(readPreferences).toEqual({ currentTab: "OPENINGS" });
   });
 
+  test("shows that it's reading the game straight away", async ({ page, serviceWorker }) => {
+    await serviceWorker.evaluate(() => {
+      chrome.runtime.sendMessage = () => new Promise((resolve) => (self.answerAnalysis = resolve));
+    });
+    const game = finishedGame("missedMate");
+    await openLichessGame(page, game);
+    const panel = loadedPanel(page, "lichess");
+    const height = await heightOf(panel);
+
+    await finishLichessGame(page, game);
+
+    await expect(postgameTab(page)).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator(".ca_postgame[role='status']")).toContainText("Reading your game");
+    expect(await heightOf(panel)).toEqual(height);
+    await expect(panel).toHaveScreenshot("lichess-reading.png");
+    await expect.poll(() => serviceWorker.evaluate(() => typeof self.answerAnalysis)).toEqual("function");
+    await serviceWorker.evaluate(() => self.answerAnalysis(null));
+    await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
+  });
+
   test("asks Lichess for the game only after it ends, and only as often as it must", async ({ page }) => {
     const requests = [];
     page.on("request", (request) => LICHESS_EXPORT_URL.test(request.url()) && requests.push(request));
@@ -111,7 +131,7 @@ test.describe("on Lichess", () => {
     expect(requests).toHaveLength(0);
 
     await finishLichessGame(page, game);
-    await expect(card(page)).toBeVisible();
+    await expect(card(page).getByRole("link")).toBeVisible();
 
     expect(requests).toHaveLength(1);
     expect(await requests[0].headerValue("accept")).toEqual("application/json");
