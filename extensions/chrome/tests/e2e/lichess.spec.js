@@ -1,15 +1,20 @@
 import {
   answerLichessSignIn,
   expect,
+  expectNothingMoved,
   fact,
   getLichessAccessToken,
   LICHESS_GAME_URL,
+  loadedPanel,
   lowestTextContrast,
   readJson,
+  readPage,
   routeModifiedPage,
+  runningAnimations,
   setLichessAccessToken,
   setPreferences,
   test,
+  textPositions,
 } from "./fixtures.js";
 
 const GAME_SETUP = '3+2 • Rated • <span title="Fast games: 3 to 8 minutes">Blitz</span>';
@@ -20,6 +25,7 @@ test.beforeEach(({ api }) => {
   api.userAnalytics = { status: 200, body: analytics };
 });
 
+const TABS = ["Results", "Openings", "Endings", "Clock"];
 const openTab = (page, name) => page.getByRole("tab", { name }).click();
 
 const seeThroughTilesWhileOpening = (page, name) =>
@@ -200,16 +206,129 @@ test.describe("when connected", () => {
     await expect(panel).toHaveScreenshot("clock.png");
   });
 
-  test("shows that it is loading", async ({ page, api }) => {
-    const release = api.hold();
-    await page.goto(LICHESS_GAME_URL);
+  test.describe("while loading", () => {
+    let release;
 
-    const panel = page.locator(".ca_lichess");
-    await expect(panel.getByText("Looking up their games")).toBeVisible();
-    await expect(panel).toHaveScreenshot("loading.png");
+    test.beforeEach(({ api }) => {
+      release = api.hold();
+    });
 
-    release();
-    await expect(panel.getByText("Last 60 games")).toBeVisible();
+    async function openEarly(page, { width = 340, theme = "dark" } = {}) {
+      await page.route(LICHESS_GAME_URL, (route) =>
+        route.fulfill({
+          contentType: "text/html",
+          body: readPage("lichess-game.html")
+            .replace("width: 340px", `width: ${width}px`)
+            .replace('class="dark"', `class="${theme}"`),
+        }),
+      );
+      await page.goto(LICHESS_GAME_URL);
+      const panel = page.locator(".ca_lichess");
+      await expect(panel.getByRole("status")).toHaveText("Looking up their gamesa few seconds");
+      return panel;
+    }
+
+    for (const width of [222, 307, 340, 350]) {
+      test(`outlines every tab at ${width}px, and nothing moves when the games arrive`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        const panel = await openEarly(page, { width });
+        const size = await panel.boundingBox();
+        const outlines = {};
+
+        for (const name of TABS) {
+          await openTab(page, name);
+          await expect(panel).toHaveScreenshot(`loading-${name.toLowerCase()}-${width}.png`);
+          expect(await panel.boundingBox()).toEqual(size);
+          expect(await panel.evaluate((element) => element.scrollWidth - element.clientWidth)).toEqual(0);
+          outlines[name] = await textPositions(panel);
+        }
+
+        release();
+        await expect(loadedPanel(page, "lichess")).toBeVisible();
+
+        for (const name of TABS) {
+          await openTab(page, name);
+          expect(await panel.boundingBox()).toEqual(size);
+          expectNothingMoved(outlines[name], await textPositions(panel));
+        }
+      });
+    }
+
+    for (const theme of ["light", "transp"]) {
+      test(`follows the ${theme} theme`, async ({ page }) => {
+        const panel = await openEarly(page, { theme });
+
+        for (const name of TABS) {
+          await openTab(page, name);
+          await expect(panel).toHaveScreenshot(`loading-${name.toLowerCase()}-${theme}.png`);
+        }
+      });
+    }
+
+    test("stays readable in every opaque theme", async ({ page }) => {
+      await openEarly(page);
+
+      for (const theme of ["dark", "light"]) {
+        await page.evaluate((className) => (document.documentElement.className = className), theme);
+        for (const name of TABS) {
+          await openTab(page, name);
+          expect(await lowestTextContrast(page, ".ca_lichess")).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    });
+
+    test("opens the remembered tab", async ({ page, serviceWorker }) => {
+      await setPreferences(serviceWorker, { currentTab: "ENDINGS" });
+      const panel = await openEarly(page);
+
+      await expect(page.getByRole("tab", { name: "Endings", selected: true })).toBeVisible();
+      await expect(panel.getByText("Resignation")).toBeVisible();
+    });
+
+    for (const name of TABS) {
+      test(`reveals the games once on the ${name.toLowerCase()} tab`, async ({ page }) => {
+        await openEarly(page);
+        await openTab(page, name);
+        expect(await runningAnimations(page, "ca_reveal")).toEqual(0);
+        await page.evaluate(() => {
+          window.reveals = new Set();
+          document.addEventListener("animationstart", ({ animationName }) => {
+            if (animationName.startsWith("ca_reveal")) window.reveals.add(animationName);
+          });
+        });
+
+        release();
+
+        await expect(loadedPanel(page, "lichess")).toBeVisible();
+        await expect.poll(() => page.evaluate(() => window.reveals.size)).toEqual(1);
+        await expect.poll(() => runningAnimations(page, "ca_reveal")).toEqual(0);
+        expect(await runningAnimations(page, "ca_s")).toEqual(0);
+        for (const other of [...TABS, name]) {
+          await openTab(page, other);
+          expect(await runningAnimations(page, "ca_reveal")).toEqual(0);
+        }
+      });
+    }
+
+    test("doesn't animate for players who prefer reduced motion", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await openEarly(page);
+
+      for (const name of TABS) {
+        await openTab(page, name);
+        expect(await page.evaluate(() => document.getAnimations().length)).toEqual(0);
+      }
+    });
+
+    test("stops looking busy when the games can't be loaded", async ({ page, api }) => {
+      const panel = await openEarly(page);
+      api.userAnalytics = { status: 500, body: {} };
+      release();
+
+      await expect(panel.getByRole("alert")).toBeVisible();
+      await expect(panel.getByRole("status")).toHaveCount(0);
+      expect(await runningAnimations(page, "ca_s")).toEqual(0);
+    });
   });
 
   test("moves between tabs with the keyboard", async ({ page }) => {
@@ -261,7 +380,7 @@ test.describe("when connected", () => {
 
       for (const theme of ["dark", "light"]) {
         await page.evaluate((className) => (document.documentElement.className = className), theme);
-        for (const name of ["Results", "Openings", "Endings", "Clock"]) {
+        for (const name of TABS) {
           await openTab(page, name);
           expect(await lowestTextContrast(page, ".ca_lichess")).toBeGreaterThanOrEqual(4.5);
         }
@@ -280,7 +399,7 @@ test.describe("when connected", () => {
         await expect(panel.getByText("Last 60 games")).toBeVisible();
         const { height } = await panel.boundingBox();
 
-        for (const name of ["Results", "Openings", "Endings", "Clock"]) {
+        for (const name of TABS) {
           await openTab(page, name);
           await expect(panel).toHaveScreenshot(`${name.toLowerCase()}-${width}.png`);
           expect((await panel.boundingBox()).height).toEqual(height);

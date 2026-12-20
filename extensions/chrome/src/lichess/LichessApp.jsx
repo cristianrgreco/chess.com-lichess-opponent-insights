@@ -4,7 +4,13 @@ import "./LichessApp.css";
 import SignIn from "@/lichess/components/presentational/SignIn.jsx";
 import Tabs from "@/lichess/components/presentational/Tabs.jsx";
 import TileBoard from "@/lichess/components/presentational/TileBoard.jsx";
-import { ClockLabels, EndingLabels, OpeningLabels } from "@/lichess/components/presentational/ViewLabels.jsx";
+import {
+  ClockLabels,
+  ClockNames,
+  EndingLabels,
+  EndingNames,
+  OpeningLabels,
+} from "@/lichess/components/presentational/ViewLabels.jsx";
 import useLichessAuth, { CONNECTION } from "@/lichess/hooks/useLichessAuth.js";
 import useWidth from "@/lichess/hooks/useWidth.js";
 import {
@@ -12,19 +18,25 @@ import {
   isSlim,
   layOutClock,
   layOutEndings,
-  layOutKnight,
   layOutOpenings,
   layOutPreview,
   layOutResults,
+  outlineClock,
+  outlineEndings,
+  outlineOpenings,
+  outlineResults,
   VIEW_HEIGHT,
 } from "@/lichess/tile-layouts.js";
 import {
+  Blank,
   Facts,
   findInsights,
   Insight,
   LoadError,
   locale,
+  LookingUp,
   Score,
+  ScoreOutline,
   summarise,
   t,
   tCount,
@@ -43,6 +55,12 @@ const LAYOUTS = {
   OPENINGS: layOutOpenings,
   ENDINGS: layOutEndings,
   CLOCK: (summary, width) => (summary.clock ? layOutClock(summary, width) : { tiles: [] }),
+};
+const OUTLINES = {
+  RESULTS: outlineResults,
+  OPENINGS: outlineOpenings,
+  ENDINGS: outlineEndings,
+  CLOCK: outlineClock,
 };
 const SIGN_IN_HEIGHT = 284;
 const SLIM_SIGN_IN_HEIGHT = 300;
@@ -68,11 +86,12 @@ export default function LichessApp({ port, gameInfo }) {
   const signedOut = SIGNED_OUT.has(connection);
   const layout = useMemo(() => {
     if (signedOut) return layOutPreview(width, PREVIEW_TOP);
-    if (!summary) return layOutKnight(width);
+    if (!summary) return OUTLINES[savedTab.key](width);
     if (summary.games === 0 && savedTab.key !== "RESULTS") return { tiles: [] };
     return LAYOUTS[savedTab.key](summary, width);
   }, [signedOut, summary, savedTab, width]);
 
+  const waiting = !signedOut && !summary && !failed;
   const signInHeight = isSlim(width) ? SLIM_SIGN_IN_HEIGHT : SIGN_IN_HEIGHT;
 
   function changeTab(currentTab) {
@@ -100,9 +119,18 @@ export default function LichessApp({ port, gameInfo }) {
           <LoadError site="Lichess" onRetry={retry} />
         ) : (
           <>
-            {width > 0 && <TileBoard layout={layout} width={width} waiting={!signedOut && !summary} />}
+            {width > 0 && (
+              <TileBoard key={summary ? "games" : "outline"} layout={layout} width={width} waiting={waiting} />
+            )}
             {signedOut && <SignIn connection={connection} onConnect={connect} preview={layout} />}
-            {!signedOut && !summary && <Waiting width={width} />}
+            {waiting && (
+              <OutlineLabels
+                tab={savedTab.key}
+                layout={layout}
+                width={width}
+                opponentColour={gameInfo.opponentColour}
+              />
+            )}
             {!signedOut && summary && (
               <View
                 tab={savedTab.key}
@@ -117,8 +145,10 @@ export default function LichessApp({ port, gameInfo }) {
       </div>
       {!signedOut && (
         <>
-          <TabInsight summary={summary} kind={savedTab.insight} />
-          <Facts summary={summary} />
+          <div className="ca_tab_insight">
+            {waiting ? <LookingUp /> : <TabInsight summary={summary} kind={savedTab.insight} />}
+          </div>
+          <Facts summary={summary} waiting={waiting} />
         </>
       )}
     </section>
@@ -146,15 +176,21 @@ function View({ tab, summary, layout, width, opponentColour }) {
   return <ClockLabels layout={layout} start={summary.clock.start} width={width} />;
 }
 
-function Waiting({ width }) {
-  return (
-    <BesideBoard width={width}>
-      <p className="ca_waiting">
-        <b>{t("loading")}</b>
-        <span>{t("loadingTime")}</span>
-      </p>
-    </BesideBoard>
-  );
+function OutlineLabels({ tab, layout, width, opponentColour }) {
+  if (tab === "RESULTS") {
+    return (
+      <BesideBoard width={width}>
+        <small>
+          <Blank width={74} />
+        </small>
+        <ScoreOutline opponentColour={opponentColour} />
+      </BesideBoard>
+    );
+  }
+  if (tab === "ENDINGS") {
+    return <EndingNames layout={layout} width={width} />;
+  }
+  return tab === "CLOCK" && <ClockNames width={width} />;
 }
 
 function BesideBoard({ width, children }) {
@@ -168,5 +204,5 @@ function BesideBoard({ width, children }) {
 
 function TabInsight({ summary, kind }) {
   const insight = useMemo(() => (summary?.games ? findInsights(summary)[kind] : null), [summary, kind]);
-  return <div className="ca_tab_insight">{insight && <Insight insight={insight} />}</div>;
+  return insight && <Insight insight={insight} />;
 }

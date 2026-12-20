@@ -58,8 +58,8 @@
   background: var(--ca-lose);
 }
 
-.ca_panel .ca_square--knight {
-  background: color-mix(in srgb, var(--ca-ink) 55%, var(--ca-surface));
+.ca_panel .ca_square--blank {
+  background: var(--ca-field);
 }
 
 .ca_score__rate {
@@ -90,6 +90,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
+  min-height: 1lh;
   font-size: 13px;
   line-height: 1.35;
 }
@@ -114,6 +115,10 @@
 
 .ca_streak--lose::before {
   background: var(--ca-lose);
+}
+
+.ca_panel .ca_streak--blank::before {
+  background: var(--ca-field);
 }
 
 .ca_panel .ca_facts {
@@ -222,6 +227,38 @@
   background: var(--ca-field);
 }
 
+.ca_blank {
+  display: inline-block;
+  height: 0.75em;
+  border-radius: 3px;
+  background: var(--ca-field);
+  vertical-align: -0.05em;
+}
+
+.ca_blank--icon {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+
+.ca_score__rate .ca_blank {
+  border-radius: 5px;
+}
+
+.ca_sweep {
+  mask: linear-gradient(100deg, #000 38%, rgba(0, 0, 0, 0.33) 50%, #000 62%) 100% 0 / 300% 100%;
+  animation: ca_sweep 1.9s ease-in-out infinite;
+}
+
+.ca_sweep .ca_sweep {
+  mask: none;
+  animation: none;
+}
+
+.ca_spinner {
+  animation: ca_spin 0.9s linear infinite;
+}
+
 .ca_visually_hidden {
   position: absolute;
   width: 1px;
@@ -233,6 +270,18 @@
 @keyframes ca_place {
   from {
     scale: 0.2;
+  }
+}
+
+@keyframes ca_sweep {
+  to {
+    mask-position: 0 0;
+  }
+}
+
+@keyframes ca_spin {
+  to {
+    rotate: 1turn;
   }
 }
 

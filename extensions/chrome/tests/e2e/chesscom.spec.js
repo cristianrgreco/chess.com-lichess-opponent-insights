@@ -1,4 +1,17 @@
-import { CHESSCOM_GAME_URL, expect, fact, lowestTextContrast, readJson, routeModifiedPage, test } from "./fixtures.js";
+import {
+  CHESSCOM_GAME_URL,
+  expect,
+  expectNothingMoved,
+  fact,
+  loadedPanel,
+  lowestTextContrast,
+  pauseAnimations,
+  readJson,
+  routeModifiedPage,
+  runningAnimations,
+  test,
+  textPositions,
+} from "./fixtures.js";
 import { findMisplacedText } from "./text-fit.js";
 
 const OPPONENT_NAME = ".player-top [data-test-element='user-tagline-username']";
@@ -13,7 +26,7 @@ const analytics = readJson("data", "chesscom-analytics.json");
 
 const PANEL_LEFT_WHEN_OPEN = 880;
 const leftEdge = (panel) => panel.evaluate((element) => element.getBoundingClientRect().left);
-const panelWithInsights = (page) => page.locator(".ca_chesscom", { hasText: "What stands out" });
+const panelWithInsights = (page) => loadedPanel(page, "chesscom");
 
 test.beforeEach(({ api }) => {
   api.userAnalytics = { status: 200, body: analytics };
@@ -128,17 +141,7 @@ test.describe("opening and closing", () => {
     release();
 
     await expect(panel).toHaveAttribute("data-open", "true");
-    await expect(panel.getByText("What stands out")).toBeInViewport();
-  });
-
-  test("shows that it is loading when opened early", async ({ page, api }) => {
-    api.hold();
-    await page.goto(CHESSCOM_GAME_URL);
-    await page.getByRole("button", { name: "Show insights about OpponentName" }).click();
-
-    const panel = page.locator(".ca_chesscom");
-    await expect(panel.getByText("Looking up their games")).toBeInViewport();
-    await expect(panel).toHaveScreenshot("panel-loading.png");
+    await expect(panel.getByText("Strong: Accelerated London System")).toBeInViewport();
   });
 
   test("can be closed and opened with the keyboard", async ({ page }) => {
@@ -199,6 +202,177 @@ test.describe("opening and closing", () => {
     await page.getByRole("button", { name: "Hide insights about OpponentName" }).click();
 
     expect(await page.evaluate(() => document.getAnimations().length)).toEqual(0);
+  });
+});
+
+test.describe("while loading", () => {
+  let release;
+
+  test.beforeEach(({ api }) => {
+    release = api.hold();
+  });
+
+  async function openEarly(page, themeClass = "dark-mode") {
+    await page.goto(CHESSCOM_GAME_URL);
+    await page.evaluate((className) => (document.documentElement.className = className), themeClass);
+    await page.getByRole("button", { name: "Show insights about OpponentName" }).click();
+    const panel = page.locator(".ca_chesscom");
+    await expect.poll(() => leftEdge(panel)).toEqual(PANEL_LEFT_WHEN_OPEN);
+    await expect(panel.getByRole("status")).toHaveText("Looking up their gamesa few seconds");
+    return panel;
+  }
+
+  for (const theme of ["dark", "light"]) {
+    test(`outlines the insights in the ${theme} theme`, async ({ page }) => {
+      const panel = await openEarly(page, `${theme}-mode`);
+
+      await expect(panel).toHaveScreenshot(`panel-loading-${theme}.png`);
+      expect(await lowestTextContrast(page, ".ca_chesscom__content")).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+
+  test("outlines the insights over the player's background picture", async ({ page }) => {
+    await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
+      html.replace("<body>", `<body style="--theme-background-image: linear-gradient(#33415f, #8a5f78, #142734)">`),
+    );
+
+    await expect(await openEarly(page)).toHaveScreenshot("panel-loading-picture.png");
+  });
+
+  test("goes back to the outline when the next game starts", async ({ page, api }) => {
+    const panel = await openEarly(page);
+    release();
+    await expect(panelWithInsights(page)).toBeVisible();
+
+    api.hold();
+    await page.locator(OPPONENT_NAME).evaluate((element) => (element.firstChild.data = "AnotherOpponent"));
+
+    await expect(panel.getByRole("status")).toBeVisible();
+    await expect(panelWithInsights(page)).toHaveCount(0);
+  });
+
+  test("only animates what can be seen", async ({ page }) => {
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(page.locator(".ca_chesscom")).toHaveAttribute("data-open", "false");
+    expect(await runningAnimations(page, "ca_sweep")).toEqual(0);
+    expect(await runningAnimations(page, "ca_spin")).toEqual(0);
+
+    await page.getByRole("button", { name: "Show insights about OpponentName" }).click();
+    expect(await runningAnimations(page, "ca_sweep")).toBeGreaterThan(0);
+    expect(await runningAnimations(page, "ca_spin")).toEqual(1);
+  });
+
+  test("doesn't animate for players who prefer reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openEarly(page);
+
+    expect(await page.evaluate(() => document.getAnimations().length)).toEqual(0);
+  });
+
+  test.describe("for an opponent with two insights, two openings and three kinds of ending", () => {
+    test.beforeEach(({ api }) => {
+      const { games, performance } = analytics;
+      const withoutOtherEndings = (rates) => ({ ...rates, resignRate: 1 - rates.mateRate - rates.outOfTimeRate });
+      api.userAnalytics.body = {
+        ...analytics,
+        games: {
+          ...games,
+          stats: {
+            ...games.stats,
+            win: withoutOtherEndings(games.stats.win),
+            lose: withoutOtherEndings(games.stats.lose),
+          },
+          openings: games.openings.slice(0, 2),
+        },
+        performance: { ...performance, currentLosingStreak: 1 },
+      };
+    });
+
+    const headingPositions = async (page) => {
+      const positions = await textPositions(page.locator(".ca_chesscom__insights"));
+      return Object.fromEntries(
+        ["What stands out", "Openings", "How games end", "Time per move"].map((heading) => [
+          heading,
+          positions[heading],
+        ]),
+      );
+    };
+
+    for (const { height, distances } of [
+      { height: 720, distances: [0, 40, 82, 101] },
+      { height: 1000, distances: [0, 50, 154, 178] },
+    ]) {
+      test(`slides the sections up from where the outline was in a window ${height}px tall`, async ({ page }) => {
+        await page.setViewportSize({ width: 1280, height });
+        await openEarly(page);
+        const outline = await headingPositions(page);
+        const play = await pauseAnimations(page);
+
+        release();
+        await expect(panelWithInsights(page)).toBeVisible();
+
+        expectNothingMoved(outline, await headingPositions(page));
+
+        await play();
+        await expect.poll(() => runningAnimations(page, "ca_")).toEqual(0);
+        const settled = await headingPositions(page);
+        const movedUp = Object.keys(outline).map((heading) => outline[heading][1] - settled[heading][1]);
+        expect(movedUp).toEqual(distances);
+      });
+    }
+
+    test("doesn't slide anything when the panel opens by itself", async ({ page }) => {
+      await page.goto(CHESSCOM_GAME_URL);
+      await expect(page.locator(".ca_chesscom")).toHaveAttribute("data-open", "false");
+      await pauseAnimations(page);
+
+      release();
+      await expect(panelWithInsights(page)).toHaveAttribute("data-open", "true");
+
+      expect(await runningAnimations(page, "ca_grow")).toBeGreaterThan(0);
+      expect(await runningAnimations(page, "ca_settle")).toEqual(0);
+    });
+
+    test("slides once, not each time the panel is opened", async ({ page }) => {
+      await openEarly(page);
+      release();
+      await expect(panelWithInsights(page)).toBeVisible();
+      await expect.poll(() => runningAnimations(page, "ca_")).toEqual(0);
+
+      await page.getByRole("button", { name: "Hide insights about OpponentName" }).click();
+      await page.getByRole("button", { name: "Show insights about OpponentName" }).click();
+
+      expect(await runningAnimations(page, "ca_settle")).toEqual(0);
+    });
+
+    test("doesn't slide for players who prefer reduced motion", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await openEarly(page);
+      release();
+      await expect(panelWithInsights(page)).toBeVisible();
+
+      expect(await page.evaluate(() => document.getAnimations().length)).toEqual(0);
+    });
+  });
+
+  test.describe("720px tall", () => {
+    test.use({ viewport: { width: 1280, height: 720 } });
+
+    test("fits without scrolling, and nothing moves when the insights arrive", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const panel = await openEarly(page);
+      const content = panel.locator(".ca_chesscom__content");
+      expect(await content.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(0);
+      await expect(panel).toHaveScreenshot("panel-loading-720.png");
+      const insights = panel.locator(".ca_chesscom__insights");
+      const outline = await textPositions(insights);
+      expect(Object.keys(outline)).toHaveLength(14);
+
+      release();
+      await expect(panelWithInsights(page)).toBeVisible();
+
+      expectNothingMoved(outline, await textPositions(insights));
+    });
   });
 });
 

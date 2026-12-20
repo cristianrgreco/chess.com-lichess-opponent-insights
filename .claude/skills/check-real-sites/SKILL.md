@@ -35,8 +35,8 @@ For real data from other players, such as players with few, many or unrated game
 
 ## What it covers
 
-- **Chess.com:** a finished public game, with the panel open in two window heights and both themes.
-- **Lichess:** a live game on Lichess TV, with every tab in two window widths and all three themes. The test marks the page as the viewer's own game, so no account is needed. Lichess TV opens the next game as soon as one ends, so the test ignores that once the panel has loaded (`ignoreNavigation`).
+- **Chess.com:** a finished public game, with the panel open in two window heights and both themes. First comes the outline that shows while the games load, in both themes.
+- **Lichess:** a live game on Lichess TV, with every tab in two window widths, both while the games load and after, and all three themes. The test marks the page as the viewer's own game, so no account is needed. Lichess TV opens the next game as soon as one ends, so the test ignores that once the panel has loaded (`ignoreNavigation`).
 
 Lichess shows a finished game as an analysis page, without the extension, to everyone except its two players. To check on one of the user's own finished games, set `LICHESS_GAME_URL` to the link they give you, and have them sign in to Lichess in the window and open the link again. Don't commit the link: the long form identifies the player.
 
@@ -46,7 +46,7 @@ Chess.com's end-of-game ad can overlap the panel's left edge. That's their ad, a
 
 ## Reading the sites' own pages
 
-To refresh the e2e pages in `tests/e2e/pages`, or to check a selector against the live markup, read a public page in the built-in browser, such as a Chess.com game or `chess.com/play/online`, or `lichess.org/tv`. It can run JavaScript in the page to read styles and the DOM, but can't load the extension, and Lichess sometimes shows it a bot check. Headless Playwright gets Cloudflare's 403 page on Chess.com. Lichess's styles are also in the `lichess-org/lila` repo, under `ui/`. To find a recent public Chess.com game, take a `url` from `https://api.chess.com/pub/player/<name>/games/<yyyy>/<mm>`.
+To refresh the e2e pages in `tests/e2e/pages`, or to check a selector against the live markup, read a public page in the built-in browser, such as a Chess.com game or `chess.com/play/online`, or `lichess.org/tv`. It can run JavaScript in the page to read styles and the DOM, but can't load the extension, and Lichess sometimes shows it a bot check. Headless Playwright gets Cloudflare's 403 page on Chess.com, and since December 2026 on Lichess too. Lichess's styles are also in the `lichess-org/lila` repo, under `ui/`. To find a recent public Chess.com game, take a `url` from `https://api.chess.com/pub/player/<name>/games/<yyyy>/<mm>`.
 
 Bot games aren't in the public API, and a guest's bot games aren't saved. To see one, the user signs in to Chess.com in their Chrome and plays at least 4 moves each against a bot at `chess.com/play/computer`. Wait for the end-of-game dialog before leaving the page, or the game isn't saved. Its Game Review link, `/analysis/game/computer/<id>/review`, gives the game page, `/game/computer/<id>`.
 

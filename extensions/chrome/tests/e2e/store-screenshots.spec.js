@@ -1,6 +1,14 @@
 import { readMessages } from "../chrome-messages.js";
 import path from "node:path";
-import { CHESSCOM_GAME_URL, expect, fixture, LICHESS_GAME_URL, setLichessAccessToken, test } from "./fixtures.js";
+import {
+  CHESSCOM_GAME_URL,
+  expect,
+  fixture,
+  LICHESS_GAME_URL,
+  loadedPanel,
+  setLichessAccessToken,
+  test,
+} from "./fixtures.js";
 import { readFullBoardAnalytics, routeShowcases } from "./showcase.js";
 
 for (const language of ["en", "ru"]) {
@@ -15,7 +23,7 @@ for (const language of ["en", "ru"]) {
       api.userAnalytics = { status: 200, body: readFullBoardAnalytics("chesscom-analytics.json") };
       await page.goto(CHESSCOM_GAME_URL);
 
-      await expect(page.getByText(messages.standsOut.message)).toBeVisible();
+      await expect(loadedPanel(page, "chesscom")).toHaveAttribute("data-open", "true");
       await expect(page).toHaveScreenshot(screenshot("1-chesscom"));
     });
 
@@ -33,7 +41,7 @@ for (const language of ["en", "ru"]) {
         await page.mouse.move(0, 0);
         await page.evaluate(() => document.activeElement.blur());
 
-        await expect(page.locator(".ca_insight")).toBeVisible();
+        await expect(loadedPanel(page, "lichess")).toBeVisible();
         await expect(page).toHaveScreenshot(screenshot(name));
       });
     }
