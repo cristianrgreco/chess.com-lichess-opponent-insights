@@ -1,6 +1,5 @@
-import { KNIGHT_SQUARES } from "@/shared/knight.js";
 import { locale, t, tCount } from "@/shared/i18n.js";
-import { CLOCK_COLUMNS, CLOCK_SHADES, pairEndings, regularOpenings, RESULTS } from "@/shared/summary.js";
+import { CLOCK_COLUMNS, CLOCK_SHADES, ENDING_NAMES, pairEndings, regularOpenings, RESULTS } from "@/shared/summary.js";
 
 export const TILES = 64;
 export const VIEW_HEIGHT = 176;
@@ -31,6 +30,15 @@ export const DRAWS_SQUARE = { x: 0, y: ENDINGS_HEIGHT + 11, width: 10, height: 1
 const CLOCK_TOP = 34;
 const CLOCK_HEIGHT = 123;
 const CLOCK_GAP = 3;
+export const CLOCK_AXIS_TOP = VIEW_HEIGHT - 13;
+
+const BLANK_HEIGHT = 9;
+const BLANK_INSET = 3;
+const BLANK_OPENING_WIDTHS = [112, 96, 104, 124, 108];
+const BLANK_VALUE_WIDTH = 24;
+const BLANK_RATES_WIDTH = 56;
+const BLANK_DRAWS_WIDTH = 44;
+const BLANK_CLOCK_START_WIDTH = 46;
 
 const PREVIEW_STEP = 15;
 const PREVIEW_ROWS = 4;
@@ -88,51 +96,42 @@ export function squareOnBoard({ square, top }, i) {
 
 export function layOutResults(summary, width) {
   const board = boardFrame(width);
-  return { board, tiles: toTiles(summary.results.map((tone, i) => ({ ...squareOnBoard(board, i), tone }))) };
-}
-
-export function layOutKnight(width) {
-  const board = boardFrame(width);
-  const inset = 0.75;
   return {
     board,
-    tiles: KNIGHT_SQUARES.map((filled, i) => {
-      const square = squareOnBoard(board, i);
-      return filled
-        ? {
-            x: square.x + inset,
-            y: square.y + inset,
-            width: square.width - 2 * inset,
-            height: square.height - 2 * inset,
-            tone: "knight",
-          }
-        : null;
-    }),
+    tiles: toTiles(summary.results.map((tone, i) => ({ ...squareOnBoard(board, i), tone }))),
+    reveal: "squares",
   };
 }
 
+export function outlineResults(width) {
+  return { board: boardFrame(width), tiles: [] };
+}
+
 export function layOutOpenings(summary, width) {
-  const rows = listOpeningRows(summary).map((row, i) => ({ ...row, top: Math.round(i * OPENING_ROW_HEIGHT) }));
+  const rows = listOpeningRows(summary).map((row, i) => ({ ...row, top: openingTop(i) }));
   const spots = { win: [], draw: [], lose: [] };
   for (const row of rows) {
     for (const { result, ...bar } of splitIntoBars(row, width)) {
       spots[result].push(...mergeIntoBar(row[result], { ...bar, y: row.top + LABEL_HEIGHT }));
     }
   }
-  return { rows, tiles: assignSpots(summary, spots) };
+  return { rows, tiles: assignSpots(summary, spots), reveal: "bars" };
+}
+
+export function outlineOpenings(width) {
+  const tops = BLANK_OPENING_WIDTHS.map((_, i) => openingTop(i));
+  return {
+    tiles: [],
+    tracks: tops.map((top) => ({ x: 0, y: top + LABEL_HEIGHT, width, height: BAR_HEIGHT })),
+    blanks: tops.flatMap((top, i) => [
+      blankText(0, top, BLANK_OPENING_WIDTHS[i]),
+      blankText(width - BLANK_VALUE_WIDTH, top, BLANK_VALUE_WIDTH),
+    ]),
+  };
 }
 
 export function layOutEndings(summary, width) {
-  const pairs = pairEndings(summary);
-  const rowHeight = ENDINGS_HEIGHT / pairs.length;
-  const slim = isSlim(width);
-  const rateWidth = slim ? 0 : ENDING_RATE_WIDTH;
-  const trackWidth = Math.floor((width - (slim ? SLIM_ENDINGS_GAP : ENDING_LABEL_WIDTH)) / 2 - rateWidth);
-  const barOffset = slim ? LABEL_HEIGHT : Math.round((rowHeight - BAR_HEIGHT) / 2);
-  const winsRight = rateWidth + trackWidth;
-  const lossesLeft = width - winsRight;
-
-  const endings = pairs.map((ending, i) => ({ ...ending, top: i * rowHeight, barTop: i * rowHeight + barOffset }));
+  const { endings, trackWidth, winsRight, lossesLeft, ...frame } = frameEndings(pairEndings(summary), width);
   const barWidth = ({ rate }) => Math.max(SHORTEST_BAR, Math.round(rate * trackWidth));
   const spots = {
     win: endings.flatMap(({ won, barTop }) =>
@@ -144,37 +143,77 @@ export function layOutEndings(summary, width) {
     ),
   };
 
+  return { ...frame, endings, tiles: assignSpots(summary, spots), reveal: "endings" };
+}
+
+export function outlineEndings(width) {
+  const frame = frameEndings(ENDING_NAMES, width);
+  const drawsTop = DRAWS_SQUARE.y - 2;
+  return {
+    ...frame,
+    tiles: [],
+    blanks: [
+      ...frame.endings.flatMap(({ top, barTop }) =>
+        isSlim(width)
+          ? [blankText(width - BLANK_RATES_WIDTH, top, BLANK_RATES_WIDTH)]
+          : [0, width - BLANK_VALUE_WIDTH].map((x) => blankText(x, barTop - 2, BLANK_VALUE_WIDTH)),
+      ),
+      DRAWS_SQUARE,
+      blankText(DRAWS_SQUARE.width + 7, drawsTop, BLANK_DRAWS_WIDTH),
+    ],
+  };
+}
+
+function frameEndings(pairs, width) {
+  const rowHeight = ENDINGS_HEIGHT / pairs.length;
+  const slim = isSlim(width);
+  const rateWidth = slim ? 0 : ENDING_RATE_WIDTH;
+  const trackWidth = Math.floor((width - (slim ? SLIM_ENDINGS_GAP : ENDING_LABEL_WIDTH)) / 2 - rateWidth);
+  const barOffset = slim ? LABEL_HEIGHT : Math.round((rowHeight - BAR_HEIGHT) / 2);
+  const winsRight = rateWidth + trackWidth;
+  const lossesLeft = width - winsRight;
+  const endings = pairs.map((ending, i) => ({ ...ending, top: i * rowHeight, barTop: i * rowHeight + barOffset }));
   return {
     endings,
+    trackWidth,
+    winsRight,
+    lossesLeft,
     rateWidth,
     labelLeft: winsRight,
     labelWidth: lossesLeft - winsRight,
     tracks: endings.flatMap(({ barTop }) =>
       [rateWidth, lossesLeft].map((x) => ({ x, y: barTop, width: trackWidth, height: BAR_HEIGHT })),
     ),
-    tiles: assignSpots(summary, spots),
   };
 }
 
 export function layOutClock({ clock }, width) {
-  const step = (width + CLOCK_GAP) / CLOCK_COLUMNS;
-  const columns = clock.columns.map(({ height, shade }, i) => {
-    const columnHeight = Math.max(SHORTEST_BAR, Math.round(height * CLOCK_HEIGHT));
-    return {
-      x: i * step,
-      y: CLOCK_TOP + CLOCK_HEIGHT - columnHeight,
-      width: step - CLOCK_GAP,
-      height: columnHeight,
-      tone: "shade",
-      shade,
-    };
-  });
+  const columns = clock.columns.map(({ height, shade }, i) => ({
+    ...clockColumn(i, height, width),
+    tone: "shade",
+    shade,
+  }));
   const slowest = clock.columns.findIndex(({ isSlowest }) => isSlowest);
   const tilesBefore = (i) => Math.floor((i * TILES) / CLOCK_COLUMNS);
   return {
     slowest: { ...clock.columns[slowest], middle: columns[slowest].x + columns[slowest].width / 2 },
     tiles: columns.flatMap((column, i) => mergeIntoBar(tilesBefore(i + 1) - tilesBefore(i), column)),
+    reveal: "columns",
   };
+}
+
+export function outlineClock(width) {
+  return {
+    tiles: [],
+    tracks: times(CLOCK_COLUMNS, (i) => clockColumn(i, 0.5, width)),
+    blanks: [blankText(0, CLOCK_AXIS_TOP - 1, BLANK_CLOCK_START_WIDTH)],
+  };
+}
+
+function clockColumn(i, share, width) {
+  const step = (width + CLOCK_GAP) / CLOCK_COLUMNS;
+  const height = Math.max(SHORTEST_BAR, Math.round(share * CLOCK_HEIGHT));
+  return { x: i * step, y: CLOCK_TOP + CLOCK_HEIGHT - height, width: step - CLOCK_GAP, height };
 }
 
 export function layOutPreview(width, top) {
@@ -231,5 +270,9 @@ function splitIntoBars(row, width) {
     return { result, x: start + i * GAP, width: Math.round((free * games) / row.games) - start };
   });
 }
+
+const openingTop = (i) => Math.round(i * OPENING_ROW_HEIGHT);
+
+const blankText = (x, top, width) => ({ x, y: top + BLANK_INSET, width, height: BLANK_HEIGHT });
 
 const mergeIntoBar = (count, bar) => times(count, (i) => ({ height: BAR_HEIGHT, ...bar, bar: true, merged: i > 0 }));

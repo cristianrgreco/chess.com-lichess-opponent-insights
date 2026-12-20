@@ -15,6 +15,8 @@ export const LIVE_LICHESS_URL = process.env.LICHESS_GAME_URL ?? "https://lichess
 export const fixture = (...segments) => path.join(import.meta.dirname, ...segments);
 export const readJson = (...segments) => JSON.parse(fs.readFileSync(fixture(...segments), "utf8"));
 
+export const readPage = (name) => fs.readFileSync(fixture("pages", name), "utf8");
+
 export const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "Authorization,Content-Type",
@@ -123,7 +125,7 @@ function keepOneLanguage(extensionPath, language) {
 }
 
 export async function routeModifiedPage(page, url, fixturePage, modify) {
-  const html = fs.readFileSync(fixture("pages", fixturePage), "utf8");
+  const html = readPage(fixturePage);
   const modified = modify(html);
   if (modified === html) {
     throw new Error("Page modification had no effect");
@@ -213,6 +215,44 @@ function luminance(colour) {
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
+
+export const loadedPanel = (page, site) => page.locator(`.ca_${site}:has(.ca_facts dd:not(:empty))`);
+
+export async function textPositions(panel) {
+  const positions = await panel.evaluate((root) =>
+    Array.from(root.querySelectorAll(":not([role='status'] *)"))
+      .filter((element) => Array.from(element.childNodes).some((node) => node.nodeType === 3 && node.data.trim()))
+      .map((element) => {
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const { x, y } = range.getBoundingClientRect();
+        return [element.textContent, [x, y].map(Math.round)];
+      }),
+  );
+  return Object.fromEntries(positions);
+}
+
+const WIDTH_OF_REAL_NUMBERS = 1;
+
+export function expectNothingMoved(before, after) {
+  expect(after).toMatchObject(Object.fromEntries(Object.keys(before).map((text) => [text, expect.any(Array)])));
+  for (const [text, [x, y]] of Object.entries(before)) {
+    const [newX, newY] = after[text];
+    expect(Math.abs(newX - x), `"${text}" moved sideways`).toBeLessThanOrEqual(WIDTH_OF_REAL_NUMBERS);
+    expect(newY, `"${text}" moved up or down`).toEqual(y);
+  }
+}
+
+export async function pauseAnimations(page) {
+  const style = await page.addStyleTag({ content: ".ca_panel * { animation-play-state: paused !important }" });
+  return () => style.evaluate((element) => element.remove());
+}
+
+export const runningAnimations = (page, name) =>
+  page.evaluate(
+    (prefix) => document.getAnimations().filter(({ animationName }) => animationName?.startsWith(prefix)).length,
+    name,
+  );
 
 export const fact = (panel, label) => panel.locator(".ca_facts__fact", { hasText: label }).locator("dd");
 

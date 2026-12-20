@@ -1,5 +1,13 @@
 import path from "node:path";
-import { CHESSCOM_GAME_URL, expect, fixture, LICHESS_GAME_URL, setLichessAccessToken, test } from "./fixtures.js";
+import {
+  CHESSCOM_GAME_URL,
+  expect,
+  fixture,
+  LICHESS_GAME_URL,
+  loadedPanel,
+  setLichessAccessToken,
+  test,
+} from "./fixtures.js";
 import { readFullBoardAnalytics, routeShowcases } from "./showcase.js";
 
 const HERO_URL = "https://readme.test/hero";
@@ -9,14 +17,14 @@ test.beforeEach(({ page }) => routeShowcases(page));
 async function openChesscomPanel(page, api) {
   api.userAnalytics = { status: 200, body: readFullBoardAnalytics("chesscom-analytics.json") };
   await page.goto(CHESSCOM_GAME_URL);
-  await expect(page.locator(".ca_clock")).toBeVisible();
+  await expect(loadedPanel(page, "chesscom")).toBeVisible();
 }
 
 async function openLichessPanel(page, api, serviceWorker) {
   api.userAnalytics = { status: 200, body: readFullBoardAnalytics("lichess-analytics.json") };
   await setLichessAccessToken(serviceWorker);
   await page.goto(LICHESS_GAME_URL);
-  await expect(page.locator(".ca_insight")).toBeVisible();
+  await expect(loadedPanel(page, "lichess")).toBeVisible();
 }
 
 test("hero", async ({ page, serviceWorker, api }) => {
@@ -42,7 +50,7 @@ test("hero", async ({ page, serviceWorker, api }) => {
 
 for (const { name, parts } of [
   { name: "results", parts: [".ca_chesscom__results", ".ca_facts"] },
-  { name: "stands-out", parts: ["section:has(> .ca_insight)"] },
+  { name: "stands-out", parts: ["section:has(.ca_insight)"] },
   { name: "openings", parts: ["section:has(> .ca_openings)"] },
   { name: "endings", parts: ["section:has(> .ca_endings)"] },
   { name: "clock", parts: ["section:has(> .ca_clock)"] },
