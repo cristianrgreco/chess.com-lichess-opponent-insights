@@ -146,7 +146,11 @@ export default function LichessApp({ port, gameInfo }) {
       {!signedOut && (
         <>
           <div className="ca_tab_insight">
-            {waiting ? <LookingUp /> : <TabInsight summary={summary} kind={savedTab.insight} />}
+            {waiting ? (
+              <LookingUp />
+            ) : (
+              <TabInsight summary={summary} gameType={gameInfo.gameType} kind={savedTab.insight} />
+            )}
           </div>
           <Facts summary={summary} waiting={waiting} />
         </>
@@ -202,7 +206,10 @@ function BesideBoard({ width, children }) {
   );
 }
 
-function TabInsight({ summary, kind }) {
-  const insight = useMemo(() => (summary?.games ? findInsights(summary)[kind] : null), [summary, kind]);
+function TabInsight({ summary, gameType, kind }) {
+  const insight = useMemo(
+    () => (summary?.games ? findInsights(summary, gameType)[kind] : null),
+    [summary, gameType, kind],
+  );
   return insight && <Insight insight={insight} />;
 }

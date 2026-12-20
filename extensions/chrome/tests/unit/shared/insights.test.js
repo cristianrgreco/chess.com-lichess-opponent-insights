@@ -2,7 +2,7 @@ import { findInsights } from "@/shared/insights.js";
 import { summarise } from "@/shared/summary.js";
 import { createAnalytics, createMoves, createOpening } from "../analytics.js";
 
-const insightsFor = (analytics) => findInsights(summarise(createAnalytics(analytics)));
+const insightsFor = (analytics, gameType = "blitz") => findInsights(summarise(createAnalytics(analytics)), gameType);
 
 test("finds nothing with fewer than ten games", () => {
   const insights = insightsFor({ openings: [createOpening("Italian Game", { win: 9 })] });
@@ -75,11 +75,25 @@ describe("openings", () => {
 
 describe("endings", () => {
   test.each([
-    [{ mateRate: 0.2, resignRate: 0.6, outOfTimeRate: 0.2 }, "Can be beaten on time", "20% of losses"],
+    [{ mateRate: 0.1, resignRate: 0.5, outOfTimeRate: 0.4 }, "Can be beaten on time", "40% of losses"],
     [{ mateRate: 0.3, resignRate: 0.65, outOfTimeRate: 0.05 }, "Resigns most lost games", "65% of losses"],
     [{ mateRate: 0.55, resignRate: 0.4, outOfTimeRate: 0.05 }, "Often plays on until mate", "55% of losses"],
   ])("describes losses that end like %o", (lose, text, detail) => {
     expect(insightsFor({ lose }).endings).toMatchObject({ text, detail });
+  });
+
+  test.each([
+    ["ultraBullet", 0.75, 0.85],
+    ["bullet", 0.5, 0.65],
+    ["blitz", 0.2, 0.35],
+    ["rapid", 0.05, 0.2],
+    ["classical", 0.05, 0.2],
+  ])("only says they can be beaten on time in %s when it's more than usual", (gameType, usual, unusual) => {
+    const endingsFor = (outOfTimeRate) =>
+      insightsFor({ lose: { mateRate: 0, resignRate: 0, outOfTimeRate } }, gameType).endings;
+
+    expect(endingsFor(usual)).toBeNull();
+    expect(endingsFor(unusual)).toMatchObject({ text: "Can be beaten on time" });
   });
 
   test("says nothing with too few losses", () => {

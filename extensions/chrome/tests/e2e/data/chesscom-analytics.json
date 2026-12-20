@@ -9,8 +9,8 @@
       },
       "lose": {
         "mateRate": 0.25,
-        "resignRate": 0.5,
-        "outOfTimeRate": 0.2
+        "resignRate": 0.3,
+        "outOfTimeRate": 0.4
       }
     },
     "results": [

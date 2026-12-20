@@ -4,10 +4,11 @@ import { t, tCount } from "@/shared/i18n.js";
 const MIN_GAMES = 10;
 const MIN_LOSSES = 10;
 const MIN_GAMES_IN_AN_OPENING = 5;
+const NOTABLE_SHARE_OF_LOSSES_ON_TIME = { ultraBullet: 0.85, bullet: 0.6, blitz: 0.35, rapid: 0.2, classical: 0.2 };
 
 const insight = (tone, text, detail) => ({ tone, text, detail });
 
-export function findInsights(summary) {
+export function findInsights(summary, gameType) {
   if (summary.games < MIN_GAMES) {
     return { form: null, results: null, openings: null, endings: null, clock: null };
   }
@@ -15,7 +16,7 @@ export function findInsights(summary) {
     form: findForm(summary),
     results: findRating(summary),
     openings: findOpening(summary),
-    endings: findEnding(summary),
+    endings: findEnding(summary, gameType),
     clock: findClock(summary),
   };
 }
@@ -43,10 +44,12 @@ function findOpening({ openings: [mostPlayed], games }) {
   return insight("note", mostPlayed.name, tCount("inGames", games, mostPlayed.games));
 }
 
-function findEnding({ losses, lose }) {
+function findEnding({ losses, lose }, gameType) {
   if (lose < MIN_LOSSES) return null;
   const { mate, resign, time } = Object.fromEntries(losses.map(({ key, rate }) => [key, rate]));
-  if (time >= 0.15) return insight("down", t("losesOnTime"), t("shareOfLosses", percent(time)));
+  if (time >= NOTABLE_SHARE_OF_LOSSES_ON_TIME[gameType]) {
+    return insight("down", t("losesOnTime"), t("shareOfLosses", percent(time)));
+  }
   if (resign >= 0.5) return insight("note", t("resignsLostGames"), t("shareOfLosses", percent(resign)));
   if (mate >= 0.4) return insight("note", t("playsUntilMate"), t("shareOfLosses", percent(mate)));
   return null;

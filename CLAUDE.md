@@ -76,6 +76,8 @@ All text is in `_locales/en/messages.json` and `_locales/ru/messages.json`, and 
 
 The panels only say something about an opponent that their games can back up. Test a new insight, or a new threshold, by shuffling: take a few hundred real players, deal their results out at random, and count how often it still shows. If that's about as often as with the real results, it's luck. This is why no opening is called strong or weak: 64 games are too few, even with a much higher minimum than the five games it once needed. The panels name the opening played most instead.
 
+What the panels say is for a glance, by players of any level, so it has to be about right rather than proven. It also has to say something about this opponent: half of all bullet losses are on time, so a share that's remarkable in rapid is normal in bullet. "Can be beaten on time" has a threshold for each game type (`NOTABLE_SHARE_OF_LOSSES_ON_TIME` in `insights.js`), set so that it shows for at most about a third of players.
+
 The results board has 64 squares, so the API looks up 64 games (`NUMBER_OF_GAMES`, once for each site). Change them together. The board groups the games by result, wins first, then draws, then losses, like the list beside it. Version 1.7 showed them in the order they were played, from the API's `games.results`, but that looked like noise at a glance. Later versions don't read that field.
 
 A square stands for one game, and only the results board has them. Openings and endings are proportions, drawn as bars: every opening's bar has the same width, split into wins, draws and losses, and an ending's bar is as long as its percentage. Don't go back to a square for each game there. The squares shrank when there were many, so their size looked as if it meant something.
