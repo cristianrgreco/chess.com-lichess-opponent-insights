@@ -106,7 +106,6 @@ export function GameView({ game, analysis, isFromCard }) {
     setView((current) => (current === chosenView ? showLine(view, line) : current));
   }
 
-  const position = view.mode === "game" ? view.position : (view.quiz?.ply ?? view.position);
   const shownPosition = view.mode === "line" ? view.line.start : view.mode === "try" ? view.quiz.ply : view.position;
   const board = describeBoard(game, view, moment);
   const chance = chanceShown(view, chances);
@@ -159,9 +158,7 @@ export function GameView({ game, analysis, isFromCard }) {
               {...board}
               isFlipped={game.side === "black"}
               label={
-                position === 0
-                  ? text.t("start")
-                  : text.t("afterMove", { move: moveName(game, shownPosition - 1 < 0 ? 0 : shownPosition - 1) })
+                shownPosition === 0 ? text.t("start") : text.t("afterMove", { move: moveName(game, shownPosition - 1) })
               }
               onPick={view.mode === "try" ? pick : null}
             />

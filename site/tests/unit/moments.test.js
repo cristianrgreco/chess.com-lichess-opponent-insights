@@ -53,6 +53,14 @@ test("opens on the move that the card was about", async () => {
   expect(openingMoment({ ...analysis, hook: null })).toBeNull();
 });
 
+test("doesn't ask for a better move than a fair one", async () => {
+  const { game, analysis } = await analyse("chesscom-082");
+  const onCard = openingMoment(analysis);
+
+  expect(onCard.reason.kind).toEqual("notAMistake");
+  expect(quizOf(game, analysis, onCard)).toBeNull();
+});
+
 test("every line and quiz can be played on the board", async () => {
   for (const id of ["chesscom-003", "chesscom-010", "chesscom-062", "lichess-106", "lichess-204"]) {
     const { game, analysis } = await analyse(id);

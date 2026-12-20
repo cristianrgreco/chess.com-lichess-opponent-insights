@@ -55,6 +55,7 @@ export function quizOf(game, analysis, moment) {
       : null;
   }
   if (isMissedMate(moment, analysis)) return moment.mine ? mateQuiz(game, moment.ply) : null;
+  if (isFair(moment)) return null;
   if (moment.mine) return { ply: moment.ply, top: moment.before, played: game.moves[moment.ply].san };
   const isOver = moment.ply + 1 >= chances.length - 1 && new Chess(game.positions[moment.ply + 1]).isGameOver();
   return missesSomething(moment.reason) || isOver ? null : { ply: moment.ply + 1, top: moment.after, isReply: true };

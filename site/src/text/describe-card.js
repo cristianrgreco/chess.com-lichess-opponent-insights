@@ -27,7 +27,7 @@ export function describeCard(text, game, analysis, { view, moment, quiz, reply }
 function momentButtons({ t }, moment, quiz, reply) {
   return [
     quiz && { action: "startQuiz", label: quizLabel(t, quiz), isMain: true },
-    (moment || quiz) &&
+    (moment ? !isFair(moment) : quiz) &&
       !quiz?.isMate && {
         action: "showBest",
         label: t(moment?.mine || !moment ? "showBetter" : "showMove"),
