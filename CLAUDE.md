@@ -4,7 +4,7 @@ Keep this file and the skills in `.claude/skills` up to date as you work. When y
 
 ## Node
 
-Use Node 26, as `.nvmrc` says. The shell's default `node` may be older, so check `node -v` before running npm: `engines` requires 26, and another npm version can rewrite `package-lock.json`.
+Use Node 26, as `.nvmrc` says. `api/`, `extensions/chrome/`, `insights/` and `site/` each have their own `package.json`: run npm inside them. The shell's default `node` may be older, so check `node -v` before running npm: `engines` requires 26, and another npm version can rewrite `package-lock.json`.
 
 ## Comments
 
@@ -12,7 +12,7 @@ Don't add comments: code, JSDoc, config files, workflows or test fixtures. The c
 
 ## ESLint
 
-`npm run lint` must pass in `api/` and `extensions/chrome/`.
+`npm run lint` must pass in `api/`, `extensions/chrome/`, `insights/` and `site/`.
 
 Fix violations the way the rule intends, following current best practice. For the React hooks rules, follow the React docs: derive state rather than setting it in an effect, call callback props from effects through `useEffectEvent`, and reset a component's state with a `key`.
 
@@ -100,7 +100,7 @@ While the games load, each tab and section shows its own outline: the text that'
 The e2e tests:
 
 - Screenshot baselines can't be merged by hand. On a merge conflict in them, take either side, run `npm run test:e2e:update-snapshots`, and look at the changed images.
-- To run one test in Docker, build first and name it: `npx vite build && node scripts/e2e-docker.mjs lichess.spec --grep "<title>"`, adding `--update-snapshots` to update its baselines. `scripts/e2e-docker.mjs` neither builds nor leaves out the `@live`, `@timing` and `@sites` tests on its own.
+- To run one test in Docker, build first and name it: `npx vite build && node scripts/e2e-docker.mjs lichess.spec --grep "<title>"` (and `npm run build:trial` for `postgame.spec`), adding `--update-snapshots` to update its baselines. `scripts/e2e-docker.mjs` neither builds nor leaves out the `@live`, `@timing` and `@sites` tests on its own.
 - The panels animate when data arrives and when the tab changes. A test that measures positions or sizes must call `page.emulateMedia({ reducedMotion: "reduce" })` first; screenshot assertions already stop animations. Run a new test with `--repeat-each 2` to catch flakiness.
 - Signed out, the Lichess panel sends no requests at all, so a test that expects no request must sign in first with `setLichessAccessToken`. Check that a new regression test fails without the fix.
 - `@playwright/test` is pinned to an exact version, because the tests run in the Playwright Docker image of that version. Before bumping it, check that `mcr.microsoft.com/playwright:v<version>-noble` has been published.
@@ -119,6 +119,31 @@ When a change alters how the panels look, update everything that shows them in t
   curl -sL "$(gh api graphql -F owner='{owner}' -F name='{repo}' -f query='query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { openGraphImageUrl } }' -q .data.repository.openGraphImageUrl)" | shasum
   git show origin/main:extensions/chrome/readme/hero.png | shasum
   ```
+
+## After a game: the card and the website
+
+This is a local trial, agreed with the user on 20 December 2026. Nothing about it is released: ask the user before releasing, hosting or switching any of it on. "Aftermove" is a working name.
+
+- **`insights/`** explains a finished game. It returns facts, never sentences, and the extension and the website each write their own text in English and Russian. Its README says how it's tested.
+- **`site/`** is the website. It runs Stockfish in the browser, and only ever on finished games.
+- **The card** in the extension shows one thing that happened in the game and links to the website. Only `npm run build:trial` includes it (`POSTGAME_ENABLED`), in `dist-trial`. A test checks that the released build shows nothing new.
+
+Rules that shape it:
+
+- Chess.com says extensions shouldn't provide engine analysis, whatever else they do. So the card only uses the rules of chess, the moves and the clocks (`findHook`). Never import `analysis.js` or an engine into the extension.
+- The card says what happened or what could have been taken, never that a move was best, because it can't know. A missed mate in one is certain. A missed piece was worth taking in 90% of the cases we checked, so the website says so when it wasn't.
+- The website opens on the move that the card was about, and answers what the card asked. Keep the two together when changing a hook.
+- Never hint that an opponent cheated. Lichess forbids it in public, and playing better than usual doesn't show it.
+- Nothing shows during a game. If the moves don't replay, or it isn't clear that the game was the player's own, show no card.
+
+How the sites mark the end of a game, checked in December 2026:
+
+- **Chess.com:** `.result-row .game-result` has the result. The link in its window says how the game ended, after the `#`, in every language. `.game-over-modal-header-whiteWon` and `blackWon` are left out when the player won. Resign and draw buttons are only there for players, which is how `finished-game.js` tells your game from one you're watching. We read that in Chess.com's own code, but haven't seen it signed in yet.
+- **Chess.com's times** don't include a move that was never made, such as the think before resigning or running out of time. `inferTimeControl` allows for that.
+- **Lichess:** `.result-wrap .result` appears without a reload, and is empty for an aborted game. Its game export has one more clock than moves when the clock was running at the end.
+- A card has to fit its longest text in both languages: `longest-phrases.spec.js` checks every kind of card, with the real games in `tests/e2e/data/finished-games.json`. When adding a kind, add a game for it there.
+
+Before releasing it: update `PRIVACY.md` (the link carries the player's own name and moves to the website), the store descriptions, the READMEs and the store's data disclosures, and add `insights/**` to the `pre-include` paths in `.github/release-drafter.yml`.
 
 ## API
 

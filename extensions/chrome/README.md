@@ -17,6 +17,18 @@ HMR is enabled, so you can edit the files in the `src` folder and the extension 
 > [!NOTE]
 > If you make changes to the `manifest.json`, you need to restart the development server and refresh the extension in Chrome.
 
+### The card after a game
+
+A card that links to the [website](../../site) after a game is on trial. The released extension doesn't include it. To
+try it, start the website with `npm run dev` in `site/`, then build the trial version here:
+
+```bash
+npm run build:trial
+```
+
+Load the `dist-trial` folder in `chrome://extensions/`, in a Chrome profile without the store version, or you'll see
+two panels. Then finish a game on either site.
+
 ## Testing
 
 | Command                             | What it runs                                                                                                                                                                                     |

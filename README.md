@@ -127,6 +127,8 @@ Then open `chrome://extensions`, turn on **Developer mode**, press **Load unpack
 | ---------------------------------------------- | ----------------------------------------------------- |
 | Work on the extension, test it or translate it | [The extension's README](extensions/chrome/README.md) |
 | Work on the API                                | [The API's README](api/README.md)                     |
+| Try the after-game website, not released yet   | [The website's README](site/README.md)                |
+| Work on how finished games are explained       | [The insights' README](insights/README.md)            |
 | Deploy your own API                            | [Deploying](api/DEPLOYING.md)                         |
 | Release a version to the Chrome Web Store      | [Releasing](extensions/chrome/RELEASING.md)           |
 

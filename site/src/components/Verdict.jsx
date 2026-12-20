@@ -35,7 +35,7 @@ export function CopyVerdicts() {
   const [isCopied, setIsCopied] = useState(false);
   const verdicts = readVerdicts();
   const count = Object.keys(verdicts).length;
-  if (count === 0) return null;
+  if (count === 0 || !navigator.clipboard) return null;
 
   async function copy() {
     await navigator.clipboard.writeText(JSON.stringify(verdicts, null, 2));
