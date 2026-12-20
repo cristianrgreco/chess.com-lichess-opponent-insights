@@ -849,7 +849,7 @@ figcaption {
 
   .game {
     display: grid;
-    grid-template-columns: minmax(0, min(560px, 100svh - 190px)) minmax(0, 1fr);
+    grid-template-columns: minmax(0, min(48%, 560px, 100svh - 190px)) minmax(0, 1fr);
     gap: 0 44px;
     align-items: start;
   }
