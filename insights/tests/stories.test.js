@@ -44,6 +44,16 @@ describe.each(recorded.map((data) => [data.id, data]))("%s", (_, data) => {
   });
 });
 
+test("never recommends the move that was played", async () => {
+  for (const data of recorded) {
+    const game = toGame(data);
+    const { moments } = await analyse(data);
+    for (const { ply, reason } of moments) {
+      if (reason.kind !== "notAMistake") expect(reason.bestUci).not.toEqual(game.moves[ply].uci);
+    }
+  }
+});
+
 test("gives most turning moves a concrete reason", async () => {
   const turns = [];
   for (const data of recorded) {

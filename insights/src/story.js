@@ -7,6 +7,10 @@ const AHEAD = 65;
 const WINNING = 80;
 const LOSING = 20;
 const CONTROL = 58;
+const CLEARLY_AHEAD = 70;
+const CLEARLY_BEHIND = 30;
+const EVEN = { low: 42, high: 58 };
+const NEVER_WORSE = 48;
 
 export const LEVELS = { plain: "plain", middle: "middle", strong: "strong" };
 const MOMENTS = {
@@ -63,11 +67,11 @@ function findKind({ result, ending, plies }, { yours, peak, low, end, decisive, 
     if (ending === "resignation" && end >= 40) return "resignedEven";
     if (peak >= WINNING) return "thrownAway";
     if (missed.length) return "missedChance";
-    if (!decisive) return "outplayed";
+    if (!decisive && !yours.length) return "outplayed";
     return plies <= 40 ? "lostEarly" : "lostInOneMove";
   }
   if (result === "won") {
-    if (ending === "time" && end <= 50) return "savedByClock";
+    if (ending === "time" && end < AHEAD) return "savedByClock";
     if (low <= LOSING) return "comeback";
     if (!decisive) return "steadyWin";
     return yours.length ? "wonByTheirMistake" : "punishedMistake";
@@ -96,31 +100,50 @@ function findTurn(kind, { yours, theirs, decisive, missed }) {
     case "resignedEven":
     case "outplayed":
       return undefined;
+    case "lostEarly":
+    case "lostInOneMove":
+      return decisive ?? biggest(yours);
     default:
-      return decisive ?? biggest([...yours, ...theirs]);
+      return decisive ?? biggest(theirs);
   }
 }
 
-function findHeadline(kind, turn, game, chances, { low, end }) {
+function findHeadline(kind, turn, game, chances, { low, peak, end }) {
   const number = turn && moveNumber(turn.ply);
   switch (kind) {
     case "outOfTimeAhead":
-      return { kind: "outOfTimeAhead" };
+      return { kind: end >= AHEAD ? "outOfTimeAhead" : "outOfTimeLevel" };
     case "savedByClock":
-      return { kind: end <= 30 ? "losingButTheyRanOut" : "theyRanOutFirst" };
+      return { kind: end <= CLEARLY_BEHIND ? "losingButTheyRanOut" : "theyRanOutFirst" };
     case "resignedEven":
-      return { kind: "resignedEven" };
+      return { kind: end >= AHEAD ? "resignedAhead" : "resignedEven" };
     case "outplayed":
       return { kind: "outplayed" };
     case "evenDraw":
-      return { kind: "evenDraw" };
+      return { kind: findDrawHeadline(peak, low) };
     case "savedDraw":
       return { kind: "savedDraw", low };
   }
-  if (!turn) return { kind: game.result === "won" ? "betterThroughout" : "theyWereBetter" };
+  if (game.result === "won" && game.ending === "resignation" && end < AHEAD) {
+    return { kind: end <= CLEARLY_BEHIND ? "theyGaveUp" : "theyResignedEven" };
+  }
+  if (!turn) return { kind: findHeadlineWithoutTurn(game, chances, end) };
   if (kind === "comeback") return { kind: "comeback", low };
   if (game.result === "won") return headlineOfWin(turn, number, chances);
   return headlineOfLoss(turn, number, game, chances);
+}
+
+function findDrawHeadline(peak, low) {
+  if (peak > CLEARLY_AHEAD && low < CLEARLY_BEHIND) return "drawEitherWay";
+  if (peak > CLEARLY_AHEAD) return "drawYouWereBetter";
+  return low < CLEARLY_BEHIND ? "drawTheyWereBetter" : "evenDraw";
+}
+
+function findHeadlineWithoutTurn({ result, ending }, chances, end) {
+  if (result === "drew") return end >= AHEAD ? "winningDraw" : "evenDraw";
+  if (result === "lost") return "outplayed";
+  if (ending === "time" && end < AHEAD) return "theyRanOutFirst";
+  return chances.every((chance) => chance >= NEVER_WORSE) ? "betterThroughout" : "pulledAhead";
 }
 
 function headlineOfWin(turn, number, chances) {
@@ -136,8 +159,10 @@ function headlineOfLoss(turn, number, game, chances) {
     const moves = chances.filter((chance, ply) => ply <= turn.ply && isMine(game, ply) && chance >= 70).length;
     return moves >= 5 ? { kind: "aheadThenLost", moves, number } : { kind: "winningUntil", number };
   }
-  if (turn.before >= CONTROL) return { kind: "doingWellUntil", number };
-  return { kind: turn.before >= 42 ? "levelUntil" : "harderFrom", number };
+  if (turn.before >= EVEN.high) return { kind: "doingWellUntil", number };
+  if (turn.before < EVEN.low) return { kind: "harderFrom", number };
+  const wasLevel = chances.slice(0, turn.ply + 1).every((chance) => chance > CLEARLY_BEHIND && chance < CLEARLY_AHEAD);
+  return { kind: wasLevel ? "levelUntil" : "decidedOn", number };
 }
 
 function countWinningSpells(chances) {
@@ -154,11 +179,13 @@ function countWinningSpells(chances) {
   return spells;
 }
 
+const isDecided = ({ before, after }) => Math.min(before, after) >= WINNING || Math.max(before, after) <= LOSING;
+
 export function findMoments(game, chances, { turn }, level) {
   const { swing, most } = MOMENTS[level];
-  const candidates = findSwings(chances).filter(
-    ({ ply, change }) => ply !== turn && (isMine(game, ply) ? -change : change) >= swing,
-  );
+  const candidates = findSwings(chances)
+    .filter(({ ply, change }) => ply !== turn && (isMine(game, ply) ? -change : change) >= swing)
+    .filter((move) => !isDecided(move));
   return candidates
     .toSorted((a, b) => Math.abs(b.change) - Math.abs(a.change))
     .slice(0, most)

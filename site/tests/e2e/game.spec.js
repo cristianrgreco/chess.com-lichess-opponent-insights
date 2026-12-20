@@ -113,8 +113,7 @@ const overflowing = (page) =>
   );
 
 for (const id of ["chesscom-031", "chesscom-047", "chesscom-062", "lichess-113"]) {
-  test(`fits ${id} at every width, in both languages`, async ({ page }, { project }) => {
-    test.skip(project.name !== "desktop", "It sets its own widths");
+  test(`fits ${id} at every width, in both languages`, async ({ page }) => {
     await page.goto(addressOf(gameCalled(id)));
     await expect(page.locator(".advice")).toBeVisible();
     await expect(page.locator(".moments__note")).toHaveCount(0);

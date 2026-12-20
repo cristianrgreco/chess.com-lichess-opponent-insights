@@ -128,3 +128,4 @@ const DESCRIPTIONS = {
 };
 
 export const describeHook = (hook) => DESCRIPTIONS[hook.kind](hook);
+export const describeCard = ({ hook, words }) => words ?? describeHook(hook);

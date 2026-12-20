@@ -1,5 +1,6 @@
 import { finishedGame } from "../finished-games.js";
 import {
+  answerAnalysisWith,
   CHESSCOM_GAME_URL,
   expect,
   finishChesscomGame,
@@ -16,6 +17,7 @@ import {
 } from "./fixtures.js";
 
 const LICHESS_WAIT_MS = 2500;
+const ENGINE_TIMEOUT_MS = 60_000;
 const TOP_OF_CHESSCOMS_AD = 249;
 const ACCESSIBLE_CONTRAST = 4.5;
 
@@ -38,6 +40,7 @@ test.describe("on Lichess", () => {
   test.beforeEach(async ({ page, api, serviceWorker }) => {
     api.userAnalytics = { status: 200, body: analytics.lichess };
     await setLichessAccessToken(serviceWorker);
+    await answerAnalysisWith(serviceWorker, null);
     await page.emulateMedia({ reducedMotion: "reduce" });
   });
 
@@ -135,8 +138,9 @@ test.describe("on Lichess", () => {
 test.describe("on Chess.com", () => {
   test.use({ extensionBuild: "dist-trial", viewport: { width: 1280, height: 720 } });
 
-  test.beforeEach(async ({ page, api }) => {
+  test.beforeEach(async ({ page, api, serviceWorker }) => {
     api.userAnalytics = { status: 200, body: analytics.chesscom };
+    await answerAnalysisWith(serviceWorker, null);
     await page.emulateMedia({ reducedMotion: "reduce" });
   });
 
@@ -219,6 +223,46 @@ test.describe("on Chess.com", () => {
 
     await message;
     await expect(card(page)).toHaveCount(0);
+  });
+});
+
+test.describe("with the engine", () => {
+  test.use({ extensionBuild: "dist-trial" });
+  test.setTimeout(ENGINE_TIMEOUT_MS);
+
+  const isEngineRunning = (serviceWorker) => serviceWorker.evaluate(() => chrome.offscreen.hasDocument());
+
+  test("only starts it once a Lichess game is over, then stops it", async ({ page, api, serviceWorker }) => {
+    api.userAnalytics = { status: 200, body: analytics.lichess };
+    await setLichessAccessToken(serviceWorker);
+    const game = finishedGame("heldUntil");
+    await openLichessGame(page, game);
+    await expect(loadedPanel(page, "lichess")).toBeVisible();
+    expect(await isEngineRunning(serviceWorker)).toBe(false);
+
+    await finishLichessGame(page, game);
+
+    await expect.poll(() => isEngineRunning(serviceWorker)).toBe(true);
+    await expect(card(page).getByRole("heading")).toHaveText("It came down to move 52", { timeout: ENGINE_TIMEOUT_MS });
+    await expect(card(page)).toContainText("52.cxb6 wins a pawn at once. You played 52.c6.");
+    await expect(card(page).getByRole("link", { name: "See move 52" })).toHaveAttribute(
+      "href",
+      /#side=(?!.*from=card)/,
+    );
+    await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
+  });
+
+  test("only starts it once a Chess.com game is over, then stops it", async ({ page, api, serviceWorker }) => {
+    api.userAnalytics = { status: 200, body: analytics.chesscom };
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(loadedPanel(page, "chesscom")).toBeVisible();
+    expect(await isEngineRunning(serviceWorker)).toBe(false);
+
+    await finishChesscomGame(page, finishedGame("heldUntil"));
+
+    await expect.poll(() => isEngineRunning(serviceWorker)).toBe(true);
+    await expect(card(page).getByRole("heading")).toHaveText("It came down to move 52", { timeout: ENGINE_TIMEOUT_MS });
+    await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
   });
 });
 

@@ -152,7 +152,7 @@
 }
 
 .ca_chesscom__postgame {
-  --ca-position-size: 148px;
+  --ca-position-size: 136px;
 
   flex: none;
   padding-bottom: 16px;
@@ -161,7 +161,7 @@
 
 .ca_chesscom .ca_chesscom__postgame h2 {
   margin: 0 0 6px;
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .ca_panel .ca_chesscom__postgame .ca_button {

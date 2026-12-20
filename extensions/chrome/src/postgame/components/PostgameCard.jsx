@@ -1,12 +1,16 @@
 import "@/postgame/postgame.css";
 import Position from "@/postgame/components/Position.jsx";
-import { describeHook } from "@/postgame/describe-hook.js";
+import { describeCard } from "@/postgame/describe-hook.js";
 
-export default function PostgameCard({ card: { hook, position, side, address }, stacked = false }) {
-  const { title, text, button } = describeHook(hook);
+const LONGEST_BESIDE_THE_BOARD = 85;
+
+export default function PostgameCard({ card, stacks = "never" }) {
+  const { position, side, arrow, address } = card;
+  const { title, text, button } = describeCard(card);
+  const isStacked = stacks === "always" || (stacks === "when-long" && text.length > LONGEST_BESIDE_THE_BOARD);
   return (
-    <div className={`ca_postgame ${stacked ? "ca_postgame--stacked" : ""}`}>
-      <Position fen={position} side={side} arrow={hook.arrow} />
+    <div className={`ca_postgame ${isStacked ? "ca_postgame--stacked" : ""}`}>
+      <Position fen={position} side={side} arrow={arrow} />
       <h2>{title}</h2>
       <p>{text}</p>
       <a className="ca_button" href={address} target="_blank" rel="noopener">

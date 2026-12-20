@@ -1,12 +1,12 @@
 import { Chess } from "chess.js";
 import { opposite, toMove } from "./board.js";
 import { accuracyOf, winningChance } from "./chances.js";
-import { explainMove, isConcrete } from "./explain.js";
+import { agreeOn, explainMove, isConcrete } from "./explain.js";
 import { isMine } from "./game.js";
 import { findHook, isAboutOneMove, isMissedPiece } from "./hook.js";
 import { findMoments, findSwings, levelOf, tellStory } from "./story.js";
 
-export const NODES = { read: 10_000, recheck: 100_000, reason: 400_000, threat: 100_000 };
+export const NODES = { read: 10_000, recheck: 100_000, reason: 400_000, settle: 1_000_000, threat: 100_000 };
 const RECHECKED_SWING = 8;
 const MOST_RECHECKED = 6;
 const MOST_RETELLINGS = 3;
@@ -52,11 +52,15 @@ export async function analyseGame(game, askedEngine, { onUpdate = () => {}, star
     return explanations.get(ply);
   };
 
-  let story = tellStory(game, chancesOf(game, evaluations));
-  for (let i = 0; i < MOST_RETELLINGS && story.turn !== null && !explanations.has(story.turn); i++) {
-    await explain(story.turn);
+  let story;
+  const retell = async () => {
     story = tellStory(game, chancesOf(game, evaluations));
-  }
+    for (let i = 0; i < MOST_RETELLINGS && story.turn !== null && !explanations.has(story.turn); i++) {
+      await explain(story.turn);
+      story = tellStory(game, chancesOf(game, evaluations));
+    }
+  };
+  await retell();
   const level = levelOf(game.players?.you.rating ?? null);
   const hook = await checkHook(game, engine, findHook(game));
   const shown = isAboutOneMove(hook) ? hook.ply : null;
@@ -82,6 +86,7 @@ export async function analyseGame(game, askedEngine, { onUpdate = () => {}, star
       onUpdate(describe(false));
     }),
   );
+  await retell();
   const analysis = describe(true);
   onUpdate(analysis);
   return analysis;
@@ -145,8 +150,15 @@ async function explainPly(game, engine, evaluations, ply) {
 
   const quick = explainMove({ fen, san, before: quickBefore, after: quickAfter, threat });
   const careful = explainMove({ fen, san, before, after, threat });
-  const isSure = isConcrete(quick) && isConcrete(careful);
-  return isSure || !isConcrete(careful) ? careful : { ...careful, kind: "better" };
+  const agreed = agreeOn(quick, careful);
+  if (isConcrete(agreed)) return agreed;
+
+  const [settledBefore, settledAfter] = await Promise.all([evaluate(fen, NODES.settle), evaluate(next, NODES.settle)]);
+  evaluations[ply] = settledBefore;
+  evaluations[ply + 1] = settledAfter;
+  const settled = explainMove({ fen, san, before: settledBefore, after: settledAfter, threat });
+  const backed = agreeOn(careful, settled);
+  return isConcrete(backed) || !isConcrete(quick) ? backed : agreeOn(quick, settled);
 }
 
 async function findThreat(engine, fen) {

@@ -7,7 +7,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5180 and type a username. To open it on a phone on the same Wi-Fi, run `npm run dev:phone` and use the address it prints.
+Then open http://localhost:5180 and type a username.
 
 ## How it works
 
@@ -31,7 +31,7 @@ All of it is in `src/text/en.js` and `src/text/ru.js`. Numbers are there as fact
 ## Tests
 
 - `npm test`: text in both languages, reading games, puzzles and the engine's workers.
-- `npm run test:e2e`: the built site in a real browser, with the real engine, on desktop and phone.
+- `npm run test:e2e`: the built site in a real browser, with the real engine, from 320px wide to 1280px.
 
 ## Stockfish
 

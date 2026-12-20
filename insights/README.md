@@ -6,8 +6,8 @@ It returns facts, not sentences, so each language can be written properly. For e
 
 ## Two kinds of insight
 
-- **Without an engine** (`findHook`): the one thing to show on the extension's card after a game. It uses only the rules of chess, the moves and the clocks. Chess.com doesn't allow engine analysis in extensions, so the extension must not import anything that needs an engine.
-- **With an engine** (`analyseGame`): the whole story, for the website. It reads every position quickly, looks again at the biggest swings, then explains the moves that mattered. A reason is only given when a quick search and one four times deeper agree.
+- **With an engine** (`analyseGame`): the whole story, for the website and the extension's card. It reads every position quickly, looks again at the biggest swings, then explains the moves that mattered. A reason is only given when a quick search and one four times deeper agree, or when a third search, deeper still, backs one of them.
+- **Without an engine** (`findHook`): one thing to say from the rules of chess, the moves and the clocks. The card uses it when the engine can't run, and for things like a missed mate in one.
 
 An engine is anything with `evaluate(fen, nodes)` that resolves to `{ cp, mate, pv }`, from the side to move.
 
@@ -19,3 +19,12 @@ An engine is anything with `evaluate(fen, nodes)` that resolves to `{ cp, mate, 
 - It also replays every claim on the board: the piece is there, the capture is legal, the mate is real. Add a check to `tests/support/truth.js` for each new reason.
 
 If a change asks the engine something new, the tests say so. Run `npm run record-games` (about a minute and a half), which uses the engine in `site/public/engine`.
+
+## Checking on new games
+
+The recorded games can't show how often the insights are right, because the code was written while looking at them. On 20 December 2026 we checked 306 other public games, from ratings of about 100 to 2900, with the full-size Stockfish 19 at 1,000,000 nodes a position. It has a different, much larger network than the one we ship. We read every explanation that it objected to.
+
+- On the last 106 games, which no fix had been based on, about 97% of 455 explanations were right, and 13 were wrong or misleading. Five of those were claims that a passed pawn was hard to stop, so that reason is gone.
+- The same check found false headlines, such as "They were better all the way through" for a player who had been winning for most of the game. Every headline now has its own check in `tests/support/truth.js`, and none of the 306 games fails it.
+
+To repeat it, take new games, analyse them, and compare each explanation's swing, best move, reply and reason with the larger engine's. Use games that no fix was based on for the score.

@@ -1,74 +1,87 @@
-import { decodeGame } from "@insights/handoff.js";
 import { vi } from "vitest";
-import { answerCardRequests, createCard } from "@/background/postgame.js";
-import { FINISHED_GAMES, finishedGame, readChesscomEnd, toLichessExport } from "../../finished-games.js";
+import { answerCardRequests, findCard } from "@/background/postgame.js";
+import { finishedGame, toLichessExport } from "../../finished-games.js";
 
-const toLichessRequest = (game) => ({ site: "lichess", side: game.side, export: toLichessExport(game) });
-const toSeconds = (clock) => clock.split(":").reduce((total, part) => total * 60 + Number(part), 0);
+const ENGINE_CARD = { words: { title: "Level until move 52" } };
+const toPayload = (game) => ({
+  game: { site: "lichess", side: game.side, export: toLichessExport(game) },
+  language: "en",
+});
+const payload = toPayload(finishedGame("missedMate"));
+let offscreen;
+let sendMessage;
 
-function toChesscomRequest(game) {
-  const { moves, clocks, ratings } = readChesscomEnd(game);
-  return {
-    site: "chesscom",
-    id: "123",
-    side: game.side,
-    result: game.result,
-    ending: game.ending,
-    players: { you: { name: "Me", rating: ratings.you }, opponent: { name: "Them", rating: ratings.opponent } },
-    moves: moves.map(({ san }) => san),
-    spent: moves.map(({ time }) => time / 10),
-    finalClocks: [toSeconds(clocks.white), toSeconds(clocks.black)],
+beforeEach(() => {
+  let isOpen = false;
+  offscreen = {
+    hasDocument: vi.fn(async () => isOpen),
+    createDocument: vi.fn(async () => void (isOpen = true)),
+    closeDocument: vi.fn(async () => void (isOpen = false)),
   };
-}
-
-const openLink = (address) => {
-  const { pathname, hash } = new URL(address);
-  const [, site, id] = pathname.split("/");
-  return decodeGame({ site, id, hash });
-};
-
-test.each(FINISHED_GAMES.map((game) => [game.kind, game]))("finds %s on both sites", (kind, game) => {
-  for (const request of [toLichessRequest(game), toChesscomRequest(game)]) {
-    const { hook, side, position, address } = createCard(request);
-
-    expect([request.site, hook.kind]).toEqual([request.site, kind]);
-    expect(side).toEqual(game.side);
-    expect(position.split(" ")).toHaveLength(6);
-    expect(address).toMatch(/^http:\/\/localhost:5180\/.*&from=card$/);
-    expect(openLink(address).moves.map(({ san }) => san)).toEqual(game.moves.split(" "));
-  }
-});
-
-test("works without clocks", () => {
-  const request = { ...toChesscomRequest(finishedGame("whereTurned")), spent: [] };
-
-  const { hook } = createCard(request);
-
-  expect(hook).toMatchObject({ kind: "whereTurned" });
-  expect(hook.yourClock).toBeUndefined();
-});
-
-test("shows nothing when the moves don't replay, or the game is very short", () => {
-  const request = toChesscomRequest(finishedGame("whereTurned"));
-
-  expect(createCard({ ...request, moves: ["e4", "e5", "Ke3"] })).toBeNull();
-  expect(createCard({ ...request, moves: request.moves.slice(0, 6), spent: [] })).toBeNull();
-});
-
-test("answers the page, even when the game can't be read", () => {
-  const addListener = vi.fn();
-  vi.stubGlobal("chrome", { runtime: { onMessage: { addListener } } });
+  sendMessage = vi.fn(async () => ENGINE_CARD);
+  vi.stubGlobal("chrome", { offscreen, runtime: { sendMessage, onMessage: { addListener: vi.fn() } } });
   vi.spyOn(console, "error").mockImplementation(() => {});
-  answerCardRequests();
-  const [[listener]] = addListener.mock.calls;
-  const ask = (message) => {
-    const respond = vi.fn();
-    listener(message, {}, respond);
-    return respond.mock.calls;
-  };
+});
 
-  expect(ask({ action: "SOMETHING_ELSE" })).toEqual([]);
-  expect(ask({ action: "FIND_POSTGAME_CARD", payload: { site: "lichess" } })).toEqual([[null]]);
-  const [[card]] = ask({ action: "FIND_POSTGAME_CARD", payload: toLichessRequest(finishedGame("missedMate")) });
-  expect(card.hook.kind).toEqual("missedMate");
+test("opens the engine's page for one finished game, then closes it", async () => {
+  expect(await findCard(payload)).toEqual(ENGINE_CARD);
+
+  expect(sendMessage).toHaveBeenCalledExactlyOnceWith({ action: "ANALYSE_FINISHED_GAME", payload });
+  expect(offscreen.createDocument).toHaveBeenCalledTimes(1);
+  expect(await offscreen.hasDocument()).toBe(false);
+});
+
+test("keeps the page open until every game is done", async () => {
+  const answers = [Promise.withResolvers(), Promise.withResolvers()];
+  sendMessage.mockReturnValueOnce(answers[0].promise).mockReturnValueOnce(answers[1].promise);
+  const cards = [findCard(payload), findCard(payload)];
+
+  answers[0].resolve(ENGINE_CARD);
+  await cards[0];
+  expect(offscreen.closeDocument).not.toHaveBeenCalled();
+  answers[1].resolve(ENGINE_CARD);
+  await cards[1];
+
+  expect(offscreen.closeDocument).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  ["has no answer", () => sendMessage.mockResolvedValue(null)],
+  ["can't start", () => offscreen.createDocument.mockRejectedValue(new Error("No page"))],
+])("falls back to what the rules of chess show when the engine %s", async (_, arrange) => {
+  arrange();
+
+  expect((await findCard(payload)).hook.kind).toEqual("missedMate");
+});
+
+test("doesn't wait for ever", async () => {
+  vi.useFakeTimers();
+  sendMessage.mockReturnValue(new Promise(() => {}));
+
+  const card = findCard(payload);
+  await vi.advanceTimersByTimeAsync(15_000);
+
+  expect((await card).hook.kind).toEqual("missedMate");
+  expect(offscreen.closeDocument).toHaveBeenCalledTimes(1);
+  vi.useRealTimers();
+});
+
+test("never opens the engine for a game that isn't finished, or is very short", async () => {
+  const unfinished = { ...payload.game.export, status: "started" };
+  const short = { ...payload.game.export, moves: "e4 e5 Nf3" };
+
+  for (const game of [unfinished, short]) {
+    expect(await findCard({ ...payload, game: { ...payload.game, export: game } })).toBeNull();
+  }
+  expect(offscreen.createDocument).not.toHaveBeenCalled();
+});
+
+test("answers the page, even when the game can't be read", async () => {
+  answerCardRequests();
+  const [[listener]] = chrome.runtime.onMessage.addListener.mock.calls;
+  const ask = (message) => new Promise((resolve) => expect(listener(message, {}, resolve)).toBe(true));
+
+  expect(listener({ action: "SOMETHING_ELSE" }, {}, () => {})).toBeUndefined();
+  expect(await ask({ action: "FIND_POSTGAME_CARD", payload: { game: { site: "lichess" } } })).toBeNull();
+  expect(await ask({ action: "FIND_POSTGAME_CARD", payload })).toEqual(ENGINE_CARD);
 });

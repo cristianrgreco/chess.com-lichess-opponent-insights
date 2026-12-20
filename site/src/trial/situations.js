@@ -20,5 +20,5 @@ export const SITUATIONS = [
   { title: "From the card: they missed checkmate", id: "lichess-106", story: "thrownAway", card: "theyMissedMate" },
   { title: "From the card: you missed a piece", id: "lichess-113", story: "outOfTimeAhead", card: "missedPiece" },
   { title: "From the card: they missed a piece", id: "chesscom-046", story: "savedByClock", card: "theyMissedPiece" },
-  { title: "From the card: one long think", id: "chesscom-082", story: "outplayed", card: "longThink" },
+  { title: "From the card: one long think", id: "chesscom-082", story: "lostInOneMove", card: "longThink" },
 ];

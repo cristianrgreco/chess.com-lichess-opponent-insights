@@ -1,7 +1,7 @@
 import { moveNumber, notation } from "@insights/board.js";
 import { hasClocks, isMine, lastClock, settledMaterial } from "@insights/game.js";
 import { LEVELS } from "@insights/story.js";
-import { sentenceCase } from "@/text/index.js";
+import { sentenceCase } from "./index.js";
 
 const OPENING_PLIES = 20;
 const SHORTEST_WITH_OPENING = 26;
@@ -54,7 +54,7 @@ export function describeReason(text, game, { ply, mine, reason }, level) {
     move,
     best: reason.best && nameMove(ply, reason.best),
     reply: reason.reply && nameMove(ply + 1, reason.reply),
-    ...(reason.gain && { trade: language.trade(reason) }),
+    ...("gain" in reason && { trade: reason.gain ? language.trade(reason) : t("material") }),
     ...(reason.within && { within: language.within(reason.within) }),
     ...(reason.targets && { targets: language.targets(reason.targets, mine) }),
     ...(reason.moves && { movesCount: language.countMoves(reason.moves) }),
@@ -113,7 +113,7 @@ export function describeSwing(text, { before, after }, level) {
 
 export function describeDecision(text, game, analysis) {
   const { story } = analysis;
-  const special = SPECIAL_DECISIONS[story.kind];
+  const special = SPECIAL_DECISIONS[story.headline?.kind] ?? SPECIAL_DECISIONS[story.kind];
   if (special) return special(text, game, analysis);
   if (story.turn === null) return describeNoMoment(text, analysis);
   return describeTurn(text, game, analysis);
@@ -125,6 +125,9 @@ const SPECIAL_DECISIONS = {
   resignedEven: describeResignation,
   outplayed: describeSlide,
   evenDraw: describeEvenDraw,
+  theyGaveUp: describeGift,
+  theyResignedEven: describeGift,
+  winningDraw: describeWinningDraw,
 };
 
 function describeTurn(text, game, analysis) {
@@ -227,6 +230,29 @@ function describeResignation({ t }, game, { chances }) {
         ? t("resignedAtClock", { chance, left: formatClock(lastClock(game, true)) })
         : t("resignedAt", { chance }),
     ],
+  };
+}
+
+function describeGift({ t }, game, { chances }) {
+  const number = moveNumber(game.moves.length);
+  const chance = round(chances.at(-1));
+  return {
+    heading: t("positionOnMove", { number }),
+    swing: `${chance}%`,
+    isGood: false,
+    sentences: [t("gaveUpAt", { chance, number })],
+  };
+}
+
+function describeWinningDraw(text, game, { chances, accuracy }) {
+  const { t } = text;
+  const number = moveNumber(game.moves.length);
+  const chance = round(chances.at(-1));
+  return {
+    heading: t("positionOnMove", { number }),
+    swing: `${chance}%`,
+    isGood: true,
+    sentences: [t("drawnAt", { chance, number }), describeAccuracies(text, accuracy)],
   };
 }
 

@@ -11,7 +11,7 @@ import StandsOut from "@/chesscom/components/presentational/StandsOut.jsx";
 import usePanelOpen from "@/chesscom/hooks/usePanelOpen.js";
 import usePostgameCard from "@/chesscom/hooks/usePostgameCard.js";
 import PostgameCard from "@/postgame/components/PostgameCard.jsx";
-import { describeHook } from "@/postgame/describe-hook.js";
+import { describeCard } from "@/postgame/describe-hook.js";
 import {
   Facts,
   findInsights,
@@ -38,7 +38,7 @@ export default function ChesscomApp({ gameInfo }) {
       aria-label={t("panelLabel")}
       lang={locale}
     >
-      {card && !open && <PostgameTab title={describeHook(card.hook).title} onClick={togglePanel} />}
+      {card && !open && <PostgameTab title={describeCard(card).title} onClick={togglePanel} />}
       <PanelHandle open={open} opponent={gameInfo.opponent} summary={summary} failed={failed} onClick={togglePanel} />
       <div className="ca_chesscom__content" inert={!open}>
         {card && (

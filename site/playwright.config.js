@@ -1,4 +1,4 @@
-import { defineConfig, devices } from "@playwright/test";
+import { defineConfig } from "@playwright/test";
 
 const PORT = 5181;
 
@@ -14,11 +14,8 @@ export default defineConfig({
     channel: process.env.CI ? "chrome" : undefined,
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
+    viewport: { width: 1280, height: 800 },
     contextOptions: { reducedMotion: "reduce" },
   },
-  projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1280, height: 800 } } },
-    { name: "phone", use: { ...devices["Pixel 7"] } },
-  ],
   webServer: { command: `npx vite preview --port ${PORT}`, port: PORT, reuseExistingServer: false },
 });

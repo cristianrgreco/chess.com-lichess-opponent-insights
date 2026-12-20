@@ -1,37 +1,51 @@
 import { Chess } from "chess.js";
 import { opposite, PIECE_VALUES, piecesOf } from "../../src/board.js";
-import { settledMaterial } from "../../src/game.js";
+import { isMine, settledMaterial } from "../../src/game.js";
 
 const isMate = (san) => san.endsWith("#");
 
 export function checkHeadline(game, { story, chances }) {
-  const { headline } = story;
+  const { headline, turn } = story;
   if (!headline) return [];
   const reached = chances.slice(0, -1);
-  const peak = Math.max(...reached);
-  const later = chances.slice((story.turn ?? 0) + 2);
-  const won = game.result === "won";
+  const [peak, low, end] = [Math.max(...reached), Math.min(...reached), chances.at(-1)];
+  const [before, after] = [chances[turn], chances[turn + 1]];
+  const untilTurn = chances.slice(0, turn + 1);
+  const later = chances.slice(turn + 2);
+  const isWon = game.result === "won";
+  const isLost = game.result === "lost";
+  const isDrawn = game.result === "drew";
+  const isOnTime = game.ending === "time";
   const claims = {
-    aheadThenLost: peak >= 70 && game.result === "lost",
-    winningUntil: peak >= 70 && game.result === "lost",
-    winningTwice: peak >= 80 && !won,
-    winUntil: peak >= 65 && game.result === "drew",
-    doingWellUntil: chances[story.turn] >= 58 && !won,
-    levelUntil: chances[story.turn] >= 42 && chances[story.turn] < 58 && game.result === "lost",
-    harderFrom: chances[story.turn] < 42 && game.result === "lost",
-    comeback: won && Math.min(...reached) <= 20,
-    savedDraw: game.result === "drew" && Math.min(...reached) <= 20,
-    inControl: won && later.every((chance) => chance >= 58),
-    gotTheLead: won,
-    doorOpened: won,
-    outOfTimeAhead: game.ending === "time" && game.result === "lost" && chances.at(-1) >= 50,
-    losingButTheyRanOut: game.ending === "time" && won && chances.at(-1) <= 30,
-    theyRanOutFirst: game.ending === "time" && won,
-    resignedEven: game.ending === "resignation" && game.result === "lost" && chances.at(-1) >= 40,
-    outplayed: game.result === "lost",
-    evenDraw: game.result === "drew" && peak < 80,
-    betterThroughout: won,
-    theyWereBetter: game.result === "lost",
+    aheadThenLost: isLost && before >= 70 && untilTurn.filter((chance) => chance >= 70).length >= headline.moves,
+    winningUntil: isLost && before >= 70 && after < before,
+    winningTwice: !isWon && peak >= 80 && chances.some((chance, ply) => chance < 60 && ply > chances.indexOf(peak) - 1),
+    winUntil: isDrawn && before >= 65 && after < before,
+    doingWellUntil: !isWon && before >= 58 && after < before,
+    levelUntil: isLost && untilTurn.every((chance) => chance > 30 && chance < 70),
+    decidedOn: isLost && before >= 42 && after < before,
+    harderFrom: isLost && before < 42 && after < before,
+    comeback: isWon && low <= 20 && end > 30,
+    savedDraw: isDrawn && low <= 20,
+    inControl: isWon && later.every((chance) => chance >= 58),
+    gotTheLead: isWon && after >= 60,
+    doorOpened: isWon && after > before,
+    outOfTimeAhead: isOnTime && isLost && end >= 65,
+    outOfTimeLevel: isOnTime && isLost && end >= 50 && end < 65,
+    losingButTheyRanOut: isOnTime && isWon && end <= 30,
+    theyRanOutFirst: isOnTime && isWon && end > 30,
+    theyGaveUp: isWon && game.ending === "resignation" && end <= 30,
+    theyResignedEven: isWon && game.ending === "resignation" && end > 30 && end < 65,
+    resignedEven: isLost && game.ending === "resignation" && end >= 40 && end < 65,
+    resignedAhead: isLost && game.ending === "resignation" && end >= 65,
+    outplayed: isLost && chances.slice(1).every((chance, ply) => !isMine(game, ply) || chances[ply] - chance < 15),
+    evenDraw: isDrawn && peak <= 70 && low >= 30,
+    drawEitherWay: isDrawn && peak > 70 && low < 30,
+    drawYouWereBetter: isDrawn && peak > 70 && low >= 30,
+    drawTheyWereBetter: isDrawn && peak <= 70 && low < 30,
+    winningDraw: isDrawn && end >= 65,
+    betterThroughout: isWon && Math.min(...chances) >= 48,
+    pulledAhead: isWon && end >= 65,
   };
   return claims[headline.kind] ? [] : [`"${headline.kind}" isn't true`];
 }
@@ -52,7 +66,7 @@ export function checkReason(game, { ply, reason }) {
       takes(reply, reason.piece) && reply.to === played.uci.slice(2, 4) && reply.piece === reason.by,
     pieceLeft: () => takes(reply, reason.piece) && reply.to === reason.square && reply.piece === reason.by,
     ignoredThreat: () => takes(reply, reason.piece) && reason.threat === reason.reply,
-    ignoredMaterialThreat: () => reason.threat === reason.reply && reason.gain.length > 0,
+    ignoredMaterialThreat: () => reason.threat === reason.reply && isGain(reason),
     missesPiece: () => takes(best, reason.piece),
     allowsMate: () => reason.moves > 0 && (reason.moves > 1 || isMate(reason.reply)),
     missesMate: () => reason.moves > 0 && (reason.moves > 1 || isMate(reason.best)),
@@ -64,18 +78,19 @@ export function checkReason(game, { ply, reason }) {
       return reason.targets.every((type) => attacked.some((piece) => piece.type === type));
     },
     trapped: () => after.get(reason.square)?.type === reason.piece && after.get(reason.square)?.color === mover,
-    promotion: () => reason.replyMoves.some((move) => move.startsWith(reason.square[0]) && move.includes("=")),
+    promotion: () => reason.replyMoves.some((move) => move.includes(`${reason.square}=`)),
     missesPromotion: () => reason.bestMoves.some((move) => move.includes("=")),
     wrongRecapture: () => best.captured && best.piece === reason.betterPiece && played.piece === reason.piece,
     shouldCastle: () => reason.best.startsWith("O-O"),
-    losesMaterial: () => reason.gain.length > 0 && worth(reason.gain) > worth(reason.price),
-    missesMaterial: () => reason.gain.length > 0 && worth(reason.gain) > worth(reason.price),
+    losesMaterial: () => isGain(reason),
+    missesMaterial: () => isGain(reason),
   };
   const isLegal = (!reason.reply || reply) && (!reason.best || best);
   const isTrue = isLegal && (checks[reason.kind]?.() ?? true);
   return isTrue ? [] : [`${san}: "${reason.kind}" isn't true`];
 }
 
+const isGain = ({ gain, price }) => gain === null || (gain.length > 0 && worth(gain) > worth(price));
 const worth = (pieces) => pieces.reduce((total, { piece, count }) => total + PIECE_VALUES[piece] * count, 0);
 
 export function checkHook(game, hook) {

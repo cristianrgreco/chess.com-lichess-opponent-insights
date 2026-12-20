@@ -126,13 +126,14 @@ This is a local trial, agreed with the user on 20 December 2026. Nothing about i
 
 - **`insights/`** explains a finished game. It returns facts, never sentences, and the extension and the website each write their own text in English and Russian. Its README says how it's tested.
 - **`site/`** is the website. It runs Stockfish in the browser, and only ever on finished games.
-- **The card** in the extension shows one thing that happened in the game and links to the website. Only `npm run build:trial` includes it (`POSTGAME_ENABLED`), in `dist-trial`. A test checks that the released build shows nothing new.
+- **The card** in the extension shows the one thing most worth knowing about the game, from Stockfish, and links to the website. Only `npm run build:trial` includes it (`POSTGAME_ENABLED`), in `dist-trial`. A test checks that the released build shows nothing new.
 
 Rules that shape it:
 
-- Chess.com says extensions shouldn't provide engine analysis, whatever else they do. So the card only uses the rules of chess, the moves and the clocks (`findHook`). Never import `analysis.js` or an engine into the extension.
-- The card says what happened or what could have been taken, never that a move was best, because it can't know. A missed mate in one is certain. A missed piece was worth taking in 90% of the cases we checked, so the website says so when it wasn't.
-- The website opens on the move that the card was about, and answers what the card asked. Keep the two together when changing a hook.
+- **The engine never runs during a game**, even unseen. Chess.com's fair play policy says "Do not perform any automated analysis or 'blunder checking' of your games in progress", and that it can detect such tools, so players could lose their accounts. The background script opens `src/offscreen` only once the game is over, and closes it when the card is ready. `postgame.spec.js` checks this.
+- The user decided on 20 December 2026 that the engine may run in the extension after a game. Chess.com's page about its API tells extensions not to provide "engine analysis, move suggestions, automation, or anything else that could violate our Fair Play Policy". That policy is about games in progress, but the page makes no exception for finished games, so it's a grey area: raise it with the user again before any release.
+- The card and the website use the same analysis and the same text (`site/src/text`), so they agree. `choose-card.js` picks what the card says. If the engine can't start or takes over 15 seconds, the card falls back to `findHook`, which only uses the rules of chess, the moves and the clocks.
+- Wrong insights are worse than none. A reason is only given when two searches agree, or a third, deeper one settles it. To check a change, see "Checking on new games" in the insights' README.
 - Never hint that an opponent cheated. Lichess forbids it in public, and playing better than usual doesn't show it.
 - Nothing shows during a game. If the moves don't replay, or it isn't clear that the game was the player's own, show no card.
 

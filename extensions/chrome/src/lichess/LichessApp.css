@@ -110,7 +110,7 @@
 }
 
 .ca_lichess--slim .ca_lichess__postgame .ca_postgame--stacked {
-  --ca-position-size: 84px;
+  --ca-position-size: min(84px, 100% - 116px);
 }
 
 .ca_view {

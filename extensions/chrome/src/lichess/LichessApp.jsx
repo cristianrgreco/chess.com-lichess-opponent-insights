@@ -175,7 +175,7 @@ export default function LichessApp({ port, gameInfo }) {
           role="tabpanel"
           aria-labelledby={`${panelId}-${POSTGAME.key}`}
         >
-          <PostgameCard card={card} stacked={!isRoomy} />
+          <PostgameCard card={card} stacks={isRoomy ? "when-long" : "always"} />
         </div>
       )}
     </section>

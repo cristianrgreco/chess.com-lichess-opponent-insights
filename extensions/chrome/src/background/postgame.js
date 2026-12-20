@@ -1,45 +1,53 @@
-import { inferTimeControl, remainingClocks } from "@insights/clocks.js";
-import { createGame } from "@insights/game.js";
-import { encodeGame } from "@insights/handoff.js";
-import { findHook } from "@insights/hook.js";
-import { fromLichess } from "@insights/parsers/lichess.js";
+import { createHookCard } from "@/postgame/create-card.js";
+import { readGame } from "@/postgame/read-game.js";
 
-const SITE_URL = "http://localhost:5180";
+const ANALYSIS_PAGE = "src/offscreen/index.html";
+const LONGEST_ANALYSIS_MS = 15_000;
+const SHORTEST_GAME = 10;
 
-const READERS = {
-  lichess: ({ export: json, side }) => fromLichess(json, { side }),
-  chesscom: ({ spent, finalClocks, ...game }) => {
-    const hasTimes = spent.length === game.moves.length && finalClocks.every(Number.isFinite);
-    const timeControl = hasTimes ? inferTimeControl(spent, finalClocks) : null;
-    return createGame({
-      ...game,
-      timeControl,
-      clocks: timeControl ? remainingClocks(spent, timeControl) : [],
-      finalClock: finalClocks[game.moves.length % 2],
-    });
-  },
-};
+let analyses = 0;
 
-export function createCard({ site, ...finished }) {
-  const game = READERS[site]({ site, ...finished });
-  const hook = game && findHook(game);
-  if (!hook) return null;
-  return {
-    hook,
-    position: game.positions[Math.min(hook.ply, game.positions.length - 1)],
-    side: game.side,
-    address: `${SITE_URL}/${site}/${game.id}#${encodeGame(game)}&from=card`,
-  };
+const giveUpAfter = (ms) => new Promise((resolve) => setTimeout(() => resolve(null), ms));
+
+async function openAnalysisPage() {
+  if (await chrome.offscreen.hasDocument()) return;
+  await chrome.offscreen.createDocument({
+    url: ANALYSIS_PAGE,
+    reasons: ["WORKERS"],
+    justification: "Analyses a game once it has finished",
+  });
+}
+
+async function analyse(payload) {
+  analyses++;
+  try {
+    await openAnalysisPage();
+    return await Promise.race([
+      chrome.runtime.sendMessage({ action: "ANALYSE_FINISHED_GAME", payload }),
+      giveUpAfter(LONGEST_ANALYSIS_MS),
+    ]);
+  } catch (err) {
+    console.error("Couldn't analyse the finished game", err);
+    return null;
+  } finally {
+    analyses--;
+    if (analyses === 0) await chrome.offscreen.closeDocument().catch(() => {});
+  }
+}
+
+export async function findCard(payload) {
+  const game = readGame(payload.game);
+  if (!game || game.moves.length < SHORTEST_GAME) return null;
+  return (await analyse(payload)) ?? createHookCard(game);
 }
 
 export function answerCardRequests() {
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    if (message.action !== "FIND_POSTGAME_CARD") return;
-    try {
-      sendResponse(createCard(message.payload));
-    } catch (err) {
+    if (message.action !== "FIND_POSTGAME_CARD") return undefined;
+    findCard(message.payload).then(sendResponse, (err) => {
       console.error("Couldn't read the finished game", err);
       sendResponse(null);
-    }
+    });
+    return true;
   });
 }

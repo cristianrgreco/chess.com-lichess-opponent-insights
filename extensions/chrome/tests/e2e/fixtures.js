@@ -118,6 +118,15 @@ export const test = base.extend({
   },
 });
 
+export async function answerAnalysisWith(serviceWorker, card) {
+  await serviceWorker.evaluate((answer) => {
+    chrome.offscreen.hasDocument = async () => false;
+    chrome.offscreen.createDocument = async () => {};
+    chrome.offscreen.closeDocument = async () => {};
+    chrome.runtime.sendMessage = async () => answer;
+  }, card);
+}
+
 export const LICHESS_EXPORT_URL = /^https:\/\/lichess\.org\/game\/export\//;
 
 const SWAPPED_PLAYERS = { "player white": "player black", "player black": "player white" };
