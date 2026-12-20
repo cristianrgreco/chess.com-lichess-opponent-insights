@@ -23,9 +23,9 @@ function findWinner(document) {
 
 export function readFinishedChesscomGame(document, location, { wasPlaying }) {
   const winner = findWinner(document);
-  const side = document.querySelector(".clock-bottom")?.classList.contains("clock-white") ? "white" : "black";
+  const side = readSide(document);
   const id = getChesscomGameId(location);
-  if (!winner || id === null || !isOwnGame(document, { winner, side, wasPlaying })) return null;
+  if (!winner || !side || id === null || !isOwnGame(document, { winner, side, wasPlaying })) return null;
 
   const moves = readMoves(document);
   const result = winner === "nobody" ? "drew" : winner === side ? "won" : "lost";
@@ -40,6 +40,12 @@ export function readFinishedChesscomGame(document, location, { wasPlaying }) {
     spent: readTimes(document),
     finalClocks: ["white", "black"].map((colour) => readClock(document, colour)),
   };
+}
+
+function readSide(document) {
+  const clock = document.querySelector(".clock-bottom");
+  if (clock?.classList.contains("clock-white")) return "white";
+  return clock?.classList.contains("clock-black") ? "black" : null;
 }
 
 function isOwnGame(document, { winner, side, wasPlaying }) {

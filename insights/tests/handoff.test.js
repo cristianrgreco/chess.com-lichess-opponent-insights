@@ -55,3 +55,12 @@ test.each([[""], ["#side=white"], ["#side=purple&moves=MM"], ["#side=white&resul
     expect(decodeGame({ site: "lichess", id: "abcd1234", hash })).toBeNull();
   },
 );
+
+test("carries a player without a name as nobody, not as null", () => {
+  const game = {
+    ...toGame(readGames()[0]),
+    players: { you: { name: null, rating: 1500 }, opponent: { name: null, rating: null } },
+  };
+
+  expect(decodeGame({ site: game.site, id: game.id, hash: encodeGame(game) }).players).toEqual(game.players);
+});

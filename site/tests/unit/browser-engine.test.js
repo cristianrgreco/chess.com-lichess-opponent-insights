@@ -86,3 +86,17 @@ test.each([
 ])("reads %s", (line, expected) => {
   expect(parseScore(line)).toEqual(expected);
 });
+
+test("starts nothing new after it's stopped", async () => {
+  const engine = start(1);
+  engine.evaluate("first", 10).catch(() => {});
+  const second = engine.evaluate("second", 10);
+  await settle();
+
+  engine.stop();
+  FakeWorker.all[0].finish(0);
+  await settle();
+
+  await expect(second).rejects.toThrow("stopped");
+  expect(FakeWorker.all).toHaveLength(1);
+});
