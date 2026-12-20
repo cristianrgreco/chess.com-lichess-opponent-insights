@@ -30,9 +30,9 @@ The Lichess token is passed on to Lichess and never logged or stored by the API.
 Chrome's extension storage keeps:
 
 - your Lichess access token, so you don't have to connect every time
-- the tab you last used, and whether you left the panel open
+- how you left our panel, so it looks the same next time: whether it was open, and which of its own views was showing, such as Results or Openings. This is never about your browser's tabs or the pages you visit
 
-If you have Chrome sync turned on, Chrome may copy the token and the last tab to your other devices through your Google account. Removing the extension clears its storage in your browser.
+If you have Chrome sync turned on, Chrome may copy the token and the panel's last view to your other devices through your Google account. Removing the extension clears its storage in your browser.
 
 Connecting your account happens on Lichess's own page. The extension tells Lichess your username there, asks for no access beyond your public data, and never sees your password. You can withdraw its access in your Lichess account's security settings.
 
