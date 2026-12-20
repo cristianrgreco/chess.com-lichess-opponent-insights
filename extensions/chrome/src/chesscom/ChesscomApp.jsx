@@ -3,6 +3,7 @@ import "@/shared/panel.css";
 import "./ChesscomApp.css";
 import ClockColumns from "@/chesscom/components/presentational/ClockColumns.jsx";
 import Endings from "@/chesscom/components/presentational/Endings.jsx";
+import InsightsOutline from "@/chesscom/components/presentational/InsightsOutline.jsx";
 import OpeningsList from "@/chesscom/components/presentational/OpeningsList.jsx";
 import PanelHandle from "@/chesscom/components/presentational/PanelHandle.jsx";
 import ResultsBoard from "@/chesscom/components/presentational/ResultsBoard.jsx";
@@ -24,7 +25,7 @@ import {
 export default function ChesscomApp({ gameInfo }) {
   const { userAnalytics, failed, retry } = useUserAnalyticsData({ platform: "chesscom", gameInfo });
   const summary = useMemo(() => userAnalytics && summarise(userAnalytics), [userAnalytics]);
-  const { open, togglePanel } = usePanelOpen({ hasInsights: summary !== null });
+  const { open, openWhileLoading, togglePanel } = usePanelOpen({ hasInsights: summary !== null });
 
   return (
     <aside className="ca_panel ca_chesscom" data-open={open} aria-label={t("panelLabel")} lang={locale}>
@@ -36,32 +37,31 @@ export default function ChesscomApp({ gameInfo }) {
         </header>
         {failed ? (
           <LoadError site="Chess.com" onRetry={retry} />
+        ) : summary === null ? (
+          <InsightsOutline opponentColour={gameInfo.opponentColour} />
         ) : (
-          <Insights summary={summary} opponentColour={gameInfo.opponentColour} />
+          <Insights
+            summary={summary}
+            opponentColour={gameInfo.opponentColour}
+            replacesVisibleOutline={openWhileLoading}
+          />
         )}
       </div>
     </aside>
   );
 }
 
-function Insights({ summary, opponentColour }) {
-  const insights = useMemo(() => summary && findInsights(summary), [summary]);
+function Insights({ summary, opponentColour, replacesVisibleOutline }) {
+  const insights = useMemo(() => findInsights(summary), [summary]);
 
   return (
-    <div className={`ca_chesscom__insights ${summary ? "" : "ca_chesscom__insights--loading"}`}>
+    <div className={`ca_chesscom__insights ${replacesVisibleOutline ? "ca_chesscom__insights--settling" : ""}`}>
       <section className="ca_chesscom__results">
         <ResultsBoard summary={summary} />
-        {summary ? (
-          <Score summary={summary} opponentColour={opponentColour} />
-        ) : (
-          <p className="ca_chesscom__waiting">
-            <b>{t("loading")}</b>
-            <span>{t("loadingTime")}</span>
-          </p>
-        )}
+        <Score summary={summary} opponentColour={opponentColour} />
       </section>
       <Facts summary={summary} />
-      {summary?.games > 0 && (
+      {summary.games > 0 && (
         <>
           <StandsOut insights={insights} />
           <OpeningsList summary={summary} />

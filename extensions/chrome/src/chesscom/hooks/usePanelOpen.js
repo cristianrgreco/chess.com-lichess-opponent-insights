@@ -3,20 +3,25 @@ import { readPanelOpen, savePanelOpen } from "@/chesscom/panel-preference.js";
 
 export default function usePanelOpen({ hasInsights }) {
   const [savedOpen, setSavedOpen] = useState(null);
-  const [open, setOpen] = useState(null);
+  const [choice, setChoice] = useState(null);
+  const [openWhileLoading, setOpenWhileLoading] = useState(false);
+  const open = choice ?? false;
 
   useEffect(() => {
     readPanelOpen().then(setSavedOpen);
   }, []);
 
-  if (open === null && hasInsights && savedOpen !== null) {
-    setOpen(savedOpen);
+  if (choice === null && hasInsights && savedOpen !== null) {
+    setChoice(savedOpen);
+  }
+  if (!hasInsights && openWhileLoading !== open) {
+    setOpenWhileLoading(open);
   }
 
   function togglePanel() {
-    setOpen(!open);
+    setChoice(!open);
     savePanelOpen(!open);
   }
 
-  return { open: open ?? false, togglePanel };
+  return { open, openWhileLoading, togglePanel };
 }

@@ -30,6 +30,16 @@ test("shows insights about the opponent on Chess.com", async ({ page, api }) => 
   await expect(panel).toHaveScreenshot("chesscom.png");
 });
 
+test("outlines the insights on Chess.com while loading", async ({ page, api }) => {
+  api.hold();
+  await page.goto(CHESSCOM_GAME_URL);
+  await page.getByRole("button", { name: "Показать аналитику игрока OpponentName" }).click();
+
+  const panel = page.locator(".ca_chesscom");
+  await expect(panel.getByRole("status")).toHaveText("Ищем партии соперниканесколько секунд");
+  await expect(panel).toHaveScreenshot("chesscom-loading.png");
+});
+
 test("shows what went wrong on Chess.com", async ({ page, api }) => {
   api.userAnalytics = { status: 500, body: {} };
   await page.goto(CHESSCOM_GAME_URL);
@@ -97,14 +107,18 @@ for (const width of [222, 340]) {
       await expect(panel).toHaveScreenshot(`lichess-error-${width}.png`);
     });
 
-    test("shows that it is loading", async ({ page, api, serviceWorker }) => {
+    test("outlines every tab while loading", async ({ page, api, serviceWorker }) => {
       api.hold();
       await setLichessAccessToken(serviceWorker);
       await page.goto(LICHESS_GAME_URL);
 
       const panel = page.locator(".ca_lichess");
-      await expect(panel.getByText("Ищем партии соперника")).toBeVisible();
-      await expect(panel).toHaveScreenshot(`lichess-loading-${width}.png`);
+      await expect(panel.getByRole("status")).toHaveText("Ищем партии соперниканесколько секунд");
+
+      for (const { name, screenshot } of TABS) {
+        await page.getByRole("tab", { name }).click();
+        await expect(panel).toHaveScreenshot(`lichess-loading-${screenshot}-${width}.png`);
+      }
     });
   });
 }

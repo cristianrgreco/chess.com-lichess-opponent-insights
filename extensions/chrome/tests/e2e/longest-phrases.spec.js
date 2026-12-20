@@ -134,6 +134,42 @@ for (const extensionLanguage of ["en", "ru"]) {
       });
     }
 
+    test("stay on one line on Lichess while loading", async ({ page, api, serviceWorker }) => {
+      api.hold();
+      await setLichessAccessToken(serviceWorker);
+      await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
+        html.replace("player white", "player black"),
+      );
+      await page.goto(LICHESS_GAME_URL);
+      await widenText(page, "lichess");
+      const panel = page.locator(".ca_lichess");
+      await expect(panel.getByRole("status")).toBeVisible();
+
+      for (const width of LICHESS_COLUMN_WIDTHS) {
+        await setColumnWidth(page, width);
+        for (const tab of await panel.getByRole("tab").all()) {
+          await tab.click();
+          await test.step(`${await tab.textContent()} at ${width}px`, () => expectTextToFit(panel));
+        }
+      }
+    });
+
+    test("stay on one line on Chess.com while loading", async ({ page, api }) => {
+      api.hold();
+      await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
+        html.replace("clock-white", "clock-black"),
+      );
+      await page.goto(CHESSCOM_GAME_URL);
+      await widenText(page, "chesscom");
+      const panel = page.locator(".ca_chesscom");
+      await panel.locator(".ca_chesscom__handle").click();
+
+      for (const height of [720, 1000]) {
+        await page.setViewportSize({ width: 1280, height });
+        await test.step(`${height}px tall`, () => expectTextToFit(panel));
+      }
+    });
+
     for (const [state, arrange] of Object.entries({
       connect: async () => {},
       expired: ({ serviceWorker }) => setLichessAccessToken(serviceWorker, "old-access-token", 1000),

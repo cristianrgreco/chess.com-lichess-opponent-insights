@@ -212,6 +212,64 @@ describe("tabs", () => {
   });
 });
 
+describe("while loading", () => {
+  const status = () => screen.queryByRole("status");
+  const sweeping = () => document.querySelectorAll(".ca_sweep").length;
+
+  beforeEach(() => {
+    api.fetchUserAnalytics.mockReturnValue(new Promise(() => {}));
+  });
+
+  test("outlines the open tab, with the text that is already known", async () => {
+    await signIn();
+
+    const texts = {};
+    for (const name of ["Results", "Openings", "Endings", "Clock"]) {
+      await openTab(name);
+      expect(status()).toHaveTextContent("Looking up their games");
+      expect(sweeping()).toBeGreaterThan(0);
+      expect(visibleTiles()).toHaveLength(0);
+      texts[name] = screen.getByRole("tabpanel").textContent;
+    }
+
+    expect(texts).toEqual({
+      Results: "won as Black",
+      Openings: "",
+      Endings: "CheckmateResignationOn timeOther",
+      Clock: "Time per move0:00",
+    });
+  });
+
+  test("explains the board only once there are games on it", async () => {
+    let arrive;
+    api.fetchUserAnalytics.mockReturnValue(new Promise((resolve) => (arrive = resolve)));
+    await signIn();
+    expect(screen.queryByTitle("Each square is a game")).not.toBeInTheDocument();
+
+    await act(async () => arrive(createAnalytics()));
+
+    expect(screen.getByTitle("Each square is a game")).toBeInTheDocument();
+    expect(status()).not.toBeInTheDocument();
+    expect(sweeping()).toEqual(0);
+  });
+
+  test("stops looking busy when loading fails", async () => {
+    api.fetchUserAnalytics.mockRejectedValue(new ApiError(502));
+    await signIn();
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    expect(status()).not.toBeInTheDocument();
+    expect(sweeping()).toEqual(0);
+  });
+
+  test("doesn't look busy while signed out", async () => {
+    await signOut();
+
+    expect(status()).not.toBeInTheDocument();
+    expect(sweeping()).toEqual(0);
+  });
+});
+
 describe("without insights", () => {
   test("says so on every tab when there are no games", async () => {
     api.fetchUserAnalytics.mockResolvedValue(createAnalyticsWithoutGames());

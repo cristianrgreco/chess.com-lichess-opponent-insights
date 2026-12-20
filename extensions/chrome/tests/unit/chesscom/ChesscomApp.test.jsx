@@ -194,7 +194,30 @@ describe("opening and closing", () => {
     await clickHandle();
 
     expect(isOpen()).toEqual(true);
-    expect(screen.getByText("Looking up their games")).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Looking up their games");
+  });
+
+  test("outlines every section while loading, with the text that is already known", async () => {
+    api.fetchUserAnalytics.mockReturnValue(new Promise(() => {}));
+    await renderApp();
+
+    expect(Array.from(document.querySelectorAll("h2"), ({ textContent }) => textContent)).toEqual([
+      "What stands out",
+      "Openings",
+      "How games end",
+      "Time per move",
+    ]);
+    expect(document.querySelector(".ca_endings")).toHaveTextContent("CheckmateResignationOn timeOther");
+    expect(screen.getByText("won as White")).toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  test("leaves nothing of the outline once the analytics arrive", async () => {
+    await renderApp();
+
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    expect(document.querySelectorAll(".ca_blank, .ca_sweep, .ca_facts__blank")).toHaveLength(0);
+    expect(screen.getByRole("img")).toBeInTheDocument();
   });
 
   test("opens when the analytics arrive and stays open", async () => {

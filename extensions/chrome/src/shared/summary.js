@@ -12,6 +12,8 @@ const ENDINGS = [
   { key: "resign", label: t("resignation"), rate: "resignRate" },
   { key: "time", label: t("onTime"), rate: "outOfTimeRate" },
 ];
+const OTHER_ENDING = { key: "other", label: t("other") };
+export const ENDING_NAMES = [...ENDINGS, OTHER_ENDING].map(({ key, label }) => ({ key, label }));
 const CLOCK_STARTS = [15, 30, 60, 120, 180, 300, 600, 900, 1200, 1800, 2700, 3600, 5400];
 const MIN_MOVES_IN_A_CLOCK_COLUMN = 15;
 
@@ -50,7 +52,7 @@ export function regularOpenings({ openings }) {
 export function pairEndings({ wins, losses }) {
   return wins
     .map((won, i) => ({ key: won.key, label: won.label, won, lost: losses[i] }))
-    .filter(({ key, won, lost }) => key !== "other" || won.count > 0 || lost.count > 0);
+    .filter(({ key, won, lost }) => key !== OTHER_ENDING.key || won.count > 0 || lost.count > 0);
 }
 
 function summariseOpenings(openings) {
@@ -76,7 +78,7 @@ function summariseOpenings(openings) {
 function summariseEndings(rates, total) {
   const known = ENDINGS.map(({ key, label, rate }) => ({ key, label, rate: rates[rate] ?? 0 }));
   const otherRate = rates.mateRate == null ? 0 : Math.max(0, 1 - sum(known.map(({ rate }) => rate)));
-  const endings = [...known, { key: "other", label: t("other"), rate: otherRate < 0.005 ? 0 : otherRate }];
+  const endings = [...known, { ...OTHER_ENDING, rate: otherRate < 0.005 ? 0 : otherRate }];
   const counts = shareOut(
     endings.map(({ rate }) => rate),
     total,

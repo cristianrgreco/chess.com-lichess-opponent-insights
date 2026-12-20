@@ -49,6 +49,18 @@ test("stays open while the next opponent loads", async () => {
   expect(isOpen()).toEqual(true);
 });
 
+test("settles the sections only for an opponent whose outline was visible", async () => {
+  const settling = () => document.querySelector(".ca_chesscom__insights--settling");
+  expect(settling()).not.toBeInTheDocument();
+
+  await meet("AnotherOpponent");
+  expect(settling()).toBeInTheDocument();
+
+  await clickHandle();
+  await meet("ThirdOpponent");
+  expect(settling()).not.toBeInTheDocument();
+});
+
 test("stays closed for the next opponent if it was closed", async () => {
   await clickHandle();
   expect(isOpen()).toEqual(false);

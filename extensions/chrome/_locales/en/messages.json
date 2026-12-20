@@ -47,10 +47,7 @@
     "message": "Looking up their games"
   },
   "loadingTime": {
-    "message": "This can take a few seconds."
-  },
-  "loadingBoard": {
-    "message": "Looking up their recent games"
+    "message": "a few seconds"
   },
   "eachSquareIsAGame": {
     "message": "Each square is a game"

@@ -89,6 +89,15 @@
   text-align: center;
 }
 
+.ca_tiles__layer {
+  position: absolute;
+  inset: 0;
+}
+
+.ca_tiles__layer--games {
+  pointer-events: none;
+}
+
 .ca_tiles__board {
   position: absolute;
   display: grid;
@@ -141,6 +150,10 @@
   background: var(--ca-field);
 }
 
+.ca_tiles .ca_blank {
+  position: absolute;
+}
+
 .ca_tile--on-board {
   border-radius: 0;
 }
@@ -169,18 +182,25 @@
   background: color-mix(in srgb, var(--ca-text) 42%, transparent);
 }
 
-.ca_tile--knight {
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--ca-ink) 78%, transparent);
-}
-
 .ca_tile--shade {
   border-radius: 2px;
   background: color-mix(in srgb, var(--ca-ink) calc(7% + var(--ca-shade) * 83%), transparent);
 }
 
-.ca_tiles--waiting .ca_tile--knight {
-  animation: ca_breathe 0.9s calc(var(--ca-order) * 9ms) ease-in-out infinite alternate;
+.ca_reveal--squares .ca_tile {
+  animation: ca_reveal_square 160ms calc(var(--ca-order) * 3ms) backwards;
+}
+
+.ca_reveal--bars {
+  animation: ca_reveal_bars 320ms cubic-bezier(0.3, 0.8, 0.2, 1);
+}
+
+.ca_reveal--endings {
+  animation: ca_reveal_endings 320ms cubic-bezier(0.3, 0.8, 0.2, 1);
+}
+
+.ca_reveal--columns {
+  animation: ca_reveal_columns 320ms cubic-bezier(0.3, 0.8, 0.2, 1);
 }
 
 .ca_beside_board {
@@ -201,17 +221,6 @@
 
 .ca_lichess .ca_score__results {
   margin-top: 6px;
-}
-
-.ca_waiting :is(b, span) {
-  display: block;
-}
-
-.ca_waiting b {
-  margin-bottom: 6px;
-  color: var(--ca-ink);
-  font-size: 16px;
-  line-height: 1.2;
 }
 
 .ca_view_text {
@@ -425,4 +434,37 @@
 
 .ca_lichess--slim .ca_sign_in__preview li {
   font-size: 10px;
+}
+
+@keyframes ca_reveal_square {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ca_reveal_bars {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes ca_reveal_endings {
+  from {
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes ca_reveal_columns {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }

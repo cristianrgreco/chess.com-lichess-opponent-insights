@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { t } from "@/shared/i18n.js";
 import { boardFrame, squareOnBoard, TILES } from "@/lichess/tile-layouts.js";
 
@@ -6,29 +7,42 @@ const COLLAPSED_SIZE = 0.5;
 const BAR_RADIUS = 2;
 
 export default function TileBoard({ layout, width, waiting = false }) {
+  const [firstReveal] = useState(layout.reveal);
   const frame = boardFrame(width);
   return (
-    <div
-      className={`ca_tiles ${waiting ? "ca_tiles--waiting" : ""}`}
-      title={layout.board && !waiting ? t("eachSquareIsAGame") : undefined}
-      aria-hidden="true"
-    >
-      <div
-        className={`ca_tiles__board ${layout.board ? "" : "ca_tiles__board--hidden"}`}
-        style={{ width: frame.size, height: frame.size, top: frame.top }}
-      >
+    <div className="ca_tiles" aria-hidden="true">
+      <div className={`ca_tiles__layer ${waiting ? "ca_sweep" : ""}`}>
+        <div
+          className={`ca_tiles__board ${layout.board ? "" : "ca_tiles__board--hidden"}`}
+          style={{ width: frame.size, height: frame.size, top: frame.top }}
+          title={layout.board && !waiting ? t("eachSquareIsAGame") : undefined}
+        >
+          {Array.from({ length: TILES }, (_, i) => (
+            <i key={i} className={squareShade(i)} />
+          ))}
+        </div>
+        <Shapes className="ca_track" shapes={layout.tracks} />
+        <Shapes className="ca_blank" shapes={layout.blanks} />
+      </div>
+      <div className={`ca_tiles__layer ca_tiles__layer--games ${firstReveal ? `ca_reveal--${firstReveal}` : ""}`}>
         {Array.from({ length: TILES }, (_, i) => (
-          <i key={i} className={squareShade(i)} />
+          <Tile
+            key={i}
+            order={i}
+            tile={layout.tiles[i]}
+            home={squareOnBoard(frame, i)}
+            onBoard={Boolean(layout.board)}
+          />
         ))}
       </div>
-      {layout.tracks?.map(({ x, y, width, height }) => (
-        <i key={`${x} ${y}`} className="ca_track" style={{ left: x, top: y, width, height }} />
-      ))}
-      {Array.from({ length: TILES }, (_, i) => (
-        <Tile key={i} order={i} tile={layout.tiles[i]} home={squareOnBoard(frame, i)} onBoard={Boolean(layout.board)} />
-      ))}
     </div>
   );
+}
+
+function Shapes({ className, shapes = [] }) {
+  return shapes.map(({ x, y, width, height }) => (
+    <i key={`${x} ${y}`} className={className} style={{ left: x, top: y, width, height }} />
+  ));
 }
 
 function Tile({ order, tile, home, onBoard }) {
