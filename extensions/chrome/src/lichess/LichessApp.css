@@ -111,6 +111,9 @@
 }
 
 .ca_tile {
+  --ca-tile-move: 300ms calc(var(--ca-order) * 1.5ms) cubic-bezier(0.3, 0.8, 0.2, 1);
+  --ca-tile-fade: 160ms;
+
   position: absolute;
   top: 0;
   left: 0;
@@ -119,16 +122,17 @@
   border-radius: 4px;
   transform-origin: 0 0;
   transition:
-    transform 300ms calc(var(--ca-order) * 1.5ms) cubic-bezier(0.3, 0.8, 0.2, 1),
-    opacity 160ms,
+    transform var(--ca-tile-move),
+    opacity var(--ca-tile-fade),
     background 200ms;
 }
 
 .ca_tile--merged {
-  transition:
-    transform 300ms calc(var(--ca-order) * 1.5ms) cubic-bezier(0.3, 0.8, 0.2, 1),
-    opacity 100ms 400ms,
-    background 200ms;
+  --ca-tile-fade: 100ms 400ms;
+}
+
+.ca_tile--merged:is(.ca_tile--shade, .ca_tile--draw) {
+  --ca-tile-fade: var(--ca-tile-move);
 }
 
 .ca_track {
