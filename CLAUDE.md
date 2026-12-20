@@ -58,7 +58,7 @@ The panels sit next to a game in progress:
 
 Text has to fit at its longest, not only with the test data:
 
-- Phrases and labels stay on one line in every column width. Only the sign-in, loading and error texts may wrap.
+- Phrases and labels stay on one line in every column width. Only the sign-in and error texts may wrap.
 - Opening names can be any length, so they end in an ellipsis, with the full name in `title`.
 - `tests/e2e/longest-phrases.spec.js` checks every text in the panels, in both languages and every column width, for opponents that bring out the longest phrases. It widens the text to match the sites' fonts. When adding a phrase, make sure one of its `OPPONENTS` shows the longest form.
 - Choose shorter wording before changing the layout. Where Russian still needs more room, give it some with `RESULTS_TEXT_WIDTHS` on Lichess and `:lang(ru)` in the CSS on Chess.com.
@@ -80,6 +80,13 @@ A square stands for one game, and only the results board has them. Openings and 
 The clock has ten columns, one for each tenth of the clock, as tall as the typical (median) time per move there. The slowest is highlighted and labelled, and is the one that the insight names, so both take it from `isSlowest` in `summary.js`. Columns with few moves are faint and can't be the slowest, unless all of them have few. It replaced a grid of shaded squares for how often moves were long or instant, which hardly showed anything about a fast player.
 
 On Lichess, the 64 squares of the board turn into the bars and columns when the tab changes. Every game's square moves to its bar, and then all but one of each bar fade out (`merged` in `tile-layouts.js`).
+
+While the games load, each tab and section shows its own outline: the text that's already known, and pale shapes where the rest will go. "Looking up their games" takes the place of the insight. It replaced a knight made of squares, which didn't look like any tab.
+
+- Nothing moves when the games arrive. When changing a view, change its outline too: the `outline…` functions in `tile-layouts.js` on Lichess, and `InsightsOutline.jsx` on Chess.com. The tests named "nothing moves" compare the two.
+- The outline has the usual number of rows, checked on real players in December 2026: six openings on Chess.com, as most players have at least that many, and four ways to end a game, as most have some under "Other".
+- The shapes are grey and the clock's columns are equally tall, so they can't be read as data.
+- The outline has the same headings, labels and classes as the insights, so a test can't wait for those. Wait for `loadedPanel`, which looks for the ratings.
 
 The e2e tests:
 

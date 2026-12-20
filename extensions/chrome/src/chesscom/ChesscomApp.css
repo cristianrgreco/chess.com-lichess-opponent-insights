@@ -157,8 +157,8 @@
   gap: var(--ca-gap);
 }
 
-.ca_chesscom__insights--loading .ca_results_board {
-  animation: ca_breathe 1.2s ease-in-out infinite alternate;
+.ca_chesscom[data-open="false"] :is(.ca_sweep, .ca_spinner) {
+  animation: none;
 }
 
 .ca_chesscom__results {
@@ -166,17 +166,6 @@
   grid-template-columns: var(--ca-board-size) minmax(0, 1fr);
   gap: 18px;
   align-items: center;
-}
-
-.ca_chesscom__waiting :is(b, span) {
-  display: block;
-}
-
-.ca_chesscom__waiting b {
-  margin-bottom: 4px;
-  color: var(--ca-ink);
-  font-size: 15px;
-  line-height: 1.25;
 }
 
 .ca_chesscom .ca_facts {
@@ -209,11 +198,6 @@
   animation: ca_place 160ms calc(var(--ca-order) * 13ms) cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
 }
 
-.ca_results_board .ca_square--knight {
-  margin: 0.75px;
-  border-radius: 3px;
-}
-
 .ca_results_board .ca_dark .ca_square--win {
   background: color-mix(in srgb, var(--ca-win) 84%, #000);
 }
@@ -232,12 +216,16 @@
   height: 10px;
   overflow: hidden;
   border-radius: 2px;
-  transform-origin: left;
-  animation: ca_grow 240ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
 
 .ca_bar i {
   min-width: 3px;
+}
+
+.ca_bar--results,
+.ca_bar--share i {
+  transform-origin: left;
+  animation: ca_grow 240ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
 
 .ca_bar--results {
@@ -254,6 +242,9 @@
 
 .ca_bar--share.ca_bar--win {
   justify-content: flex-end;
+}
+
+.ca_bar--share.ca_bar--win i {
   transform-origin: right;
 }
 
@@ -334,6 +325,12 @@
   background: color-mix(in srgb, var(--ca-ink) calc(7% + var(--ca-shade) * 83%), var(--ca-surface));
   transform-origin: bottom;
   animation: ca_rise 240ms calc(var(--ca-order) * 13ms) cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+
+.ca_clock--blank i {
+  height: calc((100% - 15px) / 2);
+  background: var(--ca-field);
+  animation: none;
 }
 
 .ca_chesscom .ca_clock__axis {

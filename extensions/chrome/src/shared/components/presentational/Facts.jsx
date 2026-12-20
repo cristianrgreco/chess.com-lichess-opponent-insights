@@ -1,7 +1,7 @@
 import { precisePercent } from "@/shared/format.js";
 import { t } from "@/shared/i18n.js";
 
-export default function Facts({ summary }) {
+export default function Facts({ summary, waiting = false }) {
   const facts = [
     { label: t("rating"), value: summary?.rating },
     { label: t("peak"), value: summary?.peak },
@@ -13,7 +13,7 @@ export default function Facts({ summary }) {
       {facts.map(({ label, value }) => (
         <div key={label} className="ca_facts__fact">
           <dt>{label}</dt>
-          <dd className={summary ? "" : "ca_facts__blank"}>{summary && (value ?? "–")}</dd>
+          <dd className={summary ? "" : `ca_facts__blank ${waiting ? "ca_sweep" : ""}`}>{summary && (value ?? "–")}</dd>
         </div>
       ))}
     </dl>
