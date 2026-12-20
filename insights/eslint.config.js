@@ -5,6 +5,7 @@ import globals from "globals";
 
 export default defineConfig([
   js.configs.recommended,
+  { languageOptions: { globals: globals["shared-node-browser"] } },
   { files: ["scripts/**/*.js", "*.js"], languageOptions: { globals: globals.node } },
   { files: ["tests/**/*.js"], languageOptions: { globals: { ...globals.node, ...globals.vitest } } },
   prettier,

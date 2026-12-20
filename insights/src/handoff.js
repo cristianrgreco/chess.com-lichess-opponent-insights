@@ -1,0 +1,67 @@
+import { createGame } from "./game.js";
+
+const FILES = "abcdefgh";
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const PROMOTION = ".";
+const CLOCK_SEPARATOR = ".";
+const TENTHS = 10;
+const BASE = 36;
+const MOVE = /([\w-])([\w-])(?:\.([nbrq]))?/g;
+
+const encodeSquare = (square) => ALPHABET[FILES.indexOf(square[0]) + (Number(square[1]) - 1) * 8];
+const decodeSquare = (letter) => {
+  const index = ALPHABET.indexOf(letter);
+  return `${FILES[index % 8]}${Math.floor(index / 8) + 1}`;
+};
+const encodeMove = (uci) =>
+  encodeSquare(uci.slice(0, 2)) + encodeSquare(uci.slice(2, 4)) + (uci[4] ? PROMOTION + uci[4] : "");
+
+export function encodeGame({ side, result, ending, players, timeControl, moves }) {
+  const clocks = moves.map(({ clock }) => clock);
+  const hasClocks = clocks.every((clock) => clock !== null);
+  return new URLSearchParams({
+    side,
+    result,
+    ending,
+    you: players.you.name,
+    them: players.opponent.name,
+    ratings: [players.you.rating, players.opponent.rating].map((rating) => rating ?? "").join("-"),
+    moves: moves.map(({ uci }) => encodeMove(uci)).join(""),
+    ...(timeControl && { time: `${timeControl.initial}+${timeControl.increment}` }),
+    ...(hasClocks && {
+      clocks: clocks.map((clock) => Math.round(clock * TENTHS).toString(BASE)).join(CLOCK_SEPARATOR),
+    }),
+  }).toString();
+}
+
+export function decodeGame({ site, id, hash }) {
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  const text = (name) => params.get(name) ?? "";
+  if (!text("moves") || !["white", "black"].includes(text("side"))) return null;
+
+  const [yourRating, theirRating] = text("ratings")
+    .split("-")
+    .map((rating) => Number(rating) || null);
+  const [, initial, increment] = text("time").match(/^(\d+)\+(\d+)$/) ?? [];
+  return createGame({
+    site,
+    id,
+    side: text("side"),
+    result: text("result"),
+    ending: text("ending"),
+    players: {
+      you: { name: text("you"), rating: yourRating },
+      opponent: { name: text("them"), rating: theirRating ?? null },
+    },
+    timeControl: initial ? { initial: Number(initial), increment: Number(increment) } : null,
+    moves: Array.from(
+      text("moves").matchAll(MOVE),
+      ([, from, to, promotion = ""]) => decodeSquare(from) + decodeSquare(to) + promotion,
+    ),
+    clocks: text("clocks")
+      ? text("clocks")
+          .split(CLOCK_SEPARATOR)
+          .map((clock) => parseInt(clock, BASE) / TENTHS)
+      : [],
+  });
+}

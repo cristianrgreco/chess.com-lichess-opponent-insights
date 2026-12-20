@@ -3,6 +3,7 @@ import { opposite, PIECE_VALUES, piecesOf, toMove, toUci } from "./board.js";
 import { winningChance } from "./chances.js";
 
 const REAL_LOSS = 7;
+const CLEAR_LOSS = 15;
 const SETTLED_PLIES = 4;
 const LONGEST_GAIN = 12;
 const LINE_LENGTH = 20;
@@ -104,6 +105,7 @@ const REASONS = [
   findMissedPromotion,
   findMissedMaterial,
   findMateThreat,
+  findMissedCapture,
   findWrongRecapture,
   findPassedPawn,
   findKingAttack,
@@ -222,6 +224,12 @@ function findMissedPiece({ best, played, missed, swing }) {
   const isPiece = best?.captured && BIG_PIECES.includes(best.captured);
   const tookItAnyway = played.captured && played.to === best?.to;
   return isPiece && missed >= 2 && swing >= 2 && !tookItAnyway ? { kind: "missesPiece", piece: best.captured } : null;
+}
+
+function findMissedCapture({ best, played, missed, chanceBefore, chanceAfter }) {
+  const takesPiece = best?.captured && BIG_PIECES.includes(best.captured) && played.to !== best.to;
+  const isWorthIt = missed === null && chanceBefore - chanceAfter >= CLEAR_LOSS;
+  return takesPiece && isWorthIt ? { kind: "missesPiece", piece: best.captured } : null;
 }
 
 const missesSomething = ({ missed, swing, taken }) => missed !== null && missed >= 1 && swing >= 1 && taken < missed;

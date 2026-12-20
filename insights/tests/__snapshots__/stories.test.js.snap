@@ -592,7 +592,7 @@ card: whereTurned
 accuracy: 68 and 76
   they 7…Bg4 55>77 better
   they 8…Ne5 78>95 pieceMovedIntoDanger
-* you 9.Qa4+ 95>56 better
+* you 9.Qa4+ 95>56 missesPiece
   you 10.Nxe5 56>19 pieceLeft
   they 12…O-O-O 31>57 losesMaterial
   you 17.Bb5 53>34 better
