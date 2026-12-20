@@ -112,6 +112,7 @@ test("steps through the game with the arrow keys and the move list", async ({ pa
   await expect(current).toHaveCount(0);
   await page.keyboard.press("End");
   await expect(page.locator(".chances b")).toContainText("20…");
+  await expect(page.getByRole("button", { name: /13\.Qa4/ })).toBeVisible();
   await page.locator(".move-list").getByRole("button", { name: "Qa4", exact: true }).click();
 
   await expect(heading(page)).toHaveText("13.Qa4");
