@@ -17,13 +17,13 @@ export default function Tabs({ tabs, currentTab, onChange, panelId }) {
   return (
     <div
       ref={tabList}
-      className="ca_tabs"
+      className={`ca_tabs ${tabs.length > 4 ? "ca_tabs--five" : ""}`}
       role="tablist"
       aria-label={t("panelLabel")}
       style={{ "--ca-tab": currentIndex }}
       onKeyDown={onKeyDown}
     >
-      {tabs.map(({ key, label }) => (
+      {tabs.map(({ key, label, icon }) => (
         <button
           key={key}
           type="button"
@@ -32,10 +32,12 @@ export default function Tabs({ tabs, currentTab, onChange, panelId }) {
           className="ca_tabs__tab"
           aria-selected={key === currentTab}
           aria-controls={panelId}
+          aria-label={icon && label}
+          title={icon && label}
           tabIndex={key === currentTab ? 0 : -1}
           onClick={() => onChange(key)}
         >
-          {label}
+          {icon ?? label}
         </button>
       ))}
     </div>

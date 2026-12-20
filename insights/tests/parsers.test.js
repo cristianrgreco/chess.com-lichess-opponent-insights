@@ -65,11 +65,15 @@ test.each([
   expect(game).toMatchObject({ result, ending });
 });
 
-test("reads a Lichess game, leaving out the clock after the last move", () => {
+test("reads a Lichess game, with the clock that was running at the end", () => {
   const game = fromLichess(LICHESS_GAME, { username: "player" });
 
   expect(game).toMatchObject({ site: "lichess", id: "abcd1234", side: "white", result: "won", ending: "checkmate" });
   expect(game.moves.map(({ clock }) => clock)).toEqual([180.03, 178, 181, 175, 179]);
+  expect(game.finalClock).toEqual(175);
+  expect(
+    fromLichess({ ...LICHESS_GAME, clocks: LICHESS_GAME.clocks.slice(0, 5) }, { username: "player" }).finalClock,
+  ).toBeNull();
 });
 
 test("can be told which side was yours", () => {

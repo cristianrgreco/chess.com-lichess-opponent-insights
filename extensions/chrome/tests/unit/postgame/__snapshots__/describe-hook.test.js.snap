@@ -1,0 +1,167 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`in en > describes every kind of card 1`] = `
+"missedMate
+  You missed checkmate
+  You had mate in one on move 18, and played Bg4+. Can you find it?
+  [Find the mate]
+theyMissedMate
+  They missed checkmate
+  They had mate in one on move 24, and played Bxg4+.
+  [See how close it was]
+missedPiece
+  You missed their rook
+  Your queen could take it on move 10. You played Bc4.
+  [See what else you missed]
+theyMissedPiece
+  They missed your queen
+  Their bishop could take it on move 14. They played Bd2.
+  [See what else happened]
+clockRanOutAhead
+  You were +6 when your clock ran out
+  They had 2 seconds left.
+  [See where the time went]
+closeWin
+  You had 7 seconds left
+  That was close. See where your time went.
+  [See where the time went]
+closeLoss
+  So close: they had 1 second
+  See the moves that cost you the most time.
+  [See where the time went]
+resignedWithTime
+  You resigned with 0:46 left
+  That’s most of your 1:00. See where more time would have helped.
+  [See where it turned]
+lostWithTime
+  You lost with 3:10 left
+  You had plenty of time. See where using more of it would have helped.
+  [See where it turned]
+hugeThink
+  68 seconds on one move
+  Move 21 took a third of your clock. Was it worth it?
+  [See move 21]
+longThink
+  3:13 on move 22
+  Your longest think of the game. Did it pay off?
+  [See move 22]
+theyThoughtThenLost
+  They thought for 3:13, then lost
+  That was on move 31. See when it really slipped away.
+  [See when it slipped]
+lostQueen
+  Your queen went on move 14
+  See how it happened, and what would have saved it.
+  [See move 14]
+comeback
+  You came back from −3
+  That was on move 27. See what turned it around.
+  [See how you turned it]
+aheadUntil
+  You were +3 until move 13
+  See what changed.
+  [See move 13]
+aheadForGood
+  Move 23 put you ahead for good
+  It won you a rook, and you never gave it back.
+  [See move 23]
+heldUntil
+  Holding on until move 23
+  Then you lost material. See how it happened.
+  [See move 23]
+whatWon
+  What won it for you?
+  It ended on move 37, with 1:20 left on your clock and 0:48 on theirs.
+  [See what won it]
+whereTurned
+  Where did it turn?
+  It ended on move 37.
+  [See where it turned]
+couldWin
+  Could you have won it?
+  It ended on move 41, with 0:09 left on your clock and 0:00 on theirs.
+  [See your best chance]"
+`;
+
+exports[`in ru > describes every kind of card 1`] = `
+"missedMate
+  Вы не заметили мат
+  На 18-м ходу был мат в один ход, а вы сыграли Bg4+. Найдёте его?
+  [Найти мат]
+theyMissedMate
+  Соперник не заметил мат
+  На 24-м ходу у соперника был мат в один ход, но он сыграл Bxg4+.
+  [Посмотреть момент]
+missedPiece
+  Вы не взяли ладью
+  На 10-м ходу это можно было сделать ферзём. Вы сыграли Bc4.
+  [Что ещё вы упустили]
+theyMissedPiece
+  Соперник не взял ферзя
+  На 14-м ходу это можно было сделать слоном. Соперник сыграл Bd2.
+  [Что ещё случилось]
+clockRanOutAhead
+  Время кончилось при +6
+  У соперника оставалось 2 секунды.
+  [На что ушло время]
+closeWin
+  У вас оставалось 7 секунд
+  Едва успели. Посмотрите, куда ушло ваше время.
+  [На что ушло время]
+closeLoss
+  Почти: у соперника 1 секунда
+  Посмотрите, какие ходы заняли больше всего времени.
+  [На что ушло время]
+resignedWithTime
+  Вы сдались, а на часах 0:46
+  Почти все ваши 1:00. Посмотрите, где стоило подумать.
+  [Найти перелом]
+lostWithTime
+  Вы проиграли, а на часах 3:10
+  Времени было много. Посмотрите, где стоило подумать.
+  [Найти перелом]
+hugeThink
+  68 секунд на один ход
+  21-й ход занял треть вашего времени. Не зря ли?
+  [Показать ход 21]
+longThink
+  3:13 на 22-й ход
+  Дольше всего вы думали здесь. Не зря ли?
+  [Показать ход 22]
+theyThoughtThenLost
+  Соперник думал 3:13 и проиграл
+  Это был ход 31. Узнайте, когда всё решилось на самом деле.
+  [Когда всё решилось]
+lostQueen
+  Ферзь потерян на 14-м ходу
+  Посмотрите, как это вышло и что его спасало.
+  [Показать ход 14]
+comeback
+  Вы отыгрались с −3
+  Так было на 27-м ходу. Посмотрите, что помогло.
+  [Как вам это удалось]
+aheadUntil
+  У вас было +3 до 13-го хода
+  Посмотрите, что изменилось.
+  [Показать ход 13]
+aheadForGood
+  23-й ход дал вам перевес
+  Он выиграл ладью, и перевес остался у вас.
+  [Показать ход 23]
+heldUntil
+  Вы держались до 23-го хода
+  Потом вы потеряли материал. Посмотрите, как это вышло.
+  [Показать ход 23]
+whatWon
+  Что принесло победу?
+  Конец на 37-м ходу. На ваших часах 1:20, у соперника 0:48.
+  [Узнать, что решило]
+whereTurned
+  Где был перелом?
+  Конец на 37-м ходу.
+  [Найти перелом]
+couldWin
+  Можно ли было выиграть?
+  Конец на 41-м ходу. На ваших часах 0:09, у соперника 0:00.
+  [Ваш лучший шанс]"
+`;

@@ -15,6 +15,8 @@ export function fromLichess(json, { username, side: knownSide }) {
   if (json.variant !== "standard" || json.initialFen || !isFinishedOnLichess(json)) return null;
   const side = knownSide ?? (isPlayer(json.players.white, username) ? "white" : "black");
   const other = side === "white" ? "black" : "white";
+  const moves = json.moves ? json.moves.split(" ") : [];
+  const clocks = (json.clocks ?? []).map((centiseconds) => centiseconds / 100);
 
   return createGame({
     site: "lichess",
@@ -27,11 +29,11 @@ export function fromLichess(json, { username, side: knownSide }) {
     playedAt: json.lastMoveAt,
     players: { you: toPlayer(json.players[side]), opponent: toPlayer(json.players[other]) },
     timeControl: json.clock ? { initial: json.clock.initial, increment: json.clock.increment } : null,
-    moves: json.moves ? json.moves.split(" ") : [],
-    clocks: (json.clocks ?? []).map((centiseconds) => centiseconds / 100).slice(0, countMoves(json)),
+    moves,
+    clocks: clocks.slice(0, moves.length),
+    finalClock: clocks[moves.length] ?? null,
   });
 }
 
-const countMoves = ({ moves }) => (moves ? moves.split(" ").length : 0);
 const isPlayer = ({ user }, username) => user?.name.toLowerCase() === username?.toLowerCase();
 const toPlayer = ({ user, rating = null, aiLevel }) => ({ name: user?.name ?? (aiLevel ? "Stockfish" : null), rating });

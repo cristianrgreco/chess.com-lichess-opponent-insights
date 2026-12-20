@@ -38,7 +38,7 @@ export function timeSpent(remaining, { initial, increment }, side, site) {
     initial: start[offset].initial,
     spent: remaining.map((clock, ply) => {
       const { initial: first, increment: added } = start[ply % 2];
-      const before = ply > 1 ? remaining[ply - 2] + added : first;
+      const before = ply > 1 ? remaining[ply - 2] + added : first + (site === "chesscom" ? added : 0);
       return Math.max(0, before - clock);
     }),
   };
@@ -49,11 +49,13 @@ function wentBerserk(firstClock, initial) {
 }
 
 export function inferTimeControl(spent, finalClocks) {
+  const toMove = spent.length % 2;
   const errorOf = ([initial, increment]) =>
     Math.max(
       ...[0, 1].map((offset) => {
         const times = ofColour(spent, offset);
-        return Math.abs(initial + increment * times.length - sum(times) - finalClocks[offset]);
+        const unrecorded = initial + increment * times.length - sum(times) - finalClocks[offset];
+        return offset === toMove ? Math.max(0, -unrecorded) : Math.abs(unrecorded);
       }),
     );
   const [best] = COMMON_TIME_CONTROLS.map((control) => ({ control, error: errorOf(control) })).toSorted(

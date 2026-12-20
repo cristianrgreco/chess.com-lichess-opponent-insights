@@ -1,0 +1,102 @@
+.ca_postgame {
+  display: grid;
+  grid-template: "board title" 1fr "board text" 1fr "button button" auto / var(--ca-position-size) minmax(0, 1fr);
+  gap: 0 16px;
+}
+
+.ca_position {
+  display: block;
+  grid-area: board;
+  width: 100%;
+  border-radius: 4px;
+}
+
+.ca_position__light {
+  fill: #e4e9e4;
+}
+
+.ca_position__dark {
+  fill: #6c929a;
+}
+
+.ca_position__arrow {
+  fill: #c2412a;
+  opacity: 0.92;
+}
+
+.ca_panel .ca_postgame h2 {
+  grid-area: title;
+  align-self: end;
+  margin: 0 0 6px;
+  color: var(--ca-ink);
+  font-family: var(--ca-heading-font);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.ca_panel .ca_postgame p {
+  grid-area: text;
+  align-self: start;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.ca_panel .ca_postgame .ca_button {
+  grid-area: button;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 14px;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.ca_postgame .ca_button svg {
+  flex: none;
+}
+
+.ca_panel .ca_postgame .ca_button:focus-visible {
+  outline: 2px solid var(--ca-focus);
+  outline-offset: 2px;
+}
+
+.ca_postgame--stacked {
+  grid-template: "board title" auto "text text" 1fr "button button" auto / var(--ca-position-size) minmax(0, 1fr);
+  gap: 0 10px;
+}
+
+.ca_panel .ca_postgame--stacked h2 {
+  align-self: center;
+  margin: 0;
+  font-size: 15px;
+}
+
+.ca_panel .ca_postgame--stacked p {
+  margin-top: 9px;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.ca_panel .ca_postgame--stacked .ca_button {
+  margin-top: 0;
+}
+
+.ca_panel.ca_lichess--slim .ca_postgame h2 {
+  font-size: 14px;
+}
+
+.ca_panel.ca_lichess--slim .ca_postgame .ca_button {
+  justify-content: center;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+.ca_lichess--slim .ca_postgame .ca_button svg {
+  display: none;
+}

@@ -14,6 +14,13 @@ test("a link carries every game, with its clocks", () => {
   }
 });
 
+test("a link carries how much time was left at the end", () => {
+  const data = readGames().find(({ timeControl, clocks }) => timeControl && clocks.length > 0);
+  const game = { ...toGame(data), finalClock: 7.3 };
+
+  expect(decodeGame({ site: game.site, id: game.id, hash: encodeGame(game) }).finalClock).toEqual(7.3);
+});
+
 test("keeps the link short", () => {
   const lengths = readGames()
     .map((data) => encodeGame(toGame(data)).length)

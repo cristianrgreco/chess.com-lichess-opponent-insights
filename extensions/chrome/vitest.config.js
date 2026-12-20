@@ -2,11 +2,20 @@ import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
-export const alias = { "@": path.resolve(import.meta.dirname, "src") };
+const folder = (...segments) => path.resolve(import.meta.dirname, ...segments);
+
+export const resolve = {
+  alias: {
+    "@": folder("src"),
+    "@insights": folder("../../insights/src"),
+    "@pieces": folder("../../site/public/pieces"),
+  },
+  dedupe: ["chess.js"],
+};
 
 export default defineConfig({
   plugins: [react()],
-  resolve: { alias },
+  resolve,
   test: {
     globals: true,
     environment: "jsdom",

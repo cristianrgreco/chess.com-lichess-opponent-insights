@@ -12,6 +12,7 @@ import {
   OpeningLabels,
 } from "@/lichess/components/presentational/ViewLabels.jsx";
 import useLichessAuth, { CONNECTION } from "@/lichess/hooks/useLichessAuth.js";
+import usePostgameCard from "@/lichess/hooks/usePostgameCard.js";
 import useWidth from "@/lichess/hooks/useWidth.js";
 import {
   boardFrame,
@@ -27,6 +28,7 @@ import {
   outlineResults,
   VIEW_HEIGHT,
 } from "@/lichess/tile-layouts.js";
+import PostgameCard from "@/postgame/components/PostgameCard.jsx";
 import {
   Blank,
   Facts,
@@ -50,6 +52,8 @@ const TABS = [
   { key: "ENDINGS", label: t("endings"), insight: "endings" },
   { key: "CLOCK", label: t("clock"), insight: "clock" },
 ];
+const POSTGAME = { key: "POSTGAME", label: t("postgame") };
+const ROOMY_WIDTH = 310;
 const LAYOUTS = {
   RESULTS: layOutResults,
   OPENINGS: layOutOpenings,
@@ -69,6 +73,7 @@ const SIGNED_OUT = new Set([CONNECTION.connect, CONNECTION.waiting, CONNECTION.r
 
 export default function LichessApp({ port, gameInfo }) {
   const [selectedTab, setSelectedTab] = useState(null);
+  const [leftPostgame, setLeftPostgame] = useState(false);
   const [viewRef, width] = useWidth();
   const panelId = useId();
 
@@ -82,8 +87,14 @@ export default function LichessApp({ port, gameInfo }) {
   });
   const summary = useMemo(() => userAnalytics && summarise(userAnalytics), [userAnalytics]);
 
-  const savedTab = TABS.find(({ key }) => key === (selectedTab ?? preferences?.currentTab)) ?? TABS[0];
   const signedOut = SIGNED_OUT.has(connection);
+  const card = usePostgameCard({ opponentColour: gameInfo.opponentColour });
+  const showsPostgame = card !== null && !signedOut && !leftPostgame;
+  const isRoomy = width >= ROOMY_WIDTH;
+  const tabs = card ? [...TABS, isRoomy ? POSTGAME : { ...POSTGAME, icon: <Flag /> }] : TABS;
+
+  const savedTab = TABS.find(({ key }) => key === (selectedTab ?? preferences?.currentTab)) ?? TABS[0];
+  const currentTab = showsPostgame ? POSTGAME.key : savedTab.key;
   const layout = useMemo(() => {
     if (signedOut) return layOutPreview(width, PREVIEW_TOP);
     if (!summary) return OUTLINES[savedTab.key](width);
@@ -94,25 +105,27 @@ export default function LichessApp({ port, gameInfo }) {
   const waiting = !signedOut && !summary && !failed;
   const signInHeight = isSlim(width) ? SLIM_SIGN_IN_HEIGHT : SIGN_IN_HEIGHT;
 
-  function changeTab(currentTab) {
-    setSelectedTab(currentTab);
+  function changeTab(tab) {
+    setLeftPostgame(tab !== POSTGAME.key);
+    if (tab === POSTGAME.key) return;
+    setSelectedTab(tab);
     console.log("Saving preferences");
-    savePreferences({ currentTab });
+    savePreferences({ currentTab: tab });
   }
 
   return (
     <section
-      className={`ca_panel ca_lichess ${isSlim(width) ? "ca_lichess--slim" : ""}`}
+      className={classOf({ slim: isSlim(width), postgame: showsPostgame })}
       aria-label={t("panelLabel")}
       lang={locale}
     >
-      {!signedOut && <Tabs tabs={TABS} currentTab={savedTab.key} onChange={changeTab} panelId={panelId} />}
+      {!signedOut && <Tabs tabs={tabs} currentTab={currentTab} onChange={changeTab} panelId={panelId} />}
       <div
         ref={viewRef}
-        id={panelId}
+        id={showsPostgame ? undefined : panelId}
         className="ca_view"
-        role={signedOut ? undefined : "tabpanel"}
-        aria-labelledby={signedOut ? undefined : `${panelId}-${savedTab.key}`}
+        role={signedOut || showsPostgame ? undefined : "tabpanel"}
+        aria-labelledby={signedOut || showsPostgame ? undefined : `${panelId}-${savedTab.key}`}
         style={{ height: signedOut ? signInHeight : VIEW_HEIGHT }}
       >
         {failed ? (
@@ -155,9 +168,35 @@ export default function LichessApp({ port, gameInfo }) {
           <Facts summary={summary} waiting={waiting} />
         </>
       )}
+      {showsPostgame && (
+        <div
+          id={panelId}
+          className="ca_lichess__postgame"
+          role="tabpanel"
+          aria-labelledby={`${panelId}-${POSTGAME.key}`}
+        >
+          <PostgameCard card={card} stacked={!isRoomy} />
+        </div>
+      )}
     </section>
   );
 }
+
+const classOf = ({ slim, postgame }) =>
+  ["ca_panel ca_lichess", slim && "ca_lichess--slim", postgame && "ca_lichess--postgame"].filter(Boolean).join(" ");
+
+const Flag = () => (
+  <svg className="ca_tabs__icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+    <path
+      d="M3 1.5v13M3 2.5h9.5L10 6l2.5 3.5H3"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 function View({ tab, summary, layout, width, opponentColour }) {
   if (tab === "RESULTS") {

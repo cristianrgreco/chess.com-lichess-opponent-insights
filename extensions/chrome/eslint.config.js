@@ -5,7 +5,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import globals from "globals";
 
 export default defineConfig([
-  globalIgnores(["dist", "test-results", "playwright-report"]),
+  globalIgnores(["dist", "dist-trial", "test-results", "playwright-report"]),
   {
     files: ["**/*.{js,jsx,mjs}"],
     extends: [js.configs.recommended],

@@ -8,6 +8,8 @@ const TENTHS = 10;
 const BASE = 36;
 const MOVE = /([\w-])([\w-])(?:\.([nbrq]))?/g;
 
+const toTenths = (seconds) => Math.round(seconds * TENTHS).toString(BASE);
+const fromTenths = (text) => parseInt(text, BASE) / TENTHS;
 const encodeSquare = (square) => ALPHABET[FILES.indexOf(square[0]) + (Number(square[1]) - 1) * 8];
 const decodeSquare = (letter) => {
   const index = ALPHABET.indexOf(letter);
@@ -16,7 +18,7 @@ const decodeSquare = (letter) => {
 const encodeMove = (uci) =>
   encodeSquare(uci.slice(0, 2)) + encodeSquare(uci.slice(2, 4)) + (uci[4] ? PROMOTION + uci[4] : "");
 
-export function encodeGame({ side, result, ending, players, timeControl, moves }) {
+export function encodeGame({ side, result, ending, players, timeControl, finalClock, moves }) {
   const clocks = moves.map(({ clock }) => clock);
   const hasClocks = clocks.every((clock) => clock !== null);
   return new URLSearchParams({
@@ -28,8 +30,9 @@ export function encodeGame({ side, result, ending, players, timeControl, moves }
     ratings: [players.you.rating, players.opponent.rating].map((rating) => rating ?? "").join("-"),
     moves: moves.map(({ uci }) => encodeMove(uci)).join(""),
     ...(timeControl && { time: `${timeControl.initial}+${timeControl.increment}` }),
+    ...(finalClock !== null && { last: toTenths(finalClock) }),
     ...(hasClocks && {
-      clocks: clocks.map((clock) => Math.round(clock * TENTHS).toString(BASE)).join(CLOCK_SEPARATOR),
+      clocks: clocks.map(toTenths).join(CLOCK_SEPARATOR),
     }),
   }).toString();
 }
@@ -58,10 +61,7 @@ export function decodeGame({ site, id, hash }) {
       text("moves").matchAll(MOVE),
       ([, from, to, promotion = ""]) => decodeSquare(from) + decodeSquare(to) + promotion,
     ),
-    clocks: text("clocks")
-      ? text("clocks")
-          .split(CLOCK_SEPARATOR)
-          .map((clock) => parseInt(clock, BASE) / TENTHS)
-      : [],
+    finalClock: text("last") ? fromTenths(text("last")) : null,
+    clocks: text("clocks") ? text("clocks").split(CLOCK_SEPARATOR).map(fromTenths) : [],
   });
 }

@@ -129,6 +129,88 @@
   overflow-y: auto;
 }
 
+.ca_chesscom--postgame .ca_chesscom__handle {
+  justify-content: flex-start;
+  padding-top: 20px;
+}
+
+.ca_chesscom--postgame[data-open="true"] :is(.ca_chesscom__handle-file, .ca_chesscom__handle-alert) {
+  display: none;
+}
+
+.ca_chesscom--postgame[data-open="false"] {
+  overflow: visible;
+  translate: 100%;
+}
+
+.ca_chesscom--postgame[data-open="false"]::before {
+  display: none;
+}
+
+.ca_chesscom--postgame[data-open="false"] .ca_chesscom__handle {
+  visibility: hidden;
+}
+
+.ca_chesscom__postgame {
+  --ca-position-size: 148px;
+
+  flex: none;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ca-line);
+}
+
+.ca_chesscom .ca_chesscom__postgame h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+
+.ca_panel .ca_chesscom__postgame .ca_button {
+  background: var(--ca-ink);
+  color: var(--ca-surface);
+}
+
+.ca_panel .ca_chesscom__postgame .ca_button:hover {
+  background: color-mix(in oklab, var(--ca-ink), var(--ca-surface) 12%);
+}
+
+.ca_panel .ca_chesscom__postgame-tab {
+  all: unset;
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 10px;
+  max-height: calc(100vh - 32px);
+  padding: 16px 10px;
+  border-radius: 8px 0 0 8px;
+  background: var(--ca-ink);
+  box-shadow: 0 2px 14px rgb(0 0 0 / 35%);
+  color: var(--ca-surface);
+  translate: 0 -50%;
+  cursor: pointer;
+  animation: ca_tab_in 240ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.ca_panel .ca_chesscom__postgame-tab:hover {
+  background: color-mix(in oklab, var(--ca-ink), var(--ca-surface) 12%);
+}
+
+.ca_panel .ca_chesscom__postgame-tab:focus-visible {
+  outline-offset: 2px;
+}
+
+.ca_chesscom__postgame-tab span {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
+
 .ca_chesscom h1 {
   overflow: hidden;
   color: var(--ca-ink);
@@ -359,6 +441,12 @@
   justify-content: space-between;
   margin-top: 3px;
   font-size: 11px;
+}
+
+@keyframes ca_tab_in {
+  from {
+    translate: 100% -50%;
+  }
 }
 
 @keyframes ca_settle {

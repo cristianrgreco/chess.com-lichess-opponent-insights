@@ -1,8 +1,12 @@
+import { FINISHED_GAMES } from "../finished-games.js";
 import {
   answerLichessSignIn,
   CHESSCOM_GAME_URL,
   expect,
+  finishChesscomGame,
+  finishLichessGame,
   LICHESS_GAME_URL,
+  openLichessGame,
   routeModifiedPage,
   setLichessAccessToken,
   test,
@@ -86,7 +90,81 @@ async function expectTextToFit(panel, options) {
   await expect.poll(fit).toEqual([]);
 }
 
+const cardOverflow = (card) =>
+  card.evaluate((root) => {
+    const linesOf = (element) => Math.round(element.offsetHeight / parseFloat(getComputedStyle(element).lineHeight));
+    const bottomOf = (element) => element.getBoundingClientRect().bottom;
+    const [title, text, button] = ["h2", "p", ".ca_button"].map((selector) => root.querySelector(selector));
+    const room = root.parentElement.getBoundingClientRect();
+    return [
+      linesOf(button.querySelector("span")) > 1 && "the button wraps",
+      bottomOf(text) > button.getBoundingClientRect().top && "the text reaches the button",
+      bottomOf(title) > text.getBoundingClientRect().top && "the title reaches the text",
+      title.getBoundingClientRect().top < room.top && "the title sticks out at the top",
+      bottomOf(button) > room.bottom && "the button sticks out at the bottom",
+    ].filter(Boolean);
+  });
+
+const CARD_GROUPS = 4;
+const groupsOfGames = Array.from({ length: CARD_GROUPS }, (_, group) =>
+  FINISHED_GAMES.filter((game, i) => i % CARD_GROUPS === group),
+);
+
 for (const extensionLanguage of ["en", "ru"]) {
+  test.describe(`the longest cards after a game in ${extensionLanguage}`, () => {
+    test.use({ extensionLanguage, extensionBuild: "dist-trial" });
+
+    test.beforeEach(async ({ page, api }) => {
+      api.userAnalytics = {
+        status: 200,
+        body: createAnalytics(OPPONENTS["far below their peak and on tilt"]),
+      };
+      await page.emulateMedia({ reducedMotion: "reduce" });
+    });
+
+    for (const games of groupsOfGames) {
+      const kinds = games.map(({ kind }) => kind).join(", ");
+
+      test(`fit on Lichess: ${kinds}`, async ({ page, serviceWorker }) => {
+        await setLichessAccessToken(serviceWorker);
+        for (const game of games) {
+          await openLichessGame(page, game);
+          await widenText(page, "lichess");
+          const panel = page.locator(".ca_lichess");
+          await expect(panel.locator(".ca_score")).toBeVisible();
+          await finishLichessGame(page, game);
+          const card = panel.locator(".ca_postgame");
+          await expect(card).toBeVisible();
+
+          for (const width of LICHESS_COLUMN_WIDTHS) {
+            await setColumnWidth(page, width);
+            await test.step(`${game.kind} at ${width}px`, async () => {
+              await expect.poll(() => cardOverflow(card)).toEqual([]);
+              await expectTextToFit(panel, { mayWrap: true });
+            });
+          }
+        }
+      });
+
+      test(`fit on Chess.com: ${kinds}`, async ({ page }) => {
+        for (const game of games) {
+          await page.goto(CHESSCOM_GAME_URL);
+          await widenText(page, "chesscom");
+          const panel = page.locator(".ca_chesscom");
+          await expect(panel.locator(".ca_score")).toBeVisible();
+          await finishChesscomGame(page, game);
+          const card = panel.locator(".ca_postgame");
+          await expect(card).toBeVisible();
+
+          await test.step(game.kind, async () => {
+            await expect.poll(() => cardOverflow(card)).toEqual([]);
+            await expectTextToFit(card, { mayWrap: true });
+          });
+        }
+      });
+    }
+  });
+
   test.describe(`the longest phrases in ${extensionLanguage}`, () => {
     test.use({ extensionLanguage });
     const longOpeningName = LONG_OPENING_LABELS[extensionLanguage];

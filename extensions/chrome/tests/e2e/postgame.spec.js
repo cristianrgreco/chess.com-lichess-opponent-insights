@@ -1,0 +1,244 @@
+import { finishedGame } from "../finished-games.js";
+import {
+  CHESSCOM_GAME_URL,
+  expect,
+  finishChesscomGame,
+  finishLichessGame,
+  LICHESS_EXPORT_URL,
+  loadedPanel,
+  lowestTextContrast,
+  openLichessGame,
+  readJson,
+  routeModifiedPage,
+  setLichessAccessToken,
+  setPreferences,
+  test,
+} from "./fixtures.js";
+
+const LICHESS_WAIT_MS = 2500;
+const TOP_OF_CHESSCOMS_AD = 249;
+const ACCESSIBLE_CONTRAST = 4.5;
+
+const analytics = {
+  lichess: readJson("data", "lichess-analytics.json"),
+  chesscom: readJson("data", "chesscom-analytics.json"),
+};
+const postgameTab = (page) => page.getByRole("tab", { name: "Postgame" });
+const chesscomTab = (page) => page.locator(".ca_chesscom__postgame-tab");
+const card = (page) => page.locator(".ca_postgame");
+const heightOf = async (locator) => (await locator.boundingBox()).height;
+const bottomOf = async (locator) => {
+  const { y, height } = await locator.boundingBox();
+  return y + height;
+};
+
+test.describe("on Lichess", () => {
+  test.use({ extensionBuild: "dist-trial" });
+
+  test.beforeEach(async ({ page, api, serviceWorker }) => {
+    api.userAnalytics = { status: 200, body: analytics.lichess };
+    await setLichessAccessToken(serviceWorker);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+  });
+
+  test("shows nothing during the game, then opens a last tab", async ({ page }) => {
+    const game = finishedGame("missedMate");
+    await openLichessGame(page, game);
+    const panel = loadedPanel(page, "lichess");
+    await expect(panel.getByRole("tab")).toHaveText(["Results", "Openings", "Endings", "Clock"]);
+    const height = await heightOf(panel);
+    const chat = await page.locator(".mchat").boundingBox();
+
+    await finishLichessGame(page, game);
+
+    await expect(postgameTab(page)).toHaveAttribute("aria-selected", "true");
+    await expect(panel.getByRole("tab")).toHaveText(["Results", "Openings", "Endings", "Clock", "Postgame"]);
+    await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
+    const link = card(page).getByRole("link", { name: "Find the mate" });
+    await expect(link).toHaveAttribute("href", /^http:\/\/localhost:5180\/lichess\/abcd1234#side=.*&from=card$/);
+    await expect(link).toHaveAttribute("target", "_blank");
+    expect(await heightOf(panel)).toEqual(height);
+    expect(await page.locator(".mchat").boundingBox()).toEqual(chat);
+    expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
+    await expect(panel).toHaveScreenshot("lichess.png");
+  });
+
+  test("fits the narrowest column, with a flag instead of the word", async ({ page }) => {
+    const game = finishedGame("theyMissedPiece");
+    await openLichessGame(page, game, (html) => html.replace("width: 340px", "width: 222px"));
+    const panel = loadedPanel(page, "lichess");
+    const height = await heightOf(panel);
+
+    await finishLichessGame(page, game);
+
+    await expect(postgameTab(page)).toHaveAttribute("aria-selected", "true");
+    await expect(postgameTab(page)).toHaveText("");
+    expect(await heightOf(panel)).toEqual(height);
+    await expect(panel).toHaveScreenshot("lichess-narrow.png");
+  });
+
+  test("leaves the other tabs as they were, and remembers only those", async ({ page, serviceWorker }) => {
+    await setPreferences(serviceWorker, { currentTab: "ENDINGS" });
+    const readPreferences = () =>
+      serviceWorker.evaluate(async () => JSON.parse((await chrome.storage.sync.get("preferences")).preferences));
+    const game = finishedGame("comeback");
+    await openLichessGame(page, game);
+    const panel = loadedPanel(page, "lichess");
+    await expect(panel.getByRole("tab", { name: "Endings" })).toHaveAttribute("aria-selected", "true");
+
+    await finishLichessGame(page, game);
+    await expect(card(page)).toBeVisible();
+    expect(await readPreferences()).toEqual({ currentTab: "ENDINGS" });
+
+    await panel.getByRole("tab", { name: "Openings" }).click();
+    await expect(card(page)).toHaveCount(0);
+    await expect(panel.locator(".ca_row_label").first()).toBeVisible();
+    await postgameTab(page).click();
+
+    await expect(card(page)).toBeVisible();
+    await expect.poll(readPreferences).toEqual({ currentTab: "OPENINGS" });
+  });
+
+  test("asks Lichess for the game only after it ends, and only as often as it must", async ({ page }) => {
+    const requests = [];
+    page.on("request", (request) => LICHESS_EXPORT_URL.test(request.url()) && requests.push(request));
+    const game = finishedGame("whatWon");
+    await openLichessGame(page, game);
+    await expect(loadedPanel(page, "lichess")).toBeVisible();
+    expect(requests).toHaveLength(0);
+
+    await finishLichessGame(page, game);
+    await expect(card(page)).toBeVisible();
+
+    expect(requests).toHaveLength(1);
+    expect(await requests[0].headerValue("accept")).toEqual("application/json");
+  });
+
+  test("shows nothing when Lichess is busy", async ({ page }) => {
+    const game = finishedGame("whatWon");
+    await openLichessGame(page, game);
+    await expect(loadedPanel(page, "lichess")).toBeVisible();
+    await finishLichessGame(page, game);
+    let requests = 0;
+    await page.route(LICHESS_EXPORT_URL, (route) => {
+      requests++;
+      return route.fulfill({ status: 429 });
+    });
+
+    await page.waitForTimeout(LICHESS_WAIT_MS);
+
+    await expect(postgameTab(page)).toHaveCount(0);
+    expect(requests).toEqual(1);
+  });
+});
+
+test.describe("on Chess.com", () => {
+  test.use({ extensionBuild: "dist-trial", viewport: { width: 1280, height: 720 } });
+
+  test.beforeEach(async ({ page, api }) => {
+    api.userAnalytics = { status: 200, body: analytics.chesscom };
+    await page.emulateMedia({ reducedMotion: "reduce" });
+  });
+
+  test("puts the card above the insights when the panel is open", async ({ page }) => {
+    await page.goto(CHESSCOM_GAME_URL);
+    const panel = loadedPanel(page, "chesscom");
+    await expect(panel).toHaveAttribute("data-open", "true");
+    await expect(card(page)).toHaveCount(0);
+
+    await finishChesscomGame(page, finishedGame("theyMissedPiece"));
+
+    await expect(card(page).getByRole("heading")).toHaveText(/^They missed your/);
+    const link = card(page).getByRole("link", { name: "See what else happened" });
+    await expect(link).toHaveAttribute("href", /^http:\/\/localhost:5180\/chesscom\/123456789#side=.*&from=card$/);
+    expect(await bottomOf(link)).toBeLessThan(TOP_OF_CHESSCOMS_AD);
+    expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
+    await expect(chesscomTab(page)).toHaveCount(0);
+    await expect(panel).toHaveScreenshot("chesscom-open.png");
+
+    const clock = panel.locator(".ca_clock").last();
+    await clock.scrollIntoViewIfNeeded();
+    expect(await bottomOf(clock)).toBeLessThanOrEqual(720);
+  });
+
+  test("leaves a closed panel closed, with a tab that opens it", async ({ page }) => {
+    await page.goto(CHESSCOM_GAME_URL);
+    const panel = loadedPanel(page, "chesscom");
+    await panel.locator(".ca_chesscom__handle").click();
+    await expect(panel).toHaveAttribute("data-open", "false");
+
+    await finishChesscomGame(page, finishedGame("heldUntil"));
+
+    await expect(chesscomTab(page)).toHaveText(/^Holding on until move \d+$/);
+    await expect(panel).toHaveAttribute("data-open", "false");
+    await expect(page).toHaveScreenshot("chesscom-closed.png");
+    await chesscomTab(page).click();
+    await expect(panel).toHaveAttribute("data-open", "true");
+    await expect(card(page)).toBeInViewport();
+
+    await panel.locator(".ca_chesscom__handle").click();
+    await expect(chesscomTab(page)).toBeVisible();
+  });
+
+  test("works in light mode", async ({ page }) => {
+    await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
+      html.replace('class="dark-mode"', 'class="light-mode"'),
+    );
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(loadedPanel(page, "chesscom")).toBeVisible();
+
+    await finishChesscomGame(page, finishedGame("missedMate"));
+
+    await expect(card(page)).toBeVisible();
+    expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
+    await expect(card(page)).toHaveScreenshot("chesscom-light.png");
+  });
+
+  test("takes the card away when the next game starts", async ({ page }) => {
+    await page.goto(CHESSCOM_GAME_URL);
+    await finishChesscomGame(page, finishedGame("whereTurned"));
+    await expect(card(page)).toBeVisible();
+
+    await page.evaluate(() => {
+      history.pushState(null, "", "/game/live/123456790");
+      document.querySelector(".result-row").remove();
+    });
+
+    await expect(card(page)).toHaveCount(0);
+  });
+
+  test("shows no card for somebody else's game", async ({ page }) => {
+    await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
+      html.replace('<div class="resign-button-component"></div>', ""),
+    );
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(loadedPanel(page, "chesscom")).toBeVisible();
+    const message = page.waitForEvent("console", (entry) => entry.text().startsWith("No postgame card"));
+
+    await finishChesscomGame(page, finishedGame("whereTurned"));
+
+    await message;
+    await expect(card(page)).toHaveCount(0);
+  });
+});
+
+test.describe("in the released extension", () => {
+  test("shows nothing new after a game", async ({ page, api, serviceWorker }) => {
+    api.userAnalytics = { status: 200, body: analytics.lichess };
+    await setLichessAccessToken(serviceWorker);
+    const game = finishedGame("missedMate");
+    await openLichessGame(page, game);
+    await expect(loadedPanel(page, "lichess")).toBeVisible();
+    await finishLichessGame(page, game);
+    await page.waitForTimeout(LICHESS_WAIT_MS);
+    await expect(page.getByRole("tab")).toHaveCount(4);
+
+    api.userAnalytics = { status: 200, body: analytics.chesscom };
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(loadedPanel(page, "chesscom")).toBeVisible();
+    await finishChesscomGame(page, finishedGame("missedMate"));
+    await page.waitForTimeout(LICHESS_WAIT_MS);
+    await expect(card(page)).toHaveCount(0);
+    await expect(chesscomTab(page)).toHaveCount(0);
+  });
+});

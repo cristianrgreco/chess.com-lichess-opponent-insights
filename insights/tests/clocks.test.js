@@ -1,5 +1,5 @@
 import { inferTimeControl, remainingClocks } from "../src/clocks.js";
-import { createGame } from "../src/game.js";
+import { createGame, lastClock } from "../src/game.js";
 
 const MOVES = ["e4", "e5", "Nf3", "Nc6"];
 const createTimedGame = (details) =>
@@ -49,4 +49,20 @@ test.each([
 
 test("doesn't guess an unusual time control", () => {
   expect(inferTimeControl([5, 5, 5, 5], [432, 432])).toBeNull();
+});
+
+test("allows for time spent on a move that was never made", () => {
+  const spent = Array.from({ length: 61 }, () => 1);
+  const [white, black] = [180 - 31, 180 - 30];
+
+  expect(inferTimeControl(spent, [white, black - 40])).toEqual({ initial: 180, increment: 0 });
+  expect(inferTimeControl(spent, [white - 40, black])).toBeNull();
+});
+
+test("knows how much time was left when the game ended, not only after the last move", () => {
+  const timed = { timeControl: { initial: 60, increment: 0 }, clocks: [59, 58, 50, 45] };
+  const game = createTimedGame({ ...timed, finalClock: 12 });
+
+  expect([lastClock(game, true), lastClock(game, false)]).toEqual([12, 45]);
+  expect(lastClock(createTimedGame(timed), true)).toEqual(50);
 });

@@ -10,7 +10,7 @@ exports[`in en > reads well 1`] = `
   Your move took 2 seconds.
   After each of their moves, ask what they want to do next.
   After 10 moves you were a little worse.
-  You spent 1:31 on your moves, and they spent 1:33.
+  You spent 1:32 on your moves, and they spent 1:34.
   They were already threatening cxd6, which wins a pawn. 14…⁠O-O didn’t stop it.
   17.Bxc6 was the slip. 17.Bb3 was better.
   41.Qd3 was a fair move.
@@ -106,7 +106,7 @@ chesscom-007
   After that you never dropped below 85%.
   You took over and kept it. Nothing big to fix here.
   After 10 moves you were well ahead.
-  You spent 0:44 on your moves, and they spent 0:45.
+  You spent 0:45 on your moves, and they spent 0:46.
   8.Nd5 was the slip. 8.Bg5 was better.
   You put your queen on c6, where their pawn could take it.
   19.Be6+ was a fair move.
@@ -121,7 +121,7 @@ chesscom-008
   You found it in 3 seconds.
   You kept playing from a losing position. It paid off here.
   After 10 moves you were level.
-  You spent 0:28 on your moves, and they spent 0:37.
+  You spent 0:28 on your moves, and they spent 0:38.
   Their move let you checkmate them in 2 moves.
 
 chesscom-009
@@ -133,7 +133,7 @@ chesscom-009
   Your move took 5 seconds and left you with 0:04.
   Before you let go of a piece, check what their pieces can take.
   After 10 moves you were well ahead.
-  You spent 0:56 on your moves, and they spent 0:48.
+  You spent 0:57 on your moves, and they spent 0:48.
   Their 2…⁠g6 allows 3.Qxe5+, which attacks their king and rook at the same time.
   You put your rook on e7, where their king could take it.
   29.e5 allows 29…⁠Re8, which wins a pawn within 2 moves.
@@ -257,7 +257,7 @@ chesscom-023
   After that you never dropped below 75%.
   You took over and kept it. Nothing big to fix here.
   After 10 moves you were level.
-  You spent 1:44 on your moves, and they spent 1:29.
+  You spent 1:45 on your moves, and they spent 1:30.
   14.b3 was the slip. 14.Bf4 was better.
 
 chesscom-028
@@ -270,7 +270,7 @@ chesscom-028
   After that you never dropped below 62%.
   You took over and kept it. Nothing big to fix here.
   After 10 moves you were well ahead.
-  You spent 3:13 on your moves, and they spent 2:41.
+  You spent 3:15 on your moves, and they spent 2:43.
   5.f5 was the slip. 5.fxe5 was better.
   Their 13.Nxe5 allows 13…⁠Re8, and their knight on e5 has no safe square.
   Their 15.Bf4 allows 15…⁠Qd4, which attacks their rook and bishop at the same time.
@@ -460,7 +460,7 @@ chesscom-053
   After that you never dropped below 80%.
   You spotted a move that attacks two pieces at once. Keep looking for those.
   After 10 moves you were a little better.
-  You spent 3:35 on your moves, and they spent 3:30.
+  You spent 3:35 on your moves, and they spent 3:32.
   7.cxd5 was the slip. 7.exd5 was better.
   Their 8.Qh5+ allows 8…⁠g6, and their knight on c3 has no safe square.
   Their 11.Ne2 allows 11…⁠fxe4, which attacks their queen and bishop at the same time.
@@ -508,7 +508,7 @@ chesscom-062
   Your move took 68 seconds and left you with 0:14.
   No simple rule covers this one. Compare the two moves on the board.
   After 10 moves you were well ahead.
-  You spent 3:55 on your moves, and they spent 3:48.
+  You spent 3:56 on your moves, and they spent 3:50.
   8…⁠Nh5 was the slip. 8…⁠g6 was better.
   9.Ng5 keeps your advantage. After 9.Bg5 the game is level.
   21.Qxe4 was better than 21.Rf3, which allows 21…⁠Bg7.
@@ -622,7 +622,7 @@ chesscom-087
   You found it in 2 seconds.
   You took over and kept it. Nothing big to fix here.
   After 10 moves you were level.
-  You spent 6:05 on your moves, and they spent 6:05.
+  You spent 6:06 on your moves, and they spent 6:06.
   68…⁠Ne2 would have kept their advantage. After 68…⁠g3 the game is level.
 
 chesscom-092
@@ -633,7 +633,7 @@ chesscom-092
   You played at 85% accuracy, and they played at 88%.
   Nothing to drill from this one. They played it very well.
   After 10 moves you were level.
-  You spent 1:59 on your moves, and they spent 1:52.
+  You spent 2:00 on your moves, and they spent 1:52.
   You were already threatening Bxf2+, which wins a pawn. 27.a5 didn’t stop it.
   29…⁠Ree8 was a fair move.
   31…⁠Nb5 was better than 31…⁠Nd5, which allows 32.a6.
@@ -649,7 +649,7 @@ chesscom-095
   You played at 98% accuracy, and they played at 97%.
   Nothing to fix from this one.
   After 10 moves you were level.
-  You spent 4:05 on your moves, and they spent 4:39.
+  You spent 4:06 on your moves, and they spent 4:39.
 
 chesscom-097
   You drew as Black.
@@ -659,7 +659,7 @@ chesscom-097
   You played at 92% accuracy, and they played at 93%.
   Nothing to fix from this one.
   After 10 moves you were level.
-  You spent 1:45 on your moves, and they spent 1:57.
+  You spent 1:46 on your moves, and they spent 1:58.
   25…⁠Rd1 was better than 25…⁠Rc8, which allows 26.Qd4.
   26.c5 was the slip. 26.Qd4 was better.
   48.gxf5+ was the slip. 48.Re8+ was better.
@@ -869,7 +869,7 @@ exports[`in ru > reads well 1`] = `
   Ваш ход занял 2 секунды.
   После каждого хода соперника спросите себя, чего он хочет.
   После 10 ходов у вас было немного хуже.
-  Вы потратили на ходы 1:31, соперник 1:33.
+  Вы потратили на ходы 1:32, соперник 1:34.
   Соперник уже грозил ходом cxd6, выигрывая пешку. 14…⁠O-O этому не мешает.
   17.Bxc6 был ошибкой. 17.Bb3 сильнее.
   41.Qd3 был нормальным ходом.
@@ -965,7 +965,7 @@ chesscom-007
   После этого шансы не опускались ниже 85%.
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
   После 10 ходов вы были намного впереди.
-  Вы потратили на ходы 0:44, соперник 0:45.
+  Вы потратили на ходы 0:45, соперник 0:46.
   8.Nd5 был ошибкой. 8.Bg5 сильнее.
   Вы поставили ферзя на c6, под удар пешки соперника.
   19.Be6+ был нормальным ходом.
@@ -980,7 +980,7 @@ chesscom-008
   Вы нашли его за 3 секунды.
   Вы продолжали играть в проигранной позиции, и это окупилось.
   После 10 ходов позиция была равной.
-  Вы потратили на ходы 0:28, соперник 0:37.
+  Вы потратили на ходы 0:28, соперник 0:38.
   После хода соперника вы могли поставить мат за 2 хода.
 
 chesscom-009
@@ -992,7 +992,7 @@ chesscom-009
   Ваш ход занял 5 секунд, на часах осталось 0:04.
   Прежде чем отпустить фигуру, проверьте, что может взять соперник.
   После 10 ходов вы были намного впереди.
-  Вы потратили на ходы 0:56, соперник 0:48.
+  Вы потратили на ходы 0:57, соперник 0:48.
   2…⁠g6 разрешает 3.Qxe5+, двойной удар по королю и ладье.
   Вы поставили ладью на e7, под удар короля соперника.
   29.e5 разрешает 29…⁠Re8, и соперник выигрывает пешку в течение 2 ходов.
@@ -1116,7 +1116,7 @@ chesscom-023
   После этого шансы не опускались ниже 75%.
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
   После 10 ходов позиция была равной.
-  Вы потратили на ходы 1:44, соперник 1:29.
+  Вы потратили на ходы 1:45, соперник 1:30.
   14.b3 был ошибкой. 14.Bf4 сильнее.
 
 chesscom-028
@@ -1129,7 +1129,7 @@ chesscom-028
   После этого шансы не опускались ниже 62%.
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
   После 10 ходов вы были намного впереди.
-  Вы потратили на ходы 3:13, соперник 2:41.
+  Вы потратили на ходы 3:15, соперник 2:43.
   5.f5 был ошибкой. 5.fxe5 сильнее.
   13.Nxe5 разрешает 13…⁠Re8, и коню соперника на e5 некуда отступить.
   15.Bf4 разрешает 15…⁠Qd4, двойной удар по ладье и слону.
@@ -1319,7 +1319,7 @@ chesscom-053
   После этого шансы не опускались ниже 80%.
   Вы нашли двойной удар. Ищите их и дальше.
   После 10 ходов у вас было немного лучше.
-  Вы потратили на ходы 3:35, соперник 3:30.
+  Вы потратили на ходы 3:35, соперник 3:32.
   7.cxd5 был ошибкой. 7.exd5 сильнее.
   8.Qh5+ разрешает 8…⁠g6, и коню соперника на c3 некуда отступить.
   11.Ne2 разрешает 11…⁠fxe4, двойной удар по ферзю и слону.
@@ -1367,7 +1367,7 @@ chesscom-062
   Ваш ход занял 68 секунд, на часах осталось 0:14.
   Простого правила здесь нет. Сравните два хода на доске.
   После 10 ходов вы были намного впереди.
-  Вы потратили на ходы 3:55, соперник 3:48.
+  Вы потратили на ходы 3:56, соперник 3:50.
   8…⁠Nh5 был ошибкой. 8…⁠g6 сильнее.
   9.Ng5 сохраняет преимущество. После 9.Bg5 игра равна.
   21.Qxe4 сильнее, чем 21.Rf3, после которого возможно 21…⁠Bg7.
@@ -1481,7 +1481,7 @@ chesscom-087
   Вы нашли его за 2 секунды.
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
   После 10 ходов позиция была равной.
-  Вы потратили на ходы 6:05, соперник 6:05.
+  Вы потратили на ходы 6:06, соперник 6:06.
   68…⁠Ne2 сохранял преимущество соперника. После 68…⁠g3 игра равна.
 
 chesscom-092
@@ -1492,7 +1492,7 @@ chesscom-092
   Ваша точность 85%, точность соперника 88%.
   Здесь нечего отрабатывать: соперник сыграл очень хорошо.
   После 10 ходов позиция была равной.
-  Вы потратили на ходы 1:59, соперник 1:52.
+  Вы потратили на ходы 2:00, соперник 1:52.
   Вы уже грозили ходом Bxf2+, выигрывая пешку. 27.a5 этому не мешает.
   29…⁠Ree8 был нормальным ходом.
   31…⁠Nb5 сильнее, чем 31…⁠Nd5, после которого возможно 32.a6.
@@ -1508,7 +1508,7 @@ chesscom-095
   Ваша точность 98%, точность соперника 97%.
   Здесь нечего исправлять.
   После 10 ходов позиция была равной.
-  Вы потратили на ходы 4:05, соперник 4:39.
+  Вы потратили на ходы 4:06, соперник 4:39.
 
 chesscom-097
   Ничья, вы играли за чёрных.
@@ -1518,7 +1518,7 @@ chesscom-097
   Ваша точность 92%, точность соперника 93%.
   Здесь нечего исправлять.
   После 10 ходов позиция была равной.
-  Вы потратили на ходы 1:45, соперник 1:57.
+  Вы потратили на ходы 1:46, соперник 1:58.
   25…⁠Rd1 сильнее, чем 25…⁠Rc8, после которого возможно 26.Qd4.
   26.c5 был ошибкой. 26.Qd4 сильнее.
   48.gxf5+ был ошибкой. 48.Re8+ сильнее.

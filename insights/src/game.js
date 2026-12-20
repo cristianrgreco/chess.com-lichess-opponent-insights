@@ -5,7 +5,7 @@ import { timeSpent } from "./clocks.js";
 const UCI = /^[a-h][1-8][a-h][1-8][nbrq]?$/;
 const SETTLING_PLIES = 4;
 
-export function createGame({ moves, clocks = [], timeControl = null, side, site, ...details }) {
+export function createGame({ moves, clocks = [], finalClock = null, timeControl = null, side, site, ...details }) {
   const replayed = replay(moves);
   if (!replayed) return null;
 
@@ -20,6 +20,7 @@ export function createGame({ moves, clocks = [], timeControl = null, side, site,
     colour,
     timeControl,
     initial,
+    finalClock: hasClocks ? finalClock : null,
     positions: replayed.positions,
     moves: replayed.moves.map((move, ply) => ({
       ...move,
@@ -57,7 +58,12 @@ function replay(notations) {
 
 export const isMine = (game, ply) => colourToMove(ply) === game.colour;
 export const hasClocks = (game) => game.initial !== null;
-export const lastClock = (game, mine) => game.moves.findLast((move) => move.mine === mine)?.clock ?? null;
+
+export function lastClock(game, mine) {
+  const ranAtTheEnd = isMine(game, game.moves.length) === mine;
+  if (ranAtTheEnd && game.finalClock !== null) return game.finalClock;
+  return game.moves.findLast((move) => move.mine === mine)?.clock ?? null;
+}
 
 export function settledMaterial({ positions, colour }) {
   const balances = positions.map((fen) => materialBalance(fen, colour));
