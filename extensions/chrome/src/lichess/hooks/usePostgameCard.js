@@ -12,8 +12,6 @@ export default function usePostgameCard({ opponentColour }) {
   useEffect(() => {
     if (!POSTGAME_ENABLED) return undefined;
     if (!isLichessGameOver(document)) stopAnalysis();
-    window.addEventListener("pagehide", stopAnalysis);
-    return () => window.removeEventListener("pagehide", stopAnalysis);
   }, []);
 
   useEffect(() => {

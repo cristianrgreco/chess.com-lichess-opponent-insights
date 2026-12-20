@@ -51,6 +51,7 @@ function missedChanceHooks(game) {
 function clockHooks(game, material) {
   if (!hasClocks(game)) return [];
   const { result, ending, moves, initial, timeControl } = game;
+  if (!(initial > 0)) return clockFinishes(game, material);
   const last = moves.length;
   const yours = lastClock(game, true);
   const theirs = lastClock(game, false);
@@ -94,6 +95,13 @@ function clockHooks(game, material) {
     });
   }
   return hooks;
+}
+
+function clockFinishes(game, material) {
+  return clockHooks(
+    { ...game, initial: Infinity, timeControl: { ...game.timeControl, initial: Infinity } },
+    material,
+  ).filter(({ kind }) => ["clockRanOutAhead", "closeWin", "closeLoss"].includes(kind));
 }
 
 function longestThink(moves, mine) {

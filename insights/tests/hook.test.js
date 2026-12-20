@@ -55,3 +55,19 @@ test("works without clocks", () => {
     if (hook) expect(checkHook(game, hook)).toEqual([]);
   }
 });
+
+test("doesn't measure thinking time against a clock that started at nothing", () => {
+  const game = createGame({
+    site: "lichess",
+    id: "test",
+    side: "white",
+    result: "lost",
+    ending: "resignation",
+    players: { you: { name: "You", rating: 1500 }, opponent: { name: "Them", rating: 1500 } },
+    timeControl: { initial: 0, increment: 1 },
+    moves: ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "Ng5", "d5", "exd5", "Na5", "d3"],
+    clocks: [3, 3, 3, 3, 2, 3, 20, 3, 3, 3, 3],
+  });
+
+  expect(["resignedWithTime", "hugeThink", "longThink"]).not.toContain(findHook(game).kind);
+});

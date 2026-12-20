@@ -119,6 +119,13 @@ describe("whose game it was", () => {
     ).toBeNull();
   });
 
+  test("isn't read when it can't tell which side was yours", () => {
+    const page = loadFinishedPage(finishedGame(won));
+    page.querySelector(".clock-bottom").classList.remove("clock-white", "clock-black");
+
+    expect(read(page)).toBeNull();
+  });
+
   test("isn't yours when you're signed out", () => {
     const page = loadFinishedPage(finishedGame(won));
     page.documentElement.classList.add("user-logged-out");

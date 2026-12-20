@@ -17,11 +17,13 @@ export default function usePostgameCard() {
   useEffect(() => {
     if (!POSTGAME_ENABLED) return undefined;
     let playedId = null;
+    let isPlaying = false;
     let finishedId = null;
     let timer = null;
 
     async function readGame(id) {
-      const game = readFinishedChesscomGame(document, document.location, { wasPlaying: playedId === id });
+      const wasPlaying = id !== null && playedId === id;
+      const game = readFinishedChesscomGame(document, document.location, { wasPlaying });
       if (!game) {
         console.log("No postgame card, because this doesn't look like a game of yours");
         return;
@@ -33,11 +35,16 @@ export default function usePostgameCard() {
 
     function check() {
       const id = getChesscomGameId(document.location);
-      if (id === null) return;
-      if (isPlayingOnChesscom(document) && playedId !== id) {
-        playedId = id;
+      const wasPlaying = isPlaying;
+      isPlaying = isPlayingOnChesscom(document);
+      if (isPlaying) playedId = id;
+      if (isPlaying && !wasPlaying) {
         stopAnalysis();
+        clearTimeout(timer);
+        finishedId = null;
+        setCard(null);
       }
+      if (id === null || isPlaying) return;
       const isOver = isChesscomGameOver(document);
       if (finishedId !== null && (!isOver || id !== finishedId)) {
         clearTimeout(timer);

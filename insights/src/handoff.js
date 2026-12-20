@@ -25,8 +25,8 @@ export function encodeGame({ side, result, ending, players, timeControl, finalCl
     side,
     result,
     ending,
-    you: players.you.name,
-    them: players.opponent.name,
+    you: players.you.name ?? "",
+    them: players.opponent.name ?? "",
     ratings: [players.you.rating, players.opponent.rating].map((rating) => rating ?? "").join("-"),
     moves: moves.map(({ uci }) => encodeMove(uci)).join(""),
     ...(timeControl && { time: `${timeControl.initial}+${timeControl.increment}` }),
@@ -53,8 +53,8 @@ export function decodeGame({ site, id, hash }) {
     result: text("result"),
     ending: text("ending"),
     players: {
-      you: { name: text("you"), rating: yourRating },
-      opponent: { name: text("them"), rating: theirRating ?? null },
+      you: { name: text("you") || null, rating: yourRating },
+      opponent: { name: text("them") || null, rating: theirRating ?? null },
     },
     timeControl: initial ? { initial: Number(initial), increment: Number(increment) } : null,
     moves: Array.from(

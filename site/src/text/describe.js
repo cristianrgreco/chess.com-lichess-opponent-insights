@@ -163,7 +163,7 @@ function describeYourMove({ tCount }, game, { ply, reason }) {
   if (later) return [tCount("tooLate", later / 2, { move: reason.best })];
   if (spent === null) return [];
   const seconds = Math.max(1, round(spent));
-  return spent >= game.initial * LONG_THINK_SHARE
+  return game.initial > 0 && spent >= game.initial * LONG_THINK_SHARE
     ? [tCount("thoughtFor", seconds, { left: formatClock(clock) })]
     : [tCount("playedIn", seconds)];
 }

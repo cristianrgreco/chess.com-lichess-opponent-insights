@@ -22,6 +22,7 @@ function createLane(createWorker) {
   let worker = null;
   let queue = Promise.resolve();
   let waiting = 0;
+  let generation = 0;
 
   const ask = (commands, answer, onLine = () => {}) =>
     new Promise((resolve, reject) => {
@@ -34,7 +35,8 @@ function createLane(createWorker) {
       commands.forEach((command) => worker.postMessage(command));
     });
 
-  async function search(fen, nodes) {
+  async function search(fen, nodes, asked) {
+    if (asked !== generation) throw new Error("The engine was stopped");
     if (!worker) {
       worker = createWorker();
       await Promise.race([ask(["uci"], "uciok"), failAfter(START_TIMEOUT_MS)]);
@@ -43,7 +45,6 @@ function createLane(createWorker) {
     await ask(["ucinewgame", `position fen ${fen}`, `go nodes ${nodes}`], "bestmove", (line) => {
       latest = parseScore(line) ?? latest;
     });
-    waiting--;
     return latest;
   }
 
@@ -51,11 +52,17 @@ function createLane(createWorker) {
     waiting: () => waiting,
     evaluate(fen, nodes) {
       waiting++;
-      const answer = queue.then(() => search(fen, nodes));
+      const asked = generation;
+      const answer = queue
+        .then(() => search(fen, nodes, asked))
+        .finally(() => {
+          if (asked === generation) waiting--;
+        });
       queue = answer.catch(() => {});
       return answer;
     },
     stop() {
+      generation++;
       worker?.terminate();
       worker = null;
       queue = Promise.resolve();
