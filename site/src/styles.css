@@ -668,18 +668,16 @@ main {
 }
 
 .move-list ol {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 2px 12px;
-  max-height: 260px;
+  column-width: 150px;
+  column-gap: 16px;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
   font-variant-numeric: tabular-nums;
 }
 
 .move-list li {
+  break-inside: avoid;
   display: grid;
   grid-template-columns: 34px 1fr 1fr;
   align-items: center;
@@ -869,9 +867,28 @@ progress::-moz-progress-bar {
   gap: 18px;
 }
 
-figcaption {
-  margin-top: 6px;
+.home__examples {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: 7px;
   font-size: 0.9375rem;
+  text-decoration: none;
+  transition: translate 0.12s ease-out;
+}
+
+.example:hover {
+  translate: 0 -2px;
+}
+
+.example span {
+  color: var(--text);
 }
 
 .field {

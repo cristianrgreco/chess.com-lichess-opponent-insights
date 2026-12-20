@@ -33,6 +33,8 @@ export default {
     chesscomUsername: "Chess.com username",
     lichessUsername: "Lichess username",
     optional: "Optional",
+    examples: "Or open an example",
+    example: "Example game.",
     showGames: "Show my games",
     homeNote: "No account needed. It only reads finished public games, and the results stay in this browser.",
     notAffiliated: "Not affiliated with Chess.com or Lichess.",

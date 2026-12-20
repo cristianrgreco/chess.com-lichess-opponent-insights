@@ -1,19 +1,13 @@
-import { useEffect, useRef } from "react";
 import { moveNumber } from "@insights/board.js";
 import { isMissedMate, toneOf } from "@/game/moments.js";
 import { useText } from "@/hooks/useText.js";
 
 export function MoveList({ game, analysis, position, onMove }) {
   const { t } = useText();
-  const current = useRef(null);
   const tones = new Map(
     analysis.moments.map((moment) => [moment.ply, isMissedMate(moment, analysis) ? "mate" : toneOf(moment)]),
   );
   const pairs = Array.from({ length: Math.ceil(game.moves.length / 2) }, (_, i) => game.moves.slice(i * 2, i * 2 + 2));
-
-  useEffect(() => {
-    current.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [position]);
 
   return (
     <section className="move-list">
@@ -28,7 +22,6 @@ export function MoveList({ game, analysis, position, onMove }) {
               return (
                 <button
                   key={ply}
-                  ref={isCurrent ? current : null}
                   type="button"
                   className={["move-list__move", tone && `move-list__move--${tone}`].filter(Boolean).join(" ")}
                   aria-current={isCurrent ? "step" : undefined}

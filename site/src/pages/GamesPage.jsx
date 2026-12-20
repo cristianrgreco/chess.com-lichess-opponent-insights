@@ -119,7 +119,8 @@ function GameRow({ game, analysis, isReading }) {
           {analysis ? describeHeadline(text, game, analysis) : t(isReading ? "readingThis" : "notReadYet")}
         </b>
         <span>
-          <b className={RESULT_TONES[game.result]}>{t(game.result)}</b> {name || t("opponentFallback")} {rating}
+          <b className={RESULT_TONES[game.result]}>{t(game.result)}</b> {name || t("opponentFallback")}
+          {rating && ` (${rating})`}
         </span>
         <small>{details.filter(Boolean).join(", ")}</small>
       </span>

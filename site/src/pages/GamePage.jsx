@@ -20,11 +20,13 @@ const STANDS_OUT = 15;
 export function GamePage({ site, id }) {
   const { hash, query } = useLocation();
   const carried = useMemo(() => decodeGame({ site, id, hash }), [site, id, hash]);
-  const isFromCard = new URLSearchParams(hash.slice(1)).get("from") === "card";
+  const flags = new URLSearchParams(hash.slice(1));
+  const isFromCard = flags.get("from") === "card";
+  const isExample = flags.has("example");
   const username = query.get("as") ?? readPlayers()[site];
 
   return carried ? (
-    <ReadyGame game={carried} isFromCard={isFromCard} />
+    <ReadyGame game={carried} isFromCard={isFromCard} isExample={isExample} />
   ) : (
     <FetchedGame site={site} id={id} username={username} side={query.get("side") ?? undefined} />
   );
@@ -69,13 +71,14 @@ function FetchedGame({ site, id, username, side }) {
   );
 }
 
-function ReadyGame({ game, isFromCard = false }) {
+function ReadyGame({ game, isFromCard = false, isExample = false }) {
   const text = useText();
   const { t, tCount } = text;
   const details = { site: siteName(game.site), outcome: describeOutcome(text, game) };
   return (
     <>
       <p className="game-line">
+        {isExample && <b className="game-line__example">{t("example")} </b>}
         {game.timeControl
           ? t("gameLine", { ...details, time: formatTimeControl(game.timeControl) })
           : t("gameLineUntimed", details)}

@@ -47,9 +47,18 @@ test("lists a player's games from both sites", async ({ page }) => {
   await page.getByRole("button", { name: "Show my games" }).click();
 
   await expect(page.getByText("Too many requests")).toBeVisible();
-  const row = page.getByRole("link", { name: /Lost Opponent 1064/ });
+  const row = page.getByRole("link", { name: /Lost Opponent \(1064\)/ });
   await expect(row).toContainText("Winning twice, then lost");
   await row.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost");
+});
+
+test("opens an example from the home page", async ({ page }) => {
+  await page.goto("/?lang=en");
+
+  await page.getByRole("link", { name: /14\.Nb5/ }).click();
+
+  await expect(page.getByText("Example game.")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost");
 });
 

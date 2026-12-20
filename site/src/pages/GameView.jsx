@@ -7,7 +7,7 @@ import { MoveList } from "@/components/MoveList.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { Usual } from "@/components/Usual.jsx";
 import { Verdict } from "@/components/Verdict.jsx";
-import { IS_TRIAL } from "@/config.js";
+import { IS_TRIAL, NAME } from "@/config.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import {
   arrowOf,
@@ -54,6 +54,15 @@ export function GameView({ game, analysis, isFromCard }) {
   const { moments, chances } = analysis;
 
   useEffect(() => () => engine.stop(), [engine]);
+
+  const headline = describeHeadline(text, game, analysis);
+  useEffect(() => {
+    const before = document.title;
+    document.title = `${headline} · ${NAME}`;
+    return () => {
+      document.title = before;
+    };
+  }, [headline]);
 
   const isPlayingLine = view.mode === "line" && view.step < view.line.moves.length;
   useEffect(() => {
@@ -142,7 +151,7 @@ export function GameView({ game, analysis, isFromCard }) {
   return (
     <div className="game">
       <div className="game__story">
-        <h1>{describeHeadline(text, game, analysis)}</h1>
+        <h1>{headline}</h1>
         <Card {...card} actions={actions}>
           {IS_TRIAL && view.mode === "game" && (
             <Verdict

@@ -88,6 +88,7 @@ test("moves through the game with the keyboard", async ({ page }) => {
 test("drags a piece to try a move", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
   await page.getByRole("button", { name: "Try move 14 again" }).click();
+  await expect(heading(page)).toHaveText("What would you play?");
   const board = page.locator(".board");
   const box = await board.boundingBox();
   const centreOf = (column, row) => [box.x + ((column + 0.5) * box.width) / 8, box.y + ((row + 0.5) * box.height) / 8];

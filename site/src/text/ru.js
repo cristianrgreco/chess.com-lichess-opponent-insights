@@ -59,6 +59,8 @@ export default {
     chesscomUsername: "Имя на Chess.com",
     lichessUsername: "Имя на Lichess",
     optional: "Необязательно",
+    examples: "Или откройте пример",
+    example: "Пример партии.",
     showGames: "Показать мои партии",
     homeNote:
       "Регистрация не нужна. Читаются только завершённые открытые партии, а результаты хранятся в этом браузере.",
