@@ -54,20 +54,23 @@ Edit `github-deploy.yml`, then deploy it with step 1 above before merging the pu
 The website, in `site/`, is a private S3 bucket behind CloudFront, declared in `serverless.yml` beside the API. Nothing about it needs a server.
 
 - **Cost:** CloudFront's always-free allowance is 1 TB of data and 10 million requests a month, and fetching from S3 is free. The bucket holds about 5 MB, which costs a fraction of a cent a month. To pay nothing at all, switch the distribution to CloudFront's flat-rate "Free" plan in the console: it includes 5 GB of S3 storage and never charges for going over its allowance (checked 20 December 2026).
+- **Permissions:** the deploy role can only change, delete or clear the cache of distributions tagged `project: chess-analytics-prod`. CloudFront can't limit tagging the same way, so the role could still tag another distribution in the account first. Origin access controls and response headers policies can't be limited by name or tag at all.
 - **Security:** the bucket blocks all public access, and only this distribution can read it, through origin access control. CloudFront redirects HTTP to HTTPS and adds a content security policy and the usual security headers. The policy is in `serverless.yml` and in `site/vite.config.js`, so the website's tests run under it: change both together.
 - **Caching:** files under `assets/` have hashed names and are cached for a year. `index.html` is never cached. Every other file is cached for a day, and each deploy clears CloudFront's cache.
 
 To host it the first time:
 
 1. Deploy `github-deploy.yml` by hand, as in step 1 above. It lets the deploy role manage the bucket and the distribution.
-2. Merge the pull request. The API's deploy creates the bucket and the distribution.
-3. Set the repo variable that turns on the website's deploy job, and run it:
+2. Set the repo variable that turns the website on, deploy the API to create the bucket and the distribution, then deploy the website:
 
    ```bash
    gh variable set WEBSITE_HOSTED --body true
+   gh workflow run api.yml --ref main
    gh workflow run website.yml --ref main
    ```
 
-4. Find the address with `aws cloudformation describe-stacks --stack-name chess-analytics-prod --query "Stacks[0].Outputs[?OutputKey=='siteUrl'].OutputValue" --output text`.
+   Until `WEBSITE_HOSTED` is `true`, the API's deploys leave the website out, so merging changes nothing in AWS. Setting it back to anything else deletes the bucket and the distribution on the next API deploy.
+
+3. Find the address with `aws cloudformation describe-stacks --stack-name chess-analytics-prod --query "Stacks[0].Outputs[?OutputKey=='siteUrl'].OutputValue" --output text`.
 
 After that, merging a change to `site/` or `insights/` deploys the website and smoke-tests it. Build the extension with `VITE_SITE_URL` set to that address for its card to link there.

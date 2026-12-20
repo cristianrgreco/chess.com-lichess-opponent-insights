@@ -69,6 +69,8 @@ jobs:
           aws-region: eu-west-2
           mask-aws-account-id: true
       - run: npm run deploy
+        env:
+          HOST_WEBSITE: ${{ vars.WEBSITE_HOSTED }}
 
   smoke-test:
     name: Smoke test
