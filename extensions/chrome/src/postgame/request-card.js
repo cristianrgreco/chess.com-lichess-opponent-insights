@@ -8,3 +8,7 @@ export async function requestCard(game) {
     return null;
   }
 }
+
+export function stopAnalysis() {
+  chrome.runtime.sendMessage({ action: "STOP_POSTGAME_ANALYSIS" }).catch(() => {});
+}

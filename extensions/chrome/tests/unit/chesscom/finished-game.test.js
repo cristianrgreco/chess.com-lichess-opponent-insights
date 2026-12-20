@@ -113,6 +113,12 @@ describe("whose game it was", () => {
     expect(read(loadFinishedPage(finishedGame("heldUntil")), false)).toBeNull();
   });
 
+  test("isn't read at all without the game's number", () => {
+    expect(
+      readFinishedChesscomGame(loadFinishedPage(finishedGame(won)), { pathname: "/play/online" }, { wasPlaying: true }),
+    ).toBeNull();
+  });
+
   test("isn't yours when you're signed out", () => {
     const page = loadFinishedPage(finishedGame(won));
     page.documentElement.classList.add("user-logged-out");
