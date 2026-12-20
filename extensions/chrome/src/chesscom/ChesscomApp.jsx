@@ -40,19 +40,15 @@ export default function ChesscomApp({ gameInfo }) {
         ) : summary === null ? (
           <InsightsOutline opponentColour={gameInfo.opponentColour} />
         ) : (
-          <Insights
-            summary={summary}
-            opponentColour={gameInfo.opponentColour}
-            replacesVisibleOutline={openWhileLoading}
-          />
+          <Insights summary={summary} gameInfo={gameInfo} replacesVisibleOutline={openWhileLoading} />
         )}
       </div>
     </aside>
   );
 }
 
-function Insights({ summary, opponentColour, replacesVisibleOutline }) {
-  const insights = useMemo(() => findInsights(summary), [summary]);
+function Insights({ summary, gameInfo: { opponentColour, gameType }, replacesVisibleOutline }) {
+  const insights = useMemo(() => findInsights(summary, gameType), [summary, gameType]);
 
   return (
     <div className={`ca_chesscom__insights ${replacesVisibleOutline ? "ca_chesscom__insights--settling" : ""}`}>

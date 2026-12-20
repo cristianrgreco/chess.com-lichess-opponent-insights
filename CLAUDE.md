@@ -76,6 +76,10 @@ All text is in `_locales/en/messages.json` and `_locales/ru/messages.json`, and 
 - Opening names come from the sites in English. `src/shared/opening-families/ru.json` translates the main name, such as "Sicilian Defense", and the variation stays in English. Only add names that Chess.com's Russian openings page (`chess.com/ru/openings`) or Russian Wikipedia uses, and leave the rest in English, as Chess.com does. Lichess doesn't translate opening names.
 - The e2e tests load a copy of the build with only one language in it, set with `test.use({ extensionLanguage: "ru" })`, because Chromium on macOS ignores language flags.
 
+What the panels say is for a glance, by players of any level, so it has to be about right rather than proven. Naming the opponent's strong or weak opening is a hint, kept on purpose: an opening 26 points better or worse than their average was 3 points better or worse in their next 64 games (6 under 1000, 1 above), and stricter rules only made it rare.
+
+It also has to say something about this opponent. Half of all bullet losses on Lichess are on time, so a share that's remarkable in rapid is normal in bullet. "Can be beaten on time" has a threshold for each game type (`NOTABLE_SHARE_OF_LOSSES_ON_TIME` in `insights.js`), set so that it shows for about a third of players or fewer.
+
 The results board has 64 squares, so the API looks up 64 games (`NUMBER_OF_GAMES`, once for each site). Change them together. The board groups the games by result, wins first, then draws, then losses, like the list beside it. Version 1.7 showed them in the order they were played, from the API's `games.results`, but that looked like noise at a glance. Later versions don't read that field.
 
 A square stands for one game, and only the results board has them. Openings and endings are proportions, drawn as bars: every opening's bar has the same width, split into wins, draws and losses, and an ending's bar is as long as its percentage. Don't go back to a square for each game there. The squares shrank when there were many, so their size looked as if it meant something.

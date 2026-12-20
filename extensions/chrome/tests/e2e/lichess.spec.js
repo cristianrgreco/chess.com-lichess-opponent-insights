@@ -192,7 +192,7 @@ test.describe("when connected", () => {
     await openTab(page, "Endings");
 
     const panel = page.locator(".ca_lichess");
-    await expect(panel.getByText("Can be beaten on time")).toBeVisible();
+    await expect(panel.getByText("Resigns most lost games")).toBeVisible();
     await expect(panel).toHaveScreenshot("endings.png");
   });
 
