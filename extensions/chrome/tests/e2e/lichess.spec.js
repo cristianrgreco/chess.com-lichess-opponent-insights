@@ -22,6 +22,28 @@ test.beforeEach(({ api }) => {
 
 const openTab = (page, name) => page.getByRole("tab", { name }).click();
 
+const seeThroughTilesWhileOpening = (page, name) =>
+  page.getByRole("tab", { name }).evaluate(async (tab) => {
+    const readTiles = () =>
+      Array.from(document.querySelectorAll(".ca_tile--shade, .ca_tile--draw"), (tile) => {
+        const { opacity, backgroundColor } = getComputedStyle(tile);
+        return { opacity, backgroundColor };
+      });
+
+    tab.click();
+    await new Promise(requestAnimationFrame);
+    const animations = document.getAnimations();
+    const moves = animations.filter(({ transitionProperty }) => transitionProperty === "transform");
+    const endOfMoves = Math.max(...moves.map(({ effect }) => effect.getComputedTiming().endTime));
+    for (const animation of animations) {
+      animation.pause();
+      animation.currentTime = endOfMoves;
+    }
+    const whenTilesStop = readTiles();
+    animations.forEach((animation) => animation.finish());
+    return { whenTilesStop, atRest: readTiles() };
+  });
+
 test.describe("signing in", () => {
   test("asks the player to connect when there is no access token", async ({ page, api }) => {
     await page.goto(LICHESS_GAME_URL);
@@ -297,6 +319,18 @@ test.describe("when connected", () => {
     await openTab(page, "Clock");
     await expect(panel.getByText("No recent games to show.")).toBeVisible();
   });
+
+  for (const tab of ["Openings", "Endings", "Clock"]) {
+    test(`settles on the final colours of the ${tab} tab by the time the tiles stop moving`, async ({ page }) => {
+      await page.goto(LICHESS_GAME_URL);
+      await expect(page.locator(".ca_lichess").getByText("Last 60 games")).toBeVisible();
+
+      const { whenTilesStop, atRest } = await seeThroughTilesWhileOpening(page, tab);
+
+      expect(atRest).not.toHaveLength(0);
+      expect(whenTilesStop).toEqual(atRest);
+    });
+  }
 
   test("doesn't animate for players who prefer reduced motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
