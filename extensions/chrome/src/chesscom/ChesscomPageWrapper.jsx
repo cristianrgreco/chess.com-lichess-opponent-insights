@@ -4,7 +4,6 @@ import { getChesscomGameInfo, isChesscomBotGame, isSameGameInfo } from "@/chessc
 
 export default function ChesscomPageWrapper() {
   const [gameInfo, setGameInfo] = useState(null);
-  const [keepOpen, setKeepOpen] = useState(false);
 
   useEffect(() => {
     function updateGameInfo() {
@@ -35,6 +34,5 @@ export default function ChesscomPageWrapper() {
   if (gameInfo === null || !gameInfo.canLookUpOpponent || isChesscomBotGame(document.location)) {
     return null;
   }
-  const gameKey = [gameInfo.user, gameInfo.opponent, gameInfo.opponentColour, gameInfo.gameType].join("/");
-  return <ChesscomApp key={gameKey} gameInfo={gameInfo} keepOpen={keepOpen} onToggle={setKeepOpen} />;
+  return <ChesscomApp gameInfo={gameInfo} />;
 }

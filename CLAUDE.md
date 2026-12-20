@@ -54,6 +54,8 @@ The panels sit next to a game in progress:
 - On Lichess, each bar is a stack of the board's squares with all but one faded out. See-through colours, such as the greys, look lighter while stacked, so those squares fade as they move. Don't make the greys opaque instead: the bars would lose contrast in the transparent theme.
 - Colours come from the sites' CSS variables, so every theme works: light and dark on Chess.com, and light, dark and transparent on Lichess. Keep text contrast accessible.
 - The Chess.com panel fits a window 720px tall without scrolling.
+- The Chess.com panel covers part of the site's sidebar, with the moves, the chat and the draw and resign buttons, on most screens. So it opens when the data arrives, then stays open or closed as the player left it, in later games too (`src/chesscom/hooks/usePanelOpen.js`). It never closes by itself, because nobody can say how long reading takes. The choice is in `chrome.storage.local`, not `sync`, so closing it on a laptop doesn't close it on a bigger screen.
+- Chess.com's sidebar sits further right for players without ads, so the panel covers more of it: 43% at 1920×1080, against 12% with ads. To see that layout signed out, remove the `with-und` class from the page's `body`.
 - Keep the two sites' panels consistent with each other.
 - When there's nothing useful to show, such as for a guest or an unsupported game type, show nothing rather than adding a message.
 
@@ -88,7 +90,7 @@ On Lichess, the 64 squares of the board turn into the bars and columns when the 
 
 While the games load, each tab and section shows its own outline: the text that's already known, and pale shapes where the rest will go. "Looking up their games" takes the place of the insight. It replaced a knight made of squares, which didn't look like any tab.
 
-- Nothing moves when the games arrive, unless the opponent has fewer rows than the outline, such as three openings. Then, on Chess.com, what's below slides up from where the outline had it (`ca_settle`), but only if the player saw the outline: by default the panel opens when the games arrive. `--ca-outline-height` has to match the outline's rows. When changing a view, change its outline too: the `outline…` functions in `tile-layouts.js` on Lichess, and `InsightsOutline.jsx` on Chess.com. The tests named "nothing moves" compare the two.
+- Nothing moves when the games arrive, unless the opponent has fewer rows than the outline, such as three openings. Then, on Chess.com, what's below slides up from where the outline had it (`ca_settle`), but only if the panel was already open while they loaded (`openWhileLoading`): for the first opponent on a page it opens when the games arrive. `--ca-outline-height` has to match the outline's rows. When changing a view, change its outline too: the `outline…` functions in `tile-layouts.js` on Lichess, and `InsightsOutline.jsx` on Chess.com. The tests named "nothing moves" compare the two.
 - The outline has the usual number of rows, checked on real players in December 2026: six openings on Chess.com, as most players have at least that many, and four ways to end a game, as most have some under "Other".
 - The shapes are grey and the clock's columns are equally tall, so they can't be read as data.
 - The outline has the same headings, labels and classes as the insights, so a test can't wait for those. Wait for `loadedPanel`, which looks for the ratings.
