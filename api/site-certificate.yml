@@ -1,0 +1,26 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Parameters:
+  hostedZoneId:
+    Type: AWS::Route53::HostedZone::Id
+
+Resources:
+  certificate:
+    Type: AWS::CertificateManager::Certificate
+    Properties:
+      DomainName: chessgameinsights.com
+      SubjectAlternativeNames:
+        - www.chessgameinsights.com
+      ValidationMethod: DNS
+      DomainValidationOptions:
+        - DomainName: chessgameinsights.com
+          HostedZoneId:
+            Ref: hostedZoneId
+        - DomainName: www.chessgameinsights.com
+          HostedZoneId:
+            Ref: hostedZoneId
+
+Outputs:
+  certificateArn:
+    Value:
+      Ref: certificate

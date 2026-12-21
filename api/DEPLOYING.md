@@ -58,16 +58,20 @@ The website, in `site/`, is a private S3 bucket behind CloudFront, declared in `
 - **Security:** the bucket blocks all public access, and only this distribution can read it, through origin access control. CloudFront redirects HTTP to HTTPS and adds a content security policy and the usual security headers. The policy is in `serverless.yml` and in `site/vite.config.js`, so the website's tests run under it: change both together.
 - **Reports:** `/report` goes to `receiveReport` through its function URL, which only this distribution can call. That costs no API Gateway requests. Browsers have to send the SHA-256 of the body in `x-amz-content-sha256`, because CloudFront signs the request and Lambda doesn't accept unsigned bodies. Anyone can send reports, so the function refuses anything over 2 KB or that doesn't look right, and the counts are only as honest as the visitors.
 - **Caching:** files under `assets/` have hashed names and are cached for a year. `index.html` is never cached. Every other file is cached for a day, and each deploy clears CloudFront's cache.
+- **Address:** chessgameinsights.com is registered with Route 53, which made its hosted zone. `serverless.yml` adds the records. A CloudFront function sends www and CloudFront's own address to it. The deploy role can only change the A and AAAA records of those two names.
 
-Before merging it for the first time, deploy `github-deploy.yml` by hand, as in step 1 above. It lets the deploy role manage the bucket and the distribution. Without it, the API's deploy fails and AWS rolls it back, website and all.
+Before merging it for the first time, with admin credentials, in `api/`:
 
-Merging then hosts the website straight away. The API workflow makes the bucket and the distribution, which takes a few minutes the first time, and the website workflow waits up to 15 minutes for them before it uploads. Find the address with:
+1. Deploy `github-deploy.yml` by hand, as in step 1 above. It lets the deploy role manage the bucket, the distribution and the records.
+2. Make the certificate. CloudFront only takes certificates from `us-east-1`, so it has its own stack there, and `serverless.yml` reads its output. It takes a few minutes, and AWS renews it on its own:
 
-```bash
-aws cloudformation describe-stacks --region eu-west-2 --stack-name chess-analytics-prod --query "Stacks[0].Outputs[?OutputKey=='siteUrl'].OutputValue" --output text
-```
+   ```bash
+   aws cloudformation deploy --region us-east-1 --stack-name chess-analytics-site-certificate --template-file site-certificate.yml --parameter-overrides hostedZoneId=$(aws route53 list-hosted-zones-by-name --dns-name chessgameinsights.com --max-items 1 --query "HostedZones[0].Id" --output text | cut -d/ -f3)
+   ```
 
-After that, merging a change to `site/` or `insights/` deploys the website and smoke-tests it. Build the extension with `VITE_SITE_URL` set to that address for its card to link there.
+Without either, the API's deploy fails and AWS rolls it back, website and all.
+
+Merging then hosts the website straight away. The API workflow makes the bucket and the distribution, which takes a few minutes the first time, and the website workflow waits up to 15 minutes for them before it uploads. After that, merging a change to `site/` or `insights/` deploys the website and smoke-tests it.
 
 ## What it costs
 
@@ -81,6 +85,8 @@ These are the allowances that never run out, from AWS's pricing pages on 21 Dece
 | Lambda                | 1 million requests and 400,000 GB-seconds                           | 512 MB for each lookup, so 400,000 lookups of 2 seconds    |
 | CloudFront            | 10 million requests and 1 TB                                        | A few files and up to 3 reports for each visit             |
 | Budget emails         | All                                                                 | 1 budget                                                   |
+
+The website's address isn't free: about $16 a year for the domain, and $0.50 a month for its hosted zone.
 
 **API Gateway is the exception.** Its free million requests a month end 12 months after the account was opened. After that it's about $3.50 a million, so 10,000 lookups cost about 4 cents.
 
@@ -98,7 +104,7 @@ Nothing limits how many requests the API takes: the usage plan in `serverless.ym
 aws cloudformation deploy --region eu-west-2 --stack-name chess-analytics-github-deploy --template-file github-deploy.yml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides budgetEmail=<your address>
 ```
 
-It emails when the account has spent half of $1 in a month, or is heading for more than $1. Set `budgetDollars` to change that. Later deploys of the stack keep both values. AWS updates costs a few times a day, so the email can be hours late.
+It emails when the account has spent half of $3 in a month, or is heading for more than $3, which leaves room for the hosted zone. The month in which the domain renews goes over. Set `budgetDollars` to change that. Later deploys of the stack keep both values. AWS updates costs a few times a day, so the email can be hours late.
 
 To stop the API at once, at the cost of the panel not working:
 

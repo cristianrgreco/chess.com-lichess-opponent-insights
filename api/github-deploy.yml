@@ -7,7 +7,7 @@ Parameters:
     NoEcho: true
   budgetDollars:
     Type: Number
-    Default: 1
+    Default: 3
 
 Conditions:
   hasBudgetEmail:
@@ -206,6 +206,30 @@ Resources:
                 Resource:
                   - Fn::Sub: arn:${AWS::Partition}:s3:::chess-analytics-prod-sitebucket-*
                   - Fn::Sub: arn:${AWS::Partition}:s3:::chess-analytics-prod-sitebucket-*/*
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/chess-analytics-site-certificate/*
+              - Effect: Allow
+                Action: route53:ChangeResourceRecordSets
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:route53:::hostedzone/*
+                Condition:
+                  ForAllValues:StringEquals:
+                    route53:ChangeResourceRecordSetsNormalizedRecordNames:
+                      - chessgameinsights.com
+                      - www.chessgameinsights.com
+                    route53:ChangeResourceRecordSetsRecordTypes:
+                      - A
+                      - AAAA
+              - Effect: Allow
+                Action:
+                  - route53:GetChange
+                  - route53:GetHostedZone
+                  - route53:ListHostedZones
+                  - route53:ListHostedZonesByName
+                  - route53:ListResourceRecordSets
+                Resource: "*"
               - Effect: Allow
                 Action:
                   - cloudfront:CreateDistribution

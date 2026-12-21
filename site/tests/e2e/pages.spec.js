@@ -332,6 +332,24 @@ test("opens an example from the home page", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost");
 });
 
+test("shows a returning player their own games on the home page, instead of the examples", async ({ page }) => {
+  await showGames(page, ["chesscom-031", "chesscom-011", "chesscom-061", "chesscom-076", "chesscom-047"]);
+  await everythingRead(page);
+  const requests = [];
+  page.on("request", (request) => requests.push(new URL(request.url()).hostname));
+
+  await page.goto("/?lang=en");
+
+  await expect(page.getByRole("heading", { name: "Worth a look from your games" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Or open an example" })).toHaveCount(0);
+  await expect(page.locator(".example")).toHaveCount(4);
+  expect(new Set(requests)).toEqual(new Set(["localhost"]));
+  const headline = await page.locator(".example b").first().textContent();
+  await page.locator(".example").first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(headline);
+  await expect(page.getByText("Example game.")).toHaveCount(0);
+});
+
 test("refuses a game that isn't finished", async ({ page }) => {
   await page.route("https://lichess.org/**", (route) => route.fulfill(json({ id: "abcd1234", status: "started" })));
 

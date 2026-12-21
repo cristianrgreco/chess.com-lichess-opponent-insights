@@ -123,10 +123,7 @@ jobs:
           echo "::add-mask::$distribution"
           echo "bucket=$bucket" >> "$GITHUB_OUTPUT"
           echo "distribution=$distribution" >> "$GITHUB_OUTPUT"
-          echo "url=$(output siteUrl)" >> "$GITHUB_OUTPUT"
       - run: npm run build
-        env:
-          VITE_SITE_URL: ${{ steps.stack.outputs.url }}
       - name: Upload
         env:
           BUCKET: ${{ steps.stack.outputs.bucket }}
@@ -147,7 +144,7 @@ jobs:
         run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*" > /dev/null
       - name: Smoke test
         env:
-          URL: ${{ steps.stack.outputs.url }}
+          URL: https://chessgameinsights.com
         run: |
           for attempt in $(seq 1 20); do
             curl -fsS "$URL/lichess/abcd1234" | grep -q 'id="root"' && break
@@ -158,5 +155,6 @@ jobs:
           curl -fsSI "$URL/" | grep -qi "^strict-transport-security:"
           curl -fsSI "$URL/engine/stockfish-19-lite-single.wasm" | grep -qi "^content-type: application/wasm"
           test "$(curl -s -o /dev/null -w '%{http_code}' "http://${URL#https://}/")" = "301"
+          test "$(curl -s -o /dev/null -w '%{redirect_url}' "https://www.${URL#https://}/games?lang=ru")" = "$URL/games?lang=ru"
           hash=$(printf '{}' | sha256sum | cut -d ' ' -f 1)
           test "$(curl -s -o /dev/null -w '%{http_code}' -H "Content-Type: application/json" -H "x-amz-content-sha256: $hash" -d '{}' "$URL/report")" = "400"

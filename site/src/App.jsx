@@ -4,7 +4,7 @@ import { Link } from "@/components/Link.jsx";
 import { Message } from "@/components/Message.jsx";
 import { CopyFeedback } from "@/components/Feedback.jsx";
 import { IS_TRIAL, STORE_URL } from "@/config.js";
-import { openLibrary } from "@/games/library.js";
+import { openLibrary, showSavedGames } from "@/games/library.js";
 import { readLanguage, readPlayers, saveLanguage } from "@/games/saved.js";
 import { BoardsContext, useBoards } from "@/hooks/useBoards.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
@@ -34,7 +34,8 @@ export function App() {
   const hasPlayers = players.length > 0 || Object.values(readPlayers()).some(Boolean);
 
   useEffect(() => {
-    if (path !== "/") openLibrary(readPlayers());
+    if (path === "/") showSavedGames(readPlayers());
+    else openLibrary(readPlayers());
   }, [path]);
 
   useLayoutEffect(() => {

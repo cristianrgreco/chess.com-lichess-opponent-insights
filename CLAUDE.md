@@ -123,7 +123,7 @@ When a change alters how the panels look, update everything that shows them in t
 
 ## After a game: the card and the website
 
-The website goes live when it's merged. The card in the extension is still a trial, only in `npm run build:trial`: ask the user before releasing it. "Aftermove" is a working name. The website shows the extension's name for now, as the user asked on 21 December 2026.
+The website goes live when it's merged. The card in the extension is still a trial, only in `npm run build:trial`: ask the user before releasing it. The website is called Chess Game Insights, at chessgameinsights.com, which the user bought on 21 December 2026. The extension keeps its own name, because it's about opponents and the website is about the player's own games.
 
 - **`insights/`** explains a finished game. It returns facts, never sentences, and the extension and the website each write their own text in English and Russian. Its README says how it's tested.
 - **`site/`** is the website. It runs Stockfish in the browser, only ever on finished games. The user found it scary to watch it analyse each game (21 December 2026), then asked for patterns without a click: so it reads quietly, with one line to pause it, and never says which games Stockfish has read. A row only dims, with an eye on its board, once the player has opened that game, as the user asked later that day.
@@ -151,7 +151,7 @@ How the sites mark the end of a game, checked in December 2026:
 
 Merging to `main` hosts the website: see "Hosting the website" in `api/DEPLOYING.md`. There's no switch, as the user decided on 21 December 2026, because everything can be checked locally first. It has to stay within CloudFront's free allowance, and the bucket's name, which the deploy job masks, never appears in a log.
 
-Before releasing it: remove `noindex` from `site/index.html`, check the website's `/privacy` page and `PRIVACY.md` (it covers the website and what it counts), the store descriptions, the READMEs and the store's data disclosures, and add `insights/**` to the `pre-include` paths in `.github/release-drafter.yml`.
+Before releasing it: check the website's `/privacy` page and `PRIVACY.md` (it covers the website and what it counts), the store descriptions, the READMEs and the store's data disclosures, and add `insights/**` to the `pre-include` paths in `.github/release-drafter.yml`.
 
 ## API
 

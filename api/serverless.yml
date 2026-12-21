@@ -48,6 +48,13 @@ package:
     - "!.prettierrc"
     - "!github-deploy.yml"
     - "!dashboard.js"
+    - "!site-certificate.yml"
+
+custom:
+  siteAlias:
+    HostedZoneId: Z2FDTNDATAQYW2
+    DNSName:
+      Fn::GetAtt: [siteDistribution, DomainName]
 
 resources:
   Resources:
@@ -135,11 +142,20 @@ resources:
           Fn::Sub: ${AWS::StackName}-site-routes
         AutoPublish: true
         FunctionConfig:
-          Comment: Serves the website's page for every path that isn't a file
+          Comment: Sends other addresses to the website's own, and serves its page for every path that isn't a file
           Runtime: cloudfront-js-2.0
         FunctionCode: |
           function handler(event) {
             var request = event.request;
+            if (request.headers.host.value !== "chessgameinsights.com") {
+              var query = request.rawQueryString();
+              var address = "https://chessgameinsights.com" + request.uri + (query ? "?" + query : "");
+              return {
+                statusCode: 301,
+                statusDescription: "Moved Permanently",
+                headers: { location: { value: address } }
+              };
+            }
             if (!/\.[a-z0-9]+$/i.test(request.uri)) {
               request.uri = "/index.html";
             }
@@ -219,7 +235,18 @@ resources:
               Ref: AWS::StackName
         DistributionConfig:
           Enabled: true
-          Comment: Aftermove website
+          Comment: Chess Game Insights
+          Aliases:
+            - chessgameinsights.com
+            - www.chessgameinsights.com
+          ViewerCertificate:
+            AcmCertificateArn:
+              Fn::GetStackOutput:
+                StackName: chess-analytics-site-certificate
+                OutputName: certificateArn
+                Region: us-east-1
+            MinimumProtocolVersion: TLSv1.2_2021
+            SslSupportMethod: sni-only
           DefaultRootObject: index.html
           HttpVersion: http2and3
           IPV6Enabled: true
@@ -265,6 +292,23 @@ resources:
               - EventType: viewer-request
                 FunctionARN:
                   Fn::GetAtt: [siteRoutes, FunctionMetadata.FunctionARN]
+    siteRecords:
+      Type: AWS::Route53::RecordSetGroup
+      Properties:
+        HostedZoneName: chessgameinsights.com.
+        RecordSets:
+          - Name: chessgameinsights.com.
+            Type: A
+            AliasTarget: ${self:custom.siteAlias}
+          - Name: chessgameinsights.com.
+            Type: AAAA
+            AliasTarget: ${self:custom.siteAlias}
+          - Name: www.chessgameinsights.com.
+            Type: A
+            AliasTarget: ${self:custom.siteAlias}
+          - Name: www.chessgameinsights.com.
+            Type: AAAA
+            AliasTarget: ${self:custom.siteAlias}
     siteBucketPolicy:
       Type: AWS::S3::BucketPolicy
       Properties:
@@ -290,6 +334,3 @@ resources:
     siteDistributionId:
       Value:
         Ref: siteDistribution
-    siteUrl:
-      Value:
-        Fn::Sub: https://${siteDistribution.DomainName}

@@ -54,7 +54,7 @@ export default {
   targets: ([first, second]) =>
     first === second ? `двум ${DATIVE_PLURALS[first]}` : `${pieces[first].dat} и ${pieces[second].dat}`,
   messages: {
-    name: "Аналитика соперника для Chess.com и Lichess",
+    name: "Аналитика шахматных партий",
     tagline: "Узнайте, где решились ваши партии",
     homeIntro:
       "Stockfish разбирает ваши законченные партии с Chess.com и Lichess и показывает ход, который всё решил, почему он важен и на что смотреть в следующий раз.",
@@ -62,6 +62,7 @@ export default {
     lichessUsername: "Имя на Lichess",
     optional: "Необязательно",
     examples: "Или откройте пример",
+    yourExamples: "Стоит разобрать из ваших партий",
     example: "Пример партии.",
     showGames: "Показать мои партии",
     homeNote: "Бесплатно и без регистрации. Читаются только законченные открытые партии.",
