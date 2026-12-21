@@ -11,7 +11,7 @@ A panel beside the board shows how your opponent plays, from their recent public
 • Puzzle rating and how often they disconnect
 
 WHEN IT'S OVER
-A card shows the turning point: the move that mattered most, and why. Stockfish finds it on your own computer, in a couple of seconds. One click opens the whole game on our website, Chess Game Insights (chessgameinsights.com), where you can play the move again and see what keeps costing you games. The website is free and needs no account.
+A card shows the turning point: the move that mattered most, and why. Stockfish finds it on your own computer, in a couple of seconds. One click opens the whole game on our website, Chess Game Insights (chessgameinsights.com), where you can play the move again and see your most common mistakes. The website is free and needs no account.
 
 GETTING STARTED
 • Chess.com: nothing to set up. Start a game against another player.

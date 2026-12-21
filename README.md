@@ -62,7 +62,7 @@ A Chrome extension that shows how your opponent plays, next to the board, when a
   <tr>
     <td>
       <h3>The turning point of your game</h3>
-      <p>When it's over, a card shows the move that mattered most, and why. Stockfish finds it on your computer in a couple of seconds. One click opens the whole game on <a href="https://chessgameinsights.com">Chess Game Insights</a>, to try the move again and see what keeps costing you games.</p>
+      <p>When it's over, a card shows the move that mattered most, and why. Stockfish finds it on your computer in a couple of seconds. One click opens the whole game on <a href="https://chessgameinsights.com">Chess Game Insights</a>, to try the move again and see your most common mistakes.</p>
     </td>
     <td><img src="extensions/chrome/readme/postgame.png" alt="You were winning until move 14: they were already threatening Bg5+, which wins a queen"></td>
   </tr>
