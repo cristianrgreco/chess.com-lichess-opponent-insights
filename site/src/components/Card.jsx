@@ -10,6 +10,7 @@ export function Card({
   isGood = false,
   sentences,
   buttons,
+  link = null,
   actions,
   children,
 }) {
@@ -45,7 +46,7 @@ export function Card({
           <MoveText>{sentences.join(" ")}</MoveText>
         </p>
       </div>
-      {buttons.length > 0 && (
+      {(buttons.length > 0 || link) && (
         <div className="buttons" ref={row}>
           {buttons.map(({ action, label, isMain }) => (
             <button
@@ -60,6 +61,11 @@ export function Card({
               {label}
             </button>
           ))}
+          {link && (
+            <button type="button" className="link-button" onClick={actions[link.action]}>
+              {link.label}
+            </button>
+          )}
         </div>
       )}
       {children}

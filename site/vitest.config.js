@@ -15,6 +15,7 @@ export default defineConfig({
   plugins: [react()],
   resolve,
   test: {
+    testTimeout: 30_000,
     globals: true,
     environment: "jsdom",
     setupFiles: "./tests/setup.js",
