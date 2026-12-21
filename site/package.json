@@ -13,6 +13,7 @@
     "preview": "vite preview",
     "deploy": "vite build --config vite.server.config.js && serverless deploy --stage prod",
     "social-image": "node scripts/social-image.js",
+    "store-pictures": "vite build && node scripts/store-pictures.js",
     "test": "vitest run",
     "test:e2e": "vite build && playwright test",
     "format": "prettier --write src server tests scripts index.html *.js README.md DEPLOYING.md serverless.yml certificate.yml",
