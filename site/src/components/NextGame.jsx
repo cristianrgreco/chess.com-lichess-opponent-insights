@@ -1,12 +1,11 @@
-import { encodeGame } from "@insights/handoff.js";
+import { addressOf, GameRow } from "@/components/GameRow.jsx";
 import { Link } from "@/components/Link.jsx";
 import { applyFilters, readChosen } from "@/game/filters.js";
 import { findPuzzles } from "@/game/practice.js";
-import { keyOf } from "@/games/saved.js";
+import { findViewed, keyOf } from "@/games/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { gamesAddress } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
-import { describeHeadline, describeOpponent, describeResult } from "@/text/describe.js";
 
 function findNext(games, game, chosen, storyOf) {
   const listed = applyFilters(games, chosen, storyOf);
@@ -20,34 +19,55 @@ export function useNextGame(game) {
   const address = gamesAddress();
   const chosen = readChosen(new URL(address, window.location.origin).searchParams);
   const next = games.length > 0 ? findNext(games, game, chosen, storyOf) : null;
-  return next && { game: next, story: storyOf(next), address: `/${next.site}/${next.id}#${encodeGame(next)}` };
+  return next && { game: next, story: storyOf(next), address: addressOf(next) };
 }
 
 export function NextGame({ next }) {
-  const text = useText();
-  const { t } = text;
+  const { t } = useText();
   const { games, storyOf } = useLibrary();
   if (games.length === 0) return null;
 
   return (
     <section className="next-game">
       {next && (
-        <Link className="button button--main next-game__link" href={next.address}>
-          <small>{t("nextGame")}</small>
-          <span>
-            {next.story ? describeHeadline(text, next.game, next.story) : describeResult(text, next.game)},{" "}
-            {describeOpponent(text, next.game)}
-          </span>
-        </Link>
+        <>
+          <h2>{t("nextGame")}</h2>
+          <GameRow
+            game={next.game}
+            story={next.story}
+            isViewed={findViewed([next.game]).size > 0}
+            className="game-row--next"
+          >
+            <Arrow />
+          </GameRow>
+        </>
       )}
-      {findPuzzles(games, storyOf).length > 0 && (
-        <Link className="button" href="/practice">
-          {t("practice")}
+      <div className="buttons">
+        {findPuzzles(games, storyOf).length > 0 && (
+          <Link className="button" href="/practice">
+            {t("practice")}
+          </Link>
+        )}
+        <Link className="button" href={gamesAddress()}>
+          {t("allGames")}
         </Link>
-      )}
-      <Link className="button" href={gamesAddress()}>
-        {t("allGames")}
-      </Link>
+      </div>
     </section>
   );
 }
+
+export function NextGameLink({ next }) {
+  const { t } = useText();
+  return (
+    <Link className="next-link" href={next.address}>
+      {t("nextGame")}
+      <Arrow />
+    </Link>
+  );
+}
+
+const Arrow = () => (
+  <svg className="next-arrow" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="m9 5 7 7-7 7" />
+  </svg>
+);

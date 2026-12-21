@@ -1,7 +1,6 @@
 import { useEffect } from "react";
-import { encodeGame } from "@insights/handoff.js";
-import { Board } from "@/components/Board.jsx";
 import { Choices } from "@/components/Choices.jsx";
+import { GameRow } from "@/components/GameRow.jsx";
 import { GamesOutline, PatternsOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
 import { FEWEST_LOST, Patterns } from "@/components/Patterns.jsx";
@@ -16,10 +15,9 @@ import { useLibrary } from "@/hooks/useLibrary.js";
 import { rememberGamesQuery, replaceQuery, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { useText } from "@/hooks/useText.js";
-import { describeHeadline, describeOpponent, describeResult, formatTimeControl, siteName } from "@/text/describe.js";
+import { formatTimeControl, siteName } from "@/text/describe.js";
 import { localeOf, sentenceCase } from "@/text/index.js";
 
-const RESULT_TONES = { won: "good", lost: "bad", drew: "" };
 const ALL = { result: "filterAll", ending: "filterAnyEnding", site: "filterBothSites", speed: "filterAnySpeed" };
 
 export function GamesPage() {
@@ -178,17 +176,14 @@ const Rows = ({ games, storyOf, viewed, isToday = false }) => (
   <ul className="games__list">
     {games.map((game) => (
       <li key={keyOf(game)}>
-        <GameRow game={game} story={storyOf(game)} isViewed={viewed.has(game)} isToday={isToday} />
+        <ListedGame game={game} story={storyOf(game)} isViewed={viewed.has(game)} isToday={isToday} />
       </li>
     ))}
   </ul>
 );
 
-function GameRow({ game, story, isViewed, isToday }) {
-  const text = useText();
-  const { t, tCount, code } = text;
-  const outcome = describeResult(text, game);
-  const headline = story ? describeHeadline(text, game, story) : outcome;
+function ListedGame({ game, story, isViewed, isToday }) {
+  const { t, tCount, code } = useText();
   const played = new Date(game.playedAt);
   const time = { hour: "2-digit", minute: "2-digit" };
   const when = isToday
@@ -198,18 +193,7 @@ function GameRow({ game, story, isViewed, isToday }) {
       : played.toLocaleDateString(localeOf(code), { day: "numeric", month: "short" });
 
   return (
-    <Link
-      className={`game-row game-row--${RESULT_TONES[game.result] || "even"}`}
-      href={`/${game.site}/${game.id}#${encodeGame(game)}`}
-    >
-      <Board fen={game.positions.at(-1)} isFlipped={game.side === "black"} label="" site={game.site} />
-      <span className="game-row__text">
-        <b>{headline}</b>
-        <span>
-          {story && <b className={`game-row__result ${RESULT_TONES[game.result]}`}>{outcome} </b>}
-          {describeOpponent(text, game)}
-        </span>
-      </span>
+    <GameRow game={game} story={story} isViewed={isViewed}>
       <span className="game-row__pattern">{story && game.result === "lost" && t(`pattern_${patternOf(story)}`)}</span>
       <span className="game-row__details">
         <span>
@@ -217,9 +201,8 @@ function GameRow({ game, story, isViewed, isToday }) {
         </span>
         <small>
           {tCount("moveCount", Math.ceil(game.moves.length / 2))}, {when}
-          {isViewed && `, ${t("viewed")}`}
         </small>
       </span>
-    </Link>
+    </GameRow>
   );
 }

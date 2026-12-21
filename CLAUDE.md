@@ -126,7 +126,7 @@ When a change alters how the panels look, update everything that shows them in t
 This is a local trial, agreed with the user on 20 December 2026. Nothing about it is released: ask the user before releasing, hosting or switching any of it on. "Aftermove" is a working name. The website shows the extension's name for now, as the user asked on 21 December 2026.
 
 - **`insights/`** explains a finished game. It returns facts, never sentences, and the extension and the website each write their own text in English and Russian. Its README says how it's tested.
-- **`site/`** is the website. It runs Stockfish in the browser, only ever on finished games. The user found it scary to watch it analyse each game (21 December 2026), then asked for patterns without a click: so it reads quietly, with one line to pause it, and never says which games Stockfish has read. A row only says "viewed" once the player has opened that game, as the user asked later that day.
+- **`site/`** is the website. It runs Stockfish in the browser, only ever on finished games. The user found it scary to watch it analyse each game (21 December 2026), then asked for patterns without a click: so it reads quietly, with one line to pause it, and never says which games Stockfish has read. A row only dims, with an eye on its board, once the player has opened that game, as the user asked later that day.
 - **The card** in the extension shows the one thing most worth knowing about the game, from Stockfish, and links to the website. Only `npm run build:trial` includes it (`POSTGAME_ENABLED`), in `dist-trial`. A test checks that the released build shows nothing new.
 
 Rules that shape it:

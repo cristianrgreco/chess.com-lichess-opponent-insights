@@ -421,7 +421,7 @@ export default {
     practiceDue_one: "{count} to look at again",
     practiceDue_other: "{count} to look at again",
     nextGame: "Next game",
-    viewed: "viewed",
+    viewed: "Viewed",
     allGames: "All your games",
     openOriginal: "Open it on {site}",
     retry: "Try again",
