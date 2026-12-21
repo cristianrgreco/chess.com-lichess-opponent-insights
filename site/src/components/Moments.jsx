@@ -6,7 +6,7 @@ import { describeClock, describeMoment, describeOpening, describeSwing, moveName
 
 const TURN_TEXT = { won: "turnedIt", lost: "decidedIt" };
 
-export function Moments({ game, analysis, selected, onSelect }) {
+export function Moments({ game, analysis, selected, revealed, onSelect }) {
   const text = useText();
   const { t, tCount } = text;
   const [showsAll, setShowsAll] = useState(false);
@@ -18,7 +18,8 @@ export function Moments({ game, analysis, selected, onSelect }) {
   const clock = describeClock(text, game);
 
   function describe(moment) {
-    if (!moment.isTurn) return describeMoment(text, game, analysis, moment).join(" ");
+    if (!moment.isTurn)
+      return describeMoment(text, game, analysis, moment, { isRevealed: revealed.has(moment.ply) }).join(" ");
     const key = game.result === "drew" ? (moment.mine ? "letItGo" : "turnedIt") : TURN_TEXT[game.result];
     return t(key);
   }

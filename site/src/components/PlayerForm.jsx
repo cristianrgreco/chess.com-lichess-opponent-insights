@@ -1,0 +1,45 @@
+import { useState } from "react";
+import { readPlayers, savePlayers } from "@/games/saved.js";
+import { toUsername } from "@/games/username.js";
+import { navigate } from "@/hooks/useLocation.js";
+import { useText } from "@/hooks/useText.js";
+
+const FIELDS = [
+  ["chesscom", "chesscomUsername"],
+  ["lichess", "lichessUsername"],
+];
+
+export function PlayerForm() {
+  const { t } = useText();
+  const [players, setPlayers] = useState(() => ({ chesscom: "", lichess: "", ...readPlayers() }));
+  const hasPlayer = Object.values(players).some((name) => name.trim());
+
+  function submit(event) {
+    event.preventDefault();
+    savePlayers(Object.fromEntries(Object.entries(players).map(([site, name]) => [site, toUsername(name)])));
+    navigate("/games");
+  }
+
+  return (
+    <form onSubmit={submit}>
+      {FIELDS.map(([site, label]) => (
+        <label key={site} className="field">
+          <b>{t(label)}</b>
+          <input
+            type="text"
+            value={players[site]}
+            placeholder={t("optional")}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            maxLength={120}
+            onChange={(event) => setPlayers({ ...players, [site]: event.target.value })}
+          />
+        </label>
+      ))}
+      <button type="submit" className="button button--main" disabled={!hasPlayer}>
+        {t("showGames")}
+      </button>
+    </form>
+  );
+}

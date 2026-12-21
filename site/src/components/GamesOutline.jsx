@@ -1,20 +1,34 @@
+import { MOST_SHOWN } from "@/components/Patterns.jsx";
 import { useText } from "@/hooks/useText.js";
 
-const ROWS = 12;
-const TYPICAL_LOSSES = 14;
+const ROWS = 9;
 const CHOICES = { result: [44, 80, 78], speed: [52, 84, 78, 84] };
 
-const Blank = ({ width, height = "0.8em" }) => <span className="blank" style={{ width, height }} />;
+const Blank = ({ width }) => <span className="blank" style={{ width, height: "0.8em" }} />;
 
 export function PatternsOutline() {
-  const { t, tCount } = useText();
+  const { t } = useText();
   return (
     <section className="patterns" aria-hidden="true">
       <h2>{t("patterns")}</h2>
-      <p className="sweep">
-        <span className="blank-text">{tCount("patternsIntro", TYPICAL_LOSSES)}</span>
-      </p>
-      <span className="blank sweep" style={{ width: 155, height: 44 }} />
+      <ul className="sweep">
+        {Array.from({ length: MOST_SHOWN }, (_, i) => (
+          <li key={i}>
+            <div className="pattern">
+              <b>
+                <Blank width={`${110 + ((i * 37) % 60)}px`} />
+              </b>
+              <span className="pattern__count">
+                <Blank width="48px" />
+              </span>
+              <span className="pattern__bar" />
+              <span className="pattern__advice">
+                <Blank width="100%" />
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -37,26 +51,30 @@ export function GamesOutline() {
           </div>
         ))}
       </div>
-      <ul className="games__list" aria-hidden="true">
-        {Array.from({ length: ROWS }, (_, i) => (
-          <li key={i}>
-            <div className="game-row sweep">
-              <span className="blank blank--board" />
-              <span className="game-row__text">
-                <span className="game-row__result">
-                  <Blank width={`${88 + ((i * 29) % 44)}px`} />
+      <section className="games__group" aria-hidden="true">
+        <div className="games__group-heading sweep">
+          <h2>
+            <Blank width="90px" />
+          </h2>
+        </div>
+        <ul className="games__list">
+          {Array.from({ length: ROWS }, (_, i) => (
+            <li key={i}>
+              <div className="game-row sweep">
+                <span className="blank blank--board" />
+                <span className="game-row__text">
+                  <b>
+                    <Blank width={`${150 + ((i * 47) % 90)}px`} />
+                  </b>
+                  <span>
+                    <Blank width={`${190 + ((i * 29) % 60)}px`} />
+                  </span>
                 </span>
-                <b>
-                  <Blank width={`${120 + ((i * 47) % 70)}px`} />
-                </b>
-                <small>
-                  <Blank width="190px" />
-                </small>
-              </span>
-            </div>
-          </li>
-        ))}
-      </ul>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
     </>
   );
 }

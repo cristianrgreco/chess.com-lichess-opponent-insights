@@ -39,6 +39,7 @@ export function tellStory(game, chances) {
   const facts = {
     yours,
     theirs,
+    chances,
     peak: Math.max(...reached),
     low: Math.min(...reached),
     end: chances.at(-1),
@@ -83,11 +84,14 @@ function findKind({ result, ending, plies }, { yours, peak, low, end, decisive, 
 const biggest = (swings) =>
   swings.length ? swings.reduce((a, b) => (Math.abs(b.change) > Math.abs(a.change) ? b : a)) : undefined;
 
-function findTurn(kind, { yours, theirs, decisive, missed }) {
+function findTurn(kind, { yours, theirs, decisive, missed, chances }) {
   switch (kind) {
     case "thrownAway":
-    case "winNotTaken":
-      return biggest(yours.filter(({ before }) => before >= AHEAD)) ?? decisive ?? biggest(yours);
+    case "winNotTaken": {
+      const wins = yours.filter(({ before }) => before >= AHEAD);
+      const forGood = wins.filter(({ ply }) => chances.slice(ply + 2).every((chance) => chance < WINNING));
+      return biggest(forGood) ?? biggest(wins) ?? decisive ?? biggest(yours);
+    }
     case "comeback":
       return biggest(theirs.filter(({ before }) => before <= 50)) ?? decisive ?? biggest(theirs);
     case "missedChance":

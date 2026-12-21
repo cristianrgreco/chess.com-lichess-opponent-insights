@@ -1,6 +1,7 @@
 import { moveNumber, notation } from "@insights/board.js";
 import { hasClocks, isMine, lastClock, settledMaterial } from "@insights/game.js";
 import { LEVELS } from "@insights/story.js";
+import { isFound } from "../game/moments.js";
 import { sentenceCase } from "./index.js";
 
 const OPENING_PLIES = 20;
@@ -32,6 +33,16 @@ export function describeOutcome({ t }, game) {
   return t(known ? key : `outcome_${game.result}_any`, { as: t(`as_${game.side}`) });
 }
 
+const NAMED_ENDINGS = ["checkmate", "resignation", "time"];
+
+export const describeResult = ({ t }, { result, ending }) =>
+  t(NAMED_ENDINGS.includes(ending) && result !== "drew" ? `row_${result}_${ending}` : result);
+
+export function describeOpponent({ t }, { players: { opponent } }) {
+  const { name, rating } = opponent;
+  return t("against", { opponent: `${name || t("opponentFallback")}${rating ? ` (${rating})` : ""}` });
+}
+
 export function describeHeadline(text, game, { story, level, moments }) {
   const { t, has, language } = text;
   if (!story.headline) return t("headline_tooShort");
@@ -54,7 +65,7 @@ const THEIRS_TOLD_BY_YOUR_ANSWER = ["gainsTime", "shouldCastle", "wrongRecapture
 const kindToTell = ({ mine, reason: { kind } }) =>
   !mine && THEIRS_TOLD_BY_YOUR_ANSWER.includes(kind) ? "better" : kind;
 
-export function describeReason(text, game, moment, level) {
+export function describeReason(text, game, moment, level, { isRevealed = false } = {}) {
   const { ply, mine, reason } = moment;
   const kind = kindToTell(moment);
   const { t, has, language } = text;
@@ -77,18 +88,20 @@ export function describeReason(text, game, moment, level) {
     "";
   const owner = mine ? "why" : "their";
   const plainKey = `${mine ? "plain" : "plainTheir"}_${kind}${suffix}`;
-  return t(isPlain(level) && has(plainKey) ? plainKey : `${owner}_${kind}${suffix}`, params);
+  const teaser = `${mine ? "tease" : "teaseTheir"}_${kind}${suffix}`;
+  const isHidden = !isRevealed && !isFound(game, moment) && has(teaser);
+  return t(isPlain(level) && has(plainKey) ? plainKey : isHidden ? teaser : `${owner}_${kind}${suffix}`, params);
 }
 
-export function describeMoment(text, game, { level, hook }, moment) {
+export function describeMoment(text, game, { level, hook }, moment, { isRevealed = false } = {}) {
   const { t } = text;
   if (hook?.ply === moment.ply && hook.kind === "missedMate") return [t("mateHere")];
   if (hook?.ply === moment.ply && hook.kind === "theyMissedMate") return [t("mateMissed")];
   const isAboutTaking = moment.isOnCard && hook?.ply === moment.ply && Boolean(hook.capture);
   return [
-    describeReason(text, game, moment, level),
-    ...(isAboutTaking ? describeCapture(text, hook, moment, level) : []),
-    ...(moment.isOnCard && moment.mine && !isAboutTaking ? describeYourMove(text, game, moment) : []),
+    describeReason(text, game, moment, level, { isRevealed }),
+    ...(isAboutTaking && isRevealed ? describeCapture(text, hook, moment, level) : []),
+    ...(moment.isOnCard && moment.mine && !isAboutTaking ? describeYourMove(text, game, moment, { isRevealed }) : []),
     ...(moment.mine || isAboutTaking ? [] : describeYourAnswer(text, game, moment)),
   ];
 }
@@ -120,15 +133,16 @@ export function describeChance({ t }, chance) {
 export function describeSwing(text, { before, after }, level) {
   const { t } = text;
   if (!isPlain(level)) return t("swing", { before: round(before), after: round(after) });
-  return sentenceCase(t("plainSwing", { before: describeChance(text, before), after: describeChance(text, after) }));
+  const [was, is] = [before, after].map((chance) => describeChance(text, chance));
+  return was === is ? "" : sentenceCase(t("plainSwing", { before: was, after: is }));
 }
 
-export function describeDecision(text, game, analysis) {
+export function describeDecision(text, game, analysis, { isRevealed = false } = {}) {
   const { story } = analysis;
   const special = SPECIAL_DECISIONS[story.headline?.kind] ?? SPECIAL_DECISIONS[story.kind];
   if (special) return special(text, game, analysis);
   if (story.turn === null) return describeNoMoment(text, analysis);
-  return describeTurn(text, game, analysis);
+  return describeTurn(text, game, analysis, isRevealed);
 }
 
 const SPECIAL_DECISIONS = {
@@ -142,7 +156,7 @@ const SPECIAL_DECISIONS = {
   winningDraw: describeWinningDraw,
 };
 
-function describeTurn(text, game, analysis) {
+function describeTurn(text, game, analysis, isRevealed) {
   const { t } = text;
   const { story, level, moments } = analysis;
   const moment = moments.find(({ isTurn }) => isTurn);
@@ -163,16 +177,18 @@ function describeTurn(text, game, analysis) {
     swing: describeSwing(text, moment, level),
     isGood: moment.after >= moment.before,
     sentences: [
-      describeReason(text, game, moment, level),
-      ...(moment.mine ? describeYourMove(text, game, moment) : describeTheirMove(text, game, analysis, moment)),
+      describeReason(text, game, moment, level, { isRevealed }),
+      ...(moment.mine
+        ? describeYourMove(text, game, moment, { isRevealed })
+        : describeTheirMove(text, game, analysis, moment)),
     ],
   };
 }
 
-function describeYourMove({ tCount }, game, { ply, reason }) {
+function describeYourMove({ tCount }, game, { ply, reason }, { isRevealed }) {
   const { spent, clock } = game.moves[ply];
   const later = [2, 4, 6, LATEST_SAME_MOVE].find((plies) => game.moves[ply + plies]?.uci === reason.bestUci);
-  if (later) return [tCount("tooLate", later / 2, { move: reason.best })];
+  if (later && isRevealed) return [tCount("tooLate", later / 2, { move: reason.best })];
   if (spent === null) return [];
   const seconds = Math.max(1, round(spent));
   return game.initial > 0 && spent >= game.initial * LONG_THINK_SHARE
@@ -188,9 +204,10 @@ function describeYourAnswer({ t, tCount }, game, { ply, reason }) {
   return [answer.spent === null ? t("foundItUntimed") : tCount("foundIt", Math.max(1, round(answer.spent)))];
 }
 
-function describeTheirMove(text, game, { chances, story }, moment) {
+function describeTheirMove(text, game, { chances, story, level }, moment) {
   const later = chances.slice(moment.ply + 2);
-  const held = later.length > 1 && later.every((chance) => chance >= CONTROL) && story.kind !== "comeback";
+  const held =
+    !isPlain(level) && later.length > 1 && later.every((chance) => chance >= CONTROL) && story.kind !== "comeback";
   const low = held ? [text.t("neverBelow", { low: Math.floor(Math.min(...later)) })] : [];
   return [...describeYourAnswer(text, game, moment), ...low];
 }
@@ -344,24 +361,45 @@ const STORY_ADVICE = {
   savedByClock: "theirClock",
   resignedEven: "resign",
   outplayed: "outplayed",
-  evenDraw: "nothing",
-  comeback: "comeback",
 };
+const QUICK_MOVE_SECONDS = 5;
+const TIME_TO_THINK = 60;
+const REAL_SLIP = 10;
 
-export function describeAdvice({ t }, game, { story, moments }) {
-  const moment = moments.find(({ isTurn }) => isTurn);
-  if (STORY_ADVICE[story.kind]) return t(`next_${STORY_ADVICE[story.kind]}`);
-  if (!moment) return t(game.result === "lost" ? "next_outplayed" : "next_nothing");
-  if (!moment.mine) {
-    const spotted = moment.reason.kind === "fork" && game.moves[moment.ply + 1]?.uci === moment.reason.replyUci;
-    return t(spotted ? "next_spotted" : "next_control");
-  }
-  const isLate = [2, 4, 6, LATEST_SAME_MOVE].some(
-    (plies) => game.moves[moment.ply + plies]?.uci === moment.reason.bestUci,
+export function slipBehindSuccess(game, { story, moments }) {
+  const isYourStory = moments.some(({ isTurn, mine }) => isTurn && mine);
+  if (game.result === "lost" || STORY_ADVICE[story.kind] || isYourStory) return null;
+  const slips = moments.filter(
+    ({ mine, isTurn, reason, before, after }) =>
+      mine && !isTurn && reason.kind !== "notAMistake" && before - after >= REAL_SLIP,
   );
-  if (moment.reason.kind === "stalemate" && game.ending === "stalemate") return t("next_stalemate");
-  if (isLate) return t("next_sameMove", { move: moment.reason.best });
-  return t(`next_${ADVICE[moment.reason.kind] ?? "compare"}`);
+  return slips.toSorted((a, b) => b.before - b.after - (a.before - a.after))[0] ?? null;
+}
+
+function describeHabit({ t, tCount }, game, { ply, reason }) {
+  if (reason.kind === "stalemate") return t("next_stalemate");
+  if (ADVICE[reason.kind]) return t(`next_${ADVICE[reason.kind]}`);
+  const { spent, clock } = game.moves[ply];
+  if (spent === null || spent > QUICK_MOVE_SECONDS || clock < TIME_TO_THINK) return t("next_compare");
+  return tCount("next_slowDown", Math.max(1, round(spent)), { left: formatClock(clock) });
+}
+
+export function describeAdvice(text, game, analysis) {
+  const { t } = text;
+  const { story, moments } = analysis;
+  if (STORY_ADVICE[story.kind]) return t(`next_${STORY_ADVICE[story.kind]}`);
+  const turn = moments.find(({ isTurn }) => isTurn);
+  if (turn?.mine) return describeHabit(text, game, turn);
+  const slip = slipBehindSuccess(game, analysis);
+  if (slip) {
+    const isSaved = game.result === "drew";
+    const opening = t(isSaved ? "next_beforeSaved" : "next_gotAway", { move: moveName(game, slip.ply) });
+    return `${opening} ${describeHabit(text, game, slip)}`;
+  }
+  if (!turn) return t(game.result === "lost" ? "next_outplayed" : "next_nothing");
+  if (game.result === "drew") return t("next_savedDraw");
+  if (story.kind === "comeback") return t("next_comeback");
+  return t(turn.reason.kind === "fork" && isFound(game, turn) ? "next_spotted" : "next_control");
 }
 
 export function describeOpening({ t }, { moves }, { chances }) {

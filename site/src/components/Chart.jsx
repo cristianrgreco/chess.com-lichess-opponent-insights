@@ -12,10 +12,17 @@ const TYPICAL_SHARE = 0.93;
 const pointsOf = (chances, plies) =>
   chances.map((chance, ply) => `L${((ply / plies) * WIDTH).toFixed(1)} ${(HEIGHT * (1 - chance / 100)).toFixed(1)}`);
 
-export function ChancesArea({ chances, plies, children, label }) {
+export function ChancesArea({ chances, plies, children, label, ...handlers }) {
   const end = ((chances.length - 1) / plies) * WIDTH;
   return (
-    <svg className="chart" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={label}>
+    <svg
+      className="chart"
+      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      preserveAspectRatio="none"
+      role="img"
+      aria-label={label}
+      {...handlers}
+    >
       {chances.length > 0 && (
         <path className="chart__area" d={`M0 ${HEIGHT}${pointsOf(chances, plies).join("")}L${end} ${HEIGHT}z`} />
       )}
@@ -33,6 +40,20 @@ export function Chart({ game, analysis, position, onMove, isPlain }) {
   const at = (ply) => `M${((ply / plies) * WIDTH).toFixed(1)} 0V${HEIGHT}`;
   const turn = moments.find(({ ply }) => ply === story.turn);
   const name = position === 0 ? t("start") : moveName(game, position - 1);
+  const pointing = (positionOf) => {
+    const point = (event) => {
+      const { left, width } = event.currentTarget.getBoundingClientRect();
+      const share = Math.min(1, Math.max(0, (event.clientX - left) / width));
+      onMove(Math.round(positionOf(share)));
+    };
+    return {
+      onPointerDown: (event) => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        point(event);
+      },
+      onPointerMove: (event) => event.currentTarget.hasPointerCapture(event.pointerId) && point(event),
+    };
+  };
   const chance = t("accuracy", { accuracy: Math.round(chances[position]) });
 
   return (
@@ -43,7 +64,7 @@ export function Chart({ game, analysis, position, onMove, isPlain }) {
         </h2>
         <b>{isPlain ? name : `${name}, ${chance}`}</b>
       </div>
-      <ChancesArea chances={chances} plies={plies} label={t("chancesLabel")}>
+      <ChancesArea chances={chances} plies={plies} label={t("chancesLabel")} {...pointing((share) => share * plies)}>
         {turn && (
           <path
             className={`chart__turn chart__turn--${turn.after >= turn.before ? "good" : "bad"}`}
@@ -62,12 +83,12 @@ export function Chart({ game, analysis, position, onMove, isPlain }) {
         aria-valuetext={name}
         onChange={(event) => onMove(Number(event.target.value))}
       />
-      {hasClocks(game) && <TimeBars game={game} turn={story.turn} />}
+      {hasClocks(game) && <TimeBars game={game} turn={story.turn} {...pointing((share) => share * plies)} />}
     </section>
   );
 }
 
-function TimeBars({ game, turn }) {
+function TimeBars({ game, turn, ...handlers }) {
   const { t } = useText();
   const spent = game.moves.map((move) => move.spent);
   const sorted = spent.toSorted((a, b) => a - b);
@@ -84,6 +105,7 @@ function TimeBars({ game, turn }) {
         preserveAspectRatio="none"
         role="img"
         aria-label={longest}
+        {...handlers}
       >
         {game.moves.map(({ ply, mine }) => {
           const height = Math.max(1, Math.min(1, spent[ply] / most) * LONGEST_BAR);

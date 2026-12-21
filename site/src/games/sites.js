@@ -5,11 +5,14 @@ const CHESSCOM = "https://api.chess.com/pub/player";
 const LICHESS = "https://lichess.org";
 const LICHESS_SPEEDS = "ultraBullet,bullet,blitz,rapid,classical";
 const MOST_ARCHIVES = 6;
+const BUSY_MS = 60_000;
+const LONGEST_WAIT_MS = 20_000;
 
 export const PROBLEMS = {
   notFound: "notFound",
   busy: "busy",
   offline: "offline",
+  noAnswer: "noAnswer",
   unfinished: "unfinished",
   notPublished: "notPublished",
   unsupported: "unsupported",
@@ -22,51 +25,81 @@ export class SiteError extends Error {
   }
 }
 
-async function request(url, accept) {
-  let response;
-  try {
-    response = await fetch(url, { headers: { Accept: accept } });
-  } catch {
-    throw new SiteError(PROBLEMS.offline);
-  }
-  if (response.ok) return response;
-  if (response.status === 429) throw new SiteError(PROBLEMS.busy);
-  throw new SiteError(response.status === 404 ? PROBLEMS.notFound : PROBLEMS.offline);
+const queues = new Map();
+const busyUntil = new Map();
+
+function oneAtATime(site, ask) {
+  const answer = (queues.get(site) ?? Promise.resolve()).then(ask);
+  queues.set(
+    site,
+    answer.catch(() => {}),
+  );
+  return answer;
 }
 
-const readJson = async (url) => (await request(url, "application/json")).json();
+const request = (url, accept) =>
+  oneAtATime(new URL(url).host, async () => {
+    const { host } = new URL(url);
+    if (Date.now() < (busyUntil.get(host) ?? 0)) throw new SiteError(PROBLEMS.busy);
+    try {
+      const response = await fetch(url, { headers: { Accept: accept }, signal: AbortSignal.timeout(LONGEST_WAIT_MS) });
+      if (response.ok) return await response.text();
+      if (response.status !== 429) {
+        throw new SiteError(response.status === 404 ? PROBLEMS.notFound : PROBLEMS.noAnswer);
+      }
+      busyUntil.set(host, Date.now() + BUSY_MS);
+      throw new SiteError(PROBLEMS.busy);
+    } catch (err) {
+      if (err instanceof SiteError) throw err;
+      throw new SiteError(navigator.onLine ? PROBLEMS.noAnswer : PROBLEMS.offline);
+    }
+  });
+
+const readJson = async (url) => JSON.parse(await request(url, "application/json"));
 
 const playerUrl = (username) => `${CHESSCOM}/${encodeURIComponent(username.toLowerCase())}`;
 
-async function* readChesscomArchives(username) {
-  const { archives = [] } = await readJson(`${playerUrl(username)}/games/archives`);
-  for (const archive of archives.slice(-MOST_ARCHIVES).reverse()) {
-    const { games = [] } = await readJson(archive);
-    yield games.toSorted((a, b) => b.end_time - a.end_time);
-  }
+function startOf(archive) {
+  const [year, month] = archive.split("/").slice(-2).map(Number);
+  return Date.UTC(year, month - 1);
 }
 
-async function readChesscomGames({ username, most, speed }) {
+async function listChesscomArchives(username, before = Infinity) {
+  const { archives = [] } = await readJson(`${playerUrl(username)}/games/archives`);
+  return archives.filter((archive) => startOf(archive) < before).reverse();
+}
+
+async function readChesscomArchive(archive) {
+  const { games = [] } = await readJson(archive);
+  return games.toSorted((a, b) => b.end_time - a.end_time);
+}
+
+async function readChesscomGames({ username, most, before = Infinity }) {
+  const archives = await listChesscomArchives(username, before);
   const games = [];
-  for await (const archive of readChesscomArchives(username)) {
-    for (const json of archive) {
-      const game = !speed || json.time_class === speed ? fromChesscom(json, username) : null;
-      if (game && games.push(game) === most) return games;
+  for (const archive of archives.slice(0, MOST_ARCHIVES)) {
+    for (const json of await readChesscomArchive(archive)) {
+      const endedAt = json.end_time * 1000;
+      const game = endedAt < before ? fromChesscom(json, username) : null;
+      if (game?.moves.length > 0 && games.push(game) === most) return { games, next: endedAt };
     }
   }
-  return games;
+  return { games, next: archives.length > MOST_ARCHIVES ? startOf(archives[MOST_ARCHIVES - 1]) : null };
 }
 
-async function readLichessGames({ username, most, speed }) {
-  const params = new URLSearchParams({ max: most, clocks: true, perfType: speed ?? LICHESS_SPEEDS });
+async function readLichessGames({ username, most, before }) {
+  const params = new URLSearchParams({ max: most, clocks: true, perfType: LICHESS_SPEEDS });
+  if (before) params.set("until", before);
   const url = `${LICHESS}/api/games/user/${encodeURIComponent(username)}?${params}`;
-  const text = await (await request(url, "application/x-ndjson")).text();
-  return text
+  const found = (await request(url, "application/x-ndjson"))
     .split("\n")
     .filter(Boolean)
-    .map((line) => fromLichess(JSON.parse(line), { username }))
-    .filter(Boolean)
-    .slice(0, most);
+    .slice(0, most)
+    .map((line) => JSON.parse(line));
+  return {
+    games: found.map((json) => fromLichess(json, { username })).filter((game) => game?.moves.length > 0),
+    next: found.length === most ? found.at(-1).createdAt - 1 : null,
+  };
 }
 
 export const readGames = ({ site, ...options }) =>
@@ -79,8 +112,8 @@ export async function readGame({ site, id, username, side }) {
     return fromLichess(json, { username, side }) ?? unsupported();
   }
   if (!username) throw new SiteError(PROBLEMS.notFound);
-  for await (const archive of readChesscomArchives(username)) {
-    const json = archive.find(({ url }) => url.endsWith(`/${id}`));
+  for (const archive of (await listChesscomArchives(username)).slice(0, MOST_ARCHIVES)) {
+    const json = (await readChesscomArchive(archive)).find(({ url }) => url.endsWith(`/${id}`));
     if (json) return fromChesscom(json, username) ?? unsupported();
   }
   throw new SiteError(PROBLEMS.notPublished);

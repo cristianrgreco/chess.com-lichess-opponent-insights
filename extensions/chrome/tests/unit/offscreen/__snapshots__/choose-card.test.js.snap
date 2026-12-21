@@ -19,7 +19,7 @@ chesscom-006 In control from move 30
   Their 30…⁠Kh6 allows 31.Bf4+, which wins the exchange within 2 moves.
   [See move 30]
 chesscom-007 In control from move 20
-  Their 20.Bh3 allows 20…⁠Qxd5, which wins a pawn at once.
+  Their 20.Bh3 let you win a pawn at once.
   [See move 20]
 chesscom-008 Losing, and you still won
   Their move let you checkmate them in 2 moves.
@@ -40,7 +40,7 @@ chesscom-013 It came down to move 35
   That move let them checkmate you in 7 moves.
   [See move 35]
 chesscom-014 It came down to move 15
-  15…⁠Nc6 wins a pawn within 2 moves. You played 15…⁠Bh6.
+  You could have won a pawn within 2 moves. You played 15…⁠Bh6.
   [See move 15]
 chesscom-017 In control from move 17
   You were already threatening Ne4, which wins a bishop for a pawn. 17…⁠Rf3 didn’t stop it.
@@ -70,7 +70,7 @@ chesscom-034 Ahead for 5 moves, lost on move 21
   They were already threatening Qxb1+, taking your rook. 21.Qa5 didn’t stop it.
   [See move 21]
 chesscom-035 In control from move 12
-  Their 12…⁠Bg4 puts the bishop where your queen can take it.
+  Their 12…⁠Bg4 left a bishop that you could take.
   [See move 12]
 chesscom-036 (missedPiece)
 chesscom-037 (missedMate)
@@ -80,20 +80,20 @@ chesscom-046 Losing, but they ran out of time
   [See how it went]
 chesscom-047 (clockRanOutAhead)
 chesscom-048 Down to 8%, and you saved a draw
-  16…⁠O-O-O didn’t deal with your threat, Rf7.
+  16…⁠O-O-O didn’t deal with your threat.
   [See move 16]
 chesscom-053 In control from move 11
   Their 11.Ne2 allows 11…⁠fxe4, which attacks their queen and bishop at the same time.
   [See move 11]
 chesscom-054 It came down to move 52
-  52.cxb6 wins a pawn at once. You played 52.c6.
+  You could have won a pawn at once. You played 52.c6.
   [See move 52]
 chesscom-061 Ahead for 13 moves, lost on move 36
   They were already threatening Rxc5, taking your knight. 36.b3 didn’t stop it.
   [See move 36]
 chesscom-062 Winning twice, but only a draw
-  21.Qxe4 wins the knight. You played 21.Rf3.
-  [See move 21]
+  29.Rff7 lets them save the game with endless checks, starting with 29…⁠Qe1+.
+  [See move 29]
 chesscom-071 Level until move 8
   8.Nc3 puts your knight where the knight can take it.
   [See move 8]
@@ -101,16 +101,16 @@ chesscom-073 No single move lost this one
   You went from 47% on move 2 to 23% on move 7 and 8% on move 11.
   [See how it went]
 chesscom-076 You were winning until move 42
-  42.Qb4 keeps your advantage. After 42.Qf3 the game is level.
+  42.Qf3 let your advantage go, and the game was level again.
   [See move 42]
 chesscom-077 An even game from start to finish
-  You never went above 51% or below 32%.
+  You never went above 52% or below 32%.
   [See how it went]
 chesscom-080 A win until move 77, then a draw
   77.Bd3 is a draw at once.
   [See move 77]
 chesscom-082 You were winning until move 30
-  30.Nxd5 keeps your advantage. After 30.Bxe4 the game is level.
+  30.Bxe4 let your advantage go, and the game was level again.
   [See move 30]
 chesscom-084 Down to 16%, and you saved a draw
   25.a4 was their slip. The best answer was 25…⁠bxa4.
@@ -119,13 +119,13 @@ chesscom-087 Down to 4%, and you saved a draw
   68…⁠g3 let their advantage go, and the game was level again.
   [See move 68]
 chesscom-092 It came down to move 41
-  41…⁠Ng5 was better than 41…⁠Nc5, which allows 42.gxf3.
+  41…⁠Nc5 was a slip. The best answer to it was 42.gxf3.
   [See move 41]
 chesscom-095 An even game from start to finish
   You never went above 53% or below 44%.
   [See how it went]
 chesscom-097 Down to 19%, and you saved a draw
-  You played at 92% accuracy, and they played at 93%.
+  You played at 92% accuracy, and they played at 94%.
   [See how it went]
 chesscom-099 No single move lost this one
   You went from 47% on move 7 to 34% on move 9 and 9% on move 11.
@@ -152,7 +152,7 @@ lichess-149 A win until move 52, then a draw
   52…⁠f3 is a draw at once.
   [See move 52]
 lichess-204 You were winning until move 9
-  9.Nxe5 wins the knight. You played 9.Qa4+.
+  You could have won a knight here. You played 9.Qa4+.
   [See move 9]
 lichess-205 (missedMate)"
 `;
@@ -176,7 +176,7 @@ chesscom-006 Всё под контролем с 30-го хода
   30…⁠Kh6 разрешает 31.Bf4+, и вы выигрываете качество в течение 2 ходов.
   [Показать ход 30]
 chesscom-007 Всё под контролем с 20-го хода
-  20.Bh3 разрешает 20…⁠Qxd5, и вы выигрываете пешку сразу.
+  20.Bh3 позволяет вам выиграть пешку сразу.
   [Показать ход 20]
 chesscom-008 Вы отыгрались и выиграли
   После хода соперника вы могли поставить мат за 2 хода.
@@ -197,7 +197,7 @@ chesscom-013 Партия решилась на 35-м ходу
   После этого хода соперник мог поставить мат за 7 ходов.
   [Показать ход 35]
 chesscom-014 Партия решилась на 15-м ходу
-  15…⁠Nc6 выигрывает пешку в течение 2 ходов. Вы сыграли 15…⁠Bh6.
+  Можно было выиграть пешку в течение 2 ходов. Вы сыграли 15…⁠Bh6.
   [Показать ход 15]
 chesscom-017 Всё под контролем с 17-го хода
   Вы уже грозили ходом Ne4, выигрывая слона за пешку. 17…⁠Rf3 этому не мешает.
@@ -227,7 +227,7 @@ chesscom-034 Впереди 5 ходов, поражение на 21-м ходу
   Соперник уже грозил ходом Qxb1+, забирая вашу ладью. 21.Qa5 этому не мешает.
   [Показать ход 21]
 chesscom-035 Всё под контролем с 12-го хода
-  12…⁠Bg4 ставит слона соперника под удар вашего ферзя.
+  После 12…⁠Bg4 вы могли забрать слона соперника.
   [Показать ход 12]
 chesscom-036 (missedPiece)
 chesscom-037 (missedMate)
@@ -237,20 +237,20 @@ chesscom-046 Вас спасли часы соперника
   [Посмотреть партию]
 chesscom-047 (clockRanOutAhead)
 chesscom-048 Было 8%, и вы спасли ничью
-  16…⁠O-O-O не защищает от вашей угрозы Rf7.
+  16…⁠O-O-O не защищает от вашей угрозы.
   [Показать ход 16]
 chesscom-053 Всё под контролем с 11-го хода
   11.Ne2 разрешает 11…⁠fxe4, двойной удар по ферзю и слону.
   [Показать ход 11]
 chesscom-054 Партия решилась на 52-м ходу
-  52.cxb6 выигрывает пешку сразу. Вы сыграли 52.c6.
+  Можно было выиграть пешку сразу. Вы сыграли 52.c6.
   [Показать ход 52]
 chesscom-061 Впереди 13 ходов, поражение на 36-м ходу
   Соперник уже грозил ходом Rxc5, забирая вашего коня. 36.b3 этому не мешает.
   [Показать ход 36]
 chesscom-062 Дважды выигрывали, но ничья
-  21.Qxe4 выигрывает коня. Вы сыграли 21.Rf3.
-  [Показать ход 21]
+  29.Rff7 позволяет сопернику спастись вечным шахом, начиная с 29…⁠Qe1+.
+  [Показать ход 29]
 chesscom-071 Равная игра до 8-го хода
   8.Nc3 ставит вашего коня под удар коня.
   [Показать ход 8]
@@ -258,16 +258,16 @@ chesscom-073 Решил не один ход
   2-й ход: 47%, 7-й ход: 23%, 11-й ход: 8%.
   [Посмотреть партию]
 chesscom-076 Вы выигрывали до 42-го хода
-  42.Qb4 сохраняет преимущество. После 42.Qf3 игра равна.
+  42.Qf3 упускает ваше преимущество: игра снова равна.
   [Показать ход 42]
 chesscom-077 Равная игра от начала до конца
-  Ваши шансы держались между 32% и 51%.
+  Ваши шансы держались между 32% и 52%.
   [Посмотреть партию]
 chesscom-080 Выигрыш до 77-го хода, потом ничья
   77.Bd3 сразу ведёт к ничьей.
   [Показать ход 77]
 chesscom-082 Вы выигрывали до 30-го хода
-  30.Nxd5 сохраняет преимущество. После 30.Bxe4 игра равна.
+  30.Bxe4 упускает ваше преимущество: игра снова равна.
   [Показать ход 30]
 chesscom-084 Было 16%, и вы спасли ничью
   25.a4 был ошибкой соперника. Лучший ответ: 25…⁠bxa4.
@@ -276,13 +276,13 @@ chesscom-087 Было 4%, и вы спасли ничью
   68…⁠g3 упускает преимущество соперника: игра снова равна.
   [Показать ход 68]
 chesscom-092 Партия решилась на 41-м ходу
-  41…⁠Ng5 сильнее, чем 41…⁠Nc5, после которого возможно 42.gxf3.
+  41…⁠Nc5 был ошибкой. Лучший ответ на него: 42.gxf3.
   [Показать ход 41]
 chesscom-095 Равная игра от начала до конца
   Ваши шансы держались между 44% и 53%.
   [Посмотреть партию]
 chesscom-097 Было 19%, и вы спасли ничью
-  Ваша точность 92%, точность соперника 93%.
+  Ваша точность 92%, точность соперника 94%.
   [Посмотреть партию]
 chesscom-099 Решил не один ход
   7-й ход: 47%, 9-й ход: 34%, 11-й ход: 9%.
@@ -309,7 +309,7 @@ lichess-149 Выигрыш до 52-го хода, потом ничья
   52…⁠f3 сразу ведёт к ничьей.
   [Показать ход 52]
 lichess-204 Вы выигрывали до 9-го хода
-  9.Nxe5 выигрывает коня. Вы сыграли 9.Qa4+.
+  Здесь можно было выиграть коня. Вы сыграли 9.Qa4+.
   [Показать ход 9]
 lichess-205 (missedMate)"
 `;

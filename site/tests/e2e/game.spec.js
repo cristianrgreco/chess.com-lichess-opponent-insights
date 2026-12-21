@@ -65,6 +65,79 @@ test("plays a win through to the end, answering for the opponent", async ({ page
   await expect(heading(page)).toHaveText("What would you play?");
 });
 
+test("keeps the answer to itself until it's asked for", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-014")));
+  await expect(card(page)).toContainText("You could have won a pawn within 2 moves.");
+  await expect(page.locator(".arrow")).toHaveCount(0);
+  for (const part of [".card", ".advice", ".moments"]) await expect(page.locator(part)).not.toContainText("Nc6");
+
+  await page.getByRole("button", { name: "Show a better move" }).click();
+  await expect(card(page)).toContainText("15…\u2060Nc6 wins a pawn within 2 moves.");
+  await page.getByRole("button", { name: "Back to the game" }).click();
+
+  await expect(card(page)).toContainText("15…\u2060Nc6 wins a pawn within 2 moves.");
+  await expect(page.locator(".arrow")).toHaveCount(1);
+});
+
+test("says what a solved puzzle won, not that the game is over", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-003")));
+  await page.getByRole("button", { name: "Try move 10 again" }).click();
+  await page.getByRole("button", { name: "Show me" }).click();
+  await expect(card(page)).toContainText("It was Qxh8.");
+  await page.getByRole("button", { name: /, queen, White/ }).click();
+  await page.getByRole("button", { name: /^h8, rook/ }).click();
+
+  await expect(heading(page)).toHaveText("Qxh8 works");
+  await expect(card(page)).toContainText("You’ve won a rook.");
+});
+
+test("keeps the explanation while stepping away from its move, with a way back", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  await page.getByRole("button", { name: /13\.Qa4/ }).click();
+  await expect(heading(page)).toHaveText("13.Qa4");
+
+  await page.getByRole("button", { name: "First move", exact: true }).click();
+  await expect(heading(page)).toHaveText("13.Qa4");
+  await page.getByRole("button", { name: "Back to move 13" }).click();
+  await expect(page.getByRole("slider", { name: "Your chances" })).toHaveValue("25");
+});
+
+test("walks through a better line with the buttons", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  await page.getByRole("button", { name: "Show a better move" }).click();
+  const placement = () =>
+    page.locator(".game__position .piece").evaluateAll((pieces) => pieces.map(({ style }) => style.translate).join());
+  const end = await placement();
+
+  await page.getByRole("button", { name: "Previous move", exact: true }).click();
+  await expect.poll(placement).not.toEqual(end);
+  await page.getByRole("button", { name: "Next move", exact: true }).click();
+  await expect.poll(placement).toEqual(end);
+});
+
+test("goes to the place in the game where the chart is clicked", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  const slider = page.getByRole("slider", { name: "Your chances" });
+  await expect(slider).toBeVisible();
+  const { width, height } = await page.locator(".chart").boundingBox();
+
+  await page.locator(".chart").click({ position: { x: width / 2, y: height / 2 } });
+
+  const [value, max] = [Number(await slider.inputValue()), Number(await slider.getAttribute("max"))];
+  expect(Math.abs(value - max / 2)).toBeLessThanOrEqual(1);
+});
+
+test("keeps the board in view beside the whole story", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  await page.locator(".move-list__move").last().scrollIntoViewIfNeeded();
+  await page.locator(".move-list__move").last().click();
+
+  const board = await page.locator(".game__position .board").boundingBox();
+  expect(board.y).toBeGreaterThanOrEqual(0);
+  expect(board.y + board.height).toBeLessThanOrEqual(720);
+});
+
 test("lists the moves that mattered, and shows each one on the board", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
   const queenMove = page.getByRole("button", { name: /13\.Qa4/ });
