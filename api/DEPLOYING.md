@@ -58,12 +58,17 @@ The website, in `site/`, is a private S3 bucket behind CloudFront, declared in `
 - **Security:** the bucket blocks all public access, and only this distribution can read it, through origin access control. CloudFront redirects HTTP to HTTPS and adds a content security policy and the usual security headers. The policy is in `serverless.yml` and in `site/vite.config.js`, so the website's tests run under it: change both together.
 - **Caching:** files under `assets/` have hashed names and are cached for a year. `index.html` is never cached. Every other file is cached for a day, and each deploy clears CloudFront's cache.
 
-Before merging it for the first time, deploy `github-deploy.yml` by hand, as in step 1 above. It lets the deploy role manage the bucket and the distribution. Without it, the API's deploy fails and AWS rolls it back, website and all.
+- **Address:** chessgameinsights.com is registered with Route 53, which made its hosted zone. `serverless.yml` adds the records. A CloudFront function sends www and CloudFront's own address to it. The deploy role can only change the A and AAAA records of those two names.
 
-Merging then hosts the website straight away. The API workflow makes the bucket and the distribution, which takes a few minutes the first time, and the website workflow waits up to 15 minutes for them before it uploads. Find the address with:
+Before merging it for the first time, with admin credentials, in `api/`:
 
-```bash
-aws cloudformation describe-stacks --region eu-west-2 --stack-name chess-analytics-prod --query "Stacks[0].Outputs[?OutputKey=='siteUrl'].OutputValue" --output text
-```
+1. Deploy `github-deploy.yml` by hand, as in step 1 above. It lets the deploy role manage the bucket, the distribution and the records.
+2. Make the certificate. CloudFront only takes certificates from `us-east-1`, so it has its own stack there, and `serverless.yml` reads its output. It takes a few minutes, and AWS renews it on its own:
 
-After that, merging a change to `site/` or `insights/` deploys the website and smoke-tests it. Build the extension with `VITE_SITE_URL` set to that address for its card to link there.
+   ```bash
+   aws cloudformation deploy --region us-east-1 --stack-name chess-analytics-site-certificate --template-file site-certificate.yml --parameter-overrides hostedZoneId=$(aws route53 list-hosted-zones-by-name --dns-name chessgameinsights.com --max-items 1 --query "HostedZones[0].Id" --output text | cut -d/ -f3)
+   ```
+
+Without either, the API's deploy fails and AWS rolls it back, website and all.
+
+Merging then hosts the website straight away. The API workflow makes the bucket and the distribution, which takes a few minutes the first time, and the website workflow waits up to 15 minutes for them before it uploads. After that, merging a change to `site/` or `insights/` deploys the website and smoke-tests it.

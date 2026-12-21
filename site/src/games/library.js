@@ -72,12 +72,16 @@ async function changeList(player, { games, next }) {
   });
 }
 
+async function readSavedList(player) {
+  const [site, username] = player;
+  if (state.lists[site]?.games) return;
+  const saved = await readList(site, username);
+  if (saved && isStill(player)) setList(site, saved);
+}
+
 async function check(player) {
   const [site, username] = player;
-  if (!state.lists[site]?.games) {
-    const saved = await readList(site, username);
-    if (saved && isStill(player)) setList(site, saved);
-  }
+  await readSavedList(player);
   if (Date.now() - (checkedAt.get(nameOf(player)) ?? 0) < FRESH_MS) return;
   try {
     const latest = await readGames({ site, username, most: PAGE });
@@ -106,6 +110,14 @@ export async function openLibrary(usernames) {
   );
   update({ isChecking: false });
   readInBackground();
+}
+
+export async function showSavedGames(usernames) {
+  if (state.players.length > 0) return;
+  const players = Object.entries(usernames).filter(([, username]) => username);
+  update({ players, isPaused: readIsPaused() });
+  await Promise.all(players.map(readSavedList));
+  await readSavedStories();
 }
 
 export function retry() {

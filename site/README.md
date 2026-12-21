@@ -1,6 +1,6 @@
 # Website
 
-Shows where a finished game from Chess.com or Lichess turned, and why. It uses the extension's name for now, kept in `src/text` and `index.html`. "Aftermove" was the working name. It isn't hosted yet. How it will be is in [Deploying](../api/DEPLOYING.md#hosting-the-website).
+Shows where a finished game from Chess.com or Lichess turned, and why. It's called Chess Game Insights, at https://chessgameinsights.com. The name is in `src/text`, `index.html` and `scripts/social-image.html`, and the address in `.env`. How it's hosted is in [Deploying](../api/DEPLOYING.md#hosting-the-website).
 
 ```bash
 npm install
