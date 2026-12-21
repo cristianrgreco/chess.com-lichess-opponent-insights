@@ -59,6 +59,13 @@ A Chrome extension that shows how your opponent plays, next to the board, when a
     </td>
     <td><img src="extensions/chrome/readme/clock.png" alt="Ten columns of their typical time per move as the clock runs down, with the slowest labelled 5.2s"></td>
   </tr>
+  <tr>
+    <td>
+      <h3>The turning point of your game</h3>
+      <p>When it's over, a card shows the move that mattered most, and why. Stockfish finds it on your computer in a couple of seconds. One click opens the whole game on <a href="https://chessgameinsights.com">Chess Game Insights</a>, to try the move again and see your most common mistakes.</p>
+    </td>
+    <td><img src="extensions/chrome/readme/postgame.png" alt="You were winning until move 14: they were already threatening Bg5+, which wins a queen"></td>
+  </tr>
 </table>
 
 ### Made for both sites
@@ -71,8 +78,8 @@ The panel follows each site's theme, light or dark, and appears in English or Ru
     <th width="50%">Lichess</th>
   </tr>
   <tr>
-    <td><img src="extensions/chrome/store/en/screenshots/1-chesscom.png" alt="The panel beside a Chess.com game"></td>
-    <td><img src="extensions/chrome/store/en/screenshots/2-lichess-results.png" alt="The panel beside a Lichess game"></td>
+    <td><img src="extensions/chrome/readme/chesscom-en.png" alt="The panel beside a Chess.com game"></td>
+    <td><img src="extensions/chrome/readme/lichess-en.png" alt="The panel beside a Lichess game"></td>
   </tr>
 </table>
 
@@ -87,8 +94,9 @@ It covers standard chess played on a clock: bullet, blitz and rapid on both site
 
 ## Privacy and fair play
 
-- **No help with your moves.** It only reads your opponent's public game history. It never looks at the position you're playing or suggests moves.
+- **No help with your moves.** During a game it only reads your opponent's public game history, and never looks at the position or suggests moves. Stockfish only runs once the game is over, in your browser.
 - **Nothing about you in the logs.** The extension sends the site, your opponent's username and colour, and the game's speed to this project's API, which has no database. Its logs keep those lookups, with your opponent's rating to within 200 points, for 14 days, to keep the service healthy and see what levels it's used at. The username is your opponent's public one, and nothing in the logs says who looked it up.
+- **Your own games stay in your browser.** The card and [Chess Game Insights](https://chessgameinsights.com) analyse them there. The website only sends us counts of what's used, with no name or ID, and your answer if you say whether an explanation was useful. You can opt out of the counts.
 - **A Lichess token without extra permissions.** Connecting asks Lichess for no access beyond your public data. The token is kept in Chrome's extension storage, and the API only passes it on to Lichess.
 
 The [privacy policy](PRIVACY.md) has the details.

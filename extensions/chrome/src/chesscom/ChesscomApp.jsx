@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import "@/shared/panel.css";
 import "./ChesscomApp.css";
 import ClockColumns from "@/chesscom/components/presentational/ClockColumns.jsx";
@@ -9,6 +9,9 @@ import PanelHandle from "@/chesscom/components/presentational/PanelHandle.jsx";
 import ResultsBoard from "@/chesscom/components/presentational/ResultsBoard.jsx";
 import StandsOut from "@/chesscom/components/presentational/StandsOut.jsx";
 import usePanelOpen from "@/chesscom/hooks/usePanelOpen.js";
+import usePostgameCard from "@/chesscom/hooks/usePostgameCard.js";
+import PostgameCard from "@/postgame/components/PostgameCard.jsx";
+import { describeCard } from "@/postgame/describe-hook.js";
 import {
   Facts,
   findInsights,
@@ -26,11 +29,29 @@ export default function ChesscomApp({ gameInfo }) {
   const { userAnalytics, failed, retry } = useUserAnalyticsData({ platform: "chesscom", gameInfo });
   const summary = useMemo(() => userAnalytics && summarise(userAnalytics), [userAnalytics]);
   const { open, openWhileLoading, togglePanel } = usePanelOpen({ hasInsights: summary !== null });
+  const card = usePostgameCard();
+  const content = useRef(null);
+  const hasCard = card !== null;
+
+  useEffect(() => {
+    if (hasCard) content.current.scrollTop = 0;
+  }, [hasCard]);
 
   return (
-    <aside className="ca_panel ca_chesscom" data-open={open} aria-label={t("panelLabel")} lang={locale}>
+    <aside
+      className={`ca_panel ca_chesscom ${card ? "ca_chesscom--postgame" : ""}`}
+      data-open={open}
+      aria-label={t("panelLabel")}
+      lang={locale}
+    >
+      {card && !card.isReading && !open && <PostgameTab title={describeCard(card).title} onClick={togglePanel} />}
       <PanelHandle open={open} opponent={gameInfo.opponent} summary={summary} failed={failed} onClick={togglePanel} />
-      <div className="ca_chesscom__content" inert={!open}>
+      <div ref={content} className="ca_chesscom__content" inert={!open}>
+        {card && (
+          <section className="ca_chesscom__postgame" aria-label={t("postgame")}>
+            <PostgameCard card={card} site="chesscom" />
+          </section>
+        )}
         <header>
           <h1 title={gameInfo.opponent}>{gameInfo.opponent}</h1>
           <p>{describeGames(summary, gameInfo)}</p>
@@ -44,6 +65,24 @@ export default function ChesscomApp({ gameInfo }) {
         )}
       </div>
     </aside>
+  );
+}
+
+function PostgameTab({ title, onClick }) {
+  return (
+    <button type="button" className="ca_chesscom__postgame-tab" aria-expanded={false} onClick={onClick}>
+      <span>{title}</span>
+      <svg viewBox="0 0 8 14" width="8" height="14" aria-hidden="true">
+        <path
+          d="M7 1 1 7l6 6"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
   );
 }
 

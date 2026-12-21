@@ -1,10 +1,11 @@
 import { CHESSCOM_GAME_TYPES } from "@/shared/constants.js";
 
 const GUEST_PATTERN = /^Guest\d+$/;
+const GAME_PATH = /^\/(?:live\/|daily\/)?game\//;
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 export function isChesscomGamePage(location) {
-  return location.pathname.startsWith("/game/");
+  return GAME_PATH.test(location.pathname);
 }
 
 export function isChesscomBotGame(location) {

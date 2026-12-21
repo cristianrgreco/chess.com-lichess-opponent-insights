@@ -1,4 +1,4 @@
-import { getLichessGameInfo, isLichessGamePage } from "@/lichess/game-info.js";
+import { getLichessGameInfo, isLichessGamePage, readOwnFinishedGame } from "@/lichess/game-info.js";
 import { loadPage } from "../page-fixtures.js";
 
 test("recognises the page of a game the user is playing", () => {
@@ -110,4 +110,49 @@ test.each([
   ["the game has no time limit", withSetup('<span title="Unlimited">∞</span> • Casual • <span>Correspondence</span>')],
 ])("returns null when %s", (_, modify) => {
   expect(getLichessGameInfo(loadPage("lichess-game.html", modify))).toBeNull();
+});
+
+describe("a finished game that you open again", () => {
+  const reopen = (html) =>
+    html
+      .replace('class="playing fixed-scroll"', "")
+      .replace("(1790)</div>", '(1790) +9</div><section class="status">Белые сдались • Чёрные победили</section>');
+
+  test("still has the panel, with the same opponent", () => {
+    const page = loadPage("lichess-game.html", reopen);
+
+    expect(isLichessGamePage(page)).toBe(true);
+    expect(getLichessGameInfo(page)).toMatchObject({ opponent: "OpponentName", opponentColour: "white" });
+  });
+
+  test("has none when somebody else played it", () => {
+    const page = loadPage("lichess-game.html", (html) => reopen(html).replaceAll("/@/MyUser", "/@/Stranger"));
+
+    expect(isLichessGamePage(page)).toBe(false);
+  });
+});
+
+describe("a finished game on the analysis page", () => {
+  const finish = (html) =>
+    html
+      .replace('class="playing fixed-scroll"', "")
+      .replace('<main class="round">', '<main class="analyse">')
+      .replace('<aside class="round__side">', '<aside class="analyse__side">')
+      .replace("(1790)</div>", '(1790)</div><section class="status">Мат • Белые победили</section>');
+
+  test("is yours when you're one of its players", () => {
+    expect(readOwnFinishedGame(loadPage("lichess-game.html", finish))).toEqual({
+      user: "MyUser",
+      opponentColour: "white",
+    });
+  });
+
+  test.each([
+    ["somebody else played it", (html) => finish(html).replaceAll("/@/MyUser", "/@/Stranger")],
+    ["you're signed out", (html) => finish(html).replace('id="user_tag"', "")],
+    ["it's a variant", (html) => finish(html).replace("3+2", '<a class="variant-link">Chess960</a> 3+2')],
+    ["it's still being played", (html) => html.replace("(1790)", "(1791)")],
+  ])("isn't read when %s", (_, modify) => {
+    expect(readOwnFinishedGame(loadPage("lichess-game.html", modify))).toBeNull();
+  });
 });

@@ -2,11 +2,14 @@ import { test as base, chromium, expect } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { readChesscomEnd, toLichessExport, writeChesscomModal, writeChesscomMoves } from "../finished-games.js";
 
-const EXTENSION_PATH = path.resolve(import.meta.dirname, "..", "..", "dist");
+const EXTENSION_FOLDER = path.resolve(import.meta.dirname, "..", "..");
+export const FONTS_FOLDER = path.join(EXTENSION_FOLDER, "node_modules", "@fontsource-variable");
+export const HEADLINE_FONT = path.join(FONTS_FOLDER, "archivo", "files", "archivo-latin-wdth-normal.woff2");
 const API_URL = "https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod";
 
-export const LICHESS_GAME_URL = "https://lichess.org/abcd1234";
+export const LICHESS_GAME_URL = "https://lichess.org/game/abcd1234";
 export const CHESSCOM_GAME_URL = "https://www.chess.com/game/live/123456789";
 
 export const LIVE_CHESSCOM_GAME_URL = "https://www.chess.com/game/live/189582245626";
@@ -66,11 +69,12 @@ export const test = base.extend({
   extensionLanguage: ["en", { option: true }],
 
   extensionPath: async ({ extensionLanguage }, use) => {
-    if (!fs.existsSync(path.join(EXTENSION_PATH, "manifest.json"))) {
-      throw new Error(`Extension not built: run "npm run build" before the e2e tests`);
+    const build = path.join(EXTENSION_FOLDER, "dist");
+    if (!fs.existsSync(path.join(build, "manifest.json"))) {
+      throw new Error('dist is missing: run "npm run build" before the e2e tests');
     }
     const copy = fs.mkdtempSync(path.join(os.tmpdir(), "extension-"));
-    fs.cpSync(EXTENSION_PATH, copy, { recursive: true });
+    fs.cpSync(build, copy, { recursive: true });
     keepOneLanguage(copy, extensionLanguage);
     await use(copy);
     fs.rmSync(copy, { recursive: true });
@@ -112,6 +116,82 @@ export const test = base.extend({
     await use(page);
   },
 });
+
+export async function answerAnalysisWith(serviceWorker, card) {
+  await serviceWorker.evaluate((answer) => {
+    chrome.offscreen.hasDocument = async () => false;
+    chrome.offscreen.createDocument = async () => {};
+    chrome.offscreen.closeDocument = async () => {};
+    chrome.runtime.sendMessage = async () => answer;
+  }, card);
+}
+
+export const LICHESS_EXPORT_URL = /^https:\/\/lichess\.org\/game\/export\//;
+
+const SWAPPED_PLAYERS = { "player white": "player black", "player black": "player white" };
+
+export async function openLichessGame(page, { side }, modify = (html) => html) {
+  const putOnSide = (html) =>
+    side === "white" ? html.replace(/player (?:white|black)/g, (player) => SWAPPED_PLAYERS[player]) : html;
+  await page.route(LICHESS_GAME_URL, (route) =>
+    route.fulfill({ contentType: "text/html", body: modify(putOnSide(readPage("lichess-game.html"))) }),
+  );
+  await page.goto(LICHESS_GAME_URL);
+}
+
+export async function reopenLichessGame(page, game) {
+  await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill({ json: toLichessExport(game) }));
+  await openLichessGame(page, game, (html) =>
+    html
+      .replace('class="playing fixed-scroll"', "")
+      .replace(/<\/section>/, '<section class="status">Checkmate • White is victorious</section></section>'),
+  );
+  await finishLichessGame(page, game);
+}
+
+export async function openFinishedLichessGame(page, game) {
+  await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill({ json: toLichessExport(game) }));
+  await openLichessGame(page, game, (html) =>
+    html
+      .replace('class="playing fixed-scroll"', "")
+      .replace(".round__side {", ".analyse__side {")
+      .replace('<main class="round">', '<main class="analyse">')
+      .replace('<aside class="round__side">', '<aside class="analyse__side">')
+      .replace(/<\/section>/, '<section class="status">Checkmate • White is victorious</section></section>'),
+  );
+}
+
+export async function finishLichessGame(page, game) {
+  await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill({ json: toLichessExport(game) }));
+  await page
+    .locator("main.round")
+    .evaluate((round) =>
+      round.insertAdjacentHTML(
+        "beforeend",
+        '<div class="rmoves"><div class="moves"><div class="result-wrap"><p class="result">½-½</p><p class="status">Game over</p></div></div></div>',
+      ),
+    );
+}
+
+export async function finishChesscomGame(page, game) {
+  const end = readChesscomEnd(game);
+  await page.evaluate(
+    ({ moves, modal, clocks, side }) => {
+      const setClock = (place, colour) => {
+        const clock = document.querySelector(`.clock-${place}`);
+        clock.classList.remove("clock-white", "clock-black");
+        clock.classList.add(`clock-${colour}`);
+        clock.textContent = clocks[colour];
+      };
+      setClock("bottom", side);
+      setClock("top", side === "white" ? "black" : "white");
+      document.querySelector(".resign-button-component")?.remove();
+      document.querySelector(".board-layout-sidebar").insertAdjacentHTML("beforeend", moves);
+      document.body.insertAdjacentHTML("beforeend", modal);
+    },
+    { ...end, moves: writeChesscomMoves(end), modal: writeChesscomModal(end) },
+  );
+}
 
 function keepOneLanguage(extensionPath, language) {
   const manifestPath = path.join(extensionPath, "manifest.json");

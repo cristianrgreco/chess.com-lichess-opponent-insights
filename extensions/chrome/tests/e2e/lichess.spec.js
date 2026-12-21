@@ -224,7 +224,7 @@ test.describe("when connected", () => {
       );
       await page.goto(LICHESS_GAME_URL);
       const panel = page.locator(".ca_lichess");
-      await expect(panel.getByRole("status")).toHaveText("Looking up their gamesa few seconds");
+      await expect(panel.getByRole("status")).toHaveText("Looking up their games");
       return panel;
     }
 

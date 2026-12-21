@@ -10,7 +10,7 @@ export default function LookingUp() {
         </g>
       </svg>
       <b>{t("loading")}</b>
-      <span>{t("loadingTime")}</span>
+      <span aria-hidden="true">{"\u00a0"}</span>
     </p>
   );
 }

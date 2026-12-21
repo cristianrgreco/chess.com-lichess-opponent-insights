@@ -6,7 +6,7 @@
     "message": "Chess.com/Lichess Opponent Insights"
   },
   "extensionDescription": {
-    "message": "Get insights about your opponent's openings, move times, and more on Chess.com and Lichess.org"
+    "message": "Opponent stats as your game starts: openings, form, clock habits. When it's over, a free analysis of the move that decided it."
   },
   "panelLabel": {
     "message": "Opponent insights"
@@ -45,9 +45,6 @@
   },
   "loading": {
     "message": "Looking up their games"
-  },
-  "loadingTime": {
-    "message": "a few seconds"
   },
   "eachSquareIsAGame": {
     "message": "Each square is a game"
@@ -583,5 +580,386 @@
   },
   "noPermissions": {
     "message": "No account permissions needed"
+  },
+  "postgame": {
+    "message": "Review"
+  },
+  "postgameReading": {
+    "message": "Reading your game"
+  },
+  "postgameStarting": {
+    "message": "Starting Stockfish"
+  },
+  "postgameReadingMove": {
+    "message": "Move $MOVE$ of $TOTAL$",
+    "placeholders": {
+      "move": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "postgameExplaining": {
+    "message": "Working out why"
+  },
+  "postgameLinkText": {
+    "message": "We couldn’t read this game here, but our website can."
+  },
+  "postgameLinkButton": {
+    "message": "See your game"
+  },
+  "hookTakenBy_p": {
+    "message": "pawn"
+  },
+  "hookTaken_n": {
+    "message": "knight"
+  },
+  "hookTakenBy_n": {
+    "message": "knight"
+  },
+  "hookTaken_b": {
+    "message": "bishop"
+  },
+  "hookTakenBy_b": {
+    "message": "bishop"
+  },
+  "hookTaken_r": {
+    "message": "rook"
+  },
+  "hookTakenBy_r": {
+    "message": "rook"
+  },
+  "hookTaken_q": {
+    "message": "queen"
+  },
+  "hookTakenBy_q": {
+    "message": "queen"
+  },
+  "hookTakenBy_k": {
+    "message": "king"
+  },
+  "hookMissedMateTitle": {
+    "message": "You missed checkmate"
+  },
+  "hookMissedMateText": {
+    "message": "You had mate in one on move $NUMBER$, and played $MOVE$. Can you find it?",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "move": {
+        "content": "$2"
+      }
+    }
+  },
+  "hookMissedMateButton": {
+    "message": "Find the mate"
+  },
+  "hookTheyMissedMateTitle": {
+    "message": "They missed checkmate"
+  },
+  "hookTheyMissedMateText": {
+    "message": "They had mate in one on move $NUMBER$, and played $MOVE$.",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "move": {
+        "content": "$2"
+      }
+    }
+  },
+  "hookTheyMissedMateButton": {
+    "message": "See how close it was"
+  },
+  "hookMissedPieceTitle": {
+    "message": "You missed their $PIECE$",
+    "placeholders": {
+      "piece": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookMissedPieceText": {
+    "message": "Your $BY$ could take it on move $NUMBER$. You played $MOVE$.",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "by": {
+        "content": "$2"
+      },
+      "move": {
+        "content": "$3"
+      }
+    }
+  },
+  "hookMissedPieceButton": {
+    "message": "See what else you missed"
+  },
+  "hookTheyMissedPieceTitle": {
+    "message": "They missed your $PIECE$",
+    "placeholders": {
+      "piece": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookTheyMissedPieceText": {
+    "message": "Their $BY$ could take it on move $NUMBER$. They played $MOVE$.",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "by": {
+        "content": "$2"
+      },
+      "move": {
+        "content": "$3"
+      }
+    }
+  },
+  "hookTheyMissedPieceButton": {
+    "message": "See what else happened"
+  },
+  "hookClockRanOutAheadTitle": {
+    "message": "You were +$MATERIAL$ when your clock ran out",
+    "placeholders": {
+      "material": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookClockRanOutAheadText_one": {
+    "message": "They had $COUNT$ second left.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookClockRanOutAheadText_other": {
+    "message": "They had $COUNT$ seconds left.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookClockButton": {
+    "message": "See where the time went"
+  },
+  "hookCloseWinTitle_one": {
+    "message": "You had $COUNT$ second left",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookCloseWinTitle_other": {
+    "message": "You had $COUNT$ seconds left",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookCloseWinText": {
+    "message": "That was close. See where your time went."
+  },
+  "hookCloseLossTitle_one": {
+    "message": "So close: they had $COUNT$ second",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookCloseLossTitle_other": {
+    "message": "So close: they had $COUNT$ seconds",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookCloseLossText": {
+    "message": "See the moves that cost you the most time."
+  },
+  "hookResignedWithTimeTitle": {
+    "message": "You resigned with $LEFT$ left",
+    "placeholders": {
+      "left": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookLostWithTimeTitle": {
+    "message": "You lost with $LEFT$ left",
+    "placeholders": {
+      "left": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookMostOfYourTimeText": {
+    "message": "That’s most of your $INITIAL$. See where more time would have helped.",
+    "placeholders": {
+      "initial": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookPlentyOfTimeText": {
+    "message": "You had plenty of time. See where using more of it would have helped."
+  },
+  "hookTurnButton": {
+    "message": "See the turning point"
+  },
+  "hookLongThinkTitle_one": {
+    "message": "$COUNT$ second on move $NUMBER$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "number": {
+        "content": "$2"
+      }
+    }
+  },
+  "hookLongThinkTitle_other": {
+    "message": "$COUNT$ seconds on move $NUMBER$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "number": {
+        "content": "$2"
+      }
+    }
+  },
+  "hookLongThinkClockTitle": {
+    "message": "$TIME$ on move $NUMBER$",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      },
+      "number": {
+        "content": "$2"
+      }
+    }
+  },
+  "hookLongThinkText": {
+    "message": "Your longest think of the game. Did it pay off?"
+  },
+  "hookHugeThinkTitle_one": {
+    "message": "$COUNT$ second on one move",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookHugeThinkTitle_other": {
+    "message": "$COUNT$ seconds on one move",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookHugeThinkClockTitle": {
+    "message": "$TIME$ on one move",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookHalfOfClockText": {
+    "message": "Move $NUMBER$ took half of your clock. Was it worth it?",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookThirdOfClockText": {
+    "message": "Move $NUMBER$ took a third of your clock. Was it worth it?",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookSeeMoveButton": {
+    "message": "See move $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookTheyThoughtTitle": {
+    "message": "They thought for $TIME$, then lost",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookTheyThoughtText": {
+    "message": "That was on move $NUMBER$. See when it really slipped away.",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookTheyThoughtButton": {
+    "message": "See when it slipped"
+  },
+  "hookWhatWonTitle": {
+    "message": "What won it for you?"
+  },
+  "hookWhatWonButton": {
+    "message": "See what won it"
+  },
+  "hookWhereTurnedTitle": {
+    "message": "What decided it?"
+  },
+  "hookCouldWinTitle": {
+    "message": "Could you have won it?"
+  },
+  "hookCouldWinButton": {
+    "message": "See your best chance"
+  },
+  "hookMovesAndClocksText": {
+    "message": "It ended on move $NUMBER$, with $YOURS$ left on your clock and $THEIRS$ on theirs.",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "yours": {
+        "content": "$2"
+      },
+      "theirs": {
+        "content": "$3"
+      }
+    }
+  },
+  "hookMovesText": {
+    "message": "It ended on move $NUMBER$.",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookPosition": {
+    "message": "The position that this is about"
   }
 }
