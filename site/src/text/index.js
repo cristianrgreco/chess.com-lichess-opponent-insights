@@ -1,0 +1,37 @@
+import en from "./en.js";
+import ru from "./ru.js";
+
+export const LANGUAGES = { en, ru };
+const PLACEHOLDER = /\{(\w+)(?::(\w+))?\}/g;
+
+const codeOf = (language) => language.toLowerCase().split("-")[0];
+
+export const detectLanguage = (languages = navigator.languages) => (codeOf(languages[0] ?? "") === "ru" ? "ru" : "en");
+
+export const localeOf = (code, languages = navigator.languages) =>
+  languages.find((language) => codeOf(language) === code) ?? code;
+
+export const otherLanguages = (current, languages = navigator.languages) =>
+  Object.keys(LANGUAGES).filter(
+    (code) => code !== current && (code === detectLanguage(languages) || languages.map(codeOf).includes(code)),
+  );
+
+export function createText(code) {
+  const language = LANGUAGES[code];
+  const plurals = new Intl.PluralRules(language.locale);
+
+  const has = (key) => key in language.messages;
+  function t(key, params = {}) {
+    if (!has(key)) throw new Error(`No ${code} message called ${key}`);
+    return language.messages[key].replace(PLACEHOLDER, (_, name, form) => {
+      const value = form ? language.pieces[params[name]]?.[form] : params[name];
+      if (value === undefined || value === null) throw new Error(`${key} needs ${name}${form ? `:${form}` : ""}`);
+      return String(value);
+    });
+  }
+  const tCount = (key, count, params = {}) => t(`${key}_${plurals.select(count)}`, { count, ...params });
+
+  return { code, language, has, t, tCount };
+}
+
+export const sentenceCase = (text) => text.charAt(0).toLocaleUpperCase() + text.slice(1);

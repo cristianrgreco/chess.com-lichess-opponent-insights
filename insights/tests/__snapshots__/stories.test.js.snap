@@ -1,0 +1,620 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`chesscom-000 > tells the expected story 1`] = `
+"lost by resignation: lostInOneMove, plain
+decided, headline: levelUntil 14
+card: theyMissedMate
+accuracy: 83 and 92
+* you 14…O-O 51>12 ignoredMaterialThreat
+  they 17.Bxc6 7>17 missesMaterial"
+`;
+
+exports[`chesscom-001 > tells the expected story 1`] = `
+"won by time: savedByClock, plain
+headline: losingButTheyRanOut
+card: closeWin
+accuracy: 57 and 59
+  they 30.Nxd6 17>68 trapped
+  you 32…Rxg3 66>14 missesPiece"
+`;
+
+exports[`chesscom-002 > tells the expected story 1`] = `
+"won by time: wonByTheirMistake, plain
+headline: inControl 10
+card: closeWin
+accuracy: 92 and 85
+  they 8…Na5 49>71 losesMaterial
+  you 9.Ng5 71>50 missesMaterial
+* they 10…Nxd5 59>82 better"
+`;
+
+exports[`chesscom-003 > tells the expected story 1`] = `
+"lost by checkmate: thrownAway, plain
+decided, headline: winningTwice lost
+card: missedPiece
+accuracy: 64 and 71
+  you 7.d4 89>48 fork
+  they 9…g6 38>92 pieceLeft
+* you 10.Bc4 92>41 missesPiece"
+`;
+
+exports[`chesscom-004 > tells the expected story 1`] = `
+"won by resignation: comeback, plain
+headline: comeback 9
+card: whatWon
+accuracy: 85 and 56
+  you 8.Be2 37>18 kingAttack
+* they 15…Bc3+ 16>85 pieceMovedIntoDanger"
+`;
+
+exports[`chesscom-005 > tells the expected story 1`] = `
+"won by resignation: punishedMistake, plain
+headline: inControl 4
+card: whatWon
+accuracy: 90 and 54
+* they 4.g4 51>88 missesMaterial"
+`;
+
+exports[`chesscom-006 > tells the expected story 1`] = `
+"won by checkmate: wonByTheirMistake, plain
+headline: inControl 30
+card: whatWon
+accuracy: 82 and 75
+  they 2…Bc5 47>77 fork
+  you 27.c3 88>46 ignoredThreat
+* they 30…Kh6 28>85 losesMaterial"
+`;
+
+exports[`chesscom-007 > tells the expected story 1`] = `
+"won by time: wonByTheirMistake, plain
+headline: inControl 20
+card: theyMissedPiece
+accuracy: 68 and 62
+  they 8.Nd5 37>81 better
+  you 18…Qc6 98>50 pieceMovedIntoDanger
+* they 20.Bh3 53>97 losesMaterial"
+`;
+
+exports[`chesscom-008 > tells the expected story 1`] = `
+"won by checkmate: comeback, plain
+headline: comeback 12
+card: missedPiece
+accuracy: 82 and 47
+* they 20…Be7 15>100 allowsMate"
+`;
+
+exports[`chesscom-009 > tells the expected story 1`] = `
+"lost by time: thrownAway, plain
+headline: aheadThenLevel 25 27
+card: theyMissedPiece
+accuracy: 78 and 83
+  they 2…g6 47>90 fork
+* you 27.Rxe7+ 88>45 pieceMovedIntoDanger
+  you 29.e5 44>24 losesMaterial"
+`;
+
+exports[`chesscom-010 > tells the expected story 1`] = `
+"won by checkmate: comeback, plain
+headline: comeback 9
+card: theyMissedPiece
+accuracy: 51 and 45
+* they 11.Nxc6 21>81 gainsTime
+  you 12…Rxd8 81>20 better
+  they 23.Bxb5 11>52 betterDefence
+  they 24.Rc1 50>98 pieceMovedIntoDanger"
+`;
+
+exports[`chesscom-011 > tells the expected story 1`] = `
+"lost by checkmate: thrownAway, plain
+headline: winningUntil 9
+card: whereTurned
+accuracy: 71 and 88
+* you 9.d5 89>57 losesMaterial
+  you 10.e6 58>17 losesMaterial"
+`;
+
+exports[`chesscom-012 > tells the expected story 1`] = `
+"won by checkmate: comeback, plain
+headline: comeback 0
+card: whatWon
+accuracy: 70 and 45
+  they 28…h5 14>50 perpetualCheck
+  you 29.Qg5 50>10 better
+* they 30…a4 13>100 allowsMate"
+`;
+
+exports[`chesscom-013 > tells the expected story 1`] = `
+"lost by checkmate: lostInOneMove, plain
+decided, headline: decidedOn 35
+card: whereTurned
+accuracy: 77 and 91
+* you 35…Re5 50>0 allowsMate"
+`;
+
+exports[`chesscom-014 > tells the expected story 1`] = `
+"lost by resignation: lostInOneMove, plain
+decided, headline: decidedOn 15
+card: whereTurned
+accuracy: 78 and 82
+  you 5…Be6 45>22 better
+  they 15.g3 14>50 losesMaterial
+* you 15…Bh6 50>26 missesMaterial"
+`;
+
+exports[`chesscom-017 > tells the expected story 1`] = `
+"won by resignation: wonByTheirMistake, plain
+headline: inControl 17
+card: missedPiece
+accuracy: 92 and 86
+  they 8…d6 48>70 missesMaterial
+* they 17…Rf3 51>80 ignoredMaterialThreat"
+`;
+
+exports[`chesscom-021 > tells the expected story 1`] = `
+"won by checkmate: wonByTheirMistake, plain
+headline: inControl 15
+card: whatWon
+accuracy: 77 and 61
+  they 10…Nxc3 58>74 better
+  you 15.c4 86>55 losesMaterial
+* they 15…Nxd4 55>100 allowsMate"
+`;
+
+exports[`chesscom-022 > tells the expected story 1`] = `
+"lost by resignation: lostEarly, plain
+decided, headline: decidedOn 13
+card: resignedWithTime
+accuracy: 56 and 81
+* you 13…Qg6 55>13 pieceLeft"
+`;
+
+exports[`chesscom-023 > tells the expected story 1`] = `
+"won by resignation: punishedMistake, plain
+headline: inControl 14
+card: whatWon
+accuracy: 92 and 75
+* they 14.b3 50>79 better"
+`;
+
+exports[`chesscom-028 > tells the expected story 1`] = `
+"won by resignation: wonByTheirMistake, plain
+headline: inControl 5
+card: longThink
+accuracy: 88 and 75
+* they 5.f5 54>76 better
+  they 13.Nxe5 65>90 trapped
+  you 13…Nxe2 90>72 gainsTime
+  they 15.Bf4 70>91 fork"
+`;
+
+exports[`chesscom-030 > tells the expected story 1`] = `
+"lost by resignation: lostEarly, plain
+decided, headline: harderFrom 7
+card: resignedWithTime
+accuracy: 71 and 87
+* you 7…Nf6 30>11 fork"
+`;
+
+exports[`chesscom-031 > tells the expected story 1`] = `
+"lost by resignation: thrownAway, middle
+decided, headline: winningTwice lost
+card: theyMissedPiece
+accuracy: 35 and 40
+  they 9…Bxc2 61>84 gainsTime
+  they 10…O-O-O 78>92 losesMaterial
+  you 11.Re1 92>73 missesMaterial
+  you 13.Qa4 83>10 pieceMovedIntoDanger
+  they 13…Nf6 10>92 ignoredThreat
+* you 14.Nb5 92>4 ignoredThreat"
+`;
+
+exports[`chesscom-033 > tells the expected story 1`] = `
+"lost by resignation: lostEarly, plain
+decided, headline: winningUntil 14
+card: resignedWithTime
+accuracy: 50 and 67
+  you 9…g3 50>21 better
+  they 12.Qh5 24>73 losesMaterial
+* you 14…d6 71>10 ignoredMaterialThreat"
+`;
+
+exports[`chesscom-034 > tells the expected story 1`] = `
+"lost by resignation: thrownAway, middle
+decided, headline: aheadThenLost 5 21
+card: resignedWithTime
+accuracy: 52 and 74
+  they 15…c5 55>72 better
+  they 16…Na4 69>91 losesMaterial
+  you 17.Bc3 91>66 missesMaterial
+  they 17…Rab8 66>81 betterDefence
+  you 18.Rfb1 81>64 better
+* you 21.Qa5 73>10 ignoredThreat"
+`;
+
+exports[`chesscom-035 > tells the expected story 1`] = `
+"won by resignation: steadyWin, middle
+headline: inControl 12
+card: missedPiece
+accuracy: 65 and 56
+  you 6.e3 80>63 missesMaterial
+  they 8…Ng6 61>85 better
+  they 11…Qe7 68>82 better
+* they 12…Bg4 69>93 pieceMovedIntoDanger
+  you 13.Qg3 93>76 missesPiece
+  they 13…Nd7 76>93 ignoredThreat"
+`;
+
+exports[`chesscom-036 > tells the expected story 1`] = `
+"lost by checkmate: missedChance, middle
+decided, headline: chanceCame 17
+card: missedPiece
+accuracy: 69 and 78
+  you 5.Bb5 55>9 ignoredThreat
+  they 16…Qc4 14>75 pieceMovedIntoDanger
+* you 17.dxc5 75>13 missesPiece"
+`;
+
+exports[`chesscom-037 > tells the expected story 1`] = `
+"won by checkmate: steadyWin, middle
+headline: inControl 10
+card: missedMate
+accuracy: 92 and 87
+* they 10…Be6 66>90 fork
+  you 12.Qd4 92>70 missesPiece
+  they 15…f6 76>96 kingAttack"
+`;
+
+exports[`chesscom-039 > tells the expected story 1`] = `
+"won by time: savedByClock, middle
+headline: losingButTheyRanOut
+card: theyMissedPiece
+accuracy: 71 and 73
+  they 28.Kc2 28>77 losesMaterial
+  you 31…g6 59>11 ignoredThreat
+  they 32.Rh6 11>59 missesPiece
+  you 32…Nf5 59>22 ignoredMaterialThreat
+  they 41.g7 22>50 gainsTime
+  you 61…a3 50>8 promotion"
+`;
+
+exports[`chesscom-046 > tells the expected story 1`] = `
+"won by time: savedByClock, strong
+headline: losingButTheyRanOut
+card: theyMissedPiece
+accuracy: 82 and 87
+  you 9.Qc3 51>23 better
+  they 29…Ng4 49>73 betterDefence
+  you 41.Re1 88>64 betterDefence
+  you 42.Qc3 76>43 lostAdvantage
+  you 54.Kc2 61>44 missesMaterial
+  you 58.Kd3 47>16 better"
+`;
+
+exports[`chesscom-047 > tells the expected story 1`] = `
+"lost by time: outOfTimeAhead, middle
+headline: outOfTimeAhead
+card: clockRanOutAhead
+accuracy: 84 and 76
+  they 2…Nc6 56>92 pieceMovedIntoDanger
+  you 24.Rd6 89>60 pieceLeft
+  they 24…Be6 60>89 missesPiece
+  you 30.Kh2 87>51 fork
+  they 30…Qb7 51>88 missesMaterial"
+`;
+
+exports[`chesscom-048 > tells the expected story 1`] = `
+"drew by repetition: savedDraw, strong
+headline: savedDraw 8
+card: couldWin
+accuracy: 72 and 72
+  you 11.Bg5 60>17 better
+  they 11…Nxe4 17>33 better
+* they 16…O-O-O 28>72 betterDefence
+  you 17.Bd5 72>37 better
+  you 18.c4 45>29 better
+  you 22.b4 41>15 better
+  they 29…Qxc2 11>50 perpetualCheck"
+`;
+
+exports[`chesscom-053 > tells the expected story 1`] = `
+"won by resignation: steadyWin, middle
+headline: inControl 11
+card: longThink
+accuracy: 90 and 79
+  they 7.cxd5 39>52 better
+  they 8.Qh5+ 44>58 trapped
+* they 11.Ne2 68>89 fork"
+`;
+
+exports[`chesscom-054 > tells the expected story 1`] = `
+"lost by resignation: lostInOneMove, middle
+decided, headline: decidedOn 52
+card: whereTurned
+accuracy: 83 and 86
+  you 21.Rd1 42>14 pieceMovedIntoDanger
+  they 21…Ne2+ 14>34 missesPiece
+  they 29…e5+ 25>43 lostAdvantage
+  you 31.Bc6 46>26 losesMaterial
+  they 31…g5 26>50 missesMaterial
+* you 52.c6 43>20 missesMaterial"
+`;
+
+exports[`chesscom-061 > tells the expected story 1`] = `
+"lost by resignation: thrownAway, strong
+headline: aheadThenLevel 13 36
+card: whereTurned
+accuracy: 78 and 82
+  you 12.Be3 42>32 better
+  they 23…b4 46>78 better
+  you 24.c4 78>49 lostAdvantage
+  they 24…f5 49>84 better
+* you 36.b3 90>51 ignoredThreat
+  you 37.g3 52>29 better"
+`;
+
+exports[`chesscom-062 > tells the expected story 1`] = `
+"drew by repetition: winNotTaken, middle
+headline: winningTwice drew
+card: hugeThink
+accuracy: 65 and 66
+  you 9.Bg5 82>51 lostAdvantage
+  they 9…Bg4 51>74 losesMaterial
+  you 21.Rf3 96>50 missesPiece
+  they 21…Rg8 50>73 better
+  you 22.Rbf1 73>46 better
+  they 26…b6 55>100 allowsMate
+* you 29.Rff7 84>50 perpetualCheck"
+`;
+
+exports[`chesscom-071 > tells the expected story 1`] = `
+"lost by resignation: lostEarly, middle
+decided, headline: levelUntil 8
+card: resignedWithTime
+accuracy: 53 and 84
+  you 6.Qe2 56>35 better
+  they 6…Nd5 35>46 better
+* you 8.Nc3 43>9 pieceMovedIntoDanger"
+`;
+
+exports[`chesscom-073 > tells the expected story 1`] = `
+"lost by resignation: outplayed, middle
+headline: outplayed
+card: whereTurned
+accuracy: 90 and 96
+  you 7…d6 23>13 better"
+`;
+
+exports[`chesscom-076 > tells the expected story 1`] = `
+"lost by checkmate: lostInOneMove, strong
+decided, headline: decidedOn 48
+card: theyMissedMate
+accuracy: 81 and 88
+  they 26…Rg4 27>48 lostAdvantage
+  they 35…Rf8 49>71 kingAttack
+  you 36.Qxb4 71>51 lostAdvantage
+  they 41…Qf5 66>80 better
+  you 42.Qf3 80>50 lostAdvantage
+* you 48.Qg2 50>2 kingAttack"
+`;
+
+exports[`chesscom-077 > tells the expected story 1`] = `
+"drew by repetition: evenDraw, strong
+headline: closeDraw
+card: longThink
+accuracy: 93 and 94
+  you 25…g6 44>32 better"
+`;
+
+exports[`chesscom-080 > tells the expected story 1`] = `
+"drew by stalemate: winNotTaken, strong
+headline: winUntil 77
+card: couldWin
+accuracy: 81 and 86
+  they 33…Rc5 25>65 fork
+  you 34.Be4 65>39 missesMaterial
+* you 77.Bd3 100>50 stalemate"
+`;
+
+exports[`chesscom-082 > tells the expected story 1`] = `
+"lost by resignation: lostInOneMove, strong
+headline: chanceCame 30
+card: longThink
+accuracy: 84 and 91
+  they 28…Qc6 49>61 better
+  they 29…Ne4 61>72 betterDefence
+* you 30.Bxe4 72>50 lostAdvantage
+  you 36.Ne6 39>24 better
+  you 37.Nc5 22>11 better"
+`;
+
+exports[`chesscom-084 > tells the expected story 1`] = `
+"drew by repetition: savedDraw, strong
+headline: savedDraw 16
+card: couldWin
+accuracy: 91 and 89
+  you 24…g4 31>16 better
+* they 25.a4 16>38 better"
+`;
+
+exports[`chesscom-087 > tells the expected story 1`] = `
+"drew by stalemate: savedDraw, strong
+headline: savedDraw 4
+card: longThink
+accuracy: 91 and 86
+* they 68…g3 4>50 lostAdvantage"
+`;
+
+exports[`chesscom-092 > tells the expected story 1`] = `
+"lost by time: lostInOneMove, strong
+decided, headline: decidedOn 41
+card: longThink
+accuracy: 86 and 89
+  they 27.a5 32>47 ignoredMaterialThreat
+  you 31…Nd5 55>48 better
+  you 37…Ne6 52>40 gainsTime
+  they 39.Kg1 28>46 lostAdvantage
+* you 41…Nc5 47>17 better"
+`;
+
+exports[`chesscom-095 > tells the expected story 1`] = `
+"drew by repetition: evenDraw, strong
+headline: evenDraw
+card: couldWin
+accuracy: 98 and 97"
+`;
+
+exports[`chesscom-097 > tells the expected story 1`] = `
+"drew by other: evenDraw, strong
+headline: drawTheyWereBetter
+card: longThink
+accuracy: 92 and 94
+  you 25…Rc8 48>19 better
+  they 26.c5 19>32 gainsTime"
+`;
+
+exports[`chesscom-099 > tells the expected story 1`] = `
+"lost by resignation: outplayed, strong
+headline: outplayed
+card: missedPiece
+accuracy: 75 and 83
+  they 4.f3 47>56 missesMaterial
+  you 4…Nf6 56>46 ignoredMaterialThreat
+  they 6.d5 37>49 missesMaterial
+  you 8…d4 42>29 kingAttack
+  you 11…Qa5+ 18>9 betterDefence"
+`;
+
+exports[`chesscom-104 > tells the expected story 1`] = `
+"drew by agreement: tooShort, strong
+headline: none
+card: none
+accuracy: 88 and 94"
+`;
+
+exports[`lichess-106 > tells the expected story 1`] = `
+"lost by checkmate: thrownAway, middle
+decided, headline: winningTwice lost
+card: theyMissedMate
+accuracy: 57 and 82
+  they 24…Rbc7 79>89 better
+  you 25.Rxc7 89>74 better
+  you 36.h5+ 89>82 better
+  you 44.Rxh6 79>50 lostAdvantage
+  they 44…Rf7 50>86 better
+* you 48.f7 92>9 promotion"
+`;
+
+exports[`lichess-108 > tells the expected story 1`] = `
+"lost by resignation: outplayed, middle
+headline: outplayed
+card: resignedWithTime
+accuracy: 88 and 96
+  you 10…Bxg4 30>22 better"
+`;
+
+exports[`lichess-109 > tells the expected story 1`] = `
+"lost by time: outOfTimeAhead, strong
+headline: outOfTimeAhead
+card: clockRanOutAhead
+accuracy: 83 and 77
+  they 10.e3 60>88 ignoredThreat
+  you 10…Qb6 88>60 missesPiece
+  you 22…e5 50>30 better
+  they 23.Ne2 30>54 lostAdvantage
+  they 24.f4 45>54 better
+  they 31.Bf3 57>88 kingAttack"
+`;
+
+exports[`lichess-113 > tells the expected story 1`] = `
+"lost by time: outOfTimeAhead, middle
+headline: outOfTimeAhead
+card: missedPiece
+accuracy: 58 and 55
+  you 29…Qd7 90>58 lostAdvantage
+  they 32.Bh3 68>90 fork
+  you 33…Bxh3 95>43 missesPiece
+  they 34.Bf4 43>100 allowsMate
+  you 34…Bg4 100>41 missesMate
+  they 35.Ne4 41>98 losesMaterial"
+`;
+
+exports[`lichess-117 > tells the expected story 1`] = `
+"lost by checkmate: lostInOneMove, plain
+decided, headline: harderFrom 6
+card: theyMissedMate
+accuracy: 81 and 96
+* you 6…b4 25>5 ignoredThreat"
+`;
+
+exports[`lichess-129 > tells the expected story 1`] = `
+"lost by resignation: lostInOneMove, strong
+decided, headline: decidedOn 20
+card: longThink
+accuracy: 80 and 88
+  you 7.dxc5 54>35 kingAttack
+  you 8.cxd6 34>18 betterDefence
+  they 9…Bxc3+ 13>46 missesMaterial
+* you 20.Bxb7 51>12 pieceMovedIntoDanger"
+`;
+
+exports[`lichess-130 > tells the expected story 1`] = `
+"lost by resignation: resignedEven, middle
+headline: resignedEven
+card: whereTurned
+accuracy: 69 and 72
+  they 13.f4 41>61 better
+  you 15…gxf4 64>22 betterDefence
+  they 16.dxe6 22>38 better
+  you 16…Bxe6 38>25 wrongRecapture
+  they 17.Rxf4 25>60 lostAdvantage"
+`;
+
+exports[`lichess-131 > tells the expected story 1`] = `
+"lost by resignation: resignedEven, middle
+headline: resignedEven
+card: whereTurned
+accuracy: 92 and 92"
+`;
+
+exports[`lichess-149 > tells the expected story 1`] = `
+"drew by stalemate: winNotTaken, strong
+headline: winUntil 52
+card: couldWin
+accuracy: 85 and 89
+  they 18.Rhf1 57>87 ignoredMaterialThreat
+* you 52…f3 100>50 stalemate"
+`;
+
+exports[`lichess-193 > tells the expected story 1`] = `
+"won by checkmate: tooShort, middle
+headline: none
+card: none
+accuracy: 52 and 8"
+`;
+
+exports[`lichess-204 > tells the expected story 1`] = `
+"lost by time: thrownAway, strong
+headline: chanceCame 9
+card: whereTurned
+accuracy: 67 and 74
+  they 7…Bg4 55>81 better
+  they 8…Ne5 80>95 pieceMovedIntoDanger
+* you 9.Qa4+ 95>56 missesPiece
+  you 10.Nxe5 56>19 pieceLeft
+  they 12…O-O-O 31>59 better
+  you 17.Bb5 55>31 better
+  you 23.Bf5 48>14 ignoredThreat"
+`;
+
+exports[`lichess-205 > tells the expected story 1`] = `
+"lost by time: outOfTimeAhead, strong
+headline: outOfTimeAhead
+card: missedMate
+accuracy: 83 and 79
+  you 9…Nd7 59>46 gainsTime
+  they 11.Qe4 48>58 betterDefence
+  they 13.Qc2 56>69 betterDefence
+  they 18.Rd1 63>88 fork
+  you 19…Qd7 87>60 missesMaterial
+  they 20.Be3 60>84 gainsTime"
+`;

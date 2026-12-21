@@ -1,0 +1,150 @@
+import { Chess } from "chess.js";
+import { analyseGame } from "@insights/analysis.js";
+import {
+  arrowOf,
+  bestLineOf,
+  expectedMove,
+  isPlayedOut,
+  judge,
+  judgeOnLine,
+  mateQuiz,
+  movesFrom,
+  openingMoment,
+  playAnswer,
+  quizOf,
+  replyLineOf,
+  turnOf,
+} from "@/game/moments.js";
+import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
+import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
+
+const answers = readAnswers();
+
+async function analyse(id, options) {
+  const game = toGame(readGames().find((data) => data.id === id));
+  return { game, analysis: await analyseGame(game, createRecordedEngine(game, answers[id]), options) };
+}
+
+test("offers the lost game's turning move again", async () => {
+  const { game, analysis } = await analyse("chesscom-031");
+  const turn = turnOf(analysis);
+
+  expect(quizOf(game, analysis, turn)).toMatchObject({ ply: 26, played: "Nb5" });
+  expect(arrowOf(game, turn)).toEqual({ uci: "c2a4", tone: "bad" });
+  expect(bestLineOf(game, analysis, turn)).toMatchObject({ start: 26, tone: "good" });
+  expect(replyLineOf(game, analysis, turn)).toMatchObject({ start: 27, tone: "bad" });
+});
+
+test("offers the winning answer to their mistake, unless the player found it", async () => {
+  const missed = await analyse("chesscom-014");
+  const chance = missed.analysis.moments.find(({ ply }) => ply === 28);
+  expect(quizOf(missed.game, missed.analysis, chance)).toMatchObject({ ply: 29, isReply: true, answer: "Nc6" });
+
+  const found = await analyse("chesscom-037");
+  const turn = turnOf(found.analysis);
+  expect(turn.mine).toBe(false);
+  expect(quizOf(found.game, found.analysis, turn)).toBeNull();
+  expect(replyLineOf(found.game, found.analysis, turn)).toBeNull();
+});
+
+test("offers a safe move after losing on time", async () => {
+  const { game, analysis } = await analyse("chesscom-047");
+
+  expect(quizOf(game, analysis, null)).toMatchObject({ ply: game.positions.length - 1, isSafeMove: true });
+});
+
+test("opens on the move that the card was about", async () => {
+  const { analysis } = await analyse("lichess-113", { startsWithHook: true });
+
+  expect(openingMoment(analysis)).toMatchObject({ ply: analysis.hook.ply, isOnCard: true });
+});
+
+test("doesn't ask for a better move than a fair one", async () => {
+  const { game, analysis } = await analyse("chesscom-031");
+  const fair = { ...turnOf(analysis), reason: { kind: "notAMistake" } };
+
+  expect(quizOf(game, analysis, fair)).toBeNull();
+});
+
+test("every line and quiz can be played on the board", async () => {
+  for (const id of ["chesscom-003", "chesscom-010", "chesscom-062", "lichess-106", "lichess-204"]) {
+    const { game, analysis } = await analyse(id);
+    for (const moment of analysis.moments) {
+      const quiz = quizOf(game, analysis, moment);
+      const lines = [bestLineOf(game, analysis, moment), replyLineOf(game, analysis, moment)].filter(Boolean);
+
+      expect(lines.every(({ moves }) => moves.length > 0)).toBe(true);
+      if (quiz) expect(new Chess(game.positions[quiz.ply]).turn()).toEqual(game.colour);
+    }
+  }
+});
+
+test("only a mate solves a mate puzzle", async () => {
+  const { game, analysis } = await analyse("chesscom-037");
+  const quiz = mateQuiz(game, analysis.hook.ply);
+
+  expect(quiz.answer).toMatch(/#$/);
+  expect(await judge(null, game, quiz, { san: quiz.answer })).toMatchObject({ isGood: true });
+  expect(await judge(null, game, quiz, { san: quiz.played })).toMatchObject({ isGood: false });
+});
+
+test.each([
+  [-60, true],
+  [300, false],
+])("judges a move by what it leaves you with: %i for them", async (cp, isGood) => {
+  const engine = { evaluate: async () => ({ cp, mate: null, pv: ["e7e5"] }) };
+  const game = { positions: [new Chess().fen()] };
+  const [move] = movesFrom(game.positions[0], "e2").filter(({ to }) => to === "e4");
+
+  expect(await judge(engine, game, { ply: 0, top: 55 }, move)).toMatchObject({ isGood, reply: "e5" });
+});
+
+test("promotes to a queen", () => {
+  expect(movesFrom("8/P6k/8/8/8/8/8/K7 w - - 0 1", "a7")).toMatchObject([{ to: "a8", san: "a8=Q" }]);
+});
+
+const linesOf = async (id) => {
+  const { game, analysis } = await analyse(id);
+  return new Map(
+    analysis.moments.map((moment) => [moment.ply, quizOf(game, analysis, moment)?.line.join(" ") ?? null]),
+  );
+};
+
+test.each([
+  ["chesscom-014", 29, "Nc6 Nc3 Qxd4"],
+  ["chesscom-035", 10, "Nxd5 Be6 Bxd6"],
+  ["chesscom-014", 28, "Nc6 Nc3 Qxd4"],
+  ["chesscom-002", 15, "Nxe5 Nxb3 axb3"],
+  ["lichess-205", 37, "Nxf2 Kg2 Nxd1 Rxd1 Qd4 Ne4 Qxe5"],
+])("plays %s on from ply %i until something is won", async (id, ply, line) => {
+  expect((await linesOf(id)).get(ply)).toEqual(line);
+});
+
+test("asks for every move of a win, with their best answers in between", async () => {
+  const { game, analysis } = await analyse("chesscom-014");
+  let view = { step: 0, quiz: quizOf(game, analysis, turnOf(analysis)) };
+  view = { ...view, fen: view.quiz.fen };
+  const play = (san) => {
+    const move = new Chess(view.fen).move(san);
+    return { move: { san: move.san, fen: move.after }, ...judgeOnLine(view, move) };
+  };
+
+  expect(judgeOnLine(view, { san: "a6" })).toBeNull();
+  view = { ...view, attempt: play("Nc6") };
+  expect(view.attempt).toMatchObject({ isOnLine: true, reply: "Nc3" });
+  expect(isPlayedOut(view)).toBe(false);
+
+  view = playAnswer(view);
+  expect(view).toMatchObject({ step: 1, attempt: null, answer: { san: "Nc3" } });
+  expect(expectedMove(view)).toEqual("Qxd4");
+  view = { ...view, attempt: play("Qxd4") };
+  expect(view.attempt).toMatchObject({ isOnLine: true, reply: null });
+  expect(isPlayedOut(view)).toBe(true);
+});
+
+test("shows a better move until what it wins is on the board", async () => {
+  const { game, analysis } = await analyse("lichess-205");
+  const moment = analysis.moments.find(({ ply }) => ply === 37);
+
+  expect(bestLineOf(game, analysis, moment).moves.length).toBeGreaterThanOrEqual(moment.reason.within);
+});

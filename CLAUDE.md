@@ -4,7 +4,7 @@ Keep this file and the skills in `.claude/skills` up to date as you work. When y
 
 ## Node
 
-Use Node 26, as `.nvmrc` says. The shell's default `node` may be older, so check `node -v` before running npm: `engines` requires 26, and another npm version can rewrite `package-lock.json`.
+Use Node 26, as `.nvmrc` says. `api/`, `extensions/chrome/`, `insights/` and `site/` each have their own `package.json`: run npm inside them. The shell's default `node` may be older, so check `node -v` before running npm: `engines` requires 26, and another npm version can rewrite `package-lock.json`.
 
 ## Comments
 
@@ -12,7 +12,7 @@ Don't add comments: code, JSDoc, config files, workflows or test fixtures. The c
 
 ## ESLint
 
-`npm run lint` must pass in `api/` and `extensions/chrome/`.
+`npm run lint` must pass in `api/`, `extensions/chrome/`, `insights/` and `site/`.
 
 Fix violations the way the rule intends, following current best practice. For the React hooks rules, follow the React docs: derive state rather than setting it in an effect, call callback props from effects through `useEffectEvent`, and reset a component's state with a `key`.
 
@@ -24,7 +24,7 @@ Everything here is public, including pull requests, CI logs and CI artifacts. Ne
 
 Playwright traces record request headers. Any test that uses the real `LICHESS_PAT` must set `trace: "off"`, because CI uploads traces when a live test fails.
 
-`PRIVACY.md` is the privacy policy that the Chrome Web Store listing links to. When a change affects what the extension stores or sends, or what the API logs, update it and the README's privacy section in the same pull request, and tell the user if the data disclosures in the store dashboard need to change too. A policy isn't enough for sending anything new from the browser: the store also requires the player's consent inside the extension (question 10 of its User Data FAQ), so raise it with the user first.
+`PRIVACY.md` is the privacy policy that the Chrome Web Store listing links to. When a change affects what the extension stores or sends, or what the API logs, update it, the website's own privacy page (the `privacy_` texts in `site/src/text`) and the README's privacy section in the same pull request, and tell the user if the data disclosures in the store dashboard need to change too. A policy isn't enough for sending anything new from the browser: the store also requires the player's consent inside the extension (question 10 of its User Data FAQ), so raise it with the user first.
 
 ## Other services
 
@@ -120,6 +120,39 @@ When a change alters how the panels look, update everything that shows them in t
   git show origin/main:extensions/chrome/readme/hero.png | shasum
   ```
 
+## After a game: the card and the website
+
+Both ship as soon as they're merged and released: the user decided on 21 December 2026 that nothing is gated, because everything is tested locally first. The website goes live before the extension that links to it. The website is called Chess Game Insights, at chessgameinsights.com, which the user bought on 21 December 2026. The extension keeps its own name, because it's about opponents and the website is about the player's own games. The website's name leaves out Chess.com and Lichess, but its title and description say that it works with them, because that's what people search for.
+
+- **`insights/`** explains a finished game. It returns facts, never sentences, and the extension and the website each write their own text in English and Russian. Its README says how it's tested.
+- **`site/`** is the website. It runs Stockfish in the browser, only ever on finished games. The user found it scary to watch it analyse each game (21 December 2026), then asked for patterns without a click: so it reads quietly, with one line to pause it, and never says which games Stockfish has read. A row only dims, with an eye on its board, once the player has opened that game, as the user asked later that day.
+- **The card** in the extension shows the one thing most worth knowing about the game, from Stockfish, and links to the website. The address is in `extensions/chrome/.env`. If Chrome updates the extension while a game page is open, that page can't reach the background script any more, so everything the card asks for has to fail quietly (`canRequestCards`).
+
+How we know that it works: the website counts visits from the card, analysis times and failures, and answers to "Was this useful?", through `receiveReport` in `site/server`. The user decided on 21 December 2026 not to release without this. The extension itself reports nothing, because the store requires opt-in consent for that, so nobody sees a card that never appeared. The card's link says whether Stockfish had read the game (`&card=`), which shows how often it falls back to facts.
+
+Rules that shape it:
+
+- **The engine never runs during a game**, even unseen or on a server. Chess.com's fair play policy says "Do not perform any automated analysis or 'blunder checking' of your games in progress", and that it can detect such tools, so players could lose their accounts. The background script opens `src/offscreen` only once the game is over, and closes it when the card is ready. Before it does, it asks every tab whether a game is on (`IS_GAME_ON`), and never opens the engine if one is. `watch-games.js` answers on every page of both sites, with or without a panel, and sends `STOP_POSTGAME_ANALYSIS` as soon as a game starts, so the engine stops at once, even if another tab's card was still reading. It also stops when the page that asked goes away. That card then shows only facts, from `findFact`. `postgame.spec.js` checks both.
+- The user decided on 20 December 2026 that the engine may run in the extension after a game. Chess.com's page about its API tells extensions not to provide "engine analysis, move suggestions, automation, or anything else that could violate our Fair Play Policy". That policy is about games in progress, but the page makes no exception for finished games, so it's a grey area. The user was told so again on 21 December 2026, and chose to ship it.
+- The card and the website use the same analysis and the same text (`site/src/text`). To be ready in about 2 seconds, the card only works out the game's story (`onlyTheStory`), and its link names the move it talked about (`&move=`), so the website opens there even when its fuller analysis tells the story differently. `choose-card.js` picks what the card says, and the outline shows the engine's progress while it reads. If the engine can't start or takes over 30 seconds, the card falls back to `findFact`: a missed mate in one, the clocks, or a plain "What decided it?". Without Stockfish, a card must not judge a position. Cards about material or a missed piece were misleading in 39 of 303 real games, mostly "Holding on until move N", so they were removed or now need the engine.
+- The turning point never changes once it's shown. `analyseGame` checks the closest rival move too before naming one, in the same way for the card, the games list and the game's page, so they always agree. Don't retell the story later.
+- Wrong insights are worse than none. A reason is only given when two searches agree, or a third, deeper one settles it. To check a change, see "Checking on new games" in the insights' README.
+- Never hint that an opponent cheated. Lichess forbids it in public, and playing better than usual doesn't show it.
+- Nothing shows during a game. If the moves don't replay, or it isn't clear that the game was the player's own, show no card.
+
+The card and the website draw the board in the player's own colours (`read-board-colours.js`). Neither site gives the theme a name that both share: Chess.com's image addresses hold random IDs. So the extension samples a light and a dark square from the board's own image, and falls back to the site's default, which is green on Chess.com and brown on Lichess. Don't copy the player's pieces: Chess.com's aren't free to use, and many of Lichess's forbid commercial use.
+
+How the sites mark the end of a game, checked in December 2026:
+
+- **Chess.com:** `.result-row .game-result` has the result. The link in its window says how the game ended, after the `#`, in every language. `.game-over-modal-header-whiteWon` and `blackWon` are left out when the player won. Resign and draw buttons are only there for players, which is how `finished-game.js` tells your game from one you're watching. We read that in Chess.com's own code, but haven't seen it signed in yet.
+- **Chess.com's times** don't include a move that was never made, such as the think before resigning or running out of time. `inferTimeControl` allows for that.
+- **Lichess:** `.result-wrap .result` appears without a reload, and is empty for an aborted game. Its game export has one more clock than moves when the clock was running at the end.
+- A card has to fit its longest text in both languages: `longest-phrases.spec.js` checks every kind of card, with the real games in `tests/e2e/data/finished-games.json`. When adding a kind, add a game for it there.
+
+Merging to `main` hosts the website: see `site/DEPLOYING.md`. There's no switch, as the user decided on 21 December 2026, because everything can be checked locally first. It has to stay within CloudFront's free allowance, and the bucket's name, which the deploy job masks, never appears in a log.
+
+The extension ships code and text from `insights/` and `site/`, so a file there that it starts to use has to be in the `pre-include` paths of `.github/release-drafter.yml`.
+
 ## API
 
 Check any change to what the API asks Lichess or Chess.com for against the real site, with the live tests or a script, before merging: merging deploys it. Mocks only show what you expect. For example, Lichess's game export is one streamed response that can hold more games than asked for: asking for 64 streams 90. `fetchGames` stops reading at the 64th game.
@@ -132,7 +165,7 @@ The e2e tests can't show how the panels look on the live sites. After changing s
 
 To see how production is doing after a deploy or release, use the `check-production` skill.
 
-`api/github-deploy.yml` holds what deploys are allowed to do: the deploy role for GitHub Actions and the `chess-analytics-boundary` permissions boundary. CI doesn't deploy it. The user does, by hand, so a change to it has to be deployed before the pull request that needs it merges. The deploy role can only touch resources named `chess-analytics-prod-*`. Every IAM role or user in `serverless.yml` needs `chess-analytics-boundary` as its permissions boundary, and can do no more than the boundary allows. A new AWS service, or more access for the Lambda functions or the checks user, needs both changed first. Setting AWS up from scratch is in `api/DEPLOYING.md`.
+`api/github-deploy.yml` holds what deploys are allowed to do: the deploy role for GitHub Actions and the `chess-analytics-boundary` permissions boundary. CI doesn't deploy it. The user does, by hand, so a change to it has to be deployed before the pull request that needs it merges. The API and the website have a `serverless.yml` and a stack each, so either can be deployed without the other. The deploy role can only touch resources named `chess-analytics-prod-*` or `chess-analytics-site-prod-*`. Every IAM role or user in `serverless.yml` needs `chess-analytics-boundary` as its permissions boundary, and can do no more than the boundary allows. A new AWS service, or more access for the Lambda functions or the checks user, needs both changed first. Setting AWS up from scratch is in `api/DEPLOYING.md`.
 
 Lichess gives players a default rating, usually 1500, at speeds they've never played. Check the number of games before counting it as a rating.
 
@@ -162,7 +195,7 @@ API Gateway ends a request after 29 seconds with a 504 that the extension can't 
 
 Label pull requests that add or change features `enhancement`, so the next release is a minor version. Merging an API change deploys it, and publishing the draft release submits the extension to the store: leave both to the user. To release, follow the `release` skill, or `release-with-store-listing` when the draft release has store listing changes or adds a language.
 
-Not every merge deploys. On `main`, each workflow only runs when the merge changes one of its `on.push.paths`, so a pull request that only touches the extension deploys nothing, and one that only touches `api/README.md` does deploy. Before telling the user what a merge will do, compare `gh pr diff <number> --name-only` with those paths.
+Not every merge deploys. On `main`, each workflow only runs when the merge changes one of its `on.push.paths`, so a pull request that only touches the extension deploys nothing, unless it changes the picture that the website's home page uses, and one that only touches `api/README.md` does deploy. Before telling the user what a merge will do, compare `gh pr diff <number> --name-only` with those paths.
 
 When the user says to merge:
 
@@ -175,7 +208,7 @@ Release Drafter only counts pull requests that touch the `pre-include` paths in 
 
 Prefer an established action, such as Release Drafter or Dependabot, to custom workflow code or crons. Every job runs on the same pinned runner image. Keep runner and action versions the same everywhere, and when changing one, move them all to the latest stable version. Jobs that need write permission stay separate from the rest.
 
-Workflow steps run in `extensions/chrome` or `api` by default, which don't exist before `actions/checkout`, so a step before it needs `working-directory: .`. The release jobs only run against the store, so read a new step's first run closely.
+Workflow steps run in `extensions/chrome`, `api`, `insights` or `site` by default, which don't exist before `actions/checkout`, so a step before it needs `working-directory: .`. The release jobs only run against the store, so read a new step's first run closely.
 
 The extension is opted in to the store's verified CRX uploads, so the store rejects anything not signed with the `CWS_SIGNING_KEY` secret. The release jobs sign `dist` with the runner image's Google Chrome (`--pack-extension`) and upload `dist.crx`, never a zip.
 

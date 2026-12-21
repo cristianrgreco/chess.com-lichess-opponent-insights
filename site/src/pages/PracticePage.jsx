@@ -1,0 +1,272 @@
+import { useEffect, useState } from "react";
+import { encodeGame } from "@insights/handoff.js";
+import { Board } from "@/components/Board.jsx";
+import { Card } from "@/components/Card.jsx";
+import { GameFrame, Position } from "@/components/GameFrame.jsx";
+import { Link } from "@/components/Link.jsx";
+import { Message } from "@/components/Message.jsx";
+import { PlayerRow } from "@/components/PlayerRow.jsx";
+import { createBrowserEngine } from "@/engine/browser-engine.js";
+import { findPuzzles, lessonOf, RESULTS, SET_SIZE } from "@/game/practice.js";
+import { describePuzzleBoard, startPuzzle } from "@/game/puzzle.js";
+import { resumeReading } from "@/games/library.js";
+import { useLibrary } from "@/hooks/useLibrary.js";
+import { gamesAddress, useLocation } from "@/hooks/useLocation.js";
+import { usePageTitle } from "@/hooks/usePageTitle.js";
+import { PointerContext } from "@/hooks/usePointer.js";
+import { usePracticeSession } from "@/hooks/usePracticeSession.js";
+import { usePuzzle } from "@/hooks/usePuzzle.js";
+import { useText } from "@/hooks/useText.js";
+import { describePracticeCard, isSolved } from "@/text/describe-card.js";
+import { describeAdvice, describeHeadline, describeOpponent } from "@/text/describe.js";
+import { localeOf } from "@/text/index.js";
+
+const EMPTY_BOARD = "8/8/8/8/8/8/8/8 w - - 0 1";
+const THEIR_MOVE_MS = 500;
+const TONES = { [RESULTS.first]: "good", [RESULTS.later]: "even", [RESULTS.shown]: "bad" };
+const prefersStillness = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const addressOf = (game) => `/${game.site}/${game.id}#${encodeGame(game)}`;
+
+export function PracticePage() {
+  const { t } = useText();
+  usePageTitle(t("practice"));
+  const { query } = useLocation();
+  const pattern = query.get("pattern");
+  return <Practice key={pattern} pattern={pattern} />;
+}
+
+function Practice({ pattern }) {
+  const { t } = useText();
+  const { games, storyOf, read, readable, isChecking, isPaused, hasFailed } = useLibrary();
+  const puzzles = findPuzzles(games, storyOf, pattern);
+  const session = usePracticeSession(pattern, puzzles);
+  const [engine] = useState(() => createBrowserEngine());
+  useEffect(() => () => engine.stop(), [engine]);
+
+  const { done, current, waiting } = session;
+  const isStillReading = isChecking || (read < readable && !isPaused && !hasFailed);
+  if (current) {
+    const isRecorded = done.some(({ key }) => key === current.key);
+    const total = isStillReading ? SET_SIZE : Math.min(SET_SIZE, done.length + (isRecorded ? 0 : 1) + waiting);
+    return <Puzzle key={current.key} puzzle={current} session={session} total={total} engine={engine} />;
+  }
+  if (done.length < SET_SIZE && isStillReading) return <Searching done={done} />;
+  if (done.length > 0) return <Summary session={session} puzzles={puzzles} />;
+  if (isPaused && read < readable) {
+    return (
+      <Message
+        title={t("practicePaused")}
+        action={
+          <button type="button" className="button button--main" onClick={resumeReading}>
+            {t("resumeReading")}
+          </button>
+        }
+      >
+        {t("practicePausedWhy")}
+      </Message>
+    );
+  }
+  const title = puzzles.length > 0 ? "practiceEnough" : "practiceNone";
+  return (
+    <Message title={t(title)} action={<GamesLink />}>
+      {t(`${title}Why`)}
+    </Message>
+  );
+}
+
+const GamesLink = () => {
+  const { t } = useText();
+  return (
+    <Link className="button" href={gamesAddress()}>
+      {t("allGames")}
+    </Link>
+  );
+};
+
+function Searching({ done }) {
+  const { t } = useText();
+  return (
+    <GameFrame
+      story={
+        <>
+          <h1>{t("practice")}</h1>
+          <Progress done={done} total={SET_SIZE} />
+          <section className="card">
+            <p role="status">{t("practiceSearching")}</p>
+            <progress aria-label={t("practiceSearching")} />
+          </section>
+        </>
+      }
+      board={
+        <>
+          <PlayerRow name="" fallback="" clock={null} />
+          <Position chance={50}>
+            <Board fen={EMPTY_BOARD} label="" />
+          </Position>
+          <PlayerRow name="" fallback="" clock={null} />
+        </>
+      }
+    />
+  );
+}
+
+function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engine }) {
+  const text = useText();
+  const { t, code } = text;
+  const [view, setView] = useState(() => startPuzzle(quiz));
+  const [tries, setTries] = useState({ wasShown: false, hasFailed: false });
+  const [pointed, setPointed] = useState(null);
+  const [isTheirMove, setIsTheirMove] = useState(() => moment.ply > 0 && !prefersStillness());
+
+  useEffect(() => {
+    if (!isTheirMove) return undefined;
+    const timer = setTimeout(() => setIsTheirMove(false), THEIR_MOVE_MS);
+    return () => clearTimeout(timer);
+  }, [isTheirMove]);
+
+  const { done } = session;
+  const number = done.length + (done.some(({ key }) => key === session.current.key) ? 0 : 1);
+  const puzzle = usePuzzle({
+    engine,
+    game,
+    view,
+    setView,
+    isActive: !isTheirMove,
+    onSolved: () => session.record(tries.wasShown ? RESULTS.shown : tries.hasFailed ? RESULTS.later : RESULTS.first),
+  });
+  const isDone = isSolved(view) || done.some(({ key }) => key === session.current.key);
+  const card = describePracticeCard(text, game, analysis, { view, moment, isDone, isLast: number >= total });
+  const date = new Date(game.playedAt).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" });
+  const actions = {
+    ...puzzle,
+    takeBack: () => {
+      setTries({ ...tries, hasFailed: true });
+      puzzle.takeBack();
+    },
+    showAnswer: () => {
+      setTries({ ...tries, wasShown: true });
+      puzzle.showAnswer();
+    },
+    skip: session.skip,
+    next: session.next,
+  };
+  const chance = view.attempt?.chance ?? moment.before;
+
+  return (
+    <PointerContext value={setPointed}>
+      <GameFrame
+        story={
+          <>
+            <h1>{t("practice")}</h1>
+            <Progress done={done} total={total} number={number} />
+            <Card {...card} actions={actions} takesFocus={done.length > 0} />
+            {isDone && (
+              <section className="advice">
+                <h2>{t("nextTime")}</h2>
+                <p>{describeAdvice(text, game, analysis)}</p>
+              </section>
+            )}
+            <p className="small practice__from">
+              {t("practiceFrom", { opponent: describeOpponent(text, game), date })}{" "}
+              {isDone && <Link href={addressOf(game)}>{t("practiceWholeGame")}</Link>}
+            </p>
+          </>
+        }
+        board={
+          <>
+            <PlayerRow {...game.players.opponent} fallback={t("opponentFallback")} clock={null} />
+            <Position chance={chance}>
+              <Board
+                {...(isTheirMove ? { fen: game.positions[moment.ply - 1] } : describePuzzleBoard(view))}
+                hasLabels
+                site={game.site}
+                pointed={pointed}
+                isFlipped={game.side === "black"}
+                label={t("board")}
+                onPick={puzzle.pick}
+                canDrag={puzzle.canDrag}
+              />
+            </Position>
+            <PlayerRow
+              {...game.players.you}
+              fallback={t("youFallback")}
+              clock={game.moves[moment.ply - 2]?.clock ?? null}
+            />
+          </>
+        }
+      />
+    </PointerContext>
+  );
+}
+
+function Progress({ done, total, number = done.length + 1 }) {
+  const { t } = useText();
+  return (
+    <div className="practice__progress">
+      <span>{t("practiceProgress", { number, total })}</span>
+      <ol aria-hidden="true">
+        {Array.from({ length: total }, (_, i) => (
+          <li key={i} className={done[i]?.result ?? (i === number - 1 ? "current" : "")} />
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function Summary({ session: { done, startAgain }, puzzles }) {
+  const text = useText();
+  const { t } = text;
+  const shown = done.flatMap(({ key, result }) => {
+    const puzzle = puzzles.find((other) => other.key === key);
+    return puzzle ? [{ ...puzzle, result }] : [];
+  });
+  const found = done.filter(({ result }) => result === RESULTS.first).length;
+  const lesson = lessonOf(shown);
+
+  return (
+    <div className="games">
+      <h1>{t("practiceDone", { found, total: done.length })}</h1>
+      {lesson && (
+        <section className="advice practice__lesson">
+          <h2>
+            {t("practiceLesson", {
+              count: lesson.count,
+              total: done.length,
+              pattern: t(`pattern_${lesson.pattern}`).toLowerCase(),
+            })}
+          </h2>
+          <p>{describeAdvice(text, ...lessonExample(shown, lesson))}</p>
+        </section>
+      )}
+      <ul className="games__list">
+        {shown.map(({ key, game, analysis, quiz, result }) => (
+          <li key={key}>
+            <Link className={`game-row game-row--${TONES[result]}`} href={addressOf(game)}>
+              <Board fen={quiz.fen} isFlipped={game.side === "black"} label="" site={game.site} />
+              <span className="game-row__text">
+                <b>{describeHeadline(text, game, analysis)}</b>
+                <span>{t("practiceAnswer", { move: quiz.answer })}</span>
+              </span>
+              <span className="game-row__pattern">{t(`practice_${result}`)}</span>
+              <span className="game-row__details">
+                <span>{describeOpponent(text, game)}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {found < done.length && <p>{t("practiceTomorrow")}</p>}
+      <div className="buttons">
+        <button type="button" className="button button--main" onClick={startAgain}>
+          {t("practiceMore")}
+        </button>
+        <GamesLink />
+      </div>
+    </div>
+  );
+}
+
+function lessonExample(shown, { pattern }) {
+  const { game, analysis } = shown.find((puzzle) => lessonOf([puzzle, puzzle])?.pattern === pattern);
+  return [game, analysis];
+}

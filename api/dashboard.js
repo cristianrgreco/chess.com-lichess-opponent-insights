@@ -93,6 +93,34 @@ export const widgets = [
     unit: "ms",
     metrics: [lambda("Duration", "Typical", { stat: "p50" }), lambda("Duration", "Slowest", { stat: "Maximum" })],
   }),
+  heading("## Website"),
+  graph({
+    title: "Cards opened, per day",
+    isBars: true,
+    stat: "SampleCount",
+    metrics: [ours("CardsWithStockfish", "Cards opened")],
+  }),
+  graph({
+    title: "Explanations found useful, and cards that Stockfish had read",
+    stat: "Average",
+    metrics: [
+      ours("UsefulExplanations", "Share of answers that were yes"),
+      ours("CardsWithStockfish", "Share of cards with Stockfish"),
+    ],
+  }),
+  graph({
+    title: "Answers and failed analyses, per day",
+    isBars: true,
+    metrics: [
+      ours("UsefulExplanations", "Answers", { stat: "SampleCount" }),
+      ours("AnalysisFailures", "Failed analyses"),
+    ],
+  }),
+  graph({
+    title: "How long analysing a game takes",
+    unit: "ms",
+    metrics: [ours("AnalysisTime", "Typical", { stat: "p50" }), ours("AnalysisTime", "Slowest 10%", { stat: "p90" })],
+  }),
 ];
 
 export const body = JSON.stringify({ start: "-P28D", widgets });

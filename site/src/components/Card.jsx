@@ -1,0 +1,68 @@
+import { useEffect, useRef, useState } from "react";
+import { MoveText } from "@/components/MoveText.jsx";
+import { useText } from "@/hooks/useText.js";
+
+export function Card({
+  isAboutChances = false,
+  takesFocus = false,
+  heading,
+  swing = "",
+  isGood = false,
+  sentences,
+  buttons,
+  actions,
+  children,
+}) {
+  const { t } = useText();
+  const [isFromKeyboard, setIsFromKeyboard] = useState(false);
+  const row = useRef(null);
+  const title = useRef(null);
+  useEffect(() => {
+    if (takesFocus) title.current.focus({ preventScroll: true });
+  }, [takesFocus]);
+
+  const [firstAction] = buttons.map(({ action }) => action);
+
+  useEffect(() => {
+    if (isFromKeyboard && document.activeElement === document.body) row.current?.querySelector("button")?.focus();
+  }, [isFromKeyboard, firstAction]);
+
+  return (
+    <section className="card">
+      <div className="card__text" aria-live="polite">
+        <div className="card__heading">
+          <h2 ref={title} tabIndex={-1}>
+            <MoveText>{heading}</MoveText>
+          </h2>
+          {swing && (
+            <span className="card__swing">
+              {isAboutChances && <small>{t("chancesWere")} </small>}
+              <b className={isGood ? "good" : "bad"}>{swing}</b>
+            </span>
+          )}
+        </div>
+        <p>
+          <MoveText>{sentences.join(" ")}</MoveText>
+        </p>
+      </div>
+      {buttons.length > 0 && (
+        <div className="buttons" ref={row}>
+          {buttons.map(({ action, label, isMain }) => (
+            <button
+              key={action}
+              type="button"
+              className={`button ${isMain ? "button--main" : ""}`}
+              onClick={(event) => {
+                setIsFromKeyboard(event.detail === 0);
+                actions[action]();
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}

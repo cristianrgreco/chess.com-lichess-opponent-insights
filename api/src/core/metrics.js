@@ -6,6 +6,10 @@ export const METRICS = {
   ChesscomFailures: "Count",
   LichessFailures: "Count",
   RejectedLookups: "Count",
+  CardsWithStockfish: "None",
+  AnalysisTime: "Milliseconds",
+  AnalysisFailures: "Count",
+  UsefulExplanations: "None",
 };
 
 export function recordMetrics(values) {

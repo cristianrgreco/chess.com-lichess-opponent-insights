@@ -1,0 +1,25 @@
+import path from "node:path";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
+export const resolve = {
+  alias: {
+    "@": path.resolve(import.meta.dirname, "src"),
+    "@insights": path.resolve(import.meta.dirname, "../insights/src"),
+    "@extension": path.resolve(import.meta.dirname, "../extensions/chrome"),
+  },
+  dedupe: ["chess.js"],
+};
+
+export default defineConfig({
+  plugins: [react()],
+  resolve,
+  test: {
+    globals: true,
+    environment: "jsdom",
+    setupFiles: "./tests/setup.js",
+    include: ["tests/unit/**/*.test.{js,jsx}"],
+    clearMocks: true,
+    silent: "passed-only",
+  },
+});

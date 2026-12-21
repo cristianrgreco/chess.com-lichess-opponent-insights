@@ -7,7 +7,7 @@ Parameters:
     NoEcho: true
   budgetDollars:
     Type: Number
-    Default: 1
+    Default: 3
 
 Conditions:
   hasBudgetEmail:
@@ -64,7 +64,8 @@ Resources:
           - Effect: Allow
             Action: logs:*
             Resource:
-              Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/chess-analytics-prod-*
+              - Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/chess-analytics-prod-*
+              - Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/chess-analytics-site-prod-*
           - Effect: Allow
             Action:
               - logs:DescribeLogGroups
@@ -121,7 +122,8 @@ Resources:
                   - cloudformation:ListStackResources
                   - cloudformation:GetTemplate
                 Resource:
-                  Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/chess-analytics-prod/*
+                  - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/chess-analytics-prod/*
+                  - Fn::Sub: arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/chess-analytics-site-prod/*
               - Effect: Allow
                 Action:
                   - cloudformation:ValidateTemplate
@@ -137,11 +139,13 @@ Resources:
               - Effect: Allow
                 Action: lambda:*
                 Resource:
-                  Fn::Sub: arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:chess-analytics-prod-*
+                  - Fn::Sub: arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:chess-analytics-prod-*
+                  - Fn::Sub: arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:chess-analytics-site-prod-*
               - Effect: Allow
                 Action: logs:*
                 Resource:
-                  Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/chess-analytics-prod-*
+                  - Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/chess-analytics-prod-*
+                  - Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/chess-analytics-site-prod-*
               - Effect: Allow
                 Action: apigateway:*
                 Resource:
@@ -162,6 +166,7 @@ Resources:
                   - iam:PutUserPermissionsBoundary
                 Resource:
                   - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/chess-analytics-prod-*
+                  - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/chess-analytics-site-prod-*
                   - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:user/chess-analytics-prod-*
                 Condition:
                   StringEquals:
@@ -187,6 +192,7 @@ Resources:
                   - iam:UntagUser
                 Resource:
                   - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/chess-analytics-prod-*
+                  - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/chess-analytics-site-prod-*
                   - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:user/chess-analytics-prod-*
               - Effect: Allow
                 Action:
@@ -202,6 +208,98 @@ Resources:
                 Resource:
                   Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:policy/chess-analytics-prod-*
               - Effect: Allow
+                Action: s3:*
+                Resource:
+                  - Fn::Sub: arn:${AWS::Partition}:s3:::chess-analytics-site-prod-*
+                  - Fn::Sub: arn:${AWS::Partition}:s3:::chess-analytics-site-prod-*/*
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:cloudformation:us-east-1:${AWS::AccountId}:stack/chess-analytics-site-certificate/*
+              - Effect: Allow
+                Action: route53:ChangeResourceRecordSets
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:route53:::hostedzone/*
+                Condition:
+                  ForAllValues:StringEquals:
+                    route53:ChangeResourceRecordSetsNormalizedRecordNames:
+                      - chessgameinsights.com
+                      - www.chessgameinsights.com
+                    route53:ChangeResourceRecordSetsRecordTypes:
+                      - A
+                      - AAAA
+              - Effect: Allow
+                Action:
+                  - route53:GetChange
+                  - route53:GetHostedZone
+                  - route53:ListHostedZones
+                  - route53:ListHostedZonesByName
+                  - route53:ListResourceRecordSets
+                Resource: "*"
+              - Effect: Allow
+                Action: cloudfront:CreateDistribution
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestTag/project: chess-analytics-site-prod
+              - Effect: Allow
+                Action: cloudfront:TagResource
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/*
+                Condition:
+                  StringEquals:
+                    aws:RequestTag/project: chess-analytics-site-prod
+              - Effect: Allow
+                Action:
+                  - cloudfront:CreateFunction
+                  - cloudfront:CreateOriginAccessControl
+                  - cloudfront:CreateResponseHeadersPolicy
+                Resource: "*"
+              - Effect: Allow
+                Action:
+                  - cloudfront:GetDistribution
+                  - cloudfront:GetDistributionConfig
+                  - cloudfront:ListTagsForResource
+                  - cloudfront:GetInvalidation
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/*
+              - Effect: Allow
+                Action:
+                  - cloudfront:UpdateDistribution
+                  - cloudfront:DeleteDistribution
+                  - cloudfront:UntagResource
+                  - cloudfront:CreateInvalidation
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/*
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/project: chess-analytics-site-prod
+              - Effect: Allow
+                Action:
+                  - cloudfront:GetOriginAccessControl
+                  - cloudfront:GetOriginAccessControlConfig
+                  - cloudfront:UpdateOriginAccessControl
+                  - cloudfront:DeleteOriginAccessControl
+                  - cloudfront:GetResponseHeadersPolicy
+                  - cloudfront:GetResponseHeadersPolicyConfig
+                  - cloudfront:UpdateResponseHeadersPolicy
+                  - cloudfront:DeleteResponseHeadersPolicy
+                Resource:
+                  - Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:origin-access-control/*
+                  - Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:response-headers-policy/*
+              - Effect: Allow
+                Action:
+                  - cloudfront:UpdateFunction
+                  - cloudfront:PublishFunction
+                  - cloudfront:DescribeFunction
+                  - cloudfront:GetFunction
+                  - cloudfront:DeleteFunction
+                  - cloudfront:ListTagsForResource
+                  - cloudfront:TagResource
+                  - cloudfront:UntagResource
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:function/chess-analytics-site-prod-*
+              - Effect: Allow
                 Action:
                   - cloudwatch:PutDashboard
                   - cloudwatch:GetDashboard
@@ -214,7 +312,8 @@ Resources:
               - Effect: Allow
                 Action: iam:PassRole
                 Resource:
-                  Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/chess-analytics-prod-*
+                  - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/chess-analytics-prod-*
+                  - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/chess-analytics-site-prod-*
                 Condition:
                   StringEquals:
                     iam:PassedToService: lambda.amazonaws.com

@@ -1,0 +1,68 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { analyseGame } from "@insights/analysis.js";
+import { createBrowserEngine } from "@/engine/browser-engine.js";
+import { createRememberingEngine } from "@/engine/remembering-engine.js";
+import { holdReading } from "@/games/library.js";
+import { readAnalysis, readAnswers, saveAnalysis } from "@/games/saved.js";
+import { sendReport } from "@/reports.js";
+
+const isShowing = () => document.visibilityState === "visible";
+function subscribeToShowing(onChange) {
+  document.addEventListener("visibilitychange", onChange);
+  return () => document.removeEventListener("visibilitychange", onChange);
+}
+
+const hasStory = ({ phase }) => phase !== "reading";
+
+export function useAnalysis(game, { startsWithHook, focus = null }) {
+  const [state, setState] = useState({ phase: "reading", read: 0, chances: [] });
+  const isVisible = useSyncExternalStore(subscribeToShowing, isShowing);
+  const answers = useRef(null);
+  const isFinished = useRef(false);
+
+  useEffect(() => {
+    if (!isVisible || isFinished.current) return undefined;
+    const engine = createBrowserEngine();
+    const release = holdReading();
+    let isCurrent = true;
+    const update = (next) => isCurrent && setState((shown) => (hasStory(shown) && !hasStory(next) ? shown : next));
+    function finish(last) {
+      isFinished.current = true;
+      update(last);
+    }
+
+    async function analyse() {
+      const saved = await readAnalysis(game);
+      if (saved) return isCurrent && finish(saved);
+      const known = answers.current ?? (await readAnswers(game));
+      const remembering = createRememberingEngine(engine, known);
+      if (!isCurrent) return;
+      answers.current = remembering.answers;
+      const started = performance.now();
+      const analysis = await analyseGame(game, remembering, { onUpdate: update, startsWithHook, focus });
+      if (!isCurrent) return;
+      if (!known) sendReport({ type: "analysis", ms: Math.round(performance.now() - started) });
+      finish(analysis);
+      await saveAnalysis(game, analysis);
+    }
+    analyse()
+      .catch((err) => {
+        if (!isCurrent) return;
+        console.error("Couldn't analyse the game", err);
+        sendReport({ type: "analysis", ms: null });
+        finish({ phase: "failed" });
+      })
+      .finally(() => {
+        engine.stop();
+        release();
+      });
+
+    return () => {
+      isCurrent = false;
+      engine.stop();
+      release();
+    };
+  }, [game, startsWithHook, focus, isVisible]);
+
+  return state;
+}

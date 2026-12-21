@@ -153,11 +153,16 @@ The [dashboard](https://eu-west-2.console.aws.amazon.com/cloudwatch/home?region=
 
 Its numbers are metrics that the API writes to its log in CloudWatch's [embedded metric format](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Embedded_Metric_Format.html). They're kept for 15 months, name nobody and leave out our own live tests:
 
-| Metric                                    |                                                                                             |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `ChesscomLookupTime`, `LichessLookupTime` | How long each lookup that worked took. Their sample count is the number of lookups          |
-| `ChesscomFailures`, `LichessFailures`     | Lookups that ended in any other error, such as a timeout or a rate limit                    |
-| `RejectedLookups`                         | Lookups that ended in 400 or 404: not a player, or a game type that the API doesn't support |
+| Metric                                    |                                                                                                                                                                                                            |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ChesscomLookupTime`, `LichessLookupTime` | How long each lookup that worked took. Their sample count is the number of lookups                                                                                                                         |
+| `ChesscomFailures`, `LichessFailures`     | Lookups that ended in any other error, such as a timeout or a rate limit                                                                                                                                   |
+| `RejectedLookups`                         | Lookups that ended in 400 or 404: not a player, or a game type that the API doesn't support                                                                                                                |
+| `CardsWithStockfish`                      | Visits to the website from the extension's card: 1 when Stockfish had read the game, 0 when the card only had facts. The sample count is the number of visits, and the average is the share with Stockfish |
+| `AnalysisTime`, `AnalysisFailures`        | How long the website took to analyse a game, and how many times it couldn't                                                                                                                                |
+| `UsefulExplanations`                      | Answers to "Was this useful?": 1 for yes, 0 for no. The average is the share of yes                                                                                                                        |
+
+The last four come from the website, which posts to `/report` ([`receive-report.js`](../site/server/receive-report.js)). Each answer to "Was this useful?" is also logged for a year, with its reasons, note, move and position, and without a name.
 
 A Lichess lookup with a missing or refused access token (401) isn't counted. Before adding a metric, read [what it costs](DEPLOYING.md#what-it-costs).
 

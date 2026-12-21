@@ -1,0 +1,247 @@
+import { useRef, useState } from "react";
+import { columnOf, followPieces, readPieces, rowOf, squareName } from "@/components/pieces.js";
+import { inkOn } from "@/board-colours.js";
+import { useBoardColours } from "@/hooks/useBoards.js";
+import { useText } from "@/hooks/useText.js";
+
+const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+const FILES = [..."abcdefgh"];
+const RANKS = [..."87654321"];
+const SHAFT = 0.08;
+const HEAD = 0.23;
+const SQUARES = Array.from({ length: 64 }, (_, i) => ({
+  name: squareName(i % 8, Math.floor(i / 8)),
+  isDark: (Math.floor(i / 8) + i) % 2 === 1,
+}));
+
+const pictureOf = (code) => `/pieces/${code === code.toUpperCase() ? "w" : "b"}${code.toUpperCase()}.svg`;
+
+function usePieces(fen) {
+  const [followed, setFollowed] = useState(() => ({ fen, pieces: followPieces([], readPieces(fen)) }));
+  if (followed.fen === fen) return followed.pieces;
+  const pieces = followPieces(followed.pieces, readPieces(fen));
+  setFollowed({ fen, pieces });
+  return pieces;
+}
+
+export function Board({
+  fen,
+  isFlipped = false,
+  marks = {},
+  targets = [],
+  arrows = [],
+  pointed = null,
+  hasLabels = false,
+  site = "chesscom",
+  label,
+  onPick = null,
+  canDrag = () => false,
+}) {
+  const pieces = usePieces(fen);
+  const [light, dark] = useBoardColours(site);
+  const [dragging, setDragging] = useState(null);
+  const board = useRef(null);
+  const place = (square) => {
+    const [x, y] = [columnOf(square), rowOf(square)];
+    return isFlipped ? [7 - x, 7 - y] : [x, y];
+  };
+  const squares = isFlipped ? SQUARES.toReversed() : SQUARES;
+
+  function squareUnder(event) {
+    const { left, top, width } = board.current.getBoundingClientRect();
+    const [x, y] = [event.clientX - left, event.clientY - top].map((pixels) => Math.floor((pixels / width) * 8));
+    if (x < 0 || x > 7 || y < 0 || y > 7) return null;
+    return isFlipped ? squareName(7 - x, 7 - y) : squareName(x, y);
+  }
+
+  function pointAt(event) {
+    const { left, top, width } = board.current.getBoundingClientRect();
+    return { x: (event.clientX - left) / width, y: (event.clientY - top) / width };
+  }
+
+  function startDrag(event) {
+    const square = squareUnder(event);
+    if (!onPick || event.button !== 0 || !square) return;
+    if (!canDrag(square)) {
+      onPick(square);
+      return;
+    }
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging({ square, ...pointAt(event), isMoving: false, wasPicked: marks[square] === "on" });
+    if (marks[square] !== "on") onPick(square);
+  }
+
+  function moveDrag(event) {
+    if (!dragging) return;
+    setDragging({ ...dragging, ...pointAt(event), isMoving: true });
+  }
+
+  function endDrag(event) {
+    if (!dragging) return;
+    const target = squareUnder(event);
+    setDragging(null);
+    if (target && target !== dragging.square) onPick(target);
+    else if (target === dragging.square && dragging.wasPicked && !dragging.isMoving) onPick(target);
+  }
+
+  return (
+    <div
+      ref={board}
+      className={["board", onPick && "board--playable", dragging?.isMoving && "board--dragging"]
+        .filter(Boolean)
+        .join(" ")}
+      style={{ "--square": light, "--square-dark": dark, "--ink-on-light": inkOn(light), "--ink-on-dark": inkOn(dark) }}
+      onPointerDown={startDrag}
+      onPointerMove={moveDrag}
+      onPointerUp={endDrag}
+      onPointerCancel={() => setDragging(null)}
+    >
+      {onPick ? (
+        <PlayableSquares squares={squares} pieces={pieces} marks={marks} onPick={onPick} />
+      ) : (
+        <div className="board__squares" role="img" aria-label={label}>
+          {squares.map((square) => (
+            <span key={square.name} className={classOf(square, marks)} />
+          ))}
+        </div>
+      )}
+      {hasLabels && <Labels isFlipped={isFlipped} />}
+      <div className="board__pieces" aria-hidden="true">
+        {pieces.map(({ id, square, code }) => {
+          const isHeld = dragging?.isMoving && dragging.square === square;
+          const [x, y] = isHeld ? [dragging.x * 8 - 0.5, dragging.y * 8 - 0.5] : place(square);
+          return (
+            <img
+              key={id}
+              className={`piece ${isHeld ? "piece--held" : ""}`}
+              src={pictureOf(code)}
+              alt=""
+              draggable={false}
+              style={{ translate: `${x * 100}% ${y * 100}%` }}
+            />
+          );
+        })}
+      </div>
+      {pointed && <Pointed place={place(pointed)} />}
+      {targets.length > 0 && (
+        <div className="board__targets" aria-hidden="true">
+          {targets.map((square) => {
+            const [x, y] = place(square);
+            const isCapture = pieces.some((piece) => piece.square === square);
+            return (
+              <span
+                key={square}
+                className={`target ${isCapture ? "target--capture" : ""}`}
+                style={{ translate: `${x * 100}% ${y * 100}%` }}
+              />
+            );
+          })}
+        </div>
+      )}
+      <svg className="board__arrows" viewBox="0 0 8 8" aria-hidden="true">
+        {arrows.map(({ uci, tone }) => (
+          <path key={uci} className={`arrow arrow--${tone}`} d={arrowPath(uci, isFlipped)} />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+function Labels({ isFlipped }) {
+  const files = isFlipped ? FILES.toReversed() : FILES;
+  const ranks = isFlipped ? RANKS.toReversed() : RANKS;
+  return (
+    <div className="board__labels" aria-hidden="true">
+      <span className="board__ranks">
+        {ranks.map((rank) => (
+          <span key={rank}>{rank}</span>
+        ))}
+      </span>
+      <span className="board__files">
+        {files.map((file) => (
+          <span key={file}>{file}</span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+const Pointed = ({ place: [x, y] }) => (
+  <div className="board__targets" aria-hidden="true">
+    <span className="pointed" style={{ translate: `${x * 100}% ${y * 100}%` }} />
+  </div>
+);
+
+function PlayableSquares({ squares, pieces, marks, onPick }) {
+  const { t, language } = useText();
+  const codes = new Map(pieces.map(({ square, code }) => [square, code]));
+  const [active, setActive] = useState(() => pieces[0]?.square ?? squares[0].name);
+  const buttons = useRef({});
+
+  function move(event, index) {
+    const step = STEPS[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const column = Math.min(7, Math.max(0, (index % 8) + step[0]));
+    const row = Math.min(7, Math.max(0, Math.floor(index / 8) + step[1]));
+    const { name } = squares[row * 8 + column];
+    setActive(name);
+    buttons.current[name].focus();
+  }
+
+  function describe(name) {
+    const code = codes.get(name);
+    if (!code) return name;
+    const forms = language.pieces[code.toLowerCase()];
+    const side = t(code === code.toUpperCase() ? "white" : "black");
+    return t("square", { square: name, piece: forms.name ?? forms.nom, side });
+  }
+
+  return (
+    <div className="board__squares" role="group" aria-label={t("board")}>
+      {squares.map((square, index) => (
+        <button
+          key={square.name}
+          ref={(button) => {
+            buttons.current[square.name] = button;
+          }}
+          type="button"
+          className={classOf(square, marks)}
+          aria-label={describe(square.name)}
+          tabIndex={square.name === active ? 0 : -1}
+          onKeyDown={(event) => move(event, index)}
+          onClick={(event) => {
+            setActive(square.name);
+            if (event.detail === 0) onPick(square.name);
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+const classOf = ({ name, isDark }, marks) =>
+  ["square", isDark && "square--dark", marks[name] && `square--${marks[name]}`].filter(Boolean).join(" ");
+
+function arrowPath(uci, isFlipped) {
+  const centre = (square) => {
+    const [x, y] = [columnOf(square) + 0.5, rowOf(square) + 0.5];
+    return isFlipped ? [8 - x, 8 - y] : [x, y];
+  };
+  const [x1, y1] = centre(uci.slice(0, 2));
+  const [x2, y2] = centre(uci.slice(2, 4));
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  const [ux, uy] = [(x2 - x1) / length, (y2 - y1) / length];
+  const point = (along, across) =>
+    `${(x1 + ux * along - uy * across).toFixed(3)} ${(y1 + uy * along + ux * across).toFixed(3)}`;
+  const neck = length - 0.42;
+  return `M${[
+    point(0.3, -SHAFT),
+    point(neck, -SHAFT),
+    point(neck, -HEAD),
+    point(length - 0.04, 0),
+    point(neck, HEAD),
+    point(neck, SHAFT),
+    point(0.3, SHAFT),
+  ].join("L")}z`;
+}

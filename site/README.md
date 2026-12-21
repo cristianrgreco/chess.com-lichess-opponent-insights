@@ -1,0 +1,64 @@
+# Website
+
+Finds the turning point of a finished game from Chess.com or Lichess, and explains it. It's called Chess Game Insights, at https://chessgameinsights.com. The name is in `src/text`, `index.html` and `scripts/social-image.html`, and the address in `.env`. How it's hosted is in [Deploying](DEPLOYING.md).
+
+```bash
+npm install
+npm run dev
+```
+
+Then open http://localhost:5180 and type a username.
+
+## How it works
+
+- Everything runs in the browser. Games come from the sites' public APIs, or from the link when the extension opens the page, and Stockfish analyses them in up to four web workers.
+- `../insights` works out what happened. This folder turns that into text, boards and puzzles.
+- A link carries the whole game after the `#`, which browsers never send to a server: `/lichess/<id>#side=…&moves=…`. The card's links end in `&from=card`, so the page opens on the move that the card was about.
+- Results are kept in the browser. When a change to the analysis should replace them, raise `ANALYSIS_VERSION` in `src/games/saved.js`.
+- It only reads finished games, and asks Lichess for one thing at a time.
+- `src/games/library.js` holds the player's games from both sites, 30 from each at a time, and what was read from them. It's all kept in IndexedDB, so the next visit shows it at once and only checks for new games. "Show older games" gets the next 30, and never shows a stretch of time that only one site has been read for.
+- It reads those games quietly in the background, lost ones first, so that patterns, headlines and comparisons need no click. It uses one or two workers, stops while a game is being opened or the tab is hidden, runs in one tab at a time, and can be paused for good. The list never says which games it has read, only which ones the player has viewed.
+- The browser asks Chess.com and Lichess directly, never through our API, so their limits apply to each player on their own. Requests to a site wait for each other, as both sites ask, and a site that answers "too many requests" is left alone for a minute.
+- When a move wins something later, the puzzle plays the whole line, with the opponent's best answers in between.
+- The answer to a puzzle stays hidden until it's found or asked for: the text says what kind of chance it was (`tease_…` messages), the arrow waits, and "Next time" never names the move. A test checks it for every recorded game.
+- `/practice` replays five of the player's own turning points, from lost and drawn games. It uses the same puzzle code as the game page (`src/game/puzzle.js`, `src/hooks/usePuzzle.js`). It starts with the first position found, keeps the set while the player looks at a game, and says what the set had in common. What wasn't found first time comes back the next day, and the rest after two weeks.
+- For the opponent's mistakes, the text says what the player could do about them, not what the opponent should have played.
+- Moves in the text show their square on the board, but only for the insight that the board is showing.
+- The language comes from the browser. The other language is only offered when the browser lists it, or as the way back.
+- The board has the player's own colours. The extension reads them from the board on the page and puts them in the card's link (`&board=<light>-<dark>`), and the site remembers them. Without a link, it's Chess.com's green and Lichess's brown, the sites' defaults (`src/board-colours.js`).
+
+## Home page and link previews
+
+- The home page introduces the website and the Chrome extension. Its picture of the extension is the first store screenshot in the visitor's language, straight from `extensions/chrome/store`, so it's always current.
+- `index.html` has the description and the link preview for every address, because the services that make previews don't run JavaScript. The preview's picture is `public/social.png`: remake it with `npm run social-image` when the first example or the headline changes. `VITE_SITE_URL` gives it a full address, from `.env` or the build's environment.
+- `/privacy` is the website's own policy. The extension has another, `PRIVACY.md`. Change the page in the same pull request as anything that it describes.
+
+## Look
+
+- Every page with a board uses `GameFrame`, so the board has the same size and place while a game is read, reviewed or replayed. It stays in view beside the story, with the chart under it. The board is as big as it can be with the chart still in view: about half of the page, less in a short window. The page grows to 1520px.
+- Text is 13, 15 or 17px, section headings 20px, card headings 22px. The chequered background is only behind the top of the home page and fades out below it: across a whole page it looked amateurish and competed with the board.
+- Secondary buttons have a border on the page and a fill inside cards. The one green button is the main thing to do.
+
+## Text
+
+All of it is in `src/text/en.js` and `src/text/ru.js`. Numbers are there as facts, and each language chooses its own words, cases and plurals. `npx vitest run -u` writes every sentence for 60 real games to a snapshot: read the changes there.
+
+## Only in the local version
+
+`npm run dev` adds:
+
+- **Every situation** (`/situations`): a real game for each story the site can tell.
+- **A link to copy your answers** to "Was this useful?" at the bottom of the page. The local version sends nothing, so they stay in the browser.
+
+## What it sends
+
+Only the released build sends anything, from `src/reports.js` to `receiveReport`, in `server/`: visits from the card, how long an analysis took or that it failed, and answers to "Was this useful?". When changing that, change `PRIVACY.md` and the website's privacy page too. A unit test checks that it accepts feedback about every explanation the site can give.
+
+## Tests
+
+- `npm test`: text in both languages, reading games, puzzles and the engine's workers.
+- `npm run test:e2e`: the built site in a real browser, with the real engine, from 320px wide to 1280px.
+
+## Stockfish
+
+`public/engine` is Stockfish.js 19.0.2 "lite single", unchanged, from https://github.com/nmrugg/stockfish.js. It's under the GPL 3.0, so the About page has to keep linking to its licence and source.
