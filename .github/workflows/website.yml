@@ -105,20 +105,16 @@ jobs:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: eu-west-2
           mask-aws-account-id: true
+      - run: npm run deploy
       - name: Find the bucket and the distribution
         id: stack
         run: |
           output() {
-            aws cloudformation describe-stacks --stack-name chess-analytics-prod \
+            aws cloudformation describe-stacks --stack-name chess-analytics-site-prod \
               --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
           }
-          for attempt in $(seq 1 45); do
-            bucket=$(output siteBucketName)
-            [ -n "$bucket" ] && [ "$bucket" != "None" ] && break
-            sleep 20
-          done
-          test -n "$bucket" && test "$bucket" != "None"
-          distribution=$(output siteDistributionId)
+          bucket=$(output bucketName)
+          distribution=$(output distributionId)
           echo "::add-mask::$bucket"
           echo "::add-mask::$distribution"
           echo "bucket=$bucket" >> "$GITHUB_OUTPUT"

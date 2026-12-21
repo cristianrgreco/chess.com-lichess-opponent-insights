@@ -12,9 +12,9 @@ npm run deploy
 
 ## Setting up AWS from scratch
 
-The API lives in two CloudFormation stacks in `eu-west-2`:
+The API lives in two CloudFormation stacks in `eu-west-2`. The website has [its own](../site/DEPLOYING.md), and shares the first:
 
-- `chess-analytics-github-deploy`, from `github-deploy.yml`: GitHub's OIDC provider, the deploy role and the `chess-analytics-boundary` permissions boundary. It's deployed by hand, never by CI, so that a deploy can't widen its own permissions.
+- `chess-analytics-github-deploy`, from `github-deploy.yml`: GitHub's OIDC provider, the deploy role that both the API and the website use, and the `chess-analytics-boundary` permissions boundary. It's deployed by hand, never by CI, so that a deploy can't widen its own permissions.
 - `chess-analytics-prod`, from `serverless.yml`: the API, and the read-only `chess-analytics-prod-checks` user for the `check-production` skill. CI deploys it.
 
 With admin credentials for the account, in `api/`:
@@ -48,7 +48,3 @@ With admin credentials for the account, in `api/`:
 ## Changing what deploys may do
 
 Edit `github-deploy.yml`, then deploy it with step 1 above before merging the pull request that needs it.
-
-## The website
-
-The website's bucket, CloudFront distribution and domain records are in `serverless.yml` too, so the API's deploy makes them. Setting it up, and how it's hosted, is in [the website's own guide](../site/DEPLOYING.md).

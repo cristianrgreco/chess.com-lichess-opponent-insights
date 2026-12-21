@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { CONTENT_SECURITY_POLICY } from "../../vite.config.js";
 
-const STACK = readFileSync(path.resolve(import.meta.dirname, "../../../api/serverless.yml"), "utf8");
+const STACK = readFileSync(path.resolve(import.meta.dirname, "../../serverless.yml"), "utf8");
 
 test("the tests run under the same security policy as the hosted site", () => {
   const [, hosted] = STACK.match(/ContentSecurityPolicy: "([^"]+)"/);
