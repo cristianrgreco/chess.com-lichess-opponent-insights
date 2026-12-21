@@ -8,6 +8,11 @@ const linkTo = (game, reader) =>
   `${import.meta.env.VITE_SITE_URL}/${game.site}/${game.id}#${encodeGame(game)}&card=${reader}`;
 const linkToMove = (game, reader, move) => `${linkTo(game, reader)}&from=card&move=${move}`;
 
+export const createLinkCard = ({ site, id, side }) => ({
+  isLink: true,
+  address: `${import.meta.env.VITE_SITE_URL}/${site}/${id}#side=${side}`,
+});
+
 export function createHookCard(game, hook) {
   return {
     hook,

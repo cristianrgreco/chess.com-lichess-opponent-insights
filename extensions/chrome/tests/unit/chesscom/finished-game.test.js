@@ -113,6 +113,13 @@ describe("whose game it was", () => {
     expect(read(loadFinishedPage(finishedGame("heldUntil")), false)).toBeNull();
   });
 
+  test("is yours after a reload when the name is yours, in any case", () => {
+    const page = loadFinishedPage(finishedGame("heldUntil"));
+
+    expect(readFinishedChesscomGame(page, LOCATION, { wasPlaying: false, username: "myuser" })).not.toBeNull();
+    expect(readFinishedChesscomGame(page, LOCATION, { wasPlaying: false, username: "Stranger" })).toBeNull();
+  });
+
   test("isn't read at all without the game's number", () => {
     expect(
       readFinishedChesscomGame(loadFinishedPage(finishedGame(won)), { pathname: "/play/online" }, { wasPlaying: true }),

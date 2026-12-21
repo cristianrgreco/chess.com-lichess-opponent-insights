@@ -93,10 +93,18 @@ export function checkReason(game, { ply, reason }) {
     shouldCastle: () => reason.best.startsWith("O-O"),
     losesMaterial: () => isGain(reason),
     missesMaterial: () => isGain(reason),
+    missesSacrifice: () => isSacrifice(game.positions[ply], reason.bestMoves, reason),
+    allowsSacrifice: () => isSacrifice(game.positions[ply + 1], reason.replyMoves, reason),
   };
   const isLegal = (!reason.reply || reply) && (!reason.best || best);
   const isTrue = isLegal && (checks[reason.kind]?.() ?? true);
   return isTrue ? [] : [`${san}: "${reason.kind}" isn't true`];
+}
+
+function isSacrifice(fen, line, { given, piece, within }) {
+  const chess = new Chess(fen);
+  const [offer, capture, ...later] = line.slice(0, within).map((san) => chess.move(san));
+  return offer.piece === given && capture.captured === given && later.at(-1).captured === piece;
 }
 
 const isGain = ({ gain, price }) => gain === null || (gain.length > 0 && worth(gain) > worth(price));

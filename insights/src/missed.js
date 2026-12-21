@@ -1,5 +1,5 @@
 import { Chess } from "chess.js";
-import { materialBalance, moveNumber, opposite, PIECE_VALUES, piecesOf, toMove } from "./board.js";
+import { materialBalance, moveNumber, opposite, PIECE_VALUES, piecesOf, toMove, toUci } from "./board.js";
 
 const MINOR_PIECE = 3;
 const CLEAR_GAIN = 5;
@@ -72,6 +72,17 @@ function after(chess, move, read) {
   const value = read();
   chess.undo();
   return value;
+}
+
+export function findTemptingCapture(fen) {
+  const chess = new Chess(fen);
+  const [best] = chess
+    .moves({ verbose: true })
+    .filter(({ captured, promotion }) => captured && (!promotion || promotion === "q"))
+    .map((move) => ({ ...move, gain: after(chess, move, () => valueOf(move.captured) - bestExchange(chess, move.to)) }))
+    .filter(({ gain }) => gain > 0)
+    .toSorted((a, b) => b.gain - a.gain);
+  return best ? { san: best.san, uci: toUci(best), fen: best.after } : null;
 }
 
 const targetsOf = (chess, smallestValue) =>

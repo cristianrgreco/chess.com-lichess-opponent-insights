@@ -13,14 +13,29 @@ export function isLichessGamePage(document) {
   return document.querySelector("body.playing main.round") !== null;
 }
 
-export function getLichessGameInfo(document) {
-  const user = document.querySelector("#user_tag")?.textContent.trim();
-  const opponent = Array.from(document.querySelectorAll(".game__meta .player .user-link"))
+const readUser = (document) => document.querySelector("#user_tag")?.textContent.trim();
+
+const readPlayers = (document) =>
+  Array.from(document.querySelectorAll(".game__meta .player .user-link"))
     .map((userLink) => ({
       name: userLink.getAttribute("href")?.split("/").pop(),
       colour: userLink.closest(".player").classList.contains("white") ? "white" : "black",
     }))
-    .find((player) => player.name && player.name.toLowerCase() !== user?.toLowerCase());
+    .filter(({ name }) => name);
+
+const isNamed = (user) => (player) => player.name.toLowerCase() === user?.toLowerCase();
+
+export function readOwnFinishedGame(document) {
+  const user = readUser(document);
+  const isFinished = document.querySelector("main.analyse .analyse__side .game__meta .status") !== null;
+  const you = isFinished ? readPlayers(document).find(isNamed(user)) : null;
+  const gameType = getGameType(document.querySelector(".game__meta .header .setup"));
+  return you && gameType ? { user, opponentColour: you.colour === "white" ? "black" : "white" } : null;
+}
+
+export function getLichessGameInfo(document) {
+  const user = readUser(document);
+  const opponent = readPlayers(document).find((player) => !isNamed(user)(player));
   const gameType = getGameType(document.querySelector(".game__meta .header .setup"));
 
   if (!user || !opponent || !gameType) {

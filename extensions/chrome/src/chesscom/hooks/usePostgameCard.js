@@ -5,6 +5,7 @@ import {
   isPlayingOnChesscom,
   readFinishedChesscomGame,
 } from "@/chesscom/finished-game.js";
+import { readOwnUsername, saveOwnUsername } from "@/chesscom/own-username.js";
 import { canRequestCards, requestCard, stopAnalysis, stopOwnAnalysis } from "@/postgame/request-card.js";
 
 const SETTLING_MS = 500;
@@ -22,11 +23,14 @@ export default function usePostgameCard() {
     async function readGame(id) {
       if (!canRequestCards()) return;
       const wasPlaying = id !== null && playedId === id;
-      const game = readFinishedChesscomGame(document, document.location, { wasPlaying });
+      const username = await readOwnUsername();
+      if (finishedId !== id) return;
+      const game = readFinishedChesscomGame(document, document.location, { wasPlaying, username });
       if (!game) {
         console.log("No postgame card, because this doesn't look like a game of yours");
         return;
       }
+      if (wasPlaying) saveOwnUsername(game.players.you.name);
       setCard(READING);
       const found = await requestCard(game);
       if (finishedId === id) setCard(found ?? null);

@@ -600,6 +600,31 @@ main {
   white-space: nowrap;
 }
 
+.player__material {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-right: auto;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.player__material i {
+  width: 20px;
+  height: 20px;
+  background: currentcolor;
+  mask-size: contain;
+}
+
+.player__material i + i {
+  margin-left: -6px;
+}
+
+.player__material b {
+  margin-left: 4px;
+}
+
 .player__clock {
   border-radius: 5px;
   padding: 2px 10px;
@@ -1277,8 +1302,7 @@ a.button {
 }
 
 .games,
-.about,
-.situations {
+.about {
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -1295,13 +1319,6 @@ a.button {
   align-items: baseline;
   justify-content: space-between;
   gap: 8px 20px;
-}
-
-.situations ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
-  gap: 10px;
-  list-style: none;
 }
 
 .games__group {

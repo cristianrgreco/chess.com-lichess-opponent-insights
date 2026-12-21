@@ -58,6 +58,10 @@
   outline-offset: 2px;
 }
 
+.ca_postgame--link {
+  grid-template: "title" 1fr "text" 1fr "button" auto / minmax(0, 1fr);
+}
+
 .ca_postgame--stacked {
   grid-template: "board title" auto "text text" 1fr "button button" auto / var(--ca-position-size) minmax(0, 1fr);
   gap: 0 10px;

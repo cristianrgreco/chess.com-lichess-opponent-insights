@@ -607,6 +607,12 @@
   "postgameExplaining": {
     "message": "Working out why"
   },
+  "postgameLinkText": {
+    "message": "We couldn’t read this game here, but our website can."
+  },
+  "postgameLinkButton": {
+    "message": "See your game"
+  },
   "hookTakenBy_p": {
     "message": "pawn"
   },

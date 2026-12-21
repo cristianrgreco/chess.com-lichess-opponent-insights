@@ -9,7 +9,7 @@ export const FONTS_FOLDER = path.join(EXTENSION_FOLDER, "node_modules", "@fontso
 export const HEADLINE_FONT = path.join(FONTS_FOLDER, "archivo", "files", "archivo-latin-wdth-normal.woff2");
 const API_URL = "https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod";
 
-export const LICHESS_GAME_URL = "https://lichess.org/abcd1234";
+export const LICHESS_GAME_URL = "https://lichess.org/game/abcd1234";
 export const CHESSCOM_GAME_URL = "https://www.chess.com/game/live/123456789";
 
 export const LIVE_CHESSCOM_GAME_URL = "https://www.chess.com/game/live/189582245626";
@@ -137,6 +137,18 @@ export async function openLichessGame(page, { side }, modify = (html) => html) {
     route.fulfill({ contentType: "text/html", body: modify(putOnSide(readPage("lichess-game.html"))) }),
   );
   await page.goto(LICHESS_GAME_URL);
+}
+
+export async function openFinishedLichessGame(page, game) {
+  await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill({ json: toLichessExport(game) }));
+  await openLichessGame(page, game, (html) =>
+    html
+      .replace('class="playing fixed-scroll"', "")
+      .replace(".round__side {", ".analyse__side {")
+      .replace('<main class="round">', '<main class="analyse">')
+      .replace('<aside class="round__side">', '<aside class="analyse__side">')
+      .replace(/<\/section>/, '<section class="status">Checkmate • White is victorious</section></section>'),
+  );
 }
 
 export async function finishLichessGame(page, game) {

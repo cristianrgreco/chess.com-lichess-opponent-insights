@@ -1,16 +1,35 @@
 import { useEffect, useState } from "react";
-import { fetchFinishedLichessGame, isLichessGameOver } from "@/lichess/finished-game.js";
+import { fetchFinishedLichessGame, getLichessGameId, isLichessGameOver } from "@/lichess/finished-game.js";
+import { createLinkCard } from "@/postgame/create-card.js";
 import { canRequestCards, requestCard, stopAnalysis } from "@/postgame/request-card.js";
 
 const READING = { isReading: true };
+const SHORTEST_GAME = 10;
 
-export default function usePostgameCard({ opponentColour, isSignedOut }) {
-  const [isOver, setIsOver] = useState(false);
+const isTooShort = ({ export: { moves = "" } }) => moves.split(" ").length < SHORTEST_GAME;
+
+async function findCard({ location, opponentColour }, signal) {
+  const link = () => {
+    const id = getLichessGameId(location);
+    return id && createLinkCard({ site: "lichess", id, side: opponentColour === "white" ? "black" : "white" });
+  };
+  try {
+    const game = await fetchFinishedLichessGame({ location, opponentColour }, signal);
+    if (!game) return link();
+    return (await requestCard(game)) ?? (isTooShort(game) ? null : link());
+  } catch (err) {
+    console.log("Couldn't read the finished game", err);
+    return link();
+  }
+}
+
+export default function usePostgameCard({ opponentColour, isSignedOut, hasFinished = false }) {
+  const [isOver, setIsOver] = useState(hasFinished);
   const [found, setFound] = useState(undefined);
 
   useEffect(() => {
-    if (!isLichessGameOver(document)) stopAnalysis();
-  }, []);
+    if (!hasFinished && !isLichessGameOver(document)) stopAnalysis();
+  }, [hasFinished]);
 
   useEffect(() => {
     if (isOver) return undefined;
@@ -24,13 +43,9 @@ export default function usePostgameCard({ opponentColour, isSignedOut }) {
   useEffect(() => {
     if (!isOver || isSignedOut) return undefined;
     const controller = new AbortController();
-    const settle = (card) => !controller.signal.aborted && setFound(card ?? null);
-    fetchFinishedLichessGame({ location: document.location, opponentColour }, controller.signal)
-      .then((game) => game && requestCard(game))
-      .then(settle, (err) => {
-        console.log("Couldn't read the finished game", err);
-        settle(null);
-      });
+    findCard({ location: document.location, opponentColour }, controller.signal).then(
+      (card) => !controller.signal.aborted && setFound(card),
+    );
     return () => controller.abort();
   }, [isOver, isSignedOut, opponentColour]);
 

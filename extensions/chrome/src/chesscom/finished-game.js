@@ -1,3 +1,4 @@
+const USERNAME = "[data-test-element='user-tagline-username']";
 const PLAYER_CONTROLS = ".resign-button-component, .draw-button-component";
 const MAIN_LINE = /^0-\d+$/;
 const TENTHS = 10;
@@ -21,11 +22,16 @@ function findWinner(document) {
   return /^(?:½|1\/2)/.test(result ?? "") ? "nobody" : null;
 }
 
-export function readFinishedChesscomGame(document, location, { wasPlaying }) {
+const readName = (document, place) =>
+  document.querySelector(`.player-${place} ${USERNAME}`)?.textContent.trim() ?? null;
+
+export const readChesscomPlayer = (document) => readName(document, "bottom");
+
+export function readFinishedChesscomGame(document, location, { wasPlaying, username = null }) {
   const winner = findWinner(document);
   const side = readSide(document);
   const id = getChesscomGameId(location);
-  if (!winner || !side || id === null || !isOwnGame(document, { winner, side, wasPlaying })) return null;
+  if (!winner || !side || id === null || !isOwnGame(document, { winner, side, wasPlaying, username })) return null;
 
   const moves = readMoves(document);
   const result = winner === "nobody" ? "drew" : winner === side ? "won" : "lost";
@@ -48,12 +54,13 @@ function readSide(document) {
   return clock?.classList.contains("clock-black") ? "black" : null;
 }
 
-function isOwnGame(document, { winner, side, wasPlaying }) {
+function isOwnGame(document, { winner, side, wasPlaying, username }) {
   if (document.documentElement.classList.contains("user-logged-out")) return false;
   const header = document.querySelector(".game-over-modal-header-component");
   const hasWon = header && !header.matches(".game-over-modal-header-whiteWon, .game-over-modal-header-blackWon");
   if (wasPlaying) return !header || winner === "nobody" || hasWon === (winner === side);
-  return Boolean(hasWon) && winner === side;
+  const isYourName = username !== null && readChesscomPlayer(document)?.toLowerCase() === username.toLowerCase();
+  return isYourName || (Boolean(hasWon) && winner === side);
 }
 
 function readMoves(document) {
@@ -83,7 +90,7 @@ function readPlayer(document, place) {
     ?.querySelector(".rating-score-rating, [class*='cc-user-rating']")
     ?.textContent.match(/\d+/)?.[0];
   return {
-    name: player?.querySelector("[data-test-element='user-tagline-username']")?.textContent.trim() ?? null,
+    name: readName(document, place),
     rating: rating ? Number(rating) : null,
   };
 }

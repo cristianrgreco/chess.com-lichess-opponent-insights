@@ -10,6 +10,8 @@ function withOpponentWithoutFlag(name) {
 
 test("recognises a game page from its path", () => {
   expect(isChesscomGamePage(new URL("https://www.chess.com/game/live/123"))).toBe(true);
+  expect(isChesscomGamePage(new URL("https://www.chess.com/game/123"))).toBe(true);
+  expect(isChesscomGamePage(new URL("https://www.chess.com/live/game/123"))).toBe(true);
   expect(isChesscomGamePage(new URL("https://www.chess.com/play/online"))).toBe(false);
 });
 

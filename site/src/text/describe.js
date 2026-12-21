@@ -360,12 +360,14 @@ const ADVICE = {
   missesPiece: "free",
   losesMaterial: "captures",
   trapped: "captures",
+  allowsSacrifice: "captures",
   allowsMate: "checks",
   kingAttack: "king",
   perpetualCheck: "king",
   missesMate: "mate",
   fork: "fork",
   missesMaterial: "ownCaptures",
+  missesSacrifice: "ownCaptures",
 };
 const STORY_ADVICE = {
   outOfTimeAhead: "clock",

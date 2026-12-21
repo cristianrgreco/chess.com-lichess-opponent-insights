@@ -710,6 +710,12 @@
   "postgameExplaining": {
     "message": "Ищем причину"
   },
+  "postgameLinkText": {
+    "message": "Здесь прочитать партию не удалось, но её прочитает наш сайт."
+  },
+  "postgameLinkButton": {
+    "message": "Открыть партию"
+  },
   "hookTakenBy_p": {
     "message": "пешкой"
   },

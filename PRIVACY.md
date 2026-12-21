@@ -19,7 +19,7 @@ It doesn't send your own username, your moves or the position on the board.
 
 ## After your game
 
-Once your game is over, the extension reads its moves and clocks, from the page on Chess.com and from Lichess's public game export on Lichess. Stockfish analyses the game on your own computer. None of this goes to our API.
+Once your game is over, or when you open one of your finished games again, the extension reads its moves and clocks, from the page on Chess.com and from Lichess's public game export on Lichess. Stockfish analyses the game on your own computer. None of this goes to our API.
 
 The card it shows links to our website. The link has the site and the game's number, which our website's server receives when you click it. The rest comes after a `#`, a part of the address that browsers don't send: the moves, both usernames and ratings, and your board's colours. Nothing opens until you click it.
 
@@ -38,6 +38,7 @@ The Lichess token is passed on to Lichess and never logged or stored by the API.
 Chrome's extension storage keeps:
 
 - your Lichess access token, so you don't have to connect every time
+- your Chess.com username, once you've finished a game, so that it knows your games when you open them again. We never receive it
 - how you left our panel, so it looks the same next time: whether it was open, and which of its own views was showing, such as Results or Openings. This is never about your browser's tabs or the pages you visit
 
 If you have Chrome sync turned on, Chrome may copy the token and the panel's last view to your other devices through your Google account. Removing the extension clears its storage in your browser.

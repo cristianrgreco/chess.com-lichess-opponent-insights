@@ -1,9 +1,9 @@
 import { vi } from "vitest";
-import { fetchFinishedLichessGame, isLichessGameOver } from "@/lichess/finished-game.js";
+import { fetchFinishedLichessGame, getLichessGameId, isLichessGameOver } from "@/lichess/finished-game.js";
 import { finishedGame, toLichessExport } from "../../finished-games.js";
 import { loadPage } from "../page-fixtures.js";
 
-const LOCATION = { pathname: "/abcd1234wxyz", origin: "https://lichess.org" };
+const LOCATION = { pathname: "/game/abcd1234wxyz", origin: "https://lichess.org" };
 const answer = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
 const fetchGame = (signal = new AbortController().signal) =>
   fetchFinishedLichessGame({ location: LOCATION, opponentColour: "white" }, signal);
@@ -21,6 +21,21 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+test.each([
+  ["/game/abcd1234"],
+  ["/game/abcd1234wxyz"],
+  ["/game/abcd1234/black"],
+  ["/abcd1234"],
+  ["/abcd1234wxyz"],
+  ["/abcd1234/white"],
+])("reads the game's number from %s", (pathname) => {
+  expect(getLichessGameId({ pathname })).toEqual("abcd1234");
+});
+
+test.each([["/"], ["/tv"], ["/tournament/abcd1234"], ["/training/daily"]])("finds no game at %s", (pathname) => {
+  expect(getLichessGameId({ pathname })).toBeNull();
 });
 
 test("knows when a game is over, in any language, and ignores an aborted one", () => {

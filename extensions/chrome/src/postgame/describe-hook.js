@@ -101,4 +101,9 @@ const DESCRIPTIONS = {
 };
 
 export const describeHook = (hook) => DESCRIPTIONS[hook.kind](hook);
-export const describeCard = ({ hook, words }) => words ?? describeHook(hook);
+const describeLink = () => ({
+  title: t("hookWhereTurnedTitle"),
+  text: t("postgameLinkText"),
+  button: t("postgameLinkButton"),
+});
+export const describeCard = ({ hook, words, isLink }) => (isLink ? describeLink() : (words ?? describeHook(hook)));

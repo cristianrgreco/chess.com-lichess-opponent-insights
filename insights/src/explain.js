@@ -8,6 +8,8 @@ const SETTLED_PLIES = 4;
 const LONGEST_GAIN = 12;
 const LONGEST_TRADE = 8;
 const LONGEST_FOR_PAWNS = 4;
+const LONGEST_SACRIFICE = 11;
+const REAL_SACRIFICE = 2;
 const MOST_PIECES_NAMED = 2;
 const LINE_LENGTH = 20;
 const BIG_PIECES = "nbrq";
@@ -28,8 +30,9 @@ const MATERIAL_LOSSES = [
   "pieceLeft",
   "ignoredThreat",
   "promotion",
+  "allowsSacrifice",
 ];
-const MATERIAL_CHANCES = ["missesMaterial", "missesPiece", "missesPromotion"];
+const MATERIAL_CHANCES = ["missesMaterial", "missesPiece", "missesPromotion", "missesSacrifice"];
 const PROVEN = ["allowsMate", "missesMate", "stalemate"];
 const ABOUT_THE_BEST_MOVE = [...MATERIAL_CHANCES, "wrongRecapture", "shouldCastle"];
 
@@ -102,7 +105,7 @@ export function followLine(fen, pv, colour) {
     positions.push(chess.fen());
   }
   const settledAt = findSettledPly(gains, moves);
-  return { moves, positions, settledAt, gain: settledAt === null ? null : gains[settledAt] };
+  return { moves, positions, gains, settledAt, gain: settledAt === null ? null : gains[settledAt] };
 }
 
 function findSettledPly(gains, moves) {
@@ -133,7 +136,9 @@ const REASONS = [
   findFork,
   findPromotion,
   findTrappedPiece,
+  findAllowedSacrifice,
   findMaterialLoss,
+  findMissedSacrifice,
   findMissedPiece,
   findMissedPromotion,
   findMissedMaterial,
@@ -225,6 +230,28 @@ function findTrappedPiece(context) {
     return !next.isAttacked(move.to, foe) || (move.captured && PIECE_VALUES[move.captured] >= PIECE_VALUES[type]);
   });
   return hasEscape ? null : { kind: "trapped", piece: type, square: capture.to };
+}
+
+function followSacrifice({ moves, gains }, sign) {
+  const [offer, capture] = moves;
+  const won = gains.map((gain) => gain * sign);
+  if (!offer || capture?.to !== offer.to || !capture.captured || won[2] > -REAL_SACRIFICE) return null;
+  const index = moves.findIndex(({ color, captured }, i) => {
+    const isBigger = captured && PIECE_VALUES[captured] > PIECE_VALUES[offer.piece];
+    const isKept = won.length > i + SETTLED_PLIES && Math.min(...won.slice(i + 1)) >= REAL_SACRIFICE;
+    return i > 1 && i < LONGEST_SACRIFICE && color === offer.color && isBigger && isKept;
+  });
+  return index < 0 ? null : { given: offer.piece, piece: moves[index].captured, within: index + 1 };
+}
+
+function findAllowedSacrifice({ lossesLine }) {
+  const sacrifice = followSacrifice(lossesLine, -1);
+  return sacrifice && { kind: "allowsSacrifice", ...sacrifice };
+}
+
+function findMissedSacrifice({ bestLine }) {
+  const sacrifice = followSacrifice(bestLine, 1);
+  return sacrifice && { kind: "missesSacrifice", ...sacrifice };
 }
 
 function findMaterialLoss(context) {

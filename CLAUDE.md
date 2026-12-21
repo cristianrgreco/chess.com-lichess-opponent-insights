@@ -140,6 +140,8 @@ Rules that shape it:
 - The turning point never changes once it's shown. `analyseGame` checks the closest rival move too before naming one, in the same way for the card, the games list and the game's page, so they always agree. Don't retell the story later.
 - Wrong insights are worse than none. A reason is only given when two searches agree, or a third, deeper one settles it. To check a change, see "Checking on new games" in the insights' README.
 - Never hint that an opponent cheated. Lichess forbids it in public, and playing better than usual doesn't show it.
+- Once the "Postgame" tab is there, it stays. If Lichess is busy or the game can't be read, the card links to the website instead of going away.
+- A better move has to stand up to the obvious objection. The site shows its line until the captures are over, so it never stops in the middle of an exchange or before a sacrifice pays off, and offers "What if" for the most tempting capture against it (`findObjection`). The user asked about both on 21 December 2026.
 - Nothing shows during a game. If the moves don't replay, or it isn't clear that the game was the player's own, show no card.
 
 The card and the website draw the board in the player's own colours (`read-board-colours.js`). Neither site gives the theme a name that both share: Chess.com's image addresses hold random IDs. So the extension samples a light and a dark square from the board's own image, and falls back to the site's default, which is green on Chess.com and brown on Lichess. Don't copy the player's pieces: Chess.com's aren't free to use, and many of Lichess's forbid commercial use.
@@ -148,6 +150,8 @@ How the sites mark the end of a game, checked in December 2026:
 
 - **Chess.com:** `.result-row .game-result` has the result. The link in its window says how the game ended, after the `#`, in every language. `.game-over-modal-header-whiteWon` and `blackWon` are left out when the player won. Resign and draw buttons are only there for players, which is how `finished-game.js` tells your game from one you're watching. We read that in Chess.com's own code, but haven't seen it signed in yet.
 - **Chess.com's times** don't include a move that was never made, such as the think before resigning or running out of time. `inferTimeControl` allows for that.
+- **After a reload**, Chess.com's page doesn't say whose game it was when you lost. So the extension remembers the player's name from the last game it saw them finish (`own-username.js`), and shows the card on their finished games. The address can change to `/live/game/<id>` once the page has loaded. Lichess shows a finished game as an analysis page, where the card goes under the game's details (`LichessFinishedGame.jsx`). That page is only checked against Lichess's source, because it shows automated browsers a bot check.
+- **Lichess's addresses** are `/game/<id>` for players and watchers alike, with the ID in the first 8 characters. They were `/<id>` before, and both still work (`getLichessGameId`). The card was missing on every game until this was fixed, because the tests used the old address.
 - **Lichess:** `.result-wrap .result` appears without a reload, and is empty for an aborted game. Its game export has one more clock than moves when the clock was running at the end.
 - A card has to fit its longest text in both languages: `longest-phrases.spec.js` checks every kind of card, with the real games in `tests/e2e/data/finished-games.json`. When adding a kind, add a game for it there.
 

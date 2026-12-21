@@ -15,9 +15,34 @@ import {
 } from "@/text/describe.js";
 import { isRepeatedByYourMiss, quizOf } from "@/game/moments.js";
 import { createText, LANGUAGES } from "@/text/index.js";
-import { SITUATIONS } from "@/situations/situations.js";
 import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
 import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
+
+const GAMES_BY_STORY = {
+  thrownAway: "chesscom-031",
+  lostInOneMove: "chesscom-054",
+  lostEarly: "chesscom-071",
+  missedChance: "chesscom-036",
+  outplayed: "chesscom-073",
+  outOfTimeAhead: "chesscom-047",
+  resignedEven: "lichess-130",
+  comeback: "chesscom-010",
+  steadyWin: "chesscom-053",
+  wonByTheirMistake: "chesscom-028",
+  punishedMistake: "chesscom-023",
+  savedByClock: "chesscom-039",
+  savedDraw: "chesscom-048",
+  winNotTaken: "chesscom-062",
+  evenDraw: "chesscom-077",
+  tooShort: "lichess-193",
+};
+const GAMES_BY_CARD = {
+  missedMate: "chesscom-037",
+  theyMissedMate: "lichess-106",
+  missedPiece: "lichess-113",
+  theyMissedPiece: "chesscom-046",
+  longThink: "chesscom-082",
+};
 
 const answers = readAnswers();
 const PLURAL_FORM = /_(?:one|few|many|other)$/;
@@ -78,15 +103,13 @@ describe.each(Object.keys(LANGUAGES))("in %s", (code) => {
   });
 });
 
-test("the local page has a game for every story", () => {
-  const stories = new Map(analysed.map(({ game, analysis }) => [game.id, analysis]));
+test("the recorded games tell every story, and every kind of card", () => {
+  const analyses = new Map(analysed.map(({ game, analysis }) => [game.id, analysis]));
 
-  for (const { id, story, card } of SITUATIONS) {
-    expect(stories.get(id).story.kind).toEqual(story);
-    if (card) expect(stories.get(id).hook.kind).toEqual(card);
-  }
+  for (const [story, id] of Object.entries(GAMES_BY_STORY)) expect(analyses.get(id).story.kind).toEqual(story);
+  for (const [card, id] of Object.entries(GAMES_BY_CARD)) expect(analyses.get(id).hook.kind).toEqual(card);
   const told = new Set(analysed.map(({ analysis }) => analysis.story.kind));
-  expect(new Set(SITUATIONS.map(({ story }) => story))).toEqual(told);
+  expect(new Set(Object.keys(GAMES_BY_STORY))).toEqual(told);
 });
 
 test("both languages have the same messages, with the same details", () => {

@@ -525,13 +525,6 @@ test("runs under the hosted site's security policy", async ({ page }) => {
   expect(blocked).toEqual([]);
 });
 
-test("leaves the local version's extras out of the build", async ({ page }) => {
-  await page.goto("/situations?lang=en");
-
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Find the turning point in your games");
-  await expect(page.getByRole("link", { name: "Every situation" })).toHaveCount(0);
-});
-
 async function receiveReports(page, status = 204) {
   const reports = [];
   await page.route("**/report", async (route) => {

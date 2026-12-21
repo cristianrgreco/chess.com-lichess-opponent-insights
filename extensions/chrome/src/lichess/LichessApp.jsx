@@ -106,7 +106,7 @@ export default function LichessApp({ port, gameInfo }) {
   const signInHeight = isSlim(width) ? SLIM_SIGN_IN_HEIGHT : SIGN_IN_HEIGHT;
 
   function changeTab(tab) {
-    setLeftPostgame(tab !== POSTGAME.key);
+    setLeftPostgame(card !== null && tab !== POSTGAME.key);
     if (tab === POSTGAME.key) return;
     setSelectedTab(tab);
     console.log("Saving preferences");

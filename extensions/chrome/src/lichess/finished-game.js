@@ -1,6 +1,8 @@
-const GAME_ID_LENGTH = 8;
+const GAME_PATH = /^\/(?:game\/)?(\w{8})(?:\w{4})?(?:\/(?:white|black))?\/?$/;
 const RETRY_DELAYS_MS = [700, 1500, 3000, 6000, 12_000];
 const TOO_MANY_REQUESTS = 429;
+
+export const getLichessGameId = ({ pathname }) => pathname.match(GAME_PATH)?.[1] ?? null;
 
 export const isLichessGameOver = (document) =>
   Boolean(document.querySelector(".result-wrap .result")?.textContent.trim());
@@ -11,7 +13,8 @@ export const isPlayingOnLichess = (document) =>
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function fetchFinishedLichessGame({ location, opponentColour }, signal) {
-  const id = location.pathname.slice(1, 1 + GAME_ID_LENGTH);
+  const id = getLichessGameId(location);
+  if (id === null) return null;
   for (const delay of RETRY_DELAYS_MS) {
     await wait(delay);
     if (signal.aborted) return null;
