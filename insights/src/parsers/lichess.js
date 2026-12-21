@@ -8,7 +8,7 @@ const ENDINGS = {
   stalemate: "stalemate",
 };
 
-export const isFinishedOnLichess = (json) => !UNFINISHED.has(json.status);
+const isFinishedOnLichess = (json) => !UNFINISHED.has(json.status);
 
 export function fromLichess(json, { username, side: knownSide }) {
   if (json.variant !== "standard" || json.initialFen || !isFinishedOnLichess(json)) return null;

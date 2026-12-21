@@ -38,7 +38,7 @@ export function fromChesscom(json, username) {
 
 const toPlayer = ({ username, rating }) => ({ name: username, rating });
 
-export function parseTimeControl(text) {
+function parseTimeControl(text) {
   const [, initial, increment = 0] = text.match(/^(\d+)(?:\+(\d+))?$/) ?? [];
   return initial ? { initial: Number(initial), increment: Number(increment) } : null;
 }

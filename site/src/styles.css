@@ -129,11 +129,6 @@ button {
   color: var(--bad);
 }
 
-.quiet {
-  color: var(--text);
-  font-weight: 500;
-}
-
 .small {
   font-size: 0.8125rem;
 }

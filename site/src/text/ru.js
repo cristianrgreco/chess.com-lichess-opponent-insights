@@ -289,7 +289,6 @@ export default {
     foundIt_many: "На ответ ушло {count} секунд.",
     foundItUntimed: "Вы его нашли.",
     youPlayed: "Вы сыграли {move}.",
-    theyPlayed: "Соперник сыграл {move}.",
     neverBelow: "После этого шансы не опускались ниже {low}%.",
     theyResigned: "Соперник сдался раньше, чем вы успели его сделать.",
     tooLate_one: "Вы сыграли {move} на {count} ход позже, когда было поздно.",
@@ -401,7 +400,6 @@ export default {
     theyCouldTake: "Взятие {piece:yourGen} ходом {capture} оставило бы вам {chance}%.",
     takingNoBetter: "Брать {piece:acc} здесь было не лучше.",
     takingNoBetterForThem: "Брать {piece:yourAcc} сопернику было не лучше.",
-    mateWasThere: "Ход {move} ставил мат.",
 
     tease_missesMate: "Здесь у вас был мат за {movesCount}. Вы сыграли {move}.",
     tease_missesPiece: "Здесь можно было выиграть {piece:acc}. Вы сыграли {move}.",
@@ -598,7 +596,6 @@ export default {
     yourChances: "Ваши шансы",
     chancesLabel: "Ваши шансы на победу по ходу партии",
     secondsPerMove: "Время на ход: сверху вы, снизу соперник. Самый долгий: {longest} с.",
-    moveInGame: "Ход партии",
     moves: "Ходы",
     start: "Начало",
     opponentFallback: "Соперник",

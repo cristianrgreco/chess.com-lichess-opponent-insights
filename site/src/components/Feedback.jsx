@@ -1,10 +1,8 @@
 import { useId, useState } from "react";
 import { readVerdicts, saveVerdicts } from "@/games/saved.js";
 import { useText } from "@/hooks/useText.js";
+import { LONGEST_NOTE, REASONS } from "@/report-limits.js";
 import { sendReport } from "@/reports.js";
-
-export const REASONS = ["wrong", "unclear", "obvious", "notTheReason", "somethingElse"];
-export const LONGEST_NOTE = 280;
 
 export function Feedback({ game, ply, kind, sentence }) {
   const { t, code } = useText();

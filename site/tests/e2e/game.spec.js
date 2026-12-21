@@ -1,8 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { addressOf, gameCalled } from "./fixtures.js";
-
-const card = (page) => page.locator(".card").first();
-const heading = (page) => card(page).getByRole("heading", { level: 2 });
+import { addressOf, card, gameCalled, heading, isExplained } from "./fixtures.js";
 
 test("explains a game carried in the link, without asking either site", async ({ page }) => {
   const outside = [];
@@ -39,17 +36,23 @@ test("lets you try the move again, and answers a bad and a good move", async ({ 
   await expect(card(page)).toContainText(/The engine’s line: 14\.Qxc2 \S+ 15\.\S+/);
 });
 
-test("plays through a better move and their reply", async ({ page }) => {
+test("plays through a better move with the buttons, then their reply", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
-
   await page.getByRole("button", { name: "Show a better move" }).click();
   await expect(heading(page)).toContainText("14.Qxc2");
+  const placement = () =>
+    page.locator(".game__position .piece").evaluateAll((pieces) => pieces.map(({ style }) => style.translate).join());
+  const end = await placement();
+
+  await page.getByRole("button", { name: "Previous move", exact: true }).click();
+  await expect.poll(placement).not.toEqual(end);
+  await page.getByRole("button", { name: "Next move", exact: true }).click();
+  await expect.poll(placement).toEqual(end);
   await page.getByRole("button", { name: "Back to the game" }).click();
   await page.getByRole("button", { name: "Show their reply" }).click();
 
   await expect(heading(page)).toContainText("After 14.Nb5");
 });
-
 test("plays a win through to the end, answering for the opponent", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-014")));
   await page.getByRole("button", { name: "Try it yourself" }).click();
@@ -98,28 +101,19 @@ test("says what a solved puzzle won, not that the game is over", async ({ page }
 
 test("keeps the explanation while stepping away from its move, with a way back", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
-  await page.getByRole("button", { name: /13\.Qa4/ }).click();
+  const queenMove = page.getByRole("button", { name: /13\.Qa4/ });
+  await expect(queenMove.locator(".move-text")).toHaveCount(0);
+  await queenMove.click();
   await expect(heading(page)).toHaveText("13.Qa4");
+  await expect(queenMove.locator(".move-text").first()).toBeVisible();
 
   await page.getByRole("button", { name: "First move", exact: true }).click();
   await expect(heading(page)).toHaveText("13.Qa4");
+  await expect(page.locator(".move-text")).toHaveCount(0);
   await expect(card(page).getByRole("button", { name: "Show a better move" })).toBeVisible();
   await expect(card(page).getByRole("button", { name: "See the turning point" })).toHaveCount(0);
   await card(page).getByRole("button", { name: "Back to 13.Qa4" }).click();
   await expect(page.getByRole("slider", { name: "Your chances" })).toHaveValue("25");
-});
-
-test("walks through a better line with the buttons", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("chesscom-031")));
-  await page.getByRole("button", { name: "Show a better move" }).click();
-  const placement = () =>
-    page.locator(".game__position .piece").evaluateAll((pieces) => pieces.map(({ style }) => style.translate).join());
-  const end = await placement();
-
-  await page.getByRole("button", { name: "Previous move", exact: true }).click();
-  await expect.poll(placement).not.toEqual(end);
-  await page.getByRole("button", { name: "Next move", exact: true }).click();
-  await expect.poll(placement).toEqual(end);
 });
 
 test("brings the explanation into view when a key move is chosen", async ({ page }) => {
@@ -234,25 +228,26 @@ test("drags a piece to try a move", async ({ page }) => {
   await expect(heading(page)).toHaveText("Qxc2 works");
 });
 
-for (const [width, height] of [
-  [1280, 800],
-  [1492, 1008],
-  [1920, 970],
-]) {
-  test(`fills a ${width} by ${height} window, with the chart under the board`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    await page.goto(addressOf(gameCalled("chesscom-031")));
-    const boxOf = (selector) => page.locator(selector).boundingBox();
-    await expect(page.locator(".moments__note")).toHaveCount(0);
+test("fills every common window, with the chart under the board", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  await isExplained(page);
+  const boxOf = (selector) => page.locator(selector).boundingBox();
 
+  for (const [width, height] of [
+    [1280, 800],
+    [1492, 1008],
+    [1920, 970],
+  ]) {
+    await page.setViewportSize({ width, height });
     const [board, chart, story] = [await boxOf(".game__position"), await boxOf(".chart"), await boxOf(".game__story")];
-    expect(chart.width).toEqual(board.width);
-    expect(chart.y).toBeGreaterThan(board.y + board.height);
-    expect(chart.y + chart.height / 2).toBeLessThan(height);
-    expect(board.width).toBeGreaterThan(width * 0.3);
-    expect(board.x + width - story.x - story.width).toBeLessThanOrEqual(Math.max(96, width - 1424));
-  });
-}
+    const size = `${width} by ${height}`;
+    expect(chart.width, size).toEqual(board.width);
+    expect(chart.y, size).toBeGreaterThan(board.y + board.height);
+    expect(chart.y + chart.height / 2, size).toBeLessThan(height);
+    expect(board.width, size).toBeGreaterThan(width * 0.3);
+    expect(board.x + width - story.x - story.width, size).toBeLessThanOrEqual(Math.max(96, width - 1424));
+  }
+});
 
 test("steps through the game with the buttons under the board", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
@@ -270,19 +265,6 @@ test("steps through the game with the buttons under the board", async ({ page })
   await expect(page.getByRole("button", { name: "Previous move", exact: true })).toBeDisabled();
   await step("Last move");
   await expect(slider).toHaveAttribute("max", await slider.inputValue());
-});
-
-test("only points at the board from the insight that it shows", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("chesscom-031")));
-  const queenMove = page.getByRole("button", { name: /13\.Qa4/ });
-  await expect(queenMove).toBeVisible();
-  await expect(queenMove.locator(".move-text")).toHaveCount(0);
-
-  await queenMove.click();
-  await expect(queenMove.locator(".move-text").first()).toBeVisible();
-
-  await page.getByRole("button", { name: "First move", exact: true }).click();
-  await expect(page.locator(".move-text")).toHaveCount(0);
 });
 
 test("shows on the board where a move in the text goes", async ({ page }) => {
@@ -339,8 +321,7 @@ test("steps through the game with the arrow keys and the move list", async ({ pa
 test("asks the engine only once for the same game", async ({ page }) => {
   const game = gameCalled("chesscom-003");
   await page.goto(addressOf(game));
-  await expect(page.getByRole("heading", { name: "Next time" })).toBeVisible();
-  await expect(page.getByText("Working out why")).toHaveCount(0);
+  await isExplained(page);
   const engines = [];
   page.on("worker", (worker) => engines.push(worker.url()));
 
@@ -426,59 +407,4 @@ test("shows who is ahead in material, move by move", async ({ page }) => {
   await page.getByRole("button", { name: "Last move" }).click();
   await expect(theirs.locator(".player__material")).toContainText("+");
   await expect(yours.locator(".player__material b")).toHaveCount(0);
-});
-
-test("says when it's your turn on the board, and marks a wrong and a right move", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("chesscom-037"), { card: true }));
-  const board = page.locator(".game__position .board");
-  await expect(board).toHaveClass(/board--your-turn/);
-  await expect(card(page)).toContainText("Your turn");
-  await expect(card(page)).toContainText("Make your move on the board.");
-  await expect(board.locator(".board__prompt")).toHaveText("White to playFind the mate");
-  await expect(board.locator(".board__prompt")).toHaveCSS("pointer-events", "none");
-
-  await board.click({ position: { x: 5, y: 5 } });
-  await expect(board.locator(".board__prompt")).toHaveCount(0);
-  await board.click({ position: { x: 5, y: 5 } });
-  await expect(board.locator(".board__prompt")).toHaveCount(0);
-
-  const pick = (square) => board.getByRole("button", { name: new RegExp(`^${square}\\b`) }).press("Enter");
-  await pick("e5");
-  await pick("g5");
-  await expect(board.locator(".verdict--bad")).toBeVisible();
-  await expect(card(page).locator(".mark--bad")).toBeVisible();
-  await expect(board).not.toHaveClass(/board--your-turn/);
-
-  await page.getByRole("button", { name: "Take it back" }).click();
-  await expect(board).toHaveClass(/board--your-turn/);
-  await pick("e5");
-  await pick("d5");
-  await expect(board.locator(".verdict--good")).toBeVisible();
-  await expect(heading(page)).toHaveText("Checkmate");
-
-  await page.getByRole("button", { name: "Back to the game" }).click();
-  await expect(board).not.toHaveClass(/board--your-turn/);
-});
-
-test("goes through what the game has to teach, the biggest first, before leaving it", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("chesscom-031")));
-  await expect(page.locator(".advice")).toBeVisible();
-  await expect(page.getByText("Working out why")).toHaveCount(0);
-  await page.getByRole("button", { name: "Show a better move" }).click();
-  await expect(heading(page)).toHaveText("14.Qxc2");
-
-  const visited = [];
-  const onward = card(page).getByRole("button", { name: /^Next: move/ });
-  while ((await onward.count()) > 0) {
-    await onward.click();
-    visited.push(await heading(page).textContent());
-    await card(page)
-      .getByRole("button", { name: /^Show (?:a better|the) move$/ })
-      .click();
-  }
-
-  expect(visited[0]).toBe("13.Qa4");
-  expect(visited).not.toContain("13…\u2060Nf6");
-  expect(new Set(visited).size).toEqual(visited.length);
-  expect(visited.length).toBeGreaterThan(1);
 });

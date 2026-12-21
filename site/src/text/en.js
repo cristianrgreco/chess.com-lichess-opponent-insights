@@ -257,7 +257,6 @@ export default {
     foundIt_other: "It took you {count} seconds.",
     foundItUntimed: "You found it.",
     youPlayed: "You played {move}.",
-    theyPlayed: "They played {move} instead.",
     neverBelow: "After that you never dropped below {low}%.",
     theyResigned: "They resigned before you could play it.",
     tooLate_one: "You played {move} one move later, when it was too late.",
@@ -366,7 +365,6 @@ export default {
     theyCouldTake: "Taking your {piece:name} with {capture} would have left you at {chance}%.",
     takingNoBetter: "Taking the {piece:name} was no better here.",
     takingNoBetterForThem: "Taking your {piece:name} was no better for them.",
-    mateWasThere: "{move} was checkmate.",
 
     tease_missesMate: "You had a forced mate in {moves} here. You played {move}.",
     tease_missesPiece: "You could have won a {piece:name} here. You played {move}.",
@@ -559,7 +557,6 @@ export default {
     yourChances: "Your chances",
     chancesLabel: "Your winning chances through the game",
     secondsPerMove: "Seconds per move: you above, them below. Longest {longest}.",
-    moveInGame: "Move in the game",
     moves: "Moves",
     start: "Start",
     opponentFallback: "Your opponent",

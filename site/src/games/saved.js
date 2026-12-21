@@ -28,7 +28,7 @@ async function withStore(mode, run) {
   }
 }
 
-export const ANALYSIS_VERSION = 4;
+const ANALYSIS_VERSION = 4;
 const ANSWERS_VERSION = 3;
 const LIST_VERSION = 2;
 const HASH_SIZE = 2 ** 32;
@@ -42,77 +42,51 @@ const nameOf = ({ site, id, side, result, ending, moves }) =>
   [site, id, side, hashOf([result, ending, ...moves.map(({ uci }) => uci)]).toString(36)].join("/");
 export const keyOf = (game) => `${ANALYSIS_VERSION}/${nameOf(game)}`;
 
-export const saveAnalysis = (game, analysis) => withStore("readwrite", (store) => store.put(analysis, keyOf(game)));
-export const readAnalysis = (game) => withStore("readonly", (store) => store.get(keyOf(game)));
+const put = (key, value) => withStore("readwrite", (store) => store.put(value, key));
+const get = (key) => withStore("readonly", (store) => store.get(key));
+
+export const saveAnalysis = (game, analysis) => put(keyOf(game), analysis);
+export const readAnalysis = (game) => get(keyOf(game));
 
 const storyKeyOf = (game) => `story/${keyOf(game)}`;
-export const saveStory = (game, story) => withStore("readwrite", (store) => store.put(story, storyKeyOf(game)));
-export const readStory = (game) => withStore("readonly", (store) => store.get(storyKeyOf(game)));
+export const saveStory = (game, story) => put(storyKeyOf(game), story);
+export const readStory = (game) => get(storyKeyOf(game));
 
 const answersKeyOf = (game) => `answers/${ANSWERS_VERSION}/${nameOf(game)}`;
-export const saveAnswers = (game, answers) => withStore("readwrite", (store) => store.put(answers, answersKeyOf(game)));
-export const readAnswers = (game) => withStore("readonly", (store) => store.get(answersKeyOf(game)));
+export const saveAnswers = (game, answers) => put(answersKeyOf(game), answers);
+export const readAnswers = (game) => get(answersKeyOf(game));
 
 const listKeyOf = (site, username) => `games/${LIST_VERSION}/${site}/${username.toLowerCase()}`;
-export const saveList = (site, username, list) =>
-  withStore("readwrite", (store) => store.put(list, listKeyOf(site, username)));
-export const readList = (site, username) => withStore("readonly", (store) => store.get(listKeyOf(site, username)));
+export const saveList = (site, username, list) => put(listKeyOf(site, username), list);
+export const readList = (site, username) => get(listKeyOf(site, username));
 
 const PAUSED = "reading-paused";
 export const readIsPaused = () => lasting.get(PAUSED) === "true";
 export const saveIsPaused = (isPaused) => lasting.set(PAUSED, String(isPaused));
 
 const PLAYERS = "players";
-export function readPlayers() {
-  try {
-    return JSON.parse(lasting.get(PLAYERS)) ?? {};
-  } catch {
-    return {};
-  }
-}
-export const savePlayers = (players) => lasting.set(PLAYERS, JSON.stringify(players));
+export const readPlayers = () => lasting.readJson(PLAYERS, {});
+export const savePlayers = (players) => lasting.saveJson(PLAYERS, players);
 
 const PRACTISED = "practised";
-export function readPractised() {
-  try {
-    return JSON.parse(lasting.get(PRACTISED)) ?? {};
-  } catch {
-    return {};
-  }
-}
-export const savePractised = (practised) => lasting.set(PRACTISED, JSON.stringify(practised));
+export const readPractised = () => lasting.readJson(PRACTISED, {});
+export const savePractised = (practised) => lasting.saveJson(PRACTISED, practised);
 
 const VIEWED = "viewed";
 const FINISHED = "finished";
 const MOST_MARKED = 2000;
 const markKeyOf = ({ site, id, side }) => [site, id, side].join("/");
-function readMarks(name) {
-  try {
-    return JSON.parse(lasting.get(name)) ?? [];
-  } catch {
-    return [];
-  }
+const readMarks = (name) => lasting.readJson(name, []);
+function keepLatest(name, entry, isSame) {
+  lasting.saveJson(name, [entry, ...readMarks(name).filter((other) => !isSame(other))].slice(0, MOST_MARKED));
 }
-function saveMark(name, game) {
-  const others = readMarks(name).filter((key) => key !== markKeyOf(game));
-  lasting.set(name, JSON.stringify([markKeyOf(game), ...others].slice(0, MOST_MARKED)));
-}
-export const saveViewed = (game) => saveMark(VIEWED, game);
-export const saveFinished = (game) => saveMark(FINISHED, game);
+export const saveViewed = (game) => keepLatest(VIEWED, markKeyOf(game), (key) => key === markKeyOf(game));
+export const saveFinished = (game) => keepLatest(FINISHED, markKeyOf(game), (key) => key === markKeyOf(game));
 
 const LEARNED = "learned";
-function readAllLearned() {
-  try {
-    return JSON.parse(lasting.get(LEARNED)) ?? [];
-  } catch {
-    return [];
-  }
-}
-export const readLearned = (game) => new Map(readAllLearned()).get(markKeyOf(game)) ?? [];
-export function saveLearned(game, insights) {
-  const others = readAllLearned().filter(([key]) => key !== markKeyOf(game));
-  lasting.set(LEARNED, JSON.stringify([[markKeyOf(game), insights], ...others].slice(0, MOST_MARKED)));
-}
+export const readLearned = (game) => new Map(readMarks(LEARNED)).get(markKeyOf(game)) ?? [];
+export const saveLearned = (game, insights) =>
+  keepLatest(LEARNED, [markKeyOf(game), insights], ([key]) => key === markKeyOf(game));
 
 export function findMarks(games) {
   const [viewed, finished] = [VIEWED, FINISHED].map((name) => new Set(readMarks(name)));
@@ -130,14 +104,8 @@ export const readHasExtension = () => lasting.get(HAS_EXTENSION) === "true";
 export const saveHasExtension = () => lasting.set(HAS_EXTENSION, "true");
 
 const BOARDS = "boards";
-export function readBoards() {
-  try {
-    return JSON.parse(lasting.get(BOARDS)) ?? {};
-  } catch {
-    return {};
-  }
-}
-export const saveBoards = (boards) => lasting.set(BOARDS, JSON.stringify(boards));
+export const readBoards = () => lasting.readJson(BOARDS, {});
+export const saveBoards = (boards) => lasting.saveJson(BOARDS, boards);
 
 export async function forgetEverything() {
   lasting.clear();
@@ -146,14 +114,8 @@ export async function forgetEverything() {
 }
 
 const VERDICTS = "verdicts";
-export function readVerdicts() {
-  try {
-    return JSON.parse(lasting.get(VERDICTS)) ?? {};
-  } catch {
-    return {};
-  }
-}
-export const saveVerdicts = (verdicts) => lasting.set(VERDICTS, JSON.stringify(verdicts));
+export const readVerdicts = () => lasting.readJson(VERDICTS, {});
+export const saveVerdicts = (verdicts) => lasting.saveJson(VERDICTS, verdicts);
 
 const LANGUAGE = "language";
 export const readLanguage = () => lasting.get(LANGUAGE);

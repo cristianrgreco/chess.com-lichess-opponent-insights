@@ -1,4 +1,5 @@
 import { moveNumber, notation } from "@insights/board.js";
+import { formatClock } from "@insights/clocks.js";
 import { hasClocks, isMine, lastClock, settledMaterial } from "@insights/game.js";
 import { LEVELS } from "@insights/story.js";
 import { isFound } from "../game/moments.js";
@@ -15,26 +16,24 @@ const LATEST_SAME_MOVE = 8;
 const WORD_JOINER = "\u2060";
 const PARTS_OF_A_MINUTE = { 15: "¼", 30: "½", 45: "¾", 90: "1½" };
 
-export const formatClock = (seconds) =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 const formatMinutes = (seconds) => {
   if (PARTS_OF_A_MINUTE[seconds]) return PARTS_OF_A_MINUTE[seconds];
   return seconds % 60 === 0 ? seconds / 60 : formatClock(seconds);
 };
 export const formatTimeControl = ({ initial, increment }) => `${formatMinutes(initial)}+${increment}`;
 export const siteName = (site) => (site === "lichess" ? "Lichess" : "Chess.com");
-export const moveName = (game, ply) => notation(ply, game.moves[ply].san).replace("…", `…${WORD_JOINER}`);
 export const nameMove = (ply, san) => notation(ply, san).replace("…", `…${WORD_JOINER}`);
+export const moveName = (game, ply) => nameMove(ply, game.moves[ply].san);
 const round = Math.round;
 const isPlain = (level) => level === LEVELS.plain;
 
+const NAMED_ENDINGS = ["checkmate", "resignation", "time"];
+
 export function describeOutcome({ t }, game) {
   const key = `outcome_${game.result}_${game.ending}`;
-  const known = ["checkmate", "resignation", "time"].includes(game.ending) && game.result !== "drew";
+  const known = NAMED_ENDINGS.includes(game.ending) && game.result !== "drew";
   return t(known ? key : `outcome_${game.result}_any`, { as: t(`as_${game.side}`) });
 }
-
-const NAMED_ENDINGS = ["checkmate", "resignation", "time"];
 
 export const describeResult = ({ t }, { result, ending }) =>
   t(NAMED_ENDINGS.includes(ending) && result !== "drew" ? `row_${result}_${ending}` : result);

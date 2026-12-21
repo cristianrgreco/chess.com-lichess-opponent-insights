@@ -183,6 +183,8 @@ test("goes through a game's insights once each, the biggest swing first", async 
   }
 
   expect(visited.length).toBeGreaterThan(1);
+  expect(visited[0].position).toBe(24);
+  expect(visited.map(({ position }) => position)).not.toContain(25);
   expect(visited).toEqual(visited.toSorted((a, b) => b.swing - a.swing));
   expect(new Set([quizOf(game, analysis, turnOf(analysis)).ply, ...visited.map(({ position }) => position)]).size).toBe(
     visited.length + 1,

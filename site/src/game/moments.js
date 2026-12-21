@@ -89,7 +89,7 @@ function storyLineOf({ mine, reason }) {
   return line.slice(0, lastOfYours(Math.min(plies, line.length)));
 }
 
-export function winningLineOf(game, moment) {
+function winningLineOf(game, moment) {
   const { ply, mine, reason } = moment;
   if (!mine && missesSomething(reason)) return [];
   const told = storyLineOf(moment);
@@ -149,7 +149,7 @@ function findQuiz(game, analysis, moment) {
 
 const swingOf = ({ before, after }) => Math.abs(after - before);
 
-export const WHOLE_GAME = "game";
+const WHOLE_GAME = "game";
 export const insightKeyOf = (moment) => moment?.ply ?? WHOLE_GAME;
 
 export function nextInsight(game, analysis, learned) {
