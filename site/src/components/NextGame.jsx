@@ -2,7 +2,7 @@ import { addressOf, GameRow } from "@/components/GameRow.jsx";
 import { Link } from "@/components/Link.jsx";
 import { applyFilters, readChosen } from "@/game/filters.js";
 import { findPuzzles } from "@/game/practice.js";
-import { findViewed, keyOf } from "@/games/saved.js";
+import { findMarks, keyOf } from "@/games/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { gamesAddress } from "@/hooks/useLocation.js";
 import { countUse } from "@/usage.js";
@@ -36,7 +36,7 @@ export function NextGame({ next }) {
           <GameRow
             game={next.game}
             story={next.story}
-            isViewed={findViewed([next.game]).size > 0}
+            mark={findMarks([next.game]).get(next.game)}
             className="game-row--next"
           >
             <Arrow />

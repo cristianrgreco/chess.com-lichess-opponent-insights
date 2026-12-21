@@ -12,7 +12,7 @@ import { countPatterns } from "@/game/patterns.js";
 import { countDue, findPuzzles } from "@/game/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/game/time-groups.js";
 import { isReadable, loadOlder, retry } from "@/games/library.js";
-import { findViewed, keyOf, readPractised } from "@/games/saved.js";
+import { findMarks, keyOf, readPractised } from "@/games/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { rememberGamesQuery, replaceQuery, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
@@ -76,7 +76,7 @@ function GameList({ library }) {
   const patterns = isTelling || library.isPaused ? countPatterns(lostStories) : [];
   const chosen = readChosen(query);
   const shown = applyFilters(games, chosen, storyOf);
-  const viewed = findViewed(shown);
+  const marks = findMarks(shown);
   const puzzles = findPuzzles(games, storyOf, chosen.pattern);
   const due = countDue(puzzles, readPractised());
   const practice = puzzles.length > 0 ? `/practice${chosen.pattern ? `?pattern=${chosen.pattern}` : ""}` : null;
@@ -147,14 +147,14 @@ function GameList({ library }) {
       </div>
       {shown.length === 0 && <p>{t("noMatches")}</p>}
       {chosen.sort === "lessons" ? (
-        <Rows games={shown} storyOf={storyOf} viewed={viewed} />
+        <Rows games={shown} storyOf={storyOf} marks={marks} />
       ) : (
         groupByTime(shown).map((group) => (
           <TimeGroup
             key={group.name}
             group={group}
             storyOf={storyOf}
-            viewed={viewed}
+            marks={marks}
             isFiltered={Boolean(chosen.result)}
           />
         ))
@@ -169,7 +169,7 @@ function GameList({ library }) {
   );
 }
 
-function TimeGroup({ group: { name, games }, storyOf, viewed, isFiltered }) {
+function TimeGroup({ group: { name, games }, storyOf, marks, isFiltered }) {
   const { t, tCount, has, code } = useText();
   const [year, month] = name.split("-").map(Number);
   const title = has(`group_${name}`)
@@ -192,22 +192,22 @@ function TimeGroup({ group: { name, games }, storyOf, viewed, isFiltered }) {
             : `${t("record", record)}${drew > 0 ? t("recordDrawn", { drew }) : ""}`}
         </span>
       </div>
-      <Rows games={games} storyOf={storyOf} viewed={viewed} isToday={["today", "yesterday"].includes(name)} />
+      <Rows games={games} storyOf={storyOf} marks={marks} isToday={["today", "yesterday"].includes(name)} />
     </section>
   );
 }
 
-const Rows = ({ games, storyOf, viewed, isToday = false }) => (
+const Rows = ({ games, storyOf, marks, isToday = false }) => (
   <ul className="games__list">
     {games.map((game) => (
       <li key={keyOf(game)}>
-        <ListedGame game={game} story={storyOf(game)} isViewed={viewed.has(game)} isToday={isToday} />
+        <ListedGame game={game} story={storyOf(game)} mark={marks.get(game)} isToday={isToday} />
       </li>
     ))}
   </ul>
 );
 
-function ListedGame({ game, story, isViewed, isToday }) {
+function ListedGame({ game, story, mark, isToday }) {
   const text = useText();
   const { tCount, code } = text;
   const played = new Date(game.playedAt);
@@ -219,7 +219,7 @@ function ListedGame({ game, story, isViewed, isToday }) {
       : played.toLocaleDateString(localeOf(code), { day: "numeric", month: "short" });
 
   return (
-    <GameRow game={game} story={story} isViewed={isViewed}>
+    <GameRow game={game} story={story} mark={mark}>
       <span className="game-row__why">{story && describeDecision(text, game, story).sentences[0]}</span>
       <span className="game-row__chances" aria-hidden="true">
         {story && <ChancesArea chances={story.chances} plies={game.moves.length} />}

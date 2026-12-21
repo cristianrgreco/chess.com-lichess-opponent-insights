@@ -77,10 +77,10 @@ export default {
       "The finished public games of the usernames you type, or the game in the link that the extension’s card opens. If you haven’t given a username for that site, it takes yours from the link, to show your other games too. Your browser asks Chess.com and Lichess for them directly, so their own privacy policies apply to that.",
     privacy_keepsTitle: "What stays in this browser",
     privacy_keepsText:
-      "Your usernames, your games and which ones you opened, what Stockfish found in them, the mistakes you replayed, your answers to “Was this useful?”, whether you came from the extension, when you first and last came, your language and your board’s colours. We only see the answers you send, and the counts below.",
+      "Your usernames, your games, which of them and of their moves you looked at, what Stockfish found in them, the mistakes you replayed, your answers to “Was this useful?”, whether you came from the extension, when you first and last came, your language and your board’s colours. We only see the answers you send, and the counts below.",
     privacy_receivesTitle: "What we receive",
     privacy_receivesText:
-      "Counts, without a name or an ID. Once a day: that a browser visited, whether it’s new or how many weeks ago it first came, which website linked here, its language, whether it’s a phone, and whether the extension opened it before. Once a day for each site: your rating to within 200 points, and your game’s speed. Then which parts of the website get used, visits from the extension’s card, how long reading a game takes, and errors. If you answer “Was this useful?”, we also get your answer, the reasons you pick, your note, your language, the explanation, and the move and position it was about, but not your name or a link to the game. A position from a public game could in theory be looked up. We keep these for a year, and totals for 15 months.",
+      "Counts, without a name or an ID. Once a day: that a browser visited, whether it’s new or how many weeks ago it first came, which website linked here, its language, whether it’s a phone, and whether the extension opened it before. Once a day for each site: your rating to within 200 points, and your game’s speed. Then which parts of the website get used and how often in a day, visits from the extension’s card, how long reading a game takes, and errors. If you answer “Was this useful?”, we also get your answer, the reasons you pick, your note, your language, the explanation, and the move and position it was about, but not your name or a link to the game. A position from a public game could in theory be looked up. We keep these for a year, and totals for 15 months.",
     dontCount: "Don’t count my visits",
     countAgain: "Count my visits again",
     notCounted: "This browser isn’t counted.",
@@ -449,6 +449,7 @@ export default {
     practiceDue_other: "{count} to look at again",
     nextGame: "Next game",
     viewed: "Viewed",
+    finished: "Nothing left to look at",
     allGames: "All your games",
     openOriginal: "Open it on {site}",
     retry: "Try again",
@@ -506,6 +507,7 @@ export default {
     showReply: "Show their reply",
     whatIf: "What if {move}?",
     showNext: "See what comes next",
+    nextInsight: "Next: move {number}",
     materialAhead: "{points} ahead in material",
     backToGame: "Back to the game",
     backTo: "Back to {move}",

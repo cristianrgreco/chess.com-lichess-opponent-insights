@@ -46,14 +46,14 @@ It sends our website's server:
 
 - once a day, that a browser visited: whether it's new or how many weeks ago it first came, whether it's the first visit that week or month, the website that linked to ours, its language, whether it's a phone, and whether the extension opened our website before
 - once a day for each site, your rating to within 200 points and your game's speed
-- how often parts of the website are used, such as "Show a better move"
+- how often parts of the website are used, such as "Show a better move", and how often that browser had already used them that day
 - a count when you open it from the card, and whether Stockfish had read that game
 - how long analysing a game took, or that it failed, and errors in our own code
 - if you answer "Was this useful?": your answer, the reasons you pick, your note, the explanation and its language, and the move and position it's about
 
 These have no ID, so we can't tell which of them came from the same person. They never include your username, your opponent's username or the game's address. A position from a public game could in theory be looked up, so an answer isn't completely anonymous. They're kept for a year, and totals for 15 months. To keep a browser out of the counts, press "Don't count my visits" on the website's [privacy page](https://chessgameinsights.com/privacy), or turn on Global Privacy Control in your browser.
 
-Your usernames, results and the dates of your first and last visit stay in your browser's storage. The website has no cookies and no third-party trackers.
+Your usernames, results, which games and moves you've looked at, and the dates of your first and last visit stay in your browser's storage. The website has no cookies and no third-party trackers.
 
 ## Who else receives data
 

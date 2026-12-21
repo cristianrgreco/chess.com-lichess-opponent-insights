@@ -28,8 +28,8 @@ show "Ratings" "site, rating from, visitors" \
   'filter event = "player" | stats count(*) by site, rating | sort site, rating'
 show "Speeds" "site, speed, visitors" \
   'filter event = "player" | stats count(*) as n by site, speed | sort n desc'
-show "What gets used" "part, visitors, times" \
-  'filter event = "use" and name not like /^problem_/ | stats sum(isFirstToday) as n, sum(times) by name | sort n desc'
+show "What gets used" "part, visitors a day, of whom 2 times or more, 5 or more, 10 or more, times in all" \
+  'filter event = "use" and name not like /^problem_/ | stats sum(isFirstToday) as n, sum(reaches2), sum(reaches5), sum(reaches10), sum(times) by name | sort n desc'
 show "What went wrong for them" "problem, visitors, times" \
   'filter event = "use" and name like /^problem_/ | stats sum(isFirstToday) as n, sum(times) by name | sort n desc'
 show "Errors in our code" "times, message, page, latest build, last seen" \

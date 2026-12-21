@@ -19,6 +19,9 @@ import {
   bestLineOf,
   continueFrom,
   findObjection,
+  insightKeyOf,
+  isAllLearned,
+  nextInsight,
   isFair,
   isPlain,
   mateQuiz,
@@ -34,6 +37,7 @@ import { PointerContext } from "@/hooks/usePointer.js";
 import { navigate } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
+import { readLearned, saveFinished, saveLearned } from "@/games/saved.js";
 import { useText } from "@/hooks/useText.js";
 import { countUse } from "@/usage.js";
 import { describeAdvice, describeHeadline, moveName, slipBehindSuccess } from "@/text/describe.js";
@@ -56,6 +60,13 @@ function objectionTo(game, view) {
   return view.mode === "try" && attempt?.isGood && !quiz.isMate && (!attempt.isOnLine || quiz.line.length === 1)
     ? findObjection(quiz.ply + step * 2, fen, attempt.move, attempt.reply ?? expectedReply(quiz))
     : null;
+}
+
+function describeOnward({ t }, insight, next) {
+  if (insight) {
+    return { action: "nextInsight", label: t("nextInsight", { number: moveNumber(insight.ply) }), isMain: true };
+  }
+  return next && { action: "nextGame", label: t("nextGame"), isMain: true };
 }
 
 const canContinueFrom = ({ mode, attempt, quiz }) =>
@@ -86,6 +97,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
   const [chosenView, setView] = useState(null);
   const [pointed, setPointed] = useState(null);
   const [revealed, setRevealed] = useState(() => new Set());
+  const [learned, setLearned] = useState(() => new Set(readLearned(game)));
   const view = chosenView ?? openingView(game, analysis, isFromCard, focus);
   const story = useRef(null);
   const next = useNextGame(game);
@@ -125,7 +137,12 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
     setView({ mode: "game", selected: here ? showMoment(here).selected : view.selected, position });
   }
 
-  const reveal = () => moment && setRevealed((known) => new Set(known).add(moment.ply));
+  function reveal() {
+    const known = new Set(learned).add(insightKeyOf(moment));
+    setLearned(known);
+    saveLearned(game, [...known]);
+    if (moment) setRevealed((before) => new Set(before).add(moment.ply));
+  }
   const puzzle = usePuzzle({ engine, game, view, setView, isActive: view.mode === "try", onSolved: reveal });
 
   async function showBest() {
@@ -135,6 +152,12 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
     const line = await askForLine(engine, game, analysis, quiz);
     setView((current) => (current === chosenView ? showLine(view, line) : current));
   }
+
+  const insight = nextInsight(game, analysis, new Set(learned).add(insightKeyOf(moment)));
+  const isFinished = isAllLearned(game, analysis, learned);
+  useEffect(() => {
+    if (isFinished) saveFinished(game);
+  }, [isFinished, game]);
 
   const objection = useMemo(() => objectionTo(game, view), [game, view]);
 
@@ -183,6 +206,10 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
     startAgain: puzzle.startAgain,
     backToMoment: () => setView(moment ? showMoment(moment) : showMain(game, analysis)),
     backToMain: () => select(null),
+    nextInsight: () => {
+      countUse("nextInsight");
+      select(insight);
+    },
     nextGame: () => {
       countUse("nextGame");
       navigate(next.address);
@@ -199,7 +226,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
     objection,
     canContinue: canContinueFrom(view),
     isElsewhere,
-    hasNext: next !== null,
+    onward: analysis.phase === "complete" ? describeOnward(text, insight, next) : null,
   });
   const walk =
     view.mode === "line"

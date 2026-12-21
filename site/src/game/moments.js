@@ -147,6 +147,29 @@ function findQuiz(game, analysis, moment) {
       };
 }
 
+const swingOf = ({ before, after }) => Math.abs(after - before);
+
+export const WHOLE_GAME = "game";
+export const insightKeyOf = (moment) => moment?.ply ?? WHOLE_GAME;
+
+export function nextInsight(game, analysis, learned) {
+  const { moments } = analysis;
+  const positionOf = (moment) => findQuiz(game, analysis, moment)?.ply;
+  const known = new Set(moments.filter(({ ply }) => learned.has(ply)).map(positionOf));
+  return (
+    moments
+      .filter((moment) => !learned.has(moment.ply) && !isSmall(moment) && !isRepeatedByYourMiss(moment, moments))
+      .filter((moment) => positionOf(moment) !== undefined && !known.has(positionOf(moment)))
+      .toSorted((a, b) => swingOf(b) - swingOf(a))[0] ?? null
+  );
+}
+
+export function isAllLearned(game, analysis, learned) {
+  if (analysis.phase !== "complete" || nextInsight(game, analysis, learned)) return false;
+  const isAboutWholeGame = turnOf(analysis) === null && findQuiz(game, analysis, null) !== null;
+  return !isAboutWholeGame || learned.has(WHOLE_GAME);
+}
+
 export const mateQuiz = (game, ply) => ({
   ply,
   fen: game.positions[ply],

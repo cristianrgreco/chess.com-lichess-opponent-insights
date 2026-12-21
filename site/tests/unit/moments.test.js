@@ -4,11 +4,13 @@ import {
   arrowOf,
   bestLineOf,
   expectedMove,
+  isAllLearned,
   isPlayedOut,
   judge,
   judgeOnLine,
   mateQuiz,
   movesFrom,
+  nextInsight,
   openingMoment,
   playAnswer,
   quizOf,
@@ -166,4 +168,24 @@ test("stops at one move when nothing is won by playing on", async () => {
   const { game, analysis } = await analyse("chesscom-031");
 
   expect(quizOf(game, analysis, turnOf(analysis))).toMatchObject({ line: [], won: null });
+});
+
+test("goes through a game's insights once each, the biggest swing first", async () => {
+  const { game, analysis } = await analyse("chesscom-031");
+  const learned = new Set([turnOf(analysis).ply]);
+  const visited = [];
+
+  while (nextInsight(game, analysis, learned)) {
+    expect(isAllLearned(game, analysis, learned)).toBe(false);
+    const moment = nextInsight(game, analysis, learned);
+    visited.push({ swing: Math.abs(moment.after - moment.before), position: quizOf(game, analysis, moment).ply });
+    learned.add(moment.ply);
+  }
+
+  expect(visited.length).toBeGreaterThan(1);
+  expect(visited).toEqual(visited.toSorted((a, b) => b.swing - a.swing));
+  expect(new Set([quizOf(game, analysis, turnOf(analysis)).ply, ...visited.map(({ position }) => position)]).size).toBe(
+    visited.length + 1,
+  );
+  expect(isAllLearned(game, analysis, learned)).toBe(true);
 });

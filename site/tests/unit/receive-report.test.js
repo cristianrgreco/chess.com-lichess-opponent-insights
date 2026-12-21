@@ -65,11 +65,11 @@ test("keeps the feedback, and nothing that wasn't asked for", async () => {
 });
 
 test("writes a line for each thing that was used, so that they can be added up", async () => {
-  await send({ type: "use", counts: { solveFirst: 2, miss: 1 }, firsts: ["miss"] });
+  await send({ type: "use", counts: { solveFirst: 2, miss: 1 }, before: { solveFirst: 4, miss: 0 } });
 
   expect(logged()).toEqual([
-    { event: "use", name: "solveFirst", times: 2, isFirstToday: 0 },
-    { event: "use", name: "miss", times: 1, isFirstToday: 1 },
+    { event: "use", name: "solveFirst", times: 2, isFirstToday: 0, reaches2: 0, reaches5: 1, reaches10: 0 },
+    { event: "use", name: "miss", times: 1, isFirstToday: 1, reaches2: 0, reaches5: 0, reaches10: 0 },
   ]);
 });
 
@@ -100,8 +100,8 @@ test.each([
   ["a position that isn't one", { body: JSON.stringify({ ...FEEDBACK, position: "somebody lost" }) }],
   ["a move that isn't one", { body: JSON.stringify({ ...FEEDBACK, move: "<script>" }) }],
   ["an exact rating", { body: JSON.stringify({ type: "player", site: "lichess", rating: 1456, speed: "blitz" }) }],
-  ["a use we don't know", { body: JSON.stringify({ type: "use", counts: { spy: 1 }, firsts: [] }) }],
-  ["no counts", { body: JSON.stringify({ type: "use", counts: null, firsts: [] }) }],
+  ["a use we don't know", { body: JSON.stringify({ type: "use", counts: { spy: 1 }, before: { spy: 0 } }) }],
+  ["no counts", { body: JSON.stringify({ type: "use", counts: null, before: null }) }],
   ["a visit from an address", { body: JSON.stringify({ ...VISIT, from: "https://x.com/somebody" }) }],
   ["a huge report", { body: JSON.stringify({ ...FEEDBACK, padding: "a".repeat(3000) }) }],
 ])("turns away %s, and keeps none of it", async (_, event) => {

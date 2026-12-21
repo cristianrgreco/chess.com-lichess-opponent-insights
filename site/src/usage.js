@@ -94,13 +94,14 @@ function flush() {
   timer = null;
   if (waiting.size === 0) return;
   const { used } = readUsage();
-  const known = used?.day === today() ? used.names : [];
+  const known = used?.day === today() ? used.counts : {};
   const counts = Object.fromEntries(waiting);
-  const firsts = Object.keys(counts).filter((name) => !known.includes(name));
+  const before = Object.fromEntries(Object.keys(counts).map((name) => [name, known[name] ?? 0]));
   waiting.clear();
   if (!isCounted()) return;
-  saveUsage({ used: { day: today(), names: [...known, ...firsts] } });
-  sendCount({ type: "use", counts, firsts });
+  const totals = Object.fromEntries(Object.entries(counts).map(([name, times]) => [name, times + before[name]]));
+  saveUsage({ used: { day: today(), counts: { ...known, ...totals } } });
+  sendCount({ type: "use", counts, before });
 }
 
 export function countUse(name) {
