@@ -176,14 +176,12 @@ resources:
                 Value: same-origin
                 Override: true
     reportUrl:
-      Condition: hostWebsite
       Type: AWS::Lambda::Url
       Properties:
         AuthType: AWS_IAM
         TargetFunctionArn:
           Fn::GetAtt: [ReceiveReportLambdaFunction, Arn]
     reportUrlPermission:
-      Condition: hostWebsite
       Type: AWS::Lambda::Permission
       Properties:
         Action: lambda:InvokeFunctionUrl
@@ -194,7 +192,6 @@ resources:
         SourceArn:
           Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${siteDistribution}
     reportFunctionPermission:
-      Condition: hostWebsite
       Type: AWS::Lambda::Permission
       Properties:
         Action: lambda:InvokeFunction
@@ -205,7 +202,6 @@ resources:
         SourceArn:
           Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${siteDistribution}
     reportOriginAccessControl:
-      Condition: hostWebsite
       Type: AWS::CloudFront::OriginAccessControl
       Properties:
         OriginAccessControlConfig:
