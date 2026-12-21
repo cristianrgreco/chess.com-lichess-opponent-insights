@@ -10,7 +10,10 @@ export function PatternsOutline() {
   const { t } = useText();
   return (
     <section className="patterns" aria-hidden="true">
-      <h2>{t("patterns")}</h2>
+      <div className="patterns__heading">
+        <h2>{t("patterns")}</h2>
+        <span className="blank sweep" style={{ width: 188, height: 44 }} />
+      </div>
       <ul className="sweep">
         {Array.from({ length: MOST_SHOWN }, (_, i) => (
           <li key={i}>
@@ -54,8 +57,11 @@ export function GamesOutline() {
       <section className="games__group" aria-hidden="true">
         <div className="games__group-heading sweep">
           <h2>
-            <Blank width="90px" />
+            <span className="blank-text">{t("group_today")}</span>
           </h2>
+          <span>
+            <span className="blank-text">{t("record", { won: 3, lost: 3 })}</span>
+          </span>
         </div>
         <ul className="games__list">
           {Array.from({ length: ROWS }, (_, i) => (

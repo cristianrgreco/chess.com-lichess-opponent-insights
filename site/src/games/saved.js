@@ -59,6 +59,16 @@ export function readPlayers() {
 }
 export const savePlayers = (players) => localStorage.setItem(PLAYERS, JSON.stringify(players));
 
+const PRACTISED = "practised";
+export function readPractised() {
+  try {
+    return JSON.parse(localStorage.getItem(PRACTISED)) ?? {};
+  } catch {
+    return {};
+  }
+}
+export const savePractised = (practised) => localStorage.setItem(PRACTISED, JSON.stringify(practised));
+
 const HAS_EXTENSION = "has-extension";
 export const readHasExtension = () => localStorage.getItem(HAS_EXTENSION) === "true";
 export const saveHasExtension = () => localStorage.setItem(HAS_EXTENSION, "true");

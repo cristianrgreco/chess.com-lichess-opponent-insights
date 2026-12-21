@@ -1,12 +1,14 @@
 import { useEffect } from "react";
-import { NAME } from "@/config.js";
+import { useText } from "@/hooks/useText.js";
 
 export function usePageTitle(title) {
+  const { t } = useText();
+  const name = t("name");
   useEffect(() => {
     const before = document.title;
-    document.title = `${title} · ${NAME}`;
+    document.title = `${title} · ${name}`;
     return () => {
       document.title = before;
     };
-  }, [title]);
+  }, [title, name]);
 }

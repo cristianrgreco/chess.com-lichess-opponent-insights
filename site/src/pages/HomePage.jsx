@@ -3,7 +3,9 @@ import { Board } from "@/components/Board.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PlayerForm } from "@/components/PlayerForm.jsx";
 import { SOURCE_URL, STORE_URL } from "@/config.js";
+import { markMove } from "@/game/puzzle.js";
 import { readHasExtension, readPlayers } from "@/games/saved.js";
+import { useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
 import EXAMPLES from "@/pages/examples.json";
 
@@ -22,7 +24,8 @@ export function HomePage() {
   const { t } = useText();
   const [isKnown] = useState(() => Object.values(readPlayers()).some(Boolean));
   const [hasExtension] = useState(readHasExtension);
-  const [isChanging, setIsChanging] = useState(false);
+  const { query } = useLocation();
+  const [isChanging, setIsChanging] = useState(() => query.has("change"));
 
   return (
     <div className="home">
@@ -82,12 +85,19 @@ function Examples() {
     <section className="home__examples">
       <h2>{t("examples")}</h2>
       <div className="home__boards">
-        {EXAMPLES.map(({ address, fen, move, before, after, isFlipped, headline, outcome }) => (
+        {EXAMPLES.map(({ address, fen, move, uci, before, after, isFlipped, headline, outcome }) => (
           <Link key={move} className="example" href={address}>
-            <Board fen={fen} isFlipped={isFlipped} label={move} site={address.split("/")[1]} />
+            <Board
+              fen={fen}
+              isFlipped={isFlipped}
+              label={move}
+              site={address.split("/")[1]}
+              marks={markMove(uci, after < before ? "bad" : "good")}
+            />
             <b>{headline[code]}</b>
+            <span>{t(outcome)}</span>
             <span>
-              {t(outcome)}, {t("swing", { before, after })}
+              {t("chancesWere")} {t("swing", { before, after })}
             </span>
           </Link>
         ))}

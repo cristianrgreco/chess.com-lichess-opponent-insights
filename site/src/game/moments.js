@@ -63,6 +63,11 @@ export function winningLineOf({ mine, reason }) {
 }
 
 export function quizOf(game, analysis, moment) {
+  const quiz = findQuiz(game, analysis, moment);
+  return quiz && { ...quiz, last: game.moves[quiz.ply - 1]?.uci ?? null };
+}
+
+function findQuiz(game, analysis, moment) {
   const { story, chances } = analysis;
   if (!moment) {
     const ply = game.positions.length - 1;
@@ -82,6 +87,7 @@ export function quizOf(game, analysis, moment) {
       answer: moment.reason.best,
       wins: moment.reason,
       top: moment.before,
+      after: moment.after,
       played: game.moves[ply].san,
     };
   const isOver = moment.ply + 1 >= chances.length - 1 && new Chess(game.positions[moment.ply + 1]).isGameOver();
