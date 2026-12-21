@@ -109,6 +109,8 @@ flowchart TB
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | [`extensions/chrome/`](extensions/chrome) | The Chrome extension, built with React and Vite, and its [store listing](extensions/chrome/store).            |
 | [`api/`](api)                             | The AWS Lambda backend, which fetches and analyses an opponent's games. See [what it returns](api/README.md). |
+| [`insights/`](insights)                   | Explains a finished game with Stockfish, for the card after a game and the website.                           |
+| [`site/`](site)                           | The website, [Chess Game Insights](https://chessgameinsights.com), which analyses games in the browser.       |
 
 ## Development
 
@@ -127,13 +129,16 @@ Then open `chrome://extensions`, turn on **Developer mode**, press **Load unpack
 | ---------------------------------------------- | ----------------------------------------------------- |
 | Work on the extension, test it or translate it | [The extension's README](extensions/chrome/README.md) |
 | Work on the API                                | [The API's README](api/README.md)                     |
+| Work on the website                            | [The website's README](site/README.md)                |
+| Work on how finished games are explained       | [The insights' README](insights/README.md)            |
 | Deploy your own API                            | [Deploying](api/DEPLOYING.md)                         |
+| Deploy your own website                        | [Deploying the website](site/DEPLOYING.md)            |
 | Release a version to the Chrome Web Store      | [Releasing](extensions/chrome/RELEASING.md)           |
 
 ### CI
 
 - **Pull requests** run the deterministic tests: unit and screenshot e2e tests, with no calls to Chess.com or Lichess.
-- **Merging to `main`** deploys API changes, then smoke tests them for real, and adds extension changes to a draft release.
+- **Merging to `main`** deploys API and website changes, then smoke tests them for real, and adds extension changes to a draft release.
 - **Publishing the draft release** submits the extension to the Chrome Web Store.
 - **Daily**, the [live tests](.github/workflows/live.yml) check the API and extension against the real Chess.com and Lichess APIs, to catch upstream changes.
 

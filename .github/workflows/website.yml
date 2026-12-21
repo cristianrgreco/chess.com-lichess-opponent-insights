@@ -1,0 +1,195 @@
+name: Website
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths:
+      - "insights/**"
+      - "site/**"
+      - "api/src/core/metrics.js"
+      - "extensions/chrome/readme/chesscom-*.png"
+      - ".github/workflows/website.yml"
+      - ".nvmrc"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  insights:
+    name: Insights tests
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: insights
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: insights/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm test
+
+  website:
+    name: Website tests
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            insights/package-lock.json
+            site/package-lock.json
+      - run: npm ci
+        working-directory: insights
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm test
+
+  browser:
+    name: Website browser tests
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            insights/package-lock.json
+            site/package-lock.json
+      - run: npm ci
+        working-directory: insights
+      - run: npm ci
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        env:
+          CI: true
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: website-e2e-test-results-${{ matrix.shard }}
+          path: |
+            site/test-results
+            site/playwright-report
+
+  deploy:
+    name: Deploy website
+    needs: [insights, website, browser]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    environment: aws
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: website-deploy
+      cancel-in-progress: false
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-west-2
+          mask-aws-account-id: true
+      - run: npm run deploy
+      - name: Find the bucket and the distribution
+        id: stack
+        run: |
+          output() {
+            aws cloudformation describe-stacks --stack-name chess-analytics-site-prod \
+              --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
+          }
+          bucket=$(output bucketName)
+          distribution=$(output distributionId)
+          echo "::add-mask::$bucket"
+          echo "::add-mask::$distribution"
+          echo "bucket=$bucket" >> "$GITHUB_OUTPUT"
+          echo "distribution=$distribution" >> "$GITHUB_OUTPUT"
+      - run: npm run build
+        env:
+          VITE_BUILD: ${{ github.sha }}
+      - name: Upload
+        env:
+          BUCKET: ${{ steps.stack.outputs.bucket }}
+        run: |
+          aws s3 sync dist/assets "s3://$BUCKET/assets" --only-show-errors \
+            --cache-control "public, max-age=31536000, immutable"
+          aws s3 sync dist "s3://$BUCKET" --only-show-errors --delete \
+            --exclude "assets/*" --exclude index.html --exclude "*.wasm" --cache-control "public, max-age=86400"
+          for wasm in $(cd dist && find . -name "*.wasm" | sed 's|^\./||'); do
+            aws s3 cp "dist/$wasm" "s3://$BUCKET/$wasm" --only-show-errors \
+              --content-type application/wasm --cache-control "public, max-age=86400"
+          done
+          aws s3 cp dist/index.html "s3://$BUCKET/index.html" --only-show-errors --cache-control "no-cache"
+      - name: Clear the CDN's cache
+        env:
+          DISTRIBUTION: ${{ steps.stack.outputs.distribution }}
+        run: aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*" > /dev/null
+      - name: Smoke test
+        env:
+          URL: https://chessgameinsights.com
+        run: |
+          script=$(grep -oE 'assets/index-[^"]+\.js' dist/index.html)
+          for attempt in $(seq 1 20); do
+            curl -fsS "$URL/lichess/abcd1234" | grep -qF "$script" && break
+            sleep 15
+          done
+          curl -fsS "$URL/lichess/abcd1234" | grep -qF "$script"
+      - name: Check that reports arrive
+        env:
+          URL: https://chessgameinsights.com
+        run: |
+          body='{"type":"smoke-test"}'
+          hash=$(printf '%s' "$body" | sha256sum | cut -d' ' -f1)
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H 'content-type: application/json' \
+            -H "x-amz-content-sha256: $hash" -d "$body" "$URL/report")
+          echo "The function answered $status, and turns away a report it doesn't know with 400"
+          [ "$status" = 400 ]
+          curl -fsS -o /dev/null "$URL/$script"
+          curl -fsSI "$URL/" | grep -qi "^content-security-policy: default-src 'self'"
+          curl -fsSI "$URL/" | grep -qi "^strict-transport-security:"
+          curl -fsSI "$URL/engine/stockfish-19-lite-single.wasm" | grep -qi "^content-type: application/wasm"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "http://${URL#https://}/")" = "301"
+          test "$(curl -s -o /dev/null -w '%{redirect_url}' "https://www.${URL#https://}/games?lang=ru")" = "$URL/games?lang=ru"
+          hash=$(printf '{}' | sha256sum | cut -d ' ' -f 1)
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Content-Type: application/json" -H "x-amz-content-sha256: $hash" -d '{}' "$URL/report")" = "400"

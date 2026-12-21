@@ -85,7 +85,8 @@ resources:
                 - logs:FilterLogEvents
                 - logs:GetLogEvents
               Resource:
-                Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-*
+                - Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${AWS::StackName}-*
+                - Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/chess-analytics-site-prod-*
             - Effect: Allow
               Action: lambda:GetFunctionConfiguration
               Resource:

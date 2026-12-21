@@ -1,0 +1,118 @@
+import { createBrowserEngine, parseScore, readingCapacity } from "@/engine/browser-engine.js";
+
+class FakeWorker {
+  static all = [];
+  commands = [];
+  constructor() {
+    FakeWorker.all.push(this);
+  }
+  postMessage(command) {
+    this.commands.push(command);
+    if (command === "uci") this.say("uciok");
+  }
+  say(line) {
+    queueMicrotask(() => this.onmessage({ data: line }));
+  }
+  finish(cp) {
+    this.say(`info depth 9 score cp ${cp} nodes 10 pv e2e4 e7e5`);
+    this.say("bestmove e2e4");
+  }
+  terminate() {
+    this.isStopped = true;
+  }
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve));
+const start = (size) => createBrowserEngine({ size, createWorker: () => new FakeWorker() });
+
+beforeEach(() => {
+  FakeWorker.all = [];
+});
+
+test("asks one worker for one position at a time", async () => {
+  const engine = start(1);
+  const first = engine.evaluate("first", 10);
+  const second = engine.evaluate("second", 10);
+  await settle();
+  const [worker] = FakeWorker.all;
+  expect(worker.commands).toEqual(["uci", "ucinewgame", "position fen first", "go nodes 10"]);
+
+  worker.finish(40);
+  expect(await first).toEqual({ cp: 40, mate: null, pv: ["e2e4", "e7e5"] });
+  await settle();
+  expect(worker.commands.at(-2)).toEqual("position fen second");
+  worker.finish(-10);
+  expect((await second).cp).toEqual(-10);
+});
+
+test("shares positions between workers", async () => {
+  const engine = start(2);
+  engine.evaluate("first", 10);
+  engine.evaluate("second", 10);
+  await settle();
+
+  expect(FakeWorker.all.map(({ commands }) => commands.at(-2))).toEqual(["position fen first", "position fen second"]);
+});
+
+test("stops its workers, and can start again", async () => {
+  const engine = start(1);
+  engine.evaluate("first", 10);
+  await settle();
+
+  engine.stop();
+  engine.evaluate("second", 10);
+  await settle();
+
+  expect(FakeWorker.all.map(({ isStopped = false }) => isStopped)).toEqual([true, false]);
+});
+
+test("fails when a worker can't start", async () => {
+  const engine = createBrowserEngine({
+    size: 1,
+    createWorker: () => ({
+      postMessage() {
+        queueMicrotask(() => this.onerror({ message: "blocked" }));
+      },
+    }),
+  });
+
+  await expect(engine.evaluate("first", 10)).rejects.toThrow("blocked");
+});
+
+test.each([
+  ["info depth 3 score mate -2 nodes 9 pv a2a3 b7b5", { cp: null, mate: -2, pv: ["a2a3", "b7b5"] }],
+  ["info depth 3 score cp 12 lowerbound nodes 9 pv a2a3", null],
+  ["info depth 3 currmove a2a3", null],
+])("reads %s", (line, expected) => {
+  expect(parseScore(line)).toEqual(expected);
+});
+
+test("starts nothing new after it's stopped", async () => {
+  const engine = start(1);
+  engine.evaluate("first", 10).catch(() => {});
+  const second = engine.evaluate("second", 10);
+  await settle();
+
+  engine.stop();
+  FakeWorker.all[0].finish(0);
+  await settle();
+
+  await expect(second).rejects.toThrow("stopped");
+  expect(FakeWorker.all).toHaveLength(1);
+});
+
+test.each([
+  [{ hardwareConcurrency: 2 }, { workers: 1, games: 1 }],
+  [{ hardwareConcurrency: 4 }, { workers: 2, games: 2 }],
+  [
+    { hardwareConcurrency: 8, deviceMemory: 4 },
+    { workers: 2, games: 2 },
+  ],
+  [
+    { hardwareConcurrency: 8, deviceMemory: 8 },
+    { workers: 6, games: 3 },
+  ],
+  [{ hardwareConcurrency: 16 }, { workers: 6, games: 3 }],
+])("reads in the background with room to spare on %o", (device, capacity) => {
+  expect(readingCapacity(device)).toEqual(capacity);
+});

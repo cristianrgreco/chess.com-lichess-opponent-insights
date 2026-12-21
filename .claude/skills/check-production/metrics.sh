@@ -41,6 +41,13 @@ queries=$(
     ours chesscom_failed ChesscomFailures Sum
     ours lichess_failed LichessFailures Sum
     ours rejected RejectedLookups Sum
+    ours visitors Visitors SampleCount
+    ours new_visitors Visitors Sum
+    ours cards_opened CardsWithStockfish SampleCount
+    ours analysis_p90_ms AnalysisTime p90
+    ours analysis_failed AnalysisFailures Sum
+    ours answers UsefulExplanations SampleCount
+    ours answers_yes UsefulExplanations Sum
   } | jq -s .
 )
 

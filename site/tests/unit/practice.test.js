@@ -1,0 +1,133 @@
+import { Chess } from "chess.js";
+import { analyseGame } from "@insights/analysis.js";
+import { patternOf } from "@/game/patterns.js";
+import { countDue, findPuzzles, lessonOf, orderPuzzles, RESULTS } from "@/game/practice.js";
+import { describePuzzleBoard, startPuzzle } from "@/game/puzzle.js";
+import { describePracticeCard } from "@/text/describe-card.js";
+import { createText, LANGUAGES } from "@/text/index.js";
+import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
+import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
+
+const answers = readAnswers();
+let games;
+let stories;
+let puzzles;
+
+beforeAll(async () => {
+  games = readGames()
+    .filter(({ recorded, moves }) => recorded && moves.split(" ").length >= 10)
+    .map(toGame);
+  stories = new Map(
+    await Promise.all(
+      games.map(async (game) => [
+        game.id,
+        await analyseGame(game, createRecordedEngine(game, answers[game.id]), { onlyTheStory: true }),
+      ]),
+    ),
+  );
+  puzzles = findPuzzles(games, ({ id }) => stories.get(id));
+}, 60_000);
+
+test("takes the player's own turning points, never from a game they won", () => {
+  expect(puzzles.length).toBeGreaterThan(15);
+  for (const { game, moment, quiz } of puzzles) {
+    expect(game.result).not.toEqual("won");
+    expect(moment).toMatchObject({ mine: true, isTurn: true });
+    expect(quiz.fen).toEqual(game.positions[moment.ply]);
+  }
+});
+
+test("leaves out games that haven't been read yet", () => {
+  expect(findPuzzles(games, () => undefined)).toEqual([]);
+});
+
+test("can stick to one kind of mistake", () => {
+  const threats = findPuzzles(games, ({ id }) => stories.get(id), "threat");
+
+  expect(threats.length).toBeGreaterThan(1);
+  expect(threats.every(({ analysis }) => patternOf(analysis) === "threat")).toBe(true);
+});
+
+test("brings back what was missed the next day, first, and what was found after two weeks", () => {
+  const [missed, retried, found, fresh] = puzzles;
+  const practised = {
+    [missed.key]: { result: RESULTS.shown, day: 100 },
+    [retried.key]: { result: RESULTS.later, day: 99 },
+    [found.key]: { result: RESULTS.first, day: 100 },
+  };
+  const orderOn = (day) => orderPuzzles([missed, retried, found, fresh], practised, day);
+
+  expect(orderOn(100)).toEqual([retried, fresh]);
+  expect(orderOn(101)).toEqual([retried, missed, fresh]);
+  expect(orderOn(114)).toEqual([retried, missed, fresh, found]);
+  expect(countDue([missed, retried, found, fresh], practised, 101)).toEqual(2);
+});
+
+test("names what a set of mistakes had in common, if anything", () => {
+  const threats = findPuzzles(games, ({ id }) => stories.get(id), "threat");
+
+  expect(lessonOf(threats.slice(0, 2))).toEqual({ pattern: "threat", count: 2 });
+  expect(lessonOf(threats.slice(0, 1))).toBeNull();
+});
+
+test("asks each question without giving the answer away, in every language", () => {
+  for (const code of Object.keys(LANGUAGES)) {
+    for (const { game, analysis, moment, quiz } of puzzles) {
+      const view = startPuzzle(quiz);
+      const card = describePracticeCard(createText(code), game, analysis, {
+        view,
+        moment,
+        isDone: false,
+        isLast: false,
+      });
+      const words = card.sentences.join(" ").split(/[\s…\u2060:,.]+/);
+      if (analysis.level !== "plain") expect(words, `${game.id} ${code}`).not.toContain(quiz.answer);
+      expect(card.buttons.map(({ action }) => action)).toEqual(["showAnswer", "skip"]);
+    }
+  }
+});
+
+test("shows the answer on the board, and the opponent's last move until then", () => {
+  for (const { game, moment, quiz } of puzzles) {
+    const view = startPuzzle(quiz);
+    const last = game.moves[moment.ply - 1];
+    if (last)
+      expect(Object.keys(describePuzzleBoard(view).marks)).toEqual([last.uci.slice(0, 2), last.uci.slice(2, 4)]);
+
+    const [arrow] = describePuzzleBoard({ ...view, isShown: true }).arrows;
+    expect(arrow.uci).toEqual(moment.reason.bestUci.slice(0, 4));
+  }
+});
+
+test("says why a solution works, and only what's true on the board", () => {
+  const text = createText("en");
+  let explained = 0;
+  for (const { game, analysis, moment, quiz } of puzzles) {
+    if (moment.reason.kind.startsWith("misses") || analysis.level === "plain") continue;
+    const move = new Chess(quiz.fen).move(quiz.answer);
+    const attempt = {
+      move: { san: move.san, fen: move.after },
+      status: "judged",
+      isGood: true,
+      chance: moment.before,
+      reply: "a6",
+    };
+    const card = describePracticeCard(text, game, analysis, {
+      view: { ...startPuzzle(quiz), attempt },
+      moment,
+      isDone: true,
+    });
+    const solution = card.sentences.join(" ");
+
+    expect(solution).toContain(`${quiz.played} left you at ${Math.round(moment.after)}%.`);
+    expect(solution.includes("That takes their")).toBe(Boolean(move.captured));
+    if (/isn’t possible any more|can’t win your \w+ any more/.test(solution)) {
+      explained++;
+      const isStillThere = new Chess(move.after)
+        .moves({ verbose: true })
+        .some(({ from, to }) => from + to === moment.reason.replyUci.slice(0, 4));
+      expect(isStillThere).toBe(false);
+    }
+  }
+  expect(explained).toBeGreaterThan(2);
+});

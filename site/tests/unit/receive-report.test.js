@@ -1,0 +1,110 @@
+// @vitest-environment node
+import { vi } from "vitest";
+import { receiveReport } from "../../server/receive-report.js";
+
+const FEEDBACK = {
+  type: "feedback",
+  isUseful: false,
+  reasons: ["unclear", "notTheReason"],
+  note: "Which bishop?",
+  kind: "ignoredThreat",
+  position: "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+  move: "Nd4",
+  language: "en",
+  sentence: "They were already threatening Bxa4, taking your queen.",
+};
+const send = (report) => receiveReport({ body: JSON.stringify(report) });
+
+const VISIT = {
+  type: "visit",
+  isNew: true,
+  isFirstThisWeek: true,
+  isFirstThisMonth: false,
+  weeks: 0,
+  from: "www.reddit.com",
+  language: "en",
+  isPhone: false,
+  hasExtension: true,
+  build: "a7865d5",
+};
+
+let written;
+beforeEach(() => {
+  written = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+});
+
+const lines = () => written.mock.calls.map(([line]) => JSON.parse(line));
+const logged = () => lines().filter(({ event }) => event);
+const recorded = () =>
+  lines()
+    .filter(({ _aws }) => _aws)
+    .map((values) => {
+      delete values._aws;
+      return values;
+    });
+
+test.each([
+  [{ type: "card", hasStockfish: true }, { CardsWithStockfish: 1 }],
+  [{ type: "card", hasStockfish: false }, { CardsWithStockfish: 0 }],
+  [{ type: "analysis", ms: 4200 }, { AnalysisTime: 4200 }],
+  [{ type: "analysis", ms: null }, { AnalysisFailures: 1 }],
+  [VISIT, { Visitors: 1 }],
+  [{ ...VISIT, isNew: false, weeks: 3 }, { Visitors: 0 }],
+  [FEEDBACK, { UsefulExplanations: 0 }],
+  [{ ...FEEDBACK, isUseful: true, reasons: [], note: "", move: null }, { UsefulExplanations: 1 }],
+])("counts %j", async (report, expected) => {
+  expect(await send(report)).toEqual({ statusCode: 204 });
+  expect(recorded()).toEqual([expected]);
+});
+
+test("keeps the feedback, and nothing that wasn't asked for", async () => {
+  await send({ ...FEEDBACK, username: "somebody" });
+
+  const { type, ...feedback } = FEEDBACK;
+  expect(logged()).toEqual([{ event: type, ...feedback, isUseful: 0, reasons: "unclear notTheReason" }]);
+});
+
+test("writes a line for each thing that was used, so that they can be added up", async () => {
+  await send({ type: "use", counts: { solveFirst: 2, miss: 1 }, before: { solveFirst: 4, miss: 0 } });
+
+  expect(logged()).toEqual([
+    { event: "use", name: "solveFirst", times: 2, isFirstToday: 0, reaches2: 0, reaches5: 1, reaches10: 0 },
+    { event: "use", name: "miss", times: 1, isFirstToday: 1, reaches2: 0, reaches5: 0, reaches10: 0 },
+  ]);
+});
+
+test("keeps visits, ratings and errors without anything that says who", async () => {
+  await send({ ...VISIT, username: "somebody" });
+  await send({ type: "player", site: "lichess", rating: 1400, speed: "blitz", username: "somebody" });
+  await send({ type: "error", message: "TypeError: x is undefined", where: "games", build: "a7865d5" });
+
+  expect(logged().map(({ event }) => event)).toEqual(["visit", "player", "error"]);
+  expect(JSON.stringify(lines())).not.toContain("somebody");
+});
+test("reads a body that arrives in base64", async () => {
+  const body = Buffer.from(JSON.stringify({ type: "analysis", ms: 10 })).toString("base64");
+
+  expect(await receiveReport({ body, isBase64Encoded: true })).toEqual({ statusCode: 204 });
+});
+
+test.each([
+  ["no body", {}],
+  ["something that isn't JSON", { body: "{" }],
+  ["null", { body: "null" }],
+  ["an unknown type", { body: JSON.stringify({ type: "constructor" }) }],
+  ["a list for a type", { body: JSON.stringify({ type: ["card"], hasStockfish: "yes" }) }],
+  ["a time that isn't a number", { body: JSON.stringify({ type: "analysis", ms: "fast" }) }],
+  ["a time of a week", { body: JSON.stringify({ type: "analysis", ms: 604_800_000 }) }],
+  ["a note that's too long", { body: JSON.stringify({ ...FEEDBACK, note: "a".repeat(281) }) }],
+  ["a reason we don't offer", { body: JSON.stringify({ ...FEEDBACK, reasons: ["rude"] }) }],
+  ["a position that isn't one", { body: JSON.stringify({ ...FEEDBACK, position: "somebody lost" }) }],
+  ["a move that isn't one", { body: JSON.stringify({ ...FEEDBACK, move: "<script>" }) }],
+  ["an exact rating", { body: JSON.stringify({ type: "player", site: "lichess", rating: 1456, speed: "blitz" }) }],
+  ["a use we don't know", { body: JSON.stringify({ type: "use", counts: { spy: 1 }, before: { spy: 0 } }) }],
+  ["no counts", { body: JSON.stringify({ type: "use", counts: null, before: null }) }],
+  ["a visit from an address", { body: JSON.stringify({ ...VISIT, from: "https://x.com/somebody" }) }],
+  ["a huge report", { body: JSON.stringify({ ...FEEDBACK, padding: "a".repeat(3000) }) }],
+])("turns away %s, and keeps none of it", async (_, event) => {
+  expect(await receiveReport(event)).toEqual({ statusCode: 400 });
+  expect(written).not.toHaveBeenCalled();
+});

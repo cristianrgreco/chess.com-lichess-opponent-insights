@@ -1,0 +1,309 @@
+import { Chess } from "chess.js";
+import { moveNumber } from "@insights/board.js";
+import { expectedMove, isFair, isFound, isPlain, isPlayedOut, toneOf, turnOf } from "@/game/moments.js";
+import {
+  describeDecision,
+  describeMoment,
+  describeReason,
+  describeChance,
+  describeSwing,
+  formatMoves,
+  moveName,
+  nameMove,
+} from "@/text/describe.js";
+
+export function describeCard(text, game, analysis, options) {
+  const { view, moment, quiz, reply, isRevealed, objection = null, canContinue = false } = options;
+  const { isElsewhere = false, onward = null } = options;
+  const whatIf = objection && {
+    action: "showWhatIf",
+    label: text.t("whatIf", { move: nameMove(objection.start + 1, objection.tempting.san) }),
+  };
+  if (view.mode === "line") {
+    const lineCard = withButton(describeLine(text, game, analysis, view, moment), whatIf);
+    return view.line.kind === "reply" ? lineCard : withButton(lineCard, onward);
+  }
+  if (view.mode === "try") {
+    const quizCard = describeQuiz(text, game, analysis, view);
+    const next = canContinue && { action: "showNext", label: text.t("showNext") };
+    const card = withButton(withButton(withoutTakingBack(quizCard, view), whatIf), next);
+    if (!onward || !isSolved(view)) return card;
+    return withButton({ ...card, buttons: card.buttons.map((button) => ({ ...button, isMain: false })) }, onward);
+  }
+  const buttons = momentButtons(text, game, moment, quiz, reply);
+  const wayBack = isElsewhere
+    ? { action: "backToMoment", label: text.t("backTo", { move: moveName(game, moment.ply) }) }
+    : null;
+  if (view.selected === null) {
+    return { ...describeDecision(text, game, analysis, { isRevealed }), buttons, link: wayBack };
+  }
+  const toTheStory = turnOf(analysis) ? null : { action: "backToMain", label: text.t("backToGame") };
+  const isMate = describeMoment(text, game, analysis, moment)[0] === text.t("mateHere");
+  return {
+    heading: moveName(game, moment.ply),
+    swing: isMate || isFair(moment) ? "" : describeSwing(text, moment, analysis.level),
+    isGood: toneOf(moment) === "good",
+    sentences: describeMoment(text, game, analysis, moment, { isRevealed }),
+    buttons: buttons.filter(({ action }) => action !== "showReply"),
+    link: wayBack ?? toTheStory,
+  };
+}
+
+const backToGame = (t) => ({ action: "backToMoment", label: t("backToGame") });
+
+const withoutTakingBack = (card, view) =>
+  isSolved(view) ? { ...card, buttons: card.buttons.filter(({ action }) => action !== "takeBack") } : card;
+
+const withButton = (card, button) => (button ? { ...card, buttons: [button, ...card.buttons] } : card);
+
+export const isSolved = (view) => Boolean(view.attempt?.isGood) && (!view.attempt.isOnLine || isPlayedOut(view));
+
+function answerLabel(game, moment) {
+  if (!moment || moment.mine) return "showBetter";
+  return isFound(game, moment) ? "showWhy" : "showMove";
+}
+
+function momentButtons({ t }, game, moment, quiz, reply) {
+  const hasAnswer = (moment ? !isFair(moment) : quiz) && !quiz?.isMate;
+  return [
+    hasAnswer && {
+      action: "showBest",
+      label: t(answerLabel(game, moment)),
+      isMain: true,
+    },
+    quiz && { action: "startQuiz", label: quizLabel(t, quiz), isMain: !hasAnswer },
+    reply && { action: "showReply", label: t("showReply") },
+  ].filter(Boolean);
+}
+
+function quizLabel(t, { isMate, isSafeMove }) {
+  if (isMate) return t("findMate");
+  return t(isSafeMove ? "findSafe" : "tryYourself");
+}
+
+export function describeLine(text, game, analysis, { line }, moment) {
+  const { t } = text;
+  const moves = formatMoves(
+    line.start,
+    line.moves.map(({ san }) => san),
+  );
+  const suffix = isPlain(analysis) ? "_plain" : "";
+  if (line.kind === "whatIf") {
+    const [, tempting, answer] = line.moves;
+    return {
+      heading: t("whatIf", { move: nameMove(line.start + 1, tempting.san) }),
+      sentences: [
+        t(`whatIfLine${suffix}`, {
+          answer: nameMove(line.start + 2, answer.san),
+          moves,
+          chance: Math.round(line.chance),
+        }),
+      ],
+      buttons: [],
+      link: backToGame(t),
+    };
+  }
+  const isReply = line.kind === "reply";
+  return {
+    heading: isReply
+      ? t("afterMove", { move: moveName(game, line.start - 1) })
+      : nameMove(line.start, line.moves[0].san),
+    sentences: [
+      moment && line.kind === "best" && describeReason(text, game, moment, analysis.level, { isRevealed: true }),
+      t(`${isReply ? "replyLine" : "bestLine"}${suffix}`, { moves, chance: Math.round(line.chance) }),
+    ].filter(Boolean),
+    buttons: [],
+    link: backToGame(t),
+  };
+}
+
+function describeAnswer(text, game, analysis, view) {
+  const { quiz, step } = view;
+  const answer = text.t("itWas", { move: expectedMove(view) });
+  const moment = analysis.moments.find(
+    ({ ply, mine }) => ply === (quiz.isReply ? quiz.ply - 1 : quiz.ply) && mine === !quiz.isReply,
+  );
+  return step === 0 && moment && !quiz.isMate
+    ? [answer, describeReason(text, game, moment, analysis.level, { isRevealed: true })]
+    : [answer];
+}
+
+function describeTask({ t, language }, { quiz, step, answer }) {
+  const total = (quiz.line.length + 1) / 2;
+  if (answer) return [t("nextPrompt", { reply: answer.san, number: step + 1, total })];
+  const side = t(quiz.ply % 2 === 0 ? "white" : "black");
+  const key = quiz.isMate ? "matePrompt" : "tryPrompt";
+  const prompt = t(key, { number: moveNumber(quiz.ply), side, move: quiz.played });
+  return total > 1 ? [prompt, t("linePrompt", { movesCount: language.countMoves(total) })] : [prompt];
+}
+
+export function describePrompt({ t }, { quiz }) {
+  const side = t(quiz.ply % 2 === 0 ? "white" : "black");
+  return { key: quiz.ply, title: t("sideToPlay", { side }), text: t(quiz.isMate ? "findMate" : "findBest") };
+}
+
+function describeQuiz(text, game, analysis, view) {
+  const { t } = text;
+  const { quiz, step, attempt, isShown } = view;
+  const back = backToGame(t);
+  if (!attempt) {
+    const canShow = expectedMove(view) !== null && !isShown;
+    return {
+      heading: t(quiz.isMate ? "findMate" : step > 0 ? "whatNext" : "whatWouldYouPlay"),
+      swing: t("yourTurn"),
+      isGood: true,
+      sentences: isShown ? describeAnswer(text, game, analysis, view) : describeTask(text, view),
+      buttons: canShow ? [{ action: "showAnswer", label: t("showMe") }] : [],
+      link: back,
+    };
+  }
+  const { move, status } = attempt;
+  if (status === "checking")
+    return { heading: t("thinking", { move: move.san }), sentences: [], buttons: [], link: back };
+  if (status === "failed") {
+    return { heading: t("problem_engine"), sentences: [t("problem_engineWhy")], buttons: [], link: back };
+  }
+  if (attempt.isOnLine && !isPlayedOut(view)) {
+    return {
+      heading: t("works", { move: move.san }),
+      isGood: true,
+      verdict: "good",
+      sentences: [t("theyAnswer", { reply: attempt.reply })],
+      buttons: [],
+      link: back,
+    };
+  }
+  if (attempt.isOnLine) {
+    const isLine = quiz.line.length > 1;
+    return {
+      heading: isLine ? t("playedOut") : t("works", { move: move.san }),
+      isGood: true,
+      verdict: "good",
+      sentences: [describeWin(text, analysis, view)],
+      buttons: [{ action: "startAgain", label: t("startAgain") }],
+      link: back,
+    };
+  }
+  const takeBack = { action: "takeBack", label: t("takeBack"), isMain: !attempt.isGood };
+  return {
+    ...describeVerdict(text, analysis, view),
+    verdict: attempt.isGood ? "good" : "bad",
+    buttons: [takeBack],
+    link: back,
+  };
+}
+
+const WINS_A_PIECE = ["missesPiece", "pieceMovedIntoDanger", "pieceLeft", "ignoredThreat"];
+
+const nextPuzzle = (t, isLast) => ({
+  action: "next",
+  label: t(isLast ? "practiceFinish" : "practiceNext"),
+  isMain: true,
+});
+
+export function describePracticeCard(text, game, analysis, options) {
+  const { view, moment, isDone, isLast, canContinue = false } = options;
+  const { t } = text;
+  const card = withoutTakingBack(describeQuiz(text, game, analysis, view), view);
+  const isStart = !view.attempt && !view.isShown && view.step === 0;
+  const others = card.buttons.map((button) => (isDone ? { ...button, isMain: false } : button));
+  const next = canContinue && { action: "showNext", label: t("showNext") };
+  return {
+    ...card,
+    link: null,
+    sentences: isStart ? [describeReason(text, game, moment, analysis.level), ...card.sentences] : card.sentences,
+    buttons: isDone
+      ? [nextPuzzle(t, isLast), next, ...others].filter(Boolean)
+      : [...others, { action: "skip", label: t("practiceSkip") }],
+  };
+}
+
+export const describePracticeLine = (text, game, analysis, line, isLast) => ({
+  ...describeLine(text, game, analysis, { line }, null),
+  buttons: [nextPuzzle(text.t, isLast)],
+  link: null,
+});
+
+function describeWin(text, analysis, { quiz, attempt }) {
+  const { t, language } = text;
+  const { kind, gain, square, piece } = quiz.wins;
+  if (attempt.move.san.endsWith("#")) return t("endsGame");
+  if (quiz.won?.gain.length > 0) return t("wonIt", { trade: language.trade(quiz.won) });
+  if (piece && WINS_A_PIECE.includes(kind)) return t("wonPiece", { piece });
+  if (gain) return t("wonIt", { trade: language.trade(quiz.wins) });
+  if (attempt.move.san.includes("=")) return t("promotedIt", { square });
+  return isPlain(analysis)
+    ? t("nowAt_plain", { chance: describeChance(text, quiz.top) })
+    : t("nowAt", { chance: Math.round(quiz.top) });
+}
+
+const CLEARLY_LESS = 5;
+const CLEARLY_BETTER = 15;
+
+function describeVerdict(text, analysis, view) {
+  const { t } = text;
+  const { quiz } = view;
+  const { move, isGood, chance, reply } = view.attempt;
+  if (quiz.isMate) {
+    return {
+      heading: isGood ? t("isMate") : t("notMate", { move: move.san }),
+      isGood,
+      sentences: [isGood ? t("isMateWhy", { move: move.san, played: quiz.played }) : t("takeBackAndLook")],
+    };
+  }
+  const suffix = isPlain(analysis) ? "_plain" : "";
+  const swing = suffix ? "" : t("accuracy", { accuracy: Math.round(chance) });
+  if (!isGood) {
+    const why = reply ? t(`notItWhy${suffix}`, { reply, chance: Math.round(chance) }) : t("takeBackAndLook");
+    const helps = quiz.after !== undefined && chance >= quiz.after + CLEARLY_BETTER;
+    const drop =
+      suffix || quiz.top === undefined
+        ? swing
+        : t("swing", { before: Math.round(quiz.top), after: Math.round(chance) });
+    return { heading: t(helps ? "helps" : "notIt", { move: move.san }), swing: drop, isGood, sentences: [why] };
+  }
+  const isBest = quiz.top === undefined || move.san === quiz.answer || chance >= quiz.top - CLEARLY_LESS;
+  return {
+    heading: t(isBest ? "works" : "worksNearly", { move: move.san }),
+    isGood,
+    sentences: describeSolution(text, analysis, view),
+  };
+}
+
+function describeStopped(t, { reply, piece, gain = [], price = [] }) {
+  const [only] = gain;
+  const isOnePiece = gain.length === 1 && only.count === 1 && price.length === 0;
+  const threatened = piece ?? (isOnePiece ? only.piece : null);
+  return threatened ? t("solution_stopsWinning", { reply, piece: threatened }) : t("solution_stops", { reply });
+}
+
+function describeSolution(text, analysis, { fen, quiz, attempt: { move, chance, reply } }) {
+  const { t } = text;
+  const after = new Chess(move.fen);
+  if (after.isGameOver()) return [t("endsGame")];
+  const { captured } = new Chess(fen).moves({ verbose: true }).find(({ san }) => san === move.san);
+  const threat = quiz.isReply || quiz.wins?.kind.startsWith("misses") ? null : quiz.wins?.replyUci;
+  const theirMove = threat && after.moves({ verbose: true }).find(({ from, to }) => threat.startsWith(from + to));
+  const isStopped = threat && !theirMove;
+  const isGuarded = theirMove && quiz.wins.reply.endsWith("#") && !theirMove.san.endsWith("#");
+  const sentences = [
+    captured && t("solution_takes", { piece: captured }),
+    isStopped && describeStopped(t, quiz.wins),
+    isGuarded && t("solution_guards", { reply: quiz.wins.reply.replace("#", "") }),
+  ].filter(Boolean);
+  if (quiz.after === undefined) {
+    const now = isPlain(analysis)
+      ? t("nowAt_plain", { chance: describeChance(text, chance) })
+      : t("worksWhy", { reply, chance: Math.round(chance) });
+    return [...sentences, now];
+  }
+  const [now, before] = [chance, quiz.after];
+  const compared = isPlain(analysis)
+    ? t("solution_compared_plain", {
+        chance: describeChance(text, now),
+        played: quiz.played,
+        after: describeChance(text, before),
+      })
+    : t("solution_compared", { chance: Math.round(now), played: quiz.played, after: Math.round(before) });
+  return [...sentences, compared];
+}

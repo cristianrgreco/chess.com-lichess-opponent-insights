@@ -1,0 +1,121 @@
+import { speedOf } from "@insights/clocks.js";
+import { readHasExtension, readLanguage } from "@/games/saved.js";
+import { lasting } from "@/games/storage.js";
+import { LONGEST_MESSAGE, RATING_BAND } from "@/report-limits.js";
+import { sendReport } from "@/reports.js";
+import { detectLanguage } from "@/text/index.js";
+
+const DAY_MS = 86_400_000;
+const FLUSH_MS = 15_000;
+const MOST_ERRORS = 3;
+const PHONE_WIDTH = 640;
+const USAGE = "usage";
+const UNCOUNTED = "uncounted";
+const BUILD = (import.meta.env.VITE_BUILD ?? "local").slice(0, 7);
+
+const today = () => Math.floor(Date.now() / DAY_MS);
+const weekOf = (day) => Math.floor((day + 3) / 7);
+const monthOf = (day) => new Date(day * DAY_MS).toISOString().slice(0, 7);
+
+export const readIsUncounted = () => lasting.get(UNCOUNTED) === "true";
+export function saveIsUncounted(isUncounted) {
+  lasting.set(UNCOUNTED, String(isUncounted));
+  if (isUncounted) lasting.set(USAGE, "{}");
+}
+
+let isForgotten = false;
+const isCounted = () => !isForgotten && !navigator.globalPrivacyControl && !readIsUncounted();
+
+export const sendCount = (report) => isCounted() && sendReport(report);
+
+const readUsage = () => lasting.readJson(USAGE, {});
+const saveUsage = (changes) => lasting.saveJson(USAGE, { ...readUsage(), ...changes });
+
+function findSource() {
+  const flags = new URLSearchParams(window.location.hash.slice(1));
+  if (flags.has("card") || flags.get("from") === "card") return "card";
+  if (!URL.canParse(document.referrer)) return "direct";
+  const { hostname } = new URL(document.referrer);
+  return hostname === window.location.hostname ? "direct" : hostname;
+}
+
+function reportVisit() {
+  const { first, last } = readUsage();
+  const day = today();
+  if (!isCounted() || last === day) return;
+  saveUsage({ first: first ?? day, last: day });
+  if (readUsage().last !== day) return;
+  sendCount({
+    type: "visit",
+    isNew: first === undefined,
+    isFirstThisWeek: last === undefined || weekOf(last) !== weekOf(day),
+    isFirstThisMonth: last === undefined || monthOf(last) !== monthOf(day),
+    weeks: Math.floor((day - (first ?? day)) / 7),
+    from: findSource(),
+    language: readLanguage() ?? detectLanguage(),
+    isPhone: window.innerWidth < PHONE_WIDTH,
+    hasExtension: readHasExtension(),
+    build: BUILD,
+  });
+}
+
+export function reportPlayer({ site, players, timeControl }) {
+  const { rating } = players.you;
+  const { rated = {} } = readUsage();
+  if (!isCounted() || !rating || !timeControl || rated[site] === today()) return;
+  saveUsage({ rated: { ...rated, [site]: today() } });
+  sendCount({
+    type: "player",
+    site,
+    rating: Math.floor(rating / RATING_BAND) * RATING_BAND,
+    speed: speedOf(site, timeControl),
+  });
+}
+
+const waiting = new Map();
+let timer = null;
+
+export function forgetUsage() {
+  isForgotten = true;
+  waiting.clear();
+  clearTimeout(timer);
+}
+
+function flush() {
+  clearTimeout(timer);
+  timer = null;
+  if (waiting.size === 0) return;
+  const { used } = readUsage();
+  const known = used?.day === today() ? used.counts : {};
+  const counts = Object.fromEntries(waiting);
+  const before = Object.fromEntries(Object.keys(counts).map((name) => [name, known[name] ?? 0]));
+  waiting.clear();
+  if (!isCounted()) return;
+  const totals = Object.fromEntries(Object.entries(counts).map(([name, times]) => [name, times + before[name]]));
+  saveUsage({ used: { day: today(), counts: { ...known, ...totals } } });
+  sendCount({ type: "use", counts, before });
+}
+
+export function countUse(name) {
+  if (!isCounted()) return;
+  waiting.set(name, (waiting.get(name) ?? 0) + 1);
+  timer ??= setTimeout(flush, FLUSH_MS);
+}
+
+const withoutAddresses = (message) => message.replace(/\S*[/@#?=]\S*/g, "…").slice(0, LONGEST_MESSAGE);
+
+let errors = 0;
+export function reportError(error) {
+  if (!isCounted() || errors >= MOST_ERRORS) return;
+  errors++;
+  const [where] = window.location.pathname.split("/").filter(Boolean);
+  const message = withoutAddresses(`${error?.name ?? "Error"}: ${error?.message ?? error}`);
+  sendCount({ type: "error", message, where: where ?? "home", build: BUILD });
+}
+
+export function startCounting() {
+  window.addEventListener("error", ({ error, message }) => reportError(error ?? message));
+  window.addEventListener("unhandledrejection", ({ reason }) => reportError(reason));
+  document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flush());
+  reportVisit();
+}

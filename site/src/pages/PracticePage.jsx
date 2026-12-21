@@ -1,0 +1,300 @@
+import { useEffect, useState } from "react";
+import { encodeGame } from "@insights/handoff.js";
+import { Board } from "@/components/Board.jsx";
+import { Card } from "@/components/Card.jsx";
+import { GameFrame, Position } from "@/components/GameFrame.jsx";
+import { Link } from "@/components/Link.jsx";
+import { Message } from "@/components/Message.jsx";
+import { PlayerRow } from "@/components/PlayerRow.jsx";
+import { createBrowserEngine } from "@/engine/browser-engine.js";
+import { canContinueFrom, continueFrom } from "@/game/moments.js";
+import { findPuzzles, lessonOf, RESULTS, SET_SIZE } from "@/game/practice.js";
+import { describeLineBoard, describePuzzleBoard, startPuzzle } from "@/game/puzzle.js";
+import { useLibrary } from "@/hooks/useLibrary.js";
+import { gamesAddress, useLocation } from "@/hooks/useLocation.js";
+import { usePageTitle } from "@/hooks/usePageTitle.js";
+import { PointerContext } from "@/hooks/usePointer.js";
+import { usePracticeSession } from "@/hooks/usePracticeSession.js";
+import { usePuzzle } from "@/hooks/usePuzzle.js";
+import { useText } from "@/hooks/useText.js";
+import { countUse } from "@/usage.js";
+import { describePracticeCard, describePracticeLine, describePrompt, isSolved } from "@/text/describe-card.js";
+import { describeAdvice, describeHeadline, describeOpponent, describeReason } from "@/text/describe.js";
+import { localeOf } from "@/text/index.js";
+
+const EMPTY_BOARD = "8/8/8/8/8/8/8/8 w - - 0 1";
+const THEIR_MOVE_MS = 500;
+const STEP_MS = 1000;
+const TONES = { [RESULTS.first]: "good", [RESULTS.later]: "even", [RESULTS.shown]: "bad" };
+const prefersStillness = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const addressOf = (game) => `/${game.site}/${game.id}#${encodeGame(game)}`;
+
+export function PracticePage() {
+  const { t } = useText();
+  usePageTitle(t("practice"));
+  const { query } = useLocation();
+  const pattern = query.get("pattern");
+  return <Practice key={pattern} pattern={pattern} />;
+}
+
+function Practice({ pattern }) {
+  const { t } = useText();
+  const { games, storyOf, read, readable, isChecking, hasFailed } = useLibrary();
+  const puzzles = findPuzzles(games, storyOf, pattern);
+  const session = usePracticeSession(pattern, puzzles);
+  const [engine] = useState(() => createBrowserEngine());
+  useEffect(() => () => engine.stop(), [engine]);
+
+  const { done, current, waiting } = session;
+  const isStillReading = isChecking || (read < readable && !hasFailed);
+  if (current) {
+    const isRecorded = done.some(({ key }) => key === current.key);
+    const total = isStillReading ? SET_SIZE : Math.min(SET_SIZE, done.length + (isRecorded ? 0 : 1) + waiting);
+    return <Puzzle key={current.key} puzzle={current} session={session} total={total} engine={engine} />;
+  }
+  if (done.length < SET_SIZE && isStillReading) return <Searching done={done} />;
+  if (done.length > 0) return <Summary session={session} puzzles={puzzles} />;
+  const title = puzzles.length > 0 ? "practiceEnough" : "practiceNone";
+  return (
+    <Message title={t(title)} action={<GamesLink />}>
+      {t(`${title}Why`)}
+    </Message>
+  );
+}
+
+const GamesLink = () => {
+  const { t } = useText();
+  return (
+    <Link className="button" href={gamesAddress()}>
+      {t("allGames")}
+    </Link>
+  );
+};
+
+function Searching({ done }) {
+  const { t } = useText();
+  return (
+    <GameFrame
+      story={
+        <>
+          <h1>{t("practice")}</h1>
+          <Progress done={done} total={SET_SIZE} />
+          <section className="card">
+            <p role="status">{t("practiceSearching")}</p>
+            <progress aria-label={t("practiceSearching")} />
+          </section>
+        </>
+      }
+      board={
+        <>
+          <PlayerRow name="" fallback="" clock={null} />
+          <Position chance={50}>
+            <Board fen={EMPTY_BOARD} label="" />
+          </Position>
+          <PlayerRow name="" fallback="" clock={null} />
+        </>
+      }
+    />
+  );
+}
+
+function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engine }) {
+  const text = useText();
+  const { t, code } = text;
+  const [view, setView] = useState(() => startPuzzle(quiz));
+  const [tries, setTries] = useState({ wasShown: false, hasFailed: false });
+  const [pointed, setPointed] = useState(null);
+  const [isTheirMove, setIsTheirMove] = useState(() => moment.ply > 0 && !prefersStillness());
+  const [shownLine, setShownLine] = useState(null);
+
+  const isPlayingLine = shownLine !== null && shownLine.step < shownLine.line.moves.length;
+  useEffect(() => {
+    if (!isPlayingLine) return undefined;
+    const timer = setTimeout(() => setShownLine((current) => ({ ...current, step: current.step + 1 })), STEP_MS);
+    return () => clearTimeout(timer);
+  }, [isPlayingLine, shownLine?.step]);
+
+  useEffect(() => {
+    if (!isTheirMove) return undefined;
+    const timer = setTimeout(() => setIsTheirMove(false), THEIR_MOVE_MS);
+    return () => clearTimeout(timer);
+  }, [isTheirMove]);
+
+  const { done } = session;
+  const number = done.length + (done.some(({ key }) => key === session.current.key) ? 0 : 1);
+  const puzzle = usePuzzle({
+    engine,
+    game,
+    view,
+    setView,
+    isActive: !isTheirMove,
+    onSolved: () => session.record(tries.wasShown ? RESULTS.shown : tries.hasFailed ? RESULTS.later : RESULTS.first),
+  });
+  const isDone = isSolved(view) || done.some(({ key }) => key === session.current.key);
+  const isLast = number >= total;
+  const card = shownLine
+    ? describePracticeLine(text, game, analysis, shownLine.line, isLast)
+    : describePracticeCard(text, game, analysis, {
+        view,
+        moment,
+        isDone,
+        isLast,
+        canContinue: isSolved(view) && canContinueFrom(view),
+      });
+
+  async function showNext() {
+    countUse("showNext");
+    const { quiz: asked, step, fen, attempt } = view;
+    try {
+      const line = await continueFrom(engine, { start: asked.ply + step * 2, fen, move: attempt.move });
+      setShownLine({ line, step: prefersStillness() ? line.moves.length : 1 });
+    } catch (err) {
+      console.error("Couldn't go on from that move", err);
+    }
+  }
+
+  const date = new Date(game.playedAt).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" });
+  const actions = {
+    ...puzzle,
+    takeBack: () => {
+      setTries({ ...tries, hasFailed: true });
+      puzzle.takeBack();
+    },
+    showAnswer: () => {
+      setTries({ ...tries, wasShown: true });
+      puzzle.showAnswer();
+    },
+    showNext,
+    skip: session.skip,
+    next: session.next,
+  };
+  const chance = shownLine?.line.chance ?? view.attempt?.chance ?? moment.before;
+  const board = shownLine
+    ? describeLineBoard(shownLine)
+    : isTheirMove
+      ? { fen: game.positions[moment.ply - 1] }
+      : describePuzzleBoard(view);
+
+  return (
+    <PointerContext value={setPointed}>
+      <GameFrame
+        story={
+          <>
+            <h1>{t("practice")}</h1>
+            <Progress done={done} total={total} number={number} />
+            <Card {...card} actions={actions} takesFocus={done.length > 0} />
+            {isDone && (
+              <section className="advice">
+                <h2>{t("nextTime")}</h2>
+                <p>{describeAdvice(text, game, analysis)}</p>
+              </section>
+            )}
+            <p className="small practice__from">
+              {t("practiceFrom", { opponent: describeOpponent(text, game), date })}{" "}
+              {isDone && <Link href={addressOf(game)}>{t("practiceWholeGame")}</Link>}
+            </p>
+          </>
+        }
+        board={
+          <>
+            <PlayerRow {...game.players.opponent} fallback={t("opponentFallback")} clock={null} />
+            <Position chance={chance}>
+              <Board
+                {...board}
+                hasLabels
+                site={game.site}
+                pointed={pointed}
+                isFlipped={game.side === "black"}
+                label={t("board")}
+                onPick={shownLine ? null : puzzle.pick}
+                canDrag={shownLine ? () => false : puzzle.canDrag}
+                prompt={isTheirMove || shownLine ? null : describePrompt(text, view)}
+              />
+            </Position>
+            <PlayerRow
+              {...game.players.you}
+              fallback={t("youFallback")}
+              clock={game.moves[moment.ply - 2]?.clock ?? null}
+            />
+          </>
+        }
+      />
+    </PointerContext>
+  );
+}
+
+function Progress({ done, total, number = done.length + 1 }) {
+  const { t } = useText();
+  return (
+    <div className="practice__progress">
+      <span>{t("practiceProgress", { number, total })}</span>
+      <ol aria-hidden="true">
+        {Array.from({ length: total }, (_, i) => (
+          <li key={i} className={done[i]?.result ?? (i === number - 1 ? "current" : "")} />
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function Summary({ session: { done, startAgain }, puzzles }) {
+  const text = useText();
+  const { t } = text;
+  const shown = done.flatMap(({ key, result }) => {
+    const puzzle = puzzles.find((other) => other.key === key);
+    return puzzle ? [{ ...puzzle, result }] : [];
+  });
+  const found = done.filter(({ result }) => result === RESULTS.first).length;
+  useEffect(() => countUse("finishPractice"), []);
+  const lesson = lessonOf(shown);
+
+  return (
+    <div className="games">
+      <h1>{t("practiceDone", { found, total: done.length })}</h1>
+      {lesson && (
+        <section className="advice practice__lesson">
+          <h2>
+            {t("practiceLesson", {
+              count: lesson.count,
+              total: done.length,
+              pattern: t(`pattern_${lesson.pattern}`).toLowerCase(),
+            })}
+          </h2>
+          <p>{describeAdvice(text, ...lessonExample(shown, lesson))}</p>
+        </section>
+      )}
+      <ul className="games__list">
+        {shown.map(({ key, game, analysis, moment, quiz, result }) => (
+          <li key={key}>
+            <Link className={`game-row game-row--${TONES[result]}`} href={addressOf(game)}>
+              <Board fen={quiz.fen} isFlipped={game.side === "black"} label="" site={game.site} />
+              <span className="game-row__text">
+                <b>{describeHeadline(text, game, analysis)}</b>
+                <span>{t("practiceAnswer", { move: quiz.answer })}</span>
+              </span>
+              <span className="game-row__why">
+                {describeReason(text, game, moment, analysis.level, { isRevealed: true })}
+              </span>
+              <span className="game-row__details">
+                <b className={TONES[result]}>{t(`practice_${result}`)}</b>
+                <span>{describeOpponent(text, game)}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {found < done.length && <p>{t("practiceTomorrow")}</p>}
+      <div className="buttons">
+        <button type="button" className="button button--main" onClick={startAgain}>
+          {t("practiceMore")}
+        </button>
+        <GamesLink />
+      </div>
+    </div>
+  );
+}
+
+function lessonExample(shown, { pattern }) {
+  const { game, analysis } = shown.find((puzzle) => lessonOf([puzzle, puzzle])?.pattern === pattern);
+  return [game, analysis];
+}
