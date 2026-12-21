@@ -4,23 +4,29 @@ import { readFixture, readJsonFixture } from "../../../support/fixtures.js";
 
 const neverStartedGame = JSON.stringify({ id: "noStart1", status: "noStart", players: { white: {}, black: {} } });
 
-function mockLichess({ games = readFixture("lichess/games.ndjson"), delay = 0 } = {}) {
+function mockLichess({
+  games = readFixture("lichess/games.ndjson"),
+  performanceStatus = 200,
+  performance = readJsonFixture("lichess/perf-blitz.json"),
+  ratingHistory = readJsonFixture("lichess/rating-history.json"),
+  delay = 0,
+} = {}) {
   const requests = { inFlight: 0, maxInFlight: 0, paths: [] };
-  const reply = (path, body) => async () => {
-    requests.paths.push(path);
-    requests.inFlight++;
-    requests.maxInFlight = Math.max(requests.maxInFlight, requests.inFlight);
-    await new Promise((resolve) => setTimeout(resolve, delay));
-    requests.inFlight--;
-    return [200, body];
-  };
+  const reply =
+    (path, body, status = 200) =>
+    async () => {
+      requests.paths.push(path);
+      requests.inFlight++;
+      requests.maxInFlight = Math.max(requests.maxInFlight, requests.inFlight);
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      requests.inFlight--;
+      return [status, body];
+    };
 
   const lichess = nock("https://lichess.org/api", { reqheaders: { authorization: "Bearer token" } });
   lichess.get("/games/user/DrNykterstein").query(true).reply(reply("games", games));
-  lichess.get("/user/DrNykterstein/perf/blitz").reply(reply("perf", readJsonFixture("lichess/perf-blitz.json")));
-  lichess
-    .get("/user/DrNykterstein/rating-history")
-    .reply(reply("rating-history", readJsonFixture("lichess/rating-history.json")));
+  lichess.get("/user/DrNykterstein/perf/blitz").reply(reply("perf", performance, performanceStatus));
+  lichess.get("/user/DrNykterstein/rating-history").reply(reply("rating-history", ratingHistory));
   return { lichess, requests };
 }
 
@@ -39,6 +45,46 @@ test("should return analytics for the player's games", async () => {
   expect(analytics.games.openings).toHaveLength(12);
   expect(analytics.games.moveTimes).toHaveLength(20);
   expect(lichess.isDone()).toBe(true);
+});
+
+test("should return analytics without ratings when Lichess hides them, as it does for players who broke its rules", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  const { lichess } = mockLichess({
+    performanceStatus: 404,
+    performance: { error: "Not found" },
+    ratingHistory: [],
+  });
+
+  const analytics = await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
+
+  expect(analytics.performance).toEqual({
+    lowestRating: null,
+    lowestRatingDateTime: null,
+    highestRating: null,
+    highestRatingDateTime: null,
+    currentRating: null,
+    totalNumberOfGames: 0,
+    totalNumberOfDisconnects: 0,
+    currentLosingStreak: 1,
+    currentWinningStreak: 0,
+    tilt: false,
+  });
+  expect(analytics.latestPuzzleRating).toBeNull();
+  expect(analytics.games.stats.numberOfGames).toEqual(20);
+  expect(analytics.games.results).toHaveLength(20);
+  expect(analytics.games.openings).toHaveLength(12);
+  expect(analytics.games.moveTimes).toHaveLength(20);
+  expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^Continuing without .*\/perf\/blitz: ./));
+  expect(lichess.isDone()).toBe(true);
+});
+
+test.each([429, 503])("should fail when Lichess answers a %i for the ratings", async (performanceStatus) => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  mockLichess({ performanceStatus, performance: {} });
+
+  await expect(fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white")).rejects.toMatchObject({
+    status: performanceStatus,
+  });
 });
 
 test("should make one request at a time", async () => {
