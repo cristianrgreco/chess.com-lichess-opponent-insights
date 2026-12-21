@@ -2,7 +2,19 @@ const ENGINE_URL = "/engine/stockfish-19-lite-single.js";
 const START_TIMEOUT_MS = 30_000;
 const MOST_WORKERS = 4;
 
+const FREE_PROCESSORS = 2;
+const MOST_READING_WORKERS = 6;
+const LITTLE_MEMORY_GB = 4;
+const WORKERS_WITH_LITTLE_MEMORY = 2;
+const MOST_GAMES_AT_ONCE = 3;
+
 const workersFor = (processors = 2) => Math.max(1, Math.min(MOST_WORKERS, Math.floor(processors / 2)));
+
+export function readingCapacity({ hardwareConcurrency = 2, deviceMemory } = navigator) {
+  const memoryLimit = deviceMemory <= LITTLE_MEMORY_GB ? WORKERS_WITH_LITTLE_MEMORY : MOST_READING_WORKERS;
+  const workers = Math.max(1, Math.min(MOST_READING_WORKERS, memoryLimit, hardwareConcurrency - FREE_PROCESSORS));
+  return { workers, games: Math.min(MOST_GAMES_AT_ONCE, workers) };
+}
 
 export function createBrowserEngine({
   createWorker = () => new Worker(ENGINE_URL),
