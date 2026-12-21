@@ -1,4 +1,4 @@
-import { recordMetrics } from "../core/metrics.js";
+import { recordMetrics } from "../../api/src/core/metrics.js";
 
 const LONGEST_REPORT = 2_048;
 const LONGEST_ANALYSIS_MS = 600_000;

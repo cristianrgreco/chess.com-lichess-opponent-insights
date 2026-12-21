@@ -1,5 +1,6 @@
+// @vitest-environment node
 import { vi } from "vitest";
-import { receiveReport } from "@/handlers/receive-report.js";
+import { receiveReport } from "../../server/receive-report.js";
 
 const FEEDBACK = {
   type: "feedback",

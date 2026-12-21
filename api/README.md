@@ -162,7 +162,7 @@ Its numbers are metrics that the API writes to its log in CloudWatch's [embedded
 | `AnalysisTime`, `AnalysisFailures`        | How long the website took to analyse a game, and how many times it couldn't                                                                                                                                |
 | `UsefulExplanations`                      | Answers to "Was this useful?": 1 for yes, 0 for no. The average is the share of yes                                                                                                                        |
 
-The last four come from the website, which posts to `/report` ([`receive-report.js`](src/handlers/receive-report.js)). Each answer to "Was this useful?" is also logged for a year, with its reasons, note, move and position, and without a name.
+The last four come from the website, which posts to `/report` ([`receive-report.js`](../site/server/receive-report.js)). Each answer to "Was this useful?" is also logged for a year, with its reasons, note, move and position, and without a name.
 
 A Lichess lookup with a missing or refused access token (401) isn't counted. Before adding a metric, read [what it costs](DEPLOYING.md#what-it-costs).
 

@@ -12,7 +12,7 @@ epoch() {
 
 export AWS_REGION=eu-west-2
 id=$(aws logs start-query \
-  --log-group-names "/aws/lambda/chess-analytics-prod-${LOG_FUNCTION:-fetchUserAnalytics}" \
+  --log-group-names "/aws/lambda/${LOG_FUNCTION:-chess-analytics-prod-fetchUserAnalytics}" \
   --start-time "$(epoch "$1")" --end-time "$(epoch "$2")" \
   --query-string "$3" --query queryId --output text)
 

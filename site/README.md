@@ -52,7 +52,7 @@ All of it is in `src/text/en.js` and `src/text/ru.js`. Numbers are there as fact
 
 ## What it sends
 
-Only the released build sends anything, from `src/reports.js` to `receiveReport` in the API: visits from the card, how long an analysis took or that it failed, and answers to "Was this useful?". When changing that, change `PRIVACY.md` and the website's privacy page too. A unit test checks that the API accepts feedback about every explanation the site can give.
+Only the released build sends anything, from `src/reports.js` to `receiveReport`, in `server/`: visits from the card, how long an analysis took or that it failed, and answers to "Was this useful?". When changing that, change `PRIVACY.md` and the website's privacy page too. A unit test checks that it accepts feedback about every explanation the site can give.
 
 ## Tests
 

@@ -12,9 +12,9 @@ npm run deploy
 
 ## Setting up AWS from scratch
 
-The API lives in two CloudFormation stacks in `eu-west-2`:
+The API lives in two CloudFormation stacks in `eu-west-2`. The website has [its own](../site/DEPLOYING.md), and shares the first:
 
-- `chess-analytics-github-deploy`, from `github-deploy.yml`: GitHub's OIDC provider, the deploy role and the `chess-analytics-boundary` permissions boundary. It's deployed by hand, never by CI, so that a deploy can't widen its own permissions.
+- `chess-analytics-github-deploy`, from `github-deploy.yml`: GitHub's OIDC provider, the deploy role that both the API and the website use, and the `chess-analytics-boundary` permissions boundary. It's deployed by hand, never by CI, so that a deploy can't widen its own permissions.
 - `chess-analytics-prod`, from `serverless.yml`: the API, and the read-only `chess-analytics-prod-checks` user for the `check-production` skill. CI deploys it.
 
 With admin credentials for the account, in `api/`:
@@ -49,10 +49,6 @@ With admin credentials for the account, in `api/`:
 
 Edit `github-deploy.yml`, then deploy it with step 1 above before merging the pull request that needs it.
 
-## The website
-
-The website's bucket, CloudFront distribution and domain records are in `serverless.yml` too, so the API's deploy makes them. Setting it up, and how it's hosted, is in [the website's own guide](../site/DEPLOYING.md).
-
 ## What it costs
 
 These are the allowances that never run out, from AWS's pricing pages on 21 December 2026:
@@ -75,7 +71,7 @@ To stay free:
 - **Give our metrics no dimensions.** Each new combination of values is billed as another metric, at $0.30 a month. A username, a game type or a version would make thousands. Put those in the logs, which can be counted with Logs Insights.
 - Add a metric only to `METRICS`. A test fails at the eleventh, and `recordMetrics` refuses any name that isn't there. The 10 are for the whole AWS account, so count other projects' too.
 - Don't turn on API Gateway's detailed metrics, or alarms on more than 10 metrics.
-- `receiveReport` takes requests from anyone who finds it. If someone floods it, stop it the same way as the API below.
+- `receiveReport` takes requests from anyone who finds it. If someone floods it, stop it the same way as the API below, with `--function-name chess-analytics-site-prod-receiveReport`.
 - Never share the dashboard publicly. It shows usage, and anyone with a public link could see it.
 
 Nothing limits how many requests the API takes: the usage plan in `serverless.yml` only applies to requests with an API key, and ours have none. AWS can't cap spending either, so an email warns instead. Step 1 of the setup makes it when given an address. The address stays in AWS and never goes in the repo:

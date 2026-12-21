@@ -45,7 +45,7 @@ Set the region with `AWS_REGION=eu-west-2`. zsh doesn't split variables into wor
 
 - Function: `chess-analytics-prod-fetchUserAnalytics`.
 - API Gateway: `prod-chess-analytics`.
-- Logs: `/aws/lambda/chess-analytics-prod-*`, kept for 14 days. Metrics go back further.
+- Logs: `/aws/lambda/chess-analytics-prod-*`, kept for 14 days. Metrics go back further. The website has a stack of its own, `chess-analytics-site-prod`, with one function, `receiveReport`.
 
 The user can see the same metrics on the [dashboard](https://eu-west-2.console.aws.amazon.com/cloudwatch/home?region=eu-west-2#dashboards/dashboard/chess-analytics-prod), signed in to AWS. The checks user can't open it, so use the scripts.
 
@@ -140,7 +140,7 @@ filter @message like /Request received|Responded/
 
 Everything one request logged: `filter @requestId = "<id>" | sort @timestamp asc`.
 
-What players said wasn't useful on the website, newest first. Run it with `LOG_FUNCTION=receiveReport`. These logs go back a year:
+What players said wasn't useful on the website, newest first. Run it with `LOG_FUNCTION=chess-analytics-site-prod-receiveReport`. These logs go back a year:
 
 ```
 filter @message like /Feedback: /

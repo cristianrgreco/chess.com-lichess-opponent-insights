@@ -2,11 +2,11 @@ import { analyseGame } from "@insights/analysis.js";
 import { LONGEST_NOTE, REASONS } from "@/components/Feedback.jsx";
 import { describeCard } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
-import { receiveReport } from "../../../api/src/handlers/receive-report.js";
+import { receiveReport } from "../../server/receive-report.js";
 import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
 import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
 
-test("the API accepts feedback about every explanation the website can give", async () => {
+test("the server accepts feedback about every explanation the website can give", async () => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(process.stdout, "write").mockReturnValue(true);
   const answers = readAnswers();

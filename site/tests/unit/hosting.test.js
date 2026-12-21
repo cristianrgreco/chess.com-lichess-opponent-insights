@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { CONTENT_SECURITY_POLICY } from "../../vite.config.js";
 
-const STACK = readFileSync(path.resolve(import.meta.dirname, "../../../api/serverless.yml"), "utf8");
+const STACK = readFileSync(path.resolve(import.meta.dirname, "../../serverless.yml"), "utf8");
 
 test("the tests run under the same security policy as the hosted site", () => {
   const [, hosted] = STACK.match(/ContentSecurityPolicy: "([^"]+)"/);
@@ -29,7 +29,7 @@ test("every path that isn't a file gets the page", () => {
 test("reports go to a function that only this website can call", () => {
   const [, behaviour] =
     STACK.match(/PathPattern: \/report\n([\s\S]+?)\n {8}\w/) ?? STACK.match(/PathPattern: \/report\n([\s\S]{400})/);
-  const permissions = STACK.match(/Type: AWS::Lambda::Permission[\s\S]+?distribution\/\$\{siteDistribution\}/g);
+  const permissions = STACK.match(/Type: AWS::Lambda::Permission[\s\S]+?distribution\/\$\{distribution\}/g);
 
   expect(behaviour).toContain("4135ea2d-6df8-44a3-9df3-4b5a84be39ad");
   expect(STACK).toContain("AuthType: AWS_IAM");

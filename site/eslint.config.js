@@ -5,7 +5,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import globals from "globals";
 
 export default defineConfig([
-  globalIgnores(["dist", "public", "test-results", "playwright-report"]),
+  globalIgnores(["dist", "dist-server", "public", "test-results", "playwright-report"]),
   {
     files: ["**/*.{js,jsx}"],
     extends: [js.configs.recommended],
@@ -16,7 +16,7 @@ export default defineConfig([
     extends: [reactHooks.configs.flat.recommended],
     languageOptions: { globals: globals.browser },
   },
-  { files: ["*.js"], languageOptions: { globals: globals.node } },
+  { files: ["*.js", "server/**/*.js"], languageOptions: { globals: globals.node } },
   { files: ["scripts/**/*.js"], languageOptions: { globals: { ...globals.browser, ...globals.node } } },
   {
     files: ["tests/**/*.{js,jsx}"],
