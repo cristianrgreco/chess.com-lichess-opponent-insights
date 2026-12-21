@@ -222,6 +222,7 @@ for (const extensionLanguage of ["en", "ru"]) {
       test(`fit on Lichess: ${kinds}`, async ({ page, serviceWorker }) => {
         await setLichessAccessToken(serviceWorker);
         for (const game of games) {
+          await answerAnalysisWith(serviceWorker, game.engineCard ?? null);
           await openLichessGame(page, game);
           await widenText(page, "lichess");
           const panel = page.locator(".ca_lichess");
@@ -240,8 +241,9 @@ for (const extensionLanguage of ["en", "ru"]) {
         }
       });
 
-      test(`fit on Chess.com: ${kinds}`, async ({ page }) => {
+      test(`fit on Chess.com: ${kinds}`, async ({ page, serviceWorker }) => {
         for (const game of games) {
+          await answerAnalysisWith(serviceWorker, game.engineCard ?? null);
           await page.goto(CHESSCOM_GAME_URL);
           await widenText(page, "chesscom");
           const panel = page.locator(".ca_chesscom");

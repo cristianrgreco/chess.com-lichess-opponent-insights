@@ -10,8 +10,6 @@ const CLOSE_ENOUGH = 10;
 const BEST_MOVES = { plain: 3, middle: 3, strong: 7 };
 const REPLIES = { plain: 3, middle: 3, strong: 5 };
 const STORIES_WITHOUT_A_MOVE = ["outOfTimeAhead", "resignedEven"];
-const ABOUT_MATERIAL = ["lostQueen", "heldUntil", "aheadUntil", "aheadForGood"];
-const NEARBY_PLIES = 3;
 const WINS_LATER = ["missesMaterial", "losesMaterial", "missesPromotion", "promotion"];
 const TWO_MOVE_WINS = ["fork", "trapped"];
 
@@ -34,12 +32,7 @@ export const isRepeatedByYourMiss = ({ ply, mine, isTurn, isOnCard, reason }, mo
   !isOnCard &&
   moments.some((next) => next.ply === ply + 1 && missesSomething(next.reason) && next.reason.best === reason.reply);
 
-export function openingMoment({ hook, moments }) {
-  if (!hook) return null;
-  const onCard = moments.find(({ isOnCard }) => isOnCard) ?? null;
-  if (!ABOUT_MATERIAL.includes(hook.kind) || (onCard && !isFair(onCard))) return onCard;
-  return moments.findLast(({ ply }) => ply < hook.ply && hook.ply - ply <= NEARBY_PLIES) ?? onCard;
-}
+export const openingMoment = ({ moments }) => moments.find(({ isOnCard }) => isOnCard) ?? null;
 
 export function arrowOf(game, { ply, mine, reason }) {
   const uci = missesSomething(reason) ? reason.bestUci : reason.replyUci;

@@ -11,8 +11,9 @@ const CHESSCOM_REASONS = {
 };
 const opposite = (side) => (side === "white" ? "black" : "white");
 
-export const FINISHED_GAMES = JSON.parse(fs.readFileSync(FILE, "utf8"));
-export const finishedGame = (kind) => FINISHED_GAMES.find((game) => game.kind === kind);
+const GAMES = JSON.parse(fs.readFileSync(FILE, "utf8"));
+export const FINISHED_GAMES = GAMES.filter(({ needsTheEngine }) => !needsTheEngine);
+export const finishedGame = (kind) => GAMES.find((game) => game.kind === kind);
 
 const winnerOf = ({ side, result }) => ({ won: side, lost: opposite(side) })[result];
 

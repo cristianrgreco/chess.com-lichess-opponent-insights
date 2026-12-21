@@ -7,7 +7,7 @@ It returns facts, not sentences, so each language can be written properly. For e
 ## Two kinds of insight
 
 - **With an engine** (`analyseGame`): the whole story, for the website and the extension's card. It reads every position quickly, looks again at the biggest swings, then explains the moves that mattered. A reason is only given when a quick search and one four times deeper agree, or when a third search, deeper still, backs one of them.
-- **Without an engine** (`findHook`): one thing to say from the rules of chess, the moves and the clocks. The card uses it when the engine can't run, and for things like a missed mate in one.
+- **Without an engine** (`findFact`): one thing that needs no judgement, from the rules of chess, the moves and the clocks, such as a missed mate in one. The card uses it when the engine can't run. `findHook` also spots pieces that could be taken, which `analyseGame` checks with the engine.
 
 An engine is anything with `evaluate(fen, nodes)` that resolves to `{ cp, mate, pv }`, from the side to move.
 

@@ -14,11 +14,6 @@ const EXAMPLES = {
   hugeThink: { seconds: 68, number: 21, share: "third" },
   longThink: { seconds: 193, number: 22 },
   theyThoughtThenLost: { seconds: 193, number: 31 },
-  lostQueen: { number: 14 },
-  comeback: { material: 3, number: 27 },
-  aheadUntil: { material: 3, number: 13 },
-  aheadForGood: { number: 23, size: "rook" },
-  heldUntil: { number: 23, size: "material" },
   whatWon: { moves: 37, yourClock: 80, theirClock: 48 },
   whereTurned: { moves: 37 },
   couldWin: { moves: 41, yourClock: 9, theirClock: 0.4 },
@@ -50,14 +45,6 @@ describe.each(LANGUAGES)("in %s", (language) => {
       for (const kind of ["missedPiece", "theyMissedPiece"]) {
         expect(describeHook({ kind, piece, by, number: 5, played: "a3" }).text).toMatch(/a3\.$/);
       }
-    }
-  });
-
-  test.each(["queen", "rook", "piece", "material"])("describes winning and losing a %s", async (size) => {
-    const describeHook = await loadIn(language);
-
-    for (const kind of ["aheadForGood", "heldUntil"]) {
-      expect(describeHook({ kind, size, number: 5 }).text).toMatch(/\.$/);
     }
   });
 });

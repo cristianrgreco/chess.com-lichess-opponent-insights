@@ -49,26 +49,6 @@ theyThoughtThenLost
   They thought for 3:13, then lost
   That was on move 31. See when it really slipped away.
   [See when it slipped]
-lostQueen
-  Your queen went on move 14
-  See how it happened, and what would have saved it.
-  [See move 14]
-comeback
-  You came back from −3
-  That was on move 27. See what turned it around.
-  [See how you turned it]
-aheadUntil
-  You were +3 until move 13
-  See what changed.
-  [See move 13]
-aheadForGood
-  Move 23 put you ahead for good
-  It won you a rook, and you never gave it back.
-  [See move 23]
-heldUntil
-  Holding on until move 23
-  Then you lost material. See how it happened.
-  [See move 23]
 whatWon
   What won it for you?
   It ended on move 37, with 1:20 left on your clock and 0:48 on theirs.
@@ -132,26 +112,6 @@ theyThoughtThenLost
   Соперник думал 3:13 и проиграл
   Это был ход 31. Узнайте, когда всё решилось на самом деле.
   [Когда всё решилось]
-lostQueen
-  Ферзь потерян на 14-м ходу
-  Посмотрите, как это вышло и что его спасало.
-  [Показать ход 14]
-comeback
-  Вы отыгрались с −3
-  Так было на 27-м ходу. Посмотрите, что помогло.
-  [Как вам это удалось]
-aheadUntil
-  У вас было +3 до 13-го хода
-  Посмотрите, что изменилось.
-  [Показать ход 13]
-aheadForGood
-  23-й ход дал вам перевес
-  Он выиграл ладью, и перевес остался у вас.
-  [Показать ход 23]
-heldUntil
-  Вы держались до 23-го хода
-  Потом вы потеряли материал. Посмотрите, как это вышло.
-  [Показать ход 23]
 whatWon
   Что принесло победу?
   Конец на 37-м ходу. На ваших часах 1:20, у соперника 0:48.

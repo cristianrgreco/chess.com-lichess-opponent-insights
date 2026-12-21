@@ -58,7 +58,10 @@ test.describe("on Lichess", () => {
     await expect(panel.getByRole("tab")).toHaveText(["Results", "Openings", "Endings", "Clock", "Postgame"]);
     await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
     const link = card(page).getByRole("link", { name: "Find the mate" });
-    await expect(link).toHaveAttribute("href", /^http:\/\/localhost:5180\/lichess\/abcd1234#side=.*&from=card$/);
+    await expect(link).toHaveAttribute(
+      "href",
+      /^http:\/\/localhost:5180\/lichess\/abcd1234#side=.*&from=card&move=\d+$/,
+    );
     await expect(link).toHaveAttribute("target", "_blank");
     expect(await heightOf(panel)).toEqual(height);
     expect(await page.locator(".mchat").boundingBox()).toEqual(chat);
@@ -66,8 +69,9 @@ test.describe("on Lichess", () => {
     await expect(panel).toHaveScreenshot("lichess.png");
   });
 
-  test("fits the narrowest column, with a flag instead of the word", async ({ page }) => {
+  test("fits the narrowest column, with a flag instead of the word", async ({ page, serviceWorker }) => {
     const game = finishedGame("theyMissedPiece");
+    await answerAnalysisWith(serviceWorker, game.engineCard);
     await openLichessGame(page, game, (html) => html.replace("width: 340px", "width: 222px"));
     const panel = loadedPanel(page, "lichess");
     const height = await heightOf(panel);
@@ -169,7 +173,9 @@ test.describe("on Chess.com", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
   });
 
-  test("puts the card above the insights when the panel is open", async ({ page }) => {
+  test("puts the card above the insights when the panel is open", async ({ page, serviceWorker }) => {
+    const { engineCard } = finishedGame("theyMissedPiece");
+    await answerAnalysisWith(serviceWorker, engineCard);
     await page.goto(CHESSCOM_GAME_URL);
     const panel = loadedPanel(page, "chesscom");
     await expect(panel).toHaveAttribute("data-open", "true");
@@ -179,7 +185,7 @@ test.describe("on Chess.com", () => {
 
     await expect(card(page).getByRole("heading")).toHaveText(/^They missed your/);
     const link = card(page).getByRole("link", { name: "See what else happened" });
-    await expect(link).toHaveAttribute("href", /^http:\/\/localhost:5180\/chesscom\/123456789#side=.*&from=card$/);
+    await expect(link).toHaveAttribute("href", engineCard.address);
     expect(await bottomOf(link)).toBeLessThan(TOP_OF_CHESSCOMS_AD);
     expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
     await expect(chesscomTab(page)).toHaveCount(0);
@@ -198,7 +204,11 @@ test.describe("on Chess.com", () => {
 
     await finishChesscomGame(page, finishedGame("heldUntil"));
 
-    await expect(chesscomTab(page)).toHaveText(/^Holding on until move \d+$/);
+    await expect(chesscomTab(page)).toHaveText("Where did it turn?");
+    await expect(card(page).getByRole("link")).toHaveAttribute(
+      "href",
+      /^http:\/\/localhost:5180\/chesscom\/123456789#side=/,
+    );
     await expect(panel).toHaveAttribute("data-open", "false");
     await expect(page).toHaveScreenshot("chesscom-closed.png");
     await chesscomTab(page).click();

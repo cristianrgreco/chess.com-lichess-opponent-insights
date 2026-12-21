@@ -54,11 +54,10 @@ test("opens on the move that the card was about", async () => {
   const { analysis } = await analyse("lichess-113");
 
   expect(openingMoment(analysis)).toMatchObject({ ply: analysis.hook.ply, isOnCard: true });
-  expect(openingMoment({ ...analysis, hook: null })).toBeNull();
 });
 
 test("doesn't ask for a better move than a fair one", async () => {
-  const { game, analysis } = await analyse("chesscom-082");
+  const { game, analysis } = await analyse("chesscom-000");
   const onCard = openingMoment(analysis);
 
   expect(onCard.reason.kind).toEqual("notAMistake");

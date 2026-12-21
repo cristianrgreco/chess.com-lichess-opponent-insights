@@ -122,6 +122,7 @@ chesscom-008
   You kept playing from a losing position. It paid off here.
   After 10 moves you were level.
   You spent 0:28 on your moves, and they spent 0:38.
+  Their knight was free to take.
   Their move let you checkmate them in 2 moves.
 
 chesscom-009
@@ -149,6 +150,7 @@ chesscom-010
   You kept playing from a losing position. It paid off here.
   After 10 moves you were well behind.
   You spent 6:45 on your moves, and they spent 3:15.
+  Your knight was free to take, and they missed it.
   11.Nxc6 was their slip. The best answer was 11…⁠Nxd1.
   12…⁠Nxe3 was better than 12…⁠Rxd8, which allows 13.Kxd1.
   They put their rook on c1, where your rook could take it.
@@ -165,7 +167,6 @@ chesscom-011
   You spent 6:39 on your moves, and they spent 1:57.
   9.d5 allows 9…⁠cxd5, which wins a pawn at once.
   10.e6 allows 10…⁠dxe6, which wins a pawn at once.
-  You put your queen on a6, where their bishop could take it.
 
 chesscom-012
   You won by checkmate as White.
@@ -206,7 +207,6 @@ chesscom-014
   5…⁠e6 was better than 5…⁠Be6, which allows 6.Bxe6.
   Their 15.g3 allows 15…⁠Nc6, which wins a pawn within 2 moves.
   15…⁠Nc6 wins a pawn within 2 moves. You played 15…⁠Bh6.
-  They were about to take your rook, and you didn’t stop it.
 
 chesscom-017
   You won by resignation as White.
@@ -276,6 +276,7 @@ chesscom-028
   5.f5 was their slip. The best answer was 5…⁠d5.
   Their 13.Nxe5 allows 13…⁠Re8, and their knight on e5 has no safe square.
   Their 15.Bf4 allows 15…⁠Qd4, which attacks their rook and bishop at the same time.
+  23…⁠Qd7 was a fair move.
 
 chesscom-030
   You resigned as Black.
@@ -318,7 +319,6 @@ chesscom-033
   9…⁠d5 was better than 9…⁠g3, which allows 10.fxg3.
   Their 12.Qh5 allows 12…⁠d5, which wins material within 3 moves.
   They were already threatening Bg5+, which wins a queen. 14…⁠d6 didn’t stop it.
-  15…⁠Nf6 was a fair move.
 
 chesscom-034
   You resigned as White.
@@ -468,6 +468,7 @@ chesscom-053
   7.cxd5 was their slip. The best answer was 7…⁠fxe4.
   Their 8.Qh5+ allows 8…⁠g6, and their knight on c3 has no safe square.
   Their 11.Ne2 allows 11…⁠fxe4, which attacks their queen and bishop at the same time.
+  19…⁠Nc6 was a fair move.
 
 chesscom-054
   You resigned as White.
@@ -484,7 +485,6 @@ chesscom-054
   29…⁠e5+ let their advantage go, and the game was level again.
   31.Bc6 allows 31…⁠f5, which wins a pawn within 2 moves.
   They missed 31…⁠f5, which wins a pawn within 2 moves.
-  51.Bc6 was better than 51.c5+, which allows 51…⁠Kxa4.
   52.cxb6 wins a pawn at once. You played 52.c6.
 
 chesscom-061
@@ -544,7 +544,6 @@ chesscom-073
   After 10 moves you were well behind.
   You spent 3:57 on your moves, and they spent 4:36.
   7…⁠d5 was better than 7…⁠d6, which allows 8.Nc3.
-  21…⁠Rxd6 was a fair move.
 
 chesscom-076
   You were checkmated as White.
@@ -617,7 +616,6 @@ chesscom-084
   You took over and kept it. Nothing big to fix here.
   After 10 moves you were level.
   You spent 2:05 on your moves, and they spent 2:35.
-  12…⁠Qxd4 was a fair move.
   24…⁠h5 was better than 24…⁠g4, which allows 25.Bh6.
   25.a4 was their slip. The best answer was 25…⁠bxa4.
 
@@ -631,7 +629,7 @@ chesscom-087
   You took over and kept it. Nothing big to fix here.
   After 10 moves you were level.
   You spent 6:06 on your moves, and they spent 6:06.
-  39.Ne3 was better than 39.Bxd4. Their threat was Qxf2+.
+  11.Ne3 was a fair move.
   68…⁠g3 let their advantage go, and the game was level again.
 
 chesscom-092
@@ -669,9 +667,9 @@ chesscom-097
   Nothing to fix from this one.
   After 10 moves you were level.
   You spent 1:46 on your moves, and they spent 1:58.
-  14…⁠Nxe4 was a fair move.
   25…⁠Rd1 was better than 25…⁠Rc8, which allows 26.Qd4.
   26.c5 was their slip. The best answer was 26…⁠f6.
+  26…⁠f6 was a fair move.
 
 chesscom-099
   You resigned as Black.
@@ -786,6 +784,7 @@ lichess-129
   8.Rb1 was better than 8.cxd6. Their threat was Nxc3.
   They missed 9…⁠Qxc3+, which wins material within 3 moves.
   20.Bxb7 puts your bishop where the rook can take it.
+  31.Qa3 was a fair move.
 
 lichess-130
   You resigned as Black.
@@ -811,7 +810,6 @@ lichess-131
   Before you resign, look for one move that keeps you in the game.
   After 10 moves you were level.
   You spent 2:31 on your moves, and they spent 2:39.
-  33…⁠Rxe1 was a fair move.
 
 lichess-149
   You drew as Black.
@@ -994,6 +992,7 @@ chesscom-008
   Вы продолжали играть в проигранной позиции, и это окупилось.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 0:28, соперник 0:38.
+  Можно было просто взять коня соперника.
   После хода соперника вы могли поставить мат за 2 хода.
 
 chesscom-009
@@ -1021,6 +1020,7 @@ chesscom-010
   Вы продолжали играть в проигранной позиции, и это окупилось.
   После 10 ходов вы сильно отставали.
   Вы потратили на ходы 6:45, соперник 3:15.
+  Соперник мог просто взять вашего коня, но не заметил этого.
   11.Nxc6 был ошибкой соперника. Лучший ответ: 11…⁠Nxd1.
   12…⁠Nxe3 сильнее, чем 12…⁠Rxd8, после которого возможно 13.Kxd1.
   Соперник поставил ладью на c1, под удар вашей ладьи.
@@ -1037,7 +1037,6 @@ chesscom-011
   Вы потратили на ходы 6:39, соперник 1:57.
   9.d5 разрешает 9…⁠cxd5, и соперник выигрывает пешку сразу.
   10.e6 разрешает 10…⁠dxe6, и соперник выигрывает пешку сразу.
-  Вы поставили ферзя на a6, под удар слона соперника.
 
 chesscom-012
   Вы поставили мат, играя за белых.
@@ -1078,7 +1077,6 @@ chesscom-014
   5…⁠e6 сильнее, чем 5…⁠Be6, после которого возможно 6.Bxe6.
   15.g3 разрешает 15…⁠Nc6, и вы выигрываете пешку в течение 2 ходов.
   15…⁠Nc6 выигрывает пешку в течение 2 ходов. Вы сыграли 15…⁠Bh6.
-  Соперник собирался взять вашу ладью, а вы этому не помешали.
 
 chesscom-017
   Соперник сдался, вы играли за белых.
@@ -1148,6 +1146,7 @@ chesscom-028
   5.f5 был ошибкой соперника. Лучший ответ: 5…⁠d5.
   13.Nxe5 разрешает 13…⁠Re8, и коню соперника на e5 некуда отступить.
   15.Bf4 разрешает 15…⁠Qd4, двойной удар по ладье и слону.
+  23…⁠Qd7 был нормальным ходом.
 
 chesscom-030
   Вы сдались, играя за чёрных.
@@ -1190,7 +1189,6 @@ chesscom-033
   9…⁠d5 сильнее, чем 9…⁠g3, после которого возможно 10.fxg3.
   12.Qh5 разрешает 12…⁠d5, и вы выигрываете материал в течение 3 ходов.
   Соперник уже грозил ходом Bg5+, выигрывая ферзя. 14…⁠d6 этому не мешает.
-  15…⁠Nf6 был нормальным ходом.
 
 chesscom-034
   Вы сдались, играя за белых.
@@ -1340,6 +1338,7 @@ chesscom-053
   7.cxd5 был ошибкой соперника. Лучший ответ: 7…⁠fxe4.
   8.Qh5+ разрешает 8…⁠g6, и коню соперника на c3 некуда отступить.
   11.Ne2 разрешает 11…⁠fxe4, двойной удар по ферзю и слону.
+  19…⁠Nc6 был нормальным ходом.
 
 chesscom-054
   Вы сдались, играя за белых.
@@ -1356,7 +1355,6 @@ chesscom-054
   29…⁠e5+ упускает преимущество соперника: игра снова равна.
   31.Bc6 разрешает 31…⁠f5, и соперник выигрывает пешку в течение 2 ходов.
   Соперник не заметил 31…⁠f5, что выигрывает пешку в течение 2 ходов.
-  51.Bc6 сильнее, чем 51.c5+, после которого возможно 51…⁠Kxa4.
   52.cxb6 выигрывает пешку сразу. Вы сыграли 52.c6.
 
 chesscom-061
@@ -1416,7 +1414,6 @@ chesscom-073
   После 10 ходов вы сильно отставали.
   Вы потратили на ходы 3:57, соперник 4:36.
   7…⁠d5 сильнее, чем 7…⁠d6, после которого возможно 8.Nc3.
-  21…⁠Rxd6 был нормальным ходом.
 
 chesscom-076
   Вам поставили мат, вы играли за белых.
@@ -1489,7 +1486,6 @@ chesscom-084
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 2:05, соперник 2:35.
-  12…⁠Qxd4 был нормальным ходом.
   24…⁠h5 сильнее, чем 24…⁠g4, после которого возможно 25.Bh6.
   25.a4 был ошибкой соперника. Лучший ответ: 25…⁠bxa4.
 
@@ -1503,7 +1499,7 @@ chesscom-087
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 6:06, соперник 6:06.
-  39.Ne3 сильнее, чем 39.Bxd4. Угроза была Qxf2+.
+  11.Ne3 был нормальным ходом.
   68…⁠g3 упускает преимущество соперника: игра снова равна.
 
 chesscom-092
@@ -1541,9 +1537,9 @@ chesscom-097
   Здесь нечего исправлять.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 1:46, соперник 1:58.
-  14…⁠Nxe4 был нормальным ходом.
   25…⁠Rd1 сильнее, чем 25…⁠Rc8, после которого возможно 26.Qd4.
   26.c5 был ошибкой соперника. Лучший ответ: 26…⁠f6.
+  26…⁠f6 был нормальным ходом.
 
 chesscom-099
   Вы сдались, играя за чёрных.
@@ -1658,6 +1654,7 @@ lichess-129
   8.Rb1 сильнее, чем 8.cxd6. Угроза была Nxc3.
   Соперник не заметил 9…⁠Qxc3+, что выигрывает материал в течение 3 ходов.
   20.Bxb7 ставит вашего слона под удар ладьи.
+  31.Qa3 был нормальным ходом.
 
 lichess-130
   Вы сдались, играя за чёрных.
@@ -1683,7 +1680,6 @@ lichess-131
   Прежде чем сдаться, поищите ход, который держит позицию.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 2:31, соперник 2:39.
-  33…⁠Rxe1 был нормальным ходом.
 
 lichess-149
   Ничья, вы играли за чёрных.

@@ -1,12 +1,13 @@
 import { encodeGame } from "@insights/handoff.js";
-import { findHook } from "@insights/hook.js";
+import { findFact, isAboutOneMove } from "@insights/hook.js";
 
 const SITE_URL = "http://localhost:5180";
 
 const linkTo = (game) => `${SITE_URL}/${game.site}/${game.id}#${encodeGame(game)}`;
 
-export function createHookCard(game, hook = findHook(game)) {
-  if (!hook) return null;
+const linkToMove = (game, move) => `${linkTo(game)}&from=card&move=${move}`;
+
+export function createHookCard(game, hook) {
   return {
     hook,
     position: game.positions[Math.min(hook.ply, game.positions.length - 1)],
@@ -16,7 +17,13 @@ export function createHookCard(game, hook = findHook(game)) {
   };
 }
 
+export function createFactCard(game) {
+  const fact = findFact(game);
+  if (!fact) return null;
+  return { ...createHookCard(game, fact), address: isAboutOneMove(fact) ? linkToMove(game, fact.ply) : linkTo(game) };
+}
+
 export function createStoryCard(game, { words, ply, move, arrow }) {
-  const address = move === null ? linkTo(game) : `${linkTo(game)}&from=card&move=${move}`;
+  const address = move === null ? linkTo(game) : linkToMove(game, move);
   return { words, position: game.positions[ply], arrow, side: game.side, address };
 }
