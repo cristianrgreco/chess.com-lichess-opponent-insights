@@ -64,21 +64,46 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm test
-      - run: npm run test:e2e
+
+  browser:
+    name: Website browser tests
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            insights/package-lock.json
+            site/package-lock.json
+      - run: npm ci
+        working-directory: insights
+      - run: npm ci
+      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           CI: true
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: website-e2e-test-results
+          name: website-e2e-test-results-${{ matrix.shard }}
           path: |
             site/test-results
             site/playwright-report
 
   deploy:
     name: Deploy website
-    needs: [insights, website]
+    needs: [insights, website, browser]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     environment: aws
