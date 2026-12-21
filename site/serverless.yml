@@ -189,6 +189,7 @@ resources:
                 Fn::GetAtt: [reportOriginAccessControl, Id]
               CustomOriginConfig:
                 OriginProtocolPolicy: https-only
+                OriginSSLProtocols: [TLSv1.2]
           CacheBehaviors:
             - PathPattern: /report
               TargetOriginId: report

@@ -15,6 +15,20 @@ This was done in December 2026. To do it again, such as for another domain or AW
 
 3. **Deploy the website** by merging a change to it, or with `gh workflow run website.yml --ref main`. The first time takes a few minutes longer, while AWS makes the CloudFront distribution.
 
+## Undoing a deploy
+
+Run the deploy job of the last good run again. It uses that run's commit, and skips the tests. GitHub keeps runs for 30 days:
+
+```bash
+gh run list --workflow website.yml --branch main --limit 10
+gh run view <run> --json jobs --jq '.jobs[] | select(.name == "Deploy website") | .databaseId'
+gh run rerun --job <job>
+```
+
+Then revert the pull request, or the next merge brings the problem back. Never delete the stack to undo something: that also deletes the feedback in the logs.
+
+To take the website offline at once, such as when a flood of traffic runs up a bill, disable the distribution in the AWS console, under **CloudFront → Distributions**. It takes a few minutes. The next deploy turns it on again.
+
 ## How it's hosted
 
 The website is a private S3 bucket behind CloudFront, declared in `serverless.yml`. It's the `chess-analytics-site-prod` stack, separate from the API's, so either can be deployed, or fail, without the other. The deploy job updates the stack, uploads the files and clears CloudFront's cache. Its only server code is `receiveReport`, in `server/`, which takes the website's counts and feedback at `/report`.
@@ -23,5 +37,5 @@ The website is a private S3 bucket behind CloudFront, declared in `serverless.ym
 - **Permissions:** the deploy role can only change, delete or clear the cache of distributions tagged `project: chess-analytics-site-prod`. CloudFront can't limit tagging the same way, so the role could still tag another distribution in the account first. Origin access controls and response headers policies can't be limited by name or tag at all.
 - **Security:** the bucket blocks all public access, and only this distribution can read it, through origin access control. CloudFront redirects HTTP to HTTPS and adds a content security policy and the usual security headers. The policy is in `serverless.yml` and in `vite.config.js`, so the website's tests run under it: change both together.
 - **Reports:** `/report` goes to `receiveReport` through its function URL, which only this distribution can call. That costs no API Gateway requests. Browsers have to send the SHA-256 of the body in `x-amz-content-sha256`, because CloudFront signs the request and Lambda doesn't accept unsigned bodies. Anyone can send reports, so the function refuses anything over 2 KB or that doesn't look right, and the counts are only as honest as the visitors.
-- **Caching:** files under `assets/` have hashed names and are cached for a year. `index.html` is never cached. Every other file is cached for a day, and each deploy clears CloudFront's cache.
+- **Caching:** files under `assets/` have hashed names and are cached for a year. `index.html` is never cached. Every other file is cached for a day, and each deploy clears CloudFront's cache. Old files under `assets/` stay in the bucket, so pages that are open during a deploy keep working.
 - **Address:** chessgameinsights.com is registered with Route 53, which made its hosted zone. `serverless.yml` adds the records. A CloudFront function sends www and CloudFront's own address to it. The deploy role can only change the A and AAAA records of those two names.

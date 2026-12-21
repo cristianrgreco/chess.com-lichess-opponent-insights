@@ -237,14 +237,24 @@ Resources:
                   - route53:ListResourceRecordSets
                 Resource: "*"
               - Effect: Allow
-                Action:
-                  - cloudfront:CreateDistribution
-                  - cloudfront:TagResource
+                Action: cloudfront:CreateDistribution
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:RequestTag/project: chess-analytics-site-prod
+              - Effect: Allow
+                Action: cloudfront:TagResource
                 Resource:
                   Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/*
                 Condition:
                   StringEquals:
                     aws:RequestTag/project: chess-analytics-site-prod
+              - Effect: Allow
+                Action:
+                  - cloudfront:CreateFunction
+                  - cloudfront:CreateOriginAccessControl
+                  - cloudfront:CreateResponseHeadersPolicy
+                Resource: "*"
               - Effect: Allow
                 Action:
                   - cloudfront:GetDistribution
@@ -266,12 +276,10 @@ Resources:
                     aws:ResourceTag/project: chess-analytics-site-prod
               - Effect: Allow
                 Action:
-                  - cloudfront:CreateOriginAccessControl
                   - cloudfront:GetOriginAccessControl
                   - cloudfront:GetOriginAccessControlConfig
                   - cloudfront:UpdateOriginAccessControl
                   - cloudfront:DeleteOriginAccessControl
-                  - cloudfront:CreateResponseHeadersPolicy
                   - cloudfront:GetResponseHeadersPolicy
                   - cloudfront:GetResponseHeadersPolicyConfig
                   - cloudfront:UpdateResponseHeadersPolicy
@@ -281,12 +289,14 @@ Resources:
                   - Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:response-headers-policy/*
               - Effect: Allow
                 Action:
-                  - cloudfront:CreateFunction
                   - cloudfront:UpdateFunction
                   - cloudfront:PublishFunction
                   - cloudfront:DescribeFunction
                   - cloudfront:GetFunction
                   - cloudfront:DeleteFunction
+                  - cloudfront:ListTagsForResource
+                  - cloudfront:TagResource
+                  - cloudfront:UntagResource
                 Resource:
                   Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:function/chess-analytics-site-prod-*
               - Effect: Allow

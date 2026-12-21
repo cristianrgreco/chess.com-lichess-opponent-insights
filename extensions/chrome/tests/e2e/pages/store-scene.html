@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      @font-face {
+        font-family: "Archivo";
+        src: url("/fonts/archivo/files/archivo-latin-wdth-normal.woff2");
+        font-stretch: 62% 125%;
+        font-weight: 100 900;
+      }
+      @font-face {
+        font-family: "Montserrat";
+        src: url("/fonts/montserrat/files/montserrat-latin-wght-normal.woff2");
+        font-weight: 100 900;
+        unicode-range: U+0-24F, U+2000-206F;
+      }
+      @font-face {
+        font-family: "Montserrat";
+        src: url("/fonts/montserrat/files/montserrat-cyrillic-wght-normal.woff2");
+        font-weight: 100 900;
+        unicode-range: U+400-4FF;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        position: relative;
+        width: 1280px;
+        height: 800px;
+        overflow: hidden;
+        color: #fff;
+        font-family: "Archivo";
+      }
+      :lang(ru) {
+        font-family: "Montserrat";
+      }
+      h1,
+      h2 {
+        position: absolute;
+        z-index: 9;
+        text-wrap: balance;
+      }
+      h1 {
+        left: 60px;
+        top: 54px;
+        font-size: 74px;
+        font-stretch: 118%;
+        font-weight: 820;
+        letter-spacing: -0.035em;
+        line-height: 0.98;
+      }
+      h1 em {
+        color: #5fd3c1;
+        font-style: normal;
+      }
+      h2 {
+        left: 63px;
+        color: #b9c8c9;
+        font-size: 26px;
+        font-stretch: 104%;
+        font-weight: 480;
+        letter-spacing: -0.01em;
+        line-height: 1.34;
+      }
+      h1:lang(ru) {
+        font-size: 60px;
+        font-weight: 800;
+      }
+      h2:lang(ru) {
+        font-size: 24px;
+      }
+      img {
+        display: block;
+        width: 100%;
+      }
+      .light,
+      .shade {
+        position: absolute;
+        inset: 0;
+      }
+      .shade {
+        z-index: 2;
+      }
+      .board {
+        position: absolute;
+      }
+      .glow {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        filter: blur(14px);
+        mix-blend-mode: screen;
+      }
+      .glow path {
+        stroke-linecap: round;
+        stroke-width: 0.55;
+      }
+      .upright,
+      .lifted,
+      .habits div {
+        overflow: hidden;
+        box-shadow:
+          0 50px 80px -18px rgb(0 0 0 / 78%),
+          0 16px 32px rgb(0 0 0 / 46%),
+          0 0 0 1px rgb(255 255 255 / 15%),
+          inset 0 1px 0 rgb(255 255 255 / 21%);
+      }
+      .upright {
+        position: absolute;
+        z-index: 4;
+        border-radius: 22px;
+      }
+      .lifted {
+        position: absolute;
+        z-index: 8;
+        border-radius: 18px;
+        background: #262421;
+      }
+      .habits {
+        position: absolute;
+        z-index: 4;
+        left: 96px;
+        top: 284px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+        width: 1080px;
+        transform: perspective(2200px) rotateY(-13deg) rotateX(7deg) rotateZ(1deg);
+      }
+      .habits div {
+        height: 234px;
+        border-radius: 18px;
+        background: #1b282b;
+      }
+    </style>
+  </head>
+  <body></body>
+</html>

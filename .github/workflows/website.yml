@@ -134,7 +134,6 @@ jobs:
               --content-type application/wasm --cache-control "public, max-age=86400"
           done
           aws s3 cp dist/index.html "s3://$BUCKET/index.html" --only-show-errors --cache-control "no-cache"
-          aws s3 sync dist/assets "s3://$BUCKET/assets" --only-show-errors --delete
       - name: Clear the CDN's cache
         env:
           DISTRIBUTION: ${{ steps.stack.outputs.distribution }}
@@ -143,11 +142,13 @@ jobs:
         env:
           URL: https://chessgameinsights.com
         run: |
+          script=$(grep -oE 'assets/index-[^"]+\.js' dist/index.html)
           for attempt in $(seq 1 20); do
-            curl -fsS "$URL/lichess/abcd1234" | grep -q 'id="root"' && break
+            curl -fsS "$URL/lichess/abcd1234" | grep -qF "$script" && break
             sleep 15
           done
-          curl -fsS "$URL/lichess/abcd1234" | grep -q 'id="root"'
+          curl -fsS "$URL/lichess/abcd1234" | grep -qF "$script"
+          curl -fsS -o /dev/null "$URL/$script"
           curl -fsSI "$URL/" | grep -qi "^content-security-policy: default-src 'self'"
           curl -fsSI "$URL/" | grep -qi "^strict-transport-security:"
           curl -fsSI "$URL/engine/stockfish-19-lite-single.wasm" | grep -qi "^content-type: application/wasm"

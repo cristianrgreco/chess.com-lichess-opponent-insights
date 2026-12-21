@@ -17,7 +17,7 @@ It lives in `extensions/chrome/store/`, with a folder for each language in `_loc
 
 The name and the short summary under it come from `extensionName` and `extensionDescription` in `_locales`, and ship with the package.
 
-The store screenshot e2e test makes the screenshots, from the showcase pages in `tests/e2e/pages`, with titles and notes from `tests/e2e/store-texts.js`. The two of the website come from `npm run store-pictures` in `site/`. It also makes the tile, from `tests/e2e/pages/promo-tile.html`. `npm run test:e2e:update-snapshots` remakes them.
+The store screenshot e2e test makes the screenshots, from the showcase pages in `tests/e2e/pages`, as scenes from `tests/e2e/store-scenes.js`, with the words in `store-texts.js`. The website's parts come from `npm run store-pictures` in `site/`. It also makes the tile, from `tests/e2e/pages/promo-tile.html`. `npm run test:e2e:update-snapshots` remakes them.
 
 - Keep the screenshots in the dark theme, so they look like one set, and spend the five on what players get: the panels, the card after a game and the website, not the sign-in screen.
 - Show only what the extension really does, with realistic data.

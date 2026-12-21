@@ -11,6 +11,8 @@ const NOW = new Date("2026-12-21T20:15:00Z");
 const TURNING_POINT = "chesscom-033";
 const LISTED = { lost: 18, won: 8 };
 const WINS_AFTER = [1, 2, 5, 8, 9, 13, 16, 19];
+const BETTER_MOVE = { from: [0.5, 4.5], to: [2.5, 3.5] };
+const PATTERNS = 4;
 const RATINGS = { you: 1790, opponent: 1843 };
 const LOSSES = { checkmate: "checkmated", resignation: "resigned", time: "timeout" };
 
@@ -76,13 +78,15 @@ for (const [language, locale] of [
   const context = await browser.newContext({
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 1280, height: 800 },
-    deviceScaleFactor: 1.5,
+    deviceScaleFactor: 2,
     colorScheme: "dark",
     reducedMotion: "reduce",
+    bypassCSP: true,
     timezoneId: "UTC",
     locale,
   });
   const page = await context.newPage();
+  const save = (target, name) => target.screenshot({ path: path.join(PICTURES, `${name}-${language}.png`) });
   await page.clock.setFixedTime(NOW);
   await page.route("https://api.chess.com/**", (route) => {
     const isIndex = route.request().url().endsWith("/archives");
@@ -96,13 +100,26 @@ for (const [language, locale] of [
   await page.goto(addressOfGame());
   await page.locator(".moments").waitFor({ timeout: 60_000 });
   await page.locator(".moments__note").waitFor({ state: "detached", timeout: 60_000 });
-  await page.screenshot({ path: path.join(PICTURES, `game-${language}.png`) });
+  await page.locator(".card .button--main").click();
+  await page.locator(".card .button").first().click();
+  await page.locator(".arrow--good").waitFor();
+  await page.addStyleTag({ content: "[class*=label] { visibility: hidden }" });
+  const board = page.locator(".game__position .board");
+  await save(board, "better-move");
+  const { x, y, width } = await board.boundingBox();
+  const click = ([file, rank]) => page.mouse.click(x + (width * file) / 8, y + (width * rank) / 8);
+  await click(BETTER_MOVE.from);
+  await click(BETTER_MOVE.to);
+  await page.locator(".card .good").waitFor();
+  await page.mouse.move(0, 0);
+  await save(page, "solved");
+  await save(page.locator(".card"), "solved-card");
 
   await page.evaluate(() => localStorage.setItem("players", JSON.stringify({ chesscom: "You" })));
   await page.goto("/games");
   await page.locator(".pattern").first().waitFor({ timeout: 120_000 });
   await page.locator(".reading-status").waitFor({ state: "detached", timeout: 180_000 });
-  await page.screenshot({ path: path.join(PICTURES, `games-${language}.png`) });
+  for (let i = 0; i < PATTERNS; i++) await save(page.locator(".pattern").nth(i), `habit-${i + 1}`);
   await context.close();
 }
 
