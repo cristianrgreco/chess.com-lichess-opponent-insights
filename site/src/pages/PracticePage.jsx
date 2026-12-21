@@ -20,7 +20,7 @@ import { usePuzzle } from "@/hooks/usePuzzle.js";
 import { useText } from "@/hooks/useText.js";
 import { countUse } from "@/usage.js";
 import { describePracticeCard, describePracticeLine, describePrompt, isSolved } from "@/text/describe-card.js";
-import { describeAdvice, describeHeadline, describeOpponent } from "@/text/describe.js";
+import { describeAdvice, describeHeadline, describeOpponent, describeReason } from "@/text/describe.js";
 import { localeOf } from "@/text/index.js";
 
 const EMPTY_BOARD = "8/8/8/8/8/8/8/8 w - - 0 1";
@@ -279,7 +279,7 @@ function Summary({ session: { done, startAgain }, puzzles }) {
         </section>
       )}
       <ul className="games__list">
-        {shown.map(({ key, game, analysis, quiz, result }) => (
+        {shown.map(({ key, game, analysis, moment, quiz, result }) => (
           <li key={key}>
             <Link className={`game-row game-row--${TONES[result]}`} href={addressOf(game)}>
               <Board fen={quiz.fen} isFlipped={game.side === "black"} label="" site={game.site} />
@@ -287,8 +287,11 @@ function Summary({ session: { done, startAgain }, puzzles }) {
                 <b>{describeHeadline(text, game, analysis)}</b>
                 <span>{t("practiceAnswer", { move: quiz.answer })}</span>
               </span>
-              <span className="game-row__why">{t(`practice_${result}`)}</span>
+              <span className="game-row__why">
+                {describeReason(text, game, moment, analysis.level, { isRevealed: true })}
+              </span>
               <span className="game-row__details">
+                <b className={TONES[result]}>{t(`practice_${result}`)}</b>
                 <span>{describeOpponent(text, game)}</span>
               </span>
             </Link>
