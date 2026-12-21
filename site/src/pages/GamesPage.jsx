@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { encodeGame } from "@insights/handoff.js";
 import { Board } from "@/components/Board.jsx";
 import { Choices } from "@/components/Choices.jsx";
@@ -5,16 +6,16 @@ import { GamesOutline, PatternsOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
 import { FEWEST_LOST, Patterns } from "@/components/Patterns.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
-import { applyFilters, choicesOf, FILTERS } from "@/game/filters.js";
-import { patternOf } from "@/game/patterns.js";
+import { applyFilters, choicesOf, FILTERS, readChosen } from "@/game/filters.js";
+import { countPatterns, patternOf } from "@/game/patterns.js";
 import { groupByTime, isRecent, recordOf } from "@/game/time-groups.js";
-import { isReadable, loadOlder } from "@/games/library.js";
+import { isReadable, loadOlder, retry } from "@/games/library.js";
 import { keyOf } from "@/games/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
-import { replaceQuery, useLocation } from "@/hooks/useLocation.js";
+import { rememberGamesQuery, replaceQuery, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { useText } from "@/hooks/useText.js";
-import { describeHeadline, formatTimeControl, siteName } from "@/text/describe.js";
+import { describeHeadline, describeOpponent, describeResult, formatTimeControl, siteName } from "@/text/describe.js";
 import { localeOf, sentenceCase } from "@/text/index.js";
 
 const RESULT_TONES = { won: "good", lost: "bad", drew: "" };
@@ -24,7 +25,11 @@ export function GamesPage() {
   const { t } = useText();
   usePageTitle(t("yourGames"));
   const library = useLibrary();
-  const { games, problems, isChecking, isFirstTime } = library;
+  const { games, problems, isChecking, isFirstTime, players } = library;
+  const { query } = useLocation();
+  const usernames = Object.fromEntries(players);
+
+  useEffect(rememberGamesQuery, [query]);
 
   return (
     <div className="games">
@@ -34,9 +39,17 @@ export function GamesPage() {
         <Link href="/">{t("changePlayers")}</Link>
       </div>
       {problems.map(({ site, problem }) => (
-        <p key={site} className="notice">
-          <b>{siteName(site)}:</b> {t(`problem_${problem}`)}. {t(`problem_${problem}Why`)}
-        </p>
+        <div key={site} className="notice">
+          <p>
+            <b>{siteName(site)}:</b>{" "}
+            {problem === "notFound"
+              ? `${t("problem_player", { username: usernames[site] })}. ${t("problem_playerWhy")}`
+              : `${t(`problem_${problem}`)}. ${t(`problem_${problem}Why`)}`}
+          </p>
+          <button type="button" className="button" disabled={isChecking} onClick={retry}>
+            {t("retry")}
+          </button>
+        </div>
       ))}
       {isFirstTime && <GamesOutline />}
       {!isChecking && games.length === 0 && problems.length === 0 && <p>{t("noGames")}</p>}
@@ -51,7 +64,8 @@ function GameList({ library }) {
   const { games, storyOf, hasOlder, isLoadingOlder, olderProblem } = library;
   const lost = games.filter((game) => game.result === "lost" && isReadable(game));
   const lostStories = lost.map(storyOf).filter(Boolean);
-  const chosen = Object.fromEntries([...FILTERS, "pattern", "sort"].map((name) => [name, query.get(name)]));
+  const patterns = lostStories.length >= FEWEST_LOST ? countPatterns(lostStories) : [];
+  const chosen = readChosen(query);
   const shown = applyFilters(games, chosen, storyOf);
   const names = {
     site: siteName,
@@ -66,12 +80,8 @@ function GameList({ library }) {
 
   return (
     <>
-      {lost.length >= FEWEST_LOST &&
-        (lostStories.length >= FEWEST_LOST ? (
-          <Patterns stories={lostStories} chosen={chosen.pattern} onChoose={choosePattern} />
-        ) : (
-          <PatternsOutline />
-        ))}
+      {patterns.length > 0 && <Patterns patterns={patterns} chosen={chosen.pattern} onChoose={choosePattern} />}
+      {patterns.length === 0 && lost.length >= FEWEST_LOST && lostStories.length < lost.length && <PatternsOutline />}
       <div className="games__filters">
         {visible.map(({ filter, options }) => (
           <Choices
@@ -151,15 +161,12 @@ const Rows = ({ games, storyOf }) => (
 function GameRow({ game, story }) {
   const text = useText();
   const { t, tCount, code } = text;
-  const { name, rating } = game.players.opponent;
-  const isNamedEnding = ["checkmate", "resignation", "time"].includes(game.ending) && game.result !== "drew";
-  const outcome = isNamedEnding ? t(`row_${game.result}_${game.ending}`) : t(game.result);
+  const outcome = describeResult(text, game);
   const headline = story ? describeHeadline(text, game, story) : outcome;
   const played = new Date(game.playedAt);
   const when = isRecent(game.playedAt)
     ? played.toLocaleTimeString(localeOf(code), { hour: "2-digit", minute: "2-digit" })
     : played.toLocaleDateString(localeOf(code), { day: "numeric", month: "short" });
-  const opponent = `${name || t("opponentFallback")}${rating ? ` (${rating})` : ""}`;
 
   return (
     <Link
@@ -171,7 +178,7 @@ function GameRow({ game, story }) {
         <b>{headline}</b>
         <span>
           {story && <b className={`game-row__result ${RESULT_TONES[game.result]}`}>{outcome} </b>}
-          {t("against", { opponent })}
+          {describeOpponent(text, game)}
         </span>
       </span>
       <span className="game-row__pattern">{story && game.result === "lost" && t(`pattern_${patternOf(story)}`)}</span>

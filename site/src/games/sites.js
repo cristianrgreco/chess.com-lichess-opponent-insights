@@ -6,11 +6,13 @@ const LICHESS = "https://lichess.org";
 const LICHESS_SPEEDS = "ultraBullet,bullet,blitz,rapid,classical";
 const MOST_ARCHIVES = 6;
 const BUSY_MS = 60_000;
+const LONGEST_WAIT_MS = 20_000;
 
 export const PROBLEMS = {
   notFound: "notFound",
   busy: "busy",
   offline: "offline",
+  noAnswer: "noAnswer",
   unfinished: "unfinished",
   notPublished: "notPublished",
   unsupported: "unsupported",
@@ -40,15 +42,16 @@ const request = (url, accept) =>
     const { host } = new URL(url);
     if (Date.now() < (busyUntil.get(host) ?? 0)) throw new SiteError(PROBLEMS.busy);
     try {
-      const response = await fetch(url, { headers: { Accept: accept } });
+      const response = await fetch(url, { headers: { Accept: accept }, signal: AbortSignal.timeout(LONGEST_WAIT_MS) });
       if (response.ok) return await response.text();
       if (response.status !== 429) {
-        throw new SiteError(response.status === 404 ? PROBLEMS.notFound : PROBLEMS.offline);
+        throw new SiteError(response.status === 404 ? PROBLEMS.notFound : PROBLEMS.noAnswer);
       }
       busyUntil.set(host, Date.now() + BUSY_MS);
       throw new SiteError(PROBLEMS.busy);
     } catch (err) {
-      throw err instanceof SiteError ? err : new SiteError(PROBLEMS.offline);
+      if (err instanceof SiteError) throw err;
+      throw new SiteError(navigator.onLine ? PROBLEMS.noAnswer : PROBLEMS.offline);
     }
   });
 

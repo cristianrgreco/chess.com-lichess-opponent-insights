@@ -14,9 +14,9 @@
   },
   {
     "address": "/chesscom/chesscom-062#side=white&result=drew&ending=repetition&you=You&them=Opponent&ratings=1692-1678&moves=Lb-tCdyqGV7pMUpJBLJpABpgFazrEGtndm6emf3vPXeVLV2mfWnWNWrjaR5zKa0sajsjDTztVktcF1861V_-BF9rk1781rcrT3rcV1xp1y65yx54F1gEGPEWPGWEGPEWPGWEGPEW&time=180%2B2&clocks=1eb.1e1.1el.1ea.1eq.1ej.1ed.1ea.1eb.1ej.1ao.1ef.193.1c0.196.1af.10i.19t.y5.15v.xf.12y.vm.zo.us.zs.v4.yx.rz.yn.rg.yf.qq.o7.pd.nj.od.nq.mg.mv.42.bu.3g.74.3g.5y.3d.68.31.66.25.56.1x.4t.1w.4v.1o.43.1z.40.26.43.2i.4e.2u.4p.35.50&example=1",
-    "fen": "2kr1b1r/pp6/2p4p/q2pN1p1/3Pn3/1B1QPRPP/P5P1/1R4K1 b - - 2 21",
-    "move": "21.Rf3",
-    "before": 96,
+    "fen": "k3r1r1/pR3R1Q/1pp4p/q2p2p1/3Pn3/1B2P1PP/P5P1/6K1 b - - 5 29",
+    "move": "29.Rff7",
+    "before": 84,
     "after": 50,
     "isFlipped": false,
     "headline": {

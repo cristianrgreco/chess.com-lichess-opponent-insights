@@ -67,7 +67,7 @@ export async function analyseGame(
   await retell();
   const level = levelOf(game.players?.you.rating ?? null);
   const hook = await checkHook(game, engine, findHook(game));
-  const shown = focus ?? (isAboutOneMove(hook) ? hook.ply : null);
+  const shown = focus ?? (startsWithHook && isAboutOneMove(hook) ? hook.ply : null);
   const describe = (isComplete) => {
     const chances = chancesOf(game, evaluations);
     return {

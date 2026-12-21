@@ -139,18 +139,22 @@ test("leaves a site alone for a minute after it says there were too many request
 test.each([
   [404, "notFound"],
   [429, "busy"],
-  [500, "offline"],
+  [500, "noAnswer"],
 ])("explains a %i", async (status, problem) => {
   fetch.mockResolvedValue(answer("", status));
 
   await expect(readGames({ site: "lichess", username: "somebody", most: 1 })).rejects.toMatchObject({ problem });
 });
 
-test("explains a lost connection", async () => {
+test.each([
+  [true, "noAnswer"],
+  [false, "offline"],
+])("explains a request that got no answer when online is %s", async (isOnline, problem) => {
+  vi.spyOn(navigator, "onLine", "get").mockReturnValue(isOnline);
   fetch.mockRejectedValue(new TypeError("Failed to fetch"));
 
   await expect(readGames({ site: "lichess", username: "somebody", most: 1 })).rejects.toMatchObject({
-    problem: PROBLEMS.offline,
+    problem,
   });
 });
 

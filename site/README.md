@@ -20,6 +20,7 @@ Then open http://localhost:5180 and type a username.
 - It reads those games quietly in the background, lost ones first, so that patterns, headlines and comparisons need no click. It uses one or two workers, stops while a game is being opened or the tab is hidden, runs in one tab at a time, and can be paused for good. The list never marks games as read or unread.
 - The browser asks Chess.com and Lichess directly, never through our API, so their limits apply to each player on their own. Requests to a site wait for each other, as both sites ask, and a site that answers "too many requests" is left alone for a minute.
 - When a move wins something later, the puzzle plays the whole line, with the opponent's best answers in between.
+- The answer to a puzzle stays hidden until it's found or asked for: the text says what kind of chance it was (`tease_…` messages), the arrow waits, and "Next time" never names the move. A test checks it for every recorded game.
 - For the opponent's mistakes, the text says what the player could do about them, not what the opponent should have played.
 - Moves in the text show their square on the board, but only for the insight that the board is showing.
 - The language comes from the browser. The other language is only offered when the browser lists it, or as the way back.

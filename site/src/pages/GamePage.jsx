@@ -7,7 +7,7 @@ import { Board } from "@/components/Board.jsx";
 import { ChancesArea } from "@/components/Chart.jsx";
 import { Message } from "@/components/Message.jsx";
 import { openLibrary } from "@/games/library.js";
-import { readPlayers, savePlayers } from "@/games/saved.js";
+import { readPlayers, saveHasExtension, savePlayers } from "@/games/saved.js";
 import { PROBLEMS, readGame, SiteError } from "@/games/sites.js";
 import { useAnalysis } from "@/hooks/useAnalysis.js";
 import { useLocation } from "@/hooks/useLocation.js";
@@ -33,6 +33,10 @@ export function GamePage({ site, id }) {
   const username = query.get("as") ?? readPlayers()[site];
 
   const player = isFromCard ? (carried?.players.you.name ?? null) : null;
+
+  useEffect(() => {
+    if (isFromCard) saveHasExtension();
+  }, [isFromCard]);
 
   useEffect(() => {
     if (!player || readPlayers()[site]) return;
@@ -95,6 +99,11 @@ function FetchedGame({ site, id, username, side }) {
   );
 }
 
+const originalAddress = ({ site, id, side }) =>
+  site === "lichess"
+    ? `https://lichess.org/${id}${side === "black" ? "/black" : ""}`
+    : `https://www.chess.com/game/live/${id}`;
+
 function ReadyGame({ game, isFromCard = false, focus = null, isExample = false }) {
   const text = useText();
   const { t, tCount } = text;
@@ -106,6 +115,12 @@ function ReadyGame({ game, isFromCard = false, focus = null, isExample = false }
         {game.timeControl
           ? t("gameLine", { ...details, time: formatTimeControl(game.timeControl) })
           : t("gameLineUntimed", details)}
+        {!isExample && (
+          <>
+            {" "}
+            <a href={originalAddress(game)}>{t("openOriginal", { site: details.site })}</a>
+          </>
+        )}
       </p>
       {game.moves.length < SHORTEST_GAME ? (
         <Message title={t("problem_tooShort")}>

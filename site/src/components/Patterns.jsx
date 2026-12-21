@@ -1,4 +1,3 @@
-import { countPatterns } from "@/game/patterns.js";
 import { useText } from "@/hooks/useText.js";
 
 const ADVICE = {
@@ -15,16 +14,15 @@ const ADVICE = {
 export const FEWEST_LOST = 3;
 export const MOST_SHOWN = 4;
 
-export function Patterns({ stories, chosen, onChoose }) {
+export function Patterns({ patterns, chosen, onChoose }) {
   const { t, tCount } = useText();
-  const patterns = countPatterns(stories).slice(0, MOST_SHOWN);
   const most = Math.max(...patterns.map(({ count }) => count));
 
   return (
     <section className="patterns">
       <h2>{t("patterns")}</h2>
       <ul>
-        {patterns.map(({ pattern, count }) => (
+        {patterns.slice(0, MOST_SHOWN).map(({ pattern, count }) => (
           <li key={pattern}>
             <button
               type="button"

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { readPlayers, savePlayers } from "@/games/saved.js";
+import { toUsername } from "@/games/username.js";
 import { navigate } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
 
@@ -15,7 +16,7 @@ export function PlayerForm() {
 
   function submit(event) {
     event.preventDefault();
-    savePlayers(Object.fromEntries(Object.entries(players).map(([site, name]) => [site, name.trim()])));
+    savePlayers(Object.fromEntries(Object.entries(players).map(([site, name]) => [site, toUsername(name)])));
     navigate("/games");
   }
 
@@ -31,7 +32,7 @@ export function PlayerForm() {
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
-            maxLength={30}
+            maxLength={120}
             onChange={(event) => setPlayers({ ...players, [site]: event.target.value })}
           />
         </label>

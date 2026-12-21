@@ -17,6 +17,12 @@ describe("joining the newest games with the saved ones", () => {
     expect(joinLists(known, { games: [game("c", 3), game("b", 2)], next: 2 })).toBe(known);
   });
 
+  test("copes with a site that has only failed so far", () => {
+    const latest = { games: [game("a", 1)], next: null };
+
+    expect(joinLists({ problem: "noAnswer" }, latest)).toBe(latest);
+  });
+
   test("starts again when games in between are missing", () => {
     const latest = { games: [game("z", 26), game("y", 25)], next: 25 };
 

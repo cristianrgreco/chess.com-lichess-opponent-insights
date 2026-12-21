@@ -12,7 +12,7 @@ import {
   saveList,
   saveStory,
 } from "@/games/saved.js";
-import { PROBLEMS, readGames, SiteError } from "@/games/sites.js";
+import { readGames, SiteError } from "@/games/sites.js";
 
 const PAGE = 30;
 const MOST_SAVED = 300;
@@ -53,7 +53,7 @@ const isStill = (player) => state.players.some((other) => nameOf(other) === name
 const setList = (site, changes) => update({ lists: { ...state.lists, [site]: { ...state.lists[site], ...changes } } });
 
 export function joinLists(known, latest) {
-  if (!known?.games.length) return latest;
+  if (!known?.games?.length) return latest;
   const newest = new Set(latest.games.map(keyOf));
   const isJoined = latest.next === null || known.games.some((game) => newest.has(keyOf(game)));
   if (!isJoined) return latest;
@@ -86,7 +86,7 @@ async function check(player) {
     await changeList(player, joinLists(state.lists[site], latest));
   } catch (err) {
     console.log(`Couldn't read the games from ${site}`, err);
-    if (isStill(player)) setList(site, { problem: err instanceof SiteError ? err.problem : PROBLEMS.offline });
+    if (isStill(player)) setList(site, { problem: err instanceof SiteError ? err.problem : "unknown" });
   }
 }
 
@@ -106,6 +106,12 @@ export async function openLibrary(usernames) {
   );
   update({ isChecking: false });
   readInBackground();
+}
+
+export function retry() {
+  const { players } = state;
+  players.forEach((player) => checkedAt.delete(nameOf(player)));
+  openLibrary(Object.fromEntries(players));
 }
 
 export function forgetLibrary() {

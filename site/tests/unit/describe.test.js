@@ -9,7 +9,9 @@ import {
   describeOutcome,
   describeReason,
   formatTimeControl,
+  slipBehindSuccess,
 } from "@/text/describe.js";
+import { quizOf } from "@/game/moments.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { SITUATIONS } from "@/trial/situations.js";
 import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
@@ -151,4 +153,46 @@ test.each([
   [{ initial: 150, increment: 2 }, "2:30+2"],
 ])("names the time control %j", (timeControl, expected) => {
   expect(formatTimeControl(timeControl)).toEqual(expected);
+});
+
+const tease = async (check) => {
+  for (const code of Object.keys(LANGUAGES)) {
+    const text = createText(code);
+    for (const { game, analysis } of analysed)
+      for (const moment of analysis.moments) await check({ text, game, analysis, moment });
+  }
+};
+
+test("never gives a puzzle's answer away before it's asked for", async () => {
+  let puzzles = 0;
+  await tease(({ text, game, analysis, moment }) => {
+    const quiz = quizOf(game, analysis, moment);
+    if (!quiz?.answer || analysis.level === "plain") return;
+    puzzles++;
+    const shown = moment.isTurn
+      ? [describeDecision(text, game, analysis).sentences.join(" "), describeAdvice(text, game, analysis)]
+      : [describeMoment(text, game, analysis, moment).join(" ")];
+    const moves = shown.flatMap((sentence) => sentence.split(/[\s…\u2060:,.]+/));
+    expect(moves, `${game.id} ${moment.ply}`).not.toContain(quiz.answer);
+  });
+  expect(puzzles).toBeGreaterThan(40);
+});
+
+test("tells the whole reason once the answer is out", async () => {
+  await tease(({ text, game, analysis, moment }) => {
+    if (!moment.reason.kind.startsWith("misses") || !moment.mine || analysis.level === "plain") return;
+    const sentence = describeReason(text, game, moment, analysis.level, { isRevealed: true });
+    expect(sentence).toContain(moment.reason.best);
+  });
+});
+
+test("points a winner at the biggest slip that they got away with", () => {
+  const text = createText("en");
+  const lucky = analysed.filter(({ game, analysis }) => slipBehindSuccess(game, analysis));
+
+  expect(lucky.length).toBeGreaterThan(5);
+  for (const { game, analysis } of lucky) {
+    expect(game.result).not.toEqual("lost");
+    expect(describeAdvice(text, game, analysis)).toMatch(/^You got away with|got you into trouble first/);
+  }
 });

@@ -26,7 +26,7 @@ async function withStore(mode, run) {
   }
 }
 
-export const ANALYSIS_VERSION = 1;
+export const ANALYSIS_VERSION = 2;
 export const keyOf = ({ site, id, side, moves }) => [ANALYSIS_VERSION, site, id, side, moves.length].join("/");
 
 export const saveAnalysis = (game, analysis) => withStore("readwrite", (store) => store.put(analysis, keyOf(game)));
@@ -58,6 +58,10 @@ export function readPlayers() {
   }
 }
 export const savePlayers = (players) => localStorage.setItem(PLAYERS, JSON.stringify(players));
+
+const HAS_EXTENSION = "has-extension";
+export const readHasExtension = () => localStorage.getItem(HAS_EXTENSION) === "true";
+export const saveHasExtension = () => localStorage.setItem(HAS_EXTENSION, "true");
 
 const BOARDS = "boards";
 export function readBoards() {

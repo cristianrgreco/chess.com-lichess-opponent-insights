@@ -502,24 +502,28 @@ main {
   order: 3;
 }
 
-.moments {
+.advice {
   order: 4;
 }
 
-.advice {
+.chances {
   order: 5;
 }
 
-.chances {
+.moments {
   order: 6;
 }
 
-.move-list {
+.next-game {
   order: 7;
 }
 
-.compared {
+.move-list {
   order: 8;
+}
+
+.compared {
+  order: 9;
 }
 
 .game__board {
@@ -1465,7 +1469,41 @@ a.button {
   min-height: 2.9em;
 }
 
+.next-game {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.next-game__link {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  text-align: left;
+}
+
+.next-game__link small {
+  font-weight: 600;
+}
+
+.card__swing small {
+  color: var(--text);
+  font-size: 0.9375rem;
+}
+
+.chart,
+.times {
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
 .notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+
   border-radius: 8px;
   padding: 12px 14px;
   background: var(--card);
@@ -1505,6 +1543,8 @@ a.button {
   }
 
   .game__board-column {
+    position: sticky;
+    top: 16px;
     grid-column: 1;
   }
 

@@ -15,6 +15,7 @@ const TWO_MOVE_WINS = ["fork", "trapped"];
 
 export const isPlain = ({ level }) => level === LEVELS.plain;
 export const turnOf = ({ moments }) => moments.find(({ isTurn }) => isTurn) ?? null;
+export const isFound = (game, { ply, mine, reason }) => !mine && game.moves[ply + 1]?.uci === reason.replyUci;
 export const isFair = ({ reason }) => reason.kind === "notAMistake";
 export const toneOf = ({ before, after }) => (after >= before ? "good" : "bad");
 const missesSomething = ({ kind }) => kind.startsWith("misses");
@@ -70,7 +71,7 @@ export function quizOf(game, analysis, moment) {
       : null;
   }
   if (isMissedMate(moment, analysis)) return moment.mine ? mateQuiz(game, moment.ply) : null;
-  if (isFair(moment)) return null;
+  if (isFair(moment) || isFound(game, moment)) return null;
   const line = winningLineOf(moment);
   const { ply } = moment;
   if (moment.mine)
@@ -78,6 +79,7 @@ export function quizOf(game, analysis, moment) {
       ply,
       fen: game.positions[ply],
       line,
+      answer: moment.reason.best,
       wins: moment.reason,
       top: moment.before,
       played: game.moves[ply].san,
@@ -85,7 +87,15 @@ export function quizOf(game, analysis, moment) {
   const isOver = moment.ply + 1 >= chances.length - 1 && new Chess(game.positions[moment.ply + 1]).isGameOver();
   return missesSomething(moment.reason) || isOver
     ? null
-    : { ply: ply + 1, fen: game.positions[ply + 1], line, wins: moment.reason, top: moment.after, isReply: true };
+    : {
+        ply: ply + 1,
+        fen: game.positions[ply + 1],
+        line,
+        answer: moment.reason.reply,
+        wins: moment.reason,
+        top: moment.after,
+        isReply: true,
+      };
 }
 
 export const mateQuiz = (game, ply) => ({

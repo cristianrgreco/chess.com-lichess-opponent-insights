@@ -3,7 +3,7 @@ import { Board } from "@/components/Board.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PlayerForm } from "@/components/PlayerForm.jsx";
 import { SOURCE_URL, STORE_URL } from "@/config.js";
-import { readPlayers } from "@/games/saved.js";
+import { readHasExtension, readPlayers } from "@/games/saved.js";
 import { useText } from "@/hooks/useText.js";
 import EXAMPLES from "@/pages/examples.json";
 
@@ -21,6 +21,7 @@ const pictureOf = (code, name) =>
 export function HomePage() {
   const { t } = useText();
   const [isKnown] = useState(() => Object.values(readPlayers()).some(Boolean));
+  const [hasExtension] = useState(readHasExtension);
   const [isChanging, setIsChanging] = useState(false);
 
   return (
@@ -45,7 +46,7 @@ export function HomePage() {
         </div>
         <Examples />
       </div>
-      <Extension />
+      {!hasExtension && <Extension />}
       <section className="home__section">
         <h2>{t("homeTogether")}</h2>
         <ol className="home__columns home__steps">

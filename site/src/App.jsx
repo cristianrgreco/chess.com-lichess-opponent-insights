@@ -8,7 +8,7 @@ import { openLibrary } from "@/games/library.js";
 import { readLanguage, readPlayers, saveLanguage } from "@/games/saved.js";
 import { BoardsContext, useBoards } from "@/hooks/useBoards.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
-import { useLocation } from "@/hooks/useLocation.js";
+import { gamesAddress, useLocation } from "@/hooks/useLocation.js";
 import { TextContext, useText } from "@/hooks/useText.js";
 import { AboutPage } from "@/pages/AboutPage.jsx";
 import { GamePage } from "@/pages/GamePage.jsx";
@@ -52,7 +52,7 @@ export function App() {
             </Link>
             <nav>
               {IS_TRIAL && <Link href="/situations">{t("situations")}</Link>}
-              {hasPlayers && <Link href="/games">{t("yourGames")}</Link>}
+              {hasPlayers && <Link href={gamesAddress()}>{t("yourGames")}</Link>}
             </nav>
           </header>
           <main>
