@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import { fetchFinishedLichessGame, getLichessGameId, isLichessGameOver } from "@/lichess/finished-game.js";
+import {
+  fetchFinishedLichessGame,
+  getLichessGameId,
+  isLichessGameOver,
+  isPlayingOnLichess,
+} from "@/lichess/finished-game.js";
 import { createLinkCard } from "@/postgame/create-card.js";
 import { canRequestCards, requestCard, stopAnalysis } from "@/postgame/request-card.js";
 
@@ -28,8 +33,8 @@ export default function usePostgameCard({ opponentColour, isSignedOut, hasFinish
   const [found, setFound] = useState(undefined);
 
   useEffect(() => {
-    if (!hasFinished && !isLichessGameOver(document)) stopAnalysis();
-  }, [hasFinished]);
+    if (isPlayingOnLichess(document)) stopAnalysis();
+  }, []);
 
   useEffect(() => {
     if (isOver) return undefined;

@@ -10,7 +10,8 @@ const CLOCK_PATTERN = /(\d+(?:\.\d+)?|[¼½¾])\+(\d+)/;
 const MOVES_IN_A_TYPICAL_GAME = 40;
 
 export function isLichessGamePage(document) {
-  return document.querySelector("body.playing main.round") !== null;
+  const isPlaying = document.querySelector("body.playing main.round") !== null;
+  return isPlaying || findYouInFinishedGame(document, "main.round") !== null;
 }
 
 const readUser = (document) => document.querySelector("#user_tag")?.textContent.trim();
@@ -25,12 +26,16 @@ const readPlayers = (document) =>
 
 const isNamed = (user) => (player) => player.name.toLowerCase() === user?.toLowerCase();
 
+function findYouInFinishedGame(document, page) {
+  const isFinished = document.querySelector(`${page} .game__meta .status`) !== null;
+  return (isFinished && readPlayers(document).find(isNamed(readUser(document)))) || null;
+}
+
 export function readOwnFinishedGame(document) {
-  const user = readUser(document);
-  const isFinished = document.querySelector("main.analyse .analyse__side .game__meta .status") !== null;
-  const you = isFinished ? readPlayers(document).find(isNamed(user)) : null;
+  const you = findYouInFinishedGame(document, "main.analyse");
   const gameType = getGameType(document.querySelector(".game__meta .header .setup"));
-  return you && gameType ? { user, opponentColour: you.colour === "white" ? "black" : "white" } : null;
+  if (!you || !gameType) return null;
+  return { user: readUser(document), opponentColour: you.colour === "white" ? "black" : "white" };
 }
 
 export function getLichessGameInfo(document) {

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import "@/shared/panel.css";
 import "./ChesscomApp.css";
 import ClockColumns from "@/chesscom/components/presentational/ClockColumns.jsx";
@@ -30,6 +30,12 @@ export default function ChesscomApp({ gameInfo }) {
   const summary = useMemo(() => userAnalytics && summarise(userAnalytics), [userAnalytics]);
   const { open, openWhileLoading, togglePanel } = usePanelOpen({ hasInsights: summary !== null });
   const card = usePostgameCard();
+  const content = useRef(null);
+  const hasCard = card !== null;
+
+  useEffect(() => {
+    if (hasCard) content.current.scrollTop = 0;
+  }, [hasCard]);
 
   return (
     <aside
@@ -40,7 +46,7 @@ export default function ChesscomApp({ gameInfo }) {
     >
       {card && !card.isReading && !open && <PostgameTab title={describeCard(card).title} onClick={togglePanel} />}
       <PanelHandle open={open} opponent={gameInfo.opponent} summary={summary} failed={failed} onClick={togglePanel} />
-      <div className="ca_chesscom__content" inert={!open}>
+      <div ref={content} className="ca_chesscom__content" inert={!open}>
         {card && (
           <section className="ca_chesscom__postgame" aria-label={t("postgame")}>
             <PostgameCard card={card} />

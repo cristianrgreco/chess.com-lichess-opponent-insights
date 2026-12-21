@@ -86,6 +86,7 @@ export function describeReason(text, game, moment, level, { isRevealed = false }
     (reason.moves === 1 && "_now") ||
     (reason.kind === "kingAttack" && reason.checks && "_checks") ||
     (kind === "better" && !reason.reply && "_noReply") ||
+    (kind === "better" && isFound(game, moment) && "_found") ||
     "";
   const owner = mine ? "why" : "their";
   const plainKey = `${mine ? "plain" : "plainTheir"}_${kind}${suffix}`;
@@ -177,7 +178,9 @@ function describeTurn(text, game, analysis, isRevealed) {
         ? losingMove(story, moment)
         : story.kind === "comeback"
           ? "turned"
-          : "yourChance";
+          : isFound(game, moment)
+            ? "chanceTaken"
+            : "yourChance";
   return {
     heading: t(heading, { number }),
     swing: describeSwing(text, moment, level),
@@ -207,7 +210,9 @@ function describeYourAnswer({ t, tCount }, game, { ply, reason }) {
   const answer = game.moves[ply + 1];
   if (!answer) return game.result === "won" ? [t("theyResigned")] : [];
   if (answer.uci !== reason.replyUci) return [t("youPlayed", { move: answer.san })];
-  return [answer.spent === null ? t("foundItUntimed") : tCount("foundIt", Math.max(1, round(answer.spent)))];
+  const found =
+    reason.kind === "better" || THEIRS_TOLD_BY_YOUR_ANSWER.includes(reason.kind) ? [] : [t("foundItUntimed")];
+  return answer.spent === null ? found : [...found, tCount("foundIt", Math.max(1, round(answer.spent)))];
 }
 
 function describeTheirMove(text, game, { chances, story, level }, moment) {

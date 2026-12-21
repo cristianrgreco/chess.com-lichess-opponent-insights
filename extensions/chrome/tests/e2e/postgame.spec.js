@@ -11,6 +11,7 @@ import {
   openFinishedLichessGame,
   openLichessGame,
   readJson,
+  reopenLichessGame,
   routeModifiedPage,
   setLichessAccessToken,
   setPreferences,
@@ -26,7 +27,7 @@ const analytics = {
   lichess: readJson("data", "lichess-analytics.json"),
   chesscom: readJson("data", "chesscom-analytics.json"),
 };
-const postgameTab = (page) => page.getByRole("tab", { name: "Postgame" });
+const postgameTab = (page) => page.getByRole("tab", { name: "Review" });
 const chesscomTab = (page) => page.locator(".ca_chesscom__postgame-tab");
 const card = (page) => page.locator(".ca_postgame");
 const heightOf = async (locator) => (await locator.boundingBox()).height;
@@ -54,7 +55,7 @@ test.describe("on Lichess", () => {
     await finishLichessGame(page, game);
 
     await expect(postgameTab(page)).toHaveAttribute("aria-selected", "true");
-    await expect(panel.getByRole("tab")).toHaveText(["Results", "Openings", "Endings", "Clock", "Postgame"]);
+    await expect(panel.getByRole("tab")).toHaveText(["Results", "Openings", "Endings", "Clock", "Review"]);
     await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
     const link = card(page).getByRole("link", { name: "Find the mate" });
     await expect(link).toHaveAttribute(
@@ -207,7 +208,16 @@ test.describe("on Lichess", () => {
     }
   });
 
-  test("shows the card again on the finished game's own page", async ({ page }) => {
+  test("brings the whole panel back when a finished game is opened again", async ({ page }) => {
+    await reopenLichessGame(page, finishedGame("missedMate"));
+
+    await expect(postgameTab(page)).toHaveAttribute("aria-selected", "true");
+    await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
+    await postgameTab(page).press("ArrowRight");
+    await expect(loadedPanel(page, "lichess")).toContainText("Last 60 games");
+  });
+
+  test("shows the card on the analysis page of a finished game", async ({ page }) => {
     const game = finishedGame("missedMate");
     await openFinishedLichessGame(page, game);
 
@@ -321,6 +331,20 @@ test.describe("on Chess.com", () => {
     expect(await bottomOf(clock)).toBeLessThanOrEqual(720);
   });
 
+  test("scrolls up to the card, when the panel was scrolled down", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 480 });
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(loadedPanel(page, "chesscom")).toBeVisible();
+    const content = page.locator(".ca_chesscom__content");
+    await content.evaluate((element) => (element.scrollTop = element.scrollHeight));
+    expect(await content.evaluate(({ scrollTop }) => scrollTop)).toBeGreaterThan(0);
+
+    await finishChesscomGame(page, finishedGame("whereTurned"));
+
+    await expect(card(page).getByRole("link")).toBeInViewport();
+    expect(await content.evaluate(({ scrollTop }) => scrollTop)).toEqual(0);
+  });
+
   test("leaves a closed panel closed, with a tab that opens it", async ({ page }) => {
     await page.goto(CHESSCOM_GAME_URL);
     const panel = loadedPanel(page, "chesscom");
@@ -424,7 +448,10 @@ test.describe("with the engine", () => {
       timeout: ENGINE_TIMEOUT_MS,
     });
     await expect(card(page)).toContainText("They put their bishop on c3, where your knight could take it.");
-    await expect(card(page).getByRole("link", { name: "See move 15" })).toHaveAttribute("href", /&from=card&move=29$/);
+    await expect(card(page).getByRole("link", { name: "See how it went" })).toHaveAttribute(
+      "href",
+      /&from=card&move=29$/,
+    );
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
   });
 

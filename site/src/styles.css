@@ -687,38 +687,51 @@ main {
   display: grid;
   grid-template-columns: 80px minmax(0, 1fr);
   gap: 2px 12px;
-  padding: 8px 0;
+  padding: 8px 14px;
   font-size: 0.9375rem;
   line-height: 1.4;
 }
 
 .moment {
+  position: relative;
   align-items: start;
   width: 100%;
   min-height: 44px;
-  border: 0;
-  background: none;
+  margin-bottom: 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 9px 36px 9px 13px;
+  background: var(--card);
   text-align: left;
 }
 
 .moment:hover {
-  --row: var(--card);
-
-  background: var(--row);
-  box-shadow:
-    -10px 0 0 var(--row),
-    10px 0 0 var(--row);
+  background: var(--field);
 }
 
 .moment--selected,
 .moment--selected:hover {
-  --row: var(--field);
-
-  background: var(--row);
-  box-shadow:
-    -10px 0 0 var(--row),
-    10px 0 0 var(--row);
+  border-color: var(--good);
+  background: color-mix(in srgb, var(--good) 18%, var(--card));
   color: var(--ink);
+}
+
+.moment__arrow {
+  position: absolute;
+  top: calc(50% - 9px);
+  right: 10px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.moment:hover .moment__arrow,
+.moment--selected .moment__arrow {
+  stroke: var(--ink);
 }
 
 .moment--turn .moment__text {
@@ -741,7 +754,7 @@ main {
 
 .moments__more,
 .moments__note {
-  margin-left: 92px;
+  margin-left: 106px;
   font-size: 0.9375rem;
 }
 
@@ -1321,9 +1334,54 @@ a.button {
 .games__heading {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px 20px;
+}
+
+.players {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.player-pill {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 34px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  padding: 5px 14px 5px 10px;
+  background: var(--card);
+  font-size: 0.9375rem;
+}
+
+.player-pill b {
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-pill__squares {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+}
+
+.player-pill--missing {
+  border-style: dashed;
+  padding-left: 14px;
+  background: none;
+  text-decoration: none;
+}
+
+.player-pill--missing:hover {
+  background: var(--field);
 }
 
 .games__group {
@@ -1395,14 +1453,32 @@ a.button {
   white-space: nowrap;
 }
 
-.game-row__pattern,
+.game-row__why,
 .game-row__details {
   grid-column: 2;
   font-size: 0.9375rem;
 }
 
-.game-row__pattern:empty {
+.game-row__why {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.game-row__chances {
   display: none;
+}
+
+.game-row__chances .chart {
+  height: 44px;
+  cursor: inherit;
+}
+
+.game-row--viewed .game-row__chances {
+  opacity: 0.5;
 }
 
 .game-row__details {
@@ -1683,6 +1759,9 @@ a.button {
   grid-column: 1 / -1;
   color: var(--text);
   font-size: 0.9375rem;
+}
+
+.patterns ul:has(> :nth-child(4)) .pattern__advice {
   min-height: 2.9em;
 }
 
@@ -1752,10 +1831,6 @@ a.button {
 }
 
 @media (width >= 900px) {
-  .game-row {
-    grid-template-columns: 60px minmax(0, 1fr) minmax(0, 230px) 210px;
-  }
-
   .page {
     gap: 28px;
     padding: 16px 48px 28px;
@@ -1804,22 +1879,6 @@ a.button {
     min-height: 88px;
   }
 
-  .fact,
-  .moment {
-    grid-template-columns: 92px minmax(0, 1fr) auto;
-  }
-
-  .moment__swing {
-    grid-column: 3;
-    min-width: 88px;
-    text-align: right;
-  }
-
-  .moments__more,
-  .moments__note {
-    margin-left: 104px;
-  }
-
   .home__top {
     grid-template-columns: minmax(0, 1fr) minmax(0, min(46%, 640px, max(520px, 100svh - 330px)));
     gap: 64px;
@@ -1833,22 +1892,60 @@ a.button {
 }
 
 @media (width >= 900px) {
-  .game-row__pattern,
+  .game-row {
+    grid-auto-columns: auto;
+    grid-auto-flow: column;
+    grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 20px;
+  }
+
+  .game-row__text > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .game-row__why,
   .game-row__details {
     grid-column: auto;
   }
 
-  .game-row__pattern:empty {
-    display: block;
-  }
-
   .game-row__details {
     flex-direction: column;
+    width: 170px;
     text-align: right;
   }
 }
 
-.game-row--next {
+@media (width >= 1150px) {
+  .fact,
+  .moment {
+    grid-template-columns: 92px minmax(0, 1fr) auto;
+  }
+
+  .moment__swing {
+    grid-column: 3;
+    min-width: 88px;
+    text-align: right;
+  }
+
+  .moments__more,
+  .moments__note {
+    margin-left: 118px;
+  }
+
+  .game-row {
+    grid-template-columns: 60px minmax(0, 400px) minmax(0, 1fr);
+  }
+
+  .game-row__chances {
+    display: block;
+    width: 150px;
+  }
+}
+
+.game-row.game-row--next {
+  grid-auto-flow: row;
   grid-template-columns: 60px minmax(0, 1fr) auto;
 }
 

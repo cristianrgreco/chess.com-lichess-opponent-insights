@@ -35,8 +35,8 @@
     "outcome": "row_won_checkmate",
     "uci": "e5c6",
     "why": {
-      "en": "11.Nxc6 was their slip. The best answer was 11…⁠Nxd1.",
-      "ru": "11.Nxc6 был ошибкой соперника. Лучший ответ: 11…⁠Nxd1."
+      "en": "11.Nxc6 was their slip, and you found the best answer, 11…⁠Nxd1.",
+      "ru": "11.Nxc6 был ошибкой соперника, и вы нашли лучший ответ: 11…⁠Nxd1."
     },
     "arrow": {
       "uci": "c3d1",

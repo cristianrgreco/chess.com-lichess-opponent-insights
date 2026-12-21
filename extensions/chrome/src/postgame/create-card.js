@@ -17,7 +17,7 @@ export function createHookCard(game, hook) {
   return {
     hook,
     position: game.positions[Math.min(hook.ply, game.positions.length - 1)],
-    arrow: hook.arrow ?? null,
+    arrow: hook.arrow ? { uci: hook.arrow, tone: hook.kind === "missedPiece" ? "good" : "bad" } : null,
     side: game.side,
     address: `${linkTo(game, STOCKFISH)}&from=card`,
   };

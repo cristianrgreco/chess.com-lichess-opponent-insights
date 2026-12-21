@@ -112,7 +112,27 @@ test.each([
   expect(getLichessGameInfo(loadPage("lichess-game.html", modify))).toBeNull();
 });
 
-describe("a finished game", () => {
+describe("a finished game that you open again", () => {
+  const reopen = (html) =>
+    html
+      .replace('class="playing fixed-scroll"', "")
+      .replace("(1790)</div>", '(1790) +9</div><section class="status">Белые сдались • Чёрные победили</section>');
+
+  test("still has the panel, with the same opponent", () => {
+    const page = loadPage("lichess-game.html", reopen);
+
+    expect(isLichessGamePage(page)).toBe(true);
+    expect(getLichessGameInfo(page)).toMatchObject({ opponent: "OpponentName", opponentColour: "white" });
+  });
+
+  test("has none when somebody else played it", () => {
+    const page = loadPage("lichess-game.html", (html) => reopen(html).replaceAll("/@/MyUser", "/@/Stranger"));
+
+    expect(isLichessGamePage(page)).toBe(false);
+  });
+});
+
+describe("a finished game on the analysis page", () => {
   const finish = (html) =>
     html
       .replace('class="playing fixed-scroll"', "")

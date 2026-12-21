@@ -46,9 +46,6 @@
   "loading": {
     "message": "Ищем партии соперника"
   },
-  "loadingTime": {
-    "message": "несколько секунд"
-  },
   "eachSquareIsAGame": {
     "message": "Каждое поле — одна партия"
   },

@@ -46,9 +46,6 @@
   "loading": {
     "message": "Looking up their games"
   },
-  "loadingTime": {
-    "message": "a few seconds"
-  },
   "eachSquareIsAGame": {
     "message": "Each square is a game"
   },
@@ -585,7 +582,7 @@
     "message": "No account permissions needed"
   },
   "postgame": {
-    "message": "Postgame"
+    "message": "Review"
   },
   "postgameReading": {
     "message": "Reading your game"

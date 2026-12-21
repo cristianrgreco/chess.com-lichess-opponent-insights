@@ -247,7 +247,7 @@ function Summary({ session: { done, startAgain }, puzzles }) {
                 <b>{describeHeadline(text, game, analysis)}</b>
                 <span>{t("practiceAnswer", { move: quiz.answer })}</span>
               </span>
-              <span className="game-row__pattern">{t(`practice_${result}`)}</span>
+              <span className="game-row__why">{t(`practice_${result}`)}</span>
               <span className="game-row__details">
                 <span>{describeOpponent(text, game)}</span>
               </span>

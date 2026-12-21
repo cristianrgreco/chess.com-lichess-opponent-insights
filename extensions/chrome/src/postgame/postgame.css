@@ -12,8 +12,12 @@
 }
 
 .ca_position__arrow {
-  fill: #c2412a;
+  fill: #b3361f;
   opacity: 0.92;
+}
+
+.ca_position__arrow--good {
+  fill: #1f7a6c;
 }
 
 .ca_panel .ca_postgame h2 {

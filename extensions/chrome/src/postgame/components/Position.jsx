@@ -39,7 +39,9 @@ export default function Position({ fen, side, colours: [light, dark], arrow = nu
           height="1"
         />
       ))}
-      {arrow && <path className="ca_position__arrow" d={drawArrow(arrow, turn)} />}
+      {arrow && (
+        <path className={`ca_position__arrow ca_position__arrow--${arrow.tone}`} d={drawArrow(arrow.uci, turn)} />
+      )}
     </svg>
   );
 }

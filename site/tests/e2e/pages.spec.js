@@ -91,6 +91,8 @@ test("reads the games quietly in the background, and shows what lost games have 
   await expect(rows(page).first()).toContainText(/Winning/);
 
   await everythingRead(page);
+  await expect(page.locator(".game-row__why:not(:empty)")).toHaveCount(LISTED.length);
+  await expect(page.locator(".game-row__chances .chart")).toHaveCount(LISTED.length);
   expect(page.workers()).toHaveLength(0);
 });
 
@@ -181,7 +183,7 @@ test("shows saved games and what was found in them before the site answers", asy
   await page.reload();
 
   await expect(rows(page).first().locator("b").first()).toHaveText(headline);
-  await expect(page.locator(".pattern, .game-row__pattern:not(:empty)").first()).toBeVisible();
+  await expect(page.locator(".game-row__why:not(:empty)").first()).toBeVisible();
 });
 
 test("stops the engine while the tab is hidden, and carries on afterwards", async ({ page }) => {
@@ -281,6 +283,19 @@ test("compares a game with the player's others, without a click", async ({ page 
 
   await expect(page.locator(".compared")).toContainText(/Your accuracy was \d+%. You usually play at \d+%./);
   await expect(page.locator(".compared")).toContainText("From your last 9");
+});
+
+test("offers to add the site that the player hasn't named", async ({ page }) => {
+  await showChesscomGames(page, LISTED);
+  await page.addInitScript(() => localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" })));
+  await page.goto("/games?lang=en");
+
+  await expect(page.locator(".player-pill", { hasText: "Chess.com" })).toHaveText("Chess.com somebody");
+  await expect(page.getByRole("link", { name: "Add your Chess.com games" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Add your Lichess games" }).click();
+
+  await expect(page.getByLabel("Chess.com username")).toHaveValue("somebody");
+  await expect(page.getByLabel("Lichess username")).toBeVisible();
 });
 
 test("remembers whose card was opened, so their games are one click away", async ({ page }) => {

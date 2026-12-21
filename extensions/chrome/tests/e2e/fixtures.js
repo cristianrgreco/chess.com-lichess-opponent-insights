@@ -139,6 +139,16 @@ export async function openLichessGame(page, { side }, modify = (html) => html) {
   await page.goto(LICHESS_GAME_URL);
 }
 
+export async function reopenLichessGame(page, game) {
+  await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill({ json: toLichessExport(game) }));
+  await openLichessGame(page, game, (html) =>
+    html
+      .replace('class="playing fixed-scroll"', "")
+      .replace(/<\/section>/, '<section class="status">Checkmate • White is victorious</section></section>'),
+  );
+  await finishLichessGame(page, game);
+}
+
 export async function openFinishedLichessGame(page, game) {
   await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill({ json: toLichessExport(game) }));
   await openLichessGame(page, game, (html) =>

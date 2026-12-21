@@ -222,7 +222,7 @@ test.describe("while loading", () => {
     await page.getByRole("button", { name: "Show insights about OpponentName" }).click();
     const panel = page.locator(".ca_chesscom");
     await expect.poll(() => leftEdge(panel)).toEqual(PANEL_LEFT_WHEN_OPEN);
-    await expect(panel.getByRole("status")).toHaveText("Looking up their gamesa few seconds");
+    await expect(panel.getByRole("status")).toHaveText("Looking up their games");
     return panel;
   }
 

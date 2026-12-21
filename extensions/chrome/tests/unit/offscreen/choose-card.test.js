@@ -53,7 +53,7 @@ test("only says that a piece was missed when the engine agrees", () => {
 test("points at a piece that's really there", () => {
   for (const { game, analysis } of analysed) {
     const { position, arrow } = chooseCard(game, analysis, "en");
-    if (arrow) expect(new Chess(position).get(arrow.slice(0, 2))).toBeTruthy();
+    if (arrow) expect(new Chess(position).get(arrow.uci.slice(0, 2))).toBeTruthy();
   }
 });
 

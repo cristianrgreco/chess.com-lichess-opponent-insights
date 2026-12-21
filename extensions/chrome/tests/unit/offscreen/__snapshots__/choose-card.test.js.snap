@@ -6,36 +6,36 @@ exports[`finds something to say about every game in en 1`] = `
   [See move 14]
 chesscom-001 (closeWin)
 chesscom-002 In control from move 10
-  10…⁠Nxd5 was their slip. The best answer was 11.Qf3.
-  [See move 10]
+  10…⁠Nxd5 was their slip, and you found the best answer, 11.Qf3.
+  [See how it went]
 chesscom-003 (missedPiece)
 chesscom-004 Losing, and you still won
   They put their bishop on c3, where your knight could take it.
-  [See move 15]
+  [See how it went]
 chesscom-005 In control from move 4
   They missed 4.Ne2, which wins a pawn within 2 moves.
-  [See move 4]
+  [See how it went]
 chesscom-006 In control from move 30
   Their 30…⁠Kh6 allows 31.Bf4+, which wins the exchange within 2 moves.
-  [See move 30]
+  [See how it went]
 chesscom-007 In control from move 20
   Their 20.Bh3 let you win a pawn at once.
   [See move 20]
 chesscom-008 Losing, and you still won
   Their move let you checkmate them in 2 moves.
-  [See move 20]
+  [See how it went]
 chesscom-009 Ahead for 25 moves, level after move 27
   You put your rook on e7, where their king could take it.
   [See move 27]
 chesscom-010 Losing, and you still won
-  11.Nxc6 was their slip. The best answer was 11…⁠Nxd1.
-  [See move 11]
+  11.Nxc6 was their slip, and you found the best answer, 11…⁠Nxd1.
+  [See how it went]
 chesscom-011 You were winning until move 9
   9.d5 allows 9…⁠cxd5, which wins a pawn at once.
   [See move 9]
 chesscom-012 Losing, and you still won
   Their move let you checkmate them straight away.
-  [See move 30]
+  [See how it went]
 chesscom-013 It came down to move 35
   35…⁠Re5 let them checkmate you in 7 moves.
   [See move 35]
@@ -44,19 +44,19 @@ chesscom-014 It came down to move 15
   [See move 15]
 chesscom-017 In control from move 17
   You were already threatening Ne4, which wins a bishop for a pawn. 17…⁠Rf3 didn’t stop it.
-  [See move 17]
+  [See how it went]
 chesscom-021 In control from move 15
   Their move let you checkmate them straight away.
-  [See move 15]
+  [See how it went]
 chesscom-022 It came down to move 13
   You left your bishop on c5, where their knight could take it.
   [See move 13]
 chesscom-023 In control from move 14
-  14.b3 was their slip. The best answer was 14…⁠b5.
-  [See move 14]
+  14.b3 was their slip, and you found the best answer, 14…⁠b5.
+  [See how it went]
 chesscom-028 In control from move 5
-  5.f5 was their slip. The best answer was 5…⁠d5.
-  [See move 5]
+  5.f5 was their slip, and you found the best answer, 5…⁠d5.
+  [See how it went]
 chesscom-030 Move 7 made it much harder
   7…⁠Nf6 allows 8.e5, which attacks your bishop and knight at the same time.
   [See move 7]
@@ -84,7 +84,7 @@ chesscom-048 Down to 8%, and you saved a draw
   [See move 16]
 chesscom-053 In control from move 11
   Their 11.Ne2 allows 11…⁠fxe4, which attacks their queen and bishop at the same time.
-  [See move 11]
+  [See how it went]
 chesscom-054 It came down to move 52
   You could have won a pawn at once. You played 52.c6.
   [See move 52]
@@ -113,11 +113,11 @@ chesscom-082 Your chance came on move 30
   30.Bxe4 let your advantage go, and the game was level again.
   [See move 30]
 chesscom-084 Down to 16%, and you saved a draw
-  25.a4 was their slip. The best answer was 25…⁠bxa4.
-  [See move 25]
+  25.a4 was their slip, and you found the best answer, 25…⁠bxa4.
+  [See how it went]
 chesscom-087 Down to 4%, and you saved a draw
   68…⁠g3 let their advantage go, and the game was level again.
-  [See move 68]
+  [See how it went]
 chesscom-092 It came down to move 41
   41…⁠Nc5 was a slip. The best answer to it was 42.gxf3.
   [See move 41]
@@ -163,36 +163,36 @@ exports[`finds something to say about every game in ru 1`] = `
   [Показать ход 14]
 chesscom-001 (closeWin)
 chesscom-002 Всё под контролем с 10-го хода
-  10…⁠Nxd5 был ошибкой соперника. Лучший ответ: 11.Qf3.
-  [Показать ход 10]
+  10…⁠Nxd5 был ошибкой соперника, и вы нашли лучший ответ: 11.Qf3.
+  [Посмотреть партию]
 chesscom-003 (missedPiece)
 chesscom-004 Вы отыгрались и выиграли
   Соперник поставил слона на c3, под удар вашего коня.
-  [Показать ход 15]
+  [Посмотреть партию]
 chesscom-005 Всё под контролем с 4-го хода
   Соперник не заметил 4.Ne2, что выигрывает пешку в течение 2 ходов.
-  [Показать ход 4]
+  [Посмотреть партию]
 chesscom-006 Всё под контролем с 30-го хода
   30…⁠Kh6 допускает 31.Bf4+, и вы выигрываете качество в течение 2 ходов.
-  [Показать ход 30]
+  [Посмотреть партию]
 chesscom-007 Всё под контролем с 20-го хода
   20.Bh3 позволяет вам выиграть пешку сразу.
   [Показать ход 20]
 chesscom-008 Вы отыгрались и выиграли
   После хода соперника вы могли поставить мат за 2 хода.
-  [Показать ход 20]
+  [Посмотреть партию]
 chesscom-009 Впереди 25 ходов, равная игра после 27-го хода
   Вы поставили ладью на e7, под удар короля соперника.
   [Показать ход 27]
 chesscom-010 Вы отыгрались и выиграли
-  11.Nxc6 был ошибкой соперника. Лучший ответ: 11…⁠Nxd1.
-  [Показать ход 11]
+  11.Nxc6 был ошибкой соперника, и вы нашли лучший ответ: 11…⁠Nxd1.
+  [Посмотреть партию]
 chesscom-011 Вы выигрывали до 9-го хода
   9.d5 допускает 9…⁠cxd5, и соперник выигрывает пешку сразу.
   [Показать ход 9]
 chesscom-012 Вы отыгрались и выиграли
   После хода соперника вы могли сразу поставить мат.
-  [Показать ход 30]
+  [Посмотреть партию]
 chesscom-013 Партия решилась на 35-м ходу
   После 35…⁠Re5 соперник мог поставить мат за 7 ходов.
   [Показать ход 35]
@@ -201,19 +201,19 @@ chesscom-014 Партия решилась на 15-м ходу
   [Показать ход 15]
 chesscom-017 Всё под контролем с 17-го хода
   Вы уже грозили ходом Ne4, выигрывая слона за пешку. 17…⁠Rf3 этому не мешает.
-  [Показать ход 17]
+  [Посмотреть партию]
 chesscom-021 Всё под контролем с 15-го хода
   После хода соперника вы могли сразу поставить мат.
-  [Показать ход 15]
+  [Посмотреть партию]
 chesscom-022 Партия решилась на 13-м ходу
   Вы оставили слона на c5 под ударом коня соперника.
   [Показать ход 13]
 chesscom-023 Всё под контролем с 14-го хода
-  14.b3 был ошибкой соперника. Лучший ответ: 14…⁠b5.
-  [Показать ход 14]
+  14.b3 был ошибкой соперника, и вы нашли лучший ответ: 14…⁠b5.
+  [Посмотреть партию]
 chesscom-028 Всё под контролем с 5-го хода
-  5.f5 был ошибкой соперника. Лучший ответ: 5…⁠d5.
-  [Показать ход 5]
+  5.f5 был ошибкой соперника, и вы нашли лучший ответ: 5…⁠d5.
+  [Посмотреть партию]
 chesscom-030 7-й ход всё осложнил
   7…⁠Nf6 допускает 8.e5, двойной удар по слону и коню.
   [Показать ход 7]
@@ -241,7 +241,7 @@ chesscom-048 Было 8%, и вы спасли ничью
   [Показать ход 16]
 chesscom-053 Всё под контролем с 11-го хода
   11.Ne2 допускает 11…⁠fxe4, двойной удар по ферзю и слону.
-  [Показать ход 11]
+  [Посмотреть партию]
 chesscom-054 Партия решилась на 52-м ходу
   Можно было выиграть пешку сразу. Вы сыграли 52.c6.
   [Показать ход 52]
@@ -270,11 +270,11 @@ chesscom-082 Ваш шанс был на 30-м ходу
   30.Bxe4 упускает ваше преимущество: игра снова равна.
   [Показать ход 30]
 chesscom-084 Было 16%, и вы спасли ничью
-  25.a4 был ошибкой соперника. Лучший ответ: 25…⁠bxa4.
-  [Показать ход 25]
+  25.a4 был ошибкой соперника, и вы нашли лучший ответ: 25…⁠bxa4.
+  [Посмотреть партию]
 chesscom-087 Было 4%, и вы спасли ничью
   68…⁠g3 упускает преимущество соперника: игра снова равна.
-  [Показать ход 68]
+  [Посмотреть партию]
 chesscom-092 Партия решилась на 41-м ходу
   41…⁠Nc5 был ошибкой. Лучший ответ на него: 42.gxf3.
   [Показать ход 41]

@@ -36,7 +36,7 @@ test("outlines the insights on Chess.com while loading", async ({ page, api }) =
   await page.getByRole("button", { name: "Показать аналитику игрока OpponentName" }).click();
 
   const panel = page.locator(".ca_chesscom");
-  await expect(panel.getByRole("status")).toHaveText("Ищем партии соперниканесколько секунд");
+  await expect(panel.getByRole("status")).toHaveText("Ищем партии соперника");
   await expect(panel).toHaveScreenshot("chesscom-loading.png");
 });
 
@@ -113,7 +113,7 @@ for (const width of [222, 340]) {
       await page.goto(LICHESS_GAME_URL);
 
       const panel = page.locator(".ca_lichess");
-      await expect(panel.getByRole("status")).toHaveText("Ищем партии соперниканесколько секунд");
+      await expect(panel.getByRole("status")).toHaveText("Ищем партии соперника");
 
       for (const { name, screenshot } of TABS) {
         await page.getByRole("tab", { name }).click();

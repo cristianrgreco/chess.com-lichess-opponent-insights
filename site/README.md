@@ -17,11 +17,13 @@ Then open http://localhost:5180 and type a username.
 - Results are kept in the browser. When a change to the analysis should replace them, raise `ANALYSIS_VERSION` in `src/games/saved.js`.
 - It only reads finished games, and asks Lichess for one thing at a time.
 - `src/games/library.js` holds the player's games from both sites, 30 from each at a time, and what was read from them. It's all kept in IndexedDB, so the next visit shows it at once and only checks for new games. "Show older games" gets the next 30, and never shows a stretch of time that only one site has been read for.
-- It reads those games quietly in the background, lost ones first, so that patterns, headlines and comparisons need no click. It uses one or two workers, stops while a game is being opened or the tab is hidden, runs in one tab at a time, and can be paused for good. The list never says which games it has read, only which ones the player has viewed.
+- It learns a player's name from the form, or from a card's link when it doesn't have one for that site yet. The games page shows both names, and offers to add the one that's missing.
+- It reads those games quietly in the background, lost ones first, so that patterns, headlines and comparisons need no click. It uses one or two workers, stops while a game is being opened or the tab is hidden, runs in one tab at a time, and can be paused for good. The list never says which games it has read, only which ones the player has viewed. Once a game is read, its row says what mattered in it and draws the player's chances.
 - The browser asks Chess.com and Lichess directly, never through our API, so their limits apply to each player on their own. Requests to a site wait for each other, as both sites ask, and a site that answers "too many requests" is left alone for a minute.
 - When a move wins something later, the puzzle plays the whole line, with the opponent's best answers in between.
 - The answer to a puzzle stays hidden until it's found or asked for: the text says what kind of chance it was (`tease_…` messages), the arrow waits, and "Next time" never names the move. A test checks it for every recorded game.
 - `/practice` replays five of the player's own turning points, from lost and drawn games. It uses the same puzzle code as the game page (`src/game/puzzle.js`, `src/hooks/usePuzzle.js`). It starts with the first position found, keeps the set while the player looks at a game, and says what the set had in common. What wasn't found first time comes back the next day, and the rest after two weeks.
+- A better move is shown until its captures are over, so a sacrifice doesn't stop a piece down. "What if" answers the most tempting capture against it, and each player's row shows what they're ahead by.
 - For the opponent's mistakes, the text says what the player could do about them, not what the opponent should have played.
 - Moves in the text show their square on the board, but only for the insight that the board is showing.
 - The language comes from the browser. The other language is only offered when the browser lists it, or as the way back.
@@ -29,7 +31,7 @@ Then open http://localhost:5180 and type a username.
 
 ## Home page and link previews
 
-- The home page introduces the website and the Chrome extension. Its picture of the extension is the first store screenshot in the visitor's language, straight from `extensions/chrome/store`, so it's always current.
+- The home page introduces the website and the Chrome extension. Its picture of the extension is the one in the repo's README, in the visitor's language, straight from `extensions/chrome/readme`, so it's always current.
 - `index.html` has the description and the link preview for every address, because the services that make previews don't run JavaScript. The preview's picture is `public/social.png`: remake it with `npm run social-image` when the first example or the headline changes. `VITE_SITE_URL` gives it a full address, from `.env` or the build's environment.
 - `/privacy` is the website's own policy. The extension has another, `PRIVACY.md`. Change the page in the same pull request as anything that it describes.
 

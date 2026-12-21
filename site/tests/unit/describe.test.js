@@ -167,7 +167,7 @@ test("says how you answered the opponent's mistakes", () => {
 
   expect(answers.length).toBeGreaterThan(20);
   for (const { sentences, isFound, isLast } of answers.filter(({ isLast }) => !isLast)) {
-    expect(sentences.at(-1), String(isLast)).toMatch(isFound ? /^You found it/ : /^You played/);
+    expect(sentences.at(-1), String(isLast)).toMatch(isFound ? /^It took you/ : /^You played/);
   }
 });
 

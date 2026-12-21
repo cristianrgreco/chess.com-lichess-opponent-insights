@@ -8,7 +8,7 @@ The extension shows how your opponent plays, based on their public games, and ex
 
 ## What the extension sends to our API
 
-When you start a game, or open a game between players on Chess.com, the extension reads the page and sends our API:
+When you start a game, open a game between players on Chess.com, or open one of your finished games on Lichess, the extension reads the page and sends our API:
 
 - the site: Chess.com or Lichess
 - the username and colour of your opponent, or of the player at the top of the board
