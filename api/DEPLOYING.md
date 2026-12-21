@@ -59,20 +59,13 @@ The website, in `site/`, is a private S3 bucket behind CloudFront, declared in `
 - **Reports:** `/report` goes to `receiveReport` through its function URL, which only this distribution can call. That costs no API Gateway requests. Browsers have to send the SHA-256 of the body in `x-amz-content-sha256`, because CloudFront signs the request and Lambda doesn't accept unsigned bodies. Anyone can send reports, so the function refuses anything over 2 KB or that doesn't look right, and the counts are only as honest as the visitors.
 - **Caching:** files under `assets/` have hashed names and are cached for a year. `index.html` is never cached. Every other file is cached for a day, and each deploy clears CloudFront's cache.
 
-To host it the first time:
+Before merging it for the first time, deploy `github-deploy.yml` by hand, as in step 1 above. It lets the deploy role manage the bucket and the distribution. Without it, the API's deploy fails and AWS rolls it back, website and all.
 
-1. Deploy `github-deploy.yml` by hand, as in step 1 above. It lets the deploy role manage the bucket and the distribution.
-2. Set the repo variable that turns the website on, deploy the API to create the bucket and the distribution, then deploy the website:
+Merging then hosts the website straight away. The API workflow makes the bucket and the distribution, which takes a few minutes the first time, and the website workflow waits up to 15 minutes for them before it uploads. Find the address with:
 
-   ```bash
-   gh variable set WEBSITE_HOSTED --body true
-   gh workflow run api.yml --ref main
-   gh workflow run website.yml --ref main
-   ```
-
-   Until `WEBSITE_HOSTED` is `true`, the API's deploys leave the website out, so merging changes nothing in AWS. Setting it back to anything else deletes the bucket and the distribution on the next API deploy.
-
-3. Find the address with `aws cloudformation describe-stacks --stack-name chess-analytics-prod --query "Stacks[0].Outputs[?OutputKey=='siteUrl'].OutputValue" --output text`.
+```bash
+aws cloudformation describe-stacks --region eu-west-2 --stack-name chess-analytics-prod --query "Stacks[0].Outputs[?OutputKey=='siteUrl'].OutputValue" --output text
+```
 
 After that, merging a change to `site/` or `insights/` deploys the website and smoke-tests it. Build the extension with `VITE_SITE_URL` set to that address for its card to link there.
 
