@@ -168,10 +168,13 @@ main {
   font-size: 0.9375rem;
 }
 
-main:has(> .home) + .footer {
-  margin-top: clamp(32px, 6vw, 64px);
+.page > .footer {
   border-top: 1px solid var(--line);
   padding-top: 14px;
+}
+
+main:has(> .home) + .footer {
+  margin-top: clamp(32px, 6vw, 64px);
 }
 
 .header nav a,
@@ -1744,6 +1747,14 @@ a.button {
   color: var(--ink);
 }
 
+.game-row b.good {
+  color: var(--good);
+}
+
+.game-row b.bad {
+  color: var(--bad);
+}
+
 .game-row__board {
   position: relative;
 }
@@ -2195,7 +2206,7 @@ a.button {
 
   .game-row__details {
     flex-direction: column;
-    width: 170px;
+    min-width: 170px;
     text-align: right;
   }
 }

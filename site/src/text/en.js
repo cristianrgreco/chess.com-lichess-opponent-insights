@@ -57,10 +57,10 @@ export default {
     step_duringStat: "won as White",
     step_duringTitle: "When a game starts",
     step_duringText:
-      "The Chrome extension shows how your opponent plays, from their last 64 games: their results, favourite openings and how they use the clock.",
+      "The Chrome extension shows how your opponent plays: their results, favourite openings and how they use the clock.",
     step_afterTitle: "When it ends",
     step_afterText:
-      "Stockfish reads the game on your own computer, and a card names the move that decided it. One click opens the whole game here, to try that move again.",
+      "Stockfish reads the game on your own computer, and a card shows the turning point. Open it here for the whole story: what went wrong, the better move, and a chance to play it yourself.",
     step_reviewTitle: "When you have a minute",
     step_reviewText:
       "Your games list shows the habits behind your losses, like leaving a piece in danger. Replay those positions until you find the right move.",
