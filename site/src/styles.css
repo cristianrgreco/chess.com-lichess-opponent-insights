@@ -2134,7 +2134,7 @@ main:has(.reading-status) {
   grid-column: 1 / -1;
   height: 6px;
   border-radius: 3px;
-  background: var(--field);
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
   overflow: hidden;
 }
 
