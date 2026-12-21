@@ -1,13 +1,18 @@
 import { useState } from "react";
 import { Board } from "@/components/Board.jsx";
+import { addressOf } from "@/components/GameRow.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PlayerForm } from "@/components/PlayerForm.jsx";
 import { SOURCE_URL, STORE_URL } from "@/config.js";
+import { isPlain, toneOf, turnOf } from "@/game/moments.js";
 import { markMove } from "@/game/puzzle.js";
-import { readHasExtension, readPlayers } from "@/games/saved.js";
+import { findWorthALook } from "@/game/worth-a-look.js";
+import { keyOf, readHasExtension, readPlayers } from "@/games/saved.js";
+import { useLibrary } from "@/hooks/useLibrary.js";
 import { useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
 import EXAMPLES from "@/pages/examples.json";
+import { describeHeadline, describeOpponent, describeResult, describeSwing, moveName } from "@/text/describe.js";
 
 const PICTURES = import.meta.glob("@extension/store/*/screenshots/{1-chesscom,2-lichess-results}.png", {
   eager: true,
@@ -47,7 +52,7 @@ export function HomePage() {
           )}
           <p className="small">{t("homeNote")}</p>
         </div>
-        <Examples />
+        <Examples isKnown={isKnown} />
       </div>
       {!hasExtension && <Extension />}
       <section className="home__section">
@@ -79,10 +84,25 @@ export function HomePage() {
   );
 }
 
-function Examples() {
-  const { t, code } = useText();
+function Examples({ isKnown }) {
+  const text = useText();
+  const { t, code } = text;
+  const { games, storyOf, areStoriesReady } = useLibrary();
+  const worth = findWorthALook(games, storyOf);
+  if (worth.length > 0) {
+    return (
+      <section className="home__examples">
+        <h2>{t("yourExamples")}</h2>
+        <div className="home__boards">
+          {worth.map((game) => (
+            <OwnGame key={keyOf(game)} game={game} analysis={storyOf(game)} />
+          ))}
+        </div>
+      </section>
+    );
+  }
   return (
-    <section className="home__examples">
+    <section className={`home__examples ${isKnown && !areStoriesReady ? "home__examples--waiting" : ""}`.trim()}>
       <h2>{t("examples")}</h2>
       <div className="home__boards">
         {EXAMPLES.map(({ address, fen, move, uci, before, after, isFlipped, headline, outcome }) => (
@@ -103,6 +123,28 @@ function Examples() {
         ))}
       </div>
     </section>
+  );
+}
+
+function OwnGame({ game, analysis }) {
+  const text = useText();
+  const moment = turnOf(analysis);
+  const swing = describeSwing(text, moment, analysis.level);
+  return (
+    <Link className="example" href={addressOf(game)}>
+      <Board
+        fen={game.positions[moment.ply + 1]}
+        isFlipped={game.side === "black"}
+        label={moveName(game, moment.ply)}
+        site={game.site}
+        marks={markMove(game.moves[moment.ply].uci, toneOf(moment))}
+      />
+      <b>{describeHeadline(text, game, analysis)}</b>
+      <span>
+        {describeResult(text, game)} {describeOpponent(text, game)}
+      </span>
+      {swing && <span>{isPlain(analysis) ? swing : `${text.t("chancesWere")} ${swing}`}</span>}
+    </Link>
   );
 }
 

@@ -123,7 +123,7 @@ When a change alters how the panels look, update everything that shows them in t
 
 ## After a game: the card and the website
 
-This is a local trial, agreed with the user on 20 December 2026. Nothing about it is released: ask the user before releasing, hosting or switching any of it on. "Aftermove" is a working name. The website shows the extension's name for now, as the user asked on 21 December 2026.
+This is a local trial, agreed with the user on 20 December 2026. Nothing about it is released: ask the user before releasing, hosting or switching any of it on. The website is called Chess Game Insights, at chessgameinsights.com, which the user bought on 21 December 2026. The extension keeps its own name, because it's about opponents and the website is about the player's own games.
 
 - **`insights/`** explains a finished game. It returns facts, never sentences, and the extension and the website each write their own text in English and Russian. Its README says how it's tested.
 - **`site/`** is the website. It runs Stockfish in the browser, only ever on finished games. The user found it scary to watch it analyse each game (21 December 2026), then asked for patterns without a click: so it reads quietly, with one line to pause it, and never says which games Stockfish has read. A row only dims, with an eye on its board, once the player has opened that game, as the user asked later that day.
@@ -147,7 +147,7 @@ How the sites mark the end of a game, checked in December 2026:
 - **Lichess:** `.result-wrap .result` appears without a reload, and is empty for an aborted game. Its game export has one more clock than moves when the clock was running at the end.
 - A card has to fit its longest text in both languages: `longest-phrases.spec.js` checks every kind of card, with the real games in `tests/e2e/data/finished-games.json`. When adding a kind, add a game for it there.
 
-Before releasing it: remove `noindex` from `site/index.html`, check the website's `/privacy` page, update `PRIVACY.md` (the link carries the player's own name and moves to the website), the store descriptions, the READMEs and the store's data disclosures, and add `insights/**` to the `pre-include` paths in `.github/release-drafter.yml`.
+Before releasing it: check the website's `/privacy` page, update `PRIVACY.md` (the link carries the player's own name and moves to the website), the store descriptions, the READMEs and the store's data disclosures, and add `insights/**` to the `pre-include` paths in `.github/release-drafter.yml`.
 
 ## API
 

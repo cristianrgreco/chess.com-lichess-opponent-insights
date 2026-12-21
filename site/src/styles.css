@@ -1179,6 +1179,10 @@ a.button {
   gap: 12px;
 }
 
+.home__examples--waiting {
+  visibility: hidden;
+}
+
 .example {
   display: flex;
   flex-direction: column;

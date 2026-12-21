@@ -28,7 +28,7 @@ export default {
   },
   countMoves: (count) => `${count} ${count === 1 ? "move" : "moves"}`,
   messages: {
-    name: "Chess.com/Lichess Opponent Insights",
+    name: "Chess Game Insights",
     tagline: "See where your games turned",
     homeIntro:
       "Stockfish reads your finished games from Chess.com and Lichess, and shows the move that decided each one, why it mattered and what to look for next time.",
@@ -36,6 +36,7 @@ export default {
     lichessUsername: "Lichess username",
     optional: "Optional",
     examples: "Or open an example",
+    yourExamples: "Worth a look from your games",
     example: "Example game.",
     showGames: "Show my games",
     homeNote: "Free, with no account. It only reads finished public games.",
