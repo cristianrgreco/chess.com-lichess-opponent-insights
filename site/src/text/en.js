@@ -41,6 +41,7 @@ export default {
     yourGames: "Your games",
     changePlayers: "Change usernames",
     readingGames: "Reading your games…",
+    checkingGames: "Checking for new games…",
     noGames: "No finished games found.",
     noMatches: "No games match these filters.",
     filter_result: "Result",
@@ -76,9 +77,9 @@ export default {
     moveCount_one: "{count} move",
     moveCount_other: "{count} moves",
     patterns: "What keeps costing you games",
-    patternsIntro_one: "Stockfish can read your {count} lost game in this browser.",
+    patternsIntro_one: "Stockfish can read your {count} lost game in a few seconds.",
     patternsIntro_other:
-      "Stockfish can read your {count} lost games in this browser and show what they have in common. It takes a few seconds a game, and you can stop at any time.",
+      "Stockfish can read your {count} lost games, a few seconds each, and show what they have in common.",
     patternsStart: "Find my patterns",
     patternsMore_one: "Add {count} more lost game",
     patternsMore_other: "Add {count} more lost games",
@@ -116,6 +117,7 @@ export default {
     drew: "Drew",
 
     reading: "Reading your game",
+    gettingGame: "Getting the game from {site}",
     readingMove: "Move {move} of {total}",
     standsOut: "So far, one move stands out",
     standsOutText: "{move} took you from {before}% to {after}%. The reason comes once the whole game is read.",

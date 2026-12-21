@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 import { columnOf, followPieces, readPieces, rowOf, squareName } from "@/components/pieces.js";
+import { inkOn } from "@/board-colours.js";
+import { useBoardColours } from "@/hooks/useBoards.js";
 import { useText } from "@/hooks/useText.js";
 
 const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -30,12 +32,13 @@ export function Board({
   arrows = [],
   pointed = null,
   hasLabels = false,
-  site = null,
+  site = "chesscom",
   label,
   onPick = null,
   canDrag = () => false,
 }) {
   const pieces = usePieces(fen);
+  const [light, dark] = useBoardColours(site);
   const [dragging, setDragging] = useState(null);
   const board = useRef(null);
   const place = (square) => {
@@ -84,14 +87,10 @@ export function Board({
   return (
     <div
       ref={board}
-      className={[
-        "board",
-        site && `board--${site}`,
-        onPick && "board--playable",
-        dragging?.isMoving && "board--dragging",
-      ]
+      className={["board", onPick && "board--playable", dragging?.isMoving && "board--dragging"]
         .filter(Boolean)
         .join(" ")}
+      style={{ "--square": light, "--square-dark": dark, "--ink-on-light": inkOn(light), "--ink-on-dark": inkOn(dark) }}
       onPointerDown={startDrag}
       onPointerMove={moveDrag}
       onPointerUp={endDrag}

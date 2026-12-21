@@ -164,6 +164,81 @@ test.describe("on Lichess", () => {
   });
 });
 
+test.describe("the player's own board", () => {
+  test.use({ extensionBuild: "dist-trial" });
+
+  const BOARD_PICTURE = "https://assets.example/board.svg";
+  const [LIGHT, DARK] = ["#d9e0e6", "#315991"];
+  const drawBoard = () => {
+    const squares = Array.from({ length: 32 }, (_, i) => {
+      const y = Math.floor(i / 4);
+      return `<rect x="${(i % 4) * 2 + ((y + 1) % 2)}" y="${y}" width="1" height="1" fill="${DARK}"/>`;
+    });
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 8 8"><rect width="8" height="8" fill="${LIGHT}"/>${squares.join("")}</svg>`;
+  };
+  const showPicture = (page) =>
+    page.route(BOARD_PICTURE, (route) =>
+      route.fulfill({
+        contentType: "image/svg+xml",
+        body: drawBoard(),
+        headers: { "access-control-allow-origin": "*" },
+      }),
+    );
+  const coloursOf = (page) =>
+    card(page)
+      .locator(".ca_position rect")
+      .evaluateAll(([first, second]) => [first, second].map((rect) => rect.getAttribute("fill")));
+
+  test.beforeEach(async ({ page, api, serviceWorker }) => {
+    api.userAnalytics = { status: 200, body: analytics.lichess };
+    await setLichessAccessToken(serviceWorker);
+    await answerAnalysisWith(serviceWorker, null);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+  });
+
+  const onLichess = (html) =>
+    html.replace(
+      "</main>",
+      `<cg-board></cg-board><style>cg-board::before { content: ""; background-image: url(${BOARD_PICTURE}) }</style></main>`,
+    );
+
+  test("gives the card and the website its colours on Lichess", async ({ page }) => {
+    await showPicture(page);
+    const game = finishedGame("missedMate");
+    await openLichessGame(page, game, onLichess);
+    await finishLichessGame(page, game);
+
+    await expect(card(page).getByRole("link")).toHaveAttribute("href", /&board=d9e0e6-315991$/);
+    expect(await coloursOf(page)).toEqual([LIGHT, DARK]);
+  });
+
+  test("gives the card and the website its colours on Chess.com", async ({ page }) => {
+    await showPicture(page);
+    await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
+      html.replace(
+        '<div class="board"></div>',
+        `<div class="board"></div><wc-chess-board style="background-image: url(${BOARD_PICTURE})"></wc-chess-board>`,
+      ),
+    );
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(loadedPanel(page, "chesscom")).toBeVisible();
+    await finishChesscomGame(page, finishedGame("missedMate"));
+
+    await expect(card(page).getByRole("link")).toHaveAttribute("href", /&board=d9e0e6-315991$/);
+    expect(await coloursOf(page)).toEqual([LIGHT, DARK]);
+  });
+
+  test("isn't needed: without its picture, the card has the site's usual colours", async ({ page }) => {
+    await page.route(BOARD_PICTURE, (route) => route.abort());
+    const game = finishedGame("missedMate");
+    await openLichessGame(page, game, onLichess);
+    await finishLichessGame(page, game);
+
+    await expect(card(page).getByRole("link")).toHaveAttribute("href", /&move=\d+$/);
+    expect(await coloursOf(page)).toEqual(["#f0d9b5", "#b58863"]);
+  });
+});
+
 test.describe("on Chess.com", () => {
   test.use({ extensionBuild: "dist-trial", viewport: { width: 1280, height: 720 } });
 

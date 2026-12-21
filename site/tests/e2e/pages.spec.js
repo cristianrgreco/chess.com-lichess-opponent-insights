@@ -18,7 +18,7 @@ const toPgn = ({ moves }) =>
 
 const ENDINGS = { checkmate: "checkmated", resignation: "resigned", time: "timeout" };
 
-async function showGames(page, ids) {
+async function showChesscomGames(page, ids) {
   const games = ids.map((id, i) => {
     const game = gameCalled(id);
     const yours = game.result === "won" ? "win" : ENDINGS[game.ending];
@@ -45,6 +45,10 @@ async function showGames(page, ids) {
         : json({ games: games.toReversed() }),
     ),
   );
+}
+
+async function showGames(page, ids) {
+  await showChesscomGames(page, ids);
   await page.route("https://lichess.org/**", (route) => route.fulfill(json("", 429)));
 
   await page.goto("/?lang=en");
@@ -110,6 +114,75 @@ test("finds what lost games have in common, only when asked", async ({ page }) =
 
   await page.getByRole("button", { name: "Most to learn" }).click();
   await expect(rows(page).first()).toContainText(/Winning/);
+});
+
+test("shows the games and their patterns at once on the next visit, and reads nothing again", async ({ page }) => {
+  await showGames(page, LISTED);
+  await page.getByRole("button", { name: "Find my patterns" }).click();
+  await expect(page.getByText(/Reading game \d/)).toBeVisible();
+  await expect(page.getByText(/Reading game \d/)).toHaveCount(0, { timeout: 60_000 });
+  await page.waitForLoadState("networkidle");
+  const engines = [];
+  page.on("worker", (worker) => engines.push(worker.url()));
+  const release = Promise.withResolvers();
+  await page.route("https://api.chess.com/**", async (route) => {
+    await release.promise;
+    await route.fallback();
+  });
+
+  await page.reload();
+
+  await expect(rows(page)).toHaveCount(LISTED.length);
+  await expect(page.getByText("Checking for new games…")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Lost on the clock, not on the board/ })).toBeVisible();
+  release.resolve();
+  await expect(page.getByText("Checking for new games…")).toHaveCount(0);
+  await expect(rows(page)).toHaveCount(LISTED.length);
+  expect(engines).toEqual([]);
+});
+
+test("opens a game that was already looked through without waiting", async ({ page }) => {
+  await showGames(page, LISTED);
+  await page.getByRole("button", { name: "Find my patterns" }).click();
+  await expect(page.getByText(/Reading game \d/)).toBeVisible();
+  await expect(page.getByText(/Reading game \d/)).toHaveCount(0, { timeout: 60_000 });
+
+  await rows(page).first().click();
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost", { timeout: 1_000 });
+});
+
+test("keeps showing the saved games when a site can't be reached", async ({ page }) => {
+  await showGames(page, LISTED);
+  await expect(rows(page)).toHaveCount(LISTED.length);
+  await page.route("https://api.chess.com/**", (route) => route.abort());
+
+  await page.reload();
+
+  await expect(page.getByText("Checking for new games…")).toHaveCount(0);
+  await expect(rows(page)).toHaveCount(LISTED.length);
+  await expect(page.locator(".notice")).toHaveCount(2);
+});
+
+test("shows an outline while the games load, with the rows where they'll be", async ({ page }) => {
+  const release = Promise.withResolvers();
+  await page.addInitScript(() => localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" })));
+  await page.route("https://api.chess.com/**", async (route) => {
+    await release.promise;
+    await route.fallback();
+  });
+  await page.goto("/games?lang=en");
+  await expect(page.getByRole("status")).toHaveText("Reading your games…");
+  const topOf = async (locator) => Math.round((await locator.first().boundingBox()).y);
+  const outline = [await topOf(page.locator(".patterns")), await topOf(rows(page))];
+
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await showChesscomGames(page, LISTED);
+  await page.reload();
+  await expect(rows(page).first()).toContainText("Opponent0");
+
+  expect([await topOf(page.locator(".patterns")), await topOf(rows(page))]).toEqual(outline);
+  release.resolve();
 });
 
 test("stops looking through the games at once", async ({ page }) => {

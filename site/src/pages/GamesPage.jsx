@@ -1,65 +1,46 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { encodeGame } from "@insights/handoff.js";
 import { Board } from "@/components/Board.jsx";
 import { Choices } from "@/components/Choices.jsx";
+import { GamesOutline, PatternsOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
-import { Message } from "@/components/Message.jsx";
-import { Patterns } from "@/components/Patterns.jsx";
+import { FEWEST_LOST, Patterns } from "@/components/Patterns.jsx";
 import { applyFilters, choicesOf, FILTERS } from "@/game/filters.js";
 import { patternOf } from "@/game/patterns.js";
 import { keyOf, readPlayers } from "@/games/saved.js";
-import { PROBLEMS, readGames, SiteError } from "@/games/sites.js";
+import { useGames } from "@/hooks/useGames.js";
 import { replaceQuery, useLocation } from "@/hooks/useLocation.js";
 import { useLookThrough } from "@/hooks/useLookThrough.js";
 import { useText } from "@/hooks/useText.js";
 import { describeHeadline, formatTimeControl, siteName } from "@/text/describe.js";
 
-const MOST_GAMES = 30;
 const SHORTEST_GAME = 10;
 const RESULT_TONES = { won: "good", lost: "bad", drew: "" };
-
-async function readAllGames(players) {
-  const sites = Object.entries(players).filter(([, username]) => username);
-  const results = await Promise.allSettled(
-    sites.map(([site, username]) => readGames({ site, username, most: MOST_GAMES })),
-  );
-  const games = results
-    .flatMap(({ value = [] }) => value)
-    .filter(({ moves }) => moves.length > 0)
-    .toSorted((a, b) => b.playedAt - a.playedAt);
-  const problems = results.flatMap(({ reason }, i) =>
-    reason ? [{ site: sites[i][0], problem: reason instanceof SiteError ? reason.problem : PROBLEMS.offline }] : [],
-  );
-  return { games, problems };
-}
 
 export function GamesPage() {
   const { t } = useText();
   const [players] = useState(readPlayers);
-  const [found, setFound] = useState(null);
+  const { games, problems, isChecking, isFirstTime } = useGames(players);
 
-  useEffect(() => {
-    let isCurrent = true;
-    readAllGames(players).then((result) => isCurrent && setFound(result));
-    return () => {
-      isCurrent = false;
-    };
-  }, [players]);
-
-  if (!found) return <Message title={t("readingGames")} />;
   return (
     <div className="games">
       <div className="games__heading">
         <h1>{t("yourGames")}</h1>
+        {isChecking && !isFirstTime && (
+          <span className="games__checking" role="status">
+            {t("checkingGames")}
+          </span>
+        )}
         <Link href="/">{t("changePlayers")}</Link>
       </div>
-      {found.problems.map(({ site, problem }) => (
+      {problems.map(({ site, problem }) => (
         <p key={site} className="notice">
           <b>{siteName(site)}:</b> {t(`problem_${problem}`)}. {t(`problem_${problem}Why`)}
         </p>
       ))}
-      {found.games.length === 0 && found.problems.length === 0 && <p>{t("noGames")}</p>}
-      {found.games.length > 0 && <GameList games={found.games} />}
+      {isFirstTime && <GamesOutline />}
+      {!isChecking && games.length === 0 && problems.length === 0 && <p>{t("noGames")}</p>}
+      {games.length > 0 && <GameList games={games} />}
     </div>
   );
 }
@@ -91,12 +72,16 @@ function GameList({ games }) {
 
   return (
     <>
-      <Patterns
-        total={lost.length}
-        lookThrough={lookThrough}
-        chosen={chosen.pattern}
-        onChoose={(pattern) => replaceQuery({ pattern, result: pattern && "lost", ending: null })}
-      />
+      {lookThrough.isReady ? (
+        <Patterns
+          total={lost.length}
+          lookThrough={lookThrough}
+          chosen={chosen.pattern}
+          onChoose={(pattern) => replaceQuery({ pattern, result: pattern && "lost", ending: null })}
+        />
+      ) : (
+        lost.length >= FEWEST_LOST && <PatternsOutline />
+      )}
       <div className="games__filters">
         {visible.map(({ filter, options }) => (
           <Choices
