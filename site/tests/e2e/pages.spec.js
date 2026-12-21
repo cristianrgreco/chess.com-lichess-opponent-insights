@@ -412,13 +412,27 @@ test("forgets everything when asked", async ({ page }) => {
 
   await expect(page.getByText("This browser has forgotten your usernames")).toBeVisible();
   await expect(page.getByRole("link", { name: "Your games" })).toHaveCount(0);
-  await page.goto("/?lang=en");
-  await expect(page.getByLabel("Chess.com username")).toHaveValue("");
   const kept = await page.evaluate(async () => ({
     storage: localStorage.length + sessionStorage.length,
     databases: (await indexedDB.databases()).map(({ name }) => name),
   }));
   expect(kept).toEqual({ storage: 0, databases: [] });
+  await page.goto("/?lang=en");
+  await expect(page.getByLabel("Chess.com username")).toHaveValue("");
+});
+
+test("draws the home page's boards with equal squares", async ({ page }) => {
+  await page.goto("/?lang=en");
+  await expect(page.locator(".example")).toHaveCount(3);
+
+  const uneven = await page.locator(".home .board").evaluateAll((boards) =>
+    boards.filter((board) => {
+      const heights = Array.from(board.querySelectorAll(".square"), (square) => square.getBoundingClientRect().height);
+      return Math.max(...heights) - Math.min(...heights) > 0.5;
+    }),
+  );
+
+  expect(uneven).toHaveLength(0);
 });
 
 test("opens an example from the home page", async ({ page }) => {
@@ -540,13 +554,16 @@ test("runs under the hosted site's security policy", async ({ page }) => {
   expect(blocked).toEqual([]);
 });
 
-async function receiveReports(page, status = 204) {
+const USAGE = ["visit", "player", "use", "error"];
+
+async function receiveReports(page, status = 204, types = ["card", "analysis", "feedback"]) {
   const reports = [];
   await page.route("**/report", async (route) => {
     const body = route.request().postData();
     const hash = createHash("sha256").update(body).digest("hex");
     expect(route.request().headers()["x-amz-content-sha256"]).toEqual(hash);
-    reports.push(JSON.parse(body));
+    const report = JSON.parse(body);
+    if (types.includes(report.type)) reports.push(report);
     await route.fulfill({ status });
   });
   return reports;
@@ -697,4 +714,73 @@ test("has nothing to replay without lost games", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nothing to replay yet");
   await page.getByRole("link", { name: "All your games" }).click();
   await expect(rows(page)).toHaveCount(1);
+});
+
+test("counts visits, ratings and what's used, without saying who, and only once a day", async ({ page }) => {
+  const reports = await receiveReports(page, 204, USAGE);
+  const ofType = (wanted) => reports.filter(({ type }) => type === wanted);
+  await page.clock.install();
+  await page.goto(addressOf(gameCalled("chesscom-031"), { card: true, move: 26 }));
+  await expect(page.locator(".advice")).toBeVisible();
+  await page.getByRole("button", { name: "Show a better move" }).click();
+  await page.clock.runFor(16_000);
+
+  await expect.poll(() => ofType("use")).toHaveLength(1);
+  expect(ofType("visit")).toEqual([
+    {
+      type: "visit",
+      isNew: true,
+      isFirstThisWeek: true,
+      isFirstThisMonth: true,
+      weeks: 0,
+      from: "card",
+      language: "en",
+      isPhone: false,
+      hasExtension: false,
+      build: "local",
+    },
+  ]);
+  expect(ofType("player")).toEqual([{ type: "player", site: "chesscom", rating: 1000, speed: "blitz" }]);
+  expect(ofType("use")[0].counts).toMatchObject({ openGame: 1, showBetter: 1 });
+  expect(ofType("use")[0].firsts).toContain("showBetter");
+  expect(JSON.stringify(reports)).not.toMatch(/Opponent|chesscom-031|1064|1052/);
+
+  await page.reload();
+  await expect(page.locator(".advice")).toBeVisible();
+  await page.getByRole("button", { name: "Show a better move" }).click();
+  await page.clock.runFor(16_000);
+  await expect.poll(() => ofType("use")).toHaveLength(2);
+  expect(ofType("use")[1].firsts).not.toContain("showBetter");
+  expect([ofType("visit").length, ofType("player").length]).toEqual([1, 1]);
+});
+
+test("counts nothing from a browser that asks not to be counted", async ({ page }) => {
+  await page.goto("/privacy?lang=en");
+  await page.getByRole("button", { name: "Don’t count my visits" }).click();
+  await expect(page.getByText("This browser isn’t counted.")).toBeVisible();
+  await page.getByRole("button", { name: "Forget everything on this device" }).click();
+  await expect(page.getByText("Done. This browser has forgotten")).toBeVisible();
+  const reports = await receiveReports(page, 204, [...USAGE, "card", "analysis"]);
+  await page.clock.install();
+
+  await page.goto(addressOf(gameCalled("chesscom-031"), { card: true, move: 26 }));
+  await expect(page.locator(".advice")).toBeVisible();
+  await page.getByRole("button", { name: "Show a better move" }).click();
+  await page.clock.runFor(16_000);
+
+  expect(reports).toEqual([]);
+});
+
+test("reports an error in our own code, without the address it happened at", async ({ page }) => {
+  const reports = await receiveReports(page, 204, ["error"]);
+  await page.goto("/?lang=en");
+  await page.evaluate(() =>
+    setTimeout(() => {
+      throw new TypeError("Can't read https://chessgameinsights.com/lichess/abcd1234#you=Somebody of undefined");
+    }),
+  );
+
+  await expect
+    .poll(() => reports)
+    .toEqual([{ type: "error", message: "TypeError: Can't read … of undefined", where: "home", build: "local" }]);
 });

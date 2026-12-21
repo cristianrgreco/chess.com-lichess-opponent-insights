@@ -422,3 +422,30 @@ test("shows who is ahead in material, move by move", async ({ page }) => {
   await expect(theirs.locator(".player__material")).toContainText("+");
   await expect(yours.locator(".player__material b")).toHaveCount(0);
 });
+
+test("says when it's your turn on the board, and marks a wrong and a right move", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-037"), { card: true }));
+  const board = page.locator(".game__position .board");
+  await expect(board).toHaveClass(/board--your-turn/);
+  await expect(card(page)).toContainText("Your turn");
+  await expect(card(page)).toContainText("Make your move on the board.");
+  await expect(board.locator(".board__prompt")).toHaveText("White to playFind the mate");
+  await expect(board.locator(".board__prompt")).toHaveCSS("pointer-events", "none");
+
+  const pick = (square) => board.getByRole("button", { name: new RegExp(`^${square}\\b`) }).press("Enter");
+  await pick("e5");
+  await pick("g5");
+  await expect(board.locator(".verdict--bad")).toBeVisible();
+  await expect(card(page).locator(".mark--bad")).toBeVisible();
+  await expect(board).not.toHaveClass(/board--your-turn/);
+
+  await page.getByRole("button", { name: "Take it back" }).click();
+  await expect(board).toHaveClass(/board--your-turn/);
+  await pick("e5");
+  await pick("d5");
+  await expect(board.locator(".verdict--good")).toBeVisible();
+  await expect(heading(page)).toHaveText("Checkmate");
+
+  await page.getByRole("button", { name: "Back to the game" }).click();
+  await expect(board).not.toHaveClass(/board--your-turn/);
+});

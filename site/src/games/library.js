@@ -13,6 +13,7 @@ import {
   saveStory,
 } from "@/games/saved.js";
 import { readGames, SiteError } from "@/games/sites.js";
+import { countUse, reportPlayer } from "@/usage.js";
 
 const PAGE = 30;
 const MOST_SAVED = 300;
@@ -89,9 +90,12 @@ async function check(player) {
     if (!isStill(player)) return;
     checkedAt.set(nameOf(player), Date.now());
     await changeList(player, joinLists(state.lists[site], latest));
+    if (latest.games.length > 0) reportPlayer(latest.games[0]);
   } catch (err) {
     console.log(`Couldn't read the games from ${site}`, err);
-    if (isStill(player)) setList(site, { problem: err instanceof SiteError ? err.problem : "unknown" });
+    const problem = err instanceof SiteError ? err.problem : "unknown";
+    countUse(`problem_${problem}`);
+    if (isStill(player)) setList(site, { problem });
   }
 }
 
@@ -156,6 +160,7 @@ export const shownGames = (lists) => {
 };
 
 export async function loadOlder() {
+  countUse("loadOlder");
   if (state.isLoadingOlder) return;
   update({ isLoadingOlder: true, olderProblem: null });
   const wanted = shownGames(state.lists).length + PAGE / 2;
@@ -241,6 +246,7 @@ function stopReading() {
 }
 
 export function pauseReading() {
+  countUse("pauseReading");
   saveIsPaused(true);
   update({ isPaused: true });
   stopReading();

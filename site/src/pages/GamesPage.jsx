@@ -16,6 +16,7 @@ import { findViewed, keyOf, readPractised } from "@/games/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { rememberGamesQuery, replaceQuery, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
+import { countUse } from "@/usage.js";
 import { useText } from "@/hooks/useText.js";
 import { describeDecision, formatTimeControl, siteName } from "@/text/describe.js";
 import { localeOf, sentenceCase } from "@/text/index.js";
@@ -92,7 +93,10 @@ function GameList({ library }) {
     ({ filter, options }) =>
       (options.length > 1 || chosen[filter]) && (filter !== "ending" || ["lost", "won"].includes(chosen.result)),
   );
-  const choosePattern = (pattern) => replaceQuery({ pattern, result: pattern && "lost", ending: null });
+  const choosePattern = (pattern) => {
+    countUse("choosePattern");
+    replaceQuery({ pattern, result: pattern && "lost", ending: null });
+  };
 
   return (
     <>
@@ -122,9 +126,10 @@ function GameList({ library }) {
             all={t(ALL[filter])}
             options={options.map((option) => ({ ...option, name: names[filter](option.value) }))}
             value={chosen[filter]}
-            onChoose={(value) =>
-              replaceQuery({ [filter]: value, ...(filter === "result" && { ending: null, pattern: null }) })
-            }
+            onChoose={(value) => {
+              countUse("chooseFilter");
+              replaceQuery({ [filter]: value, ...(filter === "result" && { ending: null, pattern: null }) });
+            }}
           />
         ))}
         {lostStories.length > 0 && (
@@ -133,7 +138,10 @@ function GameList({ library }) {
             all={t("sort_newest")}
             options={[{ value: "lessons", name: t("sort_lessons") }]}
             value={chosen.sort}
-            onChoose={(sort) => replaceQuery({ sort })}
+            onChoose={(sort) => {
+              countUse("sortGames");
+              replaceQuery({ sort });
+            }}
           />
         )}
       </div>

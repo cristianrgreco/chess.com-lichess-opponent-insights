@@ -5,6 +5,7 @@ import { findPuzzles } from "@/game/practice.js";
 import { findViewed, keyOf } from "@/games/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { gamesAddress } from "@/hooks/useLocation.js";
+import { countUse } from "@/usage.js";
 import { useText } from "@/hooks/useText.js";
 
 function findNext(games, game, chosen, storyOf) {
@@ -59,7 +60,7 @@ export function NextGame({ next }) {
 export function NextGameLink({ next }) {
   const { t } = useText();
   return (
-    <Link className="next-link" href={next.address}>
+    <Link className="next-link" href={next.address} onClick={() => countUse("nextGame")}>
       {t("nextGame")}
       <Arrow />
     </Link>

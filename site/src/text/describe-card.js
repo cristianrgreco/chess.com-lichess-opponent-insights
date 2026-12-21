@@ -116,13 +116,18 @@ function describeAnswer(text, game, analysis, view) {
     : [answer];
 }
 
-function describePrompt({ t, language }, { quiz, step, answer }) {
+function describeTask({ t, language }, { quiz, step, answer }) {
   const total = (quiz.line.length + 1) / 2;
   if (answer) return [t("nextPrompt", { reply: answer.san, number: step + 1, total })];
   const side = t(quiz.ply % 2 === 0 ? "white" : "black");
   const key = quiz.isMate ? "matePrompt" : "tryPrompt";
   const prompt = t(key, { number: moveNumber(quiz.ply), side, move: quiz.played });
   return total > 1 ? [prompt, t("linePrompt", { movesCount: language.countMoves(total) })] : [prompt];
+}
+
+export function describePrompt({ t }, { quiz }) {
+  const side = t(quiz.ply % 2 === 0 ? "white" : "black");
+  return { title: t("sideToPlay", { side }), text: t(quiz.isMate ? "findMate" : "findBest") };
 }
 
 function describeQuiz(text, game, analysis, view) {
@@ -133,7 +138,9 @@ function describeQuiz(text, game, analysis, view) {
     const canShow = expectedMove(view) !== null && !isShown;
     return {
       heading: t(quiz.isMate ? "findMate" : step > 0 ? "whatNext" : "whatWouldYouPlay"),
-      sentences: isShown ? describeAnswer(text, game, analysis, view) : describePrompt(text, view),
+      swing: t("yourTurn"),
+      isGood: true,
+      sentences: isShown ? describeAnswer(text, game, analysis, view) : describeTask(text, view),
       buttons: [canShow && { action: "showAnswer", label: t("showMe") }, back].filter(Boolean),
     };
   }
@@ -146,6 +153,7 @@ function describeQuiz(text, game, analysis, view) {
     return {
       heading: t("works", { move: move.san }),
       isGood: true,
+      verdict: "good",
       sentences: [t("theyAnswer", { reply: attempt.reply })],
       buttons: [back],
     };
@@ -155,6 +163,7 @@ function describeQuiz(text, game, analysis, view) {
     return {
       heading: isLine ? t("playedOut") : t("works", { move: move.san }),
       isGood: true,
+      verdict: "good",
       sentences: [describeWin(text, analysis, view)],
       buttons: [back, { action: "startAgain", label: t("startAgain") }],
     };
@@ -162,6 +171,7 @@ function describeQuiz(text, game, analysis, view) {
   const takeBack = { action: "takeBack", label: t("takeBack"), isMain: !attempt.isGood };
   return {
     ...describeVerdict(text, analysis, view),
+    verdict: attempt.isGood ? "good" : "bad",
     buttons: attempt.isGood ? [back, takeBack] : [takeBack, back],
   };
 }

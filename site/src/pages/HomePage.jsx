@@ -12,6 +12,7 @@ import { useLibrary } from "@/hooks/useLibrary.js";
 import { useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
 import EXAMPLES from "@/pages/examples.json";
+import { countUse } from "@/usage.js";
 import {
   describeHeadline,
   describeOpponent,
@@ -26,7 +27,6 @@ const PICTURES = import.meta.glob("@extension/readme/chesscom-*.png", {
   query: "?url",
   import: "default",
 });
-const STEPS = ["during", "after", "review"];
 const PROMISES = ["fair", "private", "open"];
 
 const pictureOf = (code) => Object.entries(PICTURES).find(([path]) => path.endsWith(`-${code}.png`))?.[1];
@@ -61,17 +61,7 @@ export function HomePage() {
         <Examples isKnown={isKnown} />
       </div>
       {!hasExtension && <Extension />}
-      <section className="home__section">
-        <h2>{t("homeTogether")}</h2>
-        <ol className="home__columns home__steps">
-          {STEPS.map((step) => (
-            <li key={step}>
-              <h3>{t(`step_${step}Title`)}</h3>
-              <p>{t(`step_${step}Text`)}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <Steps />
       <section className="home__section">
         <h2>{t("homePromises")}</h2>
         <ul className="home__columns">
@@ -116,7 +106,7 @@ function Examples({ isKnown }) {
                 headline={headline[code]}
                 why={why[code]}
                 outcome={t(outcome)}
-                swing={`${t("chancesWere")} ${t("swing", { before, after })}`}
+                swing={t("swing", { before, after })}
               />
             ))}
       </div>
@@ -139,12 +129,14 @@ function describeOwn(text, game, analysis) {
     headline: describeHeadline(text, game, analysis),
     why: describeReason(text, game, moment, analysis.level),
     outcome: `${describeResult(text, game)} ${describeOpponent(text, game)}`,
-    swing: swing && (isPlain(analysis) ? swing : `${text.t("chancesWere")} ${swing}`),
+    swing,
+    isPlain: isPlain(analysis),
   };
 }
 
-function Example({ isMain, href, site, fen, isFlipped, move, uci, arrow, isGood, headline, why, outcome, swing }) {
+function Example({ isMain, href, site, fen, isFlipped, move, uci, arrow, isGood, headline, why, outcome, ...chances }) {
   const { t } = useText();
+  const { swing, isPlain: isInWords = false } = chances;
   return (
     <Link className={`example ${isMain ? "example--main" : ""}`.trim()} href={href}>
       <Board
@@ -155,21 +147,104 @@ function Example({ isMain, href, site, fen, isFlipped, move, uci, arrow, isGood,
         marks={markMove(uci, isGood ? "good" : "bad")}
         arrows={isMain && arrow ? [arrow] : []}
       />
-      {isMain ? (
-        <span className="example__words">
-          <b>{headline}</b>
-          <span className="example__why">{why}</span>
-          {swing && <span>{swing}</span>}
-          <span className="example__more">{t("seeWholeGame")}</span>
-        </span>
-      ) : (
-        <>
-          <b>{headline}</b>
-          <span>{outcome}</span>
-          {swing && <span>{swing}</span>}
-        </>
-      )}
+      <span className="example__words">
+        <b>{headline}</b>
+        {isMain ? <span className="example__why">{why}</span> : <span>{outcome}</span>}
+        {swing && (
+          <span>
+            {isMain && !isInWords && `${t("chancesWere")} `}
+            <span className={isGood ? "good" : "bad"}>{swing}</span>
+          </span>
+        )}
+        {isMain && <span className="button example__more">{t("seeWholeGame")}</span>}
+      </span>
     </Link>
+  );
+}
+
+const RESULTS = [
+  ["won", 36],
+  ["drawn", 4],
+  ["lost", 24],
+];
+
+function OpponentPicture() {
+  const { t } = useText();
+  const squares = RESULTS.flatMap(([result, count]) => Array(count).fill(result));
+  return (
+    <>
+      <span className="step-board">
+        {squares.map((result, i) => (
+          <i key={i} className={`step-board__${result} ${(Math.floor(i / 8) + i) % 2 ? "step-board__dark" : ""}`} />
+        ))}
+      </span>
+      <span className="step__words">
+        <b className="step__figure">56%</b>
+        {t("step_duringStat")}
+      </span>
+    </>
+  );
+}
+
+function CardPicture() {
+  const { t, code } = useText();
+  const [{ fen, arrow, uci, headline, before, after }] = EXAMPLES;
+  return (
+    <>
+      <Board fen={fen} label="" marks={markMove(uci, "bad")} arrows={[arrow]} />
+      <span className="step__words">
+        <b>{headline[code]}</b>
+        <span className="bad">{t("swing", { before, after })}</span>
+      </span>
+    </>
+  );
+}
+
+const HABITS = [
+  ["threat", 5],
+  ["danger", 3],
+];
+
+function HabitsPicture() {
+  const { t, tCount } = useText();
+  return (
+    <span className="step__habits">
+      {HABITS.map(([pattern, count]) => (
+        <span key={pattern} className="pattern">
+          <b>{t(`pattern_${pattern}`)}</b>
+          <span className="pattern__count">{tCount("patternGames", count)}</span>
+          <span className="pattern__bar">
+            <span style={{ width: `${count * 10}%` }} />
+          </span>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+const STEPS = [
+  ["during", OpponentPicture],
+  ["after", CardPicture],
+  ["review", HabitsPicture],
+];
+
+function Steps() {
+  const { t } = useText();
+  return (
+    <section className="home__section">
+      <h2>{t("homeTogether")}</h2>
+      <ol className="home__columns home__steps">
+        {STEPS.map(([step, Picture]) => (
+          <li key={step}>
+            <span className="step__picture" aria-hidden="true">
+              <Picture />
+            </span>
+            <h3>{t(`step_${step}Title`)}</h3>
+            <p>{t(`step_${step}Text`)}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -180,7 +255,7 @@ function Extension() {
       <div className="home__intro">
         <h2>{t("extensionTitle")}</h2>
         <p className="home__lead">{t("extensionText")}</p>
-        <a className="button button--main" href={STORE_URL}>
+        <a className="button button--main" href={STORE_URL} onClick={() => countUse("openStore")}>
           {t("getExtension")}
         </a>
         <p className="small">{t("extensionNote")}</p>

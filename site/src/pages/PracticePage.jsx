@@ -17,7 +17,8 @@ import { PointerContext } from "@/hooks/usePointer.js";
 import { usePracticeSession } from "@/hooks/usePracticeSession.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
 import { useText } from "@/hooks/useText.js";
-import { describePracticeCard, isSolved } from "@/text/describe-card.js";
+import { countUse } from "@/usage.js";
+import { describePracticeCard, describePrompt, isSolved } from "@/text/describe-card.js";
 import { describeAdvice, describeHeadline, describeOpponent } from "@/text/describe.js";
 import { localeOf } from "@/text/index.js";
 
@@ -185,6 +186,7 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
                 label={t("board")}
                 onPick={puzzle.pick}
                 canDrag={puzzle.canDrag}
+                prompt={isTheirMove ? null : describePrompt(text, view)}
               />
             </Position>
             <PlayerRow
@@ -221,6 +223,7 @@ function Summary({ session: { done, startAgain }, puzzles }) {
     return puzzle ? [{ ...puzzle, result }] : [];
   });
   const found = done.filter(({ result }) => result === RESULTS.first).length;
+  useEffect(() => countUse("finishPractice"), []);
   const lesson = lessonOf(shown);
 
   return (

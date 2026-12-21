@@ -4,7 +4,7 @@ import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { createRememberingEngine } from "@/engine/remembering-engine.js";
 import { holdReading } from "@/games/library.js";
 import { readAnalysis, readAnswers, saveAnalysis } from "@/games/saved.js";
-import { sendReport } from "@/reports.js";
+import { countUse, sendCount } from "@/usage.js";
 
 const isShowing = () => document.visibilityState === "visible";
 function subscribeToShowing(onChange) {
@@ -41,7 +41,7 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
       const started = performance.now();
       const analysis = await analyseGame(game, remembering, { onUpdate: update, startsWithHook, focus });
       if (!isCurrent) return;
-      if (!known) sendReport({ type: "analysis", ms: Math.round(performance.now() - started) });
+      if (!known) sendCount({ type: "analysis", ms: Math.round(performance.now() - started) });
       finish(analysis);
       await saveAnalysis(game, analysis);
     }
@@ -49,7 +49,8 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
       .catch((err) => {
         if (!isCurrent) return;
         console.error("Couldn't analyse the game", err);
-        sendReport({ type: "analysis", ms: null });
+        sendCount({ type: "analysis", ms: null });
+        countUse("problem_engine");
         finish({ phase: "failed" });
       })
       .finally(() => {

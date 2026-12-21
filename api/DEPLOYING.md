@@ -55,11 +55,11 @@ These are the allowances that never run out, from AWS's pricing pages on 21 Dece
 
 |                       | Free every month                                                    | What we use                                                      |
 | --------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| CloudWatch metrics    | 10 of our own. AWS's metrics for Lambda and API Gateway don't count | 9, listed in `src/core/metrics.js`                               |
+| CloudWatch metrics    | 10 of our own. AWS's metrics for Lambda and API Gateway don't count | All 10, listed in `src/core/metrics.js`                          |
 | CloudWatch dashboards | 3, with up to 50 metrics each                                       | 1, in `dashboard.js`                                             |
 | CloudWatch logs       | 5 GB                                                                | Far less. Kept for 14 days, and a year for `receiveReport`       |
 | Lambda                | 1 million requests and 400,000 GB-seconds                           | 512 MB for each lookup, so 400,000 lookups of 2 seconds          |
-| CloudFront            | 10 million requests and 1 TB                                        | A few files and up to 3 reports for each visit                   |
+| CloudFront            | 10 million requests and 1 TB                                        | A few files and a report every 15 seconds of use                 |
 | CloudFront functions  | 2 million runs                                                      | One for each file, so about 100,000 visits. Then $0.10 a million |
 | Budget emails         | All                                                                 | 1 budget                                                         |
 

@@ -1,6 +1,7 @@
 import { speedOf } from "@insights/clocks.js";
 import { keyOf } from "@/games/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
+import { useSeen } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
 
 const FEWEST = 8;
@@ -12,6 +13,7 @@ export function Compared({ game, accuracy }) {
   const { t, tCount } = useText();
   const { games, storyOf } = useLibrary();
   const speed = speedOf(game.site, game.timeControl);
+  const seen = useSeen("seeCompared");
   const others = games
     .filter((other) => other.site === game.site && speedOf(other.site, other.timeControl) === speed)
     .filter((other) => keyOf(other) !== keyOf(game))
@@ -21,7 +23,7 @@ export function Compared({ game, accuracy }) {
   if (!speed || others.length < FEWEST || accuracy.you === null || accuracy.opponent === null) return null;
 
   return (
-    <section className="compared">
+    <section className="compared" ref={seen}>
       <h2>{t("compared")}</h2>
       {["you", "opponent"].map((side) => {
         const usual = others.map((other) => other[side]);

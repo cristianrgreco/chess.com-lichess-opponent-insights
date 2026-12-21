@@ -6,6 +6,7 @@ export const METRICS = {
   ChesscomFailures: "Count",
   LichessFailures: "Count",
   RejectedLookups: "Count",
+  Visitors: "None",
   CardsWithStockfish: "None",
   AnalysisTime: "Milliseconds",
   AnalysisFailures: "Count",

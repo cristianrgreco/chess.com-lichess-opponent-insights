@@ -51,7 +51,12 @@ All of it is in `src/text/en.js` and `src/text/ru.js`. Numbers are there as fact
 
 ## What it sends
 
-Only the released build sends anything, from `src/reports.js` to `receiveReport`, in `server/`: visits from the card, how long an analysis took or that it failed, and answers to "Was this useful?". When changing that, change `PRIVACY.md` and the website's privacy page too. A unit test checks that it accepts feedback about every explanation the site can give.
+Only the released build sends anything, to `receiveReport` in `server/`:
+
+- **Counts**, from `src/usage.js`: a visit once a day, the player's rating to within 200 points, which parts get used (`src/uses.js`), cards opened, how long an analysis took, and errors. They have no ID, so they can't be tied together. A browser can opt out on the privacy page, or by sending Global Privacy Control.
+- **Answers to "Was this useful?"**, from `src/components/Feedback.jsx`.
+
+To count something new, add its name to `src/uses.js` and call `countUse`. When what's sent changes, change `PRIVACY.md`, the website's privacy page and the `review-usage` skill too, which explains how to read it all. A unit test checks that the server accepts feedback about every explanation the site can give.
 
 ## Tests
 

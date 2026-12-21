@@ -36,6 +36,9 @@ export function Board({
   label,
   onPick = null,
   canDrag = () => false,
+  isYourTurn = false,
+  verdict = null,
+  prompt = null,
 }) {
   const pieces = usePieces(fen);
   const [light, dark] = useBoardColours(site);
@@ -87,7 +90,12 @@ export function Board({
   return (
     <div
       ref={board}
-      className={["board", onPick && "board--playable", dragging?.isMoving && "board--dragging"]
+      className={[
+        "board",
+        onPick && "board--playable",
+        isYourTurn && "board--your-turn",
+        dragging?.isMoving && "board--dragging",
+      ]
         .filter(Boolean)
         .join(" ")}
       style={{ "--square": light, "--square-dark": dark, "--ink-on-light": inkOn(light), "--ink-on-dark": inkOn(dark) }}
@@ -97,7 +105,7 @@ export function Board({
       onPointerCancel={() => setDragging(null)}
     >
       {onPick ? (
-        <PlayableSquares squares={squares} pieces={pieces} marks={marks} onPick={onPick} />
+        <PlayableSquares squares={squares} pieces={pieces} marks={marks} onPick={onPick} canDrag={canDrag} />
       ) : (
         <div className="board__squares" role="img" aria-label={label}>
           {squares.map((square) => (
@@ -143,6 +151,15 @@ export function Board({
           <path key={uci} className={`arrow arrow--${tone}`} d={arrowPath(uci, isFlipped)} />
         ))}
       </svg>
+      {verdict && <Verdict key={verdict.square} place={place(verdict.square)} isGood={verdict.isGood} />}
+      {prompt && (
+        <div className={`board__prompt ${isYourTurn && !dragging ? "" : "board__prompt--over"}`} aria-hidden="true">
+          <span>
+            <b>{prompt.title}</b>
+            {prompt.text}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
@@ -172,7 +189,33 @@ const Pointed = ({ place: [x, y] }) => (
   </div>
 );
 
-function PlayableSquares({ squares, pieces, marks, onPick }) {
+const SPARKS = 10;
+
+function Verdict({ place: [x, y], isGood }) {
+  return (
+    <div className="board__targets" aria-hidden="true">
+      <span
+        className={`verdict verdict--${isGood ? "good" : "bad"} ${y === 0 ? "verdict--below" : ""} ${x === 7 ? "verdict--left" : ""}`}
+        style={{ translate: `${x * 100}% ${y * 100}%` }}
+      >
+        {isGood &&
+          Array.from({ length: SPARKS }, (_, i) => (
+            <i key={i} className="verdict__spark" style={{ "--angle": `${(360 / SPARKS) * i}deg` }} />
+          ))}
+        <Mark isGood={isGood} />
+      </span>
+    </div>
+  );
+}
+
+export const Mark = ({ isGood }) => (
+  <svg className={`mark mark--${isGood ? "good" : "bad"}`} viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="11" />
+    <path d={isGood ? "m7 12.5 3.5 3.5L17 9" : "m8.5 8.5 7 7m0-7-7 7"} />
+  </svg>
+);
+
+function PlayableSquares({ squares, pieces, marks, onPick, canDrag }) {
   const { t, language } = useText();
   const codes = new Map(pieces.map(({ square, code }) => [square, code]));
   const [active, setActive] = useState(() => pieces[0]?.square ?? squares[0].name);
@@ -206,7 +249,7 @@ function PlayableSquares({ squares, pieces, marks, onPick }) {
             buttons.current[square.name] = button;
           }}
           type="button"
-          className={classOf(square, marks)}
+          className={`${classOf(square, marks)} ${canDrag(square.name) ? "square--movable" : ""}`.trim()}
           aria-label={describe(square.name)}
           tabIndex={square.name === active ? 0 : -1}
           onKeyDown={(event) => move(event, index)}

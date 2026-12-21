@@ -34,8 +34,9 @@ import { navigate } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
 import { useText } from "@/hooks/useText.js";
+import { countUse } from "@/usage.js";
 import { describeAdvice, describeHeadline, moveName, slipBehindSuccess } from "@/text/describe.js";
-import { describeCard } from "@/text/describe-card.js";
+import { describeCard, describePrompt } from "@/text/describe-card.js";
 
 const STEP_MS = 1000;
 const prefersStillness = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -102,6 +103,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
   const reply = moment && replyLineOf(game, analysis, moment);
 
   function select(next) {
+    if (next) countUse("selectMoment");
     setView(next ? showMoment(next) : showMain(game, analysis));
     const { top, bottom } = story.current.getBoundingClientRect();
     if (top < 0 || bottom > window.innerHeight) {
@@ -110,6 +112,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
   }
 
   function scrub(position) {
+    countUse("stepThrough");
     const here = moments.find(({ ply }) => ply === position - 1);
     setView({ mode: "game", selected: here ? showMoment(here).selected : view.selected, position });
   }
@@ -118,6 +121,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
   const puzzle = usePuzzle({ engine, game, view, setView, isActive: view.mode === "try", onSolved: reveal });
 
   async function showBest() {
+    countUse("showBetter");
     reveal();
     if (moment) return setView(showLine(view, bestLineOf(game, analysis, moment)));
     const line = await askForLine(engine, game, analysis, quiz);
@@ -127,6 +131,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
   const objection = useMemo(() => objectionTo(game, view), [game, view]);
 
   async function showWhatIf() {
+    countUse("showWhatIf");
     try {
       const line = await answerObjection(engine, objection);
       setView((current) => (current === chosenView ? showLine(view, line) : current));
@@ -142,10 +147,16 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
   const material = compareMaterial(board.fen, game.side);
   const clocks = clocksAt(game, shownPosition);
   const actions = {
-    startQuiz: () => setView(showQuiz(view, quiz)),
+    startQuiz: () => {
+      countUse("startTry");
+      setView(showQuiz(view, quiz));
+    },
     showBest,
     showWhatIf,
-    showReply: () => setView(showLine(view, reply)),
+    showReply: () => {
+      countUse("showReply");
+      setView(showLine(view, reply));
+    },
     showAnswer: () => {
       reveal();
       puzzle.showAnswer();
@@ -154,7 +165,10 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
     startAgain: puzzle.startAgain,
     backToMoment: () => setView(moment ? showMoment(moment) : showMain(game, analysis)),
     backToMain: () => select(null),
-    nextGame: () => navigate(next.address),
+    nextGame: () => {
+      countUse("nextGame");
+      navigate(next.address);
+    },
   };
   const isBoardOnText = view.mode !== "game" || board.momentPly !== null;
   const isElsewhere = view.mode === "game" && moment !== null && board.momentPly === null;
@@ -253,6 +267,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
                 }
                 onPick={puzzle.pick}
                 canDrag={puzzle.canDrag}
+                prompt={view.mode === "try" ? describePrompt(text, view) : null}
               />
             </Position>
             <PlayerRow
@@ -276,8 +291,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
           onSelect={select}
         />
         <TimeBars game={game} turn={analysis.story.turn} onMove={scrub} />
-        <MoveList game={game} analysis={analysis} position={shownPosition} onMove={scrub} />
         <Compared game={game} accuracy={analysis.accuracy} />
+        <MoveList game={game} analysis={analysis} position={shownPosition} onMove={scrub} />
         <NextGame next={next} />
       </GameFrame>
     </PointerContext>
