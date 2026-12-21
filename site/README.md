@@ -21,6 +21,7 @@ Then open http://localhost:5180 and type a username.
 - The browser asks Chess.com and Lichess directly, never through our API, so their limits apply to each player on their own. Requests to a site wait for each other, as both sites ask, and a site that answers "too many requests" is left alone for a minute.
 - When a move wins something later, the puzzle plays the whole line, with the opponent's best answers in between.
 - The answer to a puzzle stays hidden until it's found or asked for: the text says what kind of chance it was (`tease_…` messages), the arrow waits, and "Next time" never names the move. A test checks it for every recorded game.
+- `/practice` replays five of the player's own turning points, from lost and drawn games. It uses the same puzzle code as the game page (`src/game/puzzle.js`, `src/hooks/usePuzzle.js`). It offers new ones first, then the ones that had to be shown, and leaves out the ones that were found.
 - For the opponent's mistakes, the text says what the player could do about them, not what the opponent should have played.
 - Moves in the text show their square on the board, but only for the insight that the board is showing.
 - The language comes from the browser. The other language is only offered when the browser lists it, or as the way back.
