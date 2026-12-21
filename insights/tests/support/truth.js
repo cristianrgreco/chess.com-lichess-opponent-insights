@@ -50,7 +50,11 @@ export function checkHeadline(game, { story, chances }) {
     betterThroughout: isWon && Math.min(...chances) >= 48,
     pulledAhead: isWon && end >= 65,
   };
-  return claims[headline.kind] ? [] : [`"${headline.kind}" isn't true`];
+  const isFinalTrue = !story.isFinal || (isLost && later.slice(0, -1).every((chance) => chance < 40));
+  return [
+    ...(claims[headline.kind] ? [] : [`"${headline.kind}" isn't true`]),
+    ...(isFinalTrue ? [] : ["the turning move didn't decide the game"]),
+  ];
 }
 
 export function checkReason(game, { ply, reason }) {

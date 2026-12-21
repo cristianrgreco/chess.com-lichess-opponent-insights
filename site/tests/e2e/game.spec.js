@@ -214,6 +214,26 @@ test("drags a piece to try a move", async ({ page }) => {
   await expect(heading(page)).toHaveText("Qxc2 works");
 });
 
+for (const [width, height] of [
+  [1280, 800],
+  [1492, 1008],
+  [1920, 970],
+]) {
+  test(`fills a ${width} by ${height} window, with the chart under the board`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto(addressOf(gameCalled("chesscom-031")));
+    const boxOf = (selector) => page.locator(selector).boundingBox();
+    await expect(page.locator(".moments__note")).toHaveCount(0);
+
+    const [board, chart, story] = [await boxOf(".game__position"), await boxOf(".chart"), await boxOf(".game__story")];
+    expect(chart.width).toEqual(board.width);
+    expect(chart.y).toBeGreaterThan(board.y + board.height);
+    expect(chart.y + chart.height / 2).toBeLessThan(height);
+    expect(board.width).toBeGreaterThan(width * 0.3);
+    expect(board.x + width - story.x - story.width).toBeLessThanOrEqual(Math.max(96, width - 1424));
+  });
+}
+
 test("steps through the game with the buttons under the board", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
   const slider = page.getByRole("slider", { name: "Your chances" });

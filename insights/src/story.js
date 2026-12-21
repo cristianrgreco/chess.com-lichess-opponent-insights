@@ -13,6 +13,7 @@ const EVEN = { low: 42, high: 58 };
 const NEVER_WORSE = 48;
 const LEVEL = { low: 40, high: 60 };
 const YOUR_MOVES_BEFORE = [2, 4];
+const UNEXPLAINED_GAP = 25;
 
 export const LEVELS = { plain: "plain", middle: "middle", strong: "strong" };
 const MOMENTS = {
@@ -52,8 +53,16 @@ export function tellStory(game, chances) {
   };
   const kind = findKind({ result, ending, plies: moves.length }, facts);
   const turn = findTurn(kind, facts);
-  return { kind, turn: turn?.ply ?? null, headline: findHeadline(kind, turn, game, chances, facts) };
+  return {
+    kind,
+    turn: turn?.ply ?? null,
+    isFinal: turn !== undefined && isFinal(turn, result, chances),
+    headline: findHeadline(kind, turn, game, chances, facts),
+  };
 }
+
+const isFinal = ({ ply }, result, chances) =>
+  result === "lost" && chances.slice(ply + 2, -1).every((chance) => chance < LEVEL.low);
 
 function findDecisive(result, yours, theirs) {
   if (result === "lost") return yours.findLast(({ before, after }) => before >= 40 && after < 40);
@@ -192,12 +201,25 @@ const isDecided = ({ before, after }) => Math.min(before, after) >= WINNING || M
 
 export function findMoments(game, chances, { turn }, level) {
   const { swing, most } = MOMENTS[level];
-  const candidates = findSwings(chances)
+  const swings = findSwings(chances);
+  const candidates = swings
     .filter(({ ply, change }) => ply !== turn && (isMine(game, ply) ? -change : change) >= swing)
     .filter((move) => !isDecided(move));
-  return candidates
-    .toSorted((a, b) => Math.abs(b.change) - Math.abs(a.change))
-    .slice(0, most)
+  const picked = candidates.toSorted((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, most);
+  const told = [...picked, ...swings.filter(({ ply }) => ply === turn)].toSorted((a, b) => a.ply - b.ply);
+  return fillGaps(told, candidates)
     .map(({ ply }) => ply)
-    .toSorted((a, b) => a - b);
+    .filter((ply) => ply !== turn);
+}
+
+function fillGaps(told, candidates) {
+  return told.flatMap((move, index) => {
+    const next = told[index + 1];
+    const gap = next ? next.before - move.after : 0;
+    if (Math.abs(gap) < UNEXPLAINED_GAP) return [move];
+    const between = candidates.filter(
+      ({ ply, change }) => ply > move.ply && ply < next.ply && Math.sign(change) === Math.sign(gap),
+    );
+    return between.length ? [move, biggest(between)] : [move];
+  });
 }

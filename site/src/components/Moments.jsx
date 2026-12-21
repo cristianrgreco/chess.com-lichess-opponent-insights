@@ -2,9 +2,16 @@ import { useState } from "react";
 import { MoveText } from "@/components/MoveText.jsx";
 import { isFair, isMissedMate, isPlain, isRepeatedByYourMiss, isSmall, toneOf } from "@/game/moments.js";
 import { useText } from "@/hooks/useText.js";
-import { describeClock, describeMoment, describeOpening, describeSwing, moveName } from "@/text/describe.js";
+import {
+  describeClock,
+  describeMoment,
+  describeOpening,
+  describeSwing,
+  losingMove,
+  moveName,
+} from "@/text/describe.js";
 
-const TURN_TEXT = { won: "turnedIt", lost: "decidedIt" };
+const LOSING_TEXTS = { decided: "decidedIt", letGo: "letItGo", lostLead: "lostTheLead" };
 
 export function Moments({ game, analysis, selected, revealed, onSelect }) {
   const text = useText();
@@ -20,8 +27,8 @@ export function Moments({ game, analysis, selected, revealed, onSelect }) {
   function describe(moment) {
     if (!moment.isTurn)
       return describeMoment(text, game, analysis, moment, { isRevealed: revealed.has(moment.ply) }).join(" ");
-    const key = game.result === "drew" ? (moment.mine ? "letItGo" : "turnedIt") : TURN_TEXT[game.result];
-    return t(key);
+    if (game.result === "lost") return t(LOSING_TEXTS[losingMove(analysis.story, moment)]);
+    return t(game.result === "drew" && moment.mine ? "letItGo" : "turnedIt");
   }
 
   return (

@@ -2,7 +2,7 @@
 
 exports[`chesscom-000 > tells the expected story 1`] = `
 "lost by resignation: lostInOneMove, plain
-headline: levelUntil 14
+decided, headline: levelUntil 14
 card: theyMissedMate
 accuracy: 83 and 92
 * you 14…O-O 51>12 ignoredMaterialThreat
@@ -30,7 +30,7 @@ accuracy: 92 and 85
 
 exports[`chesscom-003 > tells the expected story 1`] = `
 "lost by checkmate: thrownAway, plain
-headline: winningTwice lost
+decided, headline: winningTwice lost
 card: missedPiece
 accuracy: 64 and 71
   you 7.d4 89>48 fork
@@ -97,9 +97,10 @@ exports[`chesscom-010 > tells the expected story 1`] = `
 "won by checkmate: comeback, plain
 headline: comeback 9
 card: theyMissedPiece
-accuracy: 50 and 45
+accuracy: 51 and 45
 * they 11.Nxc6 21>81 gainsTime
   you 12…Rxd8 81>20 better
+  they 23.Bxb5 11>52 betterDefence
   they 24.Rc1 50>98 pieceMovedIntoDanger"
 `;
 
@@ -124,7 +125,7 @@ accuracy: 70 and 45
 
 exports[`chesscom-013 > tells the expected story 1`] = `
 "lost by checkmate: lostInOneMove, plain
-headline: decidedOn 35
+decided, headline: decidedOn 35
 card: whereTurned
 accuracy: 77 and 91
 * you 35…Re5 50>0 allowsMate"
@@ -132,7 +133,7 @@ accuracy: 77 and 91
 
 exports[`chesscom-014 > tells the expected story 1`] = `
 "lost by resignation: lostInOneMove, plain
-headline: decidedOn 15
+decided, headline: decidedOn 15
 card: whereTurned
 accuracy: 78 and 82
   you 5…Be6 45>22 better
@@ -161,7 +162,7 @@ accuracy: 77 and 61
 
 exports[`chesscom-022 > tells the expected story 1`] = `
 "lost by resignation: lostEarly, plain
-headline: decidedOn 13
+decided, headline: decidedOn 13
 card: resignedWithTime
 accuracy: 56 and 81
 * you 13…Qg6 55>13 pieceLeft"
@@ -187,7 +188,7 @@ accuracy: 86 and 75
 
 exports[`chesscom-030 > tells the expected story 1`] = `
 "lost by resignation: lostEarly, plain
-headline: harderFrom 7
+decided, headline: harderFrom 7
 card: resignedWithTime
 accuracy: 71 and 87
 * you 7…Nf6 30>11 fork"
@@ -195,7 +196,7 @@ accuracy: 71 and 87
 
 exports[`chesscom-031 > tells the expected story 1`] = `
 "lost by resignation: thrownAway, middle
-headline: winningTwice lost
+decided, headline: winningTwice lost
 card: theyMissedPiece
 accuracy: 35 and 40
   they 9…Bxc2 61>84 gainsTime
@@ -208,7 +209,7 @@ accuracy: 35 and 40
 
 exports[`chesscom-033 > tells the expected story 1`] = `
 "lost by resignation: lostEarly, plain
-headline: winningUntil 14
+decided, headline: winningUntil 14
 card: resignedWithTime
 accuracy: 50 and 67
   you 9…g3 50>21 better
@@ -218,7 +219,7 @@ accuracy: 50 and 67
 
 exports[`chesscom-034 > tells the expected story 1`] = `
 "lost by resignation: thrownAway, middle
-headline: aheadThenLost 5 21
+decided, headline: aheadThenLost 5 21
 card: resignedWithTime
 accuracy: 52 and 74
   they 15…c5 55>72 better
@@ -244,7 +245,7 @@ accuracy: 65 and 56
 
 exports[`chesscom-036 > tells the expected story 1`] = `
 "lost by checkmate: missedChance, middle
-headline: chanceCame 17
+decided, headline: chanceCame 17
 card: missedPiece
 accuracy: 69 and 78
   you 5.Bb5 55>9 ignoredThreat
@@ -266,11 +267,12 @@ exports[`chesscom-039 > tells the expected story 1`] = `
 "won by time: savedByClock, middle
 headline: losingButTheyRanOut
 card: theyMissedPiece
-accuracy: 71 and 74
+accuracy: 71 and 73
   they 28.Kc2 28>77 losesMaterial
   you 31…g6 59>11 ignoredThreat
   they 32.Rh6 11>59 missesPiece
   you 32…Nf5 59>22 ignoredMaterialThreat
+  they 41.g7 22>50 gainsTime
   you 61…a3 50>8 promotion"
 `;
 
@@ -325,7 +327,7 @@ accuracy: 90 and 79
 
 exports[`chesscom-054 > tells the expected story 1`] = `
 "lost by resignation: lostInOneMove, middle
-headline: decidedOn 52
+decided, headline: decidedOn 52
 card: whereTurned
 accuracy: 83 and 86
   you 21.Rd1 42>14 pieceMovedIntoDanger
@@ -355,6 +357,7 @@ headline: winningTwice drew
 card: hugeThink
 accuracy: 65 and 66
   you 9.Bg5 82>51 lostAdvantage
+  they 9…Bg4 51>74 losesMaterial
   you 21.Rf3 96>50 missesPiece
   they 21…Rg8 50>73 better
   you 22.Rbf1 73>46 better
@@ -364,7 +367,7 @@ accuracy: 65 and 66
 
 exports[`chesscom-071 > tells the expected story 1`] = `
 "lost by resignation: lostEarly, middle
-headline: levelUntil 8
+decided, headline: levelUntil 8
 card: resignedWithTime
 accuracy: 53 and 84
   you 6.Qe2 56>35 better
@@ -442,7 +445,7 @@ accuracy: 91 and 86
 
 exports[`chesscom-092 > tells the expected story 1`] = `
 "lost by time: lostInOneMove, strong
-headline: decidedOn 41
+decided, headline: decidedOn 41
 card: longThink
 accuracy: 86 and 89
   they 27.a5 32>47 ignoredMaterialThreat
@@ -489,7 +492,7 @@ accuracy: 88 and 94"
 
 exports[`lichess-106 > tells the expected story 1`] = `
 "lost by checkmate: thrownAway, middle
-headline: winningTwice lost
+decided, headline: winningTwice lost
 card: theyMissedMate
 accuracy: 57 and 82
   they 24…Rbc7 79>89 better
@@ -524,8 +527,9 @@ exports[`lichess-113 > tells the expected story 1`] = `
 "lost by time: outOfTimeAhead, middle
 headline: outOfTimeAhead
 card: missedPiece
-accuracy: 58 and 56
+accuracy: 58 and 55
   you 29…Qd7 90>58 lostAdvantage
+  they 32.Bh3 68>90 fork
   you 33…Bxh3 95>43 missesPiece
   they 34.Bf4 43>100 allowsMate
   you 34…Bg4 100>41 missesMate
@@ -534,7 +538,7 @@ accuracy: 58 and 56
 
 exports[`lichess-117 > tells the expected story 1`] = `
 "lost by checkmate: lostInOneMove, plain
-headline: harderFrom 6
+decided, headline: harderFrom 6
 card: theyMissedMate
 accuracy: 81 and 96
 * you 6…b4 25>5 ignoredThreat"
@@ -542,7 +546,7 @@ accuracy: 81 and 96
 
 exports[`lichess-129 > tells the expected story 1`] = `
 "lost by resignation: lostInOneMove, strong
-headline: decidedOn 20
+decided, headline: decidedOn 20
 card: longThink
 accuracy: 80 and 88
   you 7.dxc5 54>35 kingAttack
