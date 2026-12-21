@@ -14,19 +14,21 @@ import {
 
 export function describeCard(text, game, analysis, options) {
   const { view, moment, quiz, reply, isRevealed, objection = null, canContinue = false } = options;
-  const { isElsewhere = false, hasNext = false } = options;
+  const { isElsewhere = false, onward = null } = options;
   const whatIf = objection && {
     action: "showWhatIf",
     label: text.t("whatIf", { move: nameMove(objection.start + 1, objection.tempting.san) }),
   };
-  if (view.mode === "line") return withButton(describeLine(text, game, analysis, view, moment), whatIf);
+  if (view.mode === "line") {
+    const lineCard = withButton(describeLine(text, game, analysis, view, moment), whatIf);
+    return view.line.kind === "reply" ? lineCard : withButton(lineCard, onward);
+  }
   if (view.mode === "try") {
     const quizCard = describeQuiz(text, game, analysis, view);
     const next = canContinue && { action: "showNext", label: text.t("showNext") };
     const card = withButton(withButton(withoutTakingBack(quizCard, view), whatIf), next);
-    if (!hasNext || !isSolved(view)) return card;
-    const others = card.buttons.map((button) => ({ ...button, isMain: false }));
-    return { ...card, buttons: [{ action: "nextGame", label: text.t("nextGame"), isMain: true }, ...others] };
+    if (!onward || !isSolved(view)) return card;
+    return withButton({ ...card, buttons: card.buttons.map((button) => ({ ...button, isMain: false })) }, onward);
   }
   const buttons = momentButtons(text, game, moment, quiz, reply);
   const wayBack = isElsewhere

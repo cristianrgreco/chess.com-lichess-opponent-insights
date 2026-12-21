@@ -1758,6 +1758,11 @@ a.button {
   stroke-linejoin: round;
 }
 
+.game-row__check {
+  stroke: var(--good);
+  stroke-width: 3;
+}
+
 .game-row--viewed {
   background: none;
   box-shadow: inset 0 0 0 1px var(--line);

@@ -24,16 +24,17 @@ Sign in to AWS as `check-production` describes, with the checks user's key, and 
 
 The website sends counts with no ID, from `site/src/usage.js` to `receiveReport`. Each line in the log is JSON with an `event`:
 
-| Event      | Sent                                             | Says                                                                                                                       |
-| ---------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
-| `visit`    | Once a day for each browser                      | New or not, weeks since the first visit, first visit this week or month, source, language, phone, extension, build         |
-| `player`   | Once a day for each browser and site             | The player's own rating, rounded down to 200 points, and the speed of the game                                             |
-| `use`      | Every 15 seconds while something is being used   | One line for each part that was used, with how many times, and whether it was that browser's first use of it that day      |
-| `error`    | At most three for each page load                 | An error in our own code, without addresses, with the page and the build                                                   |
-| `feedback` | When a player answers "Was this useful?"         | The answer, the reasons, the note, and the explanation, position and move it's about                                       |
+| Event      | Sent                                           | Says                                                                                                                  |
+| ---------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `visit`    | Once a day for each browser                    | New or not, weeks since the first visit, first visit this week or month, source, language, phone, extension, build    |
+| `player`   | Once a day for each browser and site           | The player's own rating, rounded down to 200 points, and the speed of the game                                        |
+| `use`      | Every 15 seconds while something is being used | One line for each part that was used: how many times, and whether that took the browser to its 1st, 2nd, 5th or 10th that day |
+| `error`    | At most three for each page load               | An error in our own code, without addresses, with the page and the build                                              |
+| `feedback` | When a player answers "Was this useful?"       | The answer, the reasons, the note, and the explanation, position and move it's about                                  |
 
 - **Visitors in a day** is the number of `visit` lines. **In a week**, add up `isFirstThisWeek` from Monday to Sunday, and **in a month**, `isFirstThisMonth`. Never add up daily visitors: the same person counts again each day.
 - **The share who used something** is `sum(isFirstToday)` for that part, divided by the visitors on the same days.
+- **How much each person does** comes from `reaches2`, `reaches5` and `reaches10`: "40 visitors opened a game, 25 of them two or more and 6 at least ten". One part can't be tied to another, so "did those who solved it also come back?" can't be answered.
 - **They're browsers, not people.** Two devices count twice, and so does someone who clears their data. Private windows count as new each time. Browsers that opted out or send Global Privacy Control don't count at all.
 - **Ratings** are what the player had in the newest game, and Lichess's are a few hundred points higher than Chess.com's for the same player. Keep the sites apart.
 - **`from`** is `card` for the extension's card, `direct` for a typed address or an app that hides the source, or the website that linked to us.
@@ -49,7 +50,7 @@ Fewer than about 100 visitors say little about shares: give the numbers, not per
 - **Do people come back?** Compare the visitors who aren't new with the new ones of the weeks before. That matters more than how many are new.
 - **Where do they stop?** Follow `openHome` → `giveName` → `openList` → `openGame` → `showBetter` or `startTry`. The biggest drop is the thing to fix first.
 - **Do they try the moves, and can they?** Every try counts as `startTry`, wherever it started, and ends as `solveFirst` (first go), `solveLater` (after a miss), `solveShown` (after "Show me") or, when none of those follows, giving up. Compare `startTry` with `showBetter`: the user made showing the main button because players rarely know the better move, so check whether that was right. Many giving up means that the positions are too hard, or that it isn't clear what to do.
-- **Do they want to know more?** `showNext`, `showWhatIf` and `showReply` say how many follow the line after the answer.
+- **Do they want to know more?** `showNext`, `showWhatIf` and `showReply` say how many follow the line after the answer, and `nextInsight` how many go on to the next moment of the same game.
 - **What's useless?** Parts that under 2% of visitors use after a month are candidates for removal. First check that they can be found.
 - **What's missing?** Notes, issues and reviews say so directly. `problem_unsupported` and `problem_notPublished` show games that people wanted and we couldn't read, and `from` shows who sends players here.
 - **Is it for the right players?** The ratings say whether the plain wording for beginners (`LEVELS` in `insights/src/story.js`) matters more than detail for strong players.

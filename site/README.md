@@ -21,6 +21,7 @@ Then open http://localhost:5180 and type a username.
 - It reads those games quietly in the background, lost ones first, so that patterns, headlines and comparisons need no click. It uses one or two workers, stops while a game is being opened or the tab is hidden, runs in one tab at a time, and can be paused for good. The list never says which games it has read, only which ones the player has viewed. Once a game is read, its row says what mattered in it and draws the player's chances.
 - The browser asks Chess.com and Lichess directly, never through our API, so their limits apply to each player on their own. Requests to a site wait for each other, as both sites ask, and a site that answers "too many requests" is left alone for a minute.
 - When a move wins something within three moves, the puzzle plays the whole line, with the opponent's best answers in between, and says what was won. Otherwise it stops at the one move, and "See what comes next" plays the engine's line.
+- After each moment, the main button goes to the next one in the same game that the player hasn't seen, the biggest swing first (`nextInsight`). "Next game" only comes when nothing is left.
 - The answer to a puzzle stays hidden until it's found or asked for: the text says what kind of chance it was (`tease_…` messages), the arrow waits, and "Next time" never names the move. A test checks it for every recorded game.
 - `/practice` replays five of the player's own turning points, from lost and drawn games. It uses the same puzzle code as the game page (`src/game/puzzle.js`, `src/hooks/usePuzzle.js`). It starts with the first position found, keeps the set while the player looks at a game, and says what the set had in common. What wasn't found first time comes back the next day, and the rest after two weeks.
 - A better move is shown until its captures are over, so a sacrifice doesn't stop a piece down. "What if" answers the most tempting capture against it, and each player's row shows what they're ahead by.
@@ -53,7 +54,7 @@ All of it is in `src/text/en.js` and `src/text/ru.js`. Numbers are there as fact
 
 Only the released build sends anything, to `receiveReport` in `server/`:
 
-- **Counts**, from `src/usage.js`: a visit once a day, the player's rating to within 200 points, which parts get used (`src/uses.js`), cards opened, how long an analysis took, and errors. They have no ID, so they can't be tied together. A browser can opt out on the privacy page, or by sending Global Privacy Control.
+- **Counts**, from `src/usage.js`: a visit once a day, the player's rating to within 200 points, which parts get used (`src/uses.js`) and how often that browser had already used them that day, cards opened, how long an analysis took, and errors. They have no ID, so they can't be tied together. A browser can opt out on the privacy page, or by sending Global Privacy Control.
 - **Answers to "Was this useful?"**, from `src/components/Feedback.jsx`.
 
 To count something new, add its name to `src/uses.js` and call `countUse`. When what's sent changes, change `PRIVACY.md`, the website's privacy page and the `review-usage` skill too, which explains how to read it all. A unit test checks that the server accepts feedback about every explanation the site can give.

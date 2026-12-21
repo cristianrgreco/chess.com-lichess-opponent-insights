@@ -249,6 +249,28 @@ test("says which games the player has viewed, and not which ones have been read"
   await expect(rows(page).first().getByRole("img", { name: "Viewed" })).toBeVisible();
 });
 
+test("turns the eye into a check once a game has nothing left to teach", async ({ page }) => {
+  await showChesscomGames(page, ["chesscom-031", "chesscom-037"]);
+  await page.addInitScript(() => localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" })));
+  await page.goto("/games?lang=en");
+  await rows(page).first().click();
+  await expect(page.locator(".advice")).toBeVisible();
+  await expect(page.getByText("Working out why")).toHaveCount(0);
+  const card = page.locator(".card").first();
+
+  await card.getByRole("button", { name: "Show a better move" }).click();
+  const onward = card.getByRole("button", { name: /^Next: move/ });
+  while ((await onward.count()) > 0) {
+    await onward.click();
+    await card.getByRole("button", { name: /^Show (?:a better|the) move$/ }).click();
+  }
+  await expect(card.getByRole("button", { name: "Next game" })).toBeVisible();
+  await page.goBack();
+
+  await expect(rows(page).first().getByRole("img", { name: "Nothing left to look at" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Viewed" })).toHaveCount(0);
+});
+
 test("groups the games by time, and gets older ones when asked", async ({ page }) => {
   const daysAgo = (days) => Math.floor(Date.now() / 1000) - days * 86_400;
   const [today, longAgo] = [daysAgo(0), daysAgo(400)];
@@ -758,7 +780,7 @@ test("counts visits, ratings and what's used, without saying who, and only once 
   ]);
   expect(ofType("player")).toEqual([{ type: "player", site: "chesscom", rating: 1000, speed: "blitz" }]);
   expect(ofType("use")[0].counts).toMatchObject({ openGame: 1, showBetter: 1 });
-  expect(ofType("use")[0].firsts).toContain("showBetter");
+  expect(ofType("use")[0].before).toMatchObject({ showBetter: 0 });
   expect(JSON.stringify(reports)).not.toMatch(/Opponent|chesscom-031|1064|1052/);
 
   await page.reload();
@@ -766,7 +788,7 @@ test("counts visits, ratings and what's used, without saying who, and only once 
   await page.getByRole("button", { name: "Show a better move" }).click();
   await page.clock.runFor(16_000);
   await expect.poll(() => ofType("use")).toHaveLength(2);
-  expect(ofType("use")[1].firsts).not.toContain("showBetter");
+  expect(ofType("use")[1].before).toMatchObject({ showBetter: 1 });
   expect([ofType("visit").length, ofType("player").length]).toEqual([1, 1]);
 });
 

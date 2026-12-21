@@ -459,3 +459,26 @@ test("says when it's your turn on the board, and marks a wrong and a right move"
   await page.getByRole("button", { name: "Back to the game" }).click();
   await expect(board).not.toHaveClass(/board--your-turn/);
 });
+
+test("goes through what the game has to teach, the biggest first, before leaving it", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  await expect(page.locator(".advice")).toBeVisible();
+  await expect(page.getByText("Working out why")).toHaveCount(0);
+  await page.getByRole("button", { name: "Show a better move" }).click();
+  await expect(heading(page)).toHaveText("14.Qxc2");
+
+  const visited = [];
+  const onward = card(page).getByRole("button", { name: /^Next: move/ });
+  while ((await onward.count()) > 0) {
+    await onward.click();
+    visited.push(await heading(page).textContent());
+    await card(page)
+      .getByRole("button", { name: /^Show (?:a better|the) move$/ })
+      .click();
+  }
+
+  expect(visited[0]).toBe("13.Qa4");
+  expect(visited).not.toContain("13…\u2060Nf6");
+  expect(new Set(visited).size).toEqual(visited.length);
+  expect(visited.length).toBeGreaterThan(1);
+});

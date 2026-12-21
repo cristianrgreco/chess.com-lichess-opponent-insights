@@ -19,10 +19,14 @@ const LONGEST_MESSAGE = 200;
 const HIGHEST_RATING = 4_000;
 const RATING_BAND = 200;
 const MOST_WEEKS = 520;
-const MOST_TIMES = 999;
+const MOST_TIMES = 9_999;
 
 const isBoolean = (value) => typeof value === "boolean";
 const isCount = (value, most) => Number.isInteger(value) && value >= 0 && value <= most;
+const isCounts = (value) =>
+  value !== null &&
+  typeof value === "object" &&
+  Object.entries(value).every(([name, times]) => USES.includes(name) && isCount(times, MOST_TIMES));
 const isText = (value, longest) => typeof value === "string" && value.length <= longest;
 const isMatch = (value, pattern) => typeof value === "string" && pattern.test(value);
 const toNumbers = (values) =>
@@ -53,15 +57,19 @@ const REPORTS = {
     record: ({ site, rating, speed }) => log("player", { site, rating, speed }),
   },
   use: {
-    isValid: ({ counts, firsts }) =>
-      counts !== null &&
-      typeof counts === "object" &&
-      Object.entries(counts).every(([name, times]) => USES.includes(name) && isCount(times, MOST_TIMES)) &&
-      Array.isArray(firsts) &&
-      firsts.every((name) => Object.hasOwn(counts, name)),
-    record: ({ counts, firsts }) => {
+    isValid: ({ counts, before }) =>
+      isCounts(counts) && isCounts(before) && Object.keys(counts).every((name) => Object.hasOwn(before, name)),
+    record: ({ counts, before }) => {
       for (const [name, times] of Object.entries(counts)) {
-        log("use", { name, times, isFirstToday: firsts.includes(name) });
+        const reaches = (total) => before[name] < total && before[name] + times >= total;
+        log("use", {
+          name,
+          times,
+          isFirstToday: reaches(1),
+          reaches2: reaches(2),
+          reaches5: reaches(5),
+          reaches10: reaches(10),
+        });
       }
     },
   },

@@ -17,6 +17,7 @@ export const USES = [
   "showAnswer",
   "selectMoment",
   "stepThrough",
+  "nextInsight",
   "nextGame",
   "finishPractice",
   "choosePattern",

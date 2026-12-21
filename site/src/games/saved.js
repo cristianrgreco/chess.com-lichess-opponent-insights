@@ -83,22 +83,46 @@ export function readPractised() {
 export const savePractised = (practised) => lasting.set(PRACTISED, JSON.stringify(practised));
 
 const VIEWED = "viewed";
-const MOST_VIEWED = 2000;
-const viewedKeyOf = ({ site, id, side }) => [site, id, side].join("/");
-function readViewed() {
+const FINISHED = "finished";
+const MOST_MARKED = 2000;
+const markKeyOf = ({ site, id, side }) => [site, id, side].join("/");
+function readMarks(name) {
   try {
-    return JSON.parse(lasting.get(VIEWED)) ?? [];
+    return JSON.parse(lasting.get(name)) ?? [];
   } catch {
     return [];
   }
 }
-export function findViewed(games) {
-  const viewed = new Set(readViewed());
-  return new Set(games.filter((game) => viewed.has(viewedKeyOf(game))));
+function saveMark(name, game) {
+  const others = readMarks(name).filter((key) => key !== markKeyOf(game));
+  lasting.set(name, JSON.stringify([markKeyOf(game), ...others].slice(0, MOST_MARKED)));
 }
-export function saveViewed(game) {
-  const others = readViewed().filter((key) => key !== viewedKeyOf(game));
-  lasting.set(VIEWED, JSON.stringify([viewedKeyOf(game), ...others].slice(0, MOST_VIEWED)));
+export const saveViewed = (game) => saveMark(VIEWED, game);
+export const saveFinished = (game) => saveMark(FINISHED, game);
+
+const LEARNED = "learned";
+function readAllLearned() {
+  try {
+    return JSON.parse(lasting.get(LEARNED)) ?? [];
+  } catch {
+    return [];
+  }
+}
+export const readLearned = (game) => new Map(readAllLearned()).get(markKeyOf(game)) ?? [];
+export function saveLearned(game, insights) {
+  const others = readAllLearned().filter(([key]) => key !== markKeyOf(game));
+  lasting.set(LEARNED, JSON.stringify([[markKeyOf(game), insights], ...others].slice(0, MOST_MARKED)));
+}
+
+export function findMarks(games) {
+  const [viewed, finished] = [VIEWED, FINISHED].map((name) => new Set(readMarks(name)));
+  return new Map(
+    games.flatMap((game) => {
+      const key = markKeyOf(game);
+      if (finished.has(key)) return [[game, FINISHED]];
+      return viewed.has(key) ? [[game, VIEWED]] : [];
+    }),
+  );
 }
 
 const HAS_EXTENSION = "has-extension";
