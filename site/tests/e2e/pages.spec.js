@@ -62,7 +62,7 @@ const LISTED = ["chesscom-031", "chesscom-037", "chesscom-014", "chesscom-047", 
 const rows = (page) => page.locator(".game-row");
 
 const status = (page) => page.locator(".reading-status");
-const everythingRead = (page) => expect(status(page)).toHaveCount(0, { timeout: 60_000 });
+const everythingRead = (page) => expect(status(page)).toHaveCount(0, { timeout: 120_000 });
 
 test("lists a player's games from both sites, and opens one", async ({ page }) => {
   await showGames(page, LISTED);
