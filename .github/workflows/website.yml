@@ -78,7 +78,7 @@ jobs:
   deploy:
     name: Deploy website
     needs: [insights, website]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.WEBSITE_HOSTED == 'true'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     environment: aws
     permissions:
@@ -112,7 +112,12 @@ jobs:
             aws cloudformation describe-stacks --stack-name chess-analytics-prod \
               --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text
           }
-          bucket=$(output siteBucketName)
+          for attempt in $(seq 1 45); do
+            bucket=$(output siteBucketName)
+            [ -n "$bucket" ] && [ "$bucket" != "None" ] && break
+            sleep 20
+          done
+          test -n "$bucket" && test "$bucket" != "None"
           distribution=$(output siteDistributionId)
           echo "::add-mask::$bucket"
           echo "::add-mask::$distribution"

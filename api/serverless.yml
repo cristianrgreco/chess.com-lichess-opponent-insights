@@ -44,11 +44,6 @@ package:
     - "!github-deploy.yml"
 
 resources:
-  Conditions:
-    hostWebsite:
-      Fn::Equals:
-        - ${env:HOST_WEBSITE, 'false'}
-        - "true"
   Resources:
     productionChecksUser:
       Type: AWS::IAM::User
@@ -98,7 +93,6 @@ resources:
               Resource:
                 Ref: AWS::StackId
     siteBucket:
-      Condition: hostWebsite
       Type: AWS::S3::Bucket
       Properties:
         PublicAccessBlockConfiguration:
@@ -114,7 +108,6 @@ resources:
             - ServerSideEncryptionByDefault:
                 SSEAlgorithm: AES256
     siteOriginAccessControl:
-      Condition: hostWebsite
       Type: AWS::CloudFront::OriginAccessControl
       Properties:
         OriginAccessControlConfig:
@@ -124,7 +117,6 @@ resources:
           SigningBehavior: always
           SigningProtocol: sigv4
     siteRoutes:
-      Condition: hostWebsite
       Type: AWS::CloudFront::Function
       Properties:
         Name:
@@ -142,7 +134,6 @@ resources:
             return request;
           }
     siteHeaders:
-      Condition: hostWebsite
       Type: AWS::CloudFront::ResponseHeadersPolicy
       Properties:
         ResponseHeadersPolicyConfig:
@@ -173,7 +164,6 @@ resources:
                 Value: same-origin
                 Override: true
     siteDistribution:
-      Condition: hostWebsite
       Type: AWS::CloudFront::Distribution
       Properties:
         Tags:
@@ -209,7 +199,6 @@ resources:
                 FunctionARN:
                   Fn::GetAtt: [siteRoutes, FunctionMetadata.FunctionARN]
     siteBucketPolicy:
-      Condition: hostWebsite
       Type: AWS::S3::BucketPolicy
       Properties:
         Bucket:
@@ -229,14 +218,11 @@ resources:
                     Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${siteDistribution}
   Outputs:
     siteBucketName:
-      Condition: hostWebsite
       Value:
         Ref: siteBucket
     siteDistributionId:
-      Condition: hostWebsite
       Value:
         Ref: siteDistribution
     siteUrl:
-      Condition: hostWebsite
       Value:
         Fn::Sub: https://${siteDistribution.DomainName}
