@@ -2,6 +2,7 @@ import { fetchAnalytics as fetchChesscomAnalytics } from "../core/chesscom/fetch
 import { fetchAnalytics as fetchLichessAnalytics } from "../core/lichess/fetch-analytics.js";
 import { ratingBand } from "../core/rating-band.js";
 import { isTimeout, UpstreamError, withDeadline } from "../core/upstream.js";
+import { recordLookup } from "./lookup-metrics.js";
 import { errorResponse, response, withResponseLog } from "./responses.js";
 import { getHeader, isUsername, trimmed } from "./validation.js";
 
@@ -45,7 +46,11 @@ export const fetchUserAnalytics = withResponseLog(async function fetchUserAnalyt
   } catch (err) {
     return upstreamErrorResponse(err);
   }
-});
+}, recordAnswer);
+
+function recordAnswer({ queryStringParameters }, answer) {
+  recordLookup(queryStringParameters ?? {}, answer);
+}
 
 async function analyticsResponse(fetchAnalytics) {
   const analytics = await withDeadline(fetchAnalytics);

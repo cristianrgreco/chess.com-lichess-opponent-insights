@@ -47,9 +47,11 @@ Set the region with `AWS_REGION=eu-west-2`. zsh doesn't split variables into wor
 - API Gateway: `prod-chess-analytics`.
 - Logs: `/aws/lambda/chess-analytics-prod-*`, kept for 14 days. Metrics go back further.
 
+The user can see the same metrics on the [dashboard](https://eu-west-2.console.aws.amazon.com/cloudwatch/home?region=eu-west-2#dashboards/dashboard/chess-analytics-prod), signed in to AWS. The checks user can't open it, so use the scripts.
+
 The scripts in this folder need `aws`, `jq` and `node`:
 
-- `metrics.sh <start> [end]` prints one row per day: the analytics function's calls, errors, throttles and duration, and API Gateway's requests, 4XX, 5XX and p95 latency. Times are ISO 8601, such as `2026-12-09T20:30:00Z`.
+- `metrics.sh <start> [end]` prints one row per day: the analytics function's calls, errors, throttles and duration, API Gateway's requests, 4XX, 5XX and p95 latency, and our own metrics, which leave out the live tests: lookups that worked on each site, failures and rejected lookups. Times are ISO 8601, such as `2026-12-09T20:30:00Z`.
 - `insights.sh <start> <end|now> <query>` runs a Logs Insights query on the analytics function's logs and prints the rows tab-separated.
 
 ## Logs Insights queries

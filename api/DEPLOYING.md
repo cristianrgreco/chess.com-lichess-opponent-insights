@@ -48,3 +48,40 @@ With admin credentials for the account, in `api/`:
 ## Changing what deploys may do
 
 Edit `github-deploy.yml`, then deploy it with step 1 above before merging the pull request that needs it.
+
+## What it costs
+
+These are the allowances that never run out, from AWS's pricing pages on 21 December 2026:
+
+|                       | Free every month                                                    | What we use                                             |
+| --------------------- | ------------------------------------------------------------------- | ------------------------------------------------------- |
+| CloudWatch metrics    | 10 of our own. AWS's metrics for Lambda and API Gateway don't count | 5, listed in `src/core/metrics.js`                      |
+| CloudWatch dashboards | 3, with up to 50 metrics each                                       | 1, in `dashboard.js`                                    |
+| CloudWatch logs       | 5 GB                                                                | Far less. Kept for 14 days                              |
+| Lambda                | 1 million requests and 400,000 GB-seconds                           | 512 MB for each lookup, so 400,000 lookups of 2 seconds |
+| Budget emails         | All                                                                 | 1 budget                                                |
+
+**API Gateway is the exception.** Its free million requests a month end 12 months after the account was opened. After that it's about $3.50 a million, so 10,000 lookups cost about 4 cents.
+
+To stay free:
+
+- **Give our metrics no dimensions.** Each new combination of values is billed as another metric, at $0.30 a month. A username, a game type or a version would make thousands. Put those in the logs, which can be counted with Logs Insights.
+- Add a metric only to `METRICS`. A test fails at the eleventh, and `recordMetrics` refuses any name that isn't there. The 10 are for the whole AWS account, so count other projects' too.
+- Don't turn on API Gateway's detailed metrics, or alarms on more than 10 metrics.
+- Never share the dashboard publicly. It shows usage, and anyone with a public link could see it.
+
+Nothing limits how many requests the API takes: the usage plan in `serverless.yml` only applies to requests with an API key, and ours have none. AWS can't cap spending either, so an email warns instead. Step 1 of the setup makes it when given an address. The address stays in AWS and never goes in the repo:
+
+```bash
+aws cloudformation deploy --region eu-west-2 --stack-name chess-analytics-github-deploy --template-file github-deploy.yml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides budgetEmail=<your address>
+```
+
+It emails when the account has spent half of $1 in a month, or is heading for more than $1. Set `budgetDollars` to change that. Later deploys of the stack keep both values. AWS updates costs a few times a day, so the email can be hours late.
+
+To stop the API at once, at the cost of the panel not working:
+
+```bash
+aws lambda put-function-concurrency --region eu-west-2 --function-name chess-analytics-prod-fetchUserAnalytics --reserved-concurrent-executions 0
+```
+
+`aws lambda delete-function-concurrency` with the same region and name starts it again.
