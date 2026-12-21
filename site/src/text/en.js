@@ -56,11 +56,14 @@ export default {
     homeTogether: "How the two work together",
     step_duringStat: "won as White",
     step_duringTitle: "When a game starts",
-    step_duringText: "The extension shows who you’re up against, next to the board.",
+    step_duringText:
+      "The Chrome extension shows how your opponent plays, from their last 64 games: their results, favourite openings and how they use the clock.",
     step_afterTitle: "When it ends",
-    step_afterText: "A card shows the turning point. One click opens the full story here.",
+    step_afterText:
+      "Stockfish reads the game on your own computer, and a card names the move that decided it. One click opens the whole game here, to try that move again.",
     step_reviewTitle: "When you have a minute",
-    step_reviewText: "Try the key move again, and see what keeps costing you games.",
+    step_reviewText:
+      "Your games list shows the habits behind your losses, like leaving a piece in danger. Replay those positions until you find the right move.",
     homePromises: "Fair, private and open",
     promise_fairTitle: "Never during a game",
     promise_fairText: "Stockfish only reads games that have finished. Nothing here helps with a game in progress.",
@@ -422,6 +425,7 @@ export default {
     worksNearly: "{move} is good, but there’s better",
     solution_takes: "That takes their {piece:name}.",
     solution_stops: "{reply} isn’t possible any more.",
+    solution_stopsWinning: "{reply} can’t win your {piece:name} any more.",
     solution_guards: "{reply} isn’t mate any more.",
     helps: "{move} helps, but there’s better",
     solution_compared: "You’re at {chance}%. {played} left you at {after}%.",

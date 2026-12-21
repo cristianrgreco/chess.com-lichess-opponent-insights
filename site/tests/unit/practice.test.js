@@ -121,7 +121,7 @@ test("says why a solution works, and only what's true on the board", () => {
 
     expect(solution).toContain(`${quiz.played} left you at ${Math.round(moment.after)}%.`);
     expect(solution.includes("That takes their")).toBe(Boolean(move.captured));
-    if (solution.includes("isn’t possible any more")) {
+    if (/isn’t possible any more|can’t win your \w+ any more/.test(solution)) {
       explained++;
       const isStillThere = new Chess(move.after)
         .moves({ verbose: true })

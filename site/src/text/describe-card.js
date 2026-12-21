@@ -81,7 +81,7 @@ function quizLabel(t, { isMate, isSafeMove }) {
   return t(isSafeMove ? "findSafe" : "tryYourself");
 }
 
-function describeLine(text, game, analysis, { line }, moment) {
+export function describeLine(text, game, analysis, { line }, moment) {
   const { t } = text;
   const moves = formatMoves(
     line.start,
@@ -195,20 +195,34 @@ function describeQuiz(text, game, analysis, view) {
 
 const WINS_A_PIECE = ["missesPiece", "pieceMovedIntoDanger", "pieceLeft", "ignoredThreat"];
 
-export function describePracticeCard(text, game, analysis, { view, moment, isDone, isLast }) {
+const nextPuzzle = (t, isLast) => ({
+  action: "next",
+  label: t(isLast ? "practiceFinish" : "practiceNext"),
+  isMain: true,
+});
+
+export function describePracticeCard(text, game, analysis, options) {
+  const { view, moment, isDone, isLast, canContinue = false } = options;
   const { t } = text;
-  const card = describeQuiz(text, game, analysis, view);
+  const card = withoutTakingBack(describeQuiz(text, game, analysis, view), view);
   const isStart = !view.attempt && !view.isShown && view.step === 0;
   const others = card.buttons.map((button) => (isDone ? { ...button, isMain: false } : button));
+  const next = canContinue && { action: "showNext", label: t("showNext") };
   return {
     ...card,
     link: null,
     sentences: isStart ? [describeReason(text, game, moment, analysis.level), ...card.sentences] : card.sentences,
     buttons: isDone
-      ? [{ action: "next", label: t(isLast ? "practiceFinish" : "practiceNext"), isMain: true }, ...others]
+      ? [nextPuzzle(t, isLast), next, ...others].filter(Boolean)
       : [...others, { action: "skip", label: t("practiceSkip") }],
   };
 }
+
+export const describePracticeLine = (text, game, analysis, line, isLast) => ({
+  ...describeLine(text, game, analysis, { line }, null),
+  buttons: [nextPuzzle(text.t, isLast)],
+  link: null,
+});
 
 function describeWin(text, analysis, { quiz, attempt }) {
   const { t, language } = text;
@@ -251,10 +265,16 @@ function describeVerdict(text, analysis, view) {
   const isBest = quiz.top === undefined || move.san === quiz.answer || chance >= quiz.top - CLEARLY_LESS;
   return {
     heading: t(isBest ? "works" : "worksNearly", { move: move.san }),
-    swing,
     isGood,
     sentences: describeSolution(text, analysis, view),
   };
+}
+
+function describeStopped(t, { reply, piece, gain = [], price = [] }) {
+  const [only] = gain;
+  const isOnePiece = gain.length === 1 && only.count === 1 && price.length === 0;
+  const threatened = piece ?? (isOnePiece ? only.piece : null);
+  return threatened ? t("solution_stopsWinning", { reply, piece: threatened }) : t("solution_stops", { reply });
 }
 
 function describeSolution(text, analysis, { fen, quiz, attempt: { move, chance, reply } }) {
@@ -268,7 +288,7 @@ function describeSolution(text, analysis, { fen, quiz, attempt: { move, chance, 
   const isGuarded = theirMove && quiz.wins.reply.endsWith("#") && !theirMove.san.endsWith("#");
   const sentences = [
     captured && t("solution_takes", { piece: captured }),
-    isStopped && t("solution_stops", { reply: quiz.wins.reply }),
+    isStopped && describeStopped(t, quiz.wins),
     isGuarded && t("solution_guards", { reply: quiz.wins.reply.replace("#", "") }),
   ].filter(Boolean);
   if (quiz.after === undefined) {

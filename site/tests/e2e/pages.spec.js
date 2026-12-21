@@ -87,7 +87,7 @@ test("reads the games quietly in the background, and shows what lost games have 
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).first()).toContainText("Winning, but out of time");
   await clock.click();
-  await page.getByRole("button", { name: "Most to learn" }).click();
+  await page.getByLabel("Sort by").selectOption("lessons");
   await expect(rows(page).first()).toContainText(/Winning/);
 
   await everythingRead(page);
@@ -332,7 +332,7 @@ test("filters the games, and keeps the filters on the way back", async ({ page }
 
   await lost.click();
   await expect(rows(page)).toHaveCount(count);
-  await page.getByRole("group", { name: "Ended by" }).getByRole("button", { name: /^Time/ }).click();
+  await page.getByLabel("Ended by").selectOption("time");
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).first()).toContainText("Lost on time");
 
@@ -664,9 +664,13 @@ test("replays the player's own mistakes, says why each answer works, and sums up
   await expect(card(page)).toContainText("They were already threatening Bxa4, taking your queen.");
 
   await solveFirst(page);
-  await expect(card(page)).toContainText("That takes their bishop. Bxa4 isn’t possible any more.");
+  await expect(card(page)).toContainText("That takes their bishop. Bxa4 can’t win your queen any more.");
   await expect(card(page)).toContainText("Nb5 left you at 4%.");
   await expect(page.getByRole("heading", { name: "Next time" })).toBeVisible();
+  await expect(card(page).getByRole("button", { name: "Take it back" })).toHaveCount(0);
+  await page.getByRole("button", { name: "See what comes next" }).click();
+  await expect(heading(page)).toHaveText(/^\d+\.Qxc2$/);
+  await expect(card(page)).toContainText(/The engine’s line: \d+\.Qxc2 \S+/);
   await page.getByRole("button", { name: "Next one" }).click();
 
   await expect(question(page)).toHaveText("2 of 3");

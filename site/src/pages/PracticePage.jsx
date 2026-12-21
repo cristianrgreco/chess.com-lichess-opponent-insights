@@ -7,8 +7,9 @@ import { Link } from "@/components/Link.jsx";
 import { Message } from "@/components/Message.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
+import { canContinueFrom, continueFrom } from "@/game/moments.js";
 import { findPuzzles, lessonOf, RESULTS, SET_SIZE } from "@/game/practice.js";
-import { describePuzzleBoard, startPuzzle } from "@/game/puzzle.js";
+import { describeLineBoard, describePuzzleBoard, startPuzzle } from "@/game/puzzle.js";
 import { resumeReading } from "@/games/library.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { gamesAddress, useLocation } from "@/hooks/useLocation.js";
@@ -18,12 +19,13 @@ import { usePracticeSession } from "@/hooks/usePracticeSession.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
 import { useText } from "@/hooks/useText.js";
 import { countUse } from "@/usage.js";
-import { describePracticeCard, describePrompt, isSolved } from "@/text/describe-card.js";
+import { describePracticeCard, describePracticeLine, describePrompt, isSolved } from "@/text/describe-card.js";
 import { describeAdvice, describeHeadline, describeOpponent } from "@/text/describe.js";
 import { localeOf } from "@/text/index.js";
 
 const EMPTY_BOARD = "8/8/8/8/8/8/8/8 w - - 0 1";
 const THEIR_MOVE_MS = 500;
+const STEP_MS = 1000;
 const TONES = { [RESULTS.first]: "good", [RESULTS.later]: "even", [RESULTS.shown]: "bad" };
 const prefersStillness = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const addressOf = (game) => `/${game.site}/${game.id}#${encodeGame(game)}`;
@@ -118,6 +120,14 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
   const [tries, setTries] = useState({ wasShown: false, hasFailed: false });
   const [pointed, setPointed] = useState(null);
   const [isTheirMove, setIsTheirMove] = useState(() => moment.ply > 0 && !prefersStillness());
+  const [shownLine, setShownLine] = useState(null);
+
+  const isPlayingLine = shownLine !== null && shownLine.step < shownLine.line.moves.length;
+  useEffect(() => {
+    if (!isPlayingLine) return undefined;
+    const timer = setTimeout(() => setShownLine((current) => ({ ...current, step: current.step + 1 })), STEP_MS);
+    return () => clearTimeout(timer);
+  }, [isPlayingLine, shownLine?.step]);
 
   useEffect(() => {
     if (!isTheirMove) return undefined;
@@ -136,7 +146,28 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
     onSolved: () => session.record(tries.wasShown ? RESULTS.shown : tries.hasFailed ? RESULTS.later : RESULTS.first),
   });
   const isDone = isSolved(view) || done.some(({ key }) => key === session.current.key);
-  const card = describePracticeCard(text, game, analysis, { view, moment, isDone, isLast: number >= total });
+  const isLast = number >= total;
+  const card = shownLine
+    ? describePracticeLine(text, game, analysis, shownLine.line, isLast)
+    : describePracticeCard(text, game, analysis, {
+        view,
+        moment,
+        isDone,
+        isLast,
+        canContinue: isSolved(view) && canContinueFrom(view),
+      });
+
+  async function showNext() {
+    countUse("showNext");
+    const { quiz: asked, step, fen, attempt } = view;
+    try {
+      const line = await continueFrom(engine, { start: asked.ply + step * 2, fen, move: attempt.move });
+      setShownLine({ line, step: prefersStillness() ? line.moves.length : 1 });
+    } catch (err) {
+      console.error("Couldn't go on from that move", err);
+    }
+  }
+
   const date = new Date(game.playedAt).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" });
   const actions = {
     ...puzzle,
@@ -148,10 +179,16 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
       setTries({ ...tries, wasShown: true });
       puzzle.showAnswer();
     },
+    showNext,
     skip: session.skip,
     next: session.next,
   };
-  const chance = view.attempt?.chance ?? moment.before;
+  const chance = shownLine?.line.chance ?? view.attempt?.chance ?? moment.before;
+  const board = shownLine
+    ? describeLineBoard(shownLine)
+    : isTheirMove
+      ? { fen: game.positions[moment.ply - 1] }
+      : describePuzzleBoard(view);
 
   return (
     <PointerContext value={setPointed}>
@@ -178,15 +215,15 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
             <PlayerRow {...game.players.opponent} fallback={t("opponentFallback")} clock={null} />
             <Position chance={chance}>
               <Board
-                {...(isTheirMove ? { fen: game.positions[moment.ply - 1] } : describePuzzleBoard(view))}
+                {...board}
                 hasLabels
                 site={game.site}
                 pointed={pointed}
                 isFlipped={game.side === "black"}
                 label={t("board")}
-                onPick={puzzle.pick}
-                canDrag={puzzle.canDrag}
-                prompt={isTheirMove ? null : describePrompt(text, view)}
+                onPick={shownLine ? null : puzzle.pick}
+                canDrag={shownLine ? () => false : puzzle.canDrag}
+                prompt={isTheirMove || shownLine ? null : describePrompt(text, view)}
               />
             </Position>
             <PlayerRow

@@ -17,7 +17,7 @@ import { createScenes } from "./store-scenes.js";
 import { STORE_TEXTS } from "./store-texts.js";
 
 const SCENE_URL = "https://store.test/";
-const WEBSITE_PICTURES = ["solved", "solved-card", "habit-1", "habit-2", "habit-3", "habit-4"];
+const WEBSITE_PICTURES = ["solved", "habit-1", "habit-2", "habit-3", "habit-4"];
 
 for (const language of ["en", "ru"]) {
   test.describe(language, () => {

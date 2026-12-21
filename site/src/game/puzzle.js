@@ -41,3 +41,8 @@ export function describePuzzleBoard(view) {
     verdict: status === "judged" ? { square: move.uci.slice(2, 4), isGood } : null,
   };
 }
+
+export function describeLineBoard({ line, step }) {
+  const move = line.moves[step - 1];
+  return { fen: move?.fen ?? line.fen, marks: move ? markMove(move.uci, line.tone) : {} };
+}
