@@ -141,6 +141,7 @@ Rules that shape it:
 - Wrong insights are worse than none. A reason is only given when two searches agree, or a third, deeper one settles it. To check a change, see "Checking on new games" in the insights' README.
 - Never hint that an opponent cheated. Lichess forbids it in public, and playing better than usual doesn't show it.
 - Once the "Postgame" tab is there, it stays. If Lichess is busy or the game can't be read, the card links to the website instead of going away.
+- "Show a better move" is the main button, and "Try it yourself" comes second: the user pointed out on 21 December 2026 that players who knew the better move would have played it. Links that go somewhere else say where ("See the turning point", "Back to 13.Qa4"), and there's only ever one.
 - A better move has to stand up to the obvious objection. The site shows its line until the captures are over, so it never stops in the middle of an exchange or before a sacrifice pays off, and offers "What if" for the most tempting capture against it (`findObjection`). The user asked about both on 21 December 2026.
 - Nothing shows during a game. If the moves don't replay, or it isn't clear that the game was the player's own, show no card.
 

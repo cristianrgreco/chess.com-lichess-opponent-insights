@@ -20,7 +20,7 @@ test("explains a game carried in the link, without asking either site", async ({
 
 test("lets you try the move again, and answers a bad and a good move", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
-  await page.getByRole("button", { name: "Try move 14 again" }).click();
+  await page.getByRole("button", { name: "Try it yourself" }).click();
   await expect(heading(page)).toHaveText("What would you play?");
 
   await page.getByRole("button", { name: "c3, knight, White" }).click();
@@ -47,7 +47,7 @@ test("plays through a better move and their reply", async ({ page }) => {
 
 test("plays a win through to the end, answering for the opponent", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-014")));
-  await page.getByRole("button", { name: "Try move 15 again" }).click();
+  await page.getByRole("button", { name: "Try it yourself" }).click();
   await expect(card(page)).toContainText("It takes 2 moves");
 
   await page.getByRole("button", { name: "b8, knight, Black" }).click();
@@ -81,7 +81,7 @@ test("keeps the answer to itself until it's asked for", async ({ page }) => {
 
 test("says what a solved puzzle won, not that the game is over", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-003")));
-  await page.getByRole("button", { name: "Try move 10 again" }).click();
+  await page.getByRole("button", { name: "Try it yourself" }).click();
   await page.getByRole("button", { name: "Show me" }).click();
   await expect(card(page)).toContainText("It was Qxh8.");
   await page.getByRole("button", { name: /, queen, White/ }).click();
@@ -98,7 +98,9 @@ test("keeps the explanation while stepping away from its move, with a way back",
 
   await page.getByRole("button", { name: "First move", exact: true }).click();
   await expect(heading(page)).toHaveText("13.Qa4");
-  await page.getByRole("button", { name: "Back to move 13" }).click();
+  await expect(card(page).getByRole("button", { name: "Show a better move" })).toBeVisible();
+  await expect(card(page).getByRole("button", { name: "See the turning point" })).toHaveCount(0);
+  await card(page).getByRole("button", { name: "Back to 13.Qa4" }).click();
   await expect(page.getByRole("slider", { name: "Your chances" })).toHaveValue("25");
 });
 
@@ -124,7 +126,7 @@ test("brings the explanation into view when a key move is chosen", async ({ page
 
   await row.click();
 
-  await expect(card(page).getByRole("button", { name: "Try move 13 again" })).toBeInViewport();
+  await expect(card(page).getByRole("button", { name: "Try it yourself" })).toBeInViewport();
   await expect(heading(page)).toBeInViewport();
 });
 
@@ -173,7 +175,7 @@ test("lists the moves that mattered, and shows each one on the board", async ({ 
   await expect(queenMove).toHaveAttribute("aria-pressed", "true");
   await expect(heading(page)).toHaveText("13.Qa4");
   await expect(card(page)).toContainText("13.Qa4 puts your queen where the bishop can take it.");
-  await page.getByRole("button", { name: "Back to move 14" }).click();
+  await page.getByRole("button", { name: "See the turning point" }).click();
   await expect(heading(page)).toHaveText("Move 14 decided it");
 });
 
@@ -212,7 +214,7 @@ test("moves through the game with the keyboard", async ({ page }) => {
 
 test("drags a piece to try a move", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
-  await page.getByRole("button", { name: "Try move 14 again" }).click();
+  await page.getByRole("button", { name: "Try it yourself" }).click();
   await expect(heading(page)).toHaveText("What would you play?");
   const board = page.locator(".board");
   const box = await board.boundingBox();

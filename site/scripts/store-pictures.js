@@ -105,7 +105,7 @@ async function takePictures({ language, locale, habitWidth }) {
   await page.goto(addressOfGame());
   await page.locator(".moments").waitFor({ timeout: 60_000 });
   await page.locator(".moments__note").waitFor({ state: "detached", timeout: 60_000 });
-  await page.locator(".card .button--main").click();
+  await page.locator(".card .button:not(.button--main)").first().click();
   await page.locator(".card .button").first().click();
   await page.locator(".arrow--good").waitFor();
   await page.addStyleTag({ content: "[class*=label] { visibility: hidden }" });

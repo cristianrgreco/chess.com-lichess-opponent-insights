@@ -25,27 +25,22 @@ export function describeCard(text, game, analysis, options) {
     const others = card.buttons.map((button) => ({ ...button, isMain: false }));
     return { ...card, buttons: [{ action: "nextGame", label: text.t("nextGame"), isMain: true }, ...others] };
   }
-  const wayBack = isElsewhere && {
-    action: "backToMoment",
-    label: text.t("backToMove", { number: moveNumber(moment.ply) }),
-    isMain: true,
-  };
-  const buttons = wayBack ? [wayBack] : momentButtons(text, moment, quiz, reply);
-  if (view.selected === null) return { ...describeDecision(text, game, analysis, { isRevealed }), buttons };
-  const turn = turnOf(analysis);
+  const buttons = momentButtons(text, moment, quiz, reply);
+  const wayBack = isElsewhere
+    ? { action: "backToMoment", label: text.t("backTo", { move: moveName(game, moment.ply) }) }
+    : null;
+  if (view.selected === null) {
+    return { ...describeDecision(text, game, analysis, { isRevealed }), buttons, link: wayBack };
+  }
+  const toTheStory = { action: "backToMain", label: text.t(turnOf(analysis) ? "seeTurningPoint" : "backToGame") };
   const isMate = describeMoment(text, game, analysis, moment)[0] === text.t("mateHere");
   return {
     heading: moveName(game, moment.ply),
     swing: isMate || isFair(moment) ? "" : describeSwing(text, moment, analysis.level),
     isGood: toneOf(moment) === "good",
     sentences: describeMoment(text, game, analysis, moment, { isRevealed }),
-    buttons: [
-      ...buttons.filter(({ action }) => action !== "showReply"),
-      {
-        action: "backToMain",
-        label: turn ? text.t("backToMove", { number: moveNumber(turn.ply) }) : text.t("backToGame"),
-      },
-    ],
+    buttons: buttons.filter(({ action }) => action !== "showReply"),
+    link: wayBack ?? toTheStory,
   };
 }
 
@@ -54,21 +49,21 @@ const withButton = (card, button) => (button ? { ...card, buttons: [button, ...c
 export const isSolved = (view) => Boolean(view.attempt?.isGood) && (!view.attempt.isOnLine || isPlayedOut(view));
 
 function momentButtons({ t }, moment, quiz, reply) {
+  const hasAnswer = (moment ? !isFair(moment) : quiz) && !quiz?.isMate;
   return [
-    quiz && { action: "startQuiz", label: quizLabel(t, quiz), isMain: true },
-    (moment ? !isFair(moment) : quiz) &&
-      !quiz?.isMate && {
-        action: "showBest",
-        label: t(moment?.mine || !moment ? "showBetter" : "showMove"),
-      },
+    hasAnswer && {
+      action: "showBest",
+      label: t(moment?.mine || !moment ? "showBetter" : "showMove"),
+      isMain: true,
+    },
+    quiz && { action: "startQuiz", label: quizLabel(t, quiz), isMain: !hasAnswer },
     reply && { action: "showReply", label: t("showReply") },
   ].filter(Boolean);
 }
 
-function quizLabel(t, { ply, isMate, isSafeMove, isReply }) {
+function quizLabel(t, { isMate, isSafeMove }) {
   if (isMate) return t("findMate");
-  if (isSafeMove) return t("findSafe");
-  return t(isReply ? "findAgain" : "tryAgain", { number: moveNumber(ply) });
+  return t(isSafeMove ? "findSafe" : "tryYourself");
 }
 
 function describeLine(text, game, analysis, { line }, moment) {

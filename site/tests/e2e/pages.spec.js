@@ -62,7 +62,7 @@ const LISTED = ["chesscom-031", "chesscom-037", "chesscom-014", "chesscom-047", 
 const rows = (page) => page.locator(".game-row");
 
 const status = (page) => page.locator(".reading-status");
-const everythingRead = (page) => expect(status(page)).toHaveCount(0, { timeout: 120_000 });
+const everythingRead = (page) => expect(status(page)).toHaveCount(0);
 
 test("lists a player's games from both sites, and opens one", async ({ page }) => {
   await showGames(page, LISTED);
@@ -520,7 +520,7 @@ test("runs under the hosted site's security policy", async ({ page }) => {
 
   await page.goto(addressOf(gameCalled("chesscom-031")));
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost");
-  await page.getByRole("button", { name: "Try move 14 again" }).click();
+  await page.getByRole("button", { name: "Try it yourself" }).click();
 
   expect(blocked).toEqual([]);
 });
