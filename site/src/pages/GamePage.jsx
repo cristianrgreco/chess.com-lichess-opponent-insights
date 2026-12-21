@@ -115,7 +115,13 @@ function Reading({ game, chances }) {
   return (
     <div className="reading">
       <div className="reading__board">
-        <Board fen={game.positions[read]} isFlipped={game.side === "black"} label={t("board")} />
+        <Board
+          fen={game.positions[read]}
+          isFlipped={game.side === "black"}
+          label={t("board")}
+          hasLabels
+          site={game.site}
+        />
       </div>
       <div className="reading__progress">
         <h1>{t("reading")}</h1>

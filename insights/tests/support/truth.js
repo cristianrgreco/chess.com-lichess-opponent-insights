@@ -102,15 +102,7 @@ export function checkHook(game, hook) {
     theyMissedMate: () => !game.moves[hook.ply].mine && moves.some(({ san }) => isMate(san)) && !isMate(hook.played),
     missedPiece: () => game.moves[hook.ply].mine && canTake(moves, hook),
     theyMissedPiece: () => !game.moves[hook.ply].mine && canTake(moves, hook),
-    lostQueen: () => game.moves[hook.ply].mine && takesNext(game, hook.ply, "q") && game.result !== "won",
-    comeback: () => game.result === "won" && material[hook.ply] === -hook.material,
-    aheadUntil: () =>
-      game.result !== "won" &&
-      material.slice(hook.ply + 2).every((balance) => balance < 2) &&
-      Math.max(...material) >= hook.material,
     clockRanOutAhead: () => game.ending === "time" && game.result === "lost" && material.at(-1) === hook.material,
-    aheadForGood: () => game.result === "won" && material.slice(hook.ply + 1).every((balance) => balance >= 2),
-    heldUntil: () => game.result === "lost" && material.slice(hook.ply + 2).every((balance) => balance <= -2),
     longThink: () => Math.round(game.moves[hook.ply].spent) === Math.round(hook.seconds) && game.moves[hook.ply].mine,
     hugeThink: () => hook.seconds / game.initial >= 0.3 && game.moves[hook.ply].mine,
     closeWin: () => game.result === "won" && game.ending === "time",
@@ -119,6 +111,5 @@ export function checkHook(game, hook) {
   return (checks[hook.kind]?.() ?? true) ? [] : [`${game.id}: "${hook.kind}" isn't true`];
 }
 
-const takesNext = (game, ply, piece) => game.moves[ply + 1].captured === piece && !game.moves[ply + 1].mine;
 const canTake = (moves, { arrow, piece, by }) =>
   moves.some(({ from, to, captured, piece: mover }) => from + to === arrow && captured === piece && mover === by);

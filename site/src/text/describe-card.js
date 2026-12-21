@@ -1,5 +1,5 @@
 import { moveNumber } from "@insights/board.js";
-import { isFair, isPlain, toneOf, turnOf } from "@/game/moments.js";
+import { expectedMove, isFair, isPlain, isPlayedOut, toneOf, turnOf } from "@/game/moments.js";
 import { describeDecision, describeMoment, describeSwing, formatMoves, moveName, nameMove } from "@/text/describe.js";
 
 export function describeCard(text, game, analysis, { view, moment, quiz, reply }) {
@@ -58,20 +58,26 @@ function describeLine({ t }, game, analysis, { line }) {
   };
 }
 
-function describeQuiz(text, game, analysis, { quiz, attempt, isShown }) {
+function describePrompt({ t, language }, { quiz, step, answer }) {
+  const total = (quiz.line.length + 1) / 2;
+  if (answer) return [t("nextPrompt", { reply: answer.san, number: step + 1, total })];
+  const side = t(quiz.ply % 2 === 0 ? "white" : "black");
+  const key = quiz.isMate ? "matePrompt" : "tryPrompt";
+  const prompt = t(key, { number: moveNumber(quiz.ply), side, move: quiz.played });
+  return total > 1 ? [prompt, t("linePrompt", { movesCount: language.countMoves(total) })] : [prompt];
+}
+
+function describeQuiz(text, game, analysis, view) {
   const { t } = text;
+  const { quiz, step, attempt, isShown } = view;
+  const isLine = quiz.line.length > 1;
   const back = { action: "backToMoment", label: t("backToGame") };
   if (!attempt) {
-    const side = t(quiz.ply % 2 === 0 ? "white" : "black");
-    const prompt = t(quiz.isMate ? "matePrompt" : "tryPrompt", {
-      number: moveNumber(quiz.ply),
-      side,
-      move: quiz.played,
-    });
+    const canShow = (quiz.isMate || isLine) && !isShown;
     return {
-      heading: t(quiz.isMate ? "findMate" : "whatWouldYouPlay"),
-      sentences: [isShown ? t("itWas", { move: quiz.answer }) : prompt],
-      buttons: [quiz.isMate && !isShown && { action: "showAnswer", label: t("showMe") }, back].filter(Boolean),
+      heading: t(quiz.isMate ? "findMate" : step > 0 ? "whatNext" : "whatWouldYouPlay"),
+      sentences: isShown ? [t("itWas", { move: expectedMove(view) })] : describePrompt(text, view),
+      buttons: [canShow && { action: "showAnswer", label: t("showMe") }, back].filter(Boolean),
     };
   }
   const { move, status } = attempt;
@@ -79,11 +85,35 @@ function describeQuiz(text, game, analysis, { quiz, attempt, isShown }) {
   if (status === "failed") {
     return { heading: t("problem_engine"), sentences: [t("problem_engineWhy")], buttons: [back] };
   }
+  if (attempt.isOnLine && !isPlayedOut(view)) {
+    return {
+      heading: t("works", { move: move.san }),
+      isGood: true,
+      sentences: [t("theyAnswer", { reply: attempt.reply })],
+      buttons: [back],
+    };
+  }
+  if (attempt.isOnLine && isLine) {
+    return {
+      heading: t("playedOut"),
+      isGood: true,
+      sentences: [describeWin(text, analysis, view)],
+      buttons: [back, { action: "startAgain", label: t("startAgain") }],
+    };
+  }
   const takeBack = { action: "takeBack", label: t("takeBack"), isMain: !attempt.isGood };
   return {
     ...describeVerdict(text, analysis, quiz, attempt),
     buttons: attempt.isGood ? [back, takeBack] : [takeBack, back],
   };
+}
+
+function describeWin({ t, language }, analysis, { quiz, attempt }) {
+  const { gain, square } = quiz.wins;
+  if (attempt.move.san.endsWith("#")) return t("endsGame");
+  if (gain) return t("wonIt", { trade: language.trade(quiz.wins) });
+  if (attempt.move.san.includes("=")) return t("promotedIt", { square });
+  return isPlain(analysis) ? t("worksWhy_plain") : t("nowAt", { chance: Math.round(quiz.top) });
 }
 
 function describeVerdict({ t }, analysis, quiz, { move, isGood, chance, reply }) {

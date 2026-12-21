@@ -52,7 +52,7 @@ export function HomePage() {
         <div className="home__boards">
           {EXAMPLES.map(({ address, fen, move, before, after, isFlipped }) => (
             <Link key={move} className="example" href={address}>
-              <Board fen={fen} isFlipped={isFlipped} label={move} />
+              <Board fen={fen} isFlipped={isFlipped} label={move} site={address.split("/")[1]} />
               <span>
                 <b>{move}</b> {t("swing", { before, after })}
               </span>

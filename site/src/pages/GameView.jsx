@@ -5,6 +5,7 @@ import { Chart } from "@/components/Chart.jsx";
 import { Moments } from "@/components/Moments.jsx";
 import { MoveList } from "@/components/MoveList.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
+import { StepButtons } from "@/components/StepButtons.jsx";
 import { Usual } from "@/components/Usual.jsx";
 import { Feedback } from "@/components/Feedback.jsx";
 import { IS_TRIAL, NAME } from "@/config.js";
@@ -15,16 +16,20 @@ import {
   bestLineOf,
   isFair,
   isPlain,
+  isPlayedOut,
   isYourPiece,
   judge,
+  judgeOnLine,
   mateQuiz,
   movesFrom,
   openingMoment,
+  playAnswer,
   quizOf,
   replyLineOf,
   toneOf,
   turnOf,
 } from "@/game/moments.js";
+import { PointerContext } from "@/hooks/usePointer.js";
 import { useText } from "@/hooks/useText.js";
 import { describeAdvice, describeHeadline, moveName } from "@/text/describe.js";
 import { describeCard } from "@/text/describe-card.js";
@@ -35,7 +40,17 @@ const prefersStillness = () => window.matchMedia("(prefers-reduced-motion: reduc
 const mainPosition = (game, { story }) => (story.turn === null ? game.positions.length - 1 : story.turn + 1);
 const showMain = (game, analysis) => ({ mode: "game", selected: null, position: mainPosition(game, analysis) });
 const showMoment = ({ ply, isTurn }) => ({ mode: "game", selected: isTurn ? null : ply, position: ply + 1 });
-const showQuiz = (view, quiz) => ({ ...view, mode: "try", quiz, picked: null, attempt: null, isShown: false });
+const showQuiz = (view, quiz) => ({
+  ...view,
+  mode: "try",
+  quiz,
+  step: 0,
+  fen: quiz.fen,
+  answer: null,
+  picked: null,
+  attempt: null,
+  isShown: false,
+});
 const showLine = (view, line) => ({ ...view, mode: "line", line, step: prefersStillness() ? line.moves.length : 0 });
 
 function openingView(game, analysis, isFromCard, focus) {
@@ -52,6 +67,7 @@ export function GameView({ game, analysis, isFromCard, focus = null }) {
   const text = useText();
   const [engine] = useState(() => createBrowserEngine());
   const [chosenView, setView] = useState(null);
+  const [pointed, setPointed] = useState(null);
   const view = chosenView ?? openingView(game, analysis, isFromCard, focus);
   const boardColumn = useRef(null);
   const { moments, chances } = analysis;
@@ -76,6 +92,16 @@ export function GameView({ game, analysis, isFromCard, focus = null }) {
     );
     return () => clearTimeout(timer);
   }, [isPlayingLine, view.step]);
+
+  const isAnswering = view.mode === "try" && Boolean(view.attempt?.isOnLine) && !isPlayedOut(view);
+  useEffect(() => {
+    if (!isAnswering) return undefined;
+    const timer = setTimeout(
+      () => setView((current) => (current?.attempt?.isOnLine ? playAnswer(current) : current)),
+      STEP_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [isAnswering, view.step]);
 
   const moment = view.selected === null ? turnOf(analysis) : moments.find(({ ply }) => ply === view.selected);
   const quiz = quizOf(game, analysis, moment);
@@ -111,7 +137,7 @@ export function GameView({ game, analysis, isFromCard, focus = null }) {
 
   function pick(square) {
     if (view.mode !== "try" || view.attempt) return;
-    const fen = game.positions[view.quiz.ply];
+    const { fen } = view;
     const move = view.picked && movesFrom(fen, view.picked).find(({ to }) => to === square);
     if (move) return attempt(move);
     const isNewPiece = isYourPiece(fen, square) && square !== view.picked;
@@ -121,7 +147,13 @@ export function GameView({ game, analysis, isFromCard, focus = null }) {
   async function attempt(move) {
     const settle = (result) =>
       setView((current) => (current?.attempt?.move === move ? { ...current, attempt: { move, ...result } } : current));
-    setView({ ...view, picked: null, attempt: { move, status: "checking" } });
+    const onLine = judgeOnLine(view, move);
+    setView({
+      ...view,
+      picked: null,
+      attempt: onLine ? { move, status: "judged", ...onLine } : { move, status: "checking" },
+    });
+    if (onLine) return;
     try {
       settle({ status: "judged", ...(await judge(engine, game, view.quiz, move)) });
     } catch (err) {
@@ -145,70 +177,78 @@ export function GameView({ game, analysis, isFromCard, focus = null }) {
     showBest,
     showReply: () => setView(showLine(view, reply)),
     showAnswer: () => setView({ ...view, isShown: true, picked: null }),
-    takeBack: () => setView(showQuiz(view, view.quiz)),
+    takeBack: () => setView({ ...view, picked: null, attempt: null }),
+    startAgain: () => setView(showQuiz(view, view.quiz)),
     backToMoment: () => setView(moment ? showMoment(moment) : showMain(game, analysis)),
     backToMain: () => select(null),
   };
+  const isBoardOnText = view.mode !== "game" || board.momentPly !== null;
   const card = describeCard(text, game, analysis, { view, moment, quiz, reply });
 
   return (
-    <div className="game">
-      <div className="game__story">
-        <h1>{headline}</h1>
-        <Card {...card} actions={actions}>
-          {IS_TRIAL && view.mode === "game" && (
-            <Feedback
-              key={view.selected ?? "story"}
-              game={game}
-              ply={view.selected ?? analysis.story.turn}
-              kind={moment?.reason.kind ?? analysis.story.kind}
-              sentence={[card.heading, ...card.sentences].join(" ")}
-            />
-          )}
-        </Card>
-        <Moments
-          game={game}
-          analysis={analysis}
-          selected={view.mode === "game" ? board.momentPly : null}
-          onSelect={select}
-        />
-        <section className="advice">
-          <h2>{text.t("nextTime")}</h2>
-          <p>{describeAdvice(text, game, analysis)}</p>
-        </section>
-        <Usual game={game} accuracy={analysis.accuracy} />
-      </div>
-      <div className="game__board-column">
-        <div className="game__board" ref={boardColumn}>
-          <PlayerRow {...game.players.opponent} fallback={text.t("opponentFallback")} clock={clocks.theirs} />
-          <div className="game__position">
-            <div className="chance-bar" aria-hidden="true">
-              <div style={{ height: `${chance}%` }} />
-            </div>
-            <Board
-              {...board}
-              isFlipped={game.side === "black"}
-              label={
-                shownPosition === 0 ? text.t("start") : text.t("afterMove", { move: moveName(game, shownPosition - 1) })
-              }
-              onPick={view.mode === "try" ? pick : null}
-              canDrag={(square) =>
-                view.mode === "try" && !view.attempt && isYourPiece(game.positions[view.quiz.ply], square)
-              }
-            />
-          </div>
-          <PlayerRow {...game.players.you} fallback={text.t("youFallback")} clock={clocks.yours} />
+    <PointerContext value={isBoardOnText ? setPointed : null}>
+      <div className="game">
+        <div className="game__story">
+          <h1>{headline}</h1>
+          <Card {...card} actions={actions}>
+            {IS_TRIAL && view.mode === "game" && (
+              <Feedback
+                key={view.selected ?? "story"}
+                game={game}
+                ply={view.selected ?? analysis.story.turn}
+                kind={moment?.reason.kind ?? analysis.story.kind}
+                sentence={[card.heading, ...card.sentences].join(" ")}
+              />
+            )}
+          </Card>
+          <Moments
+            game={game}
+            analysis={analysis}
+            selected={view.mode === "game" ? board.momentPly : null}
+            onSelect={select}
+          />
+          <section className="advice">
+            <h2>{text.t("nextTime")}</h2>
+            <p>{describeAdvice(text, game, analysis)}</p>
+          </section>
+          <Usual game={game} accuracy={analysis.accuracy} />
         </div>
-        <Chart game={game} analysis={analysis} position={shownPosition} onMove={scrub} isPlain={isPlain(analysis)} />
-        <MoveList game={game} analysis={analysis} position={shownPosition} onMove={scrub} />
+        <div className="game__board-column">
+          <div className="game__board" ref={boardColumn}>
+            <PlayerRow {...game.players.opponent} fallback={text.t("opponentFallback")} clock={clocks.theirs} />
+            <div className="game__position">
+              <div className="chance-bar" aria-hidden="true">
+                <div style={{ height: `${chance}%` }} />
+              </div>
+              <Board
+                {...board}
+                hasLabels
+                site={game.site}
+                pointed={isBoardOnText ? pointed : null}
+                isFlipped={game.side === "black"}
+                label={
+                  shownPosition === 0
+                    ? text.t("start")
+                    : text.t("afterMove", { move: moveName(game, shownPosition - 1) })
+                }
+                onPick={view.mode === "try" ? pick : null}
+                canDrag={(square) => view.mode === "try" && !view.attempt && isYourPiece(view.fen, square)}
+              />
+            </div>
+            <PlayerRow {...game.players.you} fallback={text.t("youFallback")} clock={clocks.yours} />
+            <StepButtons position={shownPosition} last={game.positions.length - 1} onMove={scrub} />
+          </div>
+          <Chart game={game} analysis={analysis} position={shownPosition} onMove={scrub} isPlain={isPlain(analysis)} />
+          <MoveList game={game} analysis={analysis} position={shownPosition} onMove={scrub} />
+        </div>
       </div>
-    </div>
+    </PointerContext>
   );
 }
 
 function describeBoard(game, view, moment) {
   if (view.mode === "line") return describeLine(view);
-  if (view.mode === "try") return describeAttempt(game, view);
+  if (view.mode === "try") return describeAttempt(view);
   const { position } = view;
   const last = game.moves[position - 1];
   const isMoment = moment?.ply === position - 1;
@@ -227,11 +267,10 @@ function describeLine({ line, step }) {
   return { fen: move?.fen ?? line.fen, marks: move ? markMove(move.uci, line.tone) : {} };
 }
 
-function describeAttempt(game, { quiz, picked, attempt }) {
-  const fen = game.positions[quiz.ply];
+function describeAttempt({ fen, answer, picked, attempt }) {
   if (!attempt) {
     const targets = picked ? movesFrom(fen, picked).map(({ to }) => to) : [];
-    return { fen, marks: picked ? { [picked]: "on" } : {}, targets };
+    return { fen, marks: { ...(answer && markMove(answer.uci, "on")), ...(picked && { [picked]: "on" }) }, targets };
   }
   const { move, status, isGood, replyUci } = attempt;
   const tone = status === "judged" ? (isGood ? "good" : "bad") : "on";

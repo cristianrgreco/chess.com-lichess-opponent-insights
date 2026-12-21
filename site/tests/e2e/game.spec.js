@@ -45,6 +45,26 @@ test("plays through a better move and their reply", async ({ page }) => {
   await expect(heading(page)).toContainText("After 14.Nb5");
 });
 
+test("plays a win through to the end, answering for the opponent", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-014")));
+  await page.getByRole("button", { name: "Try move 15 again" }).click();
+  await expect(card(page)).toContainText("It takes 2 moves");
+
+  await page.getByRole("button", { name: "b8, knight, Black" }).click();
+  await page.getByLabel("c6", { exact: true }).click();
+
+  await expect(card(page)).toContainText("They answered Nc3. Find move 2 of 2.");
+  await page.getByRole("button", { name: "Show me" }).click();
+  await expect(card(page)).toContainText("It was Qxd4.");
+  await page.getByRole("button", { name: /, queen, Black/ }).click();
+  await page.getByRole("button", { name: /^d4, / }).click();
+  await expect(heading(page)).toHaveText("That’s the whole line");
+  await expect(card(page)).toContainText("You’ve won a pawn.");
+
+  await page.getByRole("button", { name: "Play it again" }).click();
+  await expect(heading(page)).toHaveText("What would you play?");
+});
+
 test("lists the moves that mattered, and shows each one on the board", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
   const queenMove = page.getByRole("button", { name: /13\.Qa4/ });
@@ -107,6 +127,71 @@ test("drags a piece to try a move", async ({ page }) => {
 
   await expect(heading(page)).toHaveText("Qxc2 works");
 });
+
+test("steps through the game with the buttons under the board", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  const slider = page.getByRole("slider", { name: "Your chances" });
+  const step = (name) => page.getByRole("button", { name, exact: true }).click();
+  await expect(slider).toHaveValue("27");
+
+  await step("Next move");
+  await expect(slider).toHaveValue("28");
+  await step("Previous move");
+  await step("Previous move");
+  await expect(slider).toHaveValue("26");
+  await step("First move");
+  await expect(slider).toHaveValue("0");
+  await expect(page.getByRole("button", { name: "Previous move", exact: true })).toBeDisabled();
+  await step("Last move");
+  await expect(slider).toHaveAttribute("max", await slider.inputValue());
+});
+
+test("only points at the board from the insight that it shows", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  const queenMove = page.getByRole("button", { name: /13\.Qa4/ });
+  await expect(queenMove).toBeVisible();
+  await expect(queenMove.locator(".move-text")).toHaveCount(0);
+
+  await queenMove.click();
+  await expect(queenMove.locator(".move-text").first()).toBeVisible();
+
+  await page.getByRole("button", { name: "First move", exact: true }).click();
+  await expect(page.locator(".move-text")).toHaveCount(0);
+});
+
+test("shows on the board where a move in the text goes", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  await expect(heading(page)).toHaveText("Move 14 decided it");
+  const centreOf = async (locator) => {
+    const { x, y, width, height } = await locator.boundingBox();
+    return [Math.round(x + width / 2), Math.round(y + height / 2)];
+  };
+  await expect(page.locator(".pointed")).toHaveCount(0);
+
+  await card(page).getByText("Bxa4", { exact: true }).hover();
+
+  const board = await page.locator(".game__position .board").boundingBox();
+  const square = board.width / 8;
+  const [x, y] = await centreOf(page.locator(".pointed"));
+  expect(Math.floor((x - board.x) / square)).toEqual(0);
+  expect(Math.floor((y - board.y) / square)).toEqual(4);
+  await page.getByRole("heading", { level: 1 }).hover();
+  await expect(page.locator(".pointed")).toHaveCount(0);
+});
+
+for (const [id, corner] of [
+  ["chesscom-031", "a1"],
+  ["chesscom-014", "h8"],
+]) {
+  test(`labels the board from the player's side in ${id}`, async ({ page }) => {
+    const game = gameCalled(id);
+    expect(game.side).toEqual(corner === "a1" ? "white" : "black");
+    await page.goto(addressOf(game));
+
+    await expect(page.locator(".game .board__files")).toHaveText(corner === "a1" ? "abcdefgh" : "hgfedcba");
+    await expect(page.locator(".game .board__ranks")).toHaveText(corner === "a1" ? "87654321" : "12345678");
+  });
+}
 
 test("steps through the game with the arrow keys and the move list", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));

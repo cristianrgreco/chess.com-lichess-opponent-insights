@@ -1,5 +1,6 @@
 import { decodeGame } from "@insights/handoff.js";
-import { createHookCard } from "@/postgame/create-card.js";
+import { findHook } from "@insights/hook.js";
+import { createFactCard, createHookCard } from "@/postgame/create-card.js";
 import { readGame } from "@/postgame/read-game.js";
 import { FINISHED_GAMES, finishedGame, readChesscomEnd, toLichessExport } from "../../finished-games.js";
 
@@ -21,9 +22,14 @@ function toChesscomRequest(game) {
   };
 }
 
+const NEED_THE_ENGINE = ["missedPiece", "theyMissedPiece"];
 const createCard = (request) => {
   const game = readGame(request);
-  return game && createHookCard(game);
+  return game && createFactCard(game);
+};
+const createCheckedCard = (request) => {
+  const game = readGame(request);
+  return createHookCard(game, findHook(game));
 };
 
 const openLink = (address) => {
@@ -34,7 +40,7 @@ const openLink = (address) => {
 
 test.each(FINISHED_GAMES.map((game) => [game.kind, game]))("finds %s on both sites", (kind, game) => {
   for (const request of [toLichessRequest(game), toChesscomRequest(game)]) {
-    const { hook, side, position, address } = createCard(request);
+    const { hook, side, position, address } = createCheckedCard(request);
 
     expect([request.site, hook.kind]).toEqual([request.site, kind]);
     expect(side).toEqual(game.side);
@@ -43,6 +49,21 @@ test.each(FINISHED_GAMES.map((game) => [game.kind, game]))("finds %s on both sit
     expect(openLink(address).moves.map(({ san }) => san)).toEqual(game.moves.split(" "));
   }
 });
+
+test.each(FINISHED_GAMES.map((game) => [game.kind, game]))(
+  "states only facts about %s without the engine",
+  (kind, game) => {
+    for (const request of [toLichessRequest(game), toChesscomRequest(game)]) {
+      const { hook, address } = createCard(request);
+
+      if (NEED_THE_ENGINE.includes(kind)) expect(NEED_THE_ENGINE).not.toContain(hook.kind);
+      else expect(hook.kind).toEqual(kind);
+      const isAboutAMove = ["missedMate", "theyMissedMate", "hugeThink", "longThink"].includes(hook.kind);
+      expect(/&from=card&move=\d+$/.test(address)).toBe(isAboutAMove);
+      expect(address.includes("from=card")).toBe(isAboutAMove);
+    }
+  },
+);
 
 test("works without clocks", () => {
   const request = { ...toChesscomRequest(finishedGame("whereTurned")), spent: [] };

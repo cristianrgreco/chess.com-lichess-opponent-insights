@@ -15,8 +15,11 @@ const PARTS_OF_A_MINUTE = { 15: "¼", 30: "½", 45: "¾", 90: "1½" };
 
 export const formatClock = (seconds) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
-export const formatTimeControl = ({ initial, increment }) =>
-  `${PARTS_OF_A_MINUTE[initial] ?? initial / 60}+${increment}`;
+const formatMinutes = (seconds) => {
+  if (PARTS_OF_A_MINUTE[seconds]) return PARTS_OF_A_MINUTE[seconds];
+  return seconds % 60 === 0 ? seconds / 60 : formatClock(seconds);
+};
+export const formatTimeControl = ({ initial, increment }) => `${formatMinutes(initial)}+${increment}`;
 export const siteName = (site) => (site === "lichess" ? "Lichess" : "Chess.com");
 export const moveName = (game, ply) => notation(ply, game.moves[ply].san).replace("…", `…${WORD_JOINER}`);
 export const nameMove = (ply, san) => notation(ply, san).replace("…", `…${WORD_JOINER}`);
@@ -46,7 +49,14 @@ export function describeHeadline(text, game, { story, level, moments }) {
   });
 }
 
-export function describeReason(text, game, { ply, mine, reason }, level) {
+const THEIRS_TOLD_BY_YOUR_ANSWER = ["gainsTime", "shouldCastle", "wrongRecapture"];
+
+const kindToTell = ({ mine, reason: { kind } }) =>
+  !mine && THEIRS_TOLD_BY_YOUR_ANSWER.includes(kind) ? "better" : kind;
+
+export function describeReason(text, game, moment, level) {
+  const { ply, mine, reason } = moment;
+  const kind = kindToTell(moment);
   const { t, has, language } = text;
   const move = moveName(game, ply);
   const params = {
@@ -63,21 +73,23 @@ export function describeReason(text, game, { ply, mine, reason }, level) {
   const suffix =
     (reason.moves === 1 && "_now") ||
     (reason.kind === "kingAttack" && reason.checks && "_checks") ||
-    (reason.kind === "better" && !reason.reply && "_noReply") ||
+    (kind === "better" && !reason.reply && "_noReply") ||
     "";
   const owner = mine ? "why" : "their";
-  const plainKey = `${mine ? "plain" : "plainTheir"}_${reason.kind}${suffix}`;
-  return t(isPlain(level) && has(plainKey) ? plainKey : `${owner}_${reason.kind}${suffix}`, params);
+  const plainKey = `${mine ? "plain" : "plainTheir"}_${kind}${suffix}`;
+  return t(isPlain(level) && has(plainKey) ? plainKey : `${owner}_${kind}${suffix}`, params);
 }
 
 export function describeMoment(text, game, { level, hook }, moment) {
   const { t } = text;
   if (hook?.ply === moment.ply && hook.kind === "missedMate") return [t("mateHere")];
   if (hook?.ply === moment.ply && hook.kind === "theyMissedMate") return [t("mateMissed")];
+  const isAboutTaking = moment.isOnCard && hook?.ply === moment.ply && Boolean(hook.capture);
   return [
     describeReason(text, game, moment, level),
-    ...(moment.isOnCard && hook.capture ? describeCapture(text, hook, moment, level) : []),
-    ...(moment.isOnCard && !hook.capture ? describeYourMove(text, game, moment) : []),
+    ...(isAboutTaking ? describeCapture(text, hook, moment, level) : []),
+    ...(moment.isOnCard && moment.mine && !isAboutTaking ? describeYourMove(text, game, moment) : []),
+    ...(moment.mine || isAboutTaking ? [] : describeYourAnswer(text, game, moment)),
   ];
 }
 
@@ -168,16 +180,19 @@ function describeYourMove({ tCount }, game, { ply, reason }) {
     : [tCount("playedIn", seconds)];
 }
 
-function describeTheirMove({ t, tCount }, game, { chances, story }, { ply, reason }) {
+function describeYourAnswer({ t, tCount }, game, { ply, reason }) {
+  if (reason.kind.startsWith("misses") || reason.kind === "notAMistake" || !reason.reply) return [];
   const answer = game.moves[ply + 1];
-  const later = chances.slice(ply + 2);
-  const held = later.length > 1 && later.every((chance) => chance >= CONTROL) && story.kind !== "comeback";
-  const low = held ? [t("neverBelow", { low: Math.floor(Math.min(...later)) })] : [];
-  if (reason.kind.startsWith("misses")) return low;
   if (!answer) return game.result === "won" ? [t("theyResigned")] : [];
-  if (answer.uci !== reason.replyUci) return [t("youPlayed", { move: answer.san }), ...low];
-  const found = answer.spent === null ? t("foundItUntimed") : tCount("foundIt", Math.max(1, round(answer.spent)));
-  return [found, ...low];
+  if (answer.uci !== reason.replyUci) return [t("youPlayed", { move: answer.san })];
+  return [answer.spent === null ? t("foundItUntimed") : tCount("foundIt", Math.max(1, round(answer.spent)))];
+}
+
+function describeTheirMove(text, game, { chances, story }, moment) {
+  const later = chances.slice(moment.ply + 2);
+  const held = later.length > 1 && later.every((chance) => chance >= CONTROL) && story.kind !== "comeback";
+  const low = held ? [text.t("neverBelow", { low: Math.floor(Math.min(...later)) })] : [];
+  return [...describeYourAnswer(text, game, moment), ...low];
 }
 
 function describeLostOnTime({ t, tCount }, game, { chances }) {

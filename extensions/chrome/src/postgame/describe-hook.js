@@ -22,8 +22,6 @@ function describeEnd({ moves, yourClock, theirClock }) {
     : t("hookMovesAndClocksText", moves, toClock(yourClock), toClock(theirClock));
 }
 
-const SIZES = { queen: "Queen", rook: "Rook", piece: "Piece", material: "Material" };
-
 const DESCRIPTIONS = {
   missedMate: ({ number, played }) => ({
     title: t("hookMissedMateTitle"),
@@ -84,31 +82,6 @@ const DESCRIPTIONS = {
     title: t("hookTheyThoughtTitle", toClock(seconds)),
     text: t("hookTheyThoughtText", number),
     button: t("hookTheyThoughtButton"),
-  }),
-  lostQueen: (hook) => ({
-    title: t("hookQueenGoneTitle", hook.number),
-    text: t("hookQueenGoneText"),
-    button: seeMove(hook),
-  }),
-  comeback: ({ material, number }) => ({
-    title: t("hookComebackTitle", material),
-    text: t("hookComebackText", number),
-    button: t("hookComebackButton"),
-  }),
-  aheadUntil: (hook) => ({
-    title: t("hookAheadUntilTitle", hook.material, hook.number),
-    text: t("hookAheadUntilText"),
-    button: seeMove(hook),
-  }),
-  aheadForGood: (hook) => ({
-    title: t("hookAheadForGoodTitle", hook.number),
-    text: t(`hookWon${SIZES[hook.size]}Text`),
-    button: seeMove(hook),
-  }),
-  heldUntil: (hook) => ({
-    title: t("hookHeldUntilTitle", hook.number),
-    text: t(`hookLost${SIZES[hook.size]}Text`),
-    button: seeMove(hook),
   }),
   whatWon: (hook) => ({
     title: t("hookWhatWonTitle"),

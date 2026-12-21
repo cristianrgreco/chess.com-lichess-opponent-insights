@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { isFair, isMissedMate, isPlain, isSmall, toneOf } from "@/game/moments.js";
+import { MoveText } from "@/components/MoveText.jsx";
+import { isFair, isMissedMate, isPlain, isRepeatedByYourMiss, isSmall, toneOf } from "@/game/moments.js";
 import { useText } from "@/hooks/useText.js";
 import { describeClock, describeMoment, describeOpening, describeSwing, moveName } from "@/text/describe.js";
 
@@ -9,7 +10,8 @@ export function Moments({ game, analysis, selected, onSelect }) {
   const text = useText();
   const { t, tCount } = text;
   const [showsAll, setShowsAll] = useState(false);
-  const { moments, phase } = analysis;
+  const { phase } = analysis;
+  const moments = analysis.moments.filter((moment) => !isRepeatedByYourMiss(moment, analysis.moments));
   const small = moments.filter(isSmall).length;
   const shown = showsAll ? moments : moments.filter((moment) => !isSmall(moment));
   const opening = describeOpening(text, game, analysis);
@@ -41,7 +43,9 @@ export function Moments({ game, analysis, selected, onSelect }) {
               <b>{moveName(game, moment.ply)}</b>
               <small>{t(moment.mine ? "you" : "them")}</small>
             </span>
-            <span className="moment__text">{describe(moment)}</span>
+            <span className="moment__text">
+              {isSelected ? <MoveText>{describe(moment)}</MoveText> : describe(moment)}
+            </span>
             {!isPlain(analysis) && !isFair(moment) && !isMissedMate(moment, analysis) && (
               <span className={`moment__swing ${toneOf(moment)}`}>{describeSwing(text, moment, analysis.level)}</span>
             )}

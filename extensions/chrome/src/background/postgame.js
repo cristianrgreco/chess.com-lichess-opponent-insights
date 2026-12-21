@@ -1,4 +1,4 @@
-import { createHookCard } from "@/postgame/create-card.js";
+import { createFactCard } from "@/postgame/create-card.js";
 import { readGame } from "@/postgame/read-game.js";
 
 const ANALYSIS_PAGE = "src/offscreen/index.html";
@@ -49,7 +49,7 @@ export async function findCard(payload, tabId = null) {
   if (!game || game.moves.length < SHORTEST_GAME) return null;
   const stopsBefore = stops;
   const card = await analyse(payload, tabId);
-  return (stops === stopsBefore && card) || createHookCard(game);
+  return (stops === stopsBefore && card) || createFactCard(game);
 }
 
 export function stopAnalyses() {

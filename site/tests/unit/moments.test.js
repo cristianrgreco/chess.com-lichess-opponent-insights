@@ -3,10 +3,14 @@ import { analyseGame } from "@insights/analysis.js";
 import {
   arrowOf,
   bestLineOf,
+  expectedMove,
+  isPlayedOut,
   judge,
+  judgeOnLine,
   mateQuiz,
   movesFrom,
   openingMoment,
+  playAnswer,
   quizOf,
   replyLineOf,
   turnOf,
@@ -50,11 +54,10 @@ test("opens on the move that the card was about", async () => {
   const { analysis } = await analyse("lichess-113");
 
   expect(openingMoment(analysis)).toMatchObject({ ply: analysis.hook.ply, isOnCard: true });
-  expect(openingMoment({ ...analysis, hook: null })).toBeNull();
 });
 
 test("doesn't ask for a better move than a fair one", async () => {
-  const { game, analysis } = await analyse("chesscom-082");
+  const { game, analysis } = await analyse("chesscom-000");
   const onCard = openingMoment(analysis);
 
   expect(onCard.reason.kind).toEqual("notAMistake");
@@ -96,4 +99,51 @@ test.each([
 
 test("promotes to a queen", () => {
   expect(movesFrom("8/P6k/8/8/8/8/8/K7 w - - 0 1", "a7")).toMatchObject([{ to: "a8", san: "a8=Q" }]);
+});
+
+const linesOf = async (id) => {
+  const { game, analysis } = await analyse(id);
+  return new Map(
+    analysis.moments.map((moment) => [moment.ply, quizOf(game, analysis, moment)?.line.join(" ") ?? null]),
+  );
+};
+
+test.each([
+  ["chesscom-014", 29, "Nc6 Nc3 Qxd4"],
+  ["chesscom-035", 10, "Nxd5 Be6 Bxd6"],
+  ["chesscom-037", 19, "d5 Bd7 dxc6"],
+  ["chesscom-008", 39, "gxh7+ Kh8 Qg7#"],
+  ["lichess-205", 37, "Nxf2 Kg2 Nxd1 Rxd1 Qd4 Ne4 Qxe5"],
+  ["chesscom-028", 8, "d5"],
+])("plays %s on from ply %i until something is won", async (id, ply, line) => {
+  expect((await linesOf(id)).get(ply)).toEqual(line);
+});
+
+test("asks for every move of a win, with their best answers in between", async () => {
+  const { game, analysis } = await analyse("chesscom-014");
+  let view = { step: 0, quiz: quizOf(game, analysis, turnOf(analysis)) };
+  view = { ...view, fen: view.quiz.fen };
+  const play = (san) => {
+    const move = new Chess(view.fen).move(san);
+    return { move: { san: move.san, fen: move.after }, ...judgeOnLine(view, move) };
+  };
+
+  expect(judgeOnLine(view, { san: "a6" })).toBeNull();
+  view = { ...view, attempt: play("Nc6") };
+  expect(view.attempt).toMatchObject({ isOnLine: true, reply: "Nc3" });
+  expect(isPlayedOut(view)).toBe(false);
+
+  view = playAnswer(view);
+  expect(view).toMatchObject({ step: 1, attempt: null, answer: { san: "Nc3" } });
+  expect(expectedMove(view)).toEqual("Qxd4");
+  view = { ...view, attempt: play("Qxd4") };
+  expect(view.attempt).toMatchObject({ isOnLine: true, reply: null });
+  expect(isPlayedOut(view)).toBe(true);
+});
+
+test("shows a better move until what it wins is on the board", async () => {
+  const { game, analysis } = await analyse("lichess-205");
+  const moment = analysis.moments.find(({ ply }) => ply === 37);
+
+  expect(bestLineOf(game, analysis, moment).moves.length).toBeGreaterThanOrEqual(moment.reason.within);
 });

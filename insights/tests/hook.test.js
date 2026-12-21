@@ -1,5 +1,5 @@
 import { createGame } from "../src/game.js";
-import { findHook } from "../src/hook.js";
+import { findFact, findHook } from "../src/hook.js";
 import { readGames, toGame } from "./support/games.js";
 import { checkHook } from "./support/truth.js";
 
@@ -12,10 +12,10 @@ test("only says what's true on the board", () => {
   expect(hooks.flatMap(({ game, hook }) => checkHook(game, hook))).toEqual([]);
 });
 
-test("finds something specific in most games", () => {
+test("finds something specific in at least half of the games", () => {
   const questions = hooks.filter(({ hook }) => hook.strength === 0);
 
-  expect(questions.length / hooks.length).toBeLessThanOrEqual(0.25);
+  expect(questions.length / hooks.length).toBeLessThanOrEqual(0.5);
 });
 
 test("has nothing to say about a very short game", () => {
@@ -71,3 +71,11 @@ test("doesn't measure thinking time against a clock that started at nothing", ()
 
   expect(["resignedWithTime", "hugeThink", "longThink"]).not.toContain(findHook(game).kind);
 });
+
+test("only states facts when there's no engine to check them", () => {
+  const facts = games.map((game) => ({ game, hook: findFact(game) })).filter(({ hook }) => hook);
+
+  expect(facts.length).toEqual(hooks.length);
+  expect(facts.filter(({ hook }) => /MissedPiece|missedPiece/.test(hook.kind))).toEqual([]);
+  expect(facts.flatMap(({ game, hook }) => checkHook(game, hook))).toEqual([]);
+}, 20_000);

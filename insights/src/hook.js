@@ -9,21 +9,25 @@ const CLOSE_FINISH_SECONDS = 10;
 const PIECE_STRENGTHS = { q: 94, r: 84, b: 72, n: 72 };
 const RESULT_CHANGES = { mine: { won: -6, drew: 0, lost: 0 }, theirs: { won: 1, drew: 1, lost: -8 } };
 
+const strongest = (hooks) => hooks.reduce((best, hook) => (hook.strength > best.strength ? hook : best));
+
+function findHooks(game) {
+  if (game.moves.length < SHORTEST_GAME) return [];
+  return [questionHook(game), ...missedChanceHooks(game), ...clockHooks(game, settledMaterial(game))];
+}
+
 export function findHook(game) {
-  if (game.moves.length < SHORTEST_GAME) return null;
-  const material = settledMaterial(game);
-  const hooks = [
-    ...missedChanceHooks(game),
-    ...clockHooks(game, material),
-    ...materialHooks(game, material),
-    questionHook(game),
-  ];
-  return hooks.reduce((best, hook) => (hook.strength > best.strength ? hook : best));
+  const hooks = findHooks(game);
+  return hooks.length ? strongest(hooks) : null;
+}
+
+export function findFact(game) {
+  const facts = findHooks(game).filter((hook) => !isMissedPiece(hook));
+  return facts.length ? strongest(facts) : null;
 }
 
 const MISSED_PIECES = ["missedPiece", "theyMissedPiece"];
-const ABOUT_YOUR_LOSS = ["lostQueen", "heldUntil", "aheadUntil"];
-const ABOUT_ONE_MOVE = ["missedMate", "theyMissedMate", ...MISSED_PIECES, ...ABOUT_YOUR_LOSS, "hugeThink", "longThink"];
+const ABOUT_ONE_MOVE = ["missedMate", "theyMissedMate", ...MISSED_PIECES, "hugeThink", "longThink"];
 
 export const isAboutOneMove = (hook) => ABOUT_ONE_MOVE.includes(hook?.kind);
 export const isMissedPiece = (hook) => MISSED_PIECES.includes(hook?.kind);
@@ -107,62 +111,6 @@ function clockFinishes(game, material) {
 function longestThink(moves, mine) {
   const thinks = moves.filter((move) => move.mine === mine && move.ply > 1);
   return thinks.length ? thinks.reduce((longest, move) => (move.spent > longest.spent ? move : longest)) : null;
-}
-
-function materialHooks({ result, ending, moves }, material) {
-  const last = material.length - 1;
-  const hooks = [];
-  const most = Math.max(...material);
-  const least = Math.min(...material);
-
-  const queenLoss = moves.find(
-    ({ ply, mine, captured }) =>
-      !mine && captured === "q" && material[Math.min(last, ply + 2)] - material[Math.max(0, ply - 1)] <= -4,
-  );
-  if (queenLoss && result !== "won") {
-    hooks.push({ kind: "lostQueen", strength: 80, ...yourMoveBefore(moves, queenLoss.ply) });
-  }
-  if (result === "won" && least <= -3 && ending !== "time") {
-    const ply = material.lastIndexOf(least);
-    hooks.push({ kind: "comeback", strength: 76 - least, ply, number: moveNumber(ply), material: -least });
-  }
-  const lastAhead = material.findLastIndex((balance) => balance >= 2);
-  if (result !== "won" && ending !== "time" && most >= 2 && material[last] <= 0 && lastAhead < last) {
-    const ahead = Math.max(...material.slice(0, lastAhead + 1));
-    hooks.push({
-      kind: "aheadUntil",
-      strength: 62 + ahead * 3,
-      ...yourMoveBefore(moves, lastAhead),
-      material: ahead,
-    });
-  }
-  return [...hooks, ...turningMaterial(result, moves, material)];
-}
-
-function yourMoveBefore(moves, ply) {
-  const yours = moves[ply].mine ? ply : Math.max(0, ply - 1);
-  return { ply: yours, number: moveNumber(yours) };
-}
-
-function turningMaterial(result, moves, material) {
-  const direction = { won: 1, lost: -1, drew: 0 }[result];
-  const last = material.length - 1;
-  if (direction === 0 || material[last] * direction < 2) return [];
-  const start = material.findLastIndex((balance) => balance * direction < 2) + 1;
-  const wasLevelBefore = material.slice(0, start).every((balance) => balance * direction < 3);
-  if (start <= 1 || start >= last || !wasLevelBefore) return [];
-
-  const change = (material[start + 1] - material[start - 1]) * direction;
-  const ply = start - 1;
-  return [
-    {
-      kind: direction > 0 ? "aheadForGood" : "heldUntil",
-      strength: 65,
-      ...(direction > 0 ? { ply, number: moveNumber(ply) } : yourMoveBefore(moves, ply)),
-      size:
-        change >= 8 ? "queen" : change >= 5 && change <= 6 ? "rook" : change >= 3 && change <= 4 ? "piece" : "material",
-    },
-  ];
 }
 
 function questionHook(game) {

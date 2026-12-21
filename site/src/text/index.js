@@ -4,8 +4,14 @@ import ru from "./ru.js";
 export const LANGUAGES = { en, ru };
 const PLACEHOLDER = /\{(\w+)(?::(\w+))?\}/g;
 
-export const detectLanguage = (languages = navigator.languages) =>
-  languages[0]?.toLowerCase().startsWith("ru") ? "ru" : "en";
+const codeOf = (language) => language.toLowerCase().split("-")[0];
+
+export const detectLanguage = (languages = navigator.languages) => (codeOf(languages[0] ?? "") === "ru" ? "ru" : "en");
+
+export const otherLanguages = (current, languages = navigator.languages) =>
+  Object.keys(LANGUAGES).filter(
+    (code) => code !== current && (code === detectLanguage(languages) || languages.map(codeOf).includes(code)),
+  );
 
 export function createText(code) {
   const language = LANGUAGES[code];

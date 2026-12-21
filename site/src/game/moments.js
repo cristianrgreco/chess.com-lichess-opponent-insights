@@ -10,8 +10,8 @@ const CLOSE_ENOUGH = 10;
 const BEST_MOVES = { plain: 3, middle: 3, strong: 7 };
 const REPLIES = { plain: 3, middle: 3, strong: 5 };
 const STORIES_WITHOUT_A_MOVE = ["outOfTimeAhead", "resignedEven"];
-const ABOUT_MATERIAL = ["lostQueen", "heldUntil", "aheadUntil", "aheadForGood"];
-const NEARBY_PLIES = 3;
+const WINS_LATER = ["missesMaterial", "losesMaterial", "missesPromotion", "promotion"];
+const TWO_MOVE_WINS = ["fork", "trapped"];
 
 export const isPlain = ({ level }) => level === LEVELS.plain;
 export const turnOf = ({ moments }) => moments.find(({ isTurn }) => isTurn) ?? null;
@@ -26,12 +26,13 @@ export function isMissedMate({ ply, reason }, { hook }) {
 
 export const isSmall = ({ isTurn, isOnCard, reason }) => !isTurn && !isOnCard && reason.kind === "better";
 
-export function openingMoment({ hook, moments }) {
-  if (!hook) return null;
-  const onCard = moments.find(({ isOnCard }) => isOnCard) ?? null;
-  if (!ABOUT_MATERIAL.includes(hook.kind) || (onCard && !isFair(onCard))) return onCard;
-  return moments.findLast(({ ply }) => ply < hook.ply && hook.ply - ply <= NEARBY_PLIES) ?? onCard;
-}
+export const isRepeatedByYourMiss = ({ ply, mine, isTurn, isOnCard, reason }, moments) =>
+  !mine &&
+  !isTurn &&
+  !isOnCard &&
+  moments.some((next) => next.ply === ply + 1 && missesSomething(next.reason) && next.reason.best === reason.reply);
+
+export const openingMoment = ({ moments }) => moments.find(({ isOnCard }) => isOnCard) ?? null;
 
 export function arrowOf(game, { ply, mine, reason }) {
   const uci = missesSomething(reason) ? reason.bestUci : reason.replyUci;
@@ -46,23 +47,51 @@ const moverOf = (ply, reason) => {
   return missesSomething(reason) ? mover : opposite(mover);
 };
 
+const lastOfYours = (plies) => Math.ceil(plies / 2) * 2 - 1;
+const pliesToTheEnd = ({ kind, within, moves }) => {
+  if (kind.endsWith("Mate")) return moves * 2 - 1;
+  return WINS_LATER.includes(kind) ? within : 1;
+};
+
+export function winningLineOf({ mine, reason }) {
+  if (mine !== missesSomething(reason)) return [];
+  const line = mine ? reason.bestMoves : reason.replyMoves;
+  const isWonNextMove = TWO_MOVE_WINS.includes(reason.kind) && line[2]?.includes("x");
+  const plies = isWonNextMove ? 3 : pliesToTheEnd(reason);
+  return line.slice(0, lastOfYours(Math.min(plies, line.length)));
+}
+
 export function quizOf(game, analysis, moment) {
   const { story, chances } = analysis;
   if (!moment) {
     const ply = game.positions.length - 1;
     return STORIES_WITHOUT_A_MOVE.includes(story.kind) && isMine(game, ply)
-      ? { ply, isSafeMove: story.kind === "outOfTimeAhead" }
+      ? { ply, fen: game.positions[ply], line: [], isSafeMove: story.kind === "outOfTimeAhead" }
       : null;
   }
   if (isMissedMate(moment, analysis)) return moment.mine ? mateQuiz(game, moment.ply) : null;
   if (isFair(moment)) return null;
-  if (moment.mine) return { ply: moment.ply, top: moment.before, played: game.moves[moment.ply].san };
+  const line = winningLineOf(moment);
+  const { ply } = moment;
+  if (moment.mine)
+    return {
+      ply,
+      fen: game.positions[ply],
+      line,
+      wins: moment.reason,
+      top: moment.before,
+      played: game.moves[ply].san,
+    };
   const isOver = moment.ply + 1 >= chances.length - 1 && new Chess(game.positions[moment.ply + 1]).isGameOver();
-  return missesSomething(moment.reason) || isOver ? null : { ply: moment.ply + 1, top: moment.after, isReply: true };
+  return missesSomething(moment.reason) || isOver
+    ? null
+    : { ply: ply + 1, fen: game.positions[ply + 1], line, wins: moment.reason, top: moment.after, isReply: true };
 }
 
 export const mateQuiz = (game, ply) => ({
   ply,
+  fen: game.positions[ply],
+  line: [],
   isMate: true,
   played: game.moves[ply].san,
   answer: new Chess(game.positions[ply]).moves().find((san) => san.endsWith("#")),
@@ -79,7 +108,10 @@ export function replay(fen, moves) {
 export function bestLineOf(game, { level }, { ply, mine, before, after, reason }) {
   const isYours = mine || missesSomething(reason);
   const start = isYours ? ply : ply + 1;
-  const moves = (isYours ? reason.bestMoves : reason.replyMoves).slice(0, BEST_MOVES[level]);
+  const moves = (isYours ? reason.bestMoves : reason.replyMoves).slice(
+    0,
+    Math.max(BEST_MOVES[level], pliesToTheEnd(reason)),
+  );
   return {
     kind: "best",
     start,
@@ -97,7 +129,7 @@ export function replyLineOf(game, { level }, { ply, mine, after, reason }) {
     kind: "reply",
     start,
     fen: game.positions[start],
-    moves: replay(game.positions[start], reason.replyMoves.slice(0, REPLIES[level])),
+    moves: replay(game.positions[start], reason.replyMoves.slice(0, Math.max(REPLIES[level], pliesToTheEnd(reason)))),
     chance: after,
     tone: "bad",
   };
@@ -126,6 +158,19 @@ export function movesFrom(fen, square) {
 }
 
 export const isYourPiece = (fen, square) => new Chess(fen).get(square)?.color === fen.split(" ")[1];
+
+export const expectedMove = ({ quiz, step }) => quiz.line[step * 2] ?? quiz.answer ?? null;
+export const isPlayedOut = ({ quiz, step }) => step * 2 + 1 >= quiz.line.length;
+
+export function judgeOnLine({ quiz, step }, { san }) {
+  if (san !== quiz.line[step * 2]) return null;
+  return { isGood: true, isOnLine: true, chance: quiz.top, reply: quiz.line[step * 2 + 1] ?? null };
+}
+
+export function playAnswer(view) {
+  const [answer] = replay(view.attempt.move.fen, [view.attempt.reply]);
+  return { ...view, step: view.step + 1, fen: answer.fen, answer, picked: null, attempt: null, isShown: false };
+}
 
 export async function judge(engine, game, quiz, { san, fen }) {
   if (quiz.isMate) return { isGood: san.endsWith("#"), chance: null, reply: null };

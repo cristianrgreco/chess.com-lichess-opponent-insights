@@ -6,7 +6,7 @@ exports[`finds something to say about every game in en 1`] = `
   [See move 14]
 chesscom-001 (closeWin)
 chesscom-002 In control from move 10
-  10…⁠Nxd5 was the slip. 10…⁠Nxb3 was better.
+  10…⁠Nxd5 was their slip. The best answer was 11.Qf3.
   [See move 10]
 chesscom-003 (missedPiece)
 chesscom-004 Losing, and you still won
@@ -28,7 +28,7 @@ chesscom-009 Ahead for 25 moves, lost on move 27
   You put your rook on e7, where their king could take it.
   [See move 27]
 chesscom-010 Losing, and you still won
-  11.Nxc6 was the slip. 11.Qb3 was better.
+  11.Nxc6 was their slip. The best answer was 11…⁠Nxd1.
   [See move 11]
 chesscom-011 You were winning until move 9
   9.d5 allows 9…⁠cxd5, which wins a pawn at once.
@@ -52,10 +52,10 @@ chesscom-022 It came down to move 13
   You left your bishop on c5, where their knight could take it.
   [See move 13]
 chesscom-023 In control from move 14
-  14.b3 was the slip. 14.Bf4 was better.
+  14.b3 was their slip. The best answer was 14…⁠b5.
   [See move 14]
 chesscom-028 In control from move 5
-  5.f5 was the slip. 5.fxe5 was better.
+  5.f5 was their slip. The best answer was 5…⁠d5.
   [See move 5]
 chesscom-030 Move 7 made it much harder
   7…⁠Nf6 allows 8.e5, which attacks your bishop and knight at the same time.
@@ -80,7 +80,7 @@ chesscom-046 Losing, but they ran out of time
   [See how it went]
 chesscom-047 (clockRanOutAhead)
 chesscom-048 Down to 8%, and you saved a draw
-  16…⁠O-O-O was the slip. 16…⁠d5 dealt better with Rf7.
+  16…⁠O-O-O didn’t deal with your threat, Rf7.
   [See move 16]
 chesscom-053 In control from move 11
   Their 11.Ne2 allows 11…⁠fxe4, which attacks their queen and bishop at the same time.
@@ -113,10 +113,10 @@ chesscom-082 You were winning until move 30
   30.Nxd5 keeps your advantage. After 30.Bxe4 the game is level.
   [See move 30]
 chesscom-084 Down to 16%, and you saved a draw
-  25.a4 was the slip. 25.Bh6 was better.
+  25.a4 was their slip. The best answer was 25…⁠bxa4.
   [See move 25]
 chesscom-087 Down to 4%, and you saved a draw
-  68…⁠Ne2 would have kept their advantage. After 68…⁠g3 the game is level.
+  68…⁠g3 let their advantage go, and the game was level again.
   [See move 68]
 chesscom-092 It came down to move 41
   41…⁠Ng5 was better than 41…⁠Nc5, which allows 42.gxf3.
@@ -163,7 +163,7 @@ exports[`finds something to say about every game in ru 1`] = `
   [Показать ход 14]
 chesscom-001 (closeWin)
 chesscom-002 Всё под контролем с 10-го хода
-  10…⁠Nxd5 был ошибкой. 10…⁠Nxb3 сильнее.
+  10…⁠Nxd5 был ошибкой соперника. Лучший ответ: 11.Qf3.
   [Показать ход 10]
 chesscom-003 (missedPiece)
 chesscom-004 Вы отыгрались и выиграли
@@ -185,7 +185,7 @@ chesscom-009 Впереди 25 ходов, поражение на 27-м ход�
   Вы поставили ладью на e7, под удар короля соперника.
   [Показать ход 27]
 chesscom-010 Вы отыгрались и выиграли
-  11.Nxc6 был ошибкой. 11.Qb3 сильнее.
+  11.Nxc6 был ошибкой соперника. Лучший ответ: 11…⁠Nxd1.
   [Показать ход 11]
 chesscom-011 Вы выигрывали до 9-го хода
   9.d5 разрешает 9…⁠cxd5, и соперник выигрывает пешку сразу.
@@ -209,10 +209,10 @@ chesscom-022 Партия решилась на 13-м ходу
   Вы оставили слона на c5 под ударом коня соперника.
   [Показать ход 13]
 chesscom-023 Всё под контролем с 14-го хода
-  14.b3 был ошибкой. 14.Bf4 сильнее.
+  14.b3 был ошибкой соперника. Лучший ответ: 14…⁠b5.
   [Показать ход 14]
 chesscom-028 Всё под контролем с 5-го хода
-  5.f5 был ошибкой. 5.fxe5 сильнее.
+  5.f5 был ошибкой соперника. Лучший ответ: 5…⁠d5.
   [Показать ход 5]
 chesscom-030 7-й ход всё осложнил
   7…⁠Nf6 разрешает 8.e5, двойной удар по слону и коню.
@@ -237,7 +237,7 @@ chesscom-046 Вас спасли часы соперника
   [Посмотреть партию]
 chesscom-047 (clockRanOutAhead)
 chesscom-048 Было 8%, и вы спасли ничью
-  16…⁠O-O-O был ошибкой. 16…⁠d5 лучше защищал от Rf7.
+  16…⁠O-O-O не защищает от вашей угрозы Rf7.
   [Показать ход 16]
 chesscom-053 Всё под контролем с 11-го хода
   11.Ne2 разрешает 11…⁠fxe4, двойной удар по ферзю и слону.
@@ -270,10 +270,10 @@ chesscom-082 Вы выигрывали до 30-го хода
   30.Nxd5 сохраняет преимущество. После 30.Bxe4 игра равна.
   [Показать ход 30]
 chesscom-084 Было 16%, и вы спасли ничью
-  25.a4 был ошибкой. 25.Bh6 сильнее.
+  25.a4 был ошибкой соперника. Лучший ответ: 25…⁠bxa4.
   [Показать ход 25]
 chesscom-087 Было 4%, и вы спасли ничью
-  68…⁠Ne2 сохранял преимущество соперника. После 68…⁠g3 игра равна.
+  68…⁠g3 упускает преимущество соперника: игра снова равна.
   [Показать ход 68]
 chesscom-092 Партия решилась на 41-м ходу
   41…⁠Ng5 сильнее, чем 41…⁠Nc5, после которого возможно 42.gxf3.
