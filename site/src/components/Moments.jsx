@@ -57,6 +57,9 @@ export function Moments({ game, analysis, selected, revealed, onSelect }) {
             {!isPlain(analysis) && !isFair(moment) && !isMissedMate(moment, analysis) && (
               <span className={`moment__swing ${toneOf(moment)}`}>{describeSwing(text, moment, analysis.level)}</span>
             )}
+            <svg className="moment__arrow" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m9 5 7 7-7 7" />
+            </svg>
           </button>
         );
       })}
