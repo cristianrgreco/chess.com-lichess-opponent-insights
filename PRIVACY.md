@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Last updated: 20 December 2026*
+*Last updated: 21 December 2026*
 
 This policy covers the [Chess.com/Lichess Opponent Insights](https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg) Chrome extension and the API behind it.
 
@@ -22,6 +22,8 @@ It doesn't send your own username, your moves or the position on the board.
 The API asks Chess.com or Lichess for your opponent's public games and ratings, works out the insights and sends them back. It has no database.
 
 Its logs keep each lookup for 14 days: the site, your opponent's username and colour, the game's speed, your opponent's rating to within 200 points, how long it took and any errors. We use them to fix problems and to see what speeds and levels the extension is used at. They don't say who looked the opponent up.
+
+The API also counts lookups and errors on each site, and measures how long they take. These totals contain no usernames and are kept for 15 months.
 
 The Lichess token is passed on to Lichess and never logged or stored by the API. As with any web request, your IP address and browser version reach the server. We don't log them.
 

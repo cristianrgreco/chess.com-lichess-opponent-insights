@@ -19,6 +19,11 @@ gateway() {
     '{Id: $id, MetricStat: {Metric: {Namespace: "AWS/ApiGateway", MetricName: $metric, Dimensions: [{Name: "ApiName", Value: "prod-chess-analytics"}]}, Period: 86400, Stat: $stat}}'
 }
 
+ours() {
+  jq -n --arg id "$1" --arg metric "$2" --arg stat "$3" \
+    '{Id: $id, MetricStat: {Metric: {Namespace: "chess-analytics-prod", MetricName: $metric}, Period: 86400, Stat: $stat}}'
+}
+
 queries=$(
   {
     lambda calls fetchUserAnalytics Invocations Sum
@@ -31,6 +36,11 @@ queries=$(
     gateway api_4xx 4XXError Sum
     gateway api_5xx 5XXError Sum
     gateway api_p95_ms Latency p95
+    ours chesscom_ok ChesscomLookupTime SampleCount
+    ours lichess_ok LichessLookupTime SampleCount
+    ours chesscom_failed ChesscomFailures Sum
+    ours lichess_failed LichessFailures Sum
+    ours rejected RejectedLookups Sum
   } | jq -s .
 )
 

@@ -145,6 +145,13 @@ Merging an API change deploys it at once, but a new extension version reaches pl
 - New extension code must cope with a response that doesn't have a new field yet, because the extension's live tests run against the deployed API.
 - Removing a resource from `serverless.yml` deletes it on the next deploy, data included. To see what a change to `serverless.yml` will do, package it on `main` and on your branch, and compare the `Resources` in `cloudformation-template-update-stack.json`. Packaging works offline with dummy credentials: `env -u AWS_PROFILE AWS_ACCESS_KEY_ID=x AWS_SECRET_ACCESS_KEY=x npx serverless package --stage prod --package <dir>`.
 
+Metrics, the dashboard and costs (`api/DEPLOYING.md` has the prices and allowances):
+
+- The user wants everything in AWS to stay in the free tier. CloudWatch gives 10 metrics of our own, 3 dashboards and 5 GB of logs a month. Check the current prices before adding any AWS service, and tell the user what it costs.
+- Our metrics never have dimensions, because each combination of values is billed as another metric. Every metric is in `METRICS` in `api/src/core/metrics.js`, and a test fails at the eleventh. Anything with many values, such as usernames or versions, belongs in the logs.
+- `api/dashboard.js` draws the dashboard, and a deploy replaces what was changed in the console. Links to it in the docs are fine, because they need a sign-in and have no account ID. Never share it publicly, and never paste a console address that starts with the account ID.
+- Metrics must not name players, and what the API keeps has to match `PRIVACY.md`.
+
 API Gateway ends a request after 29 seconds with a 504 that the extension can't read. `timeouts.deadlineMs` in `api/src/core/upstream.js` stays below that, and each upstream timeout below the deadline.
 
 `fetchUserAnalytics` has 512 MB for the CPU that comes with it, not for the memory: Lambda gives CPU in proportion to memory, and in a test lookups took a quarter of the time they took with 128 MB. Low memory use is no reason to lower it.
