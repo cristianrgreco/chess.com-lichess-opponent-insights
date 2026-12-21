@@ -12,7 +12,7 @@ export function errorResponse(statusCode, message) {
   return response(statusCode, { message });
 }
 
-export function withResponseLog(handler) {
+export function withResponseLog(handler, record = () => {}) {
   return async (event) => {
     const started = Date.now();
     let status = "error";
@@ -21,7 +21,9 @@ export function withResponseLog(handler) {
       status = result.statusCode;
       return result;
     } finally {
-      console.log(`Responded ${status} in ${Date.now() - started} ms`);
+      const ms = Date.now() - started;
+      console.log(`Responded ${status} in ${ms} ms`);
+      record(event, { status, ms });
     }
   };
 }

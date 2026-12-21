@@ -42,6 +42,7 @@ package:
     - "!vitest.config.js"
     - "!.prettierrc"
     - "!github-deploy.yml"
+    - "!dashboard.js"
 
 resources:
   Conditions:
@@ -50,6 +51,12 @@ resources:
         - ${env:HOST_WEBSITE, 'false'}
         - "true"
   Resources:
+    dashboard:
+      Type: AWS::CloudWatch::Dashboard
+      Properties:
+        DashboardName:
+          Ref: AWS::StackName
+        DashboardBody: ${file(./dashboard.js):body}
     productionChecksUser:
       Type: AWS::IAM::User
       Properties:

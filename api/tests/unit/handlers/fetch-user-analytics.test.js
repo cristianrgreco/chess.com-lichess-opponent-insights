@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import nock from "nock";
 import { timeouts } from "@/core/upstream.js";
 import { fetchUserAnalytics } from "@/handlers/fetch-user-analytics.js";
@@ -245,4 +246,15 @@ describe("validation", () => {
     expect(response.headers).toEqual(expect.objectContaining(CORS));
     expect(JSON.parse(response.body)).toEqual({ message: expect.any(String) });
   });
+});
+
+test("should count each answer without saying who was looked up", async () => {
+  const written = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+
+  await fetchUserAnalytics(event({ ...chesscomParams, username: "Gotham Chess" }));
+
+  const lines = written.mock.calls.map(([line]) => line).filter((line) => line.startsWith('{"_aws"'));
+  expect(lines).toHaveLength(1);
+  expect(JSON.parse(lines[0])).toMatchObject({ RejectedLookups: 1 });
+  expect(lines[0]).not.toContain("Gotham");
 });

@@ -1,6 +1,52 @@
 AWSTemplateFormatVersion: "2010-09-09"
 
+Parameters:
+  budgetEmail:
+    Type: String
+    Default: ""
+    NoEcho: true
+  budgetDollars:
+    Type: Number
+    Default: 1
+
+Conditions:
+  hasBudgetEmail:
+    Fn::Not:
+      - Fn::Equals:
+          - Ref: budgetEmail
+          - ""
+
 Resources:
+  spendingAlert:
+    Type: AWS::Budgets::Budget
+    Condition: hasBudgetEmail
+    Properties:
+      Budget:
+        BudgetName: chess-analytics-spending
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount:
+            Ref: budgetDollars
+          Unit: USD
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 50
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address:
+                Ref: budgetEmail
+        - Notification:
+            NotificationType: FORECASTED
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address:
+                Ref: budgetEmail
+
   gitHubOidcProvider:
     Type: AWS::IAM::OIDCProvider
     Properties:
@@ -213,6 +259,15 @@ Resources:
                   - cloudfront:DeleteFunction
                 Resource:
                   Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:function/chess-analytics-prod-*
+                Action:
+                  - cloudwatch:PutDashboard
+                  - cloudwatch:GetDashboard
+                  - cloudwatch:DeleteDashboards
+                  - cloudwatch:ListTagsForResource
+                  - cloudwatch:TagResource
+                  - cloudwatch:UntagResource
+                Resource:
+                  Fn::Sub: arn:${AWS::Partition}:cloudwatch::${AWS::AccountId}:dashboard/chess-analytics-prod
               - Effect: Allow
                 Action: iam:PassRole
                 Resource:

@@ -149,7 +149,19 @@ Merging a change to the API into `main` deploys it. See [DEPLOYING.md](DEPLOYING
 
 ## Monitoring
 
-Each request logs its parameters (`Request received: {...}`), then the status it responded with and how long it took (`Responded 200 in 2345 ms`). To see how requests are doing, run this in [CloudWatch Logs Insights](https://eu-west-2.console.aws.amazon.com/cloudwatch/home?region=eu-west-2#logsV2:logs-insights) on `/aws/lambda/chess-analytics-prod-fetchUserAnalytics`:
+The [dashboard](https://eu-west-2.console.aws.amazon.com/cloudwatch/home?region=eu-west-2#dashboards/dashboard/chess-analytics-prod) shows how many lookups worked and failed, and how long they took. It needs a sign-in to the AWS account. `dashboard.js` draws it and `serverless.yml` deploys it with the API, so change it there: edits in the console are lost on the next deploy.
+
+Its numbers are metrics that the API writes to its log in CloudWatch's [embedded metric format](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Embedded_Metric_Format.html). They're kept for 15 months, name nobody and leave out our own live tests:
+
+| Metric                                    |                                                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `ChesscomLookupTime`, `LichessLookupTime` | How long each lookup that worked took. Their sample count is the number of lookups          |
+| `ChesscomFailures`, `LichessFailures`     | Lookups that ended in any other error, such as a timeout or a rate limit                    |
+| `RejectedLookups`                         | Lookups that ended in 400 or 404: not a player, or a game type that the API doesn't support |
+
+A Lichess lookup with a missing or refused access token (401) isn't counted. Before adding a metric, read [what it costs](DEPLOYING.md#what-it-costs).
+
+For anything the metrics don't show, use the logs, which are kept for 14 days. Each request logs its parameters (`Request received: {...}`), then the status it responded with and how long it took (`Responded 200 in 2345 ms`). To see how requests are doing, run this in [CloudWatch Logs Insights](https://eu-west-2.console.aws.amazon.com/cloudwatch/home?region=eu-west-2#logsV2:logs-insights) on `/aws/lambda/chess-analytics-prod-fetchUserAnalytics`:
 
 ```
 filter @message like "Request received" or @message like "Responded "
