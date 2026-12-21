@@ -70,7 +70,7 @@ export default {
       "The finished public games of the usernames you type, or the game in the link that the extension’s card opens. Your browser asks Chess.com and Lichess for them directly, so their own privacy policies apply to that.",
     privacy_keepsTitle: "What stays in this browser",
     privacy_keepsText:
-      "Your usernames, your games, what Stockfish found in them, the mistakes you replayed, your language and your board’s colours. We can’t see any of it.",
+      "Your usernames, your games and which ones you opened, what Stockfish found in them, the mistakes you replayed, your language and your board’s colours. We can’t see any of it.",
     privacy_receivesTitle: "What we receive",
     privacy_receivesText:
       "Counts, without saying who you are: visits from the extension’s card, how long reading a game takes and whether it fails. If you answer “Was this useful?”, we also get your answer, your note, the explanation, and the move and position it was about, but not your name or a link to the game. A position from a public game could in theory be looked up. We keep answers for a year and counts for 15 months.",
@@ -93,7 +93,7 @@ export default {
     noGames: "No finished games found.",
     compared: "Compared with your other games",
     compared_you: "Your accuracy was {accuracy}%. You usually play at {usual}%.",
-    compared_opponent: "Theirs was {accuracy}%. Your opponents usually play at {usual}%.",
+    compared_opponent: "Theirs was {accuracy}%. Across all your opponents, {usual}% is typical.",
     comparedFrom_one: "From your last {count} {speed} game on this site.",
     comparedFrom_other: "From your last {count} {speed} games on this site.",
     readingQuietly: "Reading your games in the background: {read} of {total}",
@@ -221,6 +221,7 @@ export default {
     headline_tooShort: "Too short to learn from",
 
     decided: "Move {number} decided it",
+    lostLead: "Move {number} gave up your lead",
     turned: "Move {number} turned it",
     yourChance: "Move {number} was your chance",
     letGo: "Move {number} let the win go",
@@ -421,6 +422,7 @@ export default {
     practiceDue_one: "{count} to look at again",
     practiceDue_other: "{count} to look at again",
     nextGame: "Next game",
+    viewed: "viewed",
     allGames: "All your games",
     openOriginal: "Open it on {site}",
     retry: "Try again",
@@ -462,6 +464,7 @@ export default {
     decidedIt: "The move that decided it",
     turnedIt: "The move that turned it",
     letItGo: "The move that let the win go",
+    lostTheLead: "The move that gave up your lead",
     mateHere: "You had mate in one here. Can you find it?",
     mateMissed: "They had mate in one here, and missed it.",
     smallerSlips_one: "Show {count} smaller slip",

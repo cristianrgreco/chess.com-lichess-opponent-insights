@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { moveNumber } from "@insights/board.js";
 import { Board } from "@/components/Board.jsx";
 import { Card } from "@/components/Card.jsx";
-import { Chart } from "@/components/Chart.jsx";
+import { Chart, TimeBars } from "@/components/Chart.jsx";
 import { Compared } from "@/components/Compared.jsx";
 import { Moments } from "@/components/Moments.jsx";
 import { MoveList } from "@/components/MoveList.jsx";
@@ -217,6 +217,9 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
             <StepButtons {...walk} />
           </>
         }
+        chart={
+          <Chart game={game} analysis={analysis} position={shownPosition} onMove={scrub} isPlain={isPlain(analysis)} />
+        }
       >
         <Moments
           game={game}
@@ -225,7 +228,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
           revealed={revealed}
           onSelect={select}
         />
-        <Chart game={game} analysis={analysis} position={shownPosition} onMove={scrub} isPlain={isPlain(analysis)} />
+        <TimeBars game={game} turn={analysis.story.turn} onMove={scrub} />
         <NextGame next={next} />
         <MoveList game={game} analysis={analysis} position={shownPosition} onMove={scrub} />
         <Compared game={game} accuracy={analysis.accuracy} />

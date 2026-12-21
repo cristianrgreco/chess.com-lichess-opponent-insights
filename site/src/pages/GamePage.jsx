@@ -9,7 +9,7 @@ import { GameFrame, Position } from "@/components/GameFrame.jsx";
 import { Message } from "@/components/Message.jsx";
 import { openLibrary } from "@/games/library.js";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
-import { readPlayers, saveHasExtension, savePlayers } from "@/games/saved.js";
+import { readPlayers, saveHasExtension, savePlayers, saveViewed } from "@/games/saved.js";
 import { PROBLEMS, readGame, SiteError } from "@/games/sites.js";
 import { useAnalysis } from "@/hooks/useAnalysis.js";
 import { useLocation } from "@/hooks/useLocation.js";
@@ -128,6 +128,11 @@ function GameLine({ game, isExample }) {
 function ReadyGame({ game, isFromCard = false, focus = null, isExample = false }) {
   const { t, tCount } = useText();
   const line = <GameLine game={game} isExample={isExample} />;
+
+  useEffect(() => {
+    if (!isExample) saveViewed(game);
+  }, [game, isExample]);
+
   if (game.moves.length < SHORTEST_GAME) {
     return (
       <>
@@ -207,11 +212,13 @@ function Reading({ site, game = NOT_FETCHED, line = <BlankLine />, chances = [] 
           <PlayerRow {...you} fallback={plies ? t("youFallback") : ""} clock={null} />
         </>
       }
-    >
-      <section className="chances">
-        <ChancesArea chances={chances} plies={plies} label={t("chancesLabel")} />
-      </section>
-    </GameFrame>
+      chart={
+        <section className="chances">
+          <h2>{t("yourChances")}</h2>
+          <ChancesArea chances={chances} plies={plies} label={t("chancesLabel")} />
+        </section>
+      }
+    />
   );
 }
 

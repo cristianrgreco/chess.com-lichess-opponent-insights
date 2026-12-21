@@ -32,6 +32,21 @@ export function ChancesArea({ chances, plies, children, label, ...handlers }) {
   );
 }
 
+function followPointer(plies, onMove) {
+  const point = (event) => {
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    const share = Math.min(1, Math.max(0, (event.clientX - left) / width));
+    onMove(Math.round(share * plies));
+  };
+  return {
+    onPointerDown: (event) => {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      point(event);
+    },
+    onPointerMove: (event) => event.currentTarget.hasPointerCapture(event.pointerId) && point(event),
+  };
+}
+
 export function Chart({ game, analysis, position, onMove, isPlain }) {
   const { t } = useText();
   const id = useId();
@@ -40,20 +55,6 @@ export function Chart({ game, analysis, position, onMove, isPlain }) {
   const at = (ply) => `M${((ply / plies) * WIDTH).toFixed(1)} 0V${HEIGHT}`;
   const turn = moments.find(({ ply }) => ply === story.turn);
   const name = position === 0 ? t("start") : moveName(game, position - 1);
-  const pointing = (positionOf) => {
-    const point = (event) => {
-      const { left, width } = event.currentTarget.getBoundingClientRect();
-      const share = Math.min(1, Math.max(0, (event.clientX - left) / width));
-      onMove(Math.round(positionOf(share)));
-    };
-    return {
-      onPointerDown: (event) => {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        point(event);
-      },
-      onPointerMove: (event) => event.currentTarget.hasPointerCapture(event.pointerId) && point(event),
-    };
-  };
   const chance = t("accuracy", { accuracy: Math.round(chances[position]) });
 
   return (
@@ -64,7 +65,7 @@ export function Chart({ game, analysis, position, onMove, isPlain }) {
         </h2>
         <b>{isPlain ? name : `${name}, ${chance}`}</b>
       </div>
-      <ChancesArea chances={chances} plies={plies} label={t("chancesLabel")} {...pointing((share) => share * plies)}>
+      <ChancesArea chances={chances} plies={plies} label={t("chancesLabel")} {...followPointer(plies, onMove)}>
         {turn && (
           <path
             className={`chart__turn chart__turn--${turn.after >= turn.before ? "good" : "bad"}`}
@@ -83,13 +84,13 @@ export function Chart({ game, analysis, position, onMove, isPlain }) {
         aria-valuetext={name}
         onChange={(event) => onMove(Number(event.target.value))}
       />
-      {hasClocks(game) && <TimeBars game={game} turn={story.turn} {...pointing((share) => share * plies)} />}
     </section>
   );
 }
 
-function TimeBars({ game, turn, ...handlers }) {
+export function TimeBars({ game, turn, onMove }) {
   const { t } = useText();
+  if (!hasClocks(game)) return null;
   const spent = game.moves.map((move) => move.spent);
   const sorted = spent.toSorted((a, b) => a - b);
   const typical = sorted[Math.floor(sorted.length * TYPICAL_SHARE)];
@@ -98,14 +99,14 @@ function TimeBars({ game, turn, ...handlers }) {
   const longest = t("secondsPerMove", { longest: Math.round(sorted.at(-1)) });
 
   return (
-    <>
+    <section className="pace">
       <svg
         className="times"
         viewBox={`0 0 ${WIDTH} ${BARS_HEIGHT}`}
         preserveAspectRatio="none"
         role="img"
         aria-label={longest}
-        {...handlers}
+        {...followPointer(game.moves.length, onMove)}
       >
         {game.moves.map(({ ply, mine }) => {
           const height = Math.max(1, Math.min(1, spent[ply] / most) * LONGEST_BAR);
@@ -123,6 +124,6 @@ function TimeBars({ game, turn, ...handlers }) {
         })}
       </svg>
       <p className="small">{longest}</p>
-    </>
+    </section>
   );
 }

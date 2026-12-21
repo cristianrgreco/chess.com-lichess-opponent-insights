@@ -9,6 +9,7 @@ import {
   describeOutcome,
   describeReason,
   formatTimeControl,
+  losingMove,
   nameMove,
   slipBehindSuccess,
 } from "@/text/describe.js";
@@ -200,4 +201,10 @@ test("points a winner at the biggest slip that they got away with", () => {
     expect(game.result).not.toEqual("lost");
     expect(describeAdvice(text, game, analysis)).toMatch(/^You got away with|got you into trouble first/);
   }
+});
+
+test("only says that a move decided the game when the player never got back to level", () => {
+  expect(losingMove({ isFinal: true }, { before: 88 })).toEqual("decided");
+  expect(losingMove({ isFinal: false }, { before: 88 })).toEqual("letGo");
+  expect(losingMove({ isFinal: false }, { before: 72 })).toEqual("lostLead");
 });
