@@ -1,3 +1,4 @@
+import { UpstreamError } from "../upstream.js";
 import { fetchGames } from "./fetch-games.js";
 import { fetchPerformance } from "./fetch-performance.js";
 import { fetchRatingHistory } from "./fetch-rating-history.js";
@@ -7,10 +8,11 @@ import { parseOpenings } from "./parse-openings.js";
 import { parsePerformance } from "./parse-performance.js";
 import { parsePuzzleRating } from "./parse-puzzle-rating.js";
 import { parseResults } from "./parse-results.js";
+import { userUrl } from "./utils.js";
 
 export async function fetchAnalytics(authorisation, username, gameType, colour) {
   const allGames = await fetchGames(authorisation, username, gameType, colour);
-  const performance = await fetchPerformance(authorisation, username, gameType);
+  const performance = await fetchPerformanceUnlessHidden(authorisation, username, gameType);
   const ratingHistory = await fetchRatingHistory(authorisation, username);
 
   const games = allGames.filter((game) => game.opening);
@@ -26,4 +28,16 @@ export async function fetchAnalytics(authorisation, username, gameType, colour) 
     performance: parsePerformance(performance, results),
     latestPuzzleRating: parsePuzzleRating(ratingHistory),
   };
+}
+
+async function fetchPerformanceUnlessHidden(authorisation, username, gameType) {
+  try {
+    return await fetchPerformance(authorisation, username, gameType);
+  } catch (err) {
+    if (err instanceof UpstreamError && err.status === 404) {
+      console.log(`Continuing without ${userUrl(username)}/perf/${gameType}: ${err.message}`);
+      return {};
+    }
+    throw err;
+  }
 }

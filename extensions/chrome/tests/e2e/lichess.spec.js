@@ -425,6 +425,31 @@ test.describe("when connected", () => {
     }
   });
 
+  test("shows everything else when the ratings are hidden", async ({ page, api }) => {
+    api.userAnalytics.body = {
+      ...analytics,
+      performance: {
+        ...analytics.performance,
+        lowestRating: null,
+        lowestRatingDateTime: null,
+        highestRating: null,
+        highestRatingDateTime: null,
+        currentRating: null,
+        totalNumberOfGames: 0,
+        totalNumberOfDisconnects: 0,
+      },
+      latestPuzzleRating: null,
+    };
+    await page.goto(LICHESS_GAME_URL);
+
+    const panel = page.locator(".ca_lichess");
+    await expect(panel.getByText("Last 60 games")).toBeVisible();
+    for (const label of ["Rating", "Peak", "Puzzles", "Disconnects"]) {
+      await expect(fact(panel, label)).toHaveText("–");
+    }
+    await expect(panel).toHaveScreenshot("no-ratings.png");
+  });
+
   test("says so when there are no games", async ({ page, api }) => {
     const noRates = { mateRate: null, resignRate: null, outOfTimeRate: null };
     api.userAnalytics.body = {
