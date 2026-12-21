@@ -13,14 +13,17 @@ import {
 } from "@/text/describe.js";
 
 export function describeCard(text, game, analysis, options) {
-  const { view, moment, quiz, reply, isRevealed, objection = null, isElsewhere = false, hasNext = false } = options;
+  const { view, moment, quiz, reply, isRevealed, objection = null, canContinue = false } = options;
+  const { isElsewhere = false, hasNext = false } = options;
   const whatIf = objection && {
     action: "showWhatIf",
     label: text.t("whatIf", { move: nameMove(objection.start + 1, objection.tempting.san) }),
   };
   if (view.mode === "line") return withButton(describeLine(text, game, analysis, view, moment), whatIf);
   if (view.mode === "try") {
-    const card = withButton(describeQuiz(text, game, analysis, view), whatIf);
+    const quizCard = describeQuiz(text, game, analysis, view);
+    const next = canContinue && { action: "showNext", label: text.t("showNext") };
+    const card = withButton(withButton(withoutTakingBack(quizCard, view), whatIf), next);
     if (!hasNext || !isSolved(view)) return card;
     const others = card.buttons.map((button) => ({ ...button, isMain: false }));
     return { ...card, buttons: [{ action: "nextGame", label: text.t("nextGame"), isMain: true }, ...others] };
@@ -43,6 +46,9 @@ export function describeCard(text, game, analysis, options) {
     link: wayBack ?? toTheStory,
   };
 }
+
+const withoutTakingBack = (card, view) =>
+  isSolved(view) ? { ...card, buttons: card.buttons.filter(({ action }) => action !== "takeBack") } : card;
 
 const withButton = (card, button) => (button ? { ...card, buttons: [button, ...card.buttons] } : card);
 
@@ -98,7 +104,7 @@ function describeLine(text, game, analysis, { line }, moment) {
       ? t("afterMove", { move: moveName(game, line.start - 1) })
       : nameMove(line.start, line.moves[0].san),
     sentences: [
-      moment && !isReply && describeReason(text, game, moment, analysis.level, { isRevealed: true }),
+      moment && line.kind === "best" && describeReason(text, game, moment, analysis.level, { isRevealed: true }),
       t(`${isReply ? "replyLine" : "bestLine"}${suffix}`, { moves, chance: Math.round(line.chance) }),
     ].filter(Boolean),
     buttons: [{ action: "backToMoment", label: t("backToGame") }],
@@ -198,6 +204,7 @@ function describeWin(text, analysis, { quiz, attempt }) {
   const { t, language } = text;
   const { kind, gain, square, piece } = quiz.wins;
   if (attempt.move.san.endsWith("#")) return t("endsGame");
+  if (quiz.won?.gain.length > 0) return t("wonIt", { trade: language.trade(quiz.won) });
   if (piece && WINS_A_PIECE.includes(kind)) return t("wonPiece", { piece });
   if (gain) return t("wonIt", { trade: language.trade(quiz.wins) });
   if (attempt.move.san.includes("=")) return t("promotedIt", { square });

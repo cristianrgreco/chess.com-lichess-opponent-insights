@@ -17,6 +17,7 @@ import {
   arrowOf,
   askForLine,
   bestLineOf,
+  continueFrom,
   findObjection,
   isFair,
   isPlain,
@@ -56,6 +57,13 @@ function objectionTo(game, view) {
     ? findObjection(quiz.ply + step * 2, fen, attempt.move, attempt.reply ?? expectedReply(quiz))
     : null;
 }
+
+const canContinueFrom = ({ mode, attempt, quiz }) =>
+  mode === "try" &&
+  Boolean(attempt?.isGood) &&
+  !quiz.isMate &&
+  !attempt.move.san.endsWith("#") &&
+  (!attempt.isOnLine || quiz.line.length === 1);
 
 const expectedReply = ({ wins }) => wins?.bestMoves?.[1];
 
@@ -130,6 +138,18 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
 
   const objection = useMemo(() => objectionTo(game, view), [game, view]);
 
+  async function showNext() {
+    countUse("showNext");
+    const { quiz: asked, step, fen, attempt } = view;
+    try {
+      const line = await continueFrom(engine, { start: asked.ply + step * 2, fen, move: attempt.move });
+      const shown = showLine(view, line);
+      setView((current) => (current === chosenView ? { ...shown, step: Math.max(1, shown.step) } : current));
+    } catch (err) {
+      console.error("Couldn't go on from that move", err);
+    }
+  }
+
   async function showWhatIf() {
     countUse("showWhatIf");
     try {
@@ -147,11 +167,9 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
   const material = compareMaterial(board.fen, game.side);
   const clocks = clocksAt(game, shownPosition);
   const actions = {
-    startQuiz: () => {
-      countUse("startTry");
-      setView(showQuiz(view, quiz));
-    },
+    startQuiz: () => setView(showQuiz(view, quiz)),
     showBest,
+    showNext,
     showWhatIf,
     showReply: () => {
       countUse("showReply");
@@ -179,6 +197,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
     reply,
     isRevealed,
     objection,
+    canContinue: canContinueFrom(view),
     isElsewhere,
     hasNext: next !== null,
   });

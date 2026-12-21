@@ -544,6 +544,7 @@ export default {
     showWhy: "Показать, что он даёт",
     showReply: "Показать ответ",
     whatIf: "А если {move}?",
+    showNext: "Что будет дальше",
     materialAhead: "Перевес в материале: {points}",
     backToGame: "Вернуться к партии",
     backTo: "Вернуться к {move}",
