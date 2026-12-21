@@ -285,6 +285,18 @@ test("compares a game with the player's others, without a click", async ({ page 
   await expect(page.locator(".compared")).toContainText("From your last 9");
 });
 
+test("offers to add the site that the player hasn't named", async ({ page }) => {
+  await showChesscomGames(page, LISTED);
+  await page.addInitScript(() => localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" })));
+  await page.goto("/games?lang=en");
+
+  await expect(page.getByRole("link", { name: "Add your Chess.com games" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Add your Lichess games" }).click();
+
+  await expect(page.getByLabel("Chess.com username")).toHaveValue("somebody");
+  await expect(page.getByLabel("Lichess username")).toBeVisible();
+});
+
 test("remembers whose card was opened, so their games are one click away", async ({ page }) => {
   const game = gameCalled("chesscom-003");
   await showChesscomGames(page, LISTED);

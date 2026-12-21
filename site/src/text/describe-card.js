@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import { moveNumber } from "@insights/board.js";
-import { expectedMove, isFair, isPlain, isPlayedOut, toneOf, turnOf } from "@/game/moments.js";
+import { expectedMove, isFair, isFound, isPlain, isPlayedOut, toneOf, turnOf } from "@/game/moments.js";
 import {
   describeDecision,
   describeMoment,
@@ -25,7 +25,7 @@ export function describeCard(text, game, analysis, options) {
     const others = card.buttons.map((button) => ({ ...button, isMain: false }));
     return { ...card, buttons: [{ action: "nextGame", label: text.t("nextGame"), isMain: true }, ...others] };
   }
-  const buttons = momentButtons(text, moment, quiz, reply);
+  const buttons = momentButtons(text, game, moment, quiz, reply);
   const wayBack = isElsewhere
     ? { action: "backToMoment", label: text.t("backTo", { move: moveName(game, moment.ply) }) }
     : null;
@@ -48,12 +48,17 @@ const withButton = (card, button) => (button ? { ...card, buttons: [button, ...c
 
 export const isSolved = (view) => Boolean(view.attempt?.isGood) && (!view.attempt.isOnLine || isPlayedOut(view));
 
-function momentButtons({ t }, moment, quiz, reply) {
+function answerLabel(game, moment) {
+  if (!moment || moment.mine) return "showBetter";
+  return isFound(game, moment) ? "showWhy" : "showMove";
+}
+
+function momentButtons({ t }, game, moment, quiz, reply) {
   const hasAnswer = (moment ? !isFair(moment) : quiz) && !quiz?.isMate;
   return [
     hasAnswer && {
       action: "showBest",
-      label: t(moment?.mine || !moment ? "showBetter" : "showMove"),
+      label: t(answerLabel(game, moment)),
       isMain: true,
     },
     quiz && { action: "startQuiz", label: quizLabel(t, quiz), isMain: !hasAnswer },

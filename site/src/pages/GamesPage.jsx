@@ -19,6 +19,7 @@ import { useText } from "@/hooks/useText.js";
 import { describeDecision, formatTimeControl, siteName } from "@/text/describe.js";
 import { localeOf, sentenceCase } from "@/text/index.js";
 
+const SITES = ["chesscom", "lichess"];
 const ALL = { result: "filterAll", ending: "filterAnyEnding", site: "filterBothSites", speed: "filterAnySpeed" };
 
 export function GamesPage() {
@@ -36,6 +37,12 @@ export function GamesPage() {
       <div className="games__heading">
         <h1>{t("yourGames")}</h1>
         <ReadingStatus library={library} />
+        {players.length > 0 &&
+          SITES.filter((site) => !usernames[site]).map((site) => (
+            <Link key={site} href="/?change=1">
+              {t("addPlayer", { site: siteName(site) })}
+            </Link>
+          ))}
         <Link href="/?change=1">{t("changePlayers")}</Link>
       </div>
       {problems.map(({ site, problem }) => (
