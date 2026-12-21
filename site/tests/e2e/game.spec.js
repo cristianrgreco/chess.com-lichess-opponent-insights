@@ -49,7 +49,7 @@ test("plays through a better move with the buttons, then their reply", async ({ 
   await page.getByRole("button", { name: "Next move", exact: true }).click();
   await expect.poll(placement).toEqual(end);
   await page.getByRole("button", { name: "Back to the game" }).click();
-  await page.getByRole("button", { name: "Show their reply" }).click();
+  await page.getByRole("button", { name: "What it allows" }).click();
 
   await expect(heading(page)).toContainText("After 14.Nb5");
 });
@@ -111,7 +111,6 @@ test("keeps the explanation while stepping away from its move, with a way back",
   await expect(heading(page)).toHaveText("13.Qa4");
   await expect(page.locator(".move-text")).toHaveCount(0);
   await expect(card(page).getByRole("button", { name: "Show a better move" })).toBeVisible();
-  await expect(card(page).getByRole("button", { name: "See the turning point" })).toHaveCount(0);
   await card(page).getByRole("button", { name: "Back to 13.Qa4" }).click();
   await expect(page.getByRole("slider", { name: "Your chances" })).toHaveValue("25");
 });
@@ -174,7 +173,8 @@ test("lists the moves that mattered, and shows each one on the board", async ({ 
   await expect(queenMove).toHaveAttribute("aria-pressed", "true");
   await expect(heading(page)).toHaveText("13.Qa4");
   await expect(card(page)).toContainText("13.Qa4 puts your queen where the bishop can take it.");
-  await page.getByRole("button", { name: "See the turning point" }).click();
+  await expect(card(page).locator(".link-button")).toHaveCount(0);
+  await page.getByRole("button", { name: /14\.Nb5/ }).click();
   await expect(heading(page)).toHaveText("Move 14 decided it");
 });
 
@@ -388,11 +388,16 @@ test("answers the capture that looks good against a better move", async ({ page 
   await expect(page.locator(".advice")).toBeVisible();
   await page.getByRole("button", { name: "Show a better move" }).click();
   await expect(heading(page)).toHaveText("52.cxb6");
+  expect(await page.getByRole("button", { name: WHAT_IF }).innerText()).toMatch(/^What if \S/);
+  await page.getByRole("button", { name: WHAT_IF }).locator(".move-text").hover();
+  await expect(page.locator(".pointed")).toBeVisible();
 
   await page.getByRole("button", { name: WHAT_IF }).click();
 
   await expect(heading(page)).toHaveText(WHAT_IF);
   await expect(card(page)).toContainText(/Your answer is 53\.\S+\. The engine’s line: 52\.cxb6 Bxb6 53\./);
+  await card(page).getByRole("button", { name: "Back to the game" }).getByText("Back to the game").hover();
+  await expect(page.locator(".pointed")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^What if/ })).toHaveCount(0);
 });
 

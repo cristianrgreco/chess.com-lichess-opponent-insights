@@ -37,7 +37,7 @@ export function describeCard(text, game, analysis, options) {
   if (view.selected === null) {
     return { ...describeDecision(text, game, analysis, { isRevealed }), buttons, link: wayBack };
   }
-  const toTheStory = { action: "backToMain", label: text.t(turnOf(analysis) ? "seeTurningPoint" : "backToGame") };
+  const toTheStory = turnOf(analysis) ? null : { action: "backToMain", label: text.t("backToGame") };
   const isMate = describeMoment(text, game, analysis, moment)[0] === text.t("mateHere");
   return {
     heading: moveName(game, moment.ply),
