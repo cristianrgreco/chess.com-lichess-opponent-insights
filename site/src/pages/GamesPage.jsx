@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { ChancesArea } from "@/components/Chart.jsx";
 import { ChoiceMenu, Choices } from "@/components/Choices.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
-import { GamesOutline, PatternsOutline } from "@/components/GamesOutline.jsx";
+import { GamesOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
 import { ENOUGH_LOST, FEWEST_LOST, Patterns } from "@/components/Patterns.jsx";
 import { PlayerPills } from "@/components/PlayerPills.jsx";
@@ -37,7 +37,6 @@ export function GamesPage() {
     <div className="games">
       <div className="games__heading">
         <h1>{t("yourGames")}</h1>
-        <ReadingStatus library={library} />
         <PlayerPills usernames={usernames} />
       </div>
       {problems.map(({ site, problem }) => (
@@ -73,10 +72,14 @@ function GameList({ library }) {
   const lost = games.filter((game) => game.result === "lost" && isReadable(game));
   const lostStories = lost.map(storyOf).filter(Boolean);
   const isTelling = lostStories.length >= FEWEST_LOST && lostStories.length >= Math.min(lost.length, ENOUGH_LOST);
-  const patterns = isTelling || library.isPaused ? countPatterns(lostStories) : [];
+  const patterns = isTelling ? countPatterns(lostStories) : [];
   const chosen = readChosen(query);
   const shown = applyFilters(games, chosen, storyOf);
   const marks = findMarks(shown);
+  const statusOf = (game) => {
+    if (storyOf(game) || !isReadable(game) || library.hasFailed) return null;
+    return library.beingRead.has(keyOf(game)) ? "reading" : "waiting";
+  };
   const puzzles = findPuzzles(games, storyOf, chosen.pattern);
   const due = countDue(puzzles, readPractised());
   const practice = puzzles.length > 0 ? `/practice${chosen.pattern ? `?pattern=${chosen.pattern}` : ""}` : null;
@@ -110,7 +113,6 @@ function GameList({ library }) {
           onChoose={choosePattern}
         />
       )}
-      {patterns.length === 0 && !isTelling && !library.isPaused && lost.length >= FEWEST_LOST && <PatternsOutline />}
       {patterns.length === 0 && (isTelling || lost.length < FEWEST_LOST) && practice && (
         <div className="buttons">
           <Link className="button button--main" href={practice}>
@@ -150,11 +152,12 @@ function GameList({ library }) {
       </div>
       {shown.length === 0 && <p>{t("noMatches")}</p>}
       {chosen.sort === "lessons" ? (
-        <Rows games={shown} storyOf={storyOf} marks={marks} />
+        <Rows games={shown} storyOf={storyOf} marks={marks} statusOf={statusOf} />
       ) : (
         groupByTime(shown).map((group) => (
           <TimeGroup
             key={group.name}
+            statusOf={statusOf}
             group={group}
             storyOf={storyOf}
             marks={marks}
@@ -168,11 +171,12 @@ function GameList({ library }) {
         </button>
       )}
       {olderProblem && !isLoadingOlder && <p role="alert">{t(`problem_${olderProblem}`)}</p>}
+      <ReadingStatus library={library} isFindingPatterns={patterns.length === 0 && lost.length >= FEWEST_LOST} />
     </>
   );
 }
 
-function TimeGroup({ group: { name, games }, storyOf, marks, isFiltered }) {
+function TimeGroup({ group: { name, games }, storyOf, marks, statusOf, isFiltered }) {
   const { t, tCount, has, code } = useText();
   const [year, month] = name.split("-").map(Number);
   const title = has(`group_${name}`)
@@ -195,24 +199,36 @@ function TimeGroup({ group: { name, games }, storyOf, marks, isFiltered }) {
             : `${t("record", record)}${drew > 0 ? t("recordDrawn", { drew }) : ""}`}
         </span>
       </div>
-      <Rows games={games} storyOf={storyOf} marks={marks} isToday={["today", "yesterday"].includes(name)} />
+      <Rows
+        games={games}
+        storyOf={storyOf}
+        marks={marks}
+        statusOf={statusOf}
+        isToday={["today", "yesterday"].includes(name)}
+      />
     </section>
   );
 }
 
-const Rows = ({ games, storyOf, marks, isToday = false }) => (
+const Rows = ({ games, storyOf, marks, statusOf, isToday = false }) => (
   <ul className="games__list">
     {games.map((game) => (
       <li key={keyOf(game)}>
-        <ListedGame game={game} story={storyOf(game)} mark={marks.get(game)} isToday={isToday} />
+        <ListedGame
+          game={game}
+          story={storyOf(game)}
+          mark={marks.get(game)}
+          status={statusOf(game)}
+          isToday={isToday}
+        />
       </li>
     ))}
   </ul>
 );
 
-function ListedGame({ game, story, mark, isToday }) {
+function ListedGame({ game, story, mark, status, isToday }) {
   const text = useText();
-  const { tCount, code } = text;
+  const { t, tCount, code } = text;
   const played = new Date(game.playedAt);
   const time = { hour: "2-digit", minute: "2-digit" };
   const when = isToday
@@ -223,7 +239,15 @@ function ListedGame({ game, story, mark, isToday }) {
 
   return (
     <GameRow game={game} story={story} mark={mark}>
-      <span className="game-row__why">{story && describeDecision(text, game, story).sentences[0]}</span>
+      <span className="game-row__why">
+        {story && describeDecision(text, game, story).sentences[0]}
+        {status && (
+          <span className={`game-row__status game-row__status--${status}`}>
+            <span className="game-row__status-icon" aria-hidden="true" />
+            {t(status === "reading" ? "rowReading" : "rowWaiting")}
+          </span>
+        )}
+      </span>
       <span className="game-row__chances" aria-hidden="true">
         {story && <ChancesArea chances={story.chances} plies={game.moves.length} />}
       </span>

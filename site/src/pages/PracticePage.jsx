@@ -10,7 +10,6 @@ import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { canContinueFrom, continueFrom } from "@/game/moments.js";
 import { findPuzzles, lessonOf, RESULTS, SET_SIZE } from "@/game/practice.js";
 import { describeLineBoard, describePuzzleBoard, startPuzzle } from "@/game/puzzle.js";
-import { resumeReading } from "@/games/library.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { gamesAddress, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
@@ -40,14 +39,14 @@ export function PracticePage() {
 
 function Practice({ pattern }) {
   const { t } = useText();
-  const { games, storyOf, read, readable, isChecking, isPaused, hasFailed } = useLibrary();
+  const { games, storyOf, read, readable, isChecking, hasFailed } = useLibrary();
   const puzzles = findPuzzles(games, storyOf, pattern);
   const session = usePracticeSession(pattern, puzzles);
   const [engine] = useState(() => createBrowserEngine());
   useEffect(() => () => engine.stop(), [engine]);
 
   const { done, current, waiting } = session;
-  const isStillReading = isChecking || (read < readable && !isPaused && !hasFailed);
+  const isStillReading = isChecking || (read < readable && !hasFailed);
   if (current) {
     const isRecorded = done.some(({ key }) => key === current.key);
     const total = isStillReading ? SET_SIZE : Math.min(SET_SIZE, done.length + (isRecorded ? 0 : 1) + waiting);
@@ -55,20 +54,6 @@ function Practice({ pattern }) {
   }
   if (done.length < SET_SIZE && isStillReading) return <Searching done={done} />;
   if (done.length > 0) return <Summary session={session} puzzles={puzzles} />;
-  if (isPaused && read < readable) {
-    return (
-      <Message
-        title={t("practicePaused")}
-        action={
-          <button type="button" className="button button--main" onClick={resumeReading}>
-            {t("resumeReading")}
-          </button>
-        }
-      >
-        {t("practicePausedWhy")}
-      </Message>
-    );
-  }
   const title = puzzles.length > 0 ? "practiceEnough" : "practiceNone";
   return (
     <Message title={t(title)} action={<GamesLink />}>

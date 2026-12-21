@@ -1,19 +1,37 @@
-import { pauseReading, resumeReading } from "@/games/library.js";
 import { useText } from "@/hooks/useText.js";
 
-export function ReadingStatus({ library: { isChecking, isFirstTime, isPaused, hasFailed, read, readable } }) {
+export function ReadingStatus({ library, isFindingPatterns }) {
   const { t } = useText();
+  const { isChecking, isFirstTime, hasFailed, read, readable } = library;
   if (isFirstTime) return null;
-  if (hasFailed) return <span className="reading-status">{t("problem_engine")}</span>;
-  if (read === readable) return isChecking ? <span className="reading-status">{t("checkingGames")}</span> : null;
-  const label = t(isPaused ? "readingPaused" : "readingQuietly", { read, total: readable });
+  if (hasFailed) return <Toast title={t("problem_engine")} />;
+  if (read === readable) return isChecking ? <Toast title={t("checkingGames")} /> : null;
+  const label = t("readingQuietly", { read, total: readable });
   return (
-    <span className="reading-status">
-      <span>{t(isPaused ? "readingPausedShort" : "readingShort")}</span>
-      <progress className="reading-status__bar" value={read} max={readable} aria-label={label} title={label} />
-      <button type="button" className="link-button" onClick={isPaused ? resumeReading : pauseReading}>
-        {t(isPaused ? "resumeReading" : "pauseReading")}
-      </button>
-    </span>
+    <Toast
+      title={t(isFindingPatterns ? "readingPatterns" : "readingShort")}
+      detail={t("readingCount", { read, total: readable })}
+    >
+      <span
+        className="reading-status__bar"
+        role="progressbar"
+        aria-label={label}
+        aria-valuemin={0}
+        aria-valuemax={readable}
+        aria-valuenow={read}
+      >
+        <span style={{ scale: `${read / readable} 1` }} />
+      </span>
+    </Toast>
   );
 }
+
+const Toast = ({ title, detail = null, children = null }) => (
+  <div className="reading-status" role="status">
+    <span className="reading-status__text">
+      <b>{title}</b>
+      {detail && <span>{detail}</span>}
+    </span>
+    {children}
+  </div>
+);

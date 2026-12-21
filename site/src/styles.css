@@ -1655,14 +1655,79 @@ a.button {
 }
 
 .reading-status {
-  display: inline-flex;
-  flex-wrap: wrap;
+  position: fixed;
+  z-index: 20;
+  bottom: 20px;
+  left: 50%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  margin-block: -12px;
-  gap: 4px 10px;
-  margin-right: auto;
+  gap: 10px 20px;
+  width: min(380px, calc(100vw - 32px));
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 16px 14px;
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 28%);
   font-size: 0.9375rem;
+  backdrop-filter: blur(10px);
+  translate: -50% 0;
+  animation: toast-in 0.3s ease-out;
+}
+
+.reading-status__text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.reading-status__text b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.reading-status__text span {
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
+}
+
+.reading-status__bar {
+  grid-column: 1 / -1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--field);
+  overflow: hidden;
+}
+
+.reading-status__bar span {
+  display: block;
+  height: 100%;
+  background: var(--good);
+  transform-origin: left;
+  transition: scale 0.5s ease;
+}
+
+main:has(.reading-status) {
+  padding-bottom: 96px;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: -50% 12px;
+  }
+}
+
+.patterns {
+  animation: rise 0.35s ease-out;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
 }
 
 .game-row {
@@ -1710,6 +1775,37 @@ a.button {
 
 .game-row__chances {
   display: none;
+}
+
+.game-row__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.game-row__status--waiting {
+  opacity: 0.65;
+}
+
+.game-row__status-icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+}
+
+.game-row__status--reading .game-row__status-icon {
+  border-color: var(--field);
+  border-top-color: var(--good);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
 }
 
 .game-row__chances .chart {
@@ -1950,41 +2046,6 @@ a.button {
   align-items: center;
   gap: 8px 14px;
   font-size: 0.9375rem;
-}
-
-.reading-status__bar {
-  width: 88px;
-  height: 6px;
-  border: 0;
-  border-radius: 3px;
-  background: var(--field);
-  appearance: none;
-  overflow: hidden;
-}
-
-.reading-status__bar::-webkit-progress-bar {
-  background: var(--field);
-}
-
-.reading-status__bar::-webkit-progress-value {
-  border-radius: 3px;
-  background: var(--good);
-  transition: inline-size 0.4s;
-}
-
-.reading-status__bar::-moz-progress-bar {
-  border-radius: 3px;
-  background: var(--good);
-}
-
-.patterns__pending {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-height: 98px;
-  border-radius: 8px;
-  padding: 12px 14px;
-  background: var(--card);
 }
 
 .patterns__heading {

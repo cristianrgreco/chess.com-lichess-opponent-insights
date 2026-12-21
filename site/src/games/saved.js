@@ -60,10 +60,6 @@ const listKeyOf = (site, username) => `games/${LIST_VERSION}/${site}/${username.
 export const saveList = (site, username, list) => put(listKeyOf(site, username), list);
 export const readList = (site, username) => get(listKeyOf(site, username));
 
-const PAUSED = "reading-paused";
-export const readIsPaused = () => lasting.get(PAUSED) === "true";
-export const saveIsPaused = (isPaused) => lasting.set(PAUSED, String(isPaused));
-
 const PLAYERS = "players";
 export const readPlayers = () => lasting.readJson(PLAYERS, {});
 export const savePlayers = (players) => lasting.saveJson(PLAYERS, players);
