@@ -26,7 +26,10 @@ beforeEach(() => {
 test("opens the engine's page for one finished game, then closes it", async () => {
   expect(await findCard(payload)).toEqual(ENGINE_CARD);
 
-  expect(sendMessage).toHaveBeenCalledExactlyOnceWith({ action: "ANALYSE_FINISHED_GAME", payload });
+  expect(sendMessage).toHaveBeenCalledExactlyOnceWith({
+    action: "ANALYSE_FINISHED_GAME",
+    payload: { ...payload, tabId: null },
+  });
   expect(offscreen.createDocument).toHaveBeenCalledTimes(1);
   expect(await offscreen.hasDocument()).toBe(false);
 });
@@ -52,7 +55,7 @@ test("opens only one page for games that end at the same time", async () => {
   expect(await offscreen.hasDocument()).toBe(false);
 });
 
-test("stops at once when a game starts, and shows nothing for the game it was reading", async () => {
+test("stops at once when a game starts, and falls back to what the rules show", async () => {
   const answer = Promise.withResolvers();
   sendMessage.mockReturnValue(answer.promise);
   const card = findCard(payload);
@@ -62,7 +65,7 @@ test("stops at once when a game starts, and shows nothing for the game it was re
   answer.resolve(ENGINE_CARD);
 
   expect(await offscreen.hasDocument()).toBe(false);
-  expect(await card).toBeNull();
+  expect((await card).hook.kind).toEqual("missedMate");
 });
 
 test.each([
@@ -94,6 +97,18 @@ test("never opens the engine for a game that isn't finished, or is very short", 
     expect(await findCard({ ...payload, game: { ...payload.game, export: game } })).toBeNull();
   }
   expect(offscreen.createDocument).not.toHaveBeenCalled();
+});
+
+test("passes the engine's progress on to the page that asked", async () => {
+  const tabsSend = vi.fn(async () => {});
+  chrome.tabs = { sendMessage: tabsSend };
+  answerCardRequests();
+  const [[listener]] = chrome.runtime.onMessage.addListener.mock.calls;
+
+  listener({ action: "POSTGAME_PROGRESS", tabId: 7, read: 12, total: 40 }, {}, () => {});
+  listener({ action: "POSTGAME_PROGRESS", tabId: null, read: 12, total: 40 }, {}, () => {});
+
+  expect(tabsSend).toHaveBeenCalledExactlyOnceWith(7, { action: "POSTGAME_PROGRESS", read: 12, total: 40 });
 });
 
 test("answers the page, even when the game can't be read", async () => {

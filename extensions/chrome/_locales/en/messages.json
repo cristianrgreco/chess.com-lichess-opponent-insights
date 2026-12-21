@@ -590,6 +590,23 @@
   "postgameReading": {
     "message": "Reading your game"
   },
+  "postgameStarting": {
+    "message": "Starting Stockfish"
+  },
+  "postgameReadingMove": {
+    "message": "Move $MOVE$ of $TOTAL$",
+    "placeholders": {
+      "move": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "postgameExplaining": {
+    "message": "Working out why"
+  },
   "hookTakenBy_p": {
     "message": "pawn"
   },

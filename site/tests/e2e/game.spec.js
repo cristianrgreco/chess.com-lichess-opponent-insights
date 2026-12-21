@@ -73,6 +73,12 @@ test("opens on the piece that the card was about", async ({ page }) => {
   await expect(heading(page)).toHaveText(/^33….*Bxh3/);
 });
 
+test("opens on the move that a card about the game's story was about", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031"), { card: true, move: 24 }));
+
+  await expect(heading(page)).toHaveText("13.Qa4");
+});
+
 test("moves through the game with the keyboard", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
   const slider = page.getByRole("slider");

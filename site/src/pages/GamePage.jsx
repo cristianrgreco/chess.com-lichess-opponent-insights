@@ -23,10 +23,11 @@ export function GamePage({ site, id }) {
   const flags = new URLSearchParams(hash.slice(1));
   const isFromCard = flags.get("from") === "card";
   const isExample = flags.has("example");
+  const focus = isFromCard && flags.has("move") ? Number(flags.get("move")) : null;
   const username = query.get("as") ?? readPlayers()[site];
 
   return carried ? (
-    <ReadyGame game={carried} isFromCard={isFromCard} isExample={isExample} />
+    <ReadyGame game={carried} isFromCard={isFromCard} focus={focus} isExample={isExample} />
   ) : (
     <FetchedGame site={site} id={id} username={username} side={query.get("side") ?? undefined} />
   );
@@ -71,7 +72,7 @@ function FetchedGame({ site, id, username, side }) {
   );
 }
 
-function ReadyGame({ game, isFromCard = false, isExample = false }) {
+function ReadyGame({ game, isFromCard = false, focus = null, isExample = false }) {
   const text = useText();
   const { t, tCount } = text;
   const details = { site: siteName(game.site), outcome: describeOutcome(text, game) };
@@ -88,19 +89,19 @@ function ReadyGame({ game, isFromCard = false, isExample = false }) {
           {tCount("problem_tooShortWhy", Math.ceil(game.moves.length / 2))}
         </Message>
       ) : (
-        <AnalysedGame key={`${game.site}/${game.id}/${game.side}`} game={game} isFromCard={isFromCard} />
+        <AnalysedGame key={`${game.site}/${game.id}/${game.side}`} game={game} isFromCard={isFromCard} focus={focus} />
       )}
     </>
   );
 }
 
-function AnalysedGame({ game, isFromCard }) {
+function AnalysedGame({ game, isFromCard, focus }) {
   const { t } = useText();
-  const analysis = useAnalysis(game, { startsWithHook: isFromCard });
+  const analysis = useAnalysis(game, { startsWithHook: isFromCard, focus });
 
   if (analysis.phase === "failed") return <Message title={t("problem_engine")}>{t("problem_engineWhy")}</Message>;
   if (analysis.phase === "reading") return <Reading game={game} chances={analysis.chances} />;
-  return <GameView game={game} analysis={analysis} isFromCard={isFromCard} />;
+  return <GameView game={game} analysis={analysis} isFromCard={isFromCard} focus={focus} />;
 }
 
 function Reading({ game, chances }) {

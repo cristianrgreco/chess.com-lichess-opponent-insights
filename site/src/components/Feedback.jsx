@@ -1,0 +1,117 @@
+import { useId, useState } from "react";
+import { readVerdicts, saveVerdicts } from "@/games/saved.js";
+import { useText } from "@/hooks/useText.js";
+
+export const REASONS = ["wrong", "unclear", "obvious", "notTheReason", "somethingElse"];
+export const LONGEST_NOTE = 280;
+
+export function Feedback({ game, ply, kind, sentence }) {
+  const { t, code } = useText();
+  const id = useId();
+  const key = [game.site, game.id, game.side, ply ?? "story"].join("/");
+  const [saved, setSaved] = useState(() => readVerdicts()[key] ?? null);
+  const [draft, setDraft] = useState(null);
+
+  function save(answer) {
+    const entry = { ...answer, kind, ply, language: code, sentence, fen: game.positions[(ply ?? 0) + 1] };
+    saveVerdicts({ ...readVerdicts(), [key]: entry });
+    setSaved(entry);
+    setDraft(null);
+  }
+
+  const toggle = (reason) =>
+    setDraft({
+      ...draft,
+      reasons: draft.reasons.includes(reason)
+        ? draft.reasons.filter((other) => other !== reason)
+        : [...draft.reasons, reason],
+    });
+
+  if (saved && !draft) {
+    return (
+      <div className="feedback" role="status">
+        <span>{t(saved.isUseful ? "feedbackThanks" : "feedbackThanksNo")}</span>
+        <button type="button" className="link-button" onClick={() => setSaved(null)}>
+          {t("feedbackChange")}
+        </button>
+      </div>
+    );
+  }
+
+  if (!draft) {
+    return (
+      <div className="feedback" role="group" aria-label={t("feedbackQuestion")}>
+        <span>{t("feedbackQuestion")}</span>
+        <button type="button" className="feedback__option" onClick={() => save({ isUseful: true, reasons: [] })}>
+          {t("feedbackYes")}
+        </button>
+        <button type="button" className="feedback__option" onClick={() => setDraft({ reasons: [], note: "" })}>
+          {t("feedbackNo")}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className="feedback feedback--details"
+      onSubmit={(event) => {
+        event.preventDefault();
+        save({ isUseful: false, reasons: draft.reasons, note: draft.note.trim() });
+      }}
+    >
+      <fieldset>
+        <legend>{t("feedbackWhy")}</legend>
+        <div className="feedback__reasons">
+          {REASONS.map((reason) => (
+            <label key={reason} className="feedback__reason">
+              <input type="checkbox" checked={draft.reasons.includes(reason)} onChange={() => toggle(reason)} />
+              {t(`feedbackReason_${reason}`)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="feedback__note" htmlFor={id}>
+        {t("feedbackNote")}
+      </label>
+      <textarea
+        id={id}
+        rows={2}
+        maxLength={LONGEST_NOTE}
+        value={draft.note}
+        onChange={(event) => setDraft({ ...draft, note: event.target.value })}
+      />
+      <div className="feedback__actions">
+        <small>{t("feedbackLength", { length: draft.note.length, longest: LONGEST_NOTE })}</small>
+        <button type="button" className="link-button" onClick={() => setDraft(null)}>
+          {t("feedbackCancel")}
+        </button>
+        <button
+          type="submit"
+          className="button button--main"
+          disabled={draft.reasons.length === 0 && !draft.note.trim()}
+        >
+          {t("feedbackSend")}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function CopyFeedback() {
+  const { t, tCount } = useText();
+  const [isCopied, setIsCopied] = useState(false);
+  const answers = readVerdicts();
+  const count = Object.keys(answers).length;
+  if (count === 0 || !navigator.clipboard) return null;
+
+  async function copy() {
+    await navigator.clipboard.writeText(JSON.stringify(answers, null, 2));
+    setIsCopied(true);
+  }
+  return (
+    <button type="button" className="link-button" onClick={copy}>
+      {isCopied ? t("copied") : tCount("copyAnswers", count)}
+    </button>
+  );
+}

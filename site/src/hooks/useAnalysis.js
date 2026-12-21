@@ -3,7 +3,7 @@ import { analyseGame } from "@insights/analysis.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { readAnalysis, saveAnalysis } from "@/games/saved.js";
 
-export function useAnalysis(game, { startsWithHook }) {
+export function useAnalysis(game, { startsWithHook, focus = null }) {
   const [state, setState] = useState({ phase: "reading", read: 0, chances: [] });
 
   useEffect(() => {
@@ -15,7 +15,7 @@ export function useAnalysis(game, { startsWithHook }) {
       const saved = await readAnalysis(game);
       if (saved) return update(saved);
       if (!isCurrent) return;
-      const analysis = await analyseGame(game, engine, { onUpdate: update, startsWithHook });
+      const analysis = await analyseGame(game, engine, { onUpdate: update, startsWithHook, focus });
       if (isCurrent) await saveAnalysis(game, analysis);
     }
     analyse()
@@ -29,7 +29,7 @@ export function useAnalysis(game, { startsWithHook }) {
       isCurrent = false;
       engine.stop();
     };
-  }, [game, startsWithHook]);
+  }, [game, startsWithHook, focus]);
 
   return state;
 }

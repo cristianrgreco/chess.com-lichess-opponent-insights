@@ -39,7 +39,11 @@ function rememberAnswers(engine) {
   };
 }
 
-export async function analyseGame(game, askedEngine, { onUpdate = () => {}, startsWithHook = false } = {}) {
+export async function analyseGame(
+  game,
+  askedEngine,
+  { onUpdate = () => {}, startsWithHook = false, focus = null, onlyTheStory = false } = {},
+) {
   const engine = rememberAnswers(askedEngine);
   const evaluations = await readGame(game, engine, {
     onPosition: (progress) => onUpdate({ phase: "reading", ...progress }),
@@ -63,7 +67,7 @@ export async function analyseGame(game, askedEngine, { onUpdate = () => {}, star
   await retell();
   const level = levelOf(game.players?.you.rating ?? null);
   const hook = await checkHook(game, engine, findHook(game));
-  const shown = isAboutOneMove(hook) ? hook.ply : null;
+  const shown = focus ?? (isAboutOneMove(hook) ? hook.ply : null);
   const describe = (isComplete) => {
     const chances = chancesOf(game, evaluations);
     return {
@@ -76,17 +80,18 @@ export async function analyseGame(game, askedEngine, { onUpdate = () => {}, star
       moments: describeMoments(game, chances, { turn: story.turn, shown }, explanations),
     };
   };
-  if (startsWithHook && shown !== null) await explain(shown);
+  if ((startsWithHook || focus !== null) && shown !== null) await explain(shown);
   onUpdate(describe(false));
 
-  const moments = story.kind === "tooShort" ? [] : findMoments(game, chancesOf(game, evaluations), story, level);
+  const isStoryOnly = onlyTheStory || story.kind === "tooShort";
+  const moments = isStoryOnly ? [] : findMoments(game, chancesOf(game, evaluations), story, level);
   await Promise.all(
     Array.from(new Set(shown === null ? moments : [shown, ...moments]), async (ply) => {
       await explain(ply);
       onUpdate(describe(false));
     }),
   );
-  await retell();
+  if (!onlyTheStory) await retell();
   const analysis = describe(true);
   onUpdate(analysis);
   return analysis;

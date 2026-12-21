@@ -27,12 +27,12 @@ const closeAnalysisPage = () =>
     if (await chrome.offscreen.hasDocument()) await chrome.offscreen.closeDocument();
   });
 
-async function analyse(payload) {
+async function analyse(payload, tabId) {
   analyses++;
   try {
     await openAnalysisPage();
     return await Promise.race([
-      chrome.runtime.sendMessage({ action: "ANALYSE_FINISHED_GAME", payload }),
+      chrome.runtime.sendMessage({ action: "ANALYSE_FINISHED_GAME", payload: { ...payload, tabId } }),
       giveUpAfter(LONGEST_ANALYSIS_MS),
     ]);
   } catch (err) {
@@ -44,13 +44,12 @@ async function analyse(payload) {
   }
 }
 
-export async function findCard(payload) {
+export async function findCard(payload, tabId = null) {
   const game = readGame(payload.game);
   if (!game || game.moves.length < SHORTEST_GAME) return null;
   const stopsBefore = stops;
-  const card = await analyse(payload);
-  if (stops !== stopsBefore) return null;
-  return card ?? createHookCard(game);
+  const card = await analyse(payload, tabId);
+  return (stops === stopsBefore && card) || createHookCard(game);
 }
 
 export function stopAnalyses() {
@@ -64,8 +63,13 @@ export function answerCardRequests() {
       stopAnalyses();
       return undefined;
     }
+    if (message.action === "POSTGAME_PROGRESS") {
+      const { tabId, ...progress } = message;
+      if (tabId !== null) chrome.tabs.sendMessage(tabId, progress).catch(() => {});
+      return undefined;
+    }
     if (message.action !== "FIND_POSTGAME_CARD") return undefined;
-    findCard(message.payload).then(sendResponse, (err) => {
+    findCard(message.payload, sender.tab?.id ?? null).then(sendResponse, (err) => {
       console.error("Couldn't read the finished game", err);
       sendResponse(null);
     });
