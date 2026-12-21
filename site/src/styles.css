@@ -1165,7 +1165,6 @@ a.button {
   opacity: 0.7;
 }
 
-.games,
 .about section {
   display: flex;
   flex-direction: column;
@@ -1173,6 +1172,7 @@ a.button {
   gap: 8px;
 }
 
+.games,
 .about,
 .situations {
   display: flex;
@@ -1408,6 +1408,53 @@ a.button {
   border-radius: 10px;
   padding: 18px;
   background: var(--card);
+}
+
+.patterns__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  width: 100%;
+}
+
+.practice__from {
+  order: 5;
+}
+
+.practice__progress {
+  order: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.practice__progress ol {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.practice__progress li {
+  width: 34px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--field);
+}
+
+.practice__progress .current {
+  background: var(--ink);
+}
+
+.practice__progress .found {
+  background: var(--good);
+}
+
+.practice__progress .shown {
+  background: var(--bad);
 }
 
 .patterns ul {

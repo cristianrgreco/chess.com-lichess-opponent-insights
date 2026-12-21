@@ -128,6 +128,22 @@ function describeQuiz(text, game, analysis, view) {
 
 const WINS_A_PIECE = ["missesPiece", "pieceMovedIntoDanger", "pieceLeft", "ignoredThreat"];
 
+export function describePracticeCard(text, game, analysis, { view, moment, isSolved, isLast }) {
+  const { t } = text;
+  const card = describeQuiz(text, game, analysis, view);
+  const isStart = !view.attempt && !view.isShown && view.step === 0;
+  const others = card.buttons
+    .filter(({ action }) => action !== "backToMoment")
+    .map((button) => (isSolved ? { ...button, isMain: false } : button));
+  return {
+    ...card,
+    sentences: isStart ? [describeReason(text, game, moment, analysis.level), ...card.sentences] : card.sentences,
+    buttons: isSolved
+      ? [{ action: "next", label: t(isLast ? "practiceFinish" : "practiceNext"), isMain: true }, ...others]
+      : [...others, { action: "skip", label: t("practiceSkip") }],
+  };
+}
+
 function describeWin({ t, language }, analysis, { quiz, attempt }) {
   const { gain, square, piece } = quiz.wins;
   if (attempt.move.san.endsWith("#")) return t("endsGame");

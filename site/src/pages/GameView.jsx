@@ -18,21 +18,17 @@ import {
   bestLineOf,
   isFair,
   isPlain,
-  isPlayedOut,
-  isYourPiece,
-  judge,
-  judgeOnLine,
   mateQuiz,
-  movesFrom,
   openingMoment,
-  playAnswer,
   quizOf,
   replyLineOf,
   toneOf,
   turnOf,
 } from "@/game/moments.js";
+import { describePuzzleBoard, markMove, startPuzzle } from "@/game/puzzle.js";
 import { PointerContext } from "@/hooks/usePointer.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
+import { usePuzzle } from "@/hooks/usePuzzle.js";
 import { useText } from "@/hooks/useText.js";
 import { describeAdvice, describeHeadline, moveName, slipBehindSuccess } from "@/text/describe.js";
 import { describeCard } from "@/text/describe-card.js";
@@ -43,17 +39,7 @@ const prefersStillness = () => window.matchMedia("(prefers-reduced-motion: reduc
 const mainPosition = (game, { story }) => (story.turn === null ? game.positions.length - 1 : story.turn + 1);
 const showMain = (game, analysis) => ({ mode: "game", selected: null, position: mainPosition(game, analysis) });
 const showMoment = ({ ply, isTurn }) => ({ mode: "game", selected: isTurn ? null : ply, position: ply + 1 });
-const showQuiz = (view, quiz) => ({
-  ...view,
-  mode: "try",
-  quiz,
-  step: 0,
-  fen: quiz.fen,
-  answer: null,
-  picked: null,
-  attempt: null,
-  isShown: false,
-});
+const showQuiz = (view, quiz) => ({ ...view, mode: "try", ...startPuzzle(quiz) });
 const showLine = (view, line) => ({ ...view, mode: "line", line, step: prefersStillness() ? line.moves.length : 0 });
 
 function openingView(game, analysis, isFromCard, focus) {
@@ -91,16 +77,6 @@ export function GameView({ game, analysis, isFromCard, focus = null }) {
     return () => clearTimeout(timer);
   }, [isPlayingLine, view.step]);
 
-  const isAnswering = view.mode === "try" && Boolean(view.attempt?.isOnLine) && !isPlayedOut(view);
-  useEffect(() => {
-    if (!isAnswering) return undefined;
-    const timer = setTimeout(
-      () => setView((current) => (current?.attempt?.isOnLine ? playAnswer(current) : current)),
-      STEP_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [isAnswering, view.step]);
-
   const moment = view.selected === null ? turnOf(analysis) : moments.find(({ ply }) => ply === view.selected);
   const quiz = quizOf(game, analysis, moment);
   const reply = moment && replyLineOf(game, analysis, moment);
@@ -116,36 +92,8 @@ export function GameView({ game, analysis, isFromCard, focus = null }) {
     setView({ mode: "game", selected: here ? showMoment(here).selected : view.selected, position });
   }
 
-  function pick(square) {
-    if (view.mode !== "try" || view.attempt) return;
-    const { fen } = view;
-    const move = view.picked && movesFrom(fen, view.picked).find(({ to }) => to === square);
-    if (move) return attempt(move);
-    const isNewPiece = isYourPiece(fen, square) && square !== view.picked;
-    setView({ ...view, picked: isNewPiece ? square : null });
-  }
-
-  async function attempt(move) {
-    const settle = (result) =>
-      setView((current) => (current?.attempt?.move === move ? { ...current, attempt: { move, ...result } } : current));
-    const onLine = judgeOnLine(view, move);
-    setView({
-      ...view,
-      picked: null,
-      attempt: onLine ? { move, status: "judged", ...onLine } : { move, status: "checking" },
-    });
-    if (onLine) return isPlayedOut(view) && reveal();
-    try {
-      const verdict = await judge(engine, game, view.quiz, move);
-      if (verdict.isGood) reveal();
-      settle({ status: "judged", ...verdict });
-    } catch (err) {
-      console.error("Couldn't judge the move", err);
-      settle({ status: "failed" });
-    }
-  }
-
   const reveal = () => moment && setRevealed((known) => new Set(known).add(moment.ply));
+  const puzzle = usePuzzle({ engine, game, view, setView, isActive: view.mode === "try", onSolved: reveal });
 
   async function showBest() {
     reveal();
@@ -165,10 +113,10 @@ export function GameView({ game, analysis, isFromCard, focus = null }) {
     showReply: () => setView(showLine(view, reply)),
     showAnswer: () => {
       reveal();
-      setView({ ...view, isShown: true, picked: null });
+      puzzle.showAnswer();
     },
-    takeBack: () => setView({ ...view, picked: null, attempt: null }),
-    startAgain: () => setView(showQuiz(view, view.quiz)),
+    takeBack: puzzle.takeBack,
+    startAgain: puzzle.startAgain,
     backToMoment: () => setView(moment ? showMoment(moment) : showMain(game, analysis)),
     backToMain: () => select(null),
   };
@@ -257,8 +205,8 @@ export function GameView({ game, analysis, isFromCard, focus = null }) {
                     ? text.t("start")
                     : text.t("afterMove", { move: moveName(game, shownPosition - 1) })
                 }
-                onPick={view.mode === "try" ? pick : null}
-                canDrag={(square) => view.mode === "try" && !view.attempt && isYourPiece(view.fen, square)}
+                onPick={puzzle.pick}
+                canDrag={puzzle.canDrag}
               />
             </div>
             <PlayerRow {...game.players.you} fallback={text.t("youFallback")} clock={clocks.yours} />
@@ -272,7 +220,7 @@ export function GameView({ game, analysis, isFromCard, focus = null }) {
 
 function describeBoard(game, view, moment, isRevealed) {
   if (view.mode === "line") return describeLine(view);
-  if (view.mode === "try") return describeAttempt(view);
+  if (view.mode === "try") return describePuzzleBoard(view);
   const { position } = view;
   const last = game.moves[position - 1];
   const isMoment = moment?.ply === position - 1;
@@ -291,22 +239,6 @@ function describeLine({ line, step }) {
   const move = line.moves[step - 1];
   return { fen: move?.fen ?? line.fen, marks: move ? markMove(move.uci, line.tone) : {} };
 }
-
-function describeAttempt({ fen, answer, picked, attempt }) {
-  if (!attempt) {
-    const targets = picked ? movesFrom(fen, picked).map(({ to }) => to) : [];
-    return { fen, marks: { ...(answer && markMove(answer.uci, "on")), ...(picked && { [picked]: "on" }) }, targets };
-  }
-  const { move, status, isGood, replyUci } = attempt;
-  const tone = status === "judged" ? (isGood ? "good" : "bad") : "on";
-  return {
-    fen: move.fen,
-    marks: markMove(move.uci, tone),
-    arrows: replyUci && !isGood ? [{ uci: replyUci, tone: "bad" }] : [],
-  };
-}
-
-const markMove = (uci, tone) => ({ [uci.slice(0, 2)]: tone, [uci.slice(2, 4)]: tone });
 
 function chanceShown({ mode, position, line, quiz, attempt }, chances) {
   if (mode === "line") return line.chance;

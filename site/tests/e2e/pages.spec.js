@@ -139,6 +139,16 @@ test("opens a game that was already read without waiting", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost", { timeout: 1_000 });
 });
 
+test("uses the page's whole width for the list and the patterns", async ({ page }) => {
+  await showGames(page, LISTED);
+  const widthOf = async (selector) => Math.round((await page.locator(selector).first().boundingBox()).width);
+  await expect(rows(page)).toHaveCount(LISTED.length);
+
+  const width = await widthOf(".header");
+  expect(await widthOf(".patterns")).toEqual(width);
+  expect(await widthOf(".game-row")).toEqual(width);
+});
+
 test("groups the games by time, and gets older ones when asked", async ({ page }) => {
   const daysAgo = (days) => Math.floor(Date.now() / 1000) - days * 86_400;
   const [today, longAgo] = [daysAgo(0), daysAgo(400)];
@@ -388,4 +398,46 @@ test("leaves the trial's extras out of the real build", async ({ page }) => {
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("See where your games turned");
   await expect(page.getByRole("link", { name: "Every situation" })).toHaveCount(0);
+});
+
+const PRACTICE = ["chesscom-031", "chesscom-014", "chesscom-003"];
+
+test("replays the player's own mistakes, and sums up", async ({ page }) => {
+  await showGames(page, PRACTICE);
+  await everythingRead(page);
+  await page.getByRole("link", { name: "Replay your mistakes" }).click();
+  const card = page.locator(".card");
+  await expect(page.getByText("1 of 3")).toBeVisible();
+  await expect(card).toContainText("They were already threatening Bxa4, taking your queen.");
+
+  await page.getByRole("button", { name: "a4, queen, White" }).click();
+  await page.getByRole("button", { name: "c2, bishop, Black" }).click();
+  await expect(card.getByRole("heading")).toHaveText("Qxc2 works");
+  await expect(page.getByRole("heading", { name: "Next time" })).toBeVisible();
+  await page.getByRole("button", { name: "Next one" }).click();
+
+  await expect(page.getByText("2 of 3")).toBeVisible();
+  await page.getByRole("button", { name: "Skip" }).click();
+  await expect(page.getByText("3 of 3")).toBeVisible();
+  await page.getByRole("button", { name: "Show me" }).click();
+  await page.getByRole("button", { name: /, queen, White/ }).click();
+  await page.getByRole("button", { name: /^h8, rook/ }).click();
+  await page.getByRole("button", { name: "See how you did" }).click();
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("You found 1 of 3");
+  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page).filter({ hasText: "You found it" })).toHaveCount(1);
+  await page.getByRole("button", { name: "Replay more" }).click();
+  await expect(page.getByText("1 of 2")).toBeVisible();
+});
+
+test("has nothing to replay without lost games", async ({ page }) => {
+  await showGames(page, ["chesscom-037"]);
+  await everythingRead(page);
+
+  await page.goto("/practice?lang=en");
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Nothing to replay yet");
+  await page.getByRole("link", { name: "All your games" }).click();
+  await expect(rows(page)).toHaveCount(1);
 });

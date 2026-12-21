@@ -54,6 +54,7 @@ export default {
   targets: ([first, second]) =>
     first === second ? `двум ${DATIVE_PLURALS[first]}` : `${pieces[first].dat} и ${pieces[second].dat}`,
   messages: {
+    name: "Аналитика соперника для Chess.com и Lichess",
     tagline: "Узнайте, где решились ваши партии",
     homeIntro:
       "Stockfish разбирает ваши законченные партии с Chess.com и Lichess и показывает ход, который всё решил, почему он важен и на что смотреть в следующий раз.",
@@ -415,6 +416,25 @@ export default {
     next_slowDown_few: "На этот ход ушло {count} секунды, а на часах было {left}. Перед таким ходом посмотрите дважды.",
     next_slowDown_many: "На этот ход ушло {count} секунд, а на часах было {left}. Перед таким ходом посмотрите дважды.",
     next_savedDraw: "Вы проигрывали, но удержались. И дальше не сдавайтесь без боя.",
+    practice: "Переиграть ошибки",
+    practiceThese: "Переиграть эти",
+    practiceProgress: "{number} из {total}",
+    practiceFrom: "Из вашей партии {opponent}, {date}.",
+    practiceNext: "Дальше",
+    practiceFinish: "Посмотреть итог",
+    practiceSkip: "Пропустить",
+    practiceWholeGame: "Посмотреть всю партию",
+    practiceDone: "Вы нашли {found} из {total}",
+    practiceMore: "Ещё позиции",
+    practice_found: "Вы нашли ход",
+    practice_shown: "Стоит повторить",
+    practiceWaiting: "Ищем позиции в ваших проигранных партиях. Найдено: {found}.",
+    practiceNone: "Пока нечего переигрывать",
+    practiceNoneWhy:
+      "Здесь нужны поражения, где всё решила одна ошибка. Загрузите старые партии или возвращайтесь после новых.",
+    practiceAllFound: "Вы нашли всё",
+    practiceAllFoundWhy: "Новые позиции появятся после следующих партий.",
+    practiceAgain: "Начать заново",
     nextGame: "Следующая партия",
     allGames: "Все ваши партии",
     openOriginal: "Открыть на {site}",

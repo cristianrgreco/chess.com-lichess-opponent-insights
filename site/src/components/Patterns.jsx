@@ -1,3 +1,4 @@
+import { Link } from "@/components/Link.jsx";
 import { useText } from "@/hooks/useText.js";
 
 const ADVICE = {
@@ -14,13 +15,20 @@ const ADVICE = {
 export const FEWEST_LOST = 3;
 export const MOST_SHOWN = 4;
 
-export function Patterns({ patterns, chosen, onChoose }) {
+export function Patterns({ patterns, chosen, practice, onChoose }) {
   const { t, tCount } = useText();
   const most = Math.max(...patterns.map(({ count }) => count));
 
   return (
     <section className="patterns">
-      <h2>{t("patterns")}</h2>
+      <div className="patterns__heading">
+        <h2>{t("patterns")}</h2>
+        {practice && (
+          <Link className="button button--main" href={practice}>
+            {t(chosen ? "practiceThese" : "practice")}
+          </Link>
+        )}
+      </div>
       <ul>
         {patterns.slice(0, MOST_SHOWN).map(({ pattern, count }) => (
           <li key={pattern}>

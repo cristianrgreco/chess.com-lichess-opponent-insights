@@ -1,6 +1,7 @@
 import { encodeGame } from "@insights/handoff.js";
 import { Link } from "@/components/Link.jsx";
 import { applyFilters, readChosen } from "@/game/filters.js";
+import { findPuzzles } from "@/game/practice.js";
 import { keyOf } from "@/games/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { gamesAddress } from "@/hooks/useLocation.js";
@@ -31,6 +32,11 @@ export function NextGame({ game }) {
           <span>
             {story ? describeHeadline(text, next, story) : describeResult(text, next)}, {describeOpponent(text, next)}
           </span>
+        </Link>
+      )}
+      {findPuzzles(games, storyOf).length > 0 && (
+        <Link className="button" href="/practice">
+          {t("practice")}
         </Link>
       )}
       <Link className="button" href={address}>

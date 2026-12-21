@@ -1,6 +1,6 @@
 # Website
 
-Shows where a finished game from Chess.com or Lichess turned, and why. It uses the extension's name for now, kept in `src/config.js` and `index.html`. "Aftermove" was the working name. It isn't hosted yet: it only runs locally.
+Shows where a finished game from Chess.com or Lichess turned, and why. It uses the extension's name for now, kept in `src/text` and `index.html`. "Aftermove" was the working name. It isn't hosted yet: it only runs locally.
 
 ```bash
 npm install

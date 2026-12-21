@@ -8,6 +8,7 @@ import { FEWEST_LOST, Patterns } from "@/components/Patterns.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, choicesOf, FILTERS, readChosen } from "@/game/filters.js";
 import { countPatterns, patternOf } from "@/game/patterns.js";
+import { findPuzzles } from "@/game/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/game/time-groups.js";
 import { isReadable, loadOlder, retry } from "@/games/library.js";
 import { keyOf } from "@/games/saved.js";
@@ -67,6 +68,8 @@ function GameList({ library }) {
   const patterns = lostStories.length >= FEWEST_LOST ? countPatterns(lostStories) : [];
   const chosen = readChosen(query);
   const shown = applyFilters(games, chosen, storyOf);
+  const hasPuzzles = findPuzzles(games, storyOf, chosen.pattern).length > 0;
+  const practice = hasPuzzles ? `/practice${chosen.pattern ? `?pattern=${chosen.pattern}` : ""}` : null;
   const names = {
     site: siteName,
     result: (result) => t(`filter_${result}`),
@@ -80,7 +83,9 @@ function GameList({ library }) {
 
   return (
     <>
-      {patterns.length > 0 && <Patterns patterns={patterns} chosen={chosen.pattern} onChoose={choosePattern} />}
+      {patterns.length > 0 && (
+        <Patterns patterns={patterns} chosen={chosen.pattern} practice={practice} onChoose={choosePattern} />
+      )}
       {patterns.length === 0 && lost.length >= FEWEST_LOST && lostStories.length < lost.length && <PatternsOutline />}
       <div className="games__filters">
         {visible.map(({ filter, options }) => (
