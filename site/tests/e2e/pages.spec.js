@@ -429,7 +429,7 @@ test.describe("for a browser in Russian", () => {
   });
 });
 
-test("leaves the trial's extras out of the real build", async ({ page }) => {
+test("leaves the local version's extras out of the build", async ({ page }) => {
   await page.goto("/situations?lang=en");
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("See where your games turned");

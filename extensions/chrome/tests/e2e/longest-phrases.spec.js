@@ -117,7 +117,7 @@ const groupsOfGames = Array.from({ length: CARD_GROUPS }, (_, group) =>
 
 for (const extensionLanguage of ["en", "ru"]) {
   test.describe(`the longest cards after a game in ${extensionLanguage}`, () => {
-    test.use({ extensionLanguage, extensionBuild: "dist-trial" });
+    test.use({ extensionLanguage });
 
     test.beforeEach(async ({ page, api, serviceWorker }) => {
       await answerAnalysisWith(serviceWorker, null);

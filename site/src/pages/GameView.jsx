@@ -11,7 +11,7 @@ import { NextGame, NextGameLink, useNextGame } from "@/components/NextGame.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { StepButtons } from "@/components/StepButtons.jsx";
 import { Feedback } from "@/components/Feedback.jsx";
-import { IS_TRIAL } from "@/config.js";
+import { IS_LOCAL } from "@/config.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import {
   arrowOf,
@@ -176,7 +176,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
             <h1>{headline}</h1>
             <div className="game__card" ref={story}>
               <Card {...card} isAboutChances={view.mode === "game" && !isPlain(analysis)} actions={actions}>
-                {IS_TRIAL && view.mode === "game" && (
+                {IS_LOCAL && view.mode === "game" && (
                   <Feedback
                     key={view.selected ?? "story"}
                     game={game}

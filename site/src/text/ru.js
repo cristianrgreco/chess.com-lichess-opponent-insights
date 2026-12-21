@@ -55,6 +55,7 @@ export default {
     first === second ? `двум ${DATIVE_PLURALS[first]}` : `${pieces[first].dat} и ${pieces[second].dat}`,
   messages: {
     name: "Аналитика шахматных партий",
+    homeTitle: "Аналитика шахматных партий с Chess.com и Lichess",
     tagline: "Узнайте, где решились ваши партии",
     homeIntro:
       "Stockfish разбирает ваши законченные партии с Chess.com и Lichess и показывает ход, который всё решил, почему он важен и на что смотреть в следующий раз.",

@@ -29,6 +29,7 @@ export default {
   countMoves: (count) => `${count} ${count === 1 ? "move" : "moves"}`,
   messages: {
     name: "Chess Game Insights",
+    homeTitle: "Chess Game Insights for Chess.com and Lichess",
     tagline: "See where your games turned",
     homeIntro:
       "Stockfish reads your finished games from Chess.com and Lichess, and shows the move that decided each one, why it mattered and what to look for next time.",

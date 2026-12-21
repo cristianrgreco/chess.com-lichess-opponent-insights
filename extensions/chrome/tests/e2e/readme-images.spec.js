@@ -8,7 +8,7 @@ import {
   setLichessAccessToken,
   test,
 } from "./fixtures.js";
-import { readFullBoardAnalytics, routeShowcases } from "./showcase.js";
+import { readFullBoardAnalytics, routeFinishedShowcase, routeShowcases } from "./showcase.js";
 
 const HERO_URL = "https://readme.test/hero";
 
@@ -26,6 +26,16 @@ async function openLichessPanel(page, api, serviceWorker) {
   await page.goto(LICHESS_GAME_URL);
   await expect(loadedPanel(page, "lichess")).toBeVisible();
 }
+
+test("close-up of the card after a game", async ({ page, serviceWorker, api }) => {
+  api.userAnalytics = { status: 200, body: readFullBoardAnalytics("lichess-analytics.json") };
+  await setLichessAccessToken(serviceWorker);
+  await routeFinishedShowcase(page, serviceWorker);
+  await page.goto(LICHESS_GAME_URL);
+
+  await expect(page.locator(".ca_postgame").getByRole("link")).toBeVisible();
+  await expect(page.locator(".ca_lichess")).toHaveScreenshot("postgame.png", { scale: "device" });
+});
 
 test("hero", async ({ page, serviceWorker, api }) => {
   await page.setViewportSize({ width: 1280, height: 720 });

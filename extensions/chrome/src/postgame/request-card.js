@@ -2,6 +2,8 @@ import { toFlag, USUAL_COLOURS } from "@site/board-colours.js";
 import { readBoardColours } from "@/postgame/read-board-colours.js";
 import { locale } from "@/shared/i18n.js";
 
+export const canRequestCards = () => Boolean(chrome.runtime?.id);
+
 export async function requestCard(game) {
   try {
     const [card, colours] = await Promise.all([
@@ -18,6 +20,11 @@ export async function requestCard(game) {
   }
 }
 
-export function stopAnalysis() {
-  chrome.runtime.sendMessage({ action: "STOP_POSTGAME_ANALYSIS" }).catch(() => {});
+export async function stopAnalysis() {
+  if (!canRequestCards()) return;
+  try {
+    await chrome.runtime.sendMessage({ action: "STOP_POSTGAME_ANALYSIS" });
+  } catch (err) {
+    console.log("Couldn't stop the analysis", err);
+  }
 }

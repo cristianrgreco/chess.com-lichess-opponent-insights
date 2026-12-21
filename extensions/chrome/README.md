@@ -19,16 +19,13 @@ HMR is enabled, so you can edit the files in the `src` folder and the extension 
 
 ### The card after a game
 
-A card that links to the [website](../../site) after a game is on trial. The released extension doesn't include it. To
-try it, start the website with `npm run dev` in `site/`, then build the trial version here:
+Once a game is over, the extension runs Stockfish in a hidden page for a few seconds, then closes it, and shows a card that links to the [website](../../site). It never runs during a game. Stockfish is in `public/engine`, a link to the website's copy.
+
+To try the card with a local website, start it with `npm run dev` in `site/`, then build the extension to link there:
 
 ```bash
-npm run build:trial
+VITE_SITE_URL=http://localhost:5180 npm run build
 ```
-
-Load the `dist-trial` folder in `chrome://extensions/`, in a Chrome profile without the store version, or you'll see
-two panels. Then finish a game on either site. Once the game is over, the extension runs Stockfish in a hidden page
-for a few seconds, then closes it. It never runs during a game.
 
 ## Testing
 
