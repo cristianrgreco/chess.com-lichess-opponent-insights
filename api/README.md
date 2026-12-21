@@ -78,7 +78,7 @@ Lichess only shares a player's games with signed-in users, so Lichess requests a
 | `games.moveTimes`                                              | One list for each game, with `[seconds left, seconds taken]` for each of their moves. The increment is added back.                                                                                           |
 | `latestPuzzleRating`                                           | Their puzzle rating and its date, or `null` if they don't have one.                                                                                                                                          |
 
-Any rating is `null` if the site doesn't have it or, on Chess.com, if the ratings can't be fetched.
+Any rating is `null` if the site doesn't have it or, on Chess.com, if the ratings can't be fetched. Lichess hides the ratings of players it has marked for breaking its rules, so theirs are `null` too, and both counts next to them are 0.
 
 Chess.com only gives games a month at a time, so the API reads back through the player's 12 most recent months with games until it has 64. If some months can't be fetched, it uses the games it found, and the request only fails if none can. Both streaks are `null` if they reach a missing month, because they could be longer.
 

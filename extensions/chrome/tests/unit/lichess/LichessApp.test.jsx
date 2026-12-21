@@ -282,6 +282,26 @@ describe("without insights", () => {
     }
   });
 
+  test("shows dashes for a player whose ratings are hidden, next to everything else", async () => {
+    api.fetchUserAnalytics.mockResolvedValue(
+      createAnalytics({
+        performance: { currentRating: null, highestRating: null, totalNumberOfGames: 0, totalNumberOfDisconnects: 0 },
+        puzzles: null,
+      }),
+    );
+    await signIn();
+
+    const facts = Array.from(document.querySelectorAll(".ca_facts__fact"), ({ textContent }) => textContent);
+    expect(facts).toEqual(["Rating–", "Peak–", "Puzzles–", "Disconnects–"]);
+    expect(screen.getByText("Last 60 games")).toBeInTheDocument();
+    expect(screen.getByText("Won last 2")).toBeInTheDocument();
+    for (const name of ["Openings", "Endings", "Clock"]) {
+      await openTab(name);
+      expect(screen.queryByText("No recent games to show.")).not.toBeInTheDocument();
+      expect(document.querySelector(".ca_insight")).toBeInTheDocument();
+    }
+  });
+
   test("says so on the clock tab when no move times are known", async () => {
     api.fetchUserAnalytics.mockResolvedValue(createAnalytics({ moveTimes: [] }));
     await signIn();
