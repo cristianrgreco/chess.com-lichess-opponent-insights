@@ -36,6 +36,15 @@ const storyKeyOf = (game) => `story/${keyOf(game)}`;
 export const saveStory = (game, story) => withStore("readwrite", (store) => store.put(story, storyKeyOf(game)));
 export const readStory = (game) => withStore("readonly", (store) => store.get(storyKeyOf(game)));
 
+const answersKeyOf = (game) => `answers/${keyOf(game)}`;
+export const saveAnswers = (game, answers) => withStore("readwrite", (store) => store.put(answers, answersKeyOf(game)));
+export const readAnswers = (game) => withStore("readonly", (store) => store.get(answersKeyOf(game)));
+
+const listKeyOf = (site, username) => `list/${ANALYSIS_VERSION}/${site}/${username.toLowerCase()}`;
+export const saveList = (site, username, games) =>
+  withStore("readwrite", (store) => store.put(games, listKeyOf(site, username)));
+export const readList = (site, username) => withStore("readonly", (store) => store.get(listKeyOf(site, username)));
+
 const PLAYERS = "players";
 export function readPlayers() {
   try {
@@ -45,6 +54,16 @@ export function readPlayers() {
   }
 }
 export const savePlayers = (players) => localStorage.setItem(PLAYERS, JSON.stringify(players));
+
+const BOARDS = "boards";
+export function readBoards() {
+  try {
+    return JSON.parse(localStorage.getItem(BOARDS)) ?? {};
+  } catch {
+    return {};
+  }
+}
+export const saveBoards = (boards) => localStorage.setItem(BOARDS, JSON.stringify(boards));
 
 const VERDICTS = "verdicts";
 export function readVerdicts() {

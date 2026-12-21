@@ -5,6 +5,7 @@ import { Message } from "@/components/Message.jsx";
 import { CopyFeedback } from "@/components/Feedback.jsx";
 import { IS_TRIAL, NAME } from "@/config.js";
 import { readLanguage, readPlayers, saveLanguage } from "@/games/saved.js";
+import { BoardsContext, useBoards } from "@/hooks/useBoards.js";
 import { useLocation } from "@/hooks/useLocation.js";
 import { TextContext, useText } from "@/hooks/useText.js";
 import { AboutPage } from "@/pages/AboutPage.jsx";
@@ -19,7 +20,8 @@ const SituationsPage =
   import.meta.env.DEV || import.meta.env.MODE === "trial" ? lazy(() => import("@/trial/SituationsPage.jsx")) : null;
 
 export function App() {
-  const { path, query } = useLocation();
+  const { path, query, hash } = useLocation();
+  const boards = useBoards({ path, hash });
   const [chosen, setChosen] = useState(readLanguage);
   const code = [query.get("lang"), chosen].find((option) => option in LANGUAGES) ?? detectLanguage();
   const text = useMemo(() => createText(code), [code]);
@@ -33,44 +35,46 @@ export function App() {
 
   return (
     <TextContext value={text}>
-      <div className="page">
-        <header className="header">
-          <Link href="/" className="brand">
-            <img src="/logo.png" alt="" width="32" height="32" />
-            {NAME}
-          </Link>
-          <nav>
-            {IS_TRIAL && <Link href="/situations">{t("situations")}</Link>}
-            {hasPlayers && <Link href="/games">{t("yourGames")}</Link>}
-          </nav>
-        </header>
-        <main>
-          <ErrorBoundary key={path} fallback={<Failure />}>
-            <Suspense fallback={null}>
-              <Page path={path} />
-            </Suspense>
-          </ErrorBoundary>
-        </main>
-        <footer className="footer">
-          <span>{t("notAffiliated")}</span>
-          <Link href="/about">{t("about")}</Link>
-          {otherLanguages(code).map((other) => (
-            <button
-              key={other}
-              type="button"
-              className="link-button"
-              lang={other}
-              onClick={() => {
-                saveLanguage(other);
-                setChosen(other);
-              }}
-            >
-              {LANGUAGE_NAMES[other]}
-            </button>
-          ))}
-          {IS_TRIAL && <CopyFeedback key={path} />}
-        </footer>
-      </div>
+      <BoardsContext value={boards}>
+        <div className="page">
+          <header className="header">
+            <Link href="/" className="brand">
+              <img src="/logo.png" alt="" width="32" height="32" />
+              {NAME}
+            </Link>
+            <nav>
+              {IS_TRIAL && <Link href="/situations">{t("situations")}</Link>}
+              {hasPlayers && <Link href="/games">{t("yourGames")}</Link>}
+            </nav>
+          </header>
+          <main>
+            <ErrorBoundary key={path} fallback={<Failure />}>
+              <Suspense fallback={null}>
+                <Page path={path} />
+              </Suspense>
+            </ErrorBoundary>
+          </main>
+          <footer className="footer">
+            <span>{t("notAffiliated")}</span>
+            <Link href="/about">{t("about")}</Link>
+            {otherLanguages(code).map((other) => (
+              <button
+                key={other}
+                type="button"
+                className="link-button"
+                lang={other}
+                onClick={() => {
+                  saveLanguage(other);
+                  setChosen(other);
+                }}
+              >
+                {LANGUAGE_NAMES[other]}
+              </button>
+            ))}
+            {IS_TRIAL && <CopyFeedback key={path} />}
+          </footer>
+        </div>
+      </BoardsContext>
     </TextContext>
   );
 }

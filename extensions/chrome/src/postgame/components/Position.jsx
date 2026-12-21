@@ -20,16 +20,14 @@ const readPieces = (fen) =>
     )
     .filter(({ letter }) => letter !== " ");
 
-export default function Position({ fen, side, arrow = null }) {
+export default function Position({ fen, side, colours: [light, dark], arrow = null }) {
   const turn = (coordinate) => (side === "black" ? 7 - coordinate : coordinate);
   return (
     <svg className="ca_position" viewBox="0 0 8 8" role="img" aria-label={t("hookPosition")}>
-      <rect className="ca_position__light" width="8" height="8" />
+      <rect fill={light} width="8" height="8" />
       {Array.from({ length: 32 }, (_, i) => {
         const y = Math.floor(i / 4);
-        return (
-          <rect key={i} className="ca_position__dark" x={(i % 4) * 2 + ((y + 1) % 2)} y={y} width="1" height="1" />
-        );
+        return <rect key={i} fill={dark} x={(i % 4) * 2 + ((y + 1) % 2)} y={y} width="1" height="1" />;
       })}
       {readPieces(fen).map(({ x, y, letter }) => (
         <image
