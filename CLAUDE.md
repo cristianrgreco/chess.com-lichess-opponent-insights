@@ -126,7 +126,7 @@ When a change alters how the panels look, update everything that shows them in t
 This is a local trial, agreed with the user on 20 December 2026. Nothing about it is released: ask the user before releasing, hosting or switching any of it on. "Aftermove" is a working name. The website shows the extension's name for now, as the user asked on 21 December 2026.
 
 - **`insights/`** explains a finished game. It returns facts, never sentences, and the extension and the website each write their own text in English and Russian. Its README says how it's tested.
-- **`site/`** is the website. It runs Stockfish in the browser, only ever on finished games, and only when the player opens one or asks for their patterns. The user found background analysis scary.
+- **`site/`** is the website. It runs Stockfish in the browser, only ever on finished games. The user found it scary to watch it analyse each game (21 December 2026), then asked for patterns without a click: so it reads quietly, with one line to pause it, and never marks games as read or unread.
 - **The card** in the extension shows the one thing most worth knowing about the game, from Stockfish, and links to the website. Only `npm run build:trial` includes it (`POSTGAME_ENABLED`), in `dist-trial`. A test checks that the released build shows nothing new.
 
 How we know that it works: the website counts visits from the card, analysis times and failures, and answers to "Was this useful?", through `receiveReport` in the API. The user decided on 21 December 2026 not to release without this. The extension itself reports nothing, because the store requires opt-in consent for that, so nobody sees a card that never appeared. The card's link says whether Stockfish had read the game (`&card=`), which shows how often it falls back to facts.
@@ -151,7 +151,7 @@ How the sites mark the end of a game, checked in December 2026:
 
 Hosting is ready but not switched on: see "Hosting the website" in `api/DEPLOYING.md`. It has to stay within CloudFront's free allowance, and the bucket's name, which the deploy job masks, never appears in a log.
 
-Before releasing it: check `PRIVACY.md` (it covers the website and what it counts), the store descriptions, the READMEs and the store's data disclosures, and add `insights/**` to the `pre-include` paths in `.github/release-drafter.yml`.
+Before releasing it: remove `noindex` from `site/index.html`, check the website's `/privacy` page and `PRIVACY.md` (it covers the website and what it counts), the store descriptions, the READMEs and the store's data disclosures, and add `insights/**` to the `pre-include` paths in `.github/release-drafter.yml`.
 
 ## API
 

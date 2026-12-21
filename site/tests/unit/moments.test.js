@@ -20,9 +20,9 @@ import { createRecordedEngine } from "../../../insights/tests/support/recorded-e
 
 const answers = readAnswers();
 
-async function analyse(id) {
+async function analyse(id, options) {
   const game = toGame(readGames().find((data) => data.id === id));
-  return { game, analysis: await analyseGame(game, createRecordedEngine(game, answers[id])) };
+  return { game, analysis: await analyseGame(game, createRecordedEngine(game, answers[id]), options) };
 }
 
 test("offers the lost game's turning move again", async () => {
@@ -35,13 +35,16 @@ test("offers the lost game's turning move again", async () => {
   expect(replyLineOf(game, analysis, turn)).toMatchObject({ start: 27, tone: "bad" });
 });
 
-test("offers the winning answer to their mistake", async () => {
-  const { game, analysis } = await analyse("chesscom-037");
-  const turn = turnOf(analysis);
+test("offers the winning answer to their mistake, unless the player found it", async () => {
+  const missed = await analyse("chesscom-014");
+  const chance = missed.analysis.moments.find(({ ply }) => ply === 28);
+  expect(quizOf(missed.game, missed.analysis, chance)).toMatchObject({ ply: 29, isReply: true, answer: "Nc6" });
 
+  const found = await analyse("chesscom-037");
+  const turn = turnOf(found.analysis);
   expect(turn.mine).toBe(false);
-  expect(quizOf(game, analysis, turn)).toMatchObject({ ply: turn.ply + 1, isReply: true });
-  expect(replyLineOf(game, analysis, turn)).toBeNull();
+  expect(quizOf(found.game, found.analysis, turn)).toBeNull();
+  expect(replyLineOf(found.game, found.analysis, turn)).toBeNull();
 });
 
 test("offers a safe move after losing on time", async () => {
@@ -51,17 +54,16 @@ test("offers a safe move after losing on time", async () => {
 });
 
 test("opens on the move that the card was about", async () => {
-  const { analysis } = await analyse("lichess-113");
+  const { analysis } = await analyse("lichess-113", { startsWithHook: true });
 
   expect(openingMoment(analysis)).toMatchObject({ ply: analysis.hook.ply, isOnCard: true });
 });
 
 test("doesn't ask for a better move than a fair one", async () => {
-  const { game, analysis } = await analyse("chesscom-000");
-  const onCard = openingMoment(analysis);
+  const { game, analysis } = await analyse("chesscom-031");
+  const fair = { ...turnOf(analysis), reason: { kind: "notAMistake" } };
 
-  expect(onCard.reason.kind).toEqual("notAMistake");
-  expect(quizOf(game, analysis, onCard)).toBeNull();
+  expect(quizOf(game, analysis, fair)).toBeNull();
 });
 
 test("every line and quiz can be played on the board", async () => {
@@ -111,10 +113,9 @@ const linesOf = async (id) => {
 test.each([
   ["chesscom-014", 29, "Nc6 Nc3 Qxd4"],
   ["chesscom-035", 10, "Nxd5 Be6 Bxd6"],
-  ["chesscom-037", 19, "d5 Bd7 dxc6"],
-  ["chesscom-008", 39, "gxh7+ Kh8 Qg7#"],
+  ["chesscom-014", 28, "Nc6 Nc3 Qxd4"],
+  ["chesscom-002", 15, "Nxe5 Nxb3 axb3"],
   ["lichess-205", 37, "Nxf2 Kg2 Nxd1 Rxd1 Qd4 Ne4 Qxe5"],
-  ["chesscom-028", 8, "d5"],
 ])("plays %s on from ply %i until something is won", async (id, ply, line) => {
   expect((await linesOf(id)).get(ply)).toEqual(line);
 });

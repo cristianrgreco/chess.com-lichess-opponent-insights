@@ -1,17 +1,20 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { ErrorBoundary } from "@/components/ErrorBoundary.jsx";
 import { Link } from "@/components/Link.jsx";
 import { Message } from "@/components/Message.jsx";
 import { CopyFeedback } from "@/components/Feedback.jsx";
-import { IS_TRIAL, NAME } from "@/config.js";
+import { IS_TRIAL, NAME, STORE_URL } from "@/config.js";
+import { openLibrary } from "@/games/library.js";
 import { readLanguage, readPlayers, saveLanguage } from "@/games/saved.js";
 import { BoardsContext, useBoards } from "@/hooks/useBoards.js";
-import { useLocation } from "@/hooks/useLocation.js";
+import { useLibrary } from "@/hooks/useLibrary.js";
+import { gamesAddress, useLocation } from "@/hooks/useLocation.js";
 import { TextContext, useText } from "@/hooks/useText.js";
 import { AboutPage } from "@/pages/AboutPage.jsx";
 import { GamePage } from "@/pages/GamePage.jsx";
 import { GamesPage } from "@/pages/GamesPage.jsx";
 import { HomePage } from "@/pages/HomePage.jsx";
+import { PrivacyPage } from "@/pages/PrivacyPage.jsx";
 import { createText, detectLanguage, LANGUAGES, otherLanguages } from "@/text/index.js";
 
 const GAME_PATH = /^\/(chesscom|lichess)\/([\w-]+)\/?$/;
@@ -26,9 +29,14 @@ export function App() {
   const code = [query.get("lang"), chosen].find((option) => option in LANGUAGES) ?? detectLanguage();
   const text = useMemo(() => createText(code), [code]);
   const { t } = text;
-  const hasPlayers = Object.values(readPlayers()).some(Boolean);
+  const { players } = useLibrary();
+  const hasPlayers = players.length > 0 || Object.values(readPlayers()).some(Boolean);
 
   useEffect(() => {
+    if (path !== "/") openLibrary(readPlayers());
+  }, [path]);
+
+  useLayoutEffect(() => {
     document.documentElement.lang = code;
     document.title = `${NAME}: ${t("tagline")}`;
   }, [code, t]);
@@ -44,7 +52,7 @@ export function App() {
             </Link>
             <nav>
               {IS_TRIAL && <Link href="/situations">{t("situations")}</Link>}
-              {hasPlayers && <Link href="/games">{t("yourGames")}</Link>}
+              {hasPlayers && <Link href={gamesAddress()}>{t("yourGames")}</Link>}
             </nav>
           </header>
           <main>
@@ -57,6 +65,8 @@ export function App() {
           <footer className="footer">
             <span>{t("notAffiliated")}</span>
             <Link href="/about">{t("about")}</Link>
+            <Link href="/privacy">{t("privacy")}</Link>
+            <a href={STORE_URL}>{t("extension")}</a>
             {otherLanguages(code).map((other) => (
               <button
                 key={other}
@@ -100,6 +110,7 @@ function Page({ path }) {
   if (id) return <GamePage key={path} site={site} id={id} />;
   if (path === "/games") return <GamesPage />;
   if (path === "/about") return <AboutPage />;
+  if (path === "/privacy") return <PrivacyPage />;
   if (path === "/situations" && SituationsPage) return <SituationsPage />;
   return <HomePage />;
 }

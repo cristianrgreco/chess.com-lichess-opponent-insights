@@ -16,13 +16,21 @@ Then open http://localhost:5180 and type a username.
 - A link carries the whole game after the `#`, which browsers never send to a server: `/lichess/<id>#side=…&moves=…`. The card's links end in `&from=card`, so the page opens on the move that the card was about.
 - Results are kept in the browser. When a change to the analysis should replace them, raise `ANALYSIS_VERSION` in `src/games/saved.js`.
 - It only reads finished games, and asks Lichess for one thing at a time.
-- The list of games and what was read from them are kept in the browser's IndexedDB. The next visit shows them at once and checks the sites for new games in the background, without analysing any. Looking for patterns also keeps Stockfish's answers, so opening one of those games is quick.
-- It never analyses a game that the player didn't open. Finding what lost games have in common reads them all, so it waits for a click, shows how far it is and can be stopped.
+- `src/games/library.js` holds the player's games from both sites, 30 from each at a time, and what was read from them. It's all kept in IndexedDB, so the next visit shows it at once and only checks for new games. "Show older games" gets the next 30, and never shows a stretch of time that only one site has been read for.
+- It reads those games quietly in the background, lost ones first, so that patterns, headlines and comparisons need no click. It uses one or two workers, stops while a game is being opened or the tab is hidden, runs in one tab at a time, and can be paused for good. The list never marks games as read or unread.
+- The browser asks Chess.com and Lichess directly, never through our API, so their limits apply to each player on their own. Requests to a site wait for each other, as both sites ask, and a site that answers "too many requests" is left alone for a minute.
 - When a move wins something later, the puzzle plays the whole line, with the opponent's best answers in between.
+- The answer to a puzzle stays hidden until it's found or asked for: the text says what kind of chance it was (`tease_…` messages), the arrow waits, and "Next time" never names the move. A test checks it for every recorded game.
 - For the opponent's mistakes, the text says what the player could do about them, not what the opponent should have played.
 - Moves in the text show their square on the board, but only for the insight that the board is showing.
 - The language comes from the browser. The other language is only offered when the browser lists it, or as the way back.
 - The board has the player's own colours. The extension reads them from the board on the page and puts them in the card's link (`&board=<light>-<dark>`), and the site remembers them. Without a link, it's Chess.com's green and Lichess's brown, the sites' defaults (`src/board-colours.js`).
+
+## Home page and link previews
+
+- The home page introduces the website and the Chrome extension. Its picture of the extension is the first store screenshot in the visitor's language, straight from `extensions/chrome/store`, so it's always current.
+- `index.html` has the description and the link preview for every address, because the services that make previews don't run JavaScript. The preview's picture is `public/social.png`: remake it with `npm run social-image` when the first example or the headline changes. `VITE_SITE_URL` gives it a full address, from `.env` or the build's environment.
+- `/privacy` is the website's own policy. The extension has another, `PRIVACY.md`. Change the page in the same pull request as anything that it describes.
 
 ## Text
 
@@ -37,7 +45,7 @@ All of it is in `src/text/en.js` and `src/text/ru.js`. Numbers are there as fact
 
 ## What it sends
 
-Only the released build sends anything, from `src/reports.js` to `receiveReport` in the API: visits from the card, how long an analysis took or that it failed, and answers to "Was this useful?". When changing that, change `PRIVACY.md` and the About page too. A unit test checks that the API accepts feedback about every explanation the site can give.
+Only the released build sends anything, from `src/reports.js` to `receiveReport` in the API: visits from the card, how long an analysis took or that it failed, and answers to "Was this useful?". When changing that, change `PRIVACY.md` and the website's privacy page too. A unit test checks that the API accepts feedback about every explanation the site can give.
 
 ## Tests
 

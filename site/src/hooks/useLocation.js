@@ -26,6 +26,10 @@ export function replaceQuery(changes) {
   window.dispatchEvent(new Event(MOVED));
 }
 
+const GAMES_QUERY = "games-query";
+export const rememberGamesQuery = () => sessionStorage.setItem(GAMES_QUERY, window.location.search);
+export const gamesAddress = () => `/games${sessionStorage.getItem(GAMES_QUERY) ?? ""}`;
+
 export function useLocation() {
   const address = useSyncExternalStore(subscribe, readAddress);
   const { pathname, searchParams, hash } = new URL(address, window.location.origin);

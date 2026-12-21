@@ -67,7 +67,6 @@ test("lists the most frequent pattern first, and what has no pattern last", () =
 
   expect(countPatterns(analyses)).toEqual([
     { pattern: "threat", count: 2 },
-    { pattern: "danger", count: 1 },
     { pattern: "betterMove", count: 3 },
   ]);
 });

@@ -26,7 +26,7 @@ async function withStore(mode, run) {
   }
 }
 
-export const ANALYSIS_VERSION = 1;
+export const ANALYSIS_VERSION = 2;
 export const keyOf = ({ site, id, side, moves }) => [ANALYSIS_VERSION, site, id, side, moves.length].join("/");
 
 export const saveAnalysis = (game, analysis) => withStore("readwrite", (store) => store.put(analysis, keyOf(game)));
@@ -40,10 +40,14 @@ const answersKeyOf = (game) => `answers/${keyOf(game)}`;
 export const saveAnswers = (game, answers) => withStore("readwrite", (store) => store.put(answers, answersKeyOf(game)));
 export const readAnswers = (game) => withStore("readonly", (store) => store.get(answersKeyOf(game)));
 
-const listKeyOf = (site, username) => `list/${ANALYSIS_VERSION}/${site}/${username.toLowerCase()}`;
-export const saveList = (site, username, games) =>
-  withStore("readwrite", (store) => store.put(games, listKeyOf(site, username)));
+const listKeyOf = (site, username) => `games/${ANALYSIS_VERSION}/${site}/${username.toLowerCase()}`;
+export const saveList = (site, username, list) =>
+  withStore("readwrite", (store) => store.put(list, listKeyOf(site, username)));
 export const readList = (site, username) => withStore("readonly", (store) => store.get(listKeyOf(site, username)));
+
+const PAUSED = "reading-paused";
+export const readIsPaused = () => localStorage.getItem(PAUSED) === "true";
+export const saveIsPaused = (isPaused) => localStorage.setItem(PAUSED, String(isPaused));
 
 const PLAYERS = "players";
 export function readPlayers() {
@@ -55,6 +59,10 @@ export function readPlayers() {
 }
 export const savePlayers = (players) => localStorage.setItem(PLAYERS, JSON.stringify(players));
 
+const HAS_EXTENSION = "has-extension";
+export const readHasExtension = () => localStorage.getItem(HAS_EXTENSION) === "true";
+export const saveHasExtension = () => localStorage.setItem(HAS_EXTENSION, "true");
+
 const BOARDS = "boards";
 export function readBoards() {
   try {
@@ -64,6 +72,11 @@ export function readBoards() {
   }
 }
 export const saveBoards = (boards) => localStorage.setItem(BOARDS, JSON.stringify(boards));
+
+export async function forgetEverything() {
+  localStorage.clear();
+  await toPromise(indexedDB.deleteDatabase(DATABASE)).catch((err) => console.log("Couldn't clear the storage", err));
+}
 
 const VERDICTS = "verdicts";
 export function readVerdicts() {

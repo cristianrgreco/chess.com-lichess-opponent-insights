@@ -7,6 +7,7 @@ on:
     paths:
       - "insights/**"
       - "site/**"
+      - "extensions/chrome/store/**"
       - ".github/workflows/website.yml"
       - ".nvmrc"
   workflow_dispatch:
@@ -99,7 +100,6 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm ci
-      - run: npm run build
       - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
@@ -119,6 +119,9 @@ jobs:
           echo "bucket=$bucket" >> "$GITHUB_OUTPUT"
           echo "distribution=$distribution" >> "$GITHUB_OUTPUT"
           echo "url=$(output siteUrl)" >> "$GITHUB_OUTPUT"
+      - run: npm run build
+        env:
+          VITE_SITE_URL: ${{ steps.stack.outputs.url }}
       - name: Upload
         env:
           BUCKET: ${{ steps.stack.outputs.bucket }}

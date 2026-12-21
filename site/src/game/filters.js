@@ -17,6 +17,8 @@ const ORDERS = {
   speed: [...SPEEDS, "untimed"],
 };
 export const FILTERS = Object.keys(READERS);
+export const readChosen = (query) =>
+  Object.fromEntries([...FILTERS, "pattern", "sort"].map((name) => [name, query.get(name)]));
 
 const matches = (game, chosen, except) =>
   FILTERS.every((filter) => filter === except || !chosen[filter] || READERS[filter](game) === chosen[filter]);

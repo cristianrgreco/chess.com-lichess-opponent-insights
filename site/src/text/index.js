@@ -8,6 +8,9 @@ const codeOf = (language) => language.toLowerCase().split("-")[0];
 
 export const detectLanguage = (languages = navigator.languages) => (codeOf(languages[0] ?? "") === "ru" ? "ru" : "en");
 
+export const localeOf = (code, languages = navigator.languages) =>
+  languages.find((language) => codeOf(language) === code) ?? code;
+
 export const otherLanguages = (current, languages = navigator.languages) =>
   Object.keys(LANGUAGES).filter(
     (code) => code !== current && (code === detectLanguage(languages) || languages.map(codeOf).includes(code)),
