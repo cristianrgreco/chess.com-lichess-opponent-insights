@@ -1,10 +1,11 @@
 import { Chess } from "chess.js";
-import { opposite, toMove, toUci } from "@insights/board.js";
+import { materialBalance, opposite, toMove, toUci } from "@insights/board.js";
 import { winningChance } from "@insights/chances.js";
 import { evaluatePosition, NODES } from "@insights/analysis.js";
 import { isMine } from "@insights/game.js";
 import { findTemptingCapture } from "@insights/missed.js";
 import { LEVELS } from "@insights/story.js";
+import { compareTrade } from "./material.js";
 
 const GOOD_ENOUGH = 75;
 const CLOSE_ENOUGH = 10;
@@ -14,6 +15,7 @@ const STORIES_WITHOUT_A_MOVE = ["outOfTimeAhead", "resignedEven"];
 const WINS_LATER = ["missesMaterial", "losesMaterial", "missesPromotion", "promotion"];
 const LONGEST_LINE = 14;
 const ANSWER_LENGTH = 3;
+const NEXT_MOVES = 4;
 const TWO_MOVE_WINS = ["fork", "trapped"];
 
 export const isPlain = ({ level }) => level === LEVELS.plain;
@@ -65,7 +67,21 @@ const pliesToTheEnd = ({ kind, within, moves }) => {
   return WINS_LATER.includes(kind) ? within : 1;
 };
 
-export function winningLineOf({ mine, reason }) {
+const PLAYABLE_WINS = [3, 5];
+const REAL_WIN = 2;
+const STAYS_WON = 4;
+
+function pliesToAWin(fen, moves) {
+  const chess = new Chess(fen);
+  const you = chess.turn();
+  const before = materialBalance(fen, you);
+  const gains = moves.map((san) => materialBalance(chess.move(san).after, you) - before);
+  const isWon = (plies) =>
+    gains.length > plies + 1 && Math.min(...gains.slice(plies - 1, plies - 1 + STAYS_WON)) >= REAL_WIN;
+  return isWon(1) ? 0 : (PLAYABLE_WINS.find(isWon) ?? 0);
+}
+
+function storyLineOf({ mine, reason }) {
   if (mine !== missesSomething(reason)) return [];
   const line = mine ? reason.bestMoves : reason.replyMoves;
   const isWonNextMove = TWO_MOVE_WINS.includes(reason.kind) && line[2]?.includes("x");
@@ -73,9 +89,25 @@ export function winningLineOf({ mine, reason }) {
   return line.slice(0, lastOfYours(Math.min(plies, line.length)));
 }
 
+export function winningLineOf(game, moment) {
+  const { ply, mine, reason } = moment;
+  if (!mine && missesSomething(reason)) return [];
+  const told = storyLineOf(moment);
+  if (told.length > 1) return told;
+  const line = mine ? reason.bestMoves : reason.replyMoves;
+  const later = line.slice(0, pliesToAWin(game.positions[mine ? ply : ply + 1], line));
+  return later.length > 0 ? later : told;
+}
+
 export function quizOf(game, analysis, moment) {
   const quiz = findQuiz(game, analysis, moment);
-  return quiz && { ...quiz, last: game.moves[quiz.ply - 1]?.uci ?? null };
+  if (!quiz) return null;
+  const end = quiz.line.length > 1 ? replay(quiz.fen, quiz.line).at(-1).fen : null;
+  return {
+    ...quiz,
+    last: game.moves[quiz.ply - 1]?.uci ?? null,
+    won: end && !quiz.wins.gain ? compareTrade(quiz.fen, end, game.side) : null,
+  };
 }
 
 function findQuiz(game, analysis, moment) {
@@ -88,7 +120,7 @@ function findQuiz(game, analysis, moment) {
   }
   if (isMissedMate(moment, analysis)) return moment.mine ? mateQuiz(game, moment.ply) : null;
   if (isFair(moment) || isFound(game, moment)) return null;
-  const line = winningLineOf(moment);
+  const line = winningLineOf(game, moment);
   const { ply } = moment;
   if (moment.mine)
     return {
@@ -186,6 +218,23 @@ export async function answerObjection(engine, { start, fen, move, tempting }) {
     fen,
     moves: replay(fen, [move.san, tempting.san, ...answers]),
     chance: winningChance(evaluation),
+    tone: "good",
+  };
+}
+
+export async function continueFrom(engine, { start, fen, move }) {
+  const evaluation = await evaluatePosition(engine, move.fen, NODES.recheck);
+  const chess = new Chess(move.fen);
+  const next = untilQuiet(
+    evaluation.pv.map((uci) => chess.move(toMove(uci)).san),
+    NEXT_MOVES,
+  );
+  return {
+    kind: "next",
+    start,
+    fen,
+    moves: replay(fen, [move.san, ...next]),
+    chance: 100 - winningChance(evaluation),
     tone: "good",
   };
 }

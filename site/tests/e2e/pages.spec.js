@@ -770,6 +770,34 @@ test("counts visits, ratings and what's used, without saying who, and only once 
   expect([ofType("visit").length, ofType("player").length]).toEqual([1, 1]);
 });
 
+test("counts whether a move was found first time, later, or only once it was shown", async ({ page }) => {
+  const reports = await receiveReports(page, 204, ["use"]);
+  await page.clock.install();
+  await page.goto(addressOf(gameCalled("chesscom-037"), { card: true }));
+  const board = page.locator(".game__position .board");
+  const play = async (from, to) => {
+    await board.getByRole("button", { name: new RegExp(`^${from}\\b`) }).press("Enter");
+    await board.getByRole("button", { name: new RegExp(`^${to}\\b`) }).press("Enter");
+  };
+
+  await play("e5", "g5");
+  await page.getByRole("button", { name: "Take it back" }).click();
+  await play("e5", "d5");
+  await expect(board.locator(".verdict--good")).toBeVisible();
+  await page.clock.runFor(16_000);
+
+  await expect.poll(() => reports).toHaveLength(1);
+  expect(reports[0].counts).toMatchObject({ startTry: 1, miss: 1, solveLater: 1 });
+  expect(reports[0].counts).not.toHaveProperty("solveFirst");
+
+  await page.getByRole("button", { name: "Back to the game" }).click();
+  await page.getByRole("button", { name: "Find the mate" }).click();
+  await play("e5", "d5");
+  await page.clock.runFor(16_000);
+  await expect.poll(() => reports).toHaveLength(2);
+  expect(reports[1].counts).toMatchObject({ startTry: 1, solveFirst: 1 });
+});
+
 test("counts nothing from a browser that asks not to be counted", async ({ page }) => {
   await page.goto("/privacy?lang=en");
   await page.getByRole("button", { name: "Don’t count my visits" }).click();

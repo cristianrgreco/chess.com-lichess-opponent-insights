@@ -1,5 +1,5 @@
 import { PIECE_VALUES } from "@insights/board.js";
-import { readPieces } from "@/components/pieces.js";
+import { readPieces } from "../components/pieces.js";
 
 const SHOWN = ["q", "r", "b", "n", "p"];
 
@@ -16,4 +16,26 @@ export function compareMaterial(fen, side) {
     points: Math.max(0, points * sign),
   });
   return { yours: extra(1), theirs: extra(-1) };
+}
+
+export function compareTrade(before, after, side) {
+  const [had, has] = [before, after].map((fen) => compareMaterial(fen, side));
+  const count = ({ pieces }, piece) => pieces.filter((other) => other === piece).length;
+  const change = Object.fromEntries(
+    SHOWN.map((piece) => {
+      const balance = (material) => count(material.yours, piece) - count(material.theirs, piece);
+      return [piece, balance(has) - balance(had)];
+    }),
+  );
+  for (const [minor, other] of [
+    ["b", "n"],
+    ["n", "b"],
+  ]) {
+    const swapped = Math.max(0, Math.min(change[minor], -change[other]));
+    change[minor] -= swapped;
+    change[other] += swapped;
+  }
+  const list = (sign) =>
+    SHOWN.filter((piece) => change[piece] * sign > 0).map((piece) => ({ piece, count: Math.abs(change[piece]) }));
+  return { gain: list(1), price: list(-1) };
 }

@@ -505,6 +505,7 @@ export default {
     showWhy: "Show why it works",
     showReply: "Show their reply",
     whatIf: "What if {move}?",
+    showNext: "See what comes next",
     materialAhead: "{points} ahead in material",
     backToGame: "Back to the game",
     backTo: "Back to {move}",

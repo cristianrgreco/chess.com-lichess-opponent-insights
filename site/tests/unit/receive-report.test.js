@@ -65,10 +65,10 @@ test("keeps the feedback, and nothing that wasn't asked for", async () => {
 });
 
 test("writes a line for each thing that was used, so that they can be added up", async () => {
-  await send({ type: "use", counts: { solve: 2, miss: 1 }, firsts: ["miss"] });
+  await send({ type: "use", counts: { solveFirst: 2, miss: 1 }, firsts: ["miss"] });
 
   expect(logged()).toEqual([
-    { event: "use", name: "solve", times: 2, isFirstToday: 0 },
+    { event: "use", name: "solveFirst", times: 2, isFirstToday: 0 },
     { event: "use", name: "miss", times: 1, isFirstToday: 1 },
   ]);
 });

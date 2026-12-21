@@ -1,11 +1,36 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { isPlayedOut, isYourPiece, judge, judgeOnLine, movesFrom, playAnswer } from "@/game/moments.js";
 import { startPuzzle } from "@/game/puzzle.js";
 import { countUse } from "@/usage.js";
 
 const ANSWER_MS = 1000;
+const NEW_TRY = { hasMissed: false, wasShown: false, isCounted: false };
+
+function nameSolution({ hasMissed, wasShown }) {
+  if (wasShown) return "solveShown";
+  return hasMissed ? "solveLater" : "solveFirst";
+}
 
 export function usePuzzle({ engine, game, view, setView, isActive = true, onSolved }) {
+  const { quiz } = view;
+  const tried = useRef(NEW_TRY);
+  useEffect(() => {
+    if (!isActive || !quiz) return;
+    tried.current = NEW_TRY;
+    countUse("startTry");
+  }, [isActive, quiz]);
+
+  function solve() {
+    if (!tried.current.isCounted) countUse(nameSolution(tried.current));
+    tried.current = { ...tried.current, isCounted: true };
+    onSolved();
+  }
+
+  function miss() {
+    countUse("miss");
+    tried.current = { ...tried.current, hasMissed: true };
+  }
+
   const isAnswering = isActive && Boolean(view.attempt?.isOnLine) && !isPlayedOut(view);
   useEffect(() => {
     if (!isAnswering) return undefined;
@@ -35,15 +60,13 @@ export function usePuzzle({ engine, game, view, setView, isActive = true, onSolv
       attempt: onLine ? { move, status: "judged", ...onLine } : { move, status: "checking" },
     });
     if (onLine) {
-      if (!isPlayedOut(view)) return;
-      countUse("solve");
-      onSolved();
+      if (isPlayedOut(view)) solve();
       return;
     }
     try {
       const verdict = await judge(engine, game, view.quiz, move);
-      countUse(verdict.isGood ? "solve" : "miss");
-      if (verdict.isGood) onSolved();
+      if (verdict.isGood) solve();
+      else miss();
       settle({ status: "judged", ...verdict });
     } catch (err) {
       console.error("Couldn't judge the move", err);
@@ -58,6 +81,7 @@ export function usePuzzle({ engine, game, view, setView, isActive = true, onSolv
     startAgain: () => setView({ ...view, ...startPuzzle(view.quiz) }),
     showAnswer: () => {
       countUse("showAnswer");
+      tried.current = { ...tried.current, wasShown: true };
       setView({ ...view, isShown: true, picked: null });
     },
   };

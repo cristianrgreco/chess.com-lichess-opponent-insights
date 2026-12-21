@@ -148,3 +148,22 @@ test("shows a better move until what it wins is on the board", async () => {
 
   expect(bestLineOf(game, analysis, moment).moves.length).toBeGreaterThanOrEqual(moment.reason.within);
 });
+
+test.each([
+  ["chesscom-028", ["Re8", "O-O", "Rxe5"]],
+  ["lichess-204", ["Nxe5", "Bxd1", "Bb5+", "Qd7", "Bxd7+"]],
+])("plays %s on when a better move only pays off later, and names what it won", async (id, line) => {
+  const { game, analysis } = await analyse(id);
+  const moment = analysis.moments.find(({ mine, reason }) => mine && reason.best === line[0]);
+
+  const quiz = quizOf(game, analysis, moment);
+
+  expect(quiz.line).toEqual(line);
+  expect(quiz.won.gain.length).toBeGreaterThan(0);
+});
+
+test("stops at one move when nothing is won by playing on", async () => {
+  const { game, analysis } = await analyse("chesscom-031");
+
+  expect(quizOf(game, analysis, turnOf(analysis))).toMatchObject({ line: [], won: null });
+});

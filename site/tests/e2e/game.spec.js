@@ -32,6 +32,11 @@ test("lets you try the move again, and answers a bad and a good move", async ({ 
   await page.getByRole("button", { name: "a4, queen, White" }).click();
   await page.getByRole("button", { name: "c2, bishop, Black" }).click();
   await expect(heading(page)).toHaveText("Qxc2 works");
+  await expect(card(page).getByRole("button", { name: "Take it back" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "See what comes next" }).click();
+  await expect(heading(page)).toHaveText("14.Qxc2");
+  await expect(card(page)).toContainText(/The engine’s line: 14\.Qxc2 \S+ 15\.\S+/);
 });
 
 test("plays through a better move and their reply", async ({ page }) => {
