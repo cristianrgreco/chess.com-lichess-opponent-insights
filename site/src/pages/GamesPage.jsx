@@ -171,7 +171,7 @@ function GameList({ library }) {
         </button>
       )}
       {olderProblem && !isLoadingOlder && <p role="alert">{t(`problem_${olderProblem}`)}</p>}
-      <ReadingStatus library={library} isFindingPatterns={patterns.length === 0 && lost.length >= FEWEST_LOST} />
+      <ReadingStatus library={library} />
     </>
   );
 }

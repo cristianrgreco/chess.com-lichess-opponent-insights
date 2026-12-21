@@ -107,9 +107,9 @@ test("says which games are being read and which are waiting, with the progress i
   });
   await showGames(page, LISTED);
 
-  await expect(rows(page).getByText("Reading…")).not.toHaveCount(0);
-  await expect(rows(page).getByText("Waiting to be read")).not.toHaveCount(0);
-  await expect(status(page)).toContainText("0 of 6 games read");
+  await expect(rows(page).getByText("Analysing…")).not.toHaveCount(0);
+  await expect(rows(page).getByText("Waiting", { exact: true })).not.toHaveCount(0);
+  await expect(status(page)).toContainText("0 of 6 games analysed");
   release.resolve();
   await everythingRead(page);
   await expect(page.locator(".game-row__status")).toHaveCount(0);

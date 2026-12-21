@@ -1,6 +1,6 @@
 import { useText } from "@/hooks/useText.js";
 
-export function ReadingStatus({ library, isFindingPatterns }) {
+export function ReadingStatus({ library }) {
   const { t } = useText();
   const { isChecking, isFirstTime, hasFailed, read, readable } = library;
   if (isFirstTime) return null;
@@ -8,10 +8,7 @@ export function ReadingStatus({ library, isFindingPatterns }) {
   if (read === readable) return isChecking ? <Toast title={t("checkingGames")} /> : null;
   const label = t("readingQuietly", { read, total: readable });
   return (
-    <Toast
-      title={t(isFindingPatterns ? "readingPatterns" : "readingShort")}
-      detail={t("readingCount", { read, total: readable })}
-    >
+    <Toast title={t("readingShort")} detail={t("readingCount", { read, total: readable })}>
       <span
         className="reading-status__bar"
         role="progressbar"
