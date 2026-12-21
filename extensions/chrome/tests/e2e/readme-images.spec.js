@@ -27,6 +27,25 @@ async function openLichessPanel(page, api, serviceWorker) {
   await expect(loadedPanel(page, "lichess")).toBeVisible();
 }
 
+for (const language of ["en", "ru"]) {
+  test.describe(`a whole Chess.com page in ${language}`, () => {
+    test.use({ extensionLanguage: language, viewport: { width: 1280, height: 800 } });
+
+    test.beforeEach(({ page }) => routeShowcases(page, language));
+
+    test("with the panel open", async ({ page, api }) => {
+      await openChesscomPanel(page, api);
+      await expect(page).toHaveScreenshot(`chesscom-${language}.png`);
+    });
+  });
+}
+
+test("a whole Lichess page", async ({ page, api, serviceWorker }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openLichessPanel(page, api, serviceWorker);
+  await expect(page).toHaveScreenshot("lichess-en.png");
+});
+
 test("close-up of the card after a game", async ({ page, serviceWorker, api }) => {
   api.userAnalytics = { status: 200, body: readFullBoardAnalytics("lichess-analytics.json") };
   await setLichessAccessToken(serviceWorker);

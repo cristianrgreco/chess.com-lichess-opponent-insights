@@ -14,7 +14,7 @@ import { useText } from "@/hooks/useText.js";
 import EXAMPLES from "@/pages/examples.json";
 import { describeHeadline, describeOpponent, describeResult, describeSwing, moveName } from "@/text/describe.js";
 
-const PICTURES = import.meta.glob("@extension/store/*/screenshots/{1-chesscom,2-lichess-results}.png", {
+const PICTURES = import.meta.glob("@extension/readme/chesscom-*.png", {
   eager: true,
   query: "?url",
   import: "default",
@@ -22,8 +22,7 @@ const PICTURES = import.meta.glob("@extension/store/*/screenshots/{1-chesscom,2-
 const STEPS = ["during", "after", "review"];
 const PROMISES = ["fair", "private", "open"];
 
-const pictureOf = (code, name) =>
-  Object.entries(PICTURES).find(([path]) => path.includes(`/${code}/`) && path.endsWith(`${name}.png`))?.[1];
+const pictureOf = (code) => Object.entries(PICTURES).find(([path]) => path.endsWith(`-${code}.png`))?.[1];
 
 export function HomePage() {
   const { t } = useText();
@@ -160,7 +159,7 @@ function Extension() {
         </a>
         <p className="small">{t("extensionNote")}</p>
       </div>
-      <img src={pictureOf(code, "1-chesscom")} alt={t("extensionPicture")} width="1280" height="800" loading="lazy" />
+      <img src={pictureOf(code)} alt={t("extensionPicture")} width="1280" height="800" loading="lazy" />
     </section>
   );
 }

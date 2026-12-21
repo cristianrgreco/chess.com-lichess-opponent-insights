@@ -12,6 +12,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "social-image": "node scripts/social-image.js",
+    "store-pictures": "vite build && node scripts/store-pictures.js",
     "test": "vitest run",
     "test:e2e": "vite build && playwright test",
     "format": "prettier --write src tests scripts index.html *.js README.md",

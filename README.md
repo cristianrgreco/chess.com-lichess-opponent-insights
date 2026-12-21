@@ -78,8 +78,8 @@ The panel follows each site's theme, light or dark, and appears in English or Ru
     <th width="50%">Lichess</th>
   </tr>
   <tr>
-    <td><img src="extensions/chrome/store/en/screenshots/1-chesscom.png" alt="The panel beside a Chess.com game"></td>
-    <td><img src="extensions/chrome/store/en/screenshots/2-lichess-results.png" alt="The panel beside a Lichess game"></td>
+    <td><img src="extensions/chrome/readme/chesscom-en.png" alt="The panel beside a Chess.com game"></td>
+    <td><img src="extensions/chrome/readme/lichess-en.png" alt="The panel beside a Lichess game"></td>
   </tr>
 </table>
 
