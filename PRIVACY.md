@@ -40,7 +40,7 @@ Connecting your account happens on Lichess's own page. The extension tells Liche
 
 ## The website
 
-The website reads finished games in your browser. It gets them from Chess.com and Lichess, or from the link on the extension's card. The link holds the game after a `#`, a part that browsers don't send to the server.
+[Chess Game Insights](https://chessgameinsights.com) reads finished games in your browser. It gets them from Chess.com and Lichess, or from the link on the extension's card. The link holds the game after a `#`, a part that browsers don't send to the server.
 
 It sends our API:
 
