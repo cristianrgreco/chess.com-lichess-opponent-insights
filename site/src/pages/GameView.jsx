@@ -6,7 +6,7 @@ import { Moments } from "@/components/Moments.jsx";
 import { MoveList } from "@/components/MoveList.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { Usual } from "@/components/Usual.jsx";
-import { Verdict } from "@/components/Verdict.jsx";
+import { Feedback } from "@/components/Feedback.jsx";
 import { IS_TRIAL, NAME } from "@/config.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import {
@@ -38,18 +38,21 @@ const showMoment = ({ ply, isTurn }) => ({ mode: "game", selected: isTurn ? null
 const showQuiz = (view, quiz) => ({ ...view, mode: "try", quiz, picked: null, attempt: null, isShown: false });
 const showLine = (view, line) => ({ ...view, mode: "line", line, step: prefersStillness() ? line.moves.length : 0 });
 
-function openingView(game, analysis, isFromCard) {
-  const moment = isFromCard ? openingMoment(analysis) : null;
+function openingView(game, analysis, isFromCard, focus) {
+  const focused = focus === null ? null : analysis.moments.find(({ ply }) => ply === focus);
+  const moment = focused ?? (isFromCard ? openingMoment(analysis) : null);
   if (!moment) return showMain(game, analysis);
   const view = showMoment(moment);
-  return analysis.hook.kind === "missedMate" ? showQuiz(view, mateQuiz(game, moment.ply)) : view;
+  return analysis.hook?.kind === "missedMate" && analysis.hook.ply === moment.ply
+    ? showQuiz(view, mateQuiz(game, moment.ply))
+    : view;
 }
 
-export function GameView({ game, analysis, isFromCard }) {
+export function GameView({ game, analysis, isFromCard, focus = null }) {
   const text = useText();
   const [engine] = useState(() => createBrowserEngine());
   const [chosenView, setView] = useState(null);
-  const view = chosenView ?? openingView(game, analysis, isFromCard);
+  const view = chosenView ?? openingView(game, analysis, isFromCard, focus);
   const boardColumn = useRef(null);
   const { moments, chances } = analysis;
 
@@ -154,10 +157,11 @@ export function GameView({ game, analysis, isFromCard }) {
         <h1>{headline}</h1>
         <Card {...card} actions={actions}>
           {IS_TRIAL && view.mode === "game" && (
-            <Verdict
+            <Feedback
               key={view.selected ?? "story"}
               game={game}
-              ply={view.selected}
+              ply={view.selected ?? analysis.story.turn}
+              kind={moment?.reason.kind ?? analysis.story.kind}
               sentence={[card.heading, ...card.sentences].join(" ")}
             />
           )}

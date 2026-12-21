@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { ErrorBoundary } from "@/components/ErrorBoundary.jsx";
 import { Link } from "@/components/Link.jsx";
 import { Message } from "@/components/Message.jsx";
-import { CopyVerdicts } from "@/components/Verdict.jsx";
+import { CopyFeedback } from "@/components/Feedback.jsx";
 import { IS_TRIAL, NAME } from "@/config.js";
 import { readLanguage, readPlayers, saveLanguage } from "@/games/saved.js";
 import { useLocation } from "@/hooks/useLocation.js";
@@ -70,7 +70,7 @@ export function App() {
                 {name}
               </button>
             ))}
-          {IS_TRIAL && <CopyVerdicts key={path} />}
+          {IS_TRIAL && <CopyFeedback key={path} />}
         </footer>
       </div>
     </TextContext>

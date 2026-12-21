@@ -26,7 +26,7 @@ All of it is in `src/text/en.js` and `src/text/ru.js`. Numbers are there as fact
 `npm run dev`, or a build with `--mode trial`, adds:
 
 - **Every situation** (`/situations`): a real game for each story the site can tell.
-- **"Is this right?"** under each explanation. The answers stay in the browser until you copy them from the bottom of the page.
+- **"Was this useful?"** under each explanation, with reasons to pick and a short note when it wasn't. The answers stay in the browser until you copy them from the bottom of the page. Nothing sends them anywhere yet.
 
 ## Tests
 

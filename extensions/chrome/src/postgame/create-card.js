@@ -16,6 +16,7 @@ export function createHookCard(game, hook = findHook(game)) {
   };
 }
 
-export function createStoryCard(game, { words, ply, arrow }) {
-  return { words, position: game.positions[ply], arrow, side: game.side, address: linkTo(game) };
+export function createStoryCard(game, { words, ply, move, arrow }) {
+  const address = move === null ? linkTo(game) : `${linkTo(game)}&from=card&move=${move}`;
+  return { words, position: game.positions[ply], arrow, side: game.side, address };
 }

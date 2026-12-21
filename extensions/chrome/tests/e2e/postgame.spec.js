@@ -105,7 +105,10 @@ test.describe("on Lichess", () => {
 
   test("shows that it's reading the game straight away", async ({ page, serviceWorker }) => {
     await serviceWorker.evaluate(() => {
-      chrome.runtime.sendMessage = () => new Promise((resolve) => (self.answerAnalysis = resolve));
+      chrome.runtime.sendMessage = ({ payload }) => {
+        chrome.tabs.sendMessage(payload.tabId, { action: "POSTGAME_PROGRESS", read: 23, total: 76 });
+        return new Promise((resolve) => (self.answerAnalysis = resolve));
+      };
     });
     const game = finishedGame("missedMate");
     await openLichessGame(page, game);
@@ -116,6 +119,7 @@ test.describe("on Lichess", () => {
 
     await expect(postgameTab(page)).toHaveAttribute("aria-selected", "true");
     await expect(page.locator(".ca_postgame[role='status']")).toContainText("Reading your game");
+    await expect(page.locator(".ca_postgame[role='status']")).toContainText("Move 12 of 38");
     expect(await heightOf(panel)).toEqual(height);
     await expect(panel).toHaveScreenshot("lichess-reading.png");
     await expect.poll(() => serviceWorker.evaluate(() => typeof self.answerAnalysis)).toEqual("function");
@@ -268,10 +272,7 @@ test.describe("with the engine", () => {
       timeout: ENGINE_TIMEOUT_MS,
     });
     await expect(card(page)).toContainText("They put their bishop on c3, where your knight could take it.");
-    await expect(card(page).getByRole("link", { name: "See move 15" })).toHaveAttribute(
-      "href",
-      /#side=(?!.*from=card)/,
-    );
+    await expect(card(page).getByRole("link", { name: "See move 15" })).toHaveAttribute("href", /&from=card&move=29$/);
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
   });
 

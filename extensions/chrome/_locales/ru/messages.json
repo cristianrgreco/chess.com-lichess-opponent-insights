@@ -693,6 +693,23 @@
   "postgameReading": {
     "message": "Разбираем партию"
   },
+  "postgameStarting": {
+    "message": "Запускаем Stockfish"
+  },
+  "postgameReadingMove": {
+    "message": "Ход $MOVE$ из $TOTAL$",
+    "placeholders": {
+      "move": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "postgameExplaining": {
+    "message": "Ищем причину"
+  },
   "hookTakenBy_p": {
     "message": "пешкой"
   },

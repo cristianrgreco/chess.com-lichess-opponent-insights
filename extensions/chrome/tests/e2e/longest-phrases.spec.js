@@ -151,6 +151,34 @@ for (const extensionLanguage of ["en", "ru"]) {
       }
     });
 
+    test("fit on Lichess while Stockfish reads the game", async ({ page, serviceWorker }) => {
+      await setLichessAccessToken(serviceWorker);
+      await serviceWorker.evaluate(() => {
+        chrome.runtime.sendMessage = ({ payload }) => {
+          self.tellProgress = (progress) =>
+            chrome.tabs.sendMessage(payload.tabId, { action: "POSTGAME_PROGRESS", ...progress });
+          return new Promise(() => {});
+        };
+      });
+      const [game] = FINISHED_GAMES;
+      await openLichessGame(page, game);
+      await widenText(page, "lichess");
+      await finishLichessGame(page, game);
+      const panel = page.locator(".ca_lichess");
+      const outline = panel.locator(".ca_postgame[role='status']");
+      await expect(outline).toBeVisible();
+      await expect.poll(() => serviceWorker.evaluate(() => typeof self.tellProgress)).toEqual("function");
+
+      for (const progress of [{ read: 151, total: 152 }, { isExplaining: true }]) {
+        await serviceWorker.evaluate((sent) => self.tellProgress(sent), progress);
+        await expect(outline.locator(".ca_postgame__step")).not.toHaveText(/Starting|Запускаем/);
+        for (const width of LICHESS_COLUMN_WIDTHS) {
+          await setColumnWidth(page, width);
+          await test.step(`${JSON.stringify(progress)} at ${width}px`, () => expectTextToFit(panel, { mayWrap: true }));
+        }
+      }
+    });
+
     test("fit the narrowest Lichess column with any headline", async ({ page, serviceWorker }) => {
       const [engineCard] = ENGINE_CARDS;
       const [game] = FINISHED_GAMES;

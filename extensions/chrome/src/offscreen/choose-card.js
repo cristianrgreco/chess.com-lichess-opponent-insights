@@ -38,6 +38,7 @@ export function chooseCard(game, analysis, language) {
       button: turn ? text.t("seeMove", { number: moveNumber(turn.ply) }) : text.t("seeGame"),
     },
     ply: turn ? turn.ply + 1 : game.positions.length - 1,
+    move: turn?.ply ?? null,
     arrow: (turn && arrowOf(game, turn)?.uci) ?? null,
   });
 }
