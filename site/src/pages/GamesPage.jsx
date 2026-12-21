@@ -5,6 +5,7 @@ import { GameRow } from "@/components/GameRow.jsx";
 import { GamesOutline, PatternsOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
 import { ENOUGH_LOST, FEWEST_LOST, Patterns } from "@/components/Patterns.jsx";
+import { PlayerPills } from "@/components/PlayerPills.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, choicesOf, FILTERS, readChosen } from "@/game/filters.js";
 import { countPatterns } from "@/game/patterns.js";
@@ -19,7 +20,6 @@ import { useText } from "@/hooks/useText.js";
 import { describeDecision, formatTimeControl, siteName } from "@/text/describe.js";
 import { localeOf, sentenceCase } from "@/text/index.js";
 
-const SITES = ["chesscom", "lichess"];
 const ALL = { result: "filterAll", ending: "filterAnyEnding", site: "filterBothSites", speed: "filterAnySpeed" };
 
 export function GamesPage() {
@@ -37,13 +37,7 @@ export function GamesPage() {
       <div className="games__heading">
         <h1>{t("yourGames")}</h1>
         <ReadingStatus library={library} />
-        {players.length > 0 &&
-          SITES.filter((site) => !usernames[site]).map((site) => (
-            <Link key={site} href="/?change=1">
-              {t("addPlayer", { site: siteName(site) })}
-            </Link>
-          ))}
-        <Link href="/?change=1">{t("changePlayers")}</Link>
+        <PlayerPills usernames={usernames} />
       </div>
       {problems.map(({ site, problem }) => (
         <div key={site} className="notice">

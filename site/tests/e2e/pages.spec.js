@@ -290,6 +290,7 @@ test("offers to add the site that the player hasn't named", async ({ page }) => 
   await page.addInitScript(() => localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" })));
   await page.goto("/games?lang=en");
 
+  await expect(page.locator(".player-pill", { hasText: "Chess.com" })).toHaveText("Chess.com somebody");
   await expect(page.getByRole("link", { name: "Add your Chess.com games" })).toHaveCount(0);
   await page.getByRole("link", { name: "Add your Lichess games" }).click();
 

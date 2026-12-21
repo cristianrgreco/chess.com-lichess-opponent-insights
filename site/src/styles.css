@@ -1321,9 +1321,54 @@ a.button {
 .games__heading {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px 20px;
+}
+
+.players {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.player-pill {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 34px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  padding: 5px 14px 5px 10px;
+  background: var(--card);
+  font-size: 0.9375rem;
+}
+
+.player-pill b {
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-pill__squares {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+}
+
+.player-pill--missing {
+  border-style: dashed;
+  padding-left: 14px;
+  background: none;
+  text-decoration: none;
+}
+
+.player-pill--missing:hover {
+  background: var(--field);
 }
 
 .games__group {
