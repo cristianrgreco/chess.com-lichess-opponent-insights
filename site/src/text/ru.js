@@ -459,7 +459,7 @@ export default {
     practiceDue_few: "{count} позиции на повторение",
     practiceDue_many: "{count} позиций на повторение",
     nextGame: "Следующая партия",
-    viewed: "просмотрена",
+    viewed: "Просмотрена",
     allGames: "Все ваши партии",
     openOriginal: "Открыть на {site}",
     retry: "Попробовать ещё раз",

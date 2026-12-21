@@ -7,7 +7,7 @@ import { Compared } from "@/components/Compared.jsx";
 import { Moments } from "@/components/Moments.jsx";
 import { MoveList } from "@/components/MoveList.jsx";
 import { GameFrame, Position } from "@/components/GameFrame.jsx";
-import { NextGame, useNextGame } from "@/components/NextGame.jsx";
+import { NextGame, NextGameLink, useNextGame } from "@/components/NextGame.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { StepButtons } from "@/components/StepButtons.jsx";
 import { Feedback } from "@/components/Feedback.jsx";
@@ -168,7 +168,10 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
       <GameFrame
         story={
           <>
-            {line}
+            <div className="game__top">
+              {line}
+              {next && <NextGameLink next={next} />}
+            </div>
             <h1>{headline}</h1>
             <div className="game__card" ref={story}>
               <Card {...card} isAboutChances={view.mode === "game" && !isPlain(analysis)} actions={actions}>
@@ -229,9 +232,9 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
           onSelect={select}
         />
         <TimeBars game={game} turn={analysis.story.turn} onMove={scrub} />
-        <NextGame next={next} />
         <MoveList game={game} analysis={analysis} position={shownPosition} onMove={scrub} />
         <Compared game={game} accuracy={analysis.accuracy} />
+        <NextGame next={next} />
       </GameFrame>
     </PointerContext>
   );

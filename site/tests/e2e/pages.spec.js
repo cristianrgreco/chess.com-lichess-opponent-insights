@@ -153,14 +153,15 @@ test("uses the page's whole width for the list and the patterns", async ({ page 
 test("says which games the player has viewed, and not which ones have been read", async ({ page }) => {
   await showGames(page, LISTED);
   await everythingRead(page);
-  await expect(rows(page).filter({ hasText: "viewed" })).toHaveCount(0);
+  const eyes = page.getByRole("img", { name: "Viewed" });
+  await expect(eyes).toHaveCount(0);
 
   await rows(page).first().click();
   await expect(page.getByRole("heading", { name: "How the game went" })).toBeVisible();
   await page.goBack();
 
-  await expect(rows(page).filter({ hasText: "viewed" })).toHaveCount(1);
-  await expect(rows(page).first()).toContainText("viewed");
+  await expect(eyes).toHaveCount(1);
+  await expect(rows(page).first().getByRole("img", { name: "Viewed" })).toBeVisible();
 });
 
 test("groups the games by time, and gets older ones when asked", async ({ page }) => {
@@ -225,7 +226,9 @@ test("filters the games, and keeps the filters on the way back", async ({ page }
 
   await rows(page).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning, but out of time");
-  await expect(page.getByRole("link", { name: /^Next game/ })).toContainText("Winning, but out of time");
+  await expect(page.locator(".next-game .game-row")).toContainText("Winning, but out of time");
+  const address = await page.locator(".next-game .game-row").getAttribute("href");
+  await expect(page.getByRole("link", { name: "Next game" })).toHaveAttribute("href", address);
   await page.getByRole("link", { name: "All your games" }).click();
   await expect(rows(page)).toHaveCount(2);
 });

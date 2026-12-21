@@ -151,6 +151,19 @@ test("keeps the board in view beside the whole story", async ({ page }) => {
   expect(board.y + board.height).toBeLessThanOrEqual(720);
 });
 
+test("keeps every move on one line in the list", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-062")));
+  await expect(page.locator(".move-list__move").first()).toBeVisible();
+
+  for (const width of [900, 1280, 1492]) {
+    await page.setViewportSize({ width, height: 800 });
+    const heights = await page
+      .locator(".move-list__move")
+      .evaluateAll((moves) => moves.map((move) => move.getBoundingClientRect().height));
+    expect(new Set(heights), `at ${width}`).toEqual(new Set([32]));
+  }
+});
+
 test("lists the moves that mattered, and shows each one on the board", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
   const queenMove = page.getByRole("button", { name: /13\.Qa4/ });
