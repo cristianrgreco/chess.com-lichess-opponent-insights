@@ -18,7 +18,7 @@ An engine is anything with `evaluate(fen, nodes)` that resolves to `{ cp, mate, 
 - `stories.test.js` compares each recorded game with its snapshot. Read every changed line before updating them with `npx vitest run -u`.
 - It also replays every claim on the board: the piece is there, the capture is legal, the mate is real. Add a check to `tests/support/truth.js` for each new reason.
 
-If a change asks the engine something new, the tests say so. Run `npm run record-games` (about a minute and a half), which uses the engine in `site/public/engine`.
+If a change asks the engine something new, the tests say so. Run `npm run record-games` (about two and a half minutes), which uses the engine in `site/public/engine`.
 
 ## Checking on new games
 
