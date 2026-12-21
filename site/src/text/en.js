@@ -101,7 +101,7 @@ export default {
     compared_opponent: "Theirs was {accuracy}%. Across all your opponents, {usual}% is typical.",
     comparedFrom_one: "From your last {count} {speed} game on this site.",
     comparedFrom_other: "From your last {count} {speed} games on this site.",
-    readingQuietly: "Reading your games in the background: {read} of {total}",
+    readingQuietly: "Reading in the background: {read} of {total}",
     readingPaused: "Paused after {read} of {total} games",
     pauseReading: "Pause",
     resumeReading: "Continue",

@@ -127,7 +127,7 @@ export default {
     comparedFrom_one: "По {count} последней партии на этом сайте ({speed}).",
     comparedFrom_few: "По {count} последним партиям на этом сайте ({speed}).",
     comparedFrom_many: "По {count} последним партиям на этом сайте ({speed}).",
-    readingQuietly: "Читаем ваши партии в фоне: {read} из {total}",
+    readingQuietly: "Читаем в фоне: {read} из {total}",
     readingPaused: "Остановлено: прочитано {read} из {total}",
     pauseReading: "Остановить",
     resumeReading: "Продолжить",

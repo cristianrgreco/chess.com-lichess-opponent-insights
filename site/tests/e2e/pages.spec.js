@@ -77,7 +77,7 @@ test("lists a player's games from both sites, and opens one", async ({ page }) =
 
 test("reads the games quietly in the background, and shows what lost games have in common", async ({ page }) => {
   await showGames(page, LISTED);
-  await expect(status(page)).toContainText(/Reading your games in the background: \d of 6/);
+  await expect(status(page)).toContainText(/Reading in the background: \d of 6/);
   await expect.poll(() => page.workers().length).toBeGreaterThan(0);
   expect(page.workers().length).toBeLessThanOrEqual(2);
 
