@@ -15,6 +15,17 @@ export function navigate(address) {
   window.dispatchEvent(new Event(MOVED));
 }
 
+export function replaceQuery(changes) {
+  const { pathname, searchParams, hash } = new URL(window.location.href);
+  for (const [name, value] of Object.entries(changes)) {
+    if (value) searchParams.set(name, value);
+    else searchParams.delete(name);
+  }
+  const query = searchParams.size ? `?${searchParams}` : "";
+  window.history.replaceState(null, "", `${pathname}${query}${hash}`);
+  window.dispatchEvent(new Event(MOVED));
+}
+
 export function useLocation() {
   const address = useSyncExternalStore(subscribe, readAddress);
   const { pathname, searchParams, hash } = new URL(address, window.location.origin);

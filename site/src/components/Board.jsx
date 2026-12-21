@@ -3,6 +3,8 @@ import { columnOf, followPieces, readPieces, rowOf, squareName } from "@/compone
 import { useText } from "@/hooks/useText.js";
 
 const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+const FILES = [..."abcdefgh"];
+const RANKS = [..."87654321"];
 const SHAFT = 0.08;
 const HEAD = 0.23;
 const SQUARES = Array.from({ length: 64 }, (_, i) => ({
@@ -26,6 +28,9 @@ export function Board({
   marks = {},
   targets = [],
   arrows = [],
+  pointed = null,
+  hasLabels = false,
+  site = null,
   label,
   onPick = null,
   canDrag = () => false,
@@ -79,7 +84,12 @@ export function Board({
   return (
     <div
       ref={board}
-      className={["board", onPick && "board--playable", dragging?.isMoving && "board--dragging"]
+      className={[
+        "board",
+        site && `board--${site}`,
+        onPick && "board--playable",
+        dragging?.isMoving && "board--dragging",
+      ]
         .filter(Boolean)
         .join(" ")}
       onPointerDown={startDrag}
@@ -96,6 +106,7 @@ export function Board({
           ))}
         </div>
       )}
+      {hasLabels && <Labels isFlipped={isFlipped} />}
       <div className="board__pieces" aria-hidden="true">
         {pieces.map(({ id, square, code }) => {
           const isHeld = dragging?.isMoving && dragging.square === square;
@@ -112,6 +123,7 @@ export function Board({
           );
         })}
       </div>
+      {pointed && <Pointed place={place(pointed)} />}
       {targets.length > 0 && (
         <div className="board__targets" aria-hidden="true">
           {targets.map((square) => {
@@ -135,6 +147,31 @@ export function Board({
     </div>
   );
 }
+
+function Labels({ isFlipped }) {
+  const files = isFlipped ? FILES.toReversed() : FILES;
+  const ranks = isFlipped ? RANKS.toReversed() : RANKS;
+  return (
+    <div className="board__labels" aria-hidden="true">
+      <span className="board__ranks">
+        {ranks.map((rank) => (
+          <span key={rank}>{rank}</span>
+        ))}
+      </span>
+      <span className="board__files">
+        {files.map((file) => (
+          <span key={file}>{file}</span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
+const Pointed = ({ place: [x, y] }) => (
+  <div className="board__targets" aria-hidden="true">
+    <span className="pointed" style={{ translate: `${x * 100}% ${y * 100}%` }} />
+  </div>
+);
 
 function PlayableSquares({ squares, pieces, marks, onPick }) {
   const { t, language } = useText();

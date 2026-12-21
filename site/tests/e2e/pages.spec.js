@@ -15,28 +15,33 @@ const toPgn = ({ moves }) =>
     )
     .join(" ")} 0-1`;
 
-test("lists a player's games from both sites", async ({ page }) => {
-  const game = gameCalled("chesscom-031");
-  const player = (username, rating, result) => ({ username, rating, result });
+const ENDINGS = { checkmate: "checkmated", resignation: "resigned", time: "timeout" };
+
+async function showGames(page, ids) {
+  const games = ids.map((id, i) => {
+    const game = gameCalled(id);
+    const yours = game.result === "won" ? "win" : ENDINGS[game.ending];
+    const theirs = game.result === "won" ? ENDINGS[game.ending] : "win";
+    const player = (username, rating, result) => ({ username, rating, result });
+    const you = player("Somebody", 1052, yours);
+    const them = player(`Opponent${i}`, 1064 + i, theirs);
+    return {
+      url: `https://www.chess.com/game/live/${i + 1}`,
+      rules: "chess",
+      time_class: "blitz",
+      time_control: "180",
+      rated: true,
+      end_time: 1_797_000_000 - i * 3600,
+      white: game.side === "white" ? you : them,
+      black: game.side === "white" ? them : you,
+      pgn: toPgn(game),
+    };
+  });
   await page.route("https://api.chess.com/**", (route) =>
     route.fulfill(
       route.request().url().endsWith("/archives")
         ? json({ archives: ["https://api.chess.com/pub/player/somebody/games/2026/12"] })
-        : json({
-            games: [
-              {
-                url: "https://www.chess.com/game/live/1",
-                rules: "chess",
-                time_class: "blitz",
-                time_control: "180",
-                rated: true,
-                end_time: 1_797_000_000,
-                white: player("Somebody", 1052, "resigned"),
-                black: player("Opponent", 1064, "win"),
-                pgn: toPgn(game),
-              },
-            ],
-          }),
+        : json({ games: games.toReversed() }),
     ),
   );
   await page.route("https://lichess.org/**", (route) => route.fulfill(json("", 429)));
@@ -45,12 +50,77 @@ test("lists a player's games from both sites", async ({ page }) => {
   await page.getByLabel("Chess.com username").fill("somebody");
   await page.getByLabel("Lichess username").fill("somebody");
   await page.getByRole("button", { name: "Show my games" }).click();
-
   await expect(page.getByText("Too many requests")).toBeVisible();
-  const row = page.getByRole("link", { name: /Lost Opponent \(1064\)/ });
-  await expect(row).toContainText("Winning twice, then lost");
-  await row.click();
+}
+
+const LISTED = ["chesscom-031", "chesscom-037", "chesscom-014", "chesscom-047", "chesscom-003"];
+const rows = (page) => page.locator(".game-row");
+
+test("lists a player's games from both sites, without analysing any", async ({ page }) => {
+  const engines = [];
+  page.on("worker", (worker) => engines.push(worker.url()));
+  await showGames(page, LISTED);
+
+  await expect(rows(page)).toHaveCount(LISTED.length);
+  await expect(rows(page).first()).toContainText("Resigned");
+  await expect(rows(page).first()).toContainText("Opponent0 (1064)");
+  expect(engines).toEqual([]);
+
+  await rows(page).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost");
+});
+
+test("filters the games, and keeps the filters on the way back", async ({ page }) => {
+  await showGames(page, LISTED);
+  const result = page.getByRole("group", { name: "Result" });
+  const lost = result.getByRole("button", { name: /^Lost/ });
+  const count = Number(await lost.locator("small").textContent());
+  expect(count).toBeLessThan(LISTED.length);
+
+  await lost.click();
+  await expect(rows(page)).toHaveCount(count);
+  await page.getByRole("group", { name: "Ended by" }).getByRole("button", { name: /^Time/ }).click();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText("Lost on time");
+
+  await rows(page).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning, but out of time");
+  await page.goBack();
+  await expect(rows(page)).toHaveCount(1);
+});
+
+test("finds what lost games have in common, only when asked", async ({ page }) => {
+  const engines = [];
+  page.on("worker", (worker) => engines.push(worker.url()));
+  await showGames(page, LISTED);
+  await expect(page.getByRole("heading", { name: "What keeps costing you games" })).toBeVisible();
+  expect(engines).toEqual([]);
+
+  await page.getByRole("button", { name: "Find my patterns" }).click();
+  await expect(page.getByText(/Reading game \d of \d/)).toBeVisible();
+  await expect(page.getByText(/Reading game/)).toHaveCount(0, { timeout: 60_000 });
+
+  const clock = page.getByRole("button", { name: /Lost on the clock, not on the board/ });
+  await clock.click();
+  await expect(clock).toHaveAttribute("aria-pressed", "true");
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText("Winning, but out of time");
+  await clock.click();
+
+  await page.getByRole("button", { name: "Most to learn" }).click();
+  await expect(rows(page).first()).toContainText(/Winning/);
+});
+
+test("stops looking through the games at once", async ({ page }) => {
+  await showGames(page, LISTED);
+  await page.getByRole("button", { name: "Find my patterns" }).click();
+  await expect(page.getByText(/Reading game/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Stop" }).click();
+
+  await expect(page.getByText(/Reading game/)).toHaveCount(0);
+  await expect.poll(() => page.workers().length).toEqual(0);
+  await expect(page.getByText("The engine couldn’t start")).toHaveCount(0);
 });
 
 test("opens an example from the home page", async ({ page }) => {
@@ -87,15 +157,35 @@ test("says so when the engine can't start", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("The engine couldn’t start");
 });
 
-test("names the engine's licence and source, and changes language", async ({ page }) => {
-  await page.goto("/about?lang=");
+test("names the engine's licence and source", async ({ page }) => {
+  await page.goto("/about");
   await expect(page.getByRole("link", { name: "Source code" })).toBeVisible();
   const licence = await page.request.get(await page.getByRole("link", { name: "Licence" }).getAttribute("href"));
   expect(await licence.text()).toContain("GNU GENERAL PUBLIC LICENSE");
+});
 
-  await page.getByRole("button", { name: "Русский" }).click();
+test.describe("for a browser in English", () => {
+  test.use({ locale: "en-GB" });
 
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("О сайте");
+  test("is in English, without offering Russian", async ({ page }) => {
+    await page.goto("/about");
+
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("About");
+    await expect(page.getByRole("button", { name: "Русский" })).toHaveCount(0);
+  });
+});
+
+test.describe("for a browser in Russian", () => {
+  test.use({ locale: "ru-RU" });
+
+  test("is in Russian, and offers the way back from English", async ({ page }) => {
+    await page.goto("/about");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("О сайте");
+
+    await page.goto("/about?lang=en");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("About");
+    await expect(page.getByRole("button", { name: "Русский" })).toBeVisible();
+  });
 });
 
 test("leaves the trial's extras out of the real build", async ({ page }) => {

@@ -1,17 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { encodeGame } from "@insights/handoff.js";
 import { Board } from "@/components/Board.jsx";
+import { Choices } from "@/components/Choices.jsx";
 import { Link } from "@/components/Link.jsx";
 import { Message } from "@/components/Message.jsx";
-import { analyseGame } from "@insights/analysis.js";
-import { createBrowserEngine } from "@/engine/browser-engine.js";
-import { keyOf, readAnalyses, readPlayers, saveAnalysis } from "@/games/saved.js";
+import { Patterns } from "@/components/Patterns.jsx";
+import { applyFilters, choicesOf, FILTERS } from "@/game/filters.js";
+import { patternOf } from "@/game/patterns.js";
+import { keyOf, readPlayers } from "@/games/saved.js";
 import { PROBLEMS, readGames, SiteError } from "@/games/sites.js";
+import { replaceQuery, useLocation } from "@/hooks/useLocation.js";
+import { useLookThrough } from "@/hooks/useLookThrough.js";
 import { useText } from "@/hooks/useText.js";
 import { describeHeadline, formatTimeControl, siteName } from "@/text/describe.js";
 
 const MOST_GAMES = 30;
-const READ_AHEAD = 12;
 const SHORTEST_GAME = 10;
 const RESULT_TONES = { won: "good", lost: "bad", drew: "" };
 
@@ -27,7 +30,7 @@ async function readAllGames(players) {
   const problems = results.flatMap(({ reason }, i) =>
     reason ? [{ site: sites[i][0], problem: reason instanceof SiteError ? reason.problem : PROBLEMS.offline }] : [],
   );
-  return { games, problems, analyses: await readAnalyses(games) };
+  return { games, problems };
 }
 
 export function GamesPage() {
@@ -43,8 +46,6 @@ export function GamesPage() {
     };
   }, [players]);
 
-  const { analyses, reading } = useReadAhead(found);
-
   if (!found) return <Message title={t("readingGames")} />;
   return (
     <div className="games">
@@ -58,70 +59,115 @@ export function GamesPage() {
         </p>
       ))}
       {found.games.length === 0 && found.problems.length === 0 && <p>{t("noGames")}</p>}
-      <ul>
-        {found.games.map((game) => (
-          <li key={keyOf(game)}>
-            <GameRow game={game} analysis={analyses.get(keyOf(game))} isReading={reading === keyOf(game)} />
-          </li>
-        ))}
-      </ul>
+      {found.games.length > 0 && <GameList games={found.games} />}
     </div>
   );
 }
 
-function useReadAhead(found) {
-  const [read, setRead] = useState({ analyses: new Map(), reading: null });
+function GameList({ games }) {
+  const { t } = useText();
+  const { query } = useLocation();
+  const lost = useMemo(
+    () => games.filter(({ result, moves }) => result === "lost" && moves.length >= SHORTEST_GAME),
+    [games],
+  );
+  const lookThrough = useLookThrough(lost);
+  const storyOf = (game) => lookThrough.stories.get(keyOf(game));
+  const chosen = Object.fromEntries([...FILTERS, "pattern", "sort"].map((name) => [name, query.get(name)]));
+  const shown = applyFilters(games, chosen, storyOf);
 
-  useEffect(() => {
-    if (!found) return undefined;
-    const engine = createBrowserEngine();
-    let isCurrent = true;
-    const analyses = new Map(found.analyses);
-    const unread = found.games
-      .slice(0, READ_AHEAD)
-      .filter((game) => !analyses.get(keyOf(game)) && game.moves.length >= SHORTEST_GAME);
+  const names = { site: siteName, result: (result) => t(`filter_${result}`), ending: endingName, speed: speedName };
+  const all = { result: "filterAll", ending: "filterAnyEnding", site: "filterBothSites", speed: "filterAnySpeed" };
+  function endingName(ending) {
+    return t(`ending_${ending}`);
+  }
+  function speedName(speed) {
+    return t(`speed_${speed}`);
+  }
 
-    async function readAhead() {
-      for (const game of unread) {
-        if (!isCurrent) return;
-        setRead({ analyses: new Map(analyses), reading: keyOf(game) });
-        const analysis = await analyseGame(game, engine);
-        if (!isCurrent) return;
-        analyses.set(keyOf(game), analysis);
-        await saveAnalysis(game, analysis);
-      }
-      if (isCurrent) setRead({ analyses, reading: null });
-    }
-    readAhead()
-      .catch((err) => console.error("Couldn't read the recent games", err))
-      .finally(() => engine.stop());
-    return () => {
-      isCurrent = false;
-      engine.stop();
-    };
-  }, [found]);
-
-  return read.analyses.size || read.reading ? read : { analyses: found?.analyses ?? new Map(), reading: null };
-}
-
-function GameRow({ game, analysis, isReading }) {
-  const text = useText();
-  const { t, code } = text;
-  const { name, rating } = game.players.opponent;
-  const date = new Date(game.playedAt).toLocaleDateString(code, { day: "numeric", month: "short" });
-  const details = [siteName(game.site), game.timeControl && formatTimeControl(game.timeControl), date];
+  const visible = FILTERS.map((filter) => ({ filter, options: choicesOf(games, chosen, filter) })).filter(
+    ({ filter, options }) => options.length > 1 && (filter !== "ending" || ["lost", "won"].includes(chosen.result)),
+  );
 
   return (
-    <Link className="game-row" href={`/${game.site}/${game.id}#${encodeGame(game)}`}>
-      <Board fen={game.positions.at(-1)} isFlipped={game.side === "black"} label="" />
+    <>
+      <Patterns
+        total={lost.length}
+        lookThrough={lookThrough}
+        chosen={chosen.pattern}
+        onChoose={(pattern) => replaceQuery({ pattern, result: pattern && "lost", ending: null })}
+      />
+      <div className="games__filters">
+        {visible.map(({ filter, options }) => (
+          <Choices
+            key={filter}
+            label={t(`filter_${filter}`)}
+            all={t(all[filter])}
+            options={options.map((option) => ({ ...option, name: names[filter](option.value) }))}
+            value={chosen[filter]}
+            onChoose={(value) =>
+              replaceQuery({ [filter]: value, ...(filter === "result" && { ending: null, pattern: null }) })
+            }
+          />
+        ))}
+        {lookThrough.stories.size > 0 && (
+          <Choices
+            label={t("sort")}
+            all={t("sort_newest")}
+            options={[{ value: "lessons", name: t("sort_lessons") }]}
+            value={chosen.sort}
+            onChoose={(sort) => replaceQuery({ sort })}
+          />
+        )}
+      </div>
+      {shown.length === 0 ? (
+        <p>{t("noMatches")}</p>
+      ) : (
+        <ul className="games__list">
+          {shown.map((game) => (
+            <li key={keyOf(game)}>
+              <GameRow game={game} story={storyOf(game)} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function GameRow({ game, story }) {
+  const text = useText();
+  const { t, tCount, code } = text;
+  const { name, rating } = game.players.opponent;
+  const date = new Date(game.playedAt).toLocaleDateString(code, { day: "numeric", month: "short" });
+  const details = [
+    siteName(game.site),
+    game.timeControl && formatTimeControl(game.timeControl),
+    tCount("moveCount", Math.ceil(game.moves.length / 2)),
+    date,
+  ];
+  const outcome = ["checkmate", "resignation", "time"].includes(game.ending) && game.result !== "drew";
+
+  return (
+    <Link
+      className={`game-row game-row--${RESULT_TONES[game.result] || "even"}`}
+      href={`/${game.site}/${game.id}#${encodeGame(game)}`}
+    >
+      <Board fen={game.positions.at(-1)} isFlipped={game.side === "black"} label="" site={game.site} />
       <span className="game-row__text">
-        <b className={analysis ? "" : "quiet"}>
-          {analysis ? describeHeadline(text, game, analysis) : t(isReading ? "readingThis" : "notReadYet")}
-        </b>
-        <span>
-          <b className={RESULT_TONES[game.result]}>{t(game.result)}</b> {name || t("opponentFallback")}
-          {rating && ` (${rating})`}
+        <span className={`game-row__result ${RESULT_TONES[game.result]}`}>
+          {outcome ? t(`row_${game.result}_${game.ending}`) : t(game.result)}
         </span>
+        <b>
+          {name || t("opponentFallback")}
+          {rating && ` (${rating})`}
+        </b>
+        {story && (
+          <span className="game-row__story">
+            {describeHeadline(text, game, story)}
+            <small>{t(`pattern_${patternOf(story)}`)}</small>
+          </span>
+        )}
         <small>{details.filter(Boolean).join(", ")}</small>
       </span>
     </Link>

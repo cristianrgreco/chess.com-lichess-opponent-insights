@@ -4,9 +4,11 @@ import {
   describeClock,
   describeDecision,
   describeHeadline,
+  describeMoment,
   describeOpening,
   describeOutcome,
   describeReason,
+  formatTimeControl,
 } from "@/text/describe.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { SITUATIONS } from "@/trial/situations.js";
@@ -109,4 +111,44 @@ test.each(Object.entries(LANGUAGES))("%s has every plural form that it uses", (c
   for (const key of counted) {
     for (const form of forms) expect(Object.keys(messages)).toContain(`${key}_${form}`);
   }
+});
+
+test("tells you what to take from the opponent's mistakes, not what they should have played", () => {
+  const text = createText("en");
+  const kinds = ["better", "gainsTime", "shouldCastle", "wrongRecapture", "betterDefence", "lostAdvantage"];
+  const [{ game }] = analysed;
+  const ply = game.moves.findIndex(({ mine }) => !mine);
+
+  for (const kind of kinds) {
+    const reason = { kind, best: "Kh8", reply: "Kg7", threat: "Kf6", piece: "rook", betterPiece: "queen" };
+    const sentence = describeReason(text, game, { ply, mine: false, reason }, "middle");
+    expect(sentence).not.toContain("Kh8");
+  }
+});
+
+test("says how you answered the opponent's mistakes", () => {
+  const text = createText("en");
+  const answers = analysed.flatMap(({ game, analysis }) =>
+    analysis.moments
+      .filter(({ mine, reason }) => !mine && reason.reply && !/^misses|notAMistake/.test(reason.kind))
+      .map((moment) => ({
+        sentences: describeMoment(text, game, { ...analysis, hook: null }, moment),
+        isFound: game.moves[moment.ply + 1]?.uci === moment.reason.replyUci,
+        isLast: !game.moves[moment.ply + 1],
+      })),
+  );
+
+  expect(answers.length).toBeGreaterThan(20);
+  for (const { sentences, isFound, isLast } of answers.filter(({ isLast }) => !isLast)) {
+    expect(sentences.at(-1), String(isLast)).toMatch(isFound ? /^You found it/ : /^You played/);
+  }
+});
+
+test.each([
+  [{ initial: 300, increment: 0 }, "5+0"],
+  [{ initial: 30, increment: 0 }, "½+0"],
+  [{ initial: 20, increment: 1 }, "0:20+1"],
+  [{ initial: 150, increment: 2 }, "2:30+2"],
+])("names the time control %j", (timeControl, expected) => {
+  expect(formatTimeControl(timeControl)).toEqual(expected);
 });

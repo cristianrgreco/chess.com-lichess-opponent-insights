@@ -11,7 +11,7 @@ import { AboutPage } from "@/pages/AboutPage.jsx";
 import { GamePage } from "@/pages/GamePage.jsx";
 import { GamesPage } from "@/pages/GamesPage.jsx";
 import { HomePage } from "@/pages/HomePage.jsx";
-import { createText, detectLanguage, LANGUAGES } from "@/text/index.js";
+import { createText, detectLanguage, LANGUAGES, otherLanguages } from "@/text/index.js";
 
 const GAME_PATH = /^\/(chesscom|lichess)\/([\w-]+)\/?$/;
 const LANGUAGE_NAMES = { en: "English", ru: "Русский" };
@@ -54,22 +54,20 @@ export function App() {
         <footer className="footer">
           <span>{t("notAffiliated")}</span>
           <Link href="/about">{t("about")}</Link>
-          {Object.entries(LANGUAGE_NAMES)
-            .filter(([other]) => other !== code)
-            .map(([other, name]) => (
-              <button
-                key={other}
-                type="button"
-                className="link-button"
-                lang={other}
-                onClick={() => {
-                  saveLanguage(other);
-                  setChosen(other);
-                }}
-              >
-                {name}
-              </button>
-            ))}
+          {otherLanguages(code).map((other) => (
+            <button
+              key={other}
+              type="button"
+              className="link-button"
+              lang={other}
+              onClick={() => {
+                saveLanguage(other);
+                setChosen(other);
+              }}
+            >
+              {LANGUAGE_NAMES[other]}
+            </button>
+          ))}
           {IS_TRIAL && <CopyFeedback key={path} />}
         </footer>
       </div>

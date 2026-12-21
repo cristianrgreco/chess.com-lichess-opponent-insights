@@ -31,10 +31,10 @@ export const keyOf = ({ site, id, side, moves }) => [ANALYSIS_VERSION, site, id,
 
 export const saveAnalysis = (game, analysis) => withStore("readwrite", (store) => store.put(analysis, keyOf(game)));
 export const readAnalysis = (game) => withStore("readonly", (store) => store.get(keyOf(game)));
-export async function readAnalyses(games) {
-  const analyses = await Promise.all(games.map(readAnalysis));
-  return new Map(games.map((game, i) => [keyOf(game), analyses[i]]));
-}
+
+const storyKeyOf = (game) => `story/${keyOf(game)}`;
+export const saveStory = (game, story) => withStore("readwrite", (store) => store.put(story, storyKeyOf(game)));
+export const readStory = (game) => withStore("readonly", (store) => store.get(storyKeyOf(game)));
 
 const PLAYERS = "players";
 export function readPlayers() {

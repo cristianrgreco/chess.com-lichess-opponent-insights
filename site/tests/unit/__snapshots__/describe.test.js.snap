@@ -33,7 +33,7 @@ chesscom-002
   In control from move 10
   Move 10 was your chance
   Even to winning
-  10…⁠Nxd5 was the slip. 10…⁠Nxb3 was better.
+  10…⁠Nxd5 was their slip. The best answer was 11.Qf3.
   You found it in 2 seconds.
   After that you never dropped below 78%.
   You took over and kept it. Nothing big to fix here.
@@ -41,7 +41,7 @@ chesscom-002
   You spent 2:53 on your moves, and they spent 2:59.
   Their 8…⁠Na5 allows 9.Nxe5, which wins a pawn within 2 moves.
   9.Nxe5 wins a pawn within 2 moves. You played 9.Ng5.
-  10…⁠Nxd5 was the slip. 10…⁠Nxb3 was better.
+  10…⁠Nxd5 was their slip. The best answer was 11.Qf3.
 
 chesscom-003
   You were checkmated as White.
@@ -107,7 +107,7 @@ chesscom-007
   You took over and kept it. Nothing big to fix here.
   After 10 moves you were well ahead.
   You spent 0:45 on your moves, and they spent 0:46.
-  8.Nd5 was the slip. 8.Bg5 was better.
+  8.Nd5 was their slip. The best answer was 8…⁠Nxd5.
   You put your queen on c6, where their pawn could take it.
   19.Be6+ was a fair move.
   Their 20.Bh3 allows 20…⁠Qxd5, which wins a pawn at once.
@@ -144,12 +144,12 @@ chesscom-010
   Losing, and you still won
   Move 11 turned it
   Losing to winning
-  11.Nxc6 was the slip. 11.Qb3 was better.
+  11.Nxc6 was their slip. The best answer was 11…⁠Nxd1.
   You found it in 3 seconds.
   You kept playing from a losing position. It paid off here.
   After 10 moves you were well behind.
   You spent 6:45 on your moves, and they spent 3:15.
-  11.Nxc6 was the slip. 11.Qb3 was better.
+  11.Nxc6 was their slip. The best answer was 11…⁠Nxd1.
   12…⁠Nxe3 was better than 12…⁠Rxd8, which allows 13.Kxd1.
   They put their rook on c1, where your rook could take it.
 
@@ -233,7 +233,7 @@ chesscom-021
   You took over and kept it. Nothing big to fix here.
   After 10 moves you were well ahead.
   You spent 0:16 on your moves, and they spent 0:40.
-  10…⁠Nxc3 was the slip. 10…⁠Nc6 was better.
+  10…⁠Nxc3 was their slip. The best answer was 11.bxc3.
   15.c4 allows 15…⁠Qxd4, which wins a bishop within 3 moves.
   Their move let you checkmate them straight away.
 
@@ -254,26 +254,26 @@ chesscom-023
   In control from move 14
   Move 14 was your chance
   Even to winning
-  14.b3 was the slip. 14.Bf4 was better.
+  14.b3 was their slip. The best answer was 14…⁠b5.
   You found it in 4 seconds.
   After that you never dropped below 75%.
   You took over and kept it. Nothing big to fix here.
   After 10 moves you were level.
   You spent 1:45 on your moves, and they spent 1:30.
-  14.b3 was the slip. 14.Bf4 was better.
+  14.b3 was their slip. The best answer was 14…⁠b5.
 
 chesscom-028
   You won by resignation as Black.
   In control from move 5
   Move 5 was your chance
   Even to winning
-  5.f5 was the slip. 5.fxe5 was better.
+  5.f5 was their slip. The best answer was 5…⁠d5.
   You found it in 6 seconds.
   After that you never dropped below 62%.
   You took over and kept it. Nothing big to fix here.
   After 10 moves you were well ahead.
   You spent 3:15 on your moves, and they spent 2:43.
-  5.f5 was the slip. 5.fxe5 was better.
+  5.f5 was their slip. The best answer was 5…⁠d5.
   Their 13.Nxe5 allows 13…⁠Re8, and their knight on e5 has no safe square.
   Their 15.Bf4 allows 15…⁠Qd4, which attacks their rook and bishop at the same time.
 
@@ -298,7 +298,7 @@ chesscom-031
   After each of their moves, ask what they want to do next.
   After 10 moves you were well ahead.
   You spent 0:52 on your moves, and they spent 0:55.
-  9…⁠Bxc2 was the slip. 9…⁠Qe5 was better.
+  9…⁠Bxc2 was their slip. The best answer was 10.Nd5.
   Their 10…⁠O-O-O allows 11.Qxa7, which wins a pawn at once.
   11.Qxa7 wins a pawn at once. You played 11.Re1.
   13.Qa4 puts your queen where the bishop can take it.
@@ -330,10 +330,10 @@ chesscom-034
   After each of their moves, ask what they want to do next.
   After 10 moves you were a little better.
   You spent 0:44 on your moves, and they spent 1:16.
-  15…⁠c5 was the slip. 15…⁠a5 was better.
+  15…⁠c5 was their slip. The best answer was 16.dxc5.
   Their 16…⁠Na4 allows 17.c6, which wins a knight within 2 moves.
   17.c6 wins a knight within 2 moves. You played 17.Bc3.
-  17…⁠Rab8 was the slip. 17…⁠Nxc3 dealt better with Ba5.
+  17…⁠Rab8 didn’t deal with your threat, Ba5.
   18.Bb4 was better than 18.Rfb1, which allows 18…⁠Nxc3.
   They were already threatening Qxb1+, taking your rook. 21.Qa5 didn’t stop it.
 
@@ -349,8 +349,8 @@ chesscom-035
   After 10 moves you were well ahead.
   You spent 0:12 on your moves, and they spent 0:11.
   6.Nxd5 wins a pawn within 2 moves. You played 6.e3.
-  8…⁠Ng6 was the slip. 8…⁠Nbc6 was better.
-  11…⁠Qe7 was the slip. 11…⁠f5 was better.
+  8…⁠Ng6 was their slip. The best answer was 9.Qh5.
+  11…⁠Qe7 was their slip. The best answer was 12.f5.
   Their 12…⁠Bg4 puts the bishop where your queen can take it.
   13.Qxg4 wins the bishop. You played 13.Qg3.
   You were already threatening Qxg4, taking their bishop. 13…⁠Nd7 didn’t stop it.
@@ -413,7 +413,7 @@ chesscom-046
   You spent 9:27 on your moves, and they spent 9:59.
   5…⁠Bc5 was a fair move.
   9.Nc3 was better than 9.Qc3, which allows 9…⁠Qxe4+.
-  29…⁠Ng4 was the slip. 29…⁠Kh8 dealt better with Qh6.
+  29…⁠Ng4 didn’t deal with your threat, Qh6.
   41.Qc3+ was better than 41.Re1. Their threat was Rxf1+.
   42.a3 keeps your advantage. After 42.Qc3 the game is level.
   54.Bxb7 wins a pawn at once. You played 54.Kc2.
@@ -441,14 +441,14 @@ chesscom-048
   Down to 8%, and you saved a draw
   Move 16 turned it
   28% to 72%
-  16…⁠O-O-O was the slip. 16…⁠d5 dealt better with Rf7.
+  16…⁠O-O-O didn’t deal with your threat, Rf7.
   You played Bd5.
   You took over and kept it. Nothing big to fix here.
   After 10 moves you were a little better.
   You spent 2:50 on your moves, and they spent 1:33.
   11.Bc4 was better than 11.Bg5, which allows 11…⁠Nxd5.
-  11…⁠Nxe4 was the slip. 11…⁠Nxd5 was better.
-  16…⁠O-O-O was the slip. 16…⁠d5 dealt better with Rf7.
+  11…⁠Nxe4 was their slip. The best answer was 12.Bxe7.
+  16…⁠O-O-O didn’t deal with your threat, Rf7.
   17.Qg4+ was better than 17.Bd5, which allows 17…⁠Bxd5.
   18.Bxb7+ was better than 18.c4, which allows 18…⁠Nxd5.
   22.Nc2 was better than 22.b4, which allows 22…⁠Rc8.
@@ -465,7 +465,7 @@ chesscom-053
   You spotted a move that attacks two pieces at once. Keep looking for those.
   After 10 moves you were a little better.
   You spent 3:35 on your moves, and they spent 3:32.
-  7.cxd5 was the slip. 7.exd5 was better.
+  7.cxd5 was their slip. The best answer was 7…⁠fxe4.
   Their 8.Qh5+ allows 8…⁠g6, and their knight on c3 has no safe square.
   Their 11.Ne2 allows 11…⁠fxe4, which attacks their queen and bishop at the same time.
 
@@ -481,7 +481,7 @@ chesscom-054
   You spent 3:39 on your moves, and they spent 4:30.
   21.Rd1 puts your rook where the rook can take it.
   They missed 21…⁠Rxd1+, which wins your rook.
-  29…⁠f5 would have kept their advantage. After 29…⁠e5+ the game is level.
+  29…⁠e5+ let their advantage go, and the game was level again.
   31.Bc6 allows 31…⁠f5, which wins a pawn within 2 moves.
   They missed 31…⁠f5, which wins a pawn within 2 moves.
   51.Bc6 was better than 51.c5+, which allows 51…⁠Kxa4.
@@ -498,9 +498,9 @@ chesscom-061
   After 10 moves you were level.
   You spent 8:15 on your moves, and they spent 5:27.
   12.Qd1 was better than 12.Be3, which allows 12…⁠Be4.
-  23…⁠b4 was the slip. 23…⁠Bxf3 was better.
+  23…⁠b4 was their slip. The best answer was 24.Nxe5.
   24.Nxe5 keeps your advantage. After 24.c4 the game is level.
-  24…⁠f5 was the slip. 24…⁠Bxf3 was better.
+  24…⁠f5 was their slip. The best answer was 25.Nxe5.
   They were already threatening Rxc5, taking your knight. 36.b3 didn’t stop it.
   37.Rd1 was better than 37.g3, which allows 37…⁠Qe7.
 
@@ -514,10 +514,10 @@ chesscom-062
   At the start of every move, look for anything you can take for free.
   After 10 moves you were well ahead.
   You spent 3:56 on your moves, and they spent 3:50.
-  8…⁠Nh5 was the slip. 8…⁠g6 was better.
+  8…⁠Nh5 was their slip. The best answer was 9.Ng5.
   9.Ng5 keeps your advantage. After 9.Bg5 the game is level.
   21.Qxe4 wins the knight. You played 21.Rf3.
-  21…⁠Rg8 was the slip. 21…⁠Bg7 was better.
+  21…⁠Rg8 was their slip. The best answer was 22.Bc2.
   22.Bc2 was better than 22.Rbf1, which allows 22…⁠Nd2.
   Their 26…⁠b6 allows a forced mate in 4, starting with 27.Rb7.
 
@@ -531,7 +531,7 @@ chesscom-071
   In this position, play Qd2 straight away.
   You spent 0:40 on your moves, and they spent 1:27.
   6.cxd4 was better than 6.Qe2, which allows 6…⁠d3.
-  6…⁠Nd5 was the slip. 6…⁠d3 was better.
+  6…⁠Nd5 was their slip. The best answer was 7.cxd4.
   8.Nc3 puts your knight where the knight can take it.
 
 chesscom-073
@@ -556,10 +556,10 @@ chesscom-076
   No simple rule covers this one. Compare the two moves on the board.
   After 10 moves you were level.
   You spent 2:56 on your moves, and they spent 2:58.
-  26…⁠Nxd5 would have kept their advantage. After 26…⁠Rg4 the game is level.
+  26…⁠Rg4 let their advantage go, and the game was level again.
   Their 35…⁠Rf8 allows 36.Qh4, the start of a run of checks on their king.
   36.Qh4 keeps your advantage. After 36.Qxb4 the game is level.
-  41…⁠Qf5 was the slip. 41…⁠Rb8 was better.
+  41…⁠Qf5 was their slip. The best answer was 42.Qb4.
   42.Qb4 keeps your advantage. After 42.Qf3 the game is level.
   48.Qg2 allows 48…⁠Rxg1+, the start of a run of checks on your king.
   68…⁠Qb5+ was a fair move.
@@ -601,8 +601,8 @@ chesscom-082
   After 10 moves you were level.
   You spent 2:29 on your moves, and they spent 1:41.
   16.Bd2 was a fair move.
-  28…⁠Qc6 was the slip. 28…⁠Rc8 was better.
-  29…⁠Ne4 was the slip. 29…⁠Qc8 dealt better with Nxd5.
+  28…⁠Qc6 was their slip. The best answer was 29.Bf3.
+  29…⁠Ne4 didn’t deal with your threat, Nxd5.
   30.Nxd5 keeps your advantage. After 30.Bxe4 the game is level.
   36.Nh5 was better than 36.Ne6, which allows 36…⁠Rxd5.
   37.Nd4 was better than 37.Nc5, which allows 37…⁠Qc6.
@@ -612,27 +612,27 @@ chesscom-084
   Down to 16%, and you saved a draw
   Move 25 turned it
   16% to 38%
-  25.a4 was the slip. 25.Bh6 was better.
+  25.a4 was their slip. The best answer was 25…⁠bxa4.
   You found it in 1 second.
   You took over and kept it. Nothing big to fix here.
   After 10 moves you were level.
   You spent 2:05 on your moves, and they spent 2:35.
   12…⁠Qxd4 was a fair move.
   24…⁠h5 was better than 24…⁠g4, which allows 25.Bh6.
-  25.a4 was the slip. 25.Bh6 was better.
+  25.a4 was their slip. The best answer was 25…⁠bxa4.
 
 chesscom-087
   You drew as White.
   Down to 4%, and you saved a draw
   Move 68 turned it
   4% to 50%
-  68…⁠Ne2 would have kept their advantage. After 68…⁠g3 the game is level.
+  68…⁠g3 let their advantage go, and the game was level again.
   You found it in 2 seconds.
   You took over and kept it. Nothing big to fix here.
   After 10 moves you were level.
   You spent 6:06 on your moves, and they spent 6:06.
   39.Ne3 was better than 39.Bxd4. Their threat was Qxf2+.
-  68…⁠Ne2 would have kept their advantage. After 68…⁠g3 the game is level.
+  68…⁠g3 let their advantage go, and the game was level again.
 
 chesscom-092
   You lost on time as Black.
@@ -648,7 +648,7 @@ chesscom-092
   29…⁠Ree8 was a fair move.
   31…⁠Nb5 was better than 31…⁠Nd5, which allows 32.a6.
   37…⁠Nc3 was better than 37…⁠Ne6. It attacks their rook, so they have to react.
-  39.Kh1 would have kept their advantage. After 39.Kg1 the game is level.
+  39.Kg1 let their advantage go, and the game was level again.
   41…⁠Ng5 was better than 41…⁠Nc5, which allows 42.gxf3.
 
 chesscom-095
@@ -671,7 +671,7 @@ chesscom-097
   You spent 1:46 on your moves, and they spent 1:58.
   14…⁠Nxe4 was a fair move.
   25…⁠Rd1 was better than 25…⁠Rc8, which allows 26.Qd4.
-  26.c5 was the slip. 26.Qd4 was better.
+  26.c5 was their slip. The best answer was 26…⁠f6.
 
 chesscom-099
   You resigned as Black.
@@ -706,11 +706,11 @@ lichess-106
   In this position, play a7 straight away.
   After 10 moves you were level.
   You spent 2:43 on your moves, and they spent 4:13.
-  24…⁠Rbc7 was the slip. 24…⁠a5 was better.
+  24…⁠Rbc7 was their slip. The best answer was 25.Rfxf6.
   25.Rfxf6 was better than 25.Rxc7, which allows 25…⁠Rxc7.
   36.Kf2 was better than 36.h5+, which allows 36…⁠Kg5.
   44.Re2+ keeps your advantage. After 44.Rxh6 the game is level.
-  44…⁠Rf7 was the slip. 44…⁠f3 was better.
+  44…⁠Rf7 was their slip. The best answer was 45.g5.
   48.f7 lets their pawn through: it promotes on f1 at once.
   They missed checkmate with 50…⁠Qf4#.
 
@@ -738,8 +738,8 @@ lichess-109
   You were already threatening Qxh4, taking their bishop. 10.e3 didn’t stop it.
   10…⁠Qxh4 wins the bishop. You played 10…⁠Qb6.
   22…⁠g5 was better than 22…⁠e5, which allows 23.Be4.
-  23.Be4 would have kept their advantage. After 23.Ne2 the game is level.
-  24.f4 was the slip. 24.Rxc8 was better.
+  23.Ne2 let their advantage go, and the game was level again.
+  24.f4 was their slip. The best answer was 24…⁠Nd7.
   Their 31.Bf3 allows 31…⁠Nxf3+, the start of a run of checks on their king.
 
 lichess-113
@@ -796,11 +796,11 @@ lichess-130
   Before you resign, look for one move that keeps you in the game.
   After 10 moves you were level.
   You spent 1:58 on your moves, and they spent 2:17.
-  13.f4 was the slip. 13.Ng3 was better.
+  13.f4 was their slip. The best answer was 13…⁠gxf4.
   15…⁠Rh7 was better than 15…⁠gxf4. Their threat was Ne4.
-  16.dxe6 was the slip. 16.Nxf4 was better.
+  16.dxe6 was their slip. The best answer was 16…⁠fxe6.
   Taking with the pawn, 16…⁠fxe6, was better than taking with the bishop.
-  17.Bxe6 would have kept their advantage. After 17.Rxf4 the game is level.
+  17.Rxf4 let their advantage go, and the game was level again.
 
 lichess-131
   You resigned as Black.
@@ -844,11 +844,11 @@ lichess-204
   In this position, play Nxe5 straight away.
   After 10 moves you were well behind.
   You spent 0:59 on your moves, and they spent 0:44.
-  7…⁠Bg4 was the slip. 7…⁠e6 was better.
+  7…⁠Bg4 was their slip. The best answer was 8.d5.
   Their 8…⁠Ne5 puts the knight where your knight can take it.
   9.Nxe5 wins the knight. You played 9.Qa4+.
   10.Nxe5 leaves your queen on a4, and the bishop can take it.
-  12…⁠O-O-O was the slip. 12…⁠a6 was better.
+  12…⁠O-O-O was their slip. The best answer was 13.Be2.
   17.Nxd5 was better than 17.Bb5, which allows 17…⁠Bb4.
   They were already threatening Rxc3, taking your bishop. 23.Bf5 didn’t stop it.
 
@@ -864,8 +864,8 @@ lichess-205
   After 10 moves you were level.
   You spent 1:00 on your moves, and they spent 0:58.
   9…⁠Qd7 was better than 9…⁠Nd7. It attacks their queen, so they have to react.
-  11.Qe4 was the slip. 11.Qc6 dealt better with Rxb7.
-  13.Qc2 was the slip. 13.Qc6+ dealt better with Nxe4.
+  11.Qe4 didn’t deal with your threat, Rxb7.
+  13.Qc2 didn’t deal with your threat, Nxe4.
   15…⁠c5 keeps your advantage. After 15…⁠Bg4 the game is level.
   Their 18.Rd1 allows 18…⁠Nxf2, which attacks both their rooks at the same time.
   19…⁠Nxf2 wins material within 4 moves. You played 19…⁠Qd7.
@@ -905,7 +905,7 @@ chesscom-002
   Всё под контролем с 10-го хода
   Ваш шанс на 10-м ходу
   Равно → выигрыш
-  10…⁠Nxd5 был ошибкой. 10…⁠Nxb3 сильнее.
+  10…⁠Nxd5 был ошибкой соперника. Лучший ответ: 11.Qf3.
   Вы нашли его за 2 секунды.
   После этого шансы не опускались ниже 78%.
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
@@ -913,7 +913,7 @@ chesscom-002
   Вы потратили на ходы 2:53, соперник 2:59.
   8…⁠Na5 разрешает 9.Nxe5, и вы выигрываете пешку в течение 2 ходов.
   9.Nxe5 выигрывает пешку в течение 2 ходов. Вы сыграли 9.Ng5.
-  10…⁠Nxd5 был ошибкой. 10…⁠Nxb3 сильнее.
+  10…⁠Nxd5 был ошибкой соперника. Лучший ответ: 11.Qf3.
 
 chesscom-003
   Вам поставили мат, вы играли за белых.
@@ -979,7 +979,7 @@ chesscom-007
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
   После 10 ходов вы были намного впереди.
   Вы потратили на ходы 0:45, соперник 0:46.
-  8.Nd5 был ошибкой. 8.Bg5 сильнее.
+  8.Nd5 был ошибкой соперника. Лучший ответ: 8…⁠Nxd5.
   Вы поставили ферзя на c6, под удар пешки соперника.
   19.Be6+ был нормальным ходом.
   20.Bh3 разрешает 20…⁠Qxd5, и вы выигрываете пешку сразу.
@@ -1016,12 +1016,12 @@ chesscom-010
   Вы отыгрались и выиграли
   Перелом на 11-м ходу
   Проигрыш → выигрыш
-  11.Nxc6 был ошибкой. 11.Qb3 сильнее.
+  11.Nxc6 был ошибкой соперника. Лучший ответ: 11…⁠Nxd1.
   Вы нашли его за 3 секунды.
   Вы продолжали играть в проигранной позиции, и это окупилось.
   После 10 ходов вы сильно отставали.
   Вы потратили на ходы 6:45, соперник 3:15.
-  11.Nxc6 был ошибкой. 11.Qb3 сильнее.
+  11.Nxc6 был ошибкой соперника. Лучший ответ: 11…⁠Nxd1.
   12…⁠Nxe3 сильнее, чем 12…⁠Rxd8, после которого возможно 13.Kxd1.
   Соперник поставил ладью на c1, под удар вашей ладьи.
 
@@ -1105,7 +1105,7 @@ chesscom-021
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
   После 10 ходов вы были намного впереди.
   Вы потратили на ходы 0:16, соперник 0:40.
-  10…⁠Nxc3 был ошибкой. 10…⁠Nc6 сильнее.
+  10…⁠Nxc3 был ошибкой соперника. Лучший ответ: 11.bxc3.
   15.c4 разрешает 15…⁠Qxd4, и соперник выигрывает слона в течение 3 ходов.
   После хода соперника вы могли сразу поставить мат.
 
@@ -1126,26 +1126,26 @@ chesscom-023
   Всё под контролем с 14-го хода
   Ваш шанс на 14-м ходу
   Равно → выигрыш
-  14.b3 был ошибкой. 14.Bf4 сильнее.
+  14.b3 был ошибкой соперника. Лучший ответ: 14…⁠b5.
   Вы нашли его за 4 секунды.
   После этого шансы не опускались ниже 75%.
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 1:45, соперник 1:30.
-  14.b3 был ошибкой. 14.Bf4 сильнее.
+  14.b3 был ошибкой соперника. Лучший ответ: 14…⁠b5.
 
 chesscom-028
   Соперник сдался, вы играли за чёрных.
   Всё под контролем с 5-го хода
   Ваш шанс на 5-м ходу
   Равно → выигрыш
-  5.f5 был ошибкой. 5.fxe5 сильнее.
+  5.f5 был ошибкой соперника. Лучший ответ: 5…⁠d5.
   Вы нашли его за 6 секунд.
   После этого шансы не опускались ниже 62%.
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
   После 10 ходов вы были намного впереди.
   Вы потратили на ходы 3:15, соперник 2:43.
-  5.f5 был ошибкой. 5.fxe5 сильнее.
+  5.f5 был ошибкой соперника. Лучший ответ: 5…⁠d5.
   13.Nxe5 разрешает 13…⁠Re8, и коню соперника на e5 некуда отступить.
   15.Bf4 разрешает 15…⁠Qd4, двойной удар по ладье и слону.
 
@@ -1170,7 +1170,7 @@ chesscom-031
   После каждого хода соперника спросите себя, чего он хочет.
   После 10 ходов вы были намного впереди.
   Вы потратили на ходы 0:52, соперник 0:55.
-  9…⁠Bxc2 был ошибкой. 9…⁠Qe5 сильнее.
+  9…⁠Bxc2 был ошибкой соперника. Лучший ответ: 10.Nd5.
   10…⁠O-O-O разрешает 11.Qxa7, и вы выигрываете пешку сразу.
   11.Qxa7 выигрывает пешку сразу. Вы сыграли 11.Re1.
   13.Qa4 ставит вашего ферзя под удар слона.
@@ -1202,10 +1202,10 @@ chesscom-034
   После каждого хода соперника спросите себя, чего он хочет.
   После 10 ходов у вас было немного лучше.
   Вы потратили на ходы 0:44, соперник 1:16.
-  15…⁠c5 был ошибкой. 15…⁠a5 сильнее.
+  15…⁠c5 был ошибкой соперника. Лучший ответ: 16.dxc5.
   16…⁠Na4 разрешает 17.c6, и вы выигрываете коня в течение 2 ходов.
   17.c6 выигрывает коня в течение 2 ходов. Вы сыграли 17.Bc3.
-  17…⁠Rab8 был ошибкой. 17…⁠Nxc3 лучше защищал от Ba5.
+  17…⁠Rab8 не защищает от вашей угрозы Ba5.
   18.Bb4 сильнее, чем 18.Rfb1, после которого возможно 18…⁠Nxc3.
   Соперник уже грозил ходом Qxb1+, забирая вашу ладью. 21.Qa5 этому не мешает.
 
@@ -1221,8 +1221,8 @@ chesscom-035
   После 10 ходов вы были намного впереди.
   Вы потратили на ходы 0:12, соперник 0:11.
   6.Nxd5 выигрывает пешку в течение 2 ходов. Вы сыграли 6.e3.
-  8…⁠Ng6 был ошибкой. 8…⁠Nbc6 сильнее.
-  11…⁠Qe7 был ошибкой. 11…⁠f5 сильнее.
+  8…⁠Ng6 был ошибкой соперника. Лучший ответ: 9.Qh5.
+  11…⁠Qe7 был ошибкой соперника. Лучший ответ: 12.f5.
   12…⁠Bg4 ставит слона соперника под удар вашего ферзя.
   13.Qxg4 выигрывает слона. Вы сыграли 13.Qg3.
   Вы уже грозили ходом Qxg4, забирая слона соперника. 13…⁠Nd7 этому не мешает.
@@ -1285,7 +1285,7 @@ chesscom-046
   Вы потратили на ходы 9:27, соперник 9:59.
   5…⁠Bc5 был нормальным ходом.
   9.Nc3 сильнее, чем 9.Qc3, после которого возможно 9…⁠Qxe4+.
-  29…⁠Ng4 был ошибкой. 29…⁠Kh8 лучше защищал от Qh6.
+  29…⁠Ng4 не защищает от вашей угрозы Qh6.
   41.Qc3+ сильнее, чем 41.Re1. Угроза была Rxf1+.
   42.a3 сохраняет преимущество. После 42.Qc3 игра равна.
   54.Bxb7 выигрывает пешку сразу. Вы сыграли 54.Kc2.
@@ -1313,14 +1313,14 @@ chesscom-048
   Было 8%, и вы спасли ничью
   Перелом на 16-м ходу
   28% → 72%
-  16…⁠O-O-O был ошибкой. 16…⁠d5 лучше защищал от Rf7.
+  16…⁠O-O-O не защищает от вашей угрозы Rf7.
   Вы сыграли Bd5.
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
   После 10 ходов у вас было немного лучше.
   Вы потратили на ходы 2:50, соперник 1:33.
   11.Bc4 сильнее, чем 11.Bg5, после которого возможно 11…⁠Nxd5.
-  11…⁠Nxe4 был ошибкой. 11…⁠Nxd5 сильнее.
-  16…⁠O-O-O был ошибкой. 16…⁠d5 лучше защищал от Rf7.
+  11…⁠Nxe4 был ошибкой соперника. Лучший ответ: 12.Bxe7.
+  16…⁠O-O-O не защищает от вашей угрозы Rf7.
   17.Qg4+ сильнее, чем 17.Bd5, после которого возможно 17…⁠Bxd5.
   18.Bxb7+ сильнее, чем 18.c4, после которого возможно 18…⁠Nxd5.
   22.Nc2 сильнее, чем 22.b4, после которого возможно 22…⁠Rc8.
@@ -1337,7 +1337,7 @@ chesscom-053
   Вы нашли двойной удар. Ищите их и дальше.
   После 10 ходов у вас было немного лучше.
   Вы потратили на ходы 3:35, соперник 3:32.
-  7.cxd5 был ошибкой. 7.exd5 сильнее.
+  7.cxd5 был ошибкой соперника. Лучший ответ: 7…⁠fxe4.
   8.Qh5+ разрешает 8…⁠g6, и коню соперника на c3 некуда отступить.
   11.Ne2 разрешает 11…⁠fxe4, двойной удар по ферзю и слону.
 
@@ -1353,7 +1353,7 @@ chesscom-054
   Вы потратили на ходы 3:39, соперник 4:30.
   21.Rd1 ставит вашу ладью под удар ладьи.
   Соперник не заметил 21…⁠Rxd1+ с выигрышем вашей ладьи.
-  29…⁠f5 сохранял преимущество соперника. После 29…⁠e5+ игра равна.
+  29…⁠e5+ упускает преимущество соперника: игра снова равна.
   31.Bc6 разрешает 31…⁠f5, и соперник выигрывает пешку в течение 2 ходов.
   Соперник не заметил 31…⁠f5, что выигрывает пешку в течение 2 ходов.
   51.Bc6 сильнее, чем 51.c5+, после которого возможно 51…⁠Kxa4.
@@ -1370,9 +1370,9 @@ chesscom-061
   После 10 ходов позиция была равной.
   Вы потратили на ходы 8:15, соперник 5:27.
   12.Qd1 сильнее, чем 12.Be3, после которого возможно 12…⁠Be4.
-  23…⁠b4 был ошибкой. 23…⁠Bxf3 сильнее.
+  23…⁠b4 был ошибкой соперника. Лучший ответ: 24.Nxe5.
   24.Nxe5 сохраняет преимущество. После 24.c4 игра равна.
-  24…⁠f5 был ошибкой. 24…⁠Bxf3 сильнее.
+  24…⁠f5 был ошибкой соперника. Лучший ответ: 25.Nxe5.
   Соперник уже грозил ходом Rxc5, забирая вашего коня. 36.b3 этому не мешает.
   37.Rd1 сильнее, чем 37.g3, после которого возможно 37…⁠Qe7.
 
@@ -1386,10 +1386,10 @@ chesscom-062
   В начале каждого хода ищите, что можно взять бесплатно.
   После 10 ходов вы были намного впереди.
   Вы потратили на ходы 3:56, соперник 3:50.
-  8…⁠Nh5 был ошибкой. 8…⁠g6 сильнее.
+  8…⁠Nh5 был ошибкой соперника. Лучший ответ: 9.Ng5.
   9.Ng5 сохраняет преимущество. После 9.Bg5 игра равна.
   21.Qxe4 выигрывает коня. Вы сыграли 21.Rf3.
-  21…⁠Rg8 был ошибкой. 21…⁠Bg7 сильнее.
+  21…⁠Rg8 был ошибкой соперника. Лучший ответ: 22.Bc2.
   22.Bc2 сильнее, чем 22.Rbf1, после которого возможно 22…⁠Nd2.
   26…⁠b6 позволяет вам поставить мат за 4 хода, начиная с 27.Rb7.
 
@@ -1403,7 +1403,7 @@ chesscom-071
   В этой позиции сразу играйте Qd2.
   Вы потратили на ходы 0:40, соперник 1:27.
   6.cxd4 сильнее, чем 6.Qe2, после которого возможно 6…⁠d3.
-  6…⁠Nd5 был ошибкой. 6…⁠d3 сильнее.
+  6…⁠Nd5 был ошибкой соперника. Лучший ответ: 7.cxd4.
   8.Nc3 ставит вашего коня под удар коня.
 
 chesscom-073
@@ -1428,10 +1428,10 @@ chesscom-076
   Простого правила здесь нет. Сравните два хода на доске.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 2:56, соперник 2:58.
-  26…⁠Nxd5 сохранял преимущество соперника. После 26…⁠Rg4 игра равна.
+  26…⁠Rg4 упускает преимущество соперника: игра снова равна.
   35…⁠Rf8 разрешает 36.Qh4 и серию шахов королю соперника.
   36.Qh4 сохраняет преимущество. После 36.Qxb4 игра равна.
-  41…⁠Qf5 был ошибкой. 41…⁠Rb8 сильнее.
+  41…⁠Qf5 был ошибкой соперника. Лучший ответ: 42.Qb4.
   42.Qb4 сохраняет преимущество. После 42.Qf3 игра равна.
   48.Qg2 разрешает 48…⁠Rxg1+ и серию шахов вашему королю.
   68…⁠Qb5+ был нормальным ходом.
@@ -1473,8 +1473,8 @@ chesscom-082
   После 10 ходов позиция была равной.
   Вы потратили на ходы 2:29, соперник 1:41.
   16.Bd2 был нормальным ходом.
-  28…⁠Qc6 был ошибкой. 28…⁠Rc8 сильнее.
-  29…⁠Ne4 был ошибкой. 29…⁠Qc8 лучше защищал от Nxd5.
+  28…⁠Qc6 был ошибкой соперника. Лучший ответ: 29.Bf3.
+  29…⁠Ne4 не защищает от вашей угрозы Nxd5.
   30.Nxd5 сохраняет преимущество. После 30.Bxe4 игра равна.
   36.Nh5 сильнее, чем 36.Ne6, после которого возможно 36…⁠Rxd5.
   37.Nd4 сильнее, чем 37.Nc5, после которого возможно 37…⁠Qc6.
@@ -1484,27 +1484,27 @@ chesscom-084
   Было 16%, и вы спасли ничью
   Перелом на 25-м ходу
   16% → 38%
-  25.a4 был ошибкой. 25.Bh6 сильнее.
+  25.a4 был ошибкой соперника. Лучший ответ: 25…⁠bxa4.
   Вы нашли его за 1 секунду.
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 2:05, соперник 2:35.
   12…⁠Qxd4 был нормальным ходом.
   24…⁠h5 сильнее, чем 24…⁠g4, после которого возможно 25.Bh6.
-  25.a4 был ошибкой. 25.Bh6 сильнее.
+  25.a4 был ошибкой соперника. Лучший ответ: 25…⁠bxa4.
 
 chesscom-087
   Ничья, вы играли за белых.
   Было 4%, и вы спасли ничью
   Перелом на 68-м ходу
   4% → 50%
-  68…⁠Ne2 сохранял преимущество соперника. После 68…⁠g3 игра равна.
+  68…⁠g3 упускает преимущество соперника: игра снова равна.
   Вы нашли его за 2 секунды.
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 6:06, соперник 6:06.
   39.Ne3 сильнее, чем 39.Bxd4. Угроза была Qxf2+.
-  68…⁠Ne2 сохранял преимущество соперника. После 68…⁠g3 игра равна.
+  68…⁠g3 упускает преимущество соперника: игра снова равна.
 
 chesscom-092
   Вы просрочили время, играя за чёрных.
@@ -1520,7 +1520,7 @@ chesscom-092
   29…⁠Ree8 был нормальным ходом.
   31…⁠Nb5 сильнее, чем 31…⁠Nd5, после которого возможно 32.a6.
   37…⁠Nc3 сильнее, чем 37…⁠Ne6: этот ход нападает на ладью, и сопернику надо отвечать.
-  39.Kh1 сохранял преимущество соперника. После 39.Kg1 игра равна.
+  39.Kg1 упускает преимущество соперника: игра снова равна.
   41…⁠Ng5 сильнее, чем 41…⁠Nc5, после которого возможно 42.gxf3.
 
 chesscom-095
@@ -1543,7 +1543,7 @@ chesscom-097
   Вы потратили на ходы 1:46, соперник 1:58.
   14…⁠Nxe4 был нормальным ходом.
   25…⁠Rd1 сильнее, чем 25…⁠Rc8, после которого возможно 26.Qd4.
-  26.c5 был ошибкой. 26.Qd4 сильнее.
+  26.c5 был ошибкой соперника. Лучший ответ: 26…⁠f6.
 
 chesscom-099
   Вы сдались, играя за чёрных.
@@ -1578,11 +1578,11 @@ lichess-106
   В этой позиции сразу играйте a7.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 2:43, соперник 4:13.
-  24…⁠Rbc7 был ошибкой. 24…⁠a5 сильнее.
+  24…⁠Rbc7 был ошибкой соперника. Лучший ответ: 25.Rfxf6.
   25.Rfxf6 сильнее, чем 25.Rxc7, после которого возможно 25…⁠Rxc7.
   36.Kf2 сильнее, чем 36.h5+, после которого возможно 36…⁠Kg5.
   44.Re2+ сохраняет преимущество. После 44.Rxh6 игра равна.
-  44…⁠Rf7 был ошибкой. 44…⁠f3 сильнее.
+  44…⁠Rf7 был ошибкой соперника. Лучший ответ: 45.g5.
   48.f7 пропускает пешку соперника: она превращается на f1 сразу.
   Соперник не заметил мат: 50…⁠Qf4#.
 
@@ -1610,8 +1610,8 @@ lichess-109
   Вы уже грозили ходом Qxh4, забирая слона соперника. 10.e3 этому не мешает.
   10…⁠Qxh4 выигрывает слона. Вы сыграли 10…⁠Qb6.
   22…⁠g5 сильнее, чем 22…⁠e5, после которого возможно 23.Be4.
-  23.Be4 сохранял преимущество соперника. После 23.Ne2 игра равна.
-  24.f4 был ошибкой. 24.Rxc8 сильнее.
+  23.Ne2 упускает преимущество соперника: игра снова равна.
+  24.f4 был ошибкой соперника. Лучший ответ: 24…⁠Nd7.
   31.Bf3 разрешает 31…⁠Nxf3+ и серию шахов королю соперника.
 
 lichess-113
@@ -1668,11 +1668,11 @@ lichess-130
   Прежде чем сдаться, поищите ход, который держит позицию.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 1:58, соперник 2:17.
-  13.f4 был ошибкой. 13.Ng3 сильнее.
+  13.f4 был ошибкой соперника. Лучший ответ: 13…⁠gxf4.
   15…⁠Rh7 сильнее, чем 15…⁠gxf4. Угроза была Ne4.
-  16.dxe6 был ошибкой. 16.Nxf4 сильнее.
+  16.dxe6 был ошибкой соперника. Лучший ответ: 16…⁠fxe6.
   Брать лучше было пешкой, 16…⁠fxe6, а не слоном.
-  17.Bxe6 сохранял преимущество соперника. После 17.Rxf4 игра равна.
+  17.Rxf4 упускает преимущество соперника: игра снова равна.
 
 lichess-131
   Вы сдались, играя за чёрных.
@@ -1716,11 +1716,11 @@ lichess-204
   В этой позиции сразу играйте Nxe5.
   После 10 ходов вы сильно отставали.
   Вы потратили на ходы 0:59, соперник 0:44.
-  7…⁠Bg4 был ошибкой. 7…⁠e6 сильнее.
+  7…⁠Bg4 был ошибкой соперника. Лучший ответ: 8.d5.
   8…⁠Ne5 ставит коня соперника под удар вашего коня.
   9.Nxe5 выигрывает коня. Вы сыграли 9.Qa4+.
   10.Nxe5 оставляет вашего ферзя на a4 под ударом слона.
-  12…⁠O-O-O был ошибкой. 12…⁠a6 сильнее.
+  12…⁠O-O-O был ошибкой соперника. Лучший ответ: 13.Be2.
   17.Nxd5 сильнее, чем 17.Bb5, после которого возможно 17…⁠Bb4.
   Соперник уже грозил ходом Rxc3, забирая вашего слона. 23.Bf5 этому не мешает.
 
@@ -1736,8 +1736,8 @@ lichess-205
   После 10 ходов позиция была равной.
   Вы потратили на ходы 1:00, соперник 0:58.
   9…⁠Qd7 сильнее, чем 9…⁠Nd7: этот ход нападает на ферзя, и сопернику надо отвечать.
-  11.Qe4 был ошибкой. 11.Qc6 лучше защищал от Rxb7.
-  13.Qc2 был ошибкой. 13.Qc6+ лучше защищал от Nxe4.
+  11.Qe4 не защищает от вашей угрозы Rxb7.
+  13.Qc2 не защищает от вашей угрозы Nxe4.
   15…⁠c5 сохраняет преимущество. После 15…⁠Bg4 игра равна.
   18.Rd1 разрешает 18…⁠Nxf2, двойной удар по двум ладьям.
   19…⁠Nxf2 выигрывает материал в течение 4 ходов. Вы сыграли 19…⁠Qd7.
