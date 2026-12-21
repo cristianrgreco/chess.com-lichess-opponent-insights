@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
 import { preview } from "vite";
@@ -9,10 +9,15 @@ const PICTURES = path.resolve(import.meta.dirname, "../../extensions/chrome/test
 const PORT = 5182;
 const NOW = new Date("2026-12-21T20:15:00Z");
 const TURNING_POINT = "chesscom-033";
-const LISTED = { lost: 18, won: 8 };
+const LISTED = { lost: 21, won: 8 };
+const FEWEST_MOVES = 18;
 const WINS_AFTER = [1, 2, 5, 8, 9, 13, 16, 19];
 const BETTER_MOVE = { from: [0.5, 4.5], to: [2.5, 3.5] };
 const PATTERNS = 4;
+const LANGUAGES = [
+  { language: "en", locale: "en-GB", habitWidth: 290 },
+  { language: "ru", locale: "ru-RU", habitWidth: 345 },
+];
 const RATINGS = { you: 1790, opponent: 1843 };
 const LOSSES = { checkmate: "checkmated", resignation: "resigned", time: "timeout" };
 
@@ -37,7 +42,8 @@ const toPgn = ({ moves }) =>
     .join(" ")} *`;
 
 function readArchive() {
-  const isListed = ({ site, ending, moves }) => site === "chesscom" && ending in LOSSES && moves.split(" ").length > 40;
+  const isListed = ({ site, ending, moves }) =>
+    site === "chesscom" && ending in LOSSES && moves.split(" ").length >= FEWEST_MOVES;
   const [lost, won] = Object.entries(LISTED).map(([result, count]) =>
     recorded.filter((data) => isListed(data) && data.result === result).slice(0, count),
   );
@@ -69,12 +75,8 @@ function readArchive() {
 const server = await preview({ preview: { port: PORT, strictPort: true } });
 const browser = await chromium.launch();
 const games = readArchive();
-mkdirSync(PICTURES, { recursive: true });
 
-for (const [language, locale] of [
-  ["en", "en-GB"],
-  ["ru", "ru-RU"],
-]) {
+async function takePictures({ language, locale, habitWidth }) {
   const context = await browser.newContext({
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 1280, height: 800 },
@@ -86,7 +88,10 @@ for (const [language, locale] of [
     locale,
   });
   const page = await context.newPage();
-  const save = (target, name) => target.screenshot({ path: path.join(PICTURES, `${name}-${language}.png`) });
+  const pictures = {};
+  const save = async (target, name) => {
+    pictures[`${name}-${language}.png`] = await target.screenshot();
+  };
   await page.clock.setFixedTime(NOW);
   await page.route("https://api.chess.com/**", (route) => {
     const isIndex = route.request().url().endsWith("/archives");
@@ -119,9 +124,19 @@ for (const [language, locale] of [
   await page.goto("/games");
   await page.locator(".pattern").first().waitFor({ timeout: 120_000 });
   await page.locator(".reading-status").waitFor({ state: "detached", timeout: 180_000 });
+  await page.addStyleTag({
+    content: `.patterns ul { grid-template-columns: repeat(2, ${habitWidth}px) } .pattern { border-color: transparent; border-radius: 0 }`,
+  });
   for (let i = 0; i < PATTERNS; i++) await save(page.locator(".pattern").nth(i), `habit-${i + 1}`);
   await context.close();
+  return pictures;
 }
 
-await browser.close();
-await server.close();
+try {
+  const pictures = Object.assign({}, ...(await Promise.all(LANGUAGES.map(takePictures))));
+  mkdirSync(PICTURES, { recursive: true });
+  for (const [name, picture] of Object.entries(pictures)) writeFileSync(path.join(PICTURES, name), picture);
+} finally {
+  await browser.close();
+  await server.close();
+}

@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "vitest run",
-    "record-games": "node scripts/record-games.js",
+    "record-games": "node scripts/record-games.js && prettier --write tests/fixtures/engine-answers.json",
     "format": "prettier --write src tests scripts vitest.config.js eslint.config.js README.md",
     "format:check": "prettier --check src tests scripts vitest.config.js eslint.config.js README.md",
     "lint": "eslint --max-warnings 0 ."
