@@ -64,3 +64,9 @@ test("carries a player without a name as nobody, not as null", () => {
 
   expect(decodeGame({ site: game.site, id: game.id, hash: encodeGame(game) }).players).toEqual(game.players);
 });
+
+test("remembers that a game was a daily one, which has another address", () => {
+  const game = { ...toGame(readGames()[0]), speed: "daily" };
+
+  expect(decodeGame({ site: game.site, id: game.id, hash: encodeGame(game) }).speed).toEqual("daily");
+});

@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { dayOf, orderPuzzles, RESULTS, SET_SIZE } from "@/game/practice.js";
 import { readPractised, savePractised } from "@/games/saved.js";
+import { passing } from "@/games/storage.js";
 
 const SESSION = "practice-session";
 const start = (pattern) => ({ pattern, done: [], current: null });
 
 function readSession(pattern) {
   try {
-    const saved = JSON.parse(sessionStorage.getItem(SESSION));
+    const saved = JSON.parse(passing.get(SESSION));
     if (saved?.pattern !== pattern) return start(pattern);
     const isDone = saved.done.some(({ key }) => key === saved.current);
     return isDone ? { ...saved, current: null } : saved;
@@ -21,7 +22,7 @@ export function usePracticeSession(pattern, puzzles) {
   const [practised, setPractised] = useState(readPractised);
 
   function change(next) {
-    sessionStorage.setItem(SESSION, JSON.stringify(next));
+    passing.set(SESSION, JSON.stringify(next));
     setSession(next);
   }
 

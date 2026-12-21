@@ -5,7 +5,6 @@ const ENDINGS = {
   checkmated: "checkmate",
   resigned: "resignation",
   timeout: "time",
-  abandoned: "resignation",
   stalemate: "stalemate",
   repetition: "repetition",
   agreed: "agreement",

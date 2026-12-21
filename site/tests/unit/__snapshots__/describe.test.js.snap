@@ -120,7 +120,7 @@ chesscom-008
 
 chesscom-009
   You lost on time as White.
-  Ahead for 25 moves, lost on move 27
+  Ahead for 25 moves, level after move 27
   Move 27 let the win go
   Winning to even
   You put your rook on e7, where their king could take it.
@@ -181,7 +181,7 @@ chesscom-013
   Even to losing
   35…⁠Re5 let them checkmate you in 7 moves.
   Your move took 13 seconds.
-  When your king is short of cover, check their checks first.
+  Before each move, look for any check that would be mate.
   After 10 moves you were level.
   You spent 1:35 on your moves, and they spent 1:50.
   35…⁠Re5 let them checkmate you in 7 moves.
@@ -258,11 +258,12 @@ chesscom-028
   Even to winning
   5.f5 was their slip. The best answer was 5…⁠d5.
   You found it in 6 seconds.
-  You took over and kept it. Nothing big to fix here.
+  You got away with 13…⁠Nxe2. It took you 5 seconds, with 2:33 left. Before a move like this, look twice.
   After 10 moves you were well ahead.
   You spent 3:15 on your moves, and they spent 2:43.
   5.f5 was their slip. The best answer was 5…⁠d5.
   Their 13.Nxe5 left their knight on e5 without a safe square.
+  13…⁠Nxe2 was a slip. A better move attacked their knight.
   Their 15.Bf4 let you attack their rook and bishop at the same time.
 
 chesscom-030
@@ -474,7 +475,7 @@ chesscom-054
 
 chesscom-061
   You resigned as White.
-  Ahead for 13 moves, lost on move 36
+  Ahead for 13 moves, level after move 36
   Move 36 let the win go
   90% to 51%
   They were already threatening Rxc5, taking your knight. 36.b3 didn’t stop it.
@@ -525,7 +526,7 @@ chesscom-073
   No single move lost this one
   It slipped a little at a time
   You went from 47% on move 2 to 23% on move 7 and 8% on move 11.
-  You played at 89% accuracy, and they played at 95%.
+  You played at 90% accuracy, and they played at 96%.
   No single move lost this one. Find where your chances start to drop, and compare your move there.
   After 10 moves you were well behind.
   You spent 3:57 on your moves, and they spent 4:36.
@@ -533,12 +534,12 @@ chesscom-073
 
 chesscom-076
   You were checkmated as White.
-  Your chance came on move 42
-  Move 42 let the win go
-  80% to 50%
-  42.Qf3 let your advantage go, and the game was level again.
-  Your move took 1 second.
-  Try the move again, and compare the two on the board.
+  It came down to move 48
+  Move 48 decided it
+  50% to 2%
+  48.Qg2 allows 48…⁠Rxg1+, the start of a run of checks on your king.
+  Your move took 3 seconds.
+  When your king is short of cover, check their checks first.
   After 10 moves you were level.
   You spent 2:56 on your moves, and they spent 2:58.
   26…⁠Rg4 let their advantage go, and the game was level again.
@@ -642,8 +643,9 @@ chesscom-095
 
 chesscom-097
   You drew as Black.
-  Down to 19%, and you saved a draw
-  No single moment
+  A draw, but they had the better chances
+  Nobody broke through
+  You never went above 63% or below 19%.
   You played at 92% accuracy, and they played at 94%.
   25…⁠Rc8 got you into trouble first. Try the move again, and compare the two on the board.
   After 10 moves you were level.
@@ -695,10 +697,11 @@ lichess-108
   No single move lost this one
   It slipped a little at a time
   You went from 47% on move 8 to 13% on move 14 and 7% on move 20.
-  You played at 88% accuracy, and they played at 95%.
+  You played at 88% accuracy, and they played at 96%.
   No single move lost this one. Find where your chances start to drop, and compare your move there.
   After 10 moves you were well behind.
   You spent 0:39 on your moves, and they spent 0:39.
+  10…⁠Bxg4 was a slip. The best answer to it was 11.hxg4.
 
 lichess-109
   You lost on time as Black.
@@ -840,9 +843,9 @@ lichess-205
   9…⁠Nd7 was a slip. A better move attacked their queen.
   11.Qe4 didn’t deal with your threat.
   13.Qc2 didn’t deal with your threat, Nxe4.
-  15…⁠Bg4 let your advantage go, and the game was level again.
   Their 18.Rd1 let you attack both their rooks at the same time.
-  You could have won material within 4 moves. You played 19…⁠Qd7."
+  You could have won material within 4 moves. You played 19…⁠Qd7.
+  20.Be3 was their slip. The best answer was 20…⁠Qh3+."
 `;
 
 exports[`in ru > reads well 1`] = `
@@ -965,7 +968,7 @@ chesscom-008
 
 chesscom-009
   Вы просрочили время, играя за белых.
-  Впереди 25 ходов, поражение на 27-м ходу
+  Впереди 25 ходов, равная игра после 27-го хода
   Выигрыш упущен на 27-м ходу
   Выигрыш → равно
   Вы поставили ладью на e7, под удар короля соперника.
@@ -1026,7 +1029,7 @@ chesscom-013
   Равно → проигрыш
   После 35…⁠Re5 соперник мог поставить мат за 7 ходов.
   Ваш ход занял 13 секунд.
-  Когда ваш король открыт, сначала проверяйте шахи соперника.
+  Перед каждым ходом ищите шах, который поставил бы вам мат.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 1:35, соперник 1:50.
   После 35…⁠Re5 соперник мог поставить мат за 7 ходов.
@@ -1103,11 +1106,12 @@ chesscom-028
   Равно → выигрыш
   5.f5 был ошибкой соперника. Лучший ответ: 5…⁠d5.
   Вы нашли его за 6 секунд.
-  Вы взяли игру в свои руки. Серьёзных ошибок нет.
+  13…⁠Nxe2 сошёл вам с рук. На этот ход ушло 5 секунд, а на часах было 2:33. Перед таким ходом посмотрите дважды.
   После 10 ходов вы были намного впереди.
   Вы потратили на ходы 3:15, соперник 2:43.
   5.f5 был ошибкой соперника. Лучший ответ: 5…⁠d5.
   После 13.Nxe5 коню соперника на e5 некуда отступить.
+  13…⁠Nxe2 был ошибкой. Был ход с нападением на коня соперника.
   15.Bf4 даёт вам двойной удар по ладье и слону.
 
 chesscom-030
@@ -1319,7 +1323,7 @@ chesscom-054
 
 chesscom-061
   Вы сдались, играя за белых.
-  Впереди 13 ходов, поражение на 36-м ходу
+  Впереди 13 ходов, равная игра после 36-го хода
   Выигрыш упущен на 36-м ходу
   90% → 51%
   Соперник уже грозил ходом Rxc5, забирая вашего коня. 36.b3 этому не мешает.
@@ -1370,7 +1374,7 @@ chesscom-073
   Решил не один ход
   Позиция ухудшалась понемногу
   2-й ход: 47%, 7-й ход: 23%, 11-й ход: 8%.
-  Ваша точность 89%, точность соперника 95%.
+  Ваша точность 90%, точность соперника 96%.
   Здесь не было одной решающей ошибки. Найдите, где шансы начали падать, и сравните там свой ход.
   После 10 ходов вы сильно отставали.
   Вы потратили на ходы 3:57, соперник 4:36.
@@ -1378,12 +1382,12 @@ chesscom-073
 
 chesscom-076
   Вам поставили мат, вы играли за белых.
-  Ваш шанс был на 42-м ходу
-  Выигрыш упущен на 42-м ходу
-  80% → 50%
-  42.Qf3 упускает ваше преимущество: игра снова равна.
-  Ваш ход занял 1 секунду.
-  Сыграйте этот ход ещё раз и сравните оба варианта на доске.
+  Партия решилась на 48-м ходу
+  Всё решил 48-й ход
+  50% → 2%
+  48.Qg2 допускает 48…⁠Rxg1+ и серию шахов вашему королю.
+  Ваш ход занял 3 секунды.
+  Когда ваш король открыт, сначала проверяйте шахи соперника.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 2:56, соперник 2:58.
   26…⁠Rg4 упускает преимущество соперника: игра снова равна.
@@ -1487,8 +1491,9 @@ chesscom-095
 
 chesscom-097
   Ничья, вы играли за чёрных.
-  Было 19%, и вы спасли ничью
-  Без одного решающего момента
+  Ничья, но шансы были у соперника
+  Никто не получил перевеса
+  Ваши шансы держались между 19% и 63%.
   Ваша точность 92%, точность соперника 94%.
   Сначала вас подвёл ход 25…⁠Rc8. Сыграйте этот ход ещё раз и сравните оба варианта на доске.
   После 10 ходов позиция была равной.
@@ -1540,10 +1545,11 @@ lichess-108
   Решил не один ход
   Позиция ухудшалась понемногу
   8-й ход: 47%, 14-й ход: 13%, 20-й ход: 7%.
-  Ваша точность 88%, точность соперника 95%.
+  Ваша точность 88%, точность соперника 96%.
   Здесь не было одной решающей ошибки. Найдите, где шансы начали падать, и сравните там свой ход.
   После 10 ходов вы сильно отставали.
   Вы потратили на ходы 0:39, соперник 0:39.
+  10…⁠Bxg4 был ошибкой. Лучший ответ на него: 11.hxg4.
 
 lichess-109
   Вы просрочили время, играя за чёрных.
@@ -1685,7 +1691,7 @@ lichess-205
   9…⁠Nd7 был ошибкой. Был ход с нападением на ферзя соперника.
   11.Qe4 не защищает от вашей угрозы.
   13.Qc2 не защищает от вашей угрозы Nxe4.
-  15…⁠Bg4 упускает ваше преимущество: игра снова равна.
   18.Rd1 даёт вам двойной удар по двум ладьям.
-  Можно было выиграть материал в течение 4 ходов. Вы сыграли 19…⁠Qd7."
+  Можно было выиграть материал в течение 4 ходов. Вы сыграли 19…⁠Qd7.
+  20.Be3 был ошибкой соперника. Лучший ответ: 20…⁠Qh3+."
 `;

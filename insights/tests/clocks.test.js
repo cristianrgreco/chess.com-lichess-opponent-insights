@@ -74,3 +74,9 @@ test("names the speed as each site does", () => {
   }
   expect(speedOf("lichess", null)).toBeNull();
 });
+
+test("doesn't guess when two time controls fit equally well", () => {
+  const spent = Array.from({ length: 80 }, () => 1);
+
+  expect(inferTimeControl(spent, [20, 20])).toBeNull();
+});

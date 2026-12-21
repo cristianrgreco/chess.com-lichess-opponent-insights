@@ -1,3 +1,5 @@
+import { lasting, passing } from "@/games/storage.js";
+
 const DATABASE = "games";
 const STORE = "analyses";
 const VERSION = 1;
@@ -26,10 +28,18 @@ async function withStore(mode, run) {
   }
 }
 
-export const ANALYSIS_VERSION = 3;
-const ANSWERS_VERSION = 2;
+export const ANALYSIS_VERSION = 4;
+const ANSWERS_VERSION = 3;
 const LIST_VERSION = 2;
-const nameOf = ({ site, id, side, moves }) => [site, id, side, moves.length].join("/");
+const HASH_SIZE = 2 ** 32;
+const hashOf = (words) =>
+  words.reduce(
+    (hash, word) =>
+      Array.from(String(word)).reduce((sum, letter) => (sum * 31 + letter.charCodeAt()) % HASH_SIZE, hash),
+    7,
+  );
+const nameOf = ({ site, id, side, result, ending, moves }) =>
+  [site, id, side, hashOf([result, ending, ...moves.map(({ uci }) => uci)]).toString(36)].join("/");
 export const keyOf = (game) => `${ANALYSIS_VERSION}/${nameOf(game)}`;
 
 export const saveAnalysis = (game, analysis) => withStore("readwrite", (store) => store.put(analysis, keyOf(game)));
@@ -49,35 +59,35 @@ export const saveList = (site, username, list) =>
 export const readList = (site, username) => withStore("readonly", (store) => store.get(listKeyOf(site, username)));
 
 const PAUSED = "reading-paused";
-export const readIsPaused = () => localStorage.getItem(PAUSED) === "true";
-export const saveIsPaused = (isPaused) => localStorage.setItem(PAUSED, String(isPaused));
+export const readIsPaused = () => lasting.get(PAUSED) === "true";
+export const saveIsPaused = (isPaused) => lasting.set(PAUSED, String(isPaused));
 
 const PLAYERS = "players";
 export function readPlayers() {
   try {
-    return JSON.parse(localStorage.getItem(PLAYERS)) ?? {};
+    return JSON.parse(lasting.get(PLAYERS)) ?? {};
   } catch {
     return {};
   }
 }
-export const savePlayers = (players) => localStorage.setItem(PLAYERS, JSON.stringify(players));
+export const savePlayers = (players) => lasting.set(PLAYERS, JSON.stringify(players));
 
 const PRACTISED = "practised";
 export function readPractised() {
   try {
-    return JSON.parse(localStorage.getItem(PRACTISED)) ?? {};
+    return JSON.parse(lasting.get(PRACTISED)) ?? {};
   } catch {
     return {};
   }
 }
-export const savePractised = (practised) => localStorage.setItem(PRACTISED, JSON.stringify(practised));
+export const savePractised = (practised) => lasting.set(PRACTISED, JSON.stringify(practised));
 
 const VIEWED = "viewed";
 const MOST_VIEWED = 2000;
 const viewedKeyOf = ({ site, id, side }) => [site, id, side].join("/");
 function readViewed() {
   try {
-    return JSON.parse(localStorage.getItem(VIEWED)) ?? [];
+    return JSON.parse(lasting.get(VIEWED)) ?? [];
   } catch {
     return [];
   }
@@ -88,39 +98,39 @@ export function findViewed(games) {
 }
 export function saveViewed(game) {
   const others = readViewed().filter((key) => key !== viewedKeyOf(game));
-  localStorage.setItem(VIEWED, JSON.stringify([viewedKeyOf(game), ...others].slice(0, MOST_VIEWED)));
+  lasting.set(VIEWED, JSON.stringify([viewedKeyOf(game), ...others].slice(0, MOST_VIEWED)));
 }
 
 const HAS_EXTENSION = "has-extension";
-export const readHasExtension = () => localStorage.getItem(HAS_EXTENSION) === "true";
-export const saveHasExtension = () => localStorage.setItem(HAS_EXTENSION, "true");
+export const readHasExtension = () => lasting.get(HAS_EXTENSION) === "true";
+export const saveHasExtension = () => lasting.set(HAS_EXTENSION, "true");
 
 const BOARDS = "boards";
 export function readBoards() {
   try {
-    return JSON.parse(localStorage.getItem(BOARDS)) ?? {};
+    return JSON.parse(lasting.get(BOARDS)) ?? {};
   } catch {
     return {};
   }
 }
-export const saveBoards = (boards) => localStorage.setItem(BOARDS, JSON.stringify(boards));
+export const saveBoards = (boards) => lasting.set(BOARDS, JSON.stringify(boards));
 
 export async function forgetEverything() {
-  localStorage.clear();
-  sessionStorage.clear();
+  lasting.clear();
+  passing.clear();
   await toPromise(indexedDB.deleteDatabase(DATABASE)).catch((err) => console.log("Couldn't clear the storage", err));
 }
 
 const VERDICTS = "verdicts";
 export function readVerdicts() {
   try {
-    return JSON.parse(localStorage.getItem(VERDICTS)) ?? {};
+    return JSON.parse(lasting.get(VERDICTS)) ?? {};
   } catch {
     return {};
   }
 }
-export const saveVerdicts = (verdicts) => localStorage.setItem(VERDICTS, JSON.stringify(verdicts));
+export const saveVerdicts = (verdicts) => lasting.set(VERDICTS, JSON.stringify(verdicts));
 
 const LANGUAGE = "language";
-export const readLanguage = () => localStorage.getItem(LANGUAGE);
-export const saveLanguage = (code) => localStorage.setItem(LANGUAGE, code);
+export const readLanguage = () => lasting.get(LANGUAGE);
+export const saveLanguage = (code) => lasting.set(LANGUAGE, code);

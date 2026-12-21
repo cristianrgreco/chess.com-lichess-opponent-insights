@@ -4,12 +4,25 @@ import { readGame } from "@/postgame/read-game.js";
 const ANALYSIS_PAGE = "src/offscreen/index.html";
 const LONGEST_ANALYSIS_MS = 30_000;
 const SHORTEST_GAME = 10;
+const LONGEST_ANSWER_MS = 500;
 
 let analyses = 0;
 let stops = 0;
 let pageSteps = Promise.resolve();
 
 const giveUpAfter = (ms) => new Promise((resolve) => setTimeout(() => resolve(null), ms));
+
+const isPlayingIn = ({ id }) =>
+  Promise.race([
+    chrome.tabs.sendMessage(id, { action: "IS_GAME_ON" }).catch(() => false),
+    giveUpAfter(LONGEST_ANSWER_MS),
+  ]);
+
+async function isAnyGameOn() {
+  const tabs = await chrome.tabs.query({});
+  const answers = await Promise.all(tabs.map(isPlayingIn));
+  return answers.includes(true);
+}
 const onPage = (step) => (pageSteps = pageSteps.then(step, step));
 
 const openAnalysisPage = () =>
@@ -48,7 +61,8 @@ export async function findCard(payload, tabId = null) {
   const game = readGame(payload.game);
   if (!game || game.moves.length < SHORTEST_GAME) return null;
   const stopsBefore = stops;
-  const card = await analyse(payload, tabId);
+  const mayAnalyse = !(await isAnyGameOn()) && stops === stopsBefore;
+  const card = mayAnalyse ? await analyse(payload, tabId) : null;
   return (stops === stopsBefore && card) || createFactCard(game);
 }
 

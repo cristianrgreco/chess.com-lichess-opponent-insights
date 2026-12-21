@@ -85,7 +85,7 @@ accuracy: 82 and 47
 
 exports[`chesscom-009 > tells the expected story 1`] = `
 "lost by time: thrownAway, plain
-headline: aheadThenLost 25 27
+headline: aheadThenLevel 25 27
 card: theyMissedPiece
 accuracy: 78 and 83
   they 2…g6 47>90 fork
@@ -180,9 +180,10 @@ exports[`chesscom-028 > tells the expected story 1`] = `
 "won by resignation: wonByTheirMistake, plain
 headline: inControl 5
 card: longThink
-accuracy: 86 and 75
+accuracy: 88 and 75
 * they 5.f5 54>76 better
-  they 13.Nxe5 65>88 trapped
+  they 13.Nxe5 65>90 trapped
+  you 13…Nxe2 90>72 gainsTime
   they 15.Bf4 70>91 fork"
 `;
 
@@ -340,7 +341,7 @@ accuracy: 83 and 86
 
 exports[`chesscom-061 > tells the expected story 1`] = `
 "lost by resignation: thrownAway, strong
-headline: aheadThenLost 13 36
+headline: aheadThenLevel 13 36
 card: whereTurned
 accuracy: 78 and 82
   you 12.Be3 42>32 better
@@ -379,21 +380,21 @@ exports[`chesscom-073 > tells the expected story 1`] = `
 "lost by resignation: outplayed, middle
 headline: outplayed
 card: whereTurned
-accuracy: 89 and 95
+accuracy: 90 and 96
   you 7…d6 23>13 better"
 `;
 
 exports[`chesscom-076 > tells the expected story 1`] = `
-"lost by checkmate: thrownAway, strong
-headline: chanceCame 42
+"lost by checkmate: lostInOneMove, strong
+decided, headline: decidedOn 48
 card: theyMissedMate
 accuracy: 81 and 88
   they 26…Rg4 27>48 lostAdvantage
   they 35…Rf8 49>71 kingAttack
   you 36.Qxb4 71>51 lostAdvantage
   they 41…Qf5 66>80 better
-* you 42.Qf3 80>50 lostAdvantage
-  you 48.Qg2 50>2 kingAttack"
+  you 42.Qf3 80>50 lostAdvantage
+* you 48.Qg2 50>2 kingAttack"
 `;
 
 exports[`chesscom-077 > tells the expected story 1`] = `
@@ -463,8 +464,8 @@ accuracy: 98 and 97"
 `;
 
 exports[`chesscom-097 > tells the expected story 1`] = `
-"drew by other: savedDraw, strong
-headline: savedDraw 19
+"drew by other: evenDraw, strong
+headline: drawTheyWereBetter
 card: longThink
 accuracy: 92 and 94
   you 25…Rc8 48>19 better
@@ -507,7 +508,8 @@ exports[`lichess-108 > tells the expected story 1`] = `
 "lost by resignation: outplayed, middle
 headline: outplayed
 card: resignedWithTime
-accuracy: 88 and 95"
+accuracy: 88 and 96
+  you 10…Bxg4 30>22 better"
 `;
 
 exports[`lichess-109 > tells the expected story 1`] = `
@@ -608,11 +610,11 @@ exports[`lichess-205 > tells the expected story 1`] = `
 "lost by time: outOfTimeAhead, strong
 headline: outOfTimeAhead
 card: missedMate
-accuracy: 84 and 80
+accuracy: 83 and 79
   you 9…Nd7 59>46 gainsTime
   they 11.Qe4 48>58 betterDefence
   they 13.Qc2 56>69 betterDefence
-  you 15…Bg4 70>55 lostAdvantage
   they 18.Rd1 63>88 fork
-  you 19…Qd7 87>60 missesMaterial"
+  you 19…Qd7 87>60 missesMaterial
+  they 20.Be3 60>84 gainsTime"
 `;

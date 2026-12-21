@@ -4,7 +4,7 @@ import { accuracyOf, winningChance } from "./chances.js";
 import { agreeOn, explainMove, isConcrete } from "./explain.js";
 import { isMine } from "./game.js";
 import { findHook, isAboutOneMove, isMissedPiece } from "./hook.js";
-import { findMoments, findSwings, levelOf, tellStory } from "./story.js";
+import { findMoments, findRivals, findSwings, levelOf, tellStory } from "./story.js";
 
 export const NODES = { read: 10_000, recheck: 100_000, reason: 400_000, settle: 1_000_000, threat: 100_000 };
 const RECHECKED_SWING = 8;
@@ -56,15 +56,14 @@ export async function analyseGame(
     return explanations.get(ply);
   };
 
-  let story;
-  const retell = async () => {
+  let story = tellStory(game, chancesOf(game, evaluations));
+  for (let i = 0; i < MOST_RETELLINGS && story.kind !== "tooShort"; i++) {
+    const contenders = [story.turn, ...findRivals(game, chancesOf(game, evaluations), story)];
+    const unchecked = contenders.filter((ply) => ply !== null && !explanations.has(ply));
+    if (unchecked.length === 0) break;
+    await Promise.all(unchecked.map(explain));
     story = tellStory(game, chancesOf(game, evaluations));
-    for (let i = 0; i < MOST_RETELLINGS && story.turn !== null && !explanations.has(story.turn); i++) {
-      await explain(story.turn);
-      story = tellStory(game, chancesOf(game, evaluations));
-    }
-  };
-  await retell();
+  }
   const level = levelOf(game.players?.you.rating ?? null);
   const hook = await checkHook(game, engine, findHook(game));
   const shown = focus ?? (startsWithHook && isAboutOneMove(hook) ? hook.ply : null);
@@ -91,7 +90,6 @@ export async function analyseGame(
       onUpdate(describe(false));
     }),
   );
-  if (!onlyTheStory) await retell();
   const analysis = describe(true);
   onUpdate(analysis);
   return analysis;

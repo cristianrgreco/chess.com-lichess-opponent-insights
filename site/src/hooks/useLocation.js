@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { passing } from "@/games/storage.js";
 
 const MOVED = "site:moved";
 const readAddress = () => window.location.pathname + window.location.search + window.location.hash;
@@ -26,9 +27,17 @@ export function replaceQuery(changes) {
   window.dispatchEvent(new Event(MOVED));
 }
 
+export function dropFlags(names) {
+  const { pathname, search, hash } = window.location;
+  const flags = new URLSearchParams(hash.slice(1));
+  if (!names.some((name) => flags.has(name))) return;
+  names.forEach((name) => flags.delete(name));
+  window.history.replaceState(null, "", `${pathname}${search}${flags.size ? `#${flags}` : ""}`);
+}
+
 const GAMES_QUERY = "games-query";
-export const rememberGamesQuery = () => sessionStorage.setItem(GAMES_QUERY, window.location.search);
-export const gamesAddress = () => `/games${sessionStorage.getItem(GAMES_QUERY) ?? ""}`;
+export const rememberGamesQuery = () => passing.set(GAMES_QUERY, window.location.search);
+export const gamesAddress = () => `/games${passing.get(GAMES_QUERY) ?? ""}`;
 
 export function useLocation() {
   const address = useSyncExternalStore(subscribe, readAddress);

@@ -5,6 +5,8 @@ import {
   CHESSCOM_GAME_URL,
   expect,
   fixture,
+  FONTS_FOLDER,
+  HEADLINE_FONT,
   LICHESS_GAME_URL,
   loadedPanel,
   setLichessAccessToken,
@@ -15,7 +17,6 @@ import { createScenes } from "./store-scenes.js";
 import { STORE_TEXTS } from "./store-texts.js";
 
 const SCENE_URL = "https://store.test/";
-const FONTS = path.join(import.meta.dirname, "..", "..", "node_modules", "@fontsource-variable");
 const WEBSITE_PICTURES = ["better-move", "solved", "solved-card", "habit-1", "habit-2", "habit-3", "habit-4"];
 const WHOLE_POSITION =
   ".ca_position { position: fixed; inset: 0 auto auto 0; z-index: 99999; width: 800px !important; height: 800px !important; max-width: none; border-radius: 0 }";
@@ -64,7 +65,7 @@ for (const language of ["en", "ru"]) {
       await page.route(`${SCENE_URL}**`, (route) => {
         const [, folder, ...names] = new URL(route.request().url()).pathname.split("/");
         if (folder === "pictures") return route.fulfill({ body: pictures.get(path.parse(names[0]).name) });
-        if (folder === "fonts") return route.fulfill({ path: path.join(FONTS, ...names) });
+        if (folder === "fonts") return route.fulfill({ path: path.join(FONTS_FOLDER, ...names) });
         return route.fulfill({ path: fixture("pages", "store-scene.html"), contentType: "text/html" });
       });
       await page.goto(SCENE_URL);
@@ -89,6 +90,7 @@ test("small promo tile", async ({ page }) => {
   await page.route(tileUrl, (route) =>
     route.fulfill({ path: fixture("pages", "promo-tile.html"), contentType: "text/html" }),
   );
+  await page.route("https://promo.test/fonts/archivo.woff2", (route) => route.fulfill({ path: HEADLINE_FONT }));
   await page.route("https://promo.test/icons/logo.png", (route) =>
     route.fulfill({ path: path.join(import.meta.dirname, "..", "..", "icons", "logo.png") }),
   );
@@ -96,5 +98,6 @@ test("small promo tile", async ({ page }) => {
   await page.goto(tileUrl);
 
   await expect(page.locator(".board i")).toHaveCount(64);
+  await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(["promo", "small-tile.png"]);
 });

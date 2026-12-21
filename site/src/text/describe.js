@@ -360,7 +360,7 @@ const ADVICE = {
   missesPiece: "free",
   losesMaterial: "captures",
   trapped: "captures",
-  allowsMate: "king",
+  allowsMate: "checks",
   kingAttack: "king",
   perpetualCheck: "king",
   missesMate: "mate",

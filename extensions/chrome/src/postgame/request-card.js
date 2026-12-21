@@ -4,7 +4,10 @@ import { locale } from "@/shared/i18n.js";
 
 export const canRequestCards = () => Boolean(chrome.runtime?.id);
 
+let requested = 0;
+
 export async function requestCard(game) {
+  requested++;
   try {
     const [card, colours] = await Promise.all([
       chrome.runtime.sendMessage({ action: "FIND_POSTGAME_CARD", payload: { game, language: locale } }),
@@ -17,6 +20,8 @@ export async function requestCard(game) {
   } catch (err) {
     console.log("Couldn't ask for the postgame card", err);
     return null;
+  } finally {
+    requested--;
   }
 }
 
@@ -27,4 +32,8 @@ export async function stopAnalysis() {
   } catch (err) {
     console.log("Couldn't stop the analysis", err);
   }
+}
+
+export function stopOwnAnalysis() {
+  if (requested > 0) stopAnalysis();
 }

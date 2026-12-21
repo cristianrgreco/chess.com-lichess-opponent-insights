@@ -177,6 +177,7 @@ function describeWin(text, analysis, { quiz, attempt }) {
 }
 
 const CLEARLY_LESS = 5;
+const CLEARLY_BETTER = 15;
 
 function describeVerdict(text, analysis, view) {
   const { t } = text;
@@ -193,7 +194,12 @@ function describeVerdict(text, analysis, view) {
   const swing = suffix ? "" : t("accuracy", { accuracy: Math.round(chance) });
   if (!isGood) {
     const why = reply ? t(`notItWhy${suffix}`, { reply, chance: Math.round(chance) }) : t("takeBackAndLook");
-    return { heading: t("notIt", { move: move.san }), swing, isGood, sentences: [why] };
+    const helps = quiz.after !== undefined && chance >= quiz.after + CLEARLY_BETTER;
+    const drop =
+      suffix || quiz.top === undefined
+        ? swing
+        : t("swing", { before: Math.round(quiz.top), after: Math.round(chance) });
+    return { heading: t(helps ? "helps" : "notIt", { move: move.san }), swing: drop, isGood, sentences: [why] };
   }
   const isBest = quiz.top === undefined || move.san === quiz.answer || chance >= quiz.top - CLEARLY_LESS;
   return {
@@ -210,10 +216,13 @@ function describeSolution(text, analysis, { fen, quiz, attempt: { move, chance, 
   if (after.isGameOver()) return [t("endsGame")];
   const { captured } = new Chess(fen).moves({ verbose: true }).find(({ san }) => san === move.san);
   const threat = quiz.isReply || quiz.wins?.kind.startsWith("misses") ? null : quiz.wins?.replyUci;
-  const isStopped = threat && !after.moves({ verbose: true }).some(({ from, to }) => threat.startsWith(from + to));
+  const theirMove = threat && after.moves({ verbose: true }).find(({ from, to }) => threat.startsWith(from + to));
+  const isStopped = threat && !theirMove;
+  const isGuarded = theirMove && quiz.wins.reply.endsWith("#") && !theirMove.san.endsWith("#");
   const sentences = [
     captured && t("solution_takes", { piece: captured }),
     isStopped && t("solution_stops", { reply: quiz.wins.reply }),
+    isGuarded && t("solution_guards", { reply: quiz.wins.reply.replace("#", "") }),
   ].filter(Boolean);
   if (quiz.after === undefined) {
     const now = isPlain(analysis)

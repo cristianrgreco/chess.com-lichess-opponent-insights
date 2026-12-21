@@ -50,10 +50,10 @@ function readSide(document) {
 
 function isOwnGame(document, { winner, side, wasPlaying }) {
   if (document.documentElement.classList.contains("user-logged-out")) return false;
-  if (wasPlaying) return true;
   const header = document.querySelector(".game-over-modal-header-component");
-  if (!header || winner !== side) return false;
-  return !header.matches(".game-over-modal-header-whiteWon, .game-over-modal-header-blackWon");
+  const hasWon = header && !header.matches(".game-over-modal-header-whiteWon, .game-over-modal-header-blackWon");
+  if (wasPlaying) return !header || winner === "nobody" || hasWon === (winner === side);
+  return Boolean(hasWon) && winner === side;
 }
 
 function readMoves(document) {

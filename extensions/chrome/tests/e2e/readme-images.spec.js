@@ -3,6 +3,7 @@ import {
   CHESSCOM_GAME_URL,
   expect,
   fixture,
+  HEADLINE_FONT,
   LICHESS_GAME_URL,
   loadedPanel,
   setLichessAccessToken,
@@ -66,6 +67,7 @@ test("hero", async ({ page, serviceWorker, api }) => {
   for (const [url, response] of [
     [HERO_URL, { path: fixture("pages", "readme-hero.html"), contentType: "text/html" }],
     ["**/icons/logo.png", { path: path.join(import.meta.dirname, "..", "..", "icons", "logo.png") }],
+    ["**/fonts/archivo.woff2", { path: HEADLINE_FONT }],
     ["**/panels/chesscom.png", { body: chesscomPanel, contentType: "image/png" }],
     ["**/panels/lichess.png", { body: lichessPanel, contentType: "image/png" }],
   ]) {

@@ -4,7 +4,7 @@ import { addressOf } from "@/components/GameRow.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PlayerForm } from "@/components/PlayerForm.jsx";
 import { SOURCE_URL, STORE_URL } from "@/config.js";
-import { isPlain, toneOf, turnOf } from "@/game/moments.js";
+import { arrowOf, isPlain, toneOf, turnOf } from "@/game/moments.js";
 import { markMove } from "@/game/puzzle.js";
 import { findWorthALook } from "@/game/worth-a-look.js";
 import { keyOf, readHasExtension, readPlayers } from "@/games/saved.js";
@@ -12,7 +12,14 @@ import { useLibrary } from "@/hooks/useLibrary.js";
 import { useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
 import EXAMPLES from "@/pages/examples.json";
-import { describeHeadline, describeOpponent, describeResult, describeSwing, moveName } from "@/text/describe.js";
+import {
+  describeHeadline,
+  describeOpponent,
+  describeReason,
+  describeResult,
+  describeSwing,
+  moveName,
+} from "@/text/describe.js";
 
 const PICTURES = import.meta.glob("@extension/readme/chesscom-*.png", {
   eager: true,
@@ -88,61 +95,80 @@ function Examples({ isKnown }) {
   const { t, code } = text;
   const { games, storyOf, areStoriesReady } = useLibrary();
   const worth = findWorthALook(games, storyOf);
-  if (worth.length > 0) {
-    return (
-      <section className="home__examples">
-        <h2>{t("yourExamples")}</h2>
-        <div className="home__boards">
-          {worth.map((game) => (
-            <OwnGame key={keyOf(game)} game={game} analysis={storyOf(game)} />
-          ))}
-        </div>
-      </section>
-    );
-  }
+  const isWaiting = isKnown && !areStoriesReady;
+
   return (
-    <section className={`home__examples ${isKnown && !areStoriesReady ? "home__examples--waiting" : ""}`.trim()}>
-      <h2>{t("examples")}</h2>
+    <section className={`home__examples ${isWaiting ? "home__examples--waiting" : ""}`.trim()}>
+      <h2>{t(worth.length > 0 ? "yourExamples" : "examples")}</h2>
       <div className="home__boards">
-        {EXAMPLES.map(({ address, fen, move, uci, before, after, isFlipped, headline, outcome }) => (
-          <Link key={move} className="example" href={address}>
-            <Board
-              fen={fen}
-              isFlipped={isFlipped}
-              label={move}
-              site={address.split("/")[1]}
-              marks={markMove(uci, after < before ? "bad" : "good")}
-            />
-            <b>{headline[code]}</b>
-            <span>{t(outcome)}</span>
-            <span>
-              {t("chancesWere")} {t("swing", { before, after })}
-            </span>
-          </Link>
-        ))}
+        {worth.length > 0
+          ? worth.map((game, i) => (
+              <Example key={keyOf(game)} isMain={i === 0} {...describeOwn(text, game, storyOf(game))} />
+            ))
+          : EXAMPLES.map(({ address, headline, why, outcome, before, after, ...example }, i) => (
+              <Example
+                key={address}
+                {...example}
+                isMain={i === 0}
+                href={address}
+                site={address.split("/")[1]}
+                isGood={after > before}
+                headline={headline[code]}
+                why={why[code]}
+                outcome={t(outcome)}
+                swing={`${t("chancesWere")} ${t("swing", { before, after })}`}
+              />
+            ))}
       </div>
     </section>
   );
 }
 
-function OwnGame({ game, analysis }) {
-  const text = useText();
+function describeOwn(text, game, analysis) {
   const moment = turnOf(analysis);
   const swing = describeSwing(text, moment, analysis.level);
+  return {
+    href: addressOf(game),
+    site: game.site,
+    fen: game.positions[moment.ply + 1],
+    isFlipped: game.side === "black",
+    move: moveName(game, moment.ply),
+    uci: game.moves[moment.ply].uci,
+    arrow: arrowOf(game, moment),
+    isGood: toneOf(moment) === "good",
+    headline: describeHeadline(text, game, analysis),
+    why: describeReason(text, game, moment, analysis.level),
+    outcome: `${describeResult(text, game)} ${describeOpponent(text, game)}`,
+    swing: swing && (isPlain(analysis) ? swing : `${text.t("chancesWere")} ${swing}`),
+  };
+}
+
+function Example({ isMain, href, site, fen, isFlipped, move, uci, arrow, isGood, headline, why, outcome, swing }) {
+  const { t } = useText();
   return (
-    <Link className="example" href={addressOf(game)}>
+    <Link className={`example ${isMain ? "example--main" : ""}`.trim()} href={href}>
       <Board
-        fen={game.positions[moment.ply + 1]}
-        isFlipped={game.side === "black"}
-        label={moveName(game, moment.ply)}
-        site={game.site}
-        marks={markMove(game.moves[moment.ply].uci, toneOf(moment))}
+        fen={fen}
+        isFlipped={isFlipped}
+        label={move}
+        site={site}
+        marks={markMove(uci, isGood ? "good" : "bad")}
+        arrows={isMain && arrow ? [arrow] : []}
       />
-      <b>{describeHeadline(text, game, analysis)}</b>
-      <span>
-        {describeResult(text, game)} {describeOpponent(text, game)}
-      </span>
-      {swing && <span>{isPlain(analysis) ? swing : `${text.t("chancesWere")} ${swing}`}</span>}
+      {isMain ? (
+        <span className="example__words">
+          <b>{headline}</b>
+          <span className="example__why">{why}</span>
+          {swing && <span>{swing}</span>}
+          <span className="example__more">{t("seeWholeGame")}</span>
+        </span>
+      ) : (
+        <>
+          <b>{headline}</b>
+          <span>{outcome}</span>
+          {swing && <span>{swing}</span>}
+        </>
+      )}
     </Link>
   );
 }

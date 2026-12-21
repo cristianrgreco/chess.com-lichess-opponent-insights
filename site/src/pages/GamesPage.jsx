@@ -3,7 +3,7 @@ import { Choices } from "@/components/Choices.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { GamesOutline, PatternsOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
-import { FEWEST_LOST, Patterns } from "@/components/Patterns.jsx";
+import { ENOUGH_LOST, FEWEST_LOST, Patterns } from "@/components/Patterns.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, choicesOf, FILTERS, readChosen } from "@/game/filters.js";
 import { countPatterns, patternOf } from "@/game/patterns.js";
@@ -69,7 +69,8 @@ function GameList({ library }) {
   const { games, storyOf, hasOlder, isLoadingOlder, olderProblem } = library;
   const lost = games.filter((game) => game.result === "lost" && isReadable(game));
   const lostStories = lost.map(storyOf).filter(Boolean);
-  const patterns = lostStories.length >= FEWEST_LOST ? countPatterns(lostStories) : [];
+  const isTelling = lostStories.length >= FEWEST_LOST && lostStories.length >= Math.min(lost.length, ENOUGH_LOST);
+  const patterns = isTelling || library.isPaused ? countPatterns(lostStories) : [];
   const chosen = readChosen(query);
   const shown = applyFilters(games, chosen, storyOf);
   const viewed = findViewed(shown);
@@ -94,9 +95,23 @@ function GameList({ library }) {
   return (
     <>
       {patterns.length > 0 && (
-        <Patterns patterns={patterns} chosen={chosen.pattern} practice={practice} due={due} onChoose={choosePattern} />
+        <Patterns
+          patterns={patterns}
+          lost={lostStories.length}
+          chosen={chosen.pattern}
+          practice={practice}
+          due={due}
+          onChoose={choosePattern}
+        />
       )}
-      {patterns.length === 0 && lost.length >= FEWEST_LOST && lostStories.length < lost.length && <PatternsOutline />}
+      {patterns.length === 0 && !isTelling && !library.isPaused && lost.length >= FEWEST_LOST && <PatternsOutline />}
+      {patterns.length === 0 && (isTelling || lost.length < FEWEST_LOST) && practice && (
+        <div className="buttons">
+          <Link className="button button--main" href={practice}>
+            {t("practice")}
+          </Link>
+        </div>
+      )}
       <div className="games__filters">
         {visible.map(({ filter, options }) => (
           <Choices

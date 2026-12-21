@@ -10,6 +10,7 @@ const toPayload = (game) => ({
 const payload = toPayload(finishedGame("missedMate"));
 let offscreen;
 let sendMessage;
+let tabs;
 
 beforeEach(() => {
   let isOpen = false;
@@ -19,7 +20,8 @@ beforeEach(() => {
     closeDocument: vi.fn(async () => void (isOpen = false)),
   };
   sendMessage = vi.fn(async () => ENGINE_CARD);
-  vi.stubGlobal("chrome", { offscreen, runtime: { sendMessage, onMessage: { addListener: vi.fn() } } });
+  tabs = { query: vi.fn(async () => []), sendMessage: vi.fn(async () => false) };
+  vi.stubGlobal("chrome", { offscreen, tabs, runtime: { sendMessage, onMessage: { addListener: vi.fn() } } });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
@@ -68,6 +70,38 @@ test("stops at once when a game starts, and falls back to what the rules show", 
   expect((await card).hook.kind).toEqual("missedMate");
 });
 
+test("never opens the engine while a game is on in any tab", async () => {
+  tabs.query.mockResolvedValue([{ id: 1 }, { id: 2 }, { id: 3 }]);
+  tabs.sendMessage.mockImplementation(async (id) => {
+    if (id === 1) throw new Error("Nobody is listening");
+    return id === 3;
+  });
+
+  expect((await findCard(payload)).hook.kind).toEqual("missedMate");
+  expect(tabs.sendMessage).toHaveBeenCalledWith(3, { action: "IS_GAME_ON" });
+  expect(offscreen.createDocument).not.toHaveBeenCalled();
+});
+
+test("doesn't wait long for a tab that never answers", async () => {
+  tabs.query.mockResolvedValue([{ id: 1 }]);
+  tabs.sendMessage.mockReturnValue(new Promise(() => {}));
+
+  expect(await findCard(payload)).toEqual(ENGINE_CARD);
+});
+
+test("doesn't open the engine for a game that started while it was asking", async () => {
+  const answer = Promise.withResolvers();
+  tabs.query.mockResolvedValue([{ id: 1 }]);
+  tabs.sendMessage.mockReturnValue(answer.promise);
+  const card = findCard(payload);
+
+  await stopAnalyses();
+  answer.resolve(false);
+
+  expect((await card).hook.kind).toEqual("missedMate");
+  expect(offscreen.createDocument).not.toHaveBeenCalled();
+});
+
 test.each([
   ["has no answer", () => sendMessage.mockResolvedValue(null)],
   ["can't start", () => offscreen.createDocument.mockRejectedValue(new Error("No page"))],
@@ -100,15 +134,13 @@ test("never opens the engine for a game that isn't finished, or is very short", 
 });
 
 test("passes the engine's progress on to the page that asked", async () => {
-  const tabsSend = vi.fn(async () => {});
-  chrome.tabs = { sendMessage: tabsSend };
   answerCardRequests();
   const [[listener]] = chrome.runtime.onMessage.addListener.mock.calls;
 
   listener({ action: "POSTGAME_PROGRESS", tabId: 7, read: 12, total: 40 }, {}, () => {});
   listener({ action: "POSTGAME_PROGRESS", tabId: null, read: 12, total: 40 }, {}, () => {});
 
-  expect(tabsSend).toHaveBeenCalledExactlyOnceWith(7, { action: "POSTGAME_PROGRESS", read: 12, total: 40 });
+  expect(tabs.sendMessage).toHaveBeenCalledExactlyOnceWith(7, { action: "POSTGAME_PROGRESS", read: 12, total: 40 });
 });
 
 test("answers the page, even when the game can't be read", async () => {

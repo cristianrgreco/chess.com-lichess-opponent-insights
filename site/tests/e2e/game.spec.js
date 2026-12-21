@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { addressOf, gameCalled } from "./fixtures.js";
 
 const card = (page) => page.locator(".card").first();
-const heading = (page) => card(page).getByRole("heading");
+const heading = (page) => card(page).getByRole("heading", { level: 2 });
 
 test("explains a game carried in the link, without asking either site", async ({ page }) => {
   const outside = [];

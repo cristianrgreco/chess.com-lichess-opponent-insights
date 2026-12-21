@@ -150,6 +150,89 @@ test("uses the page's whole width for the list and the patterns", async ({ page 
   expect(await widthOf(".game-row")).toEqual(width);
 });
 
+test("forgets that a game came from the card, so that a copied link is just a game", async ({ page, context }) => {
+  const reports = await receiveReports(page);
+  await page.goto(`${addressOf(gameCalled("chesscom-031"), { card: true, move: 26 })}&card=stockfish`);
+  await expect(page.locator(".advice")).toBeVisible();
+  const link = page.url();
+  expect(link).not.toMatch(/[&#](?:from|card|move)=/);
+
+  await page.reload();
+  await expect(page.locator(".advice")).toBeVisible();
+  expect(reports.filter(({ type }) => type === "card")).toHaveLength(1);
+
+  const friend = await context.browser().newContext({ baseURL: new URL(link).origin });
+  const theirPage = await friend.newPage();
+  await theirPage.goto(link);
+  await expect(theirPage.locator(".advice")).toBeVisible();
+  expect(await theirPage.evaluate(() => Object.keys(localStorage))).not.toContain("players");
+  await friend.close();
+});
+
+test("shows saved games and what was found in them before the site answers", async ({ page }) => {
+  await showChesscomGames(page, LISTED);
+  await page.addInitScript(() => localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" })));
+  await page.goto("/games?lang=en");
+  await expect(rows(page)).toHaveCount(LISTED.length);
+  await everythingRead(page);
+  const headline = await rows(page).first().locator("b").first().textContent();
+
+  await page.route("https://api.chess.com/**", () => new Promise(() => {}));
+  await page.reload();
+
+  await expect(rows(page).first().locator("b").first()).toHaveText(headline);
+  await expect(page.locator(".pattern, .game-row__pattern:not(:empty)").first()).toBeVisible();
+});
+
+test("stops the engine while the tab is hidden, and carries on afterwards", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.engines = 0;
+    const { Worker: RealWorker } = window;
+    window.Worker = class extends RealWorker {
+      constructor(...options) {
+        super(...options);
+        window.engines++;
+      }
+      terminate() {
+        window.engines--;
+        super.terminate();
+      }
+    };
+    let state = "visible";
+    Object.defineProperty(document, "visibilityState", { get: () => state });
+    window.setVisibility = (next) => {
+      state = next;
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+  });
+  await page.goto(addressOf(gameCalled("chesscom-062")));
+  await expect.poll(() => page.evaluate(() => window.engines)).toBeGreaterThan(0);
+
+  await page.evaluate(() => window.setVisibility("hidden"));
+  expect(await page.evaluate(() => window.engines)).toBe(0);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(() => window.engines)).toBe(0);
+
+  await page.evaluate(() => window.setVisibility("visible"));
+  await expect(page.locator(".advice")).toBeVisible();
+});
+
+test("works in a browser that refuses to keep anything", async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const name of ["localStorage", "sessionStorage"]) {
+      Object.defineProperty(window, name, {
+        get() {
+          throw new DOMException("The operation is insecure.", "SecurityError");
+        },
+      });
+    }
+  });
+
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost");
+});
+
 test("says which games the player has viewed, and not which ones have been read", async ({ page }) => {
   await showGames(page, LISTED);
   await everythingRead(page);
@@ -342,7 +425,7 @@ test("shows a returning player their own games on the home page, instead of the 
 
   await expect(page.getByRole("heading", { name: "Worth a look from your games" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Or open an example" })).toHaveCount(0);
-  await expect(page.locator(".example")).toHaveCount(4);
+  await expect(page.locator(".example")).toHaveCount(3);
   expect(new Set(requests)).toEqual(new Set(["localhost"]));
   const headline = await page.locator(".example b").first().textContent();
   await page.locator(".example").first().click();
@@ -477,8 +560,7 @@ test("counts a visit from the card and how long the analysis took, without sayin
 
   await page.reload();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost");
-  await expect.poll(() => reports).toHaveLength(3);
-  expect(reports[2]).toEqual({ type: "card", hasStockfish: true });
+  expect(reports).toHaveLength(2);
 });
 
 test("counts an analysis that failed", async ({ page }) => {
@@ -528,7 +610,7 @@ const question = (page) => page.locator(".practice__progress span");
 const solveFirst = async (page) => {
   await page.getByRole("button", { name: "a4, queen, White" }).click();
   await page.getByRole("button", { name: "c2, bishop, Black" }).click();
-  await expect(page.locator(".card").getByRole("heading")).toHaveText("Qxc2 works");
+  await expect(page.locator(".card").getByRole("heading", { level: 2 })).toHaveText("Qxc2 works");
 };
 
 test("replays the player's own mistakes, says why each answer works, and sums up", async ({ page }) => {
@@ -581,7 +663,7 @@ test("starts replaying with the first position found, without waiting for the re
   await showGames(page, [...PRACTICE, "chesscom-037", "chesscom-002", "chesscom-006", "chesscom-010"]);
   await page.goto("/practice?lang=en");
 
-  await expect(page.locator(".card").getByRole("heading")).toHaveText("What would you play?");
+  await expect(page.locator(".card").getByRole("heading", { level: 2 })).toHaveText("What would you play?");
   expect(await status(page).count()).toEqual(0);
   await expect(question(page)).toHaveText("1 of 5");
 });
@@ -595,7 +677,7 @@ test("offers to go on reading when that's what replaying needs", async ({ page }
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reading your games is paused");
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.locator(".card").getByRole("heading")).toHaveText("What would you play?");
+  await expect(page.locator(".card").getByRole("heading", { level: 2 })).toHaveText("What would you play?");
 });
 
 test("has nothing to replay without lost games", async ({ page }) => {

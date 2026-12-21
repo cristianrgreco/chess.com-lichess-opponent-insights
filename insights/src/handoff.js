@@ -18,13 +18,14 @@ const decodeSquare = (letter) => {
 const encodeMove = (uci) =>
   encodeSquare(uci.slice(0, 2)) + encodeSquare(uci.slice(2, 4)) + (uci[4] ? PROMOTION + uci[4] : "");
 
-export function encodeGame({ side, result, ending, players, timeControl, finalClock, moves }) {
+export function encodeGame({ side, result, ending, speed, players, timeControl, finalClock, moves }) {
   const clocks = moves.map(({ clock }) => clock);
   const hasClocks = clocks.every((clock) => clock !== null);
   return new URLSearchParams({
     side,
     result,
     ending,
+    ...(speed === "daily" && { speed }),
     you: players.you.name ?? "",
     them: players.opponent.name ?? "",
     ratings: [players.you.rating, players.opponent.rating].map((rating) => rating ?? "").join("-"),
@@ -52,6 +53,7 @@ export function decodeGame({ site, id, hash }) {
     side: text("side"),
     result: text("result"),
     ending: text("ending"),
+    speed: text("speed") || null,
     players: {
       you: { name: text("you") || null, rating: yourRating },
       opponent: { name: text("them") || null, rating: theirRating ?? null },

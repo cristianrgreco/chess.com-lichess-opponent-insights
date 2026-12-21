@@ -4,8 +4,11 @@ import LichessApp from "./lichess/LichessApp";
 import ChesscomPageWrapper from "./chesscom/ChesscomPageWrapper";
 import { getLichessGameInfo, isLichessGamePage } from "./lichess/game-info.js";
 import { isChesscomGamePage } from "./chesscom/game-info.js";
+import { watchGames } from "./postgame/watch-games.js";
 
 const CHESSCOM_GAME_CHECK_INTERVAL_MS = 100;
+
+watchGames(window);
 
 if (document.location.hostname === "lichess.org" && isLichessGamePage(document)) {
   renderLichessApp();

@@ -82,6 +82,7 @@ async function readSavedList(player) {
 async function check(player) {
   const [site, username] = player;
   await readSavedList(player);
+  await readSavedStories();
   if (Date.now() - (checkedAt.get(nameOf(player)) ?? 0) < FRESH_MS) return;
   try {
     const latest = await readGames({ site, username, most: PAGE });

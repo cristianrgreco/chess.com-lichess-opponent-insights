@@ -531,10 +531,6 @@ main {
   scroll-margin-top: 16px;
 }
 
-.advice {
-  order: 4;
-}
-
 .moments {
   order: 5;
 }
@@ -1179,6 +1175,50 @@ a.button {
   gap: 12px;
 }
 
+.example.example--main {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 46%) minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+
+.example__words {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.example.example--main b {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.12;
+}
+
+.example.example--main .example__why {
+  color: var(--ink);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+}
+
+.example__more {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.card .advice {
+  border-top: 1px solid var(--line);
+  margin: 0 calc(-1 * var(--card-padding));
+  padding: 14px var(--card-padding) 0;
+}
+
+.card .advice h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
 .home__examples--waiting {
   visibility: hidden;
 }
@@ -1705,7 +1745,7 @@ a.button {
 
   .game {
     display: grid;
-    --board-width: min(50%, 740px, max(100svh - 300px, min(520px, 100svh - 284px)));
+    --board-width: min(50%, 740px, max(100svh - 324px, min(520px, 100svh - 308px)));
 
     grid-template-columns: minmax(0, var(--board-width)) minmax(0, 1fr);
     grid-template-rows: auto 1fr;

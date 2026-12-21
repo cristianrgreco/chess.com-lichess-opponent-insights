@@ -22,6 +22,7 @@ const COMMON_TIME_CONTROLS = [
   [1800, 20],
   [3600, 0],
 ];
+const CLEARLY_BETTER_SECONDS = 0.5;
 const TOLERANCE_SECONDS = 2;
 
 const ofColour = (values, offset) => values.filter((_, ply) => ply % 2 === offset);
@@ -80,10 +81,10 @@ export function inferTimeControl(spent, finalClocks) {
         return offset === toMove ? Math.max(0, -unrecorded) : Math.abs(unrecorded);
       }),
     );
-  const [best] = COMMON_TIME_CONTROLS.map((control) => ({ control, error: errorOf(control) })).toSorted(
+  const [best, second] = COMMON_TIME_CONTROLS.map((control) => ({ control, error: errorOf(control) })).toSorted(
     (a, b) => a.error - b.error,
   );
-  if (best.error > TOLERANCE_SECONDS) return null;
+  if (best.error > TOLERANCE_SECONDS || second.error - best.error < CLEARLY_BETTER_SECONDS) return null;
   const [initial, increment] = best.control;
   return { initial, increment };
 }

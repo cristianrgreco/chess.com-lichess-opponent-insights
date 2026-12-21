@@ -18,13 +18,13 @@ const storyOf = ({ id }) => stories[id];
 const idsOf = (found) => found.map(({ id }) => id).join("");
 
 test("shows the lost games that cost the most first", () => {
-  expect(idsOf(findWorthALook(games, storyOf, new Set()))).toEqual("bcda");
+  expect(idsOf(findWorthALook(games, storyOf, new Set()))).toEqual("bcd");
 });
 
 test("puts the games that the player has viewed last", () => {
-  expect(idsOf(findWorthALook(games, storyOf, new Set([games[1]])))).toEqual("cdab");
+  expect(idsOf(findWorthALook(games, storyOf, new Set([games[1]])))).toEqual("cda");
 });
 
 test("shows none until there are enough", () => {
-  expect(findWorthALook(games.slice(1), storyOf, new Set())).toEqual([]);
+  expect(findWorthALook(games.slice(2), storyOf, new Set())).toEqual([]);
 });

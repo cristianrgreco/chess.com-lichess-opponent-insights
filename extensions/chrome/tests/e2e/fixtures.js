@@ -5,6 +5,8 @@ import path from "node:path";
 import { readChesscomEnd, toLichessExport, writeChesscomModal, writeChesscomMoves } from "../finished-games.js";
 
 const EXTENSION_FOLDER = path.resolve(import.meta.dirname, "..", "..");
+export const FONTS_FOLDER = path.join(EXTENSION_FOLDER, "node_modules", "@fontsource-variable");
+export const HEADLINE_FONT = path.join(FONTS_FOLDER, "archivo", "files", "archivo-latin-wdth-normal.woff2");
 const API_URL = "https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod";
 
 export const LICHESS_GAME_URL = "https://lichess.org/abcd1234";

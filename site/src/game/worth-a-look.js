@@ -1,7 +1,7 @@
 import { costOf } from "@/game/patterns.js";
 import { findViewed } from "@/games/saved.js";
 
-const SHOWN = 4;
+const SHOWN = 3;
 
 export function findWorthALook(games, storyOf, viewed = findViewed(games)) {
   const worth = games

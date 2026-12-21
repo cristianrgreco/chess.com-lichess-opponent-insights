@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { moveNumber } from "@insights/board.js";
 import { isMine } from "@insights/game.js";
 import { decodeGame } from "@insights/handoff.js";
@@ -12,7 +12,7 @@ import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { readPlayers, saveHasExtension, savePlayers, saveViewed } from "@/games/saved.js";
 import { PROBLEMS, readGame, SiteError } from "@/games/sites.js";
 import { useAnalysis } from "@/hooks/useAnalysis.js";
-import { useLocation } from "@/hooks/useLocation.js";
+import { dropFlags, useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
 import { sendReport } from "@/reports.js";
 import { GameView } from "@/pages/GameView.jsx";
@@ -27,21 +27,34 @@ const NOT_FETCHED = {
   positions: ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"],
 };
 
-export function GamePage({ site, id }) {
-  const { hash, query } = useLocation();
-  const carried = useMemo(() => decodeGame({ site, id, hash }), [site, id, hash]);
+const ARRIVAL_FLAGS = ["from", "card", "move"];
+
+function readArrival({ site, id, hash }) {
   const flags = new URLSearchParams(hash.slice(1));
   const isFromCard = flags.get("from") === "card";
-  const isExample = flags.has("example");
-  const focus = isFromCard && flags.has("move") ? Number(flags.get("move")) : null;
   const card = flags.get("card");
+  return {
+    carried: decodeGame({ site, id, hash }),
+    isFromCard,
+    card,
+    isFromExtension: isFromCard || card !== null,
+    isExample: flags.has("example"),
+    focus: isFromCard && flags.has("move") ? Number(flags.get("move")) : null,
+  };
+}
+
+export function GamePage({ site, id }) {
+  const { hash, query } = useLocation();
+  const [arrival] = useState(() => readArrival({ site, id, hash }));
+  const { carried, isFromCard, card, isFromExtension, isExample, focus } = arrival;
   const username = query.get("as") ?? readPlayers()[site];
+
+  useEffect(() => dropFlags(ARRIVAL_FLAGS), []);
 
   useEffect(() => {
     if (card) sendReport({ type: "card", hasStockfish: card === "stockfish" });
   }, [card]);
 
-  const isFromExtension = isFromCard || card !== null;
   const player = isFromExtension ? (carried?.players.you.name ?? null) : null;
 
   useEffect(() => {
@@ -100,10 +113,10 @@ function FetchedGame({ site, id, username, side }) {
   );
 }
 
-const originalAddress = ({ site, id, side }) =>
+const originalAddress = ({ site, id, side, speed }) =>
   site === "lichess"
     ? `https://lichess.org/${id}${side === "black" ? "/black" : ""}`
-    : `https://www.chess.com/game/live/${id}`;
+    : `https://www.chess.com/game/${speed === "daily" ? "daily" : "live"}/${id}`;
 
 function GameLine({ game, isExample }) {
   const text = useText();
@@ -153,15 +166,17 @@ function AnalysedGame({ game, line, isFromCard, focus }) {
 
   if (analysis.phase === "failed") return <Message title={t("problem_engine")}>{t("problem_engineWhy")}</Message>;
   if (analysis.phase === "reading") {
-    return <Reading site={game.site} game={game} line={line} chances={analysis.chances} />;
+    return <Reading site={game.site} game={game} line={line} chances={analysis.chances} focus={focus} />;
   }
   return <GameView game={game} analysis={analysis} line={line} isFromCard={isFromCard} focus={focus} />;
 }
 
-function Reading({ site, game = NOT_FETCHED, line = <BlankLine />, chances = [] }) {
+function Reading({ site, game = NOT_FETCHED, line = <BlankLine />, chances = [], focus = null }) {
   const { t } = useText();
   const plies = game.moves.length;
   const read = Math.max(0, chances.length - 1);
+  const isRead = plies > 0 && read === plies;
+  const position = focus === null ? read : focus + 1;
   const { you, opponent } = game.players;
   const [biggest] = findSwings(chances)
     .filter(({ ply, change }) => (isMine(game, ply) ? -change : change) >= STANDS_OUT)
@@ -177,7 +192,9 @@ function Reading({ site, game = NOT_FETCHED, line = <BlankLine />, chances = [] 
             <progress max={plies || 1} value={read} aria-label={t("reading")} />
             <p>
               {plies
-                ? t("readingMove", { move: moveNumber(Math.max(0, read - 1)), total: Math.ceil(plies / 2) })
+                ? isRead
+                  ? t("explaining")
+                  : t("readingMove", { move: moveNumber(Math.max(0, read - 1)), total: Math.ceil(plies / 2) })
                 : t("gettingGame", { site: siteName(site) })}
             </p>
             {biggest ? (
@@ -192,7 +209,7 @@ function Reading({ site, game = NOT_FETCHED, line = <BlankLine />, chances = [] 
                 </p>
               </div>
             ) : (
-              <p>{t(plies && read === plies ? "explaining" : "nothingYet")}</p>
+              !isRead && <p>{t("nothingYet")}</p>
             )}
           </section>
         </>
@@ -200,9 +217,9 @@ function Reading({ site, game = NOT_FETCHED, line = <BlankLine />, chances = [] 
       board={
         <>
           <PlayerRow {...opponent} fallback={plies ? t("opponentFallback") : ""} clock={null} />
-          <Position chance={chances[read] ?? 50}>
+          <Position chance={chances[position] ?? chances[read] ?? 50}>
             <Board
-              fen={game.positions[read]}
+              fen={game.positions[position]}
               isFlipped={game.side === "black"}
               label={t("board")}
               hasLabels

@@ -17,7 +17,9 @@ export function checkHeadline(game, { story, chances }) {
   const isDrawn = game.result === "drew";
   const isOnTime = game.ending === "time";
   const claims = {
-    aheadThenLost: isLost && before >= 70 && untilTurn.filter((chance) => chance >= 70).length >= headline.moves,
+    aheadThenLost:
+      isLost && story.isFinal && before >= 70 && untilTurn.filter((chance) => chance >= 70).length >= headline.moves,
+    aheadThenLevel: isLost && before >= 70 && after >= 40 && later.some((chance) => chance >= 40),
     winningUntil: isLost && before >= 70 && after < before && chances[turn - 2] >= 60 && chances[turn - 4] >= 60,
     winningTwice: !isWon && peak >= 80 && chances.some((chance, ply) => chance < 60 && ply > chances.indexOf(peak) - 1),
     winUntil: isDrawn && before >= 58 && after < before && chances[turn - 2] >= 60,

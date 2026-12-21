@@ -1,6 +1,7 @@
 {
   "en": [
     "Ahead for 22 moves, lost on move 58",
+    "Ahead for 22 moves, level after move 58",
     "You were winning until move 58",
     "Winning twice, then lost",
     "Winning twice, but only a draw",
@@ -39,6 +40,7 @@
   ],
   "ru": [
     "Впереди 22 хода, поражение на 58-м ходу",
+    "Впереди 22 хода, равная игра после 58-го хода",
     "Вы выигрывали до 58-го хода",
     "Дважды выигрывали, но проиграли",
     "Дважды выигрывали, но ничья",

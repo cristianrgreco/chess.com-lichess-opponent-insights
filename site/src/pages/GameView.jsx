@@ -175,6 +175,17 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
             <h1>{headline}</h1>
             <div className="game__card" ref={story}>
               <Card {...card} isAboutChances={view.mode === "game" && !isPlain(analysis)} actions={actions}>
+                {view.mode === "game" && view.selected === null && (
+                  <section className="advice">
+                    <h3>{text.t("nextTime")}</h3>
+                    <p>{describeAdvice(text, game, analysis)}</p>
+                    {slip && (
+                      <button type="button" className="link-button" onClick={() => select(slip)}>
+                        {text.t("seeMove", { number: moveNumber(slip.ply) })}
+                      </button>
+                    )}
+                  </section>
+                )}
                 {view.mode === "game" && (
                   <Feedback
                     key={view.selected ?? "story"}
@@ -186,15 +197,6 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
                 )}
               </Card>
             </div>
-            <section className="advice">
-              <h2>{text.t("nextTime")}</h2>
-              <p>{describeAdvice(text, game, analysis)}</p>
-              {slip && (
-                <button type="button" className="link-button" onClick={() => select(slip)}>
-                  {text.t("seeMove", { number: moveNumber(slip.ply) })}
-                </button>
-              )}
-            </section>
           </>
         }
         board={

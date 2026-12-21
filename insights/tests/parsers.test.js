@@ -100,3 +100,13 @@ test("reads a Chess.com game quickly, whatever is in its comments", () => {
 
   expect(performance.now() - started).toBeLessThan(500);
 });
+
+test("never says that somebody who left the game resigned", () => {
+  const left = { ...CHESSCOM_GAME, black: { ...CHESSCOM_GAME.black, result: "abandoned" } };
+
+  expect(fromChesscom(left, "player")).toMatchObject({ result: "lost", ending: "other" });
+  expect(fromLichess({ ...LICHESS_GAME, status: "timeout" }, { username: "opponent" })).toMatchObject({
+    result: "lost",
+    ending: "other",
+  });
+});

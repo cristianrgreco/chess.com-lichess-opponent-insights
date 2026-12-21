@@ -6,7 +6,7 @@
     "message": "Chess.com/Lichess Opponent Insights"
   },
   "extensionDescription": {
-    "message": "Get insights about your opponent's openings, move times, and more on Chess.com and Lichess.org"
+    "message": "Opponent stats as your game starts: openings, form, clock habits. When it's over, a free analysis of the move that decided it."
   },
   "panelLabel": {
     "message": "Opponent insights"

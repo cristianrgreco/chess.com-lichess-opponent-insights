@@ -1,6 +1,6 @@
 import { horizonOf, joinLists, shownGames } from "@/games/library.js";
 
-const game = (id, playedAt, site = "chesscom") => ({ site, id, side: "white", moves: ["e4"], playedAt });
+const game = (id, playedAt, site = "chesscom") => ({ site, id, side: "white", moves: [{ uci: "e2e4" }], playedAt });
 const idsOf = (games) => games.map(({ id }) => id).join("");
 
 describe("joining the newest games with the saved ones", () => {

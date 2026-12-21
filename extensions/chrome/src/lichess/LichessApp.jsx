@@ -88,8 +88,8 @@ export default function LichessApp({ port, gameInfo }) {
   const summary = useMemo(() => userAnalytics && summarise(userAnalytics), [userAnalytics]);
 
   const signedOut = SIGNED_OUT.has(connection);
-  const card = usePostgameCard({ opponentColour: gameInfo.opponentColour });
-  const showsPostgame = card !== null && !signedOut && !leftPostgame;
+  const card = usePostgameCard({ opponentColour: gameInfo.opponentColour, isSignedOut: signedOut });
+  const showsPostgame = card !== null && !leftPostgame;
   const isRoomy = width >= ROOMY_WIDTH;
   const tabs = card ? [...TABS, isRoomy ? POSTGAME : { ...POSTGAME, icon: <Flag /> }] : TABS;
 

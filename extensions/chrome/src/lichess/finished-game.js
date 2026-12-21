@@ -5,6 +5,9 @@ const TOO_MANY_REQUESTS = 429;
 export const isLichessGameOver = (document) =>
   Boolean(document.querySelector(".result-wrap .result")?.textContent.trim());
 
+export const isPlayingOnLichess = (document) =>
+  document.body.classList.contains("playing") && !isLichessGameOver(document);
+
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function fetchFinishedLichessGame({ location, opponentColour }, signal) {

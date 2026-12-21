@@ -24,7 +24,7 @@ chesscom-007 In control from move 20
 chesscom-008 Losing, and you still won
   Their move let you checkmate them in 2 moves.
   [See move 20]
-chesscom-009 Ahead for 25 moves, lost on move 27
+chesscom-009 Ahead for 25 moves, level after move 27
   You put your rook on e7, where their king could take it.
   [See move 27]
 chesscom-010 Losing, and you still won
@@ -88,7 +88,7 @@ chesscom-053 In control from move 11
 chesscom-054 It came down to move 52
   You could have won a pawn at once. You played 52.c6.
   [See move 52]
-chesscom-061 Ahead for 13 moves, lost on move 36
+chesscom-061 Ahead for 13 moves, level after move 36
   They were already threatening Rxc5, taking your knight. 36.b3 didn’t stop it.
   [See move 36]
 chesscom-062 Winning twice, but only a draw
@@ -100,9 +100,9 @@ chesscom-071 Level until move 8
 chesscom-073 No single move lost this one
   You went from 47% on move 2 to 23% on move 7 and 8% on move 11.
   [See how it went]
-chesscom-076 Your chance came on move 42
-  42.Qf3 let your advantage go, and the game was level again.
-  [See move 42]
+chesscom-076 It came down to move 48
+  48.Qg2 allows 48…⁠Rxg1+, the start of a run of checks on your king.
+  [See move 48]
 chesscom-077 A close game, and a draw
   You never went above 52% or below 32%.
   [See how it went]
@@ -124,8 +124,8 @@ chesscom-092 It came down to move 41
 chesscom-095 An even game from start to finish
   You never went above 53% or below 44%.
   [See how it went]
-chesscom-097 Down to 19%, and you saved a draw
-  You played at 92% accuracy, and they played at 94%.
+chesscom-097 A draw, but they had the better chances
+  You never went above 63% or below 19%.
   [See how it went]
 chesscom-099 No single move lost this one
   You went from 47% on move 7 to 34% on move 9 and 9% on move 11.
@@ -181,7 +181,7 @@ chesscom-007 Всё под контролем с 20-го хода
 chesscom-008 Вы отыгрались и выиграли
   После хода соперника вы могли поставить мат за 2 хода.
   [Показать ход 20]
-chesscom-009 Впереди 25 ходов, поражение на 27-м ходу
+chesscom-009 Впереди 25 ходов, равная игра после 27-го хода
   Вы поставили ладью на e7, под удар короля соперника.
   [Показать ход 27]
 chesscom-010 Вы отыгрались и выиграли
@@ -245,7 +245,7 @@ chesscom-053 Всё под контролем с 11-го хода
 chesscom-054 Партия решилась на 52-м ходу
   Можно было выиграть пешку сразу. Вы сыграли 52.c6.
   [Показать ход 52]
-chesscom-061 Впереди 13 ходов, поражение на 36-м ходу
+chesscom-061 Впереди 13 ходов, равная игра после 36-го хода
   Соперник уже грозил ходом Rxc5, забирая вашего коня. 36.b3 этому не мешает.
   [Показать ход 36]
 chesscom-062 Дважды выигрывали, но ничья
@@ -257,9 +257,9 @@ chesscom-071 Равная игра до 8-го хода
 chesscom-073 Решил не один ход
   2-й ход: 47%, 7-й ход: 23%, 11-й ход: 8%.
   [Посмотреть партию]
-chesscom-076 Ваш шанс был на 42-м ходу
-  42.Qf3 упускает ваше преимущество: игра снова равна.
-  [Показать ход 42]
+chesscom-076 Партия решилась на 48-м ходу
+  48.Qg2 допускает 48…⁠Rxg1+ и серию шахов вашему королю.
+  [Показать ход 48]
 chesscom-077 Упорная игра и ничья
   Ваши шансы держались между 32% и 52%.
   [Посмотреть партию]
@@ -281,8 +281,8 @@ chesscom-092 Партия решилась на 41-м ходу
 chesscom-095 Равная игра от начала до конца
   Ваши шансы держались между 44% и 53%.
   [Посмотреть партию]
-chesscom-097 Было 19%, и вы спасли ничью
-  Ваша точность 92%, точность соперника 94%.
+chesscom-097 Ничья, но шансы были у соперника
+  Ваши шансы держались между 19% и 63%.
   [Посмотреть партию]
 chesscom-099 Решил не один ход
   7-й ход: 47%, 9-й ход: 34%, 11-й ход: 9%.

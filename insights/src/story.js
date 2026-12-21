@@ -14,6 +14,9 @@ const NEVER_WORSE = 48;
 const LEVEL = { low: 40, high: 60 };
 const YOUR_MOVES_BEFORE = [2, 4];
 const UNEXPLAINED_GAP = 25;
+const CLOSE_CALL = 15;
+const NEARLY_BIG = 10;
+const MOST_RIVALS = 1;
 
 export const LEVELS = { plain: "plain", middle: "middle", strong: "strong" };
 const MOMENTS = {
@@ -175,7 +178,9 @@ function headlineOfLoss(turn, number, game, chances) {
   if (game.result === "drew") return { kind: "winUntil", number };
   if (turn.before >= 70) {
     const moves = chances.filter((chance, ply) => ply <= turn.ply && isMine(game, ply) && chance >= 70).length;
-    return moves >= 5 ? { kind: "aheadThenLost", moves, number } : { kind: "winningUntil", number };
+    if (moves < 5) return { kind: "winningUntil", number };
+    if (isFinal(turn, game.result, chances)) return { kind: "aheadThenLost", moves, number };
+    return turn.after >= LEVEL.low ? { kind: "aheadThenLevel", moves, number } : { kind: "winningUntil", number };
   }
   if (turn.before >= EVEN.high) return { kind: "doingWellUntil", number };
   if (turn.before < EVEN.low) return { kind: "harderFrom", number };
@@ -195,6 +200,19 @@ function countWinningSpells(chances) {
     }
   }
   return spells;
+}
+
+export function findRivals(game, chances, { turn }) {
+  const swings = findSwings(chances);
+  const isYours = turn === null ? game.result === "lost" : isMine(game, turn);
+  const least = turn === null ? NEARLY_BIG : Math.max(BIG_SWING, Math.abs(swings[turn].change) - CLOSE_CALL);
+  const isUp = turn === null ? game.result === "won" : swings[turn].change > 0;
+  return swings
+    .filter(({ ply, change }) => ply !== turn && isMine(game, ply) === isYours && (isUp ? change : -change) >= least)
+    .filter((swing) => !isDecided(swing))
+    .toSorted((a, b) => Math.abs(b.change) - Math.abs(a.change))
+    .slice(0, MOST_RIVALS)
+    .map(({ ply }) => ply);
 }
 
 const isDecided = ({ before, after }) => Math.min(before, after) >= WINNING || Math.max(before, after) <= LOSING;

@@ -4,7 +4,6 @@ const UNFINISHED = new Set(["created", "started", "aborted", "noStart", "unknown
 const ENDINGS = {
   mate: "checkmate",
   resign: "resignation",
-  timeout: "resignation",
   outoftime: "time",
   stalemate: "stalemate",
 };

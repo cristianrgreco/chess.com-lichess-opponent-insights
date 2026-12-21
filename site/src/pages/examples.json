@@ -11,21 +11,15 @@
       "ru": "Дважды выигрывали, но проиграли"
     },
     "outcome": "row_lost_resignation",
-    "uci": "c3b5"
-  },
-  {
-    "address": "/chesscom/chesscom-062#side=white&result=drew&ending=repetition&you=You&them=Opponent&ratings=1692-1678&moves=Lb-tCdyqGV7pMUpJBLJpABpgFazrEGtndm6emf3vPXeVLV2mfWnWNWrjaR5zKa0sajsjDTztVktcF1861V_-BF9rk1781rcrT3rcV1xp1y65yx54F1gEGPEWPGWEGPEWPGWEGPEW&time=180%2B2&clocks=1eb.1e1.1el.1ea.1eq.1ej.1ed.1ea.1eb.1ej.1ao.1ef.193.1c0.196.1af.10i.19t.y5.15v.xf.12y.vm.zo.us.zs.v4.yx.rz.yn.rg.yf.qq.o7.pd.nj.od.nq.mg.mv.42.bu.3g.74.3g.5y.3d.68.31.66.25.56.1x.4t.1w.4v.1o.43.1z.40.26.43.2i.4e.2u.4p.35.50&example=1",
-    "fen": "k3r1r1/pR3R1Q/1pp4p/q2p2p1/3Pn3/1B2P1PP/P5P1/6K1 b - - 5 29",
-    "move": "29.Rff7",
-    "before": 84,
-    "after": 50,
-    "isFlipped": false,
-    "headline": {
-      "en": "Winning twice, but only a draw",
-      "ru": "Дважды выигрывали, но ничья"
+    "uci": "c3b5",
+    "why": {
+      "en": "They were already threatening Bxa4, taking your queen. 14.Nb5 didn’t stop it.",
+      "ru": "Соперник уже грозил ходом Bxa4, забирая вашего ферзя. 14.Nb5 этому не мешает."
     },
-    "outcome": "drew",
-    "uci": "f1f7"
+    "arrow": {
+      "uci": "c2a4",
+      "tone": "bad"
+    }
   },
   {
     "address": "/chesscom/chesscom-010#side=black&result=won&ending=checkmate&you=You&them=Opponent&ratings=444-387&moves=LbzjMU5qGV-tOW0sVk9rNd8-KS98JZxhCQtcBLcSkqSDq787ED45LVskdk6eFMr0PXelVflcfVyibiwgZg76Vb0iMhiQACQCHPCUbq5hq0-906cVDEhB&time=600%2B0&clocks=4m8.4m4.4lv.4kv.4ll.4kg.4lg.4fl.4js.4b0.4hq.4a1.4gw.49h.4gf.44f.4f8.3yb.4ci.3tr.47y.3sw.47j.3sj.475.3l5.45g.3i9.44n.3fg.42h.3ay.40c.30a.3z3.2sf.3v3.2p5.3uj.2fc.3tx.2er.3o8.2a0.3kb.258.3ic.23x.3e6.1ph.371.1o6.35j.1lf.34z.1j2.34g.1hz&example=1",
@@ -39,7 +33,15 @@
       "ru": "Вы отыгрались и выиграли"
     },
     "outcome": "row_won_checkmate",
-    "uci": "e5c6"
+    "uci": "e5c6",
+    "why": {
+      "en": "11.Nxc6 was their slip. The best answer was 11…⁠Nxd1.",
+      "ru": "11.Nxc6 был ошибкой соперника. Лучший ответ: 11…⁠Nxd1."
+    },
+    "arrow": {
+      "uci": "c3d1",
+      "tone": "good"
+    }
   },
   {
     "address": "/lichess/lichess-204#side=white&result=lost&ending=time&you=You&them=Opponent&ratings=2101-2060&moves=McyqGVzjcjqjKa5qaj7jBSj7Lb6ebjqkDYezVkzYSY7gYS86CL0sk1sj1767EC-tFh9ZhT70HE01IQZSLS_6CBgpTl6Sls19sjtjDjS6jzpNE0Nt0MtlBIlzMN9-NMzj&time=60%2B0&clocks=go.go.go.go.ge.go.ge.ge.ge.ge.ge.g4.ge.fu.ge.fa.fu.fa.eq.eg.eq.dw.e6.dm.d2.c8.cs.bo.ci.be.be.b4.ak.ak.8w.9q.82.9q.78.96.6y.8w.6e.8m.5a.82.3w.7i.3m.78.32.78.2i.6e.1y.5u.u.5k.k.5k.a.5a.a.4g&example=1",
@@ -53,6 +55,14 @@
       "ru": "Ваш шанс был на 9-м ходу"
     },
     "outcome": "row_lost_time",
-    "uci": "d1a4"
+    "uci": "d1a4",
+    "why": {
+      "en": "You could have won a knight here. You played 9.Qa4+.",
+      "ru": "Здесь можно было выиграть коня. Вы сыграли 9.Qa4+."
+    },
+    "arrow": {
+      "uci": "f3e5",
+      "tone": "good"
+    }
   }
 ]

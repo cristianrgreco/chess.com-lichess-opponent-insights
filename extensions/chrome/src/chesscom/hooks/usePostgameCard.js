@@ -5,7 +5,7 @@ import {
   isPlayingOnChesscom,
   readFinishedChesscomGame,
 } from "@/chesscom/finished-game.js";
-import { canRequestCards, requestCard, stopAnalysis } from "@/postgame/request-card.js";
+import { canRequestCards, requestCard, stopAnalysis, stopOwnAnalysis } from "@/postgame/request-card.js";
 
 const SETTLING_MS = 500;
 const READING = { isReading: true };
@@ -46,6 +46,7 @@ export default function usePostgameCard() {
       if (id === null || isPlaying) return;
       const isOver = isChesscomGameOver(document);
       if (finishedId !== null && (!isOver || id !== finishedId)) {
+        stopOwnAnalysis();
         clearTimeout(timer);
         finishedId = null;
         setCard(null);

@@ -28,7 +28,7 @@ export function PlayerForm() {
           <input
             type="text"
             value={players[site]}
-            placeholder={t("optional")}
+            placeholder={t("yourUsername")}
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
@@ -37,6 +37,7 @@ export function PlayerForm() {
           />
         </label>
       ))}
+      <p className="small">{t("oneIsEnough")}</p>
       <button type="submit" className="button button--main" disabled={!hasPlayer}>
         {t("showGames")}
       </button>

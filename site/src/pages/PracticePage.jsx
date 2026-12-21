@@ -158,7 +158,7 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
         story={
           <>
             <h1>{t("practice")}</h1>
-            <Progress done={done} total={total} />
+            <Progress done={done} total={total} number={number} />
             <Card {...card} actions={actions} takesFocus={done.length > 0} />
             {isDone && (
               <section className="advice">
@@ -199,15 +199,14 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
   );
 }
 
-function Progress({ done, total }) {
+function Progress({ done, total, number = done.length + 1 }) {
   const { t } = useText();
-  const number = Math.min(total, done.length + 1);
   return (
     <div className="practice__progress">
       <span>{t("practiceProgress", { number, total })}</span>
       <ol aria-hidden="true">
         {Array.from({ length: total }, (_, i) => (
-          <li key={i} className={done[i]?.result ?? (i === done.length ? "current" : "")} />
+          <li key={i} className={done[i]?.result ?? (i === number - 1 ? "current" : "")} />
         ))}
       </ol>
     </div>
