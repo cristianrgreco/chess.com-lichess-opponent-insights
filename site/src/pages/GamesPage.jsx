@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { ChancesArea } from "@/components/Chart.jsx";
 import { Choices } from "@/components/Choices.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { GamesOutline, PatternsOutline } from "@/components/GamesOutline.jsx";
@@ -6,7 +7,7 @@ import { Link } from "@/components/Link.jsx";
 import { ENOUGH_LOST, FEWEST_LOST, Patterns } from "@/components/Patterns.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, choicesOf, FILTERS, readChosen } from "@/game/filters.js";
-import { countPatterns, patternOf } from "@/game/patterns.js";
+import { countPatterns } from "@/game/patterns.js";
 import { countDue, findPuzzles } from "@/game/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/game/time-groups.js";
 import { isReadable, loadOlder, retry } from "@/games/library.js";
@@ -15,7 +16,7 @@ import { useLibrary } from "@/hooks/useLibrary.js";
 import { rememberGamesQuery, replaceQuery, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { useText } from "@/hooks/useText.js";
-import { formatTimeControl, siteName } from "@/text/describe.js";
+import { describeDecision, formatTimeControl, siteName } from "@/text/describe.js";
 import { localeOf, sentenceCase } from "@/text/index.js";
 
 const ALL = { result: "filterAll", ending: "filterAnyEnding", site: "filterBothSites", speed: "filterAnySpeed" };
@@ -198,7 +199,8 @@ const Rows = ({ games, storyOf, viewed, isToday = false }) => (
 );
 
 function ListedGame({ game, story, isViewed, isToday }) {
-  const { t, tCount, code } = useText();
+  const text = useText();
+  const { tCount, code } = text;
   const played = new Date(game.playedAt);
   const time = { hour: "2-digit", minute: "2-digit" };
   const when = isToday
@@ -209,7 +211,10 @@ function ListedGame({ game, story, isViewed, isToday }) {
 
   return (
     <GameRow game={game} story={story} isViewed={isViewed}>
-      <span className="game-row__pattern">{story && game.result === "lost" && t(`pattern_${patternOf(story)}`)}</span>
+      <span className="game-row__why">{story && describeDecision(text, game, story).sentences[0]}</span>
+      <span className="game-row__chances" aria-hidden="true">
+        {story && <ChancesArea chances={story.chances} plies={game.moves.length} />}
+      </span>
       <span className="game-row__details">
         <span>
           {siteName(game.site)}, {game.timeControl && formatTimeControl(game.timeControl)}

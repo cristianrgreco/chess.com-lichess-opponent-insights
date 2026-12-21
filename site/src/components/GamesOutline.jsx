@@ -76,6 +76,9 @@ export function GamesOutline() {
                     <Blank width={`${190 + ((i * 29) % 60)}px`} />
                   </span>
                 </span>
+                <span className="game-row__why">
+                  <Blank width={`${62 + ((i * 17) % 34)}%`} />
+                </span>
               </div>
             </li>
           ))}

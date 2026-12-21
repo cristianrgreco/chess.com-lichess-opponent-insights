@@ -91,6 +91,8 @@ test("reads the games quietly in the background, and shows what lost games have 
   await expect(rows(page).first()).toContainText(/Winning/);
 
   await everythingRead(page);
+  await expect(page.locator(".game-row__why:not(:empty)")).toHaveCount(LISTED.length);
+  await expect(page.locator(".game-row__chances .chart")).toHaveCount(LISTED.length);
   expect(page.workers()).toHaveLength(0);
 });
 
@@ -181,7 +183,7 @@ test("shows saved games and what was found in them before the site answers", asy
   await page.reload();
 
   await expect(rows(page).first().locator("b").first()).toHaveText(headline);
-  await expect(page.locator(".pattern, .game-row__pattern:not(:empty)").first()).toBeVisible();
+  await expect(page.locator(".game-row__why:not(:empty)").first()).toBeVisible();
 });
 
 test("stops the engine while the tab is hidden, and carries on afterwards", async ({ page }) => {
