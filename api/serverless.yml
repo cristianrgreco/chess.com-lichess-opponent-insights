@@ -34,6 +34,11 @@ functions:
           method: get
           cors: true
 
+  receiveReport:
+    handler: src/handlers/receive-report.receiveReport
+    timeout: 3
+    logRetentionInDays: 365
+
 package:
   patterns:
     - "!tests/**"
@@ -179,6 +184,45 @@ resources:
               - Header: Cross-Origin-Opener-Policy
                 Value: same-origin
                 Override: true
+    reportUrl:
+      Condition: hostWebsite
+      Type: AWS::Lambda::Url
+      Properties:
+        AuthType: AWS_IAM
+        TargetFunctionArn:
+          Fn::GetAtt: [ReceiveReportLambdaFunction, Arn]
+    reportUrlPermission:
+      Condition: hostWebsite
+      Type: AWS::Lambda::Permission
+      Properties:
+        Action: lambda:InvokeFunctionUrl
+        FunctionName:
+          Ref: ReceiveReportLambdaFunction
+        FunctionUrlAuthType: AWS_IAM
+        Principal: cloudfront.amazonaws.com
+        SourceArn:
+          Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${siteDistribution}
+    reportFunctionPermission:
+      Condition: hostWebsite
+      Type: AWS::Lambda::Permission
+      Properties:
+        Action: lambda:InvokeFunction
+        FunctionName:
+          Ref: ReceiveReportLambdaFunction
+        InvokedViaFunctionUrl: true
+        Principal: cloudfront.amazonaws.com
+        SourceArn:
+          Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${siteDistribution}
+    reportOriginAccessControl:
+      Condition: hostWebsite
+      Type: AWS::CloudFront::OriginAccessControl
+      Properties:
+        OriginAccessControlConfig:
+          Name:
+            Fn::Sub: ${AWS::StackName}-report
+          OriginAccessControlOriginType: lambda
+          SigningBehavior: always
+          SigningProtocol: sigv4
     siteDistribution:
       Condition: hostWebsite
       Type: AWS::CloudFront::Distribution
@@ -202,6 +246,26 @@ resources:
                 Fn::GetAtt: [siteOriginAccessControl, Id]
               S3OriginConfig:
                 OriginAccessIdentity: ""
+            - Id: report
+              DomainName:
+                Fn::Select:
+                  - 2
+                  - Fn::Split:
+                      - /
+                      - Fn::GetAtt: [reportUrl, FunctionUrl]
+              OriginAccessControlId:
+                Fn::GetAtt: [reportOriginAccessControl, Id]
+              CustomOriginConfig:
+                OriginProtocolPolicy: https-only
+          CacheBehaviors:
+            - PathPattern: /report
+              TargetOriginId: report
+              ViewerProtocolPolicy: https-only
+              AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+              CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+              OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+              ResponseHeadersPolicyId:
+                Ref: siteHeaders
           DefaultCacheBehavior:
             TargetOriginId: site
             ViewerProtocolPolicy: redirect-to-https

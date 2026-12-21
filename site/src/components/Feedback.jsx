@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { readVerdicts, saveVerdicts } from "@/games/saved.js";
 import { useText } from "@/hooks/useText.js";
+import { sendReport } from "@/reports.js";
 
 export const REASONS = ["wrong", "unclear", "obvious", "notTheReason", "somethingElse"];
 export const LONGEST_NOTE = 280;
@@ -11,12 +12,23 @@ export function Feedback({ game, ply, kind, sentence }) {
   const key = [game.site, game.id, game.side, ply ?? "story"].join("/");
   const [saved, setSaved] = useState(() => readVerdicts()[key] ?? null);
   const [draft, setDraft] = useState(null);
+  const [hasFailed, setHasFailed] = useState(false);
 
-  function save(answer) {
-    const entry = { ...answer, kind, ply, language: code, sentence, fen: game.positions[(ply ?? 0) + 1] };
+  async function save({ isUseful, reasons, note = "" }) {
+    const move = game.moves[ply]?.san ?? null;
+    const position = game.positions[move ? ply : game.positions.length - 1];
+    const entry = { isUseful, reasons, note, kind, position, move, language: code, sentence };
+    const isSent = await sendReport({ type: "feedback", ...entry });
+    setHasFailed(!isSent);
+    if (!isSent) return;
     saveVerdicts({ ...readVerdicts(), [key]: entry });
     setSaved(entry);
     setDraft(null);
+  }
+
+  function cancel() {
+    setDraft(null);
+    setHasFailed(false);
   }
 
   const toggle = (reason) =>
@@ -48,6 +60,7 @@ export function Feedback({ game, ply, kind, sentence }) {
         <button type="button" className="feedback__option" onClick={() => setDraft({ reasons: [], note: "" })}>
           {t("feedbackNo")}
         </button>
+        {hasFailed && <span role="alert">{t("feedbackFailed")}</span>}
       </div>
     );
   }
@@ -81,9 +94,11 @@ export function Feedback({ game, ply, kind, sentence }) {
         value={draft.note}
         onChange={(event) => setDraft({ ...draft, note: event.target.value })}
       />
+      <p className="small">{t("feedbackPrivacy")}</p>
+      {hasFailed && <p role="alert">{t("feedbackFailed")}</p>}
       <div className="feedback__actions">
         <small>{t("feedbackLength", { length: draft.note.length, longest: LONGEST_NOTE })}</small>
-        <button type="button" className="link-button" onClick={() => setDraft(null)}>
+        <button type="button" className="link-button" onClick={cancel}>
           {t("feedbackCancel")}
         </button>
         <button

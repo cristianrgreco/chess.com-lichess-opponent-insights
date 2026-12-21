@@ -38,10 +38,24 @@ If you have Chrome sync turned on, Chrome may copy the token and the panel's las
 
 Connecting your account happens on Lichess's own page. The extension tells Lichess your username there, asks for no access beyond your public data, and never sees your password. You can withdraw its access in your Lichess account's security settings.
 
+## The website
+
+The website reads finished games in your browser. It gets them from Chess.com and Lichess, or from the link on the extension's card. The link holds the game after a `#`, a part that browsers don't send to the server.
+
+It sends our API:
+
+- a count when you open it from the card, and whether Stockfish had read that game
+- how long analysing a game took, or that it failed
+- if you answer "Was this useful?": your answer, the reasons you pick, your note, the explanation, and the move and position it's about
+
+It doesn't send your username, your opponent's username or the game's address. A position from a public game could in theory be looked up, so an answer isn't completely anonymous. Answers are kept for a year and counts for 15 months.
+
+Your usernames and results stay in your browser's storage. The website has no cookies and no third-party trackers.
+
 ## Who else receives data
 
 - **Chess.com and Lichess** receive the lookups described above, under their own privacy policies.
-- **Amazon Web Services** hosts our API and its logs, in London.
+- **Amazon Web Services** hosts our API and its logs, in London, and serves the website from locations around the world.
 - **Google** runs the Chrome Web Store, and gives us statistics about the extension's users and its store page, such as countries, languages and screen sizes. They're totals that don't identify anyone.
 
 Nobody else receives data from us, unless the law requires it.

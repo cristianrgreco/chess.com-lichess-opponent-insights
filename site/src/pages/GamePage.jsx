@@ -11,6 +11,7 @@ import { PROBLEMS, readGame, SiteError } from "@/games/sites.js";
 import { useAnalysis } from "@/hooks/useAnalysis.js";
 import { useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
+import { sendReport } from "@/reports.js";
 import { GameView } from "@/pages/GameView.jsx";
 import { describeOutcome, formatTimeControl, moveName, siteName } from "@/text/describe.js";
 
@@ -24,7 +25,12 @@ export function GamePage({ site, id }) {
   const isFromCard = flags.get("from") === "card";
   const isExample = flags.has("example");
   const focus = isFromCard && flags.has("move") ? Number(flags.get("move")) : null;
+  const card = flags.get("card");
   const username = query.get("as") ?? readPlayers()[site];
+
+  useEffect(() => {
+    if (card) sendReport({ type: "card", hasStockfish: card === "stockfish" });
+  }, [card]);
 
   return carried ? (
     <ReadyGame game={carried} isFromCard={isFromCard} focus={focus} isExample={isExample} />

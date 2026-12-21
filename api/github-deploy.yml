@@ -259,6 +259,7 @@ Resources:
                   - cloudfront:DeleteFunction
                 Resource:
                   Fn::Sub: arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:function/chess-analytics-prod-*
+              - Effect: Allow
                 Action:
                   - cloudwatch:PutDashboard
                   - cloudwatch:GetDashboard

@@ -445,6 +445,12 @@ export default {
     aboutEngineLicence: "Licence",
     aboutEngineSource: "Source code",
     aboutPieces: "The pieces are by Colin M.L. Burnett, under the GPL 2.0 licence or later.",
-    aboutPrivacy: "Nothing is sent to us. Usernames, results and answers are kept in this browser.",
+    aboutPrivacy:
+      "Games are read in this browser and never sent to us. We count visits from the extension’s card, how long reading a game takes and whether it fails. These counts don’t say who you are.",
+    aboutPrivacyFeedback:
+      "When you answer “Was this useful?”, we get your answer, your note, and the move and position it was about, but not your name or a link to the game. We keep answers for a year.",
+    feedbackPrivacy:
+      "We’ll get this, with the move and position it’s about, but not your name. Leave out anything private.",
+    feedbackFailed: "That couldn’t be sent. Try again.",
   },
 };

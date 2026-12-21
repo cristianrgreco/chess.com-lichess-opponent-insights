@@ -3,9 +3,11 @@ import { findFact, isAboutOneMove } from "@insights/hook.js";
 
 const SITE_URL = import.meta.env.VITE_SITE_URL || "http://localhost:5180";
 
-const linkTo = (game) => `${SITE_URL}/${game.site}/${game.id}#${encodeGame(game)}`;
+const STOCKFISH = "stockfish";
+const RULES = "rules";
 
-const linkToMove = (game, move) => `${linkTo(game)}&from=card&move=${move}`;
+const linkTo = (game, reader) => `${SITE_URL}/${game.site}/${game.id}#${encodeGame(game)}&card=${reader}`;
+const linkToMove = (game, reader, move) => `${linkTo(game, reader)}&from=card&move=${move}`;
 
 export function createHookCard(game, hook) {
   return {
@@ -13,17 +15,18 @@ export function createHookCard(game, hook) {
     position: game.positions[Math.min(hook.ply, game.positions.length - 1)],
     arrow: hook.arrow ?? null,
     side: game.side,
-    address: `${linkTo(game)}&from=card`,
+    address: `${linkTo(game, STOCKFISH)}&from=card`,
   };
 }
 
 export function createFactCard(game) {
   const fact = findFact(game);
   if (!fact) return null;
-  return { ...createHookCard(game, fact), address: isAboutOneMove(fact) ? linkToMove(game, fact.ply) : linkTo(game) };
+  const address = isAboutOneMove(fact) ? linkToMove(game, RULES, fact.ply) : linkTo(game, RULES);
+  return { ...createHookCard(game, fact), address };
 }
 
 export function createStoryCard(game, { words, ply, move, arrow }) {
-  const address = move === null ? linkTo(game) : linkToMove(game, move);
+  const address = move === null ? linkTo(game, STOCKFISH) : linkToMove(game, STOCKFISH, move);
   return { words, position: game.positions[ply], arrow, side: game.side, address };
 }

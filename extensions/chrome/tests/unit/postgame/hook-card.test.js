@@ -45,7 +45,7 @@ test.each(FINISHED_GAMES.map((game) => [game.kind, game]))("finds %s on both sit
     expect([request.site, hook.kind]).toEqual([request.site, kind]);
     expect(side).toEqual(game.side);
     expect(position.split(" ")).toHaveLength(6);
-    expect(address).toMatch(/^http:\/\/localhost:5180\/.*&from=card$/);
+    expect(address).toMatch(/^http:\/\/localhost:5180\/.*&card=stockfish&from=card$/);
     expect(openLink(address).moves.map(({ san }) => san)).toEqual(game.moves.split(" "));
   }
 });
@@ -61,6 +61,7 @@ test.each(FINISHED_GAMES.map((game) => [game.kind, game]))(
       const isAboutAMove = ["missedMate", "theyMissedMate", "hugeThink", "longThink"].includes(hook.kind);
       expect(/&from=card&move=\d+$/.test(address)).toBe(isAboutAMove);
       expect(address.includes("from=card")).toBe(isAboutAMove);
+      expect(address).toContain("&card=rules");
     }
   },
 );

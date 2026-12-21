@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { addressOf, gameCalled } from "./fixtures.js";
 
@@ -205,4 +206,78 @@ test("leaves the trial's extras out of the real build", async ({ page }) => {
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("See where your games turned");
   await expect(page.getByRole("link", { name: "Every situation" })).toHaveCount(0);
+});
+
+async function receiveReports(page, status = 204) {
+  const reports = [];
+  await page.route("**/report", async (route) => {
+    const body = route.request().postData();
+    const hash = createHash("sha256").update(body).digest("hex");
+    expect(route.request().headers()["x-amz-content-sha256"]).toEqual(hash);
+    reports.push(JSON.parse(body));
+    await route.fulfill({ status });
+  });
+  return reports;
+}
+
+test("counts a visit from the card and how long the analysis took, without saying who or which game", async ({
+  page,
+}) => {
+  const reports = await receiveReports(page);
+  await page.goto(`${addressOf(gameCalled("chesscom-031"))}&card=stockfish`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost");
+  await expect(page.getByText("Working out why")).toHaveCount(0);
+
+  await expect.poll(() => reports).toHaveLength(2);
+  expect(reports).toEqual([
+    { type: "card", hasStockfish: true },
+    { type: "analysis", ms: expect.any(Number) },
+  ]);
+
+  await page.reload();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost");
+  await expect.poll(() => reports).toHaveLength(3);
+  expect(reports[2]).toEqual({ type: "card", hasStockfish: true });
+});
+
+test("counts an analysis that failed", async ({ page }) => {
+  const reports = await receiveReports(page);
+  await page.route("**/engine/*.js", (route) => route.abort());
+
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The engine couldn’t start");
+  await expect.poll(() => reports).toEqual([{ type: "analysis", ms: null }]);
+});
+
+test("sends what wasn't useful about an explanation, and says when it can't", async ({ page }) => {
+  const reports = await receiveReports(page, 500);
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost");
+
+  await page.getByRole("button", { name: "No", exact: true }).click();
+  await page.getByLabel("Hard to follow").check();
+  await page.getByLabel("Anything else? (optional)").fill("Which bishop?");
+  await expect(page.getByText("but not your name")).toBeVisible();
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("alert")).toHaveText("That couldn’t be sent. Try again.");
+
+  await page.unroute("**/report");
+  reports.length = 0;
+  const sent = await receiveReports(page);
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByText("Thanks. This helps us improve it.")).toBeVisible();
+  expect(sent).toEqual([
+    {
+      type: "feedback",
+      isUseful: false,
+      reasons: ["unclear"],
+      note: "Which bishop?",
+      kind: "ignoredThreat",
+      position: gameCalled("chesscom-031").positions[26],
+      move: "Nb5",
+      language: "en",
+      sentence: expect.stringContaining("taking your queen"),
+    },
+  ]);
 });

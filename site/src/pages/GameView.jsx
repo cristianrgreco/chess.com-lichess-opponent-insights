@@ -8,7 +8,7 @@ import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { StepButtons } from "@/components/StepButtons.jsx";
 import { Usual } from "@/components/Usual.jsx";
 import { Feedback } from "@/components/Feedback.jsx";
-import { IS_TRIAL, NAME } from "@/config.js";
+import { NAME } from "@/config.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import {
   arrowOf,
@@ -191,7 +191,7 @@ export function GameView({ game, analysis, isFromCard, focus = null }) {
         <div className="game__story">
           <h1>{headline}</h1>
           <Card {...card} actions={actions}>
-            {IS_TRIAL && view.mode === "game" && (
+            {view.mode === "game" && (
               <Feedback
                 key={view.selected ?? "story"}
                 game={game}

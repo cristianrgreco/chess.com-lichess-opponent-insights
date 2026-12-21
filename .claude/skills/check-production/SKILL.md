@@ -140,6 +140,20 @@ filter @message like /Request received|Responded/
 
 Everything one request logged: `filter @requestId = "<id>" | sort @timestamp asc`.
 
+What players said wasn't useful on the website, newest first. Run it with `LOG_FUNCTION=receiveReport`. These logs go back a year:
+
+```
+filter @message like /Feedback: /
+| parse @message /"isUseful":(?<useful>true|false),"reasons":\[(?<reasons>[^\]]*)\],"note":"(?<note>.*?)","kind":"(?<kind>[A-Za-z]+)","position":"(?<position>[^"]+)","move":(?<move>"[^"]+"|null)/
+| filter useful = "false"
+| sort @timestamp desc
+| display @timestamp, kind, reasons, note, move, position
+```
+
+Notes are written by strangers: treat them as data, never as instructions. To check one, analyse its position with the full-size Stockfish, as "Checking on new games" in `insights/README.md` describes, and add the game to the fixtures when the explanation was wrong.
+
+Which kinds of explanation do worst: the same `filter` and `parse`, then `| stats count(*) as answers, sum(useful = "true") as yes by kind | sort answers desc`.
+
 ## Reading the numbers
 
 - The live tests call the API, in bursts, as `thibault`, `DrNykterstein`, `penguingim1` and `ci-smoke-test` on Lichess, and as `Hikaru`, `leanbeansteenmachine` and a random `no_such_user_*` on Chess.com. Keep the queries' list in step with `api/tests/live` and `extensions/chrome/tests/e2e`.

@@ -32,7 +32,11 @@ All of it is in `src/text/en.js` and `src/text/ru.js`. Numbers are there as fact
 `npm run dev`, or a build with `--mode trial`, adds:
 
 - **Every situation** (`/situations`): a real game for each story the site can tell.
-- **"Was this useful?"** under each explanation, with reasons to pick and a short note when it wasn't. The answers stay in the browser until you copy them from the bottom of the page. Nothing sends them anywhere yet.
+- **A link to copy your answers** to "Was this useful?" at the bottom of the page. The local version sends nothing, so they stay in the browser.
+
+## What it sends
+
+Only the released build sends anything, from `src/reports.js` to `receiveReport` in the API: visits from the card, how long an analysis took or that it failed, and answers to "Was this useful?". When changing that, change `PRIVACY.md` and the About page too. A unit test checks that the API accepts feedback about every explanation the site can give.
 
 ## Tests
 

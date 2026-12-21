@@ -51,11 +51,12 @@ Edit `github-deploy.yml`, then deploy it with step 1 above before merging the pu
 
 ## Hosting the website
 
-The website, in `site/`, is a private S3 bucket behind CloudFront, declared in `serverless.yml` beside the API. Nothing about it needs a server.
+The website, in `site/`, is a private S3 bucket behind CloudFront, declared in `serverless.yml` beside the API. Its only server code is `receiveReport`, which takes the website's counts and feedback at `/report`.
 
-- **Cost:** CloudFront's always-free allowance is 1 TB of data and 10 million requests a month, and fetching from S3 is free. The bucket holds about 5 MB, which costs a fraction of a cent a month. To pay nothing at all, switch the distribution to CloudFront's flat-rate "Free" plan in the console: it includes 5 GB of S3 storage and never charges for going over its allowance (checked 20 December 2026).
+- **Cost:** CloudFront's always-free allowance is 1 TB of data and 10 million requests a month, and fetching from S3 is free. The bucket holds about 5 MB, which costs a fraction of a cent a month. CloudFront's flat-rate "Free" plan never charges for going over its allowance, but it doesn't include custom response headers, which the site's security headers need (checked 21 December 2026).
 - **Permissions:** the deploy role can only change, delete or clear the cache of distributions tagged `project: chess-analytics-prod`. CloudFront can't limit tagging the same way, so the role could still tag another distribution in the account first. Origin access controls and response headers policies can't be limited by name or tag at all.
 - **Security:** the bucket blocks all public access, and only this distribution can read it, through origin access control. CloudFront redirects HTTP to HTTPS and adds a content security policy and the usual security headers. The policy is in `serverless.yml` and in `site/vite.config.js`, so the website's tests run under it: change both together.
+- **Reports:** `/report` goes to `receiveReport` through its function URL, which only this distribution can call. That costs no API Gateway requests. Browsers have to send the SHA-256 of the body in `x-amz-content-sha256`, because CloudFront signs the request and Lambda doesn't accept unsigned bodies. Anyone can send reports, so the function refuses anything over 2 KB or that doesn't look right, and the counts are only as honest as the visitors.
 - **Caching:** files under `assets/` have hashed names and are cached for a year. `index.html` is never cached. Every other file is cached for a day, and each deploy clears CloudFront's cache.
 
 To host it the first time:
@@ -79,13 +80,14 @@ After that, merging a change to `site/` or `insights/` deploys the website and s
 
 These are the allowances that never run out, from AWS's pricing pages on 21 December 2026:
 
-|                       | Free every month                                                    | What we use                                             |
-| --------------------- | ------------------------------------------------------------------- | ------------------------------------------------------- |
-| CloudWatch metrics    | 10 of our own. AWS's metrics for Lambda and API Gateway don't count | 5, listed in `src/core/metrics.js`                      |
-| CloudWatch dashboards | 3, with up to 50 metrics each                                       | 1, in `dashboard.js`                                    |
-| CloudWatch logs       | 5 GB                                                                | Far less. Kept for 14 days                              |
-| Lambda                | 1 million requests and 400,000 GB-seconds                           | 512 MB for each lookup, so 400,000 lookups of 2 seconds |
-| Budget emails         | All                                                                 | 1 budget                                                |
+|                       | Free every month                                                    | What we use                                                |
+| --------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------- |
+| CloudWatch metrics    | 10 of our own. AWS's metrics for Lambda and API Gateway don't count | 9, listed in `src/core/metrics.js`                         |
+| CloudWatch dashboards | 3, with up to 50 metrics each                                       | 1, in `dashboard.js`                                       |
+| CloudWatch logs       | 5 GB                                                                | Far less. Kept for 14 days, and a year for `receiveReport` |
+| Lambda                | 1 million requests and 400,000 GB-seconds                           | 512 MB for each lookup, so 400,000 lookups of 2 seconds    |
+| CloudFront            | 10 million requests and 1 TB, once the website is hosted            | A few files and up to 3 reports for each visit             |
+| Budget emails         | All                                                                 | 1 budget                                                   |
 
 **API Gateway is the exception.** Its free million requests a month end 12 months after the account was opened. After that it's about $3.50 a million, so 10,000 lookups cost about 4 cents.
 
@@ -94,6 +96,7 @@ To stay free:
 - **Give our metrics no dimensions.** Each new combination of values is billed as another metric, at $0.30 a month. A username, a game type or a version would make thousands. Put those in the logs, which can be counted with Logs Insights.
 - Add a metric only to `METRICS`. A test fails at the eleventh, and `recordMetrics` refuses any name that isn't there. The 10 are for the whole AWS account, so count other projects' too.
 - Don't turn on API Gateway's detailed metrics, or alarms on more than 10 metrics.
+- `receiveReport` takes requests from anyone who finds it. If someone floods it, stop it the same way as the API below.
 - Never share the dashboard publicly. It shows usage, and anyone with a public link could see it.
 
 Nothing limits how many requests the API takes: the usage plan in `serverless.yml` only applies to requests with an API key, and ours have none. AWS can't cap spending either, so an email warns instead. Step 1 of the setup makes it when given an address. The address stays in AWS and never goes in the repo:
