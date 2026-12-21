@@ -11,14 +11,6 @@
   border-radius: 4px;
 }
 
-.ca_position__light {
-  fill: #e4e9e4;
-}
-
-.ca_position__dark {
-  fill: #6c929a;
-}
-
 .ca_position__arrow {
   fill: #c2412a;
   opacity: 0.92;

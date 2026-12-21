@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { analyseGame } from "@insights/analysis.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
-import { keyOf, readAnalysis, readStory, saveStory } from "@/games/saved.js";
+import { createRememberingEngine } from "@/engine/remembering-engine.js";
+import { keyOf, readAnalysis, readStory, saveAnswers, saveStory } from "@/games/saved.js";
 
 export function useLookThrough(games) {
   const [stories, setStories] = useState(() => new Map());
+  const [isReady, setIsReady] = useState(false);
   const [progress, setProgress] = useState(null);
   const engine = useRef(null);
 
@@ -17,14 +19,22 @@ export function useLookThrough(games) {
   useEffect(() => {
     let isCurrent = true;
     Promise.all(games.map(async (game) => [keyOf(game), await readStory(game)])).then((saved) => {
-      if (isCurrent) setStories((known) => new Map([...saved.filter(([, story]) => story), ...known]));
+      if (!isCurrent) return;
+      setStories((known) => new Map([...saved.filter(([, story]) => story), ...known]));
+      setIsReady(true);
     });
     return () => {
       isCurrent = false;
-      engine.current?.stop();
-      engine.current = null;
     };
   }, [games]);
+
+  useEffect(
+    () => () => {
+      engine.current?.stop();
+      engine.current = null;
+    },
+    [],
+  );
 
   const unread = games.filter((game) => !stories.has(keyOf(game)));
 
@@ -35,9 +45,10 @@ export function useLookThrough(games) {
     try {
       for (const [read, game] of unread.entries()) {
         setProgress({ read, total: unread.length });
-        const story = (await readAnalysis(game)) ?? (await analyseGame(game, mine, { onlyTheStory: true }));
+        const remembering = createRememberingEngine(mine);
+        const story = (await readAnalysis(game)) ?? (await analyseGame(game, remembering, { onlyTheStory: true }));
         if (!isRunning()) return;
-        await saveStory(game, story);
+        await Promise.all([saveStory(game, story), saveAnswers(game, remembering.answers)]);
         setStories((known) => new Map(known).set(keyOf(game), story));
       }
     } catch (err) {
@@ -50,5 +61,5 @@ export function useLookThrough(games) {
     if (isRunning()) stop();
   }
 
-  return { stories, unread: unread.length, progress, start, stop };
+  return { isReady, stories, unread: unread.length, progress, start, stop };
 }

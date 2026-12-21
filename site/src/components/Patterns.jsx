@@ -10,12 +10,12 @@ const ADVICE = {
   king: "next_king",
   chance: "next_ownCaptures",
 };
-const FEWEST = 3;
+export const FEWEST_LOST = 3;
 
 export function Patterns({ total, lookThrough, chosen, onChoose }) {
   const { t, tCount } = useText();
   const { stories, unread, progress, start, stop } = lookThrough;
-  if (total < FEWEST) return null;
+  if (total < FEWEST_LOST) return null;
   const patterns = countPatterns(stories.values());
   const most = patterns[0]?.count;
   const isReading = progress && !progress.hasFailed;

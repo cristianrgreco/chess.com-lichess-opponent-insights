@@ -100,6 +100,7 @@ While the games load, each tab and section shows its own outline: the text that'
 The e2e tests:
 
 - Screenshot baselines can't be merged by hand. On a merge conflict in them, take either side, run `npm run test:e2e:update-snapshots`, and look at the changed images.
+- Playwright forgives small colour differences (`threshold` is 0.2), so a screenshot can pass after a colour changed, and then `--update-snapshots` leaves it as it was. After changing colours, use `--update-snapshots=all` for those tests. A board going from blue to brown slipped through.
 - To run one test in Docker, build first and name it: `npx vite build && node scripts/e2e-docker.mjs lichess.spec --grep "<title>"` (and `npm run build:trial` for `postgame.spec`), adding `--update-snapshots` to update its baselines. `scripts/e2e-docker.mjs` neither builds nor leaves out the `@live`, `@timing` and `@sites` tests on its own.
 - The panels animate when data arrives and when the tab changes. A test that measures positions or sizes must call `page.emulateMedia({ reducedMotion: "reduce" })` first; screenshot assertions already stop animations. Run a new test with `--repeat-each 2` to catch flakiness.
 - Signed out, the Lichess panel sends no requests at all, so a test that expects no request must sign in first with `setLichessAccessToken`. Check that a new regression test fails without the fix.
@@ -136,6 +137,8 @@ Rules that shape it:
 - Wrong insights are worse than none. A reason is only given when two searches agree, or a third, deeper one settles it. To check a change, see "Checking on new games" in the insights' README.
 - Never hint that an opponent cheated. Lichess forbids it in public, and playing better than usual doesn't show it.
 - Nothing shows during a game. If the moves don't replay, or it isn't clear that the game was the player's own, show no card.
+
+The card and the website draw the board in the player's own colours (`read-board-colours.js`). Neither site gives the theme a name that both share: Chess.com's image addresses hold random IDs. So the extension samples a light and a dark square from the board's own image, and falls back to the site's default, which is green on Chess.com and brown on Lichess. Don't copy the player's pieces: Chess.com's aren't free to use, and many of Lichess's forbid commercial use.
 
 How the sites mark the end of a game, checked in December 2026:
 

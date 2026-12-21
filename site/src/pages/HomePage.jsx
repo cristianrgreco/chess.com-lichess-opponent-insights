@@ -7,7 +7,7 @@ import { useText } from "@/hooks/useText.js";
 import EXAMPLES from "@/pages/examples.json";
 
 export function HomePage() {
-  const { t } = useText();
+  const { t, code } = useText();
   const [players, setPlayers] = useState(() => ({ chesscom: "", lichess: "", ...readPlayers() }));
   const hasPlayer = Object.values(players).some((name) => name.trim());
 
@@ -50,11 +50,12 @@ export function HomePage() {
       <section className="home__examples">
         <h2>{t("examples")}</h2>
         <div className="home__boards">
-          {EXAMPLES.map(({ address, fen, move, before, after, isFlipped }) => (
+          {EXAMPLES.map(({ address, fen, move, before, after, isFlipped, headline, outcome }) => (
             <Link key={move} className="example" href={address}>
               <Board fen={fen} isFlipped={isFlipped} label={move} site={address.split("/")[1]} />
+              <b>{headline[code]}</b>
               <span>
-                <b>{move}</b> {t("swing", { before, after })}
+                {t(outcome)}, {t("swing", { before, after })}
               </span>
             </Link>
           ))}

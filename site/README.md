@@ -16,12 +16,13 @@ Then open http://localhost:5180 and type a username.
 - A link carries the whole game after the `#`, which browsers never send to a server: `/lichess/<id>#side=…&moves=…`. The card's links end in `&from=card`, so the page opens on the move that the card was about.
 - Results are kept in the browser. When a change to the analysis should replace them, raise `ANALYSIS_VERSION` in `src/games/saved.js`.
 - It only reads finished games, and asks Lichess for one thing at a time.
+- The list of games and what was read from them are kept in the browser's IndexedDB. The next visit shows them at once and checks the sites for new games in the background, without analysing any. Looking for patterns also keeps Stockfish's answers, so opening one of those games is quick.
 - It never analyses a game that the player didn't open. Finding what lost games have in common reads them all, so it waits for a click, shows how far it is and can be stopped.
 - When a move wins something later, the puzzle plays the whole line, with the opponent's best answers in between.
 - For the opponent's mistakes, the text says what the player could do about them, not what the opponent should have played.
 - Moves in the text show their square on the board, but only for the insight that the board is showing.
 - The language comes from the browser. The other language is only offered when the browser lists it, or as the way back.
-- The board has each site's colours: green for Chess.com, blue for Lichess.
+- The board has the player's own colours. The extension reads them from the board on the page and puts them in the card's link (`&board=<light>-<dark>`), and the site remembers them. Without a link, it's Chess.com's green and Lichess's brown, the sites' defaults (`src/board-colours.js`).
 
 ## Text
 

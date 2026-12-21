@@ -16,6 +16,11 @@ import { describeOutcome, formatTimeControl, moveName, siteName } from "@/text/d
 
 const SHORTEST_GAME = 10;
 const STANDS_OUT = 15;
+const NOT_FETCHED = {
+  side: "white",
+  moves: [],
+  positions: ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"],
+};
 
 export function GamePage({ site, id }) {
   const { hash, query } = useLocation();
@@ -57,7 +62,16 @@ function FetchedGame({ site, id, username, side }) {
   }
 
   if (game) return <ReadyGame game={game} />;
-  if (!problem) return <Message title={t("readingGames")} />;
+  if (!problem) {
+    return (
+      <>
+        <p className="game-line sweep" aria-hidden="true">
+          <span className="blank" style={{ width: 230, height: "0.8em" }} />
+        </p>
+        <Reading site={site} />
+      </>
+    );
+  }
   return (
     <Message
       title={t(`problem_${problem}`)}
@@ -100,11 +114,11 @@ function AnalysedGame({ game, isFromCard, focus }) {
   const analysis = useAnalysis(game, { startsWithHook: isFromCard, focus });
 
   if (analysis.phase === "failed") return <Message title={t("problem_engine")}>{t("problem_engineWhy")}</Message>;
-  if (analysis.phase === "reading") return <Reading game={game} chances={analysis.chances} />;
+  if (analysis.phase === "reading") return <Reading site={game.site} game={game} chances={analysis.chances} />;
   return <GameView game={game} analysis={analysis} isFromCard={isFromCard} focus={focus} />;
 }
 
-function Reading({ game, chances }) {
+function Reading({ site, game = NOT_FETCHED, chances = [] }) {
   const { t } = useText();
   const plies = game.moves.length;
   const read = Math.max(0, chances.length - 1);
@@ -115,18 +129,16 @@ function Reading({ game, chances }) {
   return (
     <div className="reading">
       <div className="reading__board">
-        <Board
-          fen={game.positions[read]}
-          isFlipped={game.side === "black"}
-          label={t("board")}
-          hasLabels
-          site={game.site}
-        />
+        <Board fen={game.positions[read]} isFlipped={game.side === "black"} label={t("board")} hasLabels site={site} />
       </div>
       <div className="reading__progress">
         <h1>{t("reading")}</h1>
-        <progress max={plies} value={read} aria-label={t("reading")} />
-        <p>{t("readingMove", { move: moveNumber(Math.max(0, read - 1)), total: Math.ceil(plies / 2) })}</p>
+        <progress max={plies || 1} value={read} aria-label={t("reading")} />
+        <p>
+          {plies
+            ? t("readingMove", { move: moveNumber(Math.max(0, read - 1)), total: Math.ceil(plies / 2) })
+            : t("gettingGame", { site: siteName(site) })}
+        </p>
         <div className="card">
           {biggest ? (
             <>
@@ -140,7 +152,7 @@ function Reading({ game, chances }) {
               </p>
             </>
           ) : (
-            <p>{t(read === plies ? "explaining" : "nothingYet")}</p>
+            <p>{t(plies && read === plies ? "explaining" : "nothingYet")}</p>
           )}
         </div>
       </div>

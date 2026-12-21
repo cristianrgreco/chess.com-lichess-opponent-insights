@@ -254,3 +254,22 @@ for (const id of ["chesscom-031", "chesscom-047", "chesscom-062", "lichess-113"]
     }
   });
 }
+
+test("uses the board colours on the card's link, and remembers them for that site", async ({ page }) => {
+  const colourOf = (name) =>
+    page
+      .locator(".board")
+      .first()
+      .evaluate((board, property) => getComputedStyle(board).getPropertyValue(property), name);
+  await page.goto(`${addressOf(gameCalled("lichess-113"))}&board=d9e0e6-315991`);
+  await expect(heading(page)).toBeVisible();
+  expect([await colourOf("--square"), await colourOf("--square-dark")]).toEqual(["#d9e0e6", "#315991"]);
+
+  await page.goto(addressOf(gameCalled("lichess-204")));
+  await expect(heading(page)).toBeVisible();
+  expect(await colourOf("--square-dark")).toEqual("#315991");
+
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  await expect(heading(page)).toBeVisible();
+  expect(await colourOf("--square-dark")).toEqual("#739552");
+});
