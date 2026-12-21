@@ -146,6 +146,8 @@ jobs:
           echo "bucket=$bucket" >> "$GITHUB_OUTPUT"
           echo "distribution=$distribution" >> "$GITHUB_OUTPUT"
       - run: npm run build
+        env:
+          VITE_BUILD: ${{ github.sha }}
       - name: Upload
         env:
           BUCKET: ${{ steps.stack.outputs.bucket }}
@@ -173,6 +175,16 @@ jobs:
             sleep 15
           done
           curl -fsS "$URL/lichess/abcd1234" | grep -qF "$script"
+      - name: Check that reports arrive
+        env:
+          URL: https://chessgameinsights.com
+        run: |
+          body='{"type":"smoke-test"}'
+          hash=$(printf '%s' "$body" | sha256sum | cut -d' ' -f1)
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H 'content-type: application/json' \
+            -H "x-amz-content-sha256: $hash" -d "$body" "$URL/report")
+          echo "The function answered $status, and turns away a report it doesn't know with 400"
+          [ "$status" = 400 ]
           curl -fsS -o /dev/null "$URL/$script"
           curl -fsSI "$URL/" | grep -qi "^content-security-policy: default-src 'self'"
           curl -fsSI "$URL/" | grep -qi "^strict-transport-security:"

@@ -49,7 +49,7 @@ export default function ChesscomApp({ gameInfo }) {
       <div ref={content} className="ca_chesscom__content" inert={!open}>
         {card && (
           <section className="ca_chesscom__postgame" aria-label={t("postgame")}>
-            <PostgameCard card={card} />
+            <PostgameCard card={card} site="chesscom" />
           </section>
         )}
         <header>

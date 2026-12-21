@@ -14,7 +14,7 @@ import { PROBLEMS, readGame, SiteError } from "@/games/sites.js";
 import { useAnalysis } from "@/hooks/useAnalysis.js";
 import { dropFlags, useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
-import { sendReport } from "@/reports.js";
+import { countUse, reportPlayer, sendCount } from "@/usage.js";
 import { GameView } from "@/pages/GameView.jsx";
 import { describeOutcome, formatTimeControl, moveName, siteName } from "@/text/describe.js";
 
@@ -53,7 +53,7 @@ export function GamePage({ site, id }) {
   useEffect(() => dropFlags(ARRIVAL_FLAGS), []);
 
   useEffect(() => {
-    if (card) sendReport({ type: "card", hasStockfish: card === "stockfish" });
+    if (card) sendCount({ type: "card", hasStockfish: card === "stockfish" });
   }, [card]);
 
   const player = isFromExtension ? (carried?.players.you.name ?? null) : null;
@@ -86,7 +86,10 @@ function FetchedGame({ site, id, username, side }) {
       .then((found) => isCurrent && setState({ game: found }))
       .catch((err) => {
         console.error("Couldn't read the game", err);
-        if (isCurrent) setState({ problem: err instanceof SiteError ? err.problem : PROBLEMS.offline });
+        const found = err instanceof SiteError ? err.problem : PROBLEMS.offline;
+        if (!isCurrent) return;
+        countUse(`problem_${found}`);
+        setState({ problem: found });
       });
     return () => {
       isCurrent = false;
@@ -132,7 +135,9 @@ function GameLine({ game, isExample }) {
       {!isExample && (
         <>
           {" "}
-          <a href={originalAddress(game)}>{t("openOriginal", { site: details.site })}</a>
+          <a href={originalAddress(game)} onClick={() => countUse("openOriginal")}>
+            {t("openOriginal", { site: details.site })}
+          </a>
         </>
       )}
     </p>
@@ -144,7 +149,9 @@ function ReadyGame({ game, isFromCard = false, focus = null, isExample = false }
   const line = <GameLine game={game} isExample={isExample} />;
 
   useEffect(() => {
-    if (!isExample) saveViewed(game);
+    if (isExample) return;
+    saveViewed(game);
+    reportPlayer(game);
   }, [game, isExample]);
 
   if (game.moves.length < SHORTEST_GAME) {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Mark } from "@/components/Board.jsx";
 import { MoveText } from "@/components/MoveText.jsx";
 import { useText } from "@/hooks/useText.js";
 
@@ -8,6 +9,7 @@ export function Card({
   heading,
   swing = "",
   isGood = false,
+  verdict = null,
   sentences,
   buttons,
   link = null,
@@ -33,6 +35,7 @@ export function Card({
       <div className="card__text" aria-live="polite">
         <div className="card__heading">
           <h2 ref={title} tabIndex={-1}>
+            {verdict && <Mark isGood={verdict === "good"} />}
             <MoveText>{heading}</MoveText>
           </h2>
           {swing && (

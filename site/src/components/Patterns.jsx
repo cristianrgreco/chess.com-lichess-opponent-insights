@@ -1,4 +1,5 @@
 import { Link } from "@/components/Link.jsx";
+import { useSeen } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
 
 const ADVICE = {
@@ -19,9 +20,10 @@ export const MOST_SHOWN = 4;
 
 export function Patterns({ patterns, lost, chosen, practice, due, onChoose }) {
   const { t, tCount } = useText();
+  const seen = useSeen("seePatterns");
 
   return (
-    <section className="patterns">
+    <section className="patterns" ref={seen}>
       <div className="patterns__heading">
         <h2>{t("patterns")}</h2>
         {practice && (

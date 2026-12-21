@@ -16,10 +16,15 @@ import { GamesPage } from "@/pages/GamesPage.jsx";
 import { HomePage } from "@/pages/HomePage.jsx";
 import { PracticePage } from "@/pages/PracticePage.jsx";
 import { PrivacyPage } from "@/pages/PrivacyPage.jsx";
+import { countUse } from "@/usage.js";
 import { createText, detectLanguage, LANGUAGES, otherLanguages } from "@/text/index.js";
 
 const GAME_PATH = /^\/(chesscom|lichess)\/([\w-]+)\/?$/;
 const LANGUAGE_NAMES = { en: "English", ru: "Русский" };
+
+const PAGES = { "/": "openHome", "/games": "openList", "/practice": "openPractice" };
+const nameOf = (path, flags) =>
+  GAME_PATH.test(path) ? (flags.has("example") ? "openExample" : "openGame") : PAGES[path];
 
 export function App() {
   const { path, query, hash } = useLocation();
@@ -34,6 +39,11 @@ export function App() {
   useEffect(() => {
     if (path === "/") showSavedGames(readPlayers());
     else openLibrary(readPlayers());
+  }, [path]);
+
+  useEffect(() => {
+    const page = nameOf(path, new URLSearchParams(window.location.hash.slice(1)));
+    if (page) countUse(page);
   }, [path]);
 
   useLayoutEffect(() => {
@@ -61,7 +71,9 @@ export function App() {
             <span>{t("notAffiliated")}</span>
             <Link href="/about">{t("about")}</Link>
             <Link href="/privacy">{t("privacy")}</Link>
-            <a href={STORE_URL}>{t("extension")}</a>
+            <a href={STORE_URL} onClick={() => countUse("openStore")}>
+              {t("extension")}
+            </a>
             {otherLanguages(code).map((other) => (
               <button
                 key={other}

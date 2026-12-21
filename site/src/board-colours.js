@@ -29,3 +29,34 @@ const contrastOf = (a, b) => {
 };
 
 export const inkOn = (colour) => (contrastOf(DARK_INK, colour) >= contrastOf(LIGHT_INK, colour) ? DARK_INK : LIGHT_INK);
+
+export const ARROWS = {
+  chesscom: {
+    colours: { good: "#9fcf3f", bad: "#f8553f" },
+    opacity: 0.8,
+    shape: { start: 0.36, shaft: 0.11, head: 0.26, headLength: 0.36 },
+  },
+  lichess: {
+    colours: { good: "#15781b", bad: "#882020" },
+    opacity: 0.6,
+    shape: { start: 0, shaft: 0.078, head: 0.3125, headLength: 0.469 },
+  },
+};
+
+export function drawArrow([x1, y1], [x2, y2], { start, shaft, head, headLength }) {
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  const [ux, uy] = [(x2 - x1) / length, (y2 - y1) / length];
+  const neck = length - headLength;
+  const point = (along, across) =>
+    `${(x1 + ux * along - uy * across).toFixed(3)} ${(y1 + uy * along + ux * across).toFixed(3)}`;
+  const points = [
+    [start, -shaft],
+    [neck, -shaft],
+    [neck, -head],
+    [length, 0],
+    [neck, head],
+    [neck, shaft],
+    [start, shaft],
+  ];
+  return `M${points.map((corner) => point(...corner)).join("L")}z`;
+}

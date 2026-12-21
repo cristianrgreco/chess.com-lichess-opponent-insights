@@ -40,6 +40,14 @@ const gateway = (name, label, options = {}) => [
   { label, ...options },
 ];
 
+const RECEIVE_REPORT = "/aws/lambda/chess-analytics-site-prod-receiveReport";
+const table = ({ title, query, width = HALF }) => ({
+  type: "log",
+  width,
+  height: HEIGHT,
+  properties: { title, region: REGION, view: "table", query: `SOURCE '${RECEIVE_REPORT}' | ${query}` },
+});
+
 const heading = (markdown) => ({ type: "text", width: 24, height: 1, properties: { markdown } });
 
 export const widgets = [
@@ -94,6 +102,31 @@ export const widgets = [
     metrics: [lambda("Duration", "Typical", { stat: "p50" }), lambda("Duration", "Slowest", { stat: "Maximum" })],
   }),
   heading("## Website"),
+  graph({
+    title: "Visitors, per day",
+    metrics: [ours("Visitors", "All", { stat: "SampleCount" }), ours("Visitors", "New")],
+  }),
+  table({
+    title: "What gets used, by how many visitors a day in total",
+    query:
+      'filter event = "use" | stats sum(isFirstToday) as visitors, sum(times) as times by name | sort visitors desc',
+  }),
+  table({
+    title: "Visitors' ratings",
+    width: THIRD,
+    query: 'filter event = "player" | stats count(*) as visitors by site, rating | sort site, rating',
+  }),
+  table({
+    title: "Where visitors come from",
+    width: THIRD,
+    query: 'filter event = "visit" | stats count(*) as visitors, sum(isNew) as new by from | sort visitors desc',
+  }),
+  table({
+    title: "Errors",
+    width: THIRD,
+    query:
+      'filter event = "error" | stats count(*) as times, latest(build) as build by message, where | sort times desc',
+  }),
   graph({
     title: "Cards opened, per day",
     isBars: true,

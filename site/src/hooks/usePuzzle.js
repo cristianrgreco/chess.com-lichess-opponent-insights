@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { isPlayedOut, isYourPiece, judge, judgeOnLine, movesFrom, playAnswer } from "@/game/moments.js";
 import { startPuzzle } from "@/game/puzzle.js";
+import { countUse } from "@/usage.js";
 
 const ANSWER_MS = 1000;
 
@@ -33,9 +34,15 @@ export function usePuzzle({ engine, game, view, setView, isActive = true, onSolv
       picked: null,
       attempt: onLine ? { move, status: "judged", ...onLine } : { move, status: "checking" },
     });
-    if (onLine) return isPlayedOut(view) && onSolved();
+    if (onLine) {
+      if (!isPlayedOut(view)) return;
+      countUse("solve");
+      onSolved();
+      return;
+    }
     try {
       const verdict = await judge(engine, game, view.quiz, move);
+      countUse(verdict.isGood ? "solve" : "miss");
       if (verdict.isGood) onSolved();
       settle({ status: "judged", ...verdict });
     } catch (err) {
@@ -49,6 +56,9 @@ export function usePuzzle({ engine, game, view, setView, isActive = true, onSolv
     canDrag: (square) => isActive && !view.attempt && isYourPiece(view.fen, square),
     takeBack: () => setView({ ...view, picked: null, attempt: null }),
     startAgain: () => setView({ ...view, ...startPuzzle(view.quiz) }),
-    showAnswer: () => setView({ ...view, isShown: true, picked: null }),
+    showAnswer: () => {
+      countUse("showAnswer");
+      setView({ ...view, isShown: true, picked: null });
+    },
   };
 }

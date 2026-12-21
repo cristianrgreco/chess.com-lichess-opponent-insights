@@ -2,6 +2,7 @@ import { useState } from "react";
 import { readPlayers, savePlayers } from "@/games/saved.js";
 import { toUsername } from "@/games/username.js";
 import { navigate } from "@/hooks/useLocation.js";
+import { countUse } from "@/usage.js";
 import { useText } from "@/hooks/useText.js";
 
 const FIELDS = [
@@ -16,6 +17,7 @@ export function PlayerForm() {
 
   function submit(event) {
     event.preventDefault();
+    countUse("giveName");
     savePlayers(Object.fromEntries(Object.entries(players).map(([site, name]) => [site, toUsername(name)])));
     navigate("/games");
   }

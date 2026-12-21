@@ -96,7 +96,7 @@ It covers standard chess played on a clock: bullet, blitz and rapid on both site
 
 - **No help with your moves.** During a game it only reads your opponent's public game history, and never looks at the position or suggests moves. Stockfish only runs once the game is over, in your browser.
 - **Nothing about you in the logs.** The extension sends the site, your opponent's username and colour, and the game's speed to this project's API, which has no database. Its logs keep those lookups, with your opponent's rating to within 200 points, for 14 days, to keep the service healthy and see what levels it's used at. The username is your opponent's public one, and nothing in the logs says who looked it up.
-- **Your own games stay in your browser.** The card and [Chess Game Insights](https://chessgameinsights.com) analyse them there. The website only sends us counts, and your answer if you say whether an explanation was useful, without your name.
+- **Your own games stay in your browser.** The card and [Chess Game Insights](https://chessgameinsights.com) analyse them there. The website only sends us counts of what's used, with no name or ID, and your answer if you say whether an explanation was useful. You can opt out of the counts.
 - **A Lichess token without extra permissions.** Connecting asks Lichess for no access beyond your public data. The token is kept in Chrome's extension storage, and the API only passes it on to Lichess.
 
 The [privacy policy](PRIVACY.md) has the details.

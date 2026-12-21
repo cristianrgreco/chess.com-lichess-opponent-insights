@@ -3,6 +3,7 @@ import { ISSUES_URL, POLICY_URL } from "@/config.js";
 import { forgetLibrary } from "@/games/library.js";
 import { forgetEverything } from "@/games/saved.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
+import { forgetUsage, readIsUncounted, saveIsUncounted } from "@/usage.js";
 import { useText } from "@/hooks/useText.js";
 
 const SECTIONS = ["reads", "keeps", "receives", "host"];
@@ -11,11 +12,19 @@ export function PrivacyPage() {
   const { t } = useText();
   usePageTitle(t("privacy"));
   const [isForgotten, setIsForgotten] = useState(false);
+  const [isUncounted, setIsUncounted] = useState(readIsUncounted);
 
   async function forget() {
     forgetLibrary();
+    forgetUsage();
     await forgetEverything();
+    if (isUncounted) saveIsUncounted(true);
     setIsForgotten(true);
+  }
+
+  function changeCounting() {
+    saveIsUncounted(!isUncounted);
+    setIsUncounted(!isUncounted);
   }
 
   return (
@@ -34,6 +43,14 @@ export function PrivacyPage() {
                 {t("forget")}
               </button>
             ))}
+          {section === "receives" && (
+            <p>
+              <button type="button" className="button" onClick={changeCounting}>
+                {t(isUncounted ? "countAgain" : "dontCount")}
+              </button>{" "}
+              <span role="status">{isUncounted && t("notCounted")}</span>
+            </p>
+          )}
         </section>
       ))}
       <section>

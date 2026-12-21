@@ -6,14 +6,14 @@ import { describeCard } from "@/postgame/describe-hook.js";
 
 const LONGEST_BESIDE_THE_BOARD = 85;
 
-export default function PostgameCard({ card, stacks = "never" }) {
+export default function PostgameCard({ card, site, stacks = "never" }) {
   if (card.isReading) return <PostgameOutline isStacked={stacks === "always"} />;
   const { position, side, arrow, address, colours, isLink } = card;
   const { title, text, button } = describeCard(card);
   const isStacked = stacks === "always" || (stacks === "when-long" && text.length > LONGEST_BESIDE_THE_BOARD);
   return (
     <div className={`ca_postgame ${isLink ? "ca_postgame--link" : isStacked ? "ca_postgame--stacked" : ""}`}>
-      {!isLink && <Position fen={position} side={side} colours={colours} arrow={arrow} />}
+      {!isLink && <Position fen={position} side={side} site={site} colours={colours} arrow={arrow} />}
       <h2>{title}</h2>
       <p>{text}</p>
       <a className="ca_button" href={address} target="_blank" rel="noopener">

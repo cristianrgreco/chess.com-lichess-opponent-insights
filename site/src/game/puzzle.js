@@ -29,6 +29,7 @@ export function describePuzzleBoard(view) {
       marks: { ...(last && markMove(last, "on")), ...(picked && { [picked]: "on" }) },
       targets,
       arrows: shown ? [{ uci: shown, tone: "good" }] : [],
+      isYourTurn: true,
     };
   }
   const { move, status, isGood, replyUci } = attempt;
@@ -37,5 +38,6 @@ export function describePuzzleBoard(view) {
     fen: move.fen,
     marks: markMove(move.uci, tone),
     arrows: replyUci && !isGood ? [{ uci: replyUci, tone: "bad" }] : [],
+    verdict: status === "judged" ? { square: move.uci.slice(2, 4), isGood } : null,
   };
 }

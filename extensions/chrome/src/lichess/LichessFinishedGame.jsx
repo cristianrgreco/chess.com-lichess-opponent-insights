@@ -13,7 +13,7 @@ export default function LichessFinishedGame({ port, user, opponentColour }) {
   return (
     card && (
       <section className="ca_panel ca_lichess ca_lichess--finished" aria-label={t("panelLabel")} lang={locale}>
-        <PostgameCard card={card} stacks="always" />
+        <PostgameCard card={card} site="lichess" stacks="always" />
       </section>
     )
   );
