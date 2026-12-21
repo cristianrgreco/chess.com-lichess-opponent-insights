@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { ErrorBoundary } from "@/components/ErrorBoundary.jsx";
 import { Link } from "@/components/Link.jsx";
 import { Message } from "@/components/Message.jsx";
@@ -20,7 +20,6 @@ import { createText, detectLanguage, LANGUAGES, otherLanguages } from "@/text/in
 
 const GAME_PATH = /^\/(chesscom|lichess)\/([\w-]+)\/?$/;
 const LANGUAGE_NAMES = { en: "English", ru: "Русский" };
-const SituationsPage = import.meta.env.DEV ? lazy(() => import("@/situations/SituationsPage.jsx")) : null;
 
 export function App() {
   const { path, query, hash } = useLocation();
@@ -51,16 +50,11 @@ export function App() {
               <img src="/logo.png" alt="" width="32" height="32" />
               {t("name")}
             </Link>
-            <nav>
-              {IS_LOCAL && <Link href="/situations">{t("situations")}</Link>}
-              {hasPlayers && <Link href={gamesAddress()}>{t("yourGames")}</Link>}
-            </nav>
+            <nav>{hasPlayers && <Link href={gamesAddress()}>{t("yourGames")}</Link>}</nav>
           </header>
           <main>
             <ErrorBoundary key={path} fallback={<Failure />}>
-              <Suspense fallback={null}>
-                <Page path={path} />
-              </Suspense>
+              <Page path={path} />
             </ErrorBoundary>
           </main>
           <footer className="footer">
@@ -113,6 +107,5 @@ function Page({ path }) {
   if (path === "/practice") return <PracticePage />;
   if (path === "/about") return <AboutPage />;
   if (path === "/privacy") return <PrivacyPage />;
-  if (path === "/situations" && SituationsPage) return <SituationsPage />;
   return <HomePage />;
 }

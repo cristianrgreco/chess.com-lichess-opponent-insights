@@ -13,10 +13,14 @@ import {
 } from "@/text/describe.js";
 
 export function describeCard(text, game, analysis, options) {
-  const { view, moment, quiz, reply, isRevealed, isElsewhere = false, hasNext = false } = options;
-  if (view.mode === "line") return describeLine(text, game, analysis, view, moment);
+  const { view, moment, quiz, reply, isRevealed, objection = null, isElsewhere = false, hasNext = false } = options;
+  const whatIf = objection && {
+    action: "showWhatIf",
+    label: text.t("whatIf", { move: nameMove(objection.start + 1, objection.tempting.san) }),
+  };
+  if (view.mode === "line") return withButton(describeLine(text, game, analysis, view, moment), whatIf);
   if (view.mode === "try") {
-    const card = describeQuiz(text, game, analysis, view);
+    const card = withButton(describeQuiz(text, game, analysis, view), whatIf);
     if (!hasNext || !isSolved(view)) return card;
     const others = card.buttons.map((button) => ({ ...button, isMain: false }));
     return { ...card, buttons: [{ action: "nextGame", label: text.t("nextGame"), isMain: true }, ...others] };
@@ -45,6 +49,8 @@ export function describeCard(text, game, analysis, options) {
   };
 }
 
+const withButton = (card, button) => (button ? { ...card, buttons: [button, ...card.buttons] } : card);
+
 export const isSolved = (view) => Boolean(view.attempt?.isGood) && (!view.attempt.isOnLine || isPlayedOut(view));
 
 function momentButtons({ t }, moment, quiz, reply) {
@@ -72,6 +78,20 @@ function describeLine(text, game, analysis, { line }, moment) {
     line.moves.map(({ san }) => san),
   );
   const suffix = isPlain(analysis) ? "_plain" : "";
+  if (line.kind === "whatIf") {
+    const [, tempting, answer] = line.moves;
+    return {
+      heading: t("whatIf", { move: nameMove(line.start + 1, tempting.san) }),
+      sentences: [
+        t(`whatIfLine${suffix}`, {
+          answer: nameMove(line.start + 2, answer.san),
+          moves,
+          chance: Math.round(line.chance),
+        }),
+      ],
+      buttons: [{ action: "backToMoment", label: t("backToGame") }],
+    };
+  }
   const isReply = line.kind === "reply";
   return {
     heading: isReply

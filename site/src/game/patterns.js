@@ -12,12 +12,14 @@ const BY_REASON = {
   fork: "tactic",
   trapped: "tactic",
   promotion: "tactic",
+  allowsSacrifice: "tactic",
   allowsMate: "mate",
   kingAttack: "king",
   perpetualCheck: "king",
   missesPiece: "chance",
   missesMaterial: "chance",
   missesPromotion: "chance",
+  missesSacrifice: "chance",
   missesMate: "chance",
 };
 

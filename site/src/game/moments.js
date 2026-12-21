@@ -3,6 +3,7 @@ import { opposite, toMove, toUci } from "@insights/board.js";
 import { winningChance } from "@insights/chances.js";
 import { evaluatePosition, NODES } from "@insights/analysis.js";
 import { isMine } from "@insights/game.js";
+import { findTemptingCapture } from "@insights/missed.js";
 import { LEVELS } from "@insights/story.js";
 
 const GOOD_ENOUGH = 75;
@@ -11,6 +12,8 @@ const BEST_MOVES = { plain: 3, middle: 3, strong: 7 };
 const REPLIES = { plain: 3, middle: 3, strong: 5 };
 const STORIES_WITHOUT_A_MOVE = ["outOfTimeAhead", "resignedEven"];
 const WINS_LATER = ["missesMaterial", "losesMaterial", "missesPromotion", "promotion"];
+const LONGEST_LINE = 14;
+const ANSWER_LENGTH = 3;
 const TWO_MOVE_WINS = ["fork", "trapped"];
 
 export const isPlain = ({ level }) => level === LEVELS.plain;
@@ -47,6 +50,14 @@ const moverOf = (ply, reason) => {
   const mover = ply % 2 === 0 ? "w" : "b";
   return missesSomething(reason) ? mover : opposite(mover);
 };
+
+const pliesToThePoint = (reason) => (reason.kind.endsWith("Sacrifice") ? reason.within + 1 : pliesToTheEnd(reason));
+
+function untilQuiet(moves, least) {
+  let length = Math.min(least, moves.length);
+  while (length < Math.min(moves.length, LONGEST_LINE) && moves[length].includes("x")) length++;
+  return moves.slice(0, length);
+}
 
 const lastOfYours = (plies) => Math.ceil(plies / 2) * 2 - 1;
 const pliesToTheEnd = ({ kind, within, moves }) => {
@@ -124,9 +135,9 @@ export function replay(fen, moves) {
 export function bestLineOf(game, { level }, { ply, mine, before, after, reason }) {
   const isYours = mine || missesSomething(reason);
   const start = isYours ? ply : ply + 1;
-  const moves = (isYours ? reason.bestMoves : reason.replyMoves).slice(
-    0,
-    Math.max(BEST_MOVES[level], pliesToTheEnd(reason)),
+  const moves = untilQuiet(
+    isYours ? reason.bestMoves : reason.replyMoves,
+    Math.max(BEST_MOVES[level], pliesToThePoint(reason)),
   );
   return {
     kind: "best",
@@ -145,9 +156,37 @@ export function replyLineOf(game, { level }, { ply, mine, after, reason }) {
     kind: "reply",
     start,
     fen: game.positions[start],
-    moves: replay(game.positions[start], reason.replyMoves.slice(0, Math.max(REPLIES[level], pliesToTheEnd(reason)))),
+    moves: replay(
+      game.positions[start],
+      untilQuiet(reason.replyMoves, Math.max(REPLIES[level], pliesToThePoint(reason))),
+    ),
     chance: after,
     tone: "bad",
+  };
+}
+
+const capturedOn = (san) => san?.match(/x([a-h][1-8])/)?.[1] ?? null;
+
+export function findObjection(start, fen, move, reply) {
+  const tempting = findTemptingCapture(move.fen);
+  const isAnswered = !tempting || tempting.san === reply || capturedOn(tempting.san) === capturedOn(reply);
+  return isAnswered ? null : { start, fen, move, tempting };
+}
+
+export async function answerObjection(engine, { start, fen, move, tempting }) {
+  const evaluation = await evaluatePosition(engine, tempting.fen, NODES.recheck);
+  const chess = new Chess(tempting.fen);
+  const answers = untilQuiet(
+    evaluation.pv.map((uci) => chess.move(toMove(uci)).san),
+    ANSWER_LENGTH,
+  );
+  return {
+    kind: "whatIf",
+    start,
+    fen,
+    moves: replay(fen, [move.san, tempting.san, ...answers]),
+    chance: winningChance(evaluation),
+    tone: "good",
   };
 }
 

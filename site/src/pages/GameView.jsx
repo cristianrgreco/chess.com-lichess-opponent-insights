@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { moveNumber } from "@insights/board.js";
 import { Board } from "@/components/Board.jsx";
 import { Card } from "@/components/Card.jsx";
@@ -13,9 +13,11 @@ import { StepButtons } from "@/components/StepButtons.jsx";
 import { Feedback } from "@/components/Feedback.jsx";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import {
+  answerObjection,
   arrowOf,
   askForLine,
   bestLineOf,
+  findObjection,
   isFair,
   isPlain,
   mateQuiz,
@@ -26,6 +28,7 @@ import {
   turnOf,
 } from "@/game/moments.js";
 import { describePuzzleBoard, markMove, startPuzzle } from "@/game/puzzle.js";
+import { compareMaterial } from "@/game/material.js";
 import { PointerContext } from "@/hooks/usePointer.js";
 import { navigate } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
@@ -40,6 +43,21 @@ const prefersStillness = () => window.matchMedia("(prefers-reduced-motion: reduc
 const mainPosition = (game, { story }) => (story.turn === null ? game.positions.length - 1 : story.turn + 1);
 const showMain = (game, analysis) => ({ mode: "game", selected: null, position: mainPosition(game, analysis) });
 const showMoment = ({ ply, isTurn }) => ({ mode: "game", selected: isTurn ? null : ply, position: ply + 1 });
+const isYourMove = (game, ply) => (ply % 2 === 0) === (game.side === "white");
+
+function objectionTo(game, view) {
+  if (view.mode === "line") {
+    const { kind, start, fen, moves } = view.line;
+    return kind === "best" && isYourMove(game, start) ? findObjection(start, fen, moves[0], moves[1]?.san) : null;
+  }
+  const { attempt, quiz, step, fen } = view;
+  return view.mode === "try" && attempt?.isGood && !quiz.isMate && (!attempt.isOnLine || quiz.line.length === 1)
+    ? findObjection(quiz.ply + step * 2, fen, attempt.move, attempt.reply ?? expectedReply(quiz))
+    : null;
+}
+
+const expectedReply = ({ wins }) => wins?.bestMoves?.[1];
+
 const showQuiz = (view, quiz) => ({ ...view, mode: "try", ...startPuzzle(quiz) });
 const showLine = (view, line) => ({ ...view, mode: "line", line, step: prefersStillness() ? line.moves.length : 0 });
 
@@ -106,14 +124,27 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
     setView((current) => (current === chosenView ? showLine(view, line) : current));
   }
 
+  const objection = useMemo(() => objectionTo(game, view), [game, view]);
+
+  async function showWhatIf() {
+    try {
+      const line = await answerObjection(engine, objection);
+      setView((current) => (current === chosenView ? showLine(view, line) : current));
+    } catch (err) {
+      console.error("Couldn't answer that move", err);
+    }
+  }
+
   const shownPosition = view.mode === "line" ? view.line.start : view.mode === "try" ? view.quiz.ply : view.position;
   const isRevealed = !quiz || revealed.has(moment?.ply);
   const board = describeBoard(game, view, moment, isRevealed);
   const chance = chanceShown(view, chances);
+  const material = compareMaterial(board.fen, game.side);
   const clocks = clocksAt(game, shownPosition);
   const actions = {
     startQuiz: () => setView(showQuiz(view, quiz)),
     showBest,
+    showWhatIf,
     showReply: () => setView(showLine(view, reply)),
     showAnswer: () => {
       reveal();
@@ -133,6 +164,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
     quiz,
     reply,
     isRevealed,
+    objection,
     isElsewhere,
     hasNext: next !== null,
   });
@@ -201,7 +233,12 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
         }
         board={
           <>
-            <PlayerRow {...game.players.opponent} fallback={text.t("opponentFallback")} clock={clocks.theirs} />
+            <PlayerRow
+              {...game.players.opponent}
+              fallback={text.t("opponentFallback")}
+              clock={clocks.theirs}
+              ahead={material.theirs}
+            />
             <Position chance={chance}>
               <Board
                 {...board}
@@ -218,7 +255,12 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
                 canDrag={puzzle.canDrag}
               />
             </Position>
-            <PlayerRow {...game.players.you} fallback={text.t("youFallback")} clock={clocks.yours} />
+            <PlayerRow
+              {...game.players.you}
+              fallback={text.t("youFallback")}
+              clock={clocks.yours}
+              ahead={material.yours}
+            />
             <StepButtons {...walk} />
           </>
         }

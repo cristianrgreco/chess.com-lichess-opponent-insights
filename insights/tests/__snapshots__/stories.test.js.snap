@@ -356,13 +356,13 @@ exports[`chesscom-062 > tells the expected story 1`] = `
 "drew by repetition: winNotTaken, middle
 headline: winningTwice drew
 card: hugeThink
-accuracy: 65 and 66
+accuracy: 65 and 67
   you 9.Bg5 82>51 lostAdvantage
   they 9…Bg4 51>74 losesMaterial
   you 21.Rf3 96>50 missesPiece
   they 21…Rg8 50>73 better
   you 22.Rbf1 73>46 better
-  they 26…b6 55>100 allowsMate
+  they 26…b6 54>95 allowsSacrifice
 * you 29.Rff7 84>50 perpetualCheck"
 `;
 

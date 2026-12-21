@@ -392,3 +392,31 @@ test("uses the board colours on the card's link, and remembers them for that sit
   await expect(heading(page)).toBeVisible();
   expect(await colourOf("--square-dark")).toEqual("#739552");
 });
+
+const WHAT_IF = /^What if 52….?Bxb6\?$/;
+
+test("answers the capture that looks good against a better move", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-054")));
+  await expect(page.locator(".advice")).toBeVisible();
+  await page.getByRole("button", { name: "Show a better move" }).click();
+  await expect(heading(page)).toHaveText("52.cxb6");
+
+  await page.getByRole("button", { name: WHAT_IF }).click();
+
+  await expect(heading(page)).toHaveText(WHAT_IF);
+  await expect(card(page)).toContainText(/Your answer is 53\.\S+\. The engine’s line: 52\.cxb6 Bxb6 53\./);
+  await expect(page.getByRole("button", { name: /^What if/ })).toHaveCount(0);
+});
+
+test("shows who is ahead in material, move by move", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  await expect(page.locator(".advice")).toBeVisible();
+  const [theirs, yours] = [page.locator(".player").first(), page.locator(".player").last()];
+
+  await page.getByRole("button", { name: "First move" }).click();
+  await expect(page.locator(".player__material")).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Last move" }).click();
+  await expect(theirs.locator(".player__material")).toContainText("+");
+  await expect(yours.locator(".player__material b")).toHaveCount(0);
+});

@@ -39,6 +39,7 @@ function readArrival({ site, id, hash }) {
     card,
     isFromExtension: isFromCard || card !== null,
     isExample: flags.has("example"),
+    side: flags.get("side"),
     focus: isFromCard && flags.has("move") ? Number(flags.get("move")) : null,
   };
 }
@@ -46,7 +47,7 @@ function readArrival({ site, id, hash }) {
 export function GamePage({ site, id }) {
   const { hash, query } = useLocation();
   const [arrival] = useState(() => readArrival({ site, id, hash }));
-  const { carried, isFromCard, card, isFromExtension, isExample, focus } = arrival;
+  const { carried, isFromCard, card, isFromExtension, isExample, focus, side } = arrival;
   const username = query.get("as") ?? readPlayers()[site];
 
   useEffect(() => dropFlags(ARRIVAL_FLAGS), []);
@@ -70,7 +71,7 @@ export function GamePage({ site, id }) {
   return carried ? (
     <ReadyGame game={carried} isFromCard={isFromCard} focus={focus} isExample={isExample} />
   ) : (
-    <FetchedGame site={site} id={id} username={username} side={query.get("side") ?? undefined} />
+    <FetchedGame site={site} id={id} username={username} side={query.get("side") ?? side ?? undefined} />
   );
 }
 

@@ -45,10 +45,7 @@ All of it is in `src/text/en.js` and `src/text/ru.js`. Numbers are there as fact
 
 ## Only in the local version
 
-`npm run dev` adds:
-
-- **Every situation** (`/situations`): a real game for each story the site can tell.
-- **A link to copy your answers** to "Was this useful?" at the bottom of the page. The local version sends nothing, so they stay in the browser.
+`npm run dev` adds a link to copy your answers to "Was this useful?" at the bottom of the page. The local version sends nothing, so they stay in the browser.
 
 ## What it sends
 
