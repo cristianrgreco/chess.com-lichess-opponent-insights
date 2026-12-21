@@ -78,7 +78,7 @@ test("lists a player's games, and opens one", async ({ page }) => {
 test("reads the games quietly in the background, and shows what lost games have in common", async ({ page }) => {
   await showGames(page, LISTED);
   await expect(status(page).getByRole("progressbar", { name: /Reading in the background: \d of 6/ })).toHaveAttribute(
-    "max",
+    "aria-valuemax",
     "6",
   );
   await expect.poll(() => page.workers().length).toBeGreaterThan(0);
@@ -99,19 +99,20 @@ test("reads the games quietly in the background, and shows what lost games have 
   expect(page.workers()).toHaveLength(0);
 });
 
-test("stops reading at once when paused, and stays paused until told to go on", async ({ page }) => {
+test("says which games are being read and which are waiting, with the progress in a card", async ({ page }) => {
+  const release = Promise.withResolvers();
+  await page.route("**/engine/*.js", async (route) => {
+    await release.promise;
+    await route.fallback();
+  });
   await showGames(page, LISTED);
-  await expect.poll(() => page.workers().length).toBeGreaterThan(0);
 
-  await page.getByRole("button", { name: "Pause" }).click();
-  await expect(status(page).getByRole("progressbar", { name: /Paused after \d of 6 games/ })).toBeVisible();
-  await expect.poll(() => page.workers().length).toEqual(0);
-  await page.reload();
-  await expect(status(page).getByRole("progressbar", { name: /Paused after \d of 6 games/ })).toBeVisible();
-  expect(page.workers()).toHaveLength(0);
-
-  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(rows(page).getByText("Reading…")).not.toHaveCount(0);
+  await expect(rows(page).getByText("Waiting to be read")).not.toHaveCount(0);
+  await expect(status(page)).toContainText("0 of 6 games read");
+  release.resolve();
   await everythingRead(page);
+  await expect(page.locator(".game-row__status")).toHaveCount(0);
 });
 
 test("shows the games, their headlines and patterns at once on the next visit, and reads nothing again", async ({
@@ -270,7 +271,6 @@ test("groups the games by time, and gets older ones when asked", async ({ page }
   );
   await page.addInitScript(() => {
     localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" }));
-    localStorage.setItem("reading-paused", "true");
   });
   await page.goto("/games?lang=en");
   await expect(rows(page)).toHaveCount(30);
@@ -369,15 +369,14 @@ test("shows an outline while the games load, with the rows where they'll be", as
   await page.goto("/games?lang=en");
   await expect(page.getByRole("status")).toHaveText("Reading your games…");
   const topOf = async (locator) => Math.round((await locator.first().boundingBox()).y);
-  const outline = [await topOf(page.locator(".patterns")), await topOf(rows(page))];
+  const outline = await topOf(rows(page));
 
   await page.unrouteAll({ behavior: "ignoreErrors" });
   await showChesscomGames(page, LISTED);
   await page.reload();
   await expect(rows(page).first()).toContainText("Opponent0");
 
-  expect(await topOf(page.locator(".patterns"))).toEqual(outline[0]);
-  expect(Math.abs((await topOf(rows(page))) - outline[1])).toBeLessThanOrEqual(1);
+  expect(Math.abs((await topOf(rows(page))) - outline)).toBeLessThanOrEqual(1);
   release.resolve();
 });
 
@@ -715,18 +714,6 @@ test("starts replaying with the first position found, without waiting for the re
   await expect(heading(page)).toHaveText("What would you play?");
   expect(await status(page).count()).toEqual(0);
   await expect(question(page)).toHaveText("1 of 5");
-});
-
-test("offers to go on reading when that's what replaying needs", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("reading-paused", "true"));
-  await showGames(page, PRACTICE);
-  await expect(rows(page)).toHaveCount(3);
-  await page.goto("/practice?lang=en");
-
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reading your games is paused");
-  await page.getByRole("button", { name: "Continue" }).click();
-
-  await expect(heading(page)).toHaveText("What would you play?");
 });
 
 test("has nothing to replay without lost games", async ({ page }) => {

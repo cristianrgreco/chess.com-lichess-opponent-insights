@@ -24,7 +24,6 @@ export const USES = [
   "chooseFilter",
   "sortGames",
   "loadOlder",
-  "pauseReading",
   "seeCompared",
   "seePatterns",
   "openStore",

@@ -5,18 +5,6 @@ const CHOICES = { result: [44, 80, 78], speed: [52, 84, 78, 84] };
 
 const Blank = ({ width }) => <span className="blank" style={{ width, height: "0.8em" }} />;
 
-export function PatternsOutline() {
-  const { t } = useText();
-  return (
-    <section className="patterns">
-      <div className="patterns__heading">
-        <h2>{t("patterns")}</h2>
-      </div>
-      <p className="patterns__pending">{t("patternsPending")}</p>
-    </section>
-  );
-}
-
 export function GamesOutline() {
   const { t } = useText();
   return (
@@ -24,7 +12,6 @@ export function GamesOutline() {
       <p className="visually-hidden" role="status">
         {t("readingGames")}
       </p>
-      <PatternsOutline />
       <div className="games__filters sweep" aria-hidden="true">
         {Object.entries(CHOICES).map(([filter, widths]) => (
           <div key={filter} className="choices">

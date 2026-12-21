@@ -1,17 +1,7 @@
 import { analyseGame } from "@insights/analysis.js";
 import { createBrowserEngine, readingCapacity } from "@/engine/browser-engine.js";
 import { createRememberingEngine } from "@/engine/remembering-engine.js";
-import {
-  keyOf,
-  readAnalysis,
-  readIsPaused,
-  readList,
-  readStory,
-  saveAnswers,
-  saveIsPaused,
-  saveList,
-  saveStory,
-} from "@/games/saved.js";
+import { keyOf, readAnalysis, readList, readStory, saveAnswers, saveList, saveStory } from "@/games/saved.js";
 import { readGames, SiteError } from "@/games/sites.js";
 import { countUse, reportPlayer } from "@/usage.js";
 
@@ -28,7 +18,7 @@ const EMPTY = {
   isChecking: false,
   isLoadingOlder: false,
   olderProblem: null,
-  isPaused: false,
+  beingRead: new Set(),
   hasFailed: false,
 };
 let state = { ...EMPTY };
@@ -102,7 +92,7 @@ export async function openLibrary(usernames) {
   const players = Object.entries(usernames).filter(([, username]) => username);
   if (players.map(nameOf).join() !== state.players.map(nameOf).join()) {
     stopReading();
-    update({ ...EMPTY, players, isPaused: readIsPaused() });
+    update({ ...EMPTY, players });
   }
   if (state.isChecking || players.length === 0) return;
   update({ isChecking: true });
@@ -119,7 +109,7 @@ export async function openLibrary(usernames) {
 export async function showSavedGames(usernames) {
   if (state.players.length > 0) return;
   const players = Object.entries(usernames).filter(([, username]) => username);
-  update({ players, isPaused: readIsPaused() });
+  update({ players });
   await Promise.all(players.map(readSavedList));
   await readSavedStories();
 }
@@ -187,10 +177,9 @@ export async function loadOlder() {
 }
 
 const lostFirst = (a, b) => (b.result === "lost") - (a.result === "lost") || b.playedAt - a.playedAt;
-const beingRead = new Set();
 const nextToRead = () =>
   shownGames(state.lists)
-    .filter((game) => isReadable(game) && !state.stories.has(keyOf(game)) && !beingRead.has(keyOf(game)))
+    .filter((game) => isReadable(game) && !state.stories.has(keyOf(game)) && !state.beingRead.has(keyOf(game)))
     .toSorted(lostFirst)[0];
 
 const untilStopped = (signal) =>
@@ -212,13 +201,16 @@ async function readUnread(signal) {
   stopped.catch(() => engine.stop());
   const readLoop = async () => {
     for (let game = nextToRead(); game; game = nextToRead()) {
-      beingRead.add(keyOf(game));
+      const key = keyOf(game);
+      update({ beingRead: new Set(state.beingRead).add(key) });
       try {
         const story = await Promise.race([readOne(game, engine), stopped]);
         await saveStory(game, story);
-        update({ stories: new Map(state.stories).set(keyOf(game), story) });
+        update({ stories: new Map(state.stories).set(key, story) });
       } finally {
-        beingRead.delete(keyOf(game));
+        const rest = new Set(state.beingRead);
+        rest.delete(key);
+        update({ beingRead: rest });
       }
     }
   };
@@ -229,7 +221,7 @@ async function readUnread(signal) {
   }
 }
 
-const mayRead = () => holds === 0 && !state.isPaused && !state.hasFailed && document.visibilityState === "visible";
+const mayRead = () => holds === 0 && !state.hasFailed && document.visibilityState === "visible";
 
 async function readInBackground() {
   if (reading || !mayRead() || !nextToRead()) return;
@@ -252,19 +244,6 @@ async function readInBackground() {
 function stopReading() {
   reading?.abort();
   reading = null;
-}
-
-export function pauseReading() {
-  countUse("pauseReading");
-  saveIsPaused(true);
-  update({ isPaused: true });
-  stopReading();
-}
-
-export function resumeReading() {
-  saveIsPaused(false);
-  update({ isPaused: false, hasFailed: false });
-  readInBackground();
 }
 
 export function holdReading() {
