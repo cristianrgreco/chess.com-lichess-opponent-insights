@@ -139,7 +139,11 @@ Rules that shape it:
 - Wrong insights are worse than none. A reason is only given when two searches agree, or a third, deeper one settles it. To check a change, see "Checking on new games" in the insights' README.
 - When the board takes moves, it says so: a teal frame, "Your turn" on the card, and words on the board that fade after two seconds. A move is marked with a check or a cross as well as a colour.
 - The website's surfaces are neutral greys. Teal is only for what to press, good moves and where you are: the user found it tiring when everything was tinted (21 December 2026).
+<<<<<<< /Users/cristian/.claude/jobs/29640498/tmp/cm.md
 - Arrows have a white outline, because the board can have any colours the player chose.
+=======
+- Arrows are each site's own, in colour and shape (`ARROWS` in `site/src/board-colours.js`), because players are used to them. They were read from Chess.com's board and Lichess's chessground on 21 December 2026. The user didn't like an outline or a shadow around them.
+>>>>>>> CLAUDE.md
 - Never hint that an opponent cheated. Lichess forbids it in public, and playing better than usual doesn't show it.
 - Nothing shows during a game. If the moves don't replay, or it isn't clear that the game was the player's own, show no card.
 

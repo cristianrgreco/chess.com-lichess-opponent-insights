@@ -451,21 +451,6 @@ main {
   pointer-events: none;
 }
 
-.arrow {
-  paint-order: stroke;
-  stroke: #fff;
-  stroke-linejoin: round;
-  stroke-width: 0.07;
-}
-
-.arrow--bad {
-  fill: #c5351b;
-}
-
-.arrow--good {
-  fill: #0d8a68;
-}
-
 .board--your-turn {
   box-shadow: 0 0 0 3px var(--good);
 }
@@ -509,10 +494,6 @@ main {
   border-radius: 12px;
   padding: 14px 24px 16px;
   background: #131416;
-}
-
-.board__prompt--over {
-  display: none;
 }
 
 @keyframes prompt {
@@ -706,11 +687,11 @@ main {
 }
 
 .move-list {
-  order: 7;
+  order: 8;
 }
 
 .compared {
-  order: 8;
+  order: 7;
 }
 
 .next-game {

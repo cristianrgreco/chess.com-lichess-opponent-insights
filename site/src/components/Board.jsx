@@ -1,14 +1,12 @@
 import { useRef, useState } from "react";
 import { columnOf, followPieces, readPieces, rowOf, squareName } from "@/components/pieces.js";
-import { inkOn } from "@/board-colours.js";
+import { ARROWS, drawArrow, inkOn } from "@/board-colours.js";
 import { useBoardColours } from "@/hooks/useBoards.js";
 import { useText } from "@/hooks/useText.js";
 
 const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const FILES = [..."abcdefgh"];
 const RANKS = [..."87654321"];
-const SHAFT = 0.08;
-const HEAD = 0.23;
 const SQUARES = Array.from({ length: 64 }, (_, i) => ({
   name: squareName(i % 8, Math.floor(i / 8)),
   isDark: (Math.floor(i / 8) + i) % 2 === 1,
@@ -43,6 +41,7 @@ export function Board({
   const pieces = usePieces(fen);
   const [light, dark] = useBoardColours(site);
   const [dragging, setDragging] = useState(null);
+  const [readPrompt, setReadPrompt] = useState(null);
   const board = useRef(null);
   const place = (square) => {
     const [x, y] = [columnOf(square), rowOf(square)];
@@ -99,7 +98,10 @@ export function Board({
         .filter(Boolean)
         .join(" ")}
       style={{ "--square": light, "--square-dark": dark, "--ink-on-light": inkOn(light), "--ink-on-dark": inkOn(dark) }}
-      onPointerDown={startDrag}
+      onPointerDown={(event) => {
+        if (prompt) setReadPrompt(prompt.key);
+        startDrag(event);
+      }}
       onPointerMove={moveDrag}
       onPointerUp={endDrag}
       onPointerCancel={() => setDragging(null)}
@@ -148,12 +150,12 @@ export function Board({
       )}
       <svg className="board__arrows" viewBox="0 0 8 8" aria-hidden="true">
         {arrows.map(({ uci, tone }) => (
-          <path key={uci} className={`arrow arrow--${tone}`} d={arrowPath(uci, isFlipped)} />
+          <Arrow key={uci} uci={uci} tone={tone} site={site} isFlipped={isFlipped} />
         ))}
       </svg>
       {verdict && <Verdict key={verdict.square} place={place(verdict.square)} isGood={verdict.isGood} />}
-      {prompt && (
-        <div className={`board__prompt ${isYourTurn && !dragging ? "" : "board__prompt--over"}`} aria-hidden="true">
+      {prompt && prompt.key !== readPrompt && (
+        <div className="board__prompt" aria-hidden="true" onAnimationEnd={() => setReadPrompt(prompt.key)}>
           <span>
             <b>{prompt.title}</b>
             {prompt.text}
@@ -266,25 +268,18 @@ function PlayableSquares({ squares, pieces, marks, onPick, canDrag }) {
 const classOf = ({ name, isDark }, marks) =>
   ["square", isDark && "square--dark", marks[name] && `square--${marks[name]}`].filter(Boolean).join(" ");
 
-function arrowPath(uci, isFlipped) {
+function Arrow({ uci, tone, site, isFlipped }) {
+  const { colours, opacity, shape } = ARROWS[site] ?? ARROWS.chesscom;
   const centre = (square) => {
     const [x, y] = [columnOf(square) + 0.5, rowOf(square) + 0.5];
     return isFlipped ? [8 - x, 8 - y] : [x, y];
   };
-  const [x1, y1] = centre(uci.slice(0, 2));
-  const [x2, y2] = centre(uci.slice(2, 4));
-  const length = Math.hypot(x2 - x1, y2 - y1);
-  const [ux, uy] = [(x2 - x1) / length, (y2 - y1) / length];
-  const point = (along, across) =>
-    `${(x1 + ux * along - uy * across).toFixed(3)} ${(y1 + uy * along + ux * across).toFixed(3)}`;
-  const neck = length - 0.42;
-  return `M${[
-    point(0.3, -SHAFT),
-    point(neck, -SHAFT),
-    point(neck, -HEAD),
-    point(length - 0.04, 0),
-    point(neck, HEAD),
-    point(neck, SHAFT),
-    point(0.3, SHAFT),
-  ].join("L")}z`;
+  return (
+    <path
+      className={`arrow arrow--${tone}`}
+      fill={colours[tone]}
+      opacity={opacity}
+      d={drawArrow(centre(uci.slice(0, 2)), centre(uci.slice(2, 4)), shape)}
+    />
+  );
 }

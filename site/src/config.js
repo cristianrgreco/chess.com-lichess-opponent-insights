@@ -9,3 +9,4 @@ export const ISSUES_URL = `${REPO}/issues`;
 export const POLICY_URL = `${REPO}/blob/main/PRIVACY.md`;
 export const STORE_URL =
   "https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg";
+export const REVIEWS_URL = `${STORE_URL}/reviews`;

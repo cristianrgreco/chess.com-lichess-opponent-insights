@@ -3,7 +3,7 @@ import { Board } from "@/components/Board.jsx";
 import { addressOf } from "@/components/GameRow.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PlayerForm } from "@/components/PlayerForm.jsx";
-import { SOURCE_URL, STORE_URL } from "@/config.js";
+import { REVIEWS_URL, SOURCE_URL, STORE_URL } from "@/config.js";
 import { arrowOf, isPlain, toneOf, turnOf } from "@/game/moments.js";
 import { markMove } from "@/game/puzzle.js";
 import { findWorthALook } from "@/game/worth-a-look.js";
@@ -60,7 +60,7 @@ export function HomePage() {
         </div>
         <Examples isKnown={isKnown} />
       </div>
-      {!hasExtension && <Extension />}
+      <Extension isInstalled={hasExtension} />
       <Steps />
       <section className="home__section">
         <h2>{t("homePromises")}</h2>
@@ -248,17 +248,21 @@ function Steps() {
   );
 }
 
-function Extension() {
+function Extension({ isInstalled }) {
   const { t, code } = useText();
   return (
     <section className="home__section home__extension">
       <div className="home__intro">
         <h2>{t("extensionTitle")}</h2>
         <p className="home__lead">{t("extensionText")}</p>
-        <a className="button button--main" href={STORE_URL} onClick={() => countUse("openStore")}>
-          {t("getExtension")}
+        <a
+          className={`button ${isInstalled ? "" : "button--main"}`.trim()}
+          href={isInstalled ? REVIEWS_URL : STORE_URL}
+          onClick={() => countUse("openStore")}
+        >
+          {t(isInstalled ? "rateExtension" : "getExtension")}
         </a>
-        <p className="small">{t("extensionNote")}</p>
+        <p className="small">{t(isInstalled ? "extensionInstalled" : "extensionNote")}</p>
       </div>
       <img src={pictureOf(code)} alt={t("extensionPicture")} width="1280" height="800" loading="lazy" />
     </section>

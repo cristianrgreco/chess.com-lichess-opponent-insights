@@ -6,8 +6,14 @@ import { useText } from "@/hooks/useText.js";
 
 const FEWEST = 8;
 const MOST = 30;
+const CLEAR_DIFFERENCE = 3;
 
 const middleOf = (values) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
+
+function judge(accuracy, usual) {
+  if (accuracy >= usual + CLEAR_DIFFERENCE) return "better";
+  return accuracy <= usual - CLEAR_DIFFERENCE ? "worse" : "same";
+}
 
 export function Compared({ game, accuracy }) {
   const { t, tCount } = useText();
@@ -24,7 +30,7 @@ export function Compared({ game, accuracy }) {
 
   return (
     <section className="compared" ref={seen}>
-      <h2>{t("compared")}</h2>
+      <h2>{t(`compared_${judge(accuracy.you, middleOf(others.map(({ you }) => you)))}`)}</h2>
       {["you", "opponent"].map((side) => {
         const usual = others.map((other) => other[side]);
         const values = { accuracy: accuracy[side], usual: middleOf(usual) };

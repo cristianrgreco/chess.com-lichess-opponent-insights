@@ -127,7 +127,7 @@ function describeTask({ t, language }, { quiz, step, answer }) {
 
 export function describePrompt({ t }, { quiz }) {
   const side = t(quiz.ply % 2 === 0 ? "white" : "black");
-  return { title: t("sideToPlay", { side }), text: t(quiz.isMate ? "findMate" : "findBest") };
+  return { key: quiz.ply, title: t("sideToPlay", { side }), text: t(quiz.isMate ? "findMate" : "findBest") };
 }
 
 function describeQuiz(text, game, analysis, view) {

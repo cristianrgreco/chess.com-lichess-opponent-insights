@@ -432,6 +432,11 @@ test("says when it's your turn on the board, and marks a wrong and a right move"
   await expect(board.locator(".board__prompt")).toHaveText("White to playFind the mate");
   await expect(board.locator(".board__prompt")).toHaveCSS("pointer-events", "none");
 
+  await board.click({ position: { x: 5, y: 5 } });
+  await expect(board.locator(".board__prompt")).toHaveCount(0);
+  await board.click({ position: { x: 5, y: 5 } });
+  await expect(board.locator(".board__prompt")).toHaveCount(0);
+
   const pick = (square) => board.getByRole("button", { name: new RegExp(`^${square}\\b`) }).press("Enter");
   await pick("e5");
   await pick("g5");

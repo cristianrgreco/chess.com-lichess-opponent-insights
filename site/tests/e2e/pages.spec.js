@@ -282,7 +282,11 @@ test("compares a game with the player's others, without a click", async ({ page 
   await rows(page).first().click();
 
   await expect(page.locator(".compared")).toContainText(/Your accuracy was \d+%. You usually play at \d+%./);
+  await expect(page.locator(".compared").getByRole("heading")).toHaveText("A typical game for you");
   await expect(page.locator(".compared")).toContainText("From your last 9");
+  const topOf = async (selector) => (await page.locator(selector).boundingBox()).y;
+  const tops = [await topOf(".moments"), await topOf(".compared"), await topOf(".move-list")];
+  expect(tops).toEqual(tops.toSorted((a, b) => a - b));
 });
 
 test("offers to add the site that the player hasn't named", async ({ page }) => {
@@ -433,6 +437,18 @@ test("draws the home page's boards with equal squares", async ({ page }) => {
   );
 
   expect(uneven).toHaveLength(0);
+});
+
+test("still introduces the extension to somebody who has it, without asking them to get it", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("has-extension", "true"));
+  await page.goto("/?lang=en");
+
+  await expect(page.getByRole("heading", { name: "Know your next opponent, too" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Get the Chrome extension" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Rate it in the Chrome Web Store" })).toHaveAttribute(
+    "href",
+    /\/reviews$/,
+  );
 });
 
 test("opens an example from the home page", async ({ page }) => {
