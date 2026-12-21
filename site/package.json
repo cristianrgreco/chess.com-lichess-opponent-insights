@@ -2,7 +2,7 @@
   "name": "chess-analytics-site",
   "version": "1.0.0",
   "private": true,
-  "description": "Shows where a finished chess game turned, and why",
+  "description": "Finds the turning point of a finished chess game, and explains it",
   "type": "module",
   "engines": {
     "node": ">=26"

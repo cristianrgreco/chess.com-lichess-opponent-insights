@@ -941,7 +941,7 @@
     "message": "Времени было много. Посмотрите, где стоило подумать."
   },
   "hookTurnButton": {
-    "message": "Найти перелом"
+    "message": "Переломный момент"
   },
   "hookLongThinkTitle_one": {
     "message": "$COUNT$ секунда на $NUMBER$-й ход",
@@ -1072,7 +1072,7 @@
     "message": "Узнать, что решило"
   },
   "hookWhereTurnedTitle": {
-    "message": "Где был перелом?"
+    "message": "Что решило партию?"
   },
   "hookCouldWinTitle": {
     "message": "Можно ли было выиграть?"

@@ -317,7 +317,7 @@ test("forgets everything when asked", async ({ page }) => {
   await page.goto("/?lang=en");
   await expect(page.getByLabel("Chess.com username")).toHaveValue("");
   const kept = await page.evaluate(async () => ({
-    storage: localStorage.length,
+    storage: localStorage.length + sessionStorage.length,
     databases: (await indexedDB.databases()).map(({ name }) => name),
   }));
   expect(kept).toEqual({ storage: 0, databases: [] });

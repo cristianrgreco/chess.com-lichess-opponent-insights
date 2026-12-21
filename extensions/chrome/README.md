@@ -1,6 +1,6 @@
 # Chrome Extension
 
-Developed using [Vite + React](https://crxjs.dev/vite-plugin/). Requires Node 26 (see [`.nvmrc`](../../.nvmrc)).
+Developed using [Vite + React](https://github.com/crxjs/chrome-extension-tools). Requires Node 26 (see [`.nvmrc`](../../.nvmrc)).
 
 ## Development
 

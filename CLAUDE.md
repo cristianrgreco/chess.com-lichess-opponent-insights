@@ -24,7 +24,7 @@ Everything here is public, including pull requests, CI logs and CI artifacts. Ne
 
 Playwright traces record request headers. Any test that uses the real `LICHESS_PAT` must set `trace: "off"`, because CI uploads traces when a live test fails.
 
-`PRIVACY.md` is the privacy policy that the Chrome Web Store listing links to. When a change affects what the extension stores or sends, or what the API logs, update it and the README's privacy section in the same pull request, and tell the user if the data disclosures in the store dashboard need to change too. A policy isn't enough for sending anything new from the browser: the store also requires the player's consent inside the extension (question 10 of its User Data FAQ), so raise it with the user first.
+`PRIVACY.md` is the privacy policy that the Chrome Web Store listing links to. When a change affects what the extension stores or sends, or what the API logs, update it, the website's own privacy page (the `privacy_` texts in `site/src/text`) and the README's privacy section in the same pull request, and tell the user if the data disclosures in the store dashboard need to change too. A policy isn't enough for sending anything new from the browser: the store also requires the player's consent inside the extension (question 10 of its User Data FAQ), so raise it with the user first.
 
 ## Other services
 
@@ -135,7 +135,7 @@ Rules that shape it:
 
 - **The engine never runs during a game**, even unseen or on a server. Chess.com's fair play policy says "Do not perform any automated analysis or 'blunder checking' of your games in progress", and that it can detect such tools, so players could lose their accounts. The background script opens `src/offscreen` only once the game is over, and closes it when the card is ready. When a game starts in any tab, the panel sends `STOP_POSTGAME_ANALYSIS` and the engine stops at once, even if another tab's card was still reading. That card then shows only facts, from `findFact`. `postgame.spec.js` checks both.
 - The user decided on 20 December 2026 that the engine may run in the extension after a game. Chess.com's page about its API tells extensions not to provide "engine analysis, move suggestions, automation, or anything else that could violate our Fair Play Policy". That policy is about games in progress, but the page makes no exception for finished games, so it's a grey area. The user was told so again on 21 December 2026, and chose to ship it.
-- The card and the website use the same analysis and the same text (`site/src/text`). To be ready in about 2 seconds, the card only works out the game's story (`onlyTheStory`), and its link names the move it talked about (`&move=`), so the website opens there even when its fuller analysis tells the story differently. `choose-card.js` picks what the card says, and the outline shows the engine's progress while it reads. If the engine can't start or takes over 30 seconds, the card falls back to `findFact`: a missed mate in one, the clocks, or a plain "Where did it turn?". Without Stockfish, a card must not judge a position. Cards about material or a missed piece were misleading in 39 of 303 real games, mostly "Holding on until move N", so they were removed or now need the engine.
+- The card and the website use the same analysis and the same text (`site/src/text`). To be ready in about 2 seconds, the card only works out the game's story (`onlyTheStory`), and its link names the move it talked about (`&move=`), so the website opens there even when its fuller analysis tells the story differently. `choose-card.js` picks what the card says, and the outline shows the engine's progress while it reads. If the engine can't start or takes over 30 seconds, the card falls back to `findFact`: a missed mate in one, the clocks, or a plain "What decided it?". Without Stockfish, a card must not judge a position. Cards about material or a missed piece were misleading in 39 of 303 real games, mostly "Holding on until move N", so they were removed or now need the engine.
 - Wrong insights are worse than none. A reason is only given when two searches agree, or a third, deeper one settles it. To check a change, see "Checking on new games" in the insights' README.
 - Never hint that an opponent cheated. Lichess forbids it in public, and playing better than usual doesn't show it.
 - Nothing shows during a game. If the moves don't replay, or it isn't clear that the game was the player's own, show no card.
@@ -195,7 +195,7 @@ API Gateway ends a request after 29 seconds with a 504 that the extension can't 
 
 Label pull requests that add or change features `enhancement`, so the next release is a minor version. Merging an API change deploys it, and publishing the draft release submits the extension to the store: leave both to the user. To release, follow the `release` skill, or `release-with-store-listing` when the draft release has store listing changes or adds a language.
 
-Not every merge deploys. On `main`, each workflow only runs when the merge changes one of its `on.push.paths`, so a pull request that only touches the extension deploys nothing, and one that only touches `api/README.md` does deploy. Before telling the user what a merge will do, compare `gh pr diff <number> --name-only` with those paths.
+Not every merge deploys. On `main`, each workflow only runs when the merge changes one of its `on.push.paths`, so a pull request that only touches the extension deploys nothing, unless it changes the picture that the website's home page uses, and one that only touches `api/README.md` does deploy. Before telling the user what a merge will do, compare `gh pr diff <number> --name-only` with those paths.
 
 When the user says to merge:
 
@@ -208,7 +208,7 @@ Release Drafter only counts pull requests that touch the `pre-include` paths in 
 
 Prefer an established action, such as Release Drafter or Dependabot, to custom workflow code or crons. Every job runs on the same pinned runner image. Keep runner and action versions the same everywhere, and when changing one, move them all to the latest stable version. Jobs that need write permission stay separate from the rest.
 
-Workflow steps run in `extensions/chrome` or `api` by default, which don't exist before `actions/checkout`, so a step before it needs `working-directory: .`. The release jobs only run against the store, so read a new step's first run closely.
+Workflow steps run in `extensions/chrome`, `api`, `insights` or `site` by default, which don't exist before `actions/checkout`, so a step before it needs `working-directory: .`. The release jobs only run against the store, so read a new step's first run closely.
 
 The extension is opted in to the store's verified CRX uploads, so the store rejects anything not signed with the `CWS_SIGNING_KEY` secret. The release jobs sign `dist` with the runner image's Google Chrome (`--pack-extension`) and upload `dist.crx`, never a zip.
 

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-const MOVED = "aftermove:moved";
+const MOVED = "site:moved";
 const readAddress = () => window.location.pathname + window.location.search + window.location.hash;
 
 function subscribe(onChange) {

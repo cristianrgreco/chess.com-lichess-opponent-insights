@@ -8,7 +8,7 @@ on:
       - "insights/**"
       - "site/**"
       - "api/src/core/metrics.js"
-      - "extensions/chrome/store/**"
+      - "extensions/chrome/readme/chesscom-*.png"
       - ".github/workflows/website.yml"
       - ".nvmrc"
   workflow_dispatch:

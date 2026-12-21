@@ -107,6 +107,7 @@ export const saveBoards = (boards) => localStorage.setItem(BOARDS, JSON.stringif
 
 export async function forgetEverything() {
   localStorage.clear();
+  sessionStorage.clear();
   await toPromise(indexedDB.deleteDatabase(DATABASE)).catch((err) => console.log("Couldn't clear the storage", err));
 }
 

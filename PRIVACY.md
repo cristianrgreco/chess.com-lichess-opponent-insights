@@ -2,16 +2,16 @@
 
 *Last updated: 21 December 2026*
 
-This policy covers the [Chess.com/Lichess Opponent Insights](https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg) Chrome extension and the API behind it.
+This policy covers the [Chess.com/Lichess Opponent Insights](https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg) Chrome extension, the API behind it, and our website, [Chess Game Insights](https://chessgameinsights.com).
 
-The extension shows how your opponent plays, based on their public games. It uses data only for that and to keep it working and improve it. It has no ads, and we never sell data.
+The extension shows how your opponent plays, based on their public games, and explains your own game once it's over. It uses data only for that and to keep it working and improve it. It has no ads, and we never sell data.
 
 ## What the extension sends to our API
 
-When you start a game, the extension reads the game page and sends our API:
+When you start a game, or open a game between players on Chess.com, the extension reads the page and sends our API:
 
 - the site: Chess.com or Lichess
-- your opponent's username and colour
+- the username and colour of your opponent, or of the player at the top of the board
 - the game's speed, such as blitz
 - on Lichess, the access token you get by connecting your account
 
@@ -21,7 +21,7 @@ It doesn't send your own username, your moves or the position on the board.
 
 Once your game is over, the extension reads its moves and clocks, from the page on Chess.com and from Lichess's public game export on Lichess. Stockfish analyses the game on your own computer. None of this goes to our API.
 
-The card it shows links to our website. The link holds the game, with both usernames and ratings, after a `#`, a part of the address that browsers don't send to the server. Nothing opens until you click it.
+The card it shows links to our website. The link has the site and the game's number, which our website's server receives when you click it. The rest comes after a `#`, a part of the address that browsers don't send: the moves, both usernames and ratings, and your board's colours. Nothing opens until you click it.
 
 ## What our API does with it
 
@@ -46,22 +46,22 @@ Connecting your account happens on Lichess's own page. The extension tells Liche
 
 ## The website
 
-[Chess Game Insights](https://chessgameinsights.com) reads finished games in your browser. It gets them from Chess.com and Lichess, or from the link on the extension's card. The link holds the game after a `#`, a part that browsers don't send to the server.
+[Chess Game Insights](https://chessgameinsights.com) reads finished games in your browser. It gets them from Chess.com and Lichess, or from the link on the extension's card. If you haven't given a username for that site, it takes yours from the link, to show your other games too.
 
-It sends our API:
+It sends our website's server:
 
 - a count when you open it from the card, and whether Stockfish had read that game
 - how long analysing a game took, or that it failed
-- if you answer "Was this useful?": your answer, the reasons you pick, your note, the explanation, and the move and position it's about
+- if you answer "Was this useful?": your answer, the reasons you pick, your note, the explanation and its language, and the move and position it's about
 
-It doesn't send your username, your opponent's username or the game's address. A position from a public game could in theory be looked up, so an answer isn't completely anonymous. Answers are kept for a year and counts for 15 months.
+These never include your username, your opponent's username or the game's address. A position from a public game could in theory be looked up, so an answer isn't completely anonymous. Answers are kept for a year and counts for 15 months.
 
 Your usernames and results stay in your browser's storage. The website has no cookies and no third-party trackers.
 
 ## Who else receives data
 
 - **Chess.com and Lichess** receive the lookups described above, under their own privacy policies.
-- **Amazon Web Services** hosts our API and its logs, in London, and serves the website from locations around the world.
+- **Amazon Web Services** hosts our API, our website and their logs in London, and delivers the website from servers in North America, Europe and nearby. It receives your IP address, browser version and the address of each page, including a game's number. We don't log them. For 60 days it shows us totals for the website, such as the most requested addresses, countries and browsers.
 - **Google** runs the Chrome Web Store, and gives us statistics about the extension's users and its store page, such as countries, languages and screen sizes. They're totals that don't identify anyone.
 
 Nobody else receives data from us, unless the law requires it.

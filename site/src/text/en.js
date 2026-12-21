@@ -45,7 +45,7 @@ export default {
     extensionTitle: "Know your next opponent, too",
     extensionText:
       "Our Chrome extension adds a panel beside the board when a game starts on Chess.com or Lichess. It shows how your opponent has been doing, which openings they play, how their games end and where they slow down.",
-    extensionNote: "Free. It never looks at your position or suggests moves.",
+    extensionNote: "Free. During a game, it never looks at your position or suggests moves.",
     extensionPicture:
       "A game on Chess.com with the extension’s panel beside the board, showing the opponent’s results, openings, endings and time per move",
     getExtension: "Get the Chrome extension",
@@ -69,16 +69,16 @@ export default {
       "This page covers the website. There’s no account and no advertising, and we don’t follow who does what.",
     privacy_readsTitle: "What it reads",
     privacy_readsText:
-      "The finished public games of the usernames you type, or the game in the link that the extension’s card opens. Your browser asks Chess.com and Lichess for them directly, so their own privacy policies apply to that.",
+      "The finished public games of the usernames you type, or the game in the link that the extension’s card opens. If you haven’t given a username for that site, it takes yours from the link, to show your other games too. Your browser asks Chess.com and Lichess for them directly, so their own privacy policies apply to that.",
     privacy_keepsTitle: "What stays in this browser",
     privacy_keepsText:
-      "Your usernames, your games and which ones you opened, what Stockfish found in them, the mistakes you replayed, your language and your board’s colours. We can’t see any of it.",
+      "Your usernames, your games and which ones you opened, what Stockfish found in them, the mistakes you replayed, your answers to “Was this useful?”, whether you came from the extension, your language and your board’s colours. We can’t see any of it, except the answers you send.",
     privacy_receivesTitle: "What we receive",
     privacy_receivesText:
-      "Counts, without saying who you are: visits from the extension’s card, how long reading a game takes and whether it fails. If you answer “Was this useful?”, we also get your answer, your note, the explanation, and the move and position it was about, but not your name or a link to the game. A position from a public game could in theory be looked up. We keep answers for a year and counts for 15 months.",
+      "Counts, without saying who you are: visits from the extension’s card, how long reading a game takes and whether it fails. If you answer “Was this useful?”, we also get your answer, the reasons you pick, your note, your language, the explanation, and the move and position it was about, but not your name or a link to the game. A position from a public game could in theory be looked up. We keep answers for a year and counts for 15 months.",
     privacy_hostTitle: "Who serves the website",
     privacy_hostText:
-      "Amazon Web Services. Like any web server, it receives your IP address and browser version with each request. We don’t log them.",
+      "Amazon Web Services. Like any web server, it receives your IP address, your browser version and the page’s address with each request. We don’t log them. For 60 days, Amazon shows us totals, such as the most requested addresses, countries and browsers.",
     forget: "Forget everything on this device",
     forgotten: "Done. This browser has forgotten your usernames, games and results.",
     privacyExtensionTitle: "The Chrome extension",
@@ -394,7 +394,7 @@ export default {
     practiceMore: "Replay more",
     practiceNone: "Nothing to replay yet",
     practiceNoneWhy:
-      "This takes lost games that came down to one mistake. Look at older games, or come back after your next ones.",
+      "This takes games you lost or drew that came down to one mistake. Look at older games, or come back after your next ones.",
     headline_chanceCame: "Your chance came on move {number}",
     headline_closeDraw: "A close game, and a draw",
     plain_allowsMate: "{move} let them checkmate you in {moves} moves.",
@@ -410,7 +410,7 @@ export default {
     changeUsername: "Change the username",
     groupCount_one: "{count} game",
     groupCount_other: "{count} games",
-    practiceSearching: "Looking for positions in your lost games",
+    practiceSearching: "Looking for positions in games you lost or drew",
     practicePaused: "Reading your games is paused",
     practicePausedWhy: "Continue, and the positions appear here as they’re found.",
     practiceLesson: "{count} of these {total}: {pattern}",

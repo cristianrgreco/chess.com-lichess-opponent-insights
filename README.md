@@ -96,6 +96,7 @@ It covers standard chess played on a clock: bullet, blitz and rapid on both site
 
 - **No help with your moves.** During a game it only reads your opponent's public game history, and never looks at the position or suggests moves. Stockfish only runs once the game is over, in your browser.
 - **Nothing about you in the logs.** The extension sends the site, your opponent's username and colour, and the game's speed to this project's API, which has no database. Its logs keep those lookups, with your opponent's rating to within 200 points, for 14 days, to keep the service healthy and see what levels it's used at. The username is your opponent's public one, and nothing in the logs says who looked it up.
+- **Your own games stay in your browser.** The card and [Chess Game Insights](https://chessgameinsights.com) analyse them there. The website only sends us counts, and your answer if you say whether an explanation was useful, without your name.
 - **A Lichess token without extra permissions.** Connecting asks Lichess for no access beyond your public data. The token is kept in Chrome's extension storage, and the API only passes it on to Lichess.
 
 The [privacy policy](PRIVACY.md) has the details.
@@ -116,8 +117,8 @@ flowchart TB
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | [`extensions/chrome/`](extensions/chrome) | The Chrome extension, built with React and Vite, and its [store listing](extensions/chrome/store).            |
 | [`api/`](api)                             | The AWS Lambda backend, which fetches and analyses an opponent's games. See [what it returns](api/README.md). |
-| [`insights/`](insights) | Explains a finished game with Stockfish, for the card after a game and the website. |
-| [`site/`](site) | The website, Chess Game Insights, which runs entirely in the browser. |
+| [`insights/`](insights)                   | Explains a finished game with Stockfish, for the card after a game and the website.                           |
+| [`site/`](site)                           | The website, [Chess Game Insights](https://chessgameinsights.com), which analyses games in the browser.       |
 
 ## Development
 
@@ -139,12 +140,13 @@ Then open `chrome://extensions`, turn on **Developer mode**, press **Load unpack
 | Work on the website                            | [The website's README](site/README.md)                |
 | Work on how finished games are explained       | [The insights' README](insights/README.md)            |
 | Deploy your own API                            | [Deploying](api/DEPLOYING.md)                         |
+| Deploy your own website                        | [Deploying the website](site/DEPLOYING.md)            |
 | Release a version to the Chrome Web Store      | [Releasing](extensions/chrome/RELEASING.md)           |
 
 ### CI
 
 - **Pull requests** run the deterministic tests: unit and screenshot e2e tests, with no calls to Chess.com or Lichess.
-- **Merging to `main`** deploys API changes, then smoke tests them for real, and adds extension changes to a draft release.
+- **Merging to `main`** deploys API and website changes, then smoke tests them for real, and adds extension changes to a draft release.
 - **Publishing the draft release** submits the extension to the Chrome Web Store.
 - **Daily**, the [live tests](.github/workflows/live.yml) check the API and extension against the real Chess.com and Lichess APIs, to catch upstream changes.
 
