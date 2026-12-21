@@ -1,36 +1,34 @@
-import { useMemo, useState } from "react";
 import { encodeGame } from "@insights/handoff.js";
 import { Board } from "@/components/Board.jsx";
 import { Choices } from "@/components/Choices.jsx";
 import { GamesOutline, PatternsOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
 import { FEWEST_LOST, Patterns } from "@/components/Patterns.jsx";
+import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, choicesOf, FILTERS } from "@/game/filters.js";
 import { patternOf } from "@/game/patterns.js";
-import { keyOf, readPlayers } from "@/games/saved.js";
-import { useGames } from "@/hooks/useGames.js";
+import { groupByTime, isRecent, recordOf } from "@/game/time-groups.js";
+import { isReadable, loadOlder } from "@/games/library.js";
+import { keyOf } from "@/games/saved.js";
+import { useLibrary } from "@/hooks/useLibrary.js";
 import { replaceQuery, useLocation } from "@/hooks/useLocation.js";
-import { useLookThrough } from "@/hooks/useLookThrough.js";
 import { useText } from "@/hooks/useText.js";
 import { describeHeadline, formatTimeControl, siteName } from "@/text/describe.js";
+import { localeOf, sentenceCase } from "@/text/index.js";
 
-const SHORTEST_GAME = 10;
 const RESULT_TONES = { won: "good", lost: "bad", drew: "" };
+const ALL = { result: "filterAll", ending: "filterAnyEnding", site: "filterBothSites", speed: "filterAnySpeed" };
 
 export function GamesPage() {
   const { t } = useText();
-  const [players] = useState(readPlayers);
-  const { games, problems, isChecking, isFirstTime } = useGames(players);
+  const library = useLibrary();
+  const { games, problems, isChecking, isFirstTime } = library;
 
   return (
     <div className="games">
       <div className="games__heading">
         <h1>{t("yourGames")}</h1>
-        {isChecking && !isFirstTime && (
-          <span className="games__checking" role="status">
-            {t("checkingGames")}
-          </span>
-        )}
+        <ReadingStatus library={library} />
         <Link href="/">{t("changePlayers")}</Link>
       </div>
       {problems.map(({ site, problem }) => (
@@ -40,54 +38,44 @@ export function GamesPage() {
       ))}
       {isFirstTime && <GamesOutline />}
       {!isChecking && games.length === 0 && problems.length === 0 && <p>{t("noGames")}</p>}
-      {games.length > 0 && <GameList games={games} />}
+      {games.length > 0 && <GameList library={library} />}
     </div>
   );
 }
 
-function GameList({ games }) {
+function GameList({ library }) {
   const { t } = useText();
   const { query } = useLocation();
-  const lost = useMemo(
-    () => games.filter(({ result, moves }) => result === "lost" && moves.length >= SHORTEST_GAME),
-    [games],
-  );
-  const lookThrough = useLookThrough(lost);
-  const storyOf = (game) => lookThrough.stories.get(keyOf(game));
+  const { games, storyOf, hasOlder, isLoadingOlder, olderProblem } = library;
+  const lost = games.filter((game) => game.result === "lost" && isReadable(game));
+  const lostStories = lost.map(storyOf).filter(Boolean);
   const chosen = Object.fromEntries([...FILTERS, "pattern", "sort"].map((name) => [name, query.get(name)]));
   const shown = applyFilters(games, chosen, storyOf);
-
-  const names = { site: siteName, result: (result) => t(`filter_${result}`), ending: endingName, speed: speedName };
-  const all = { result: "filterAll", ending: "filterAnyEnding", site: "filterBothSites", speed: "filterAnySpeed" };
-  function endingName(ending) {
-    return t(`ending_${ending}`);
-  }
-  function speedName(speed) {
-    return t(`speed_${speed}`);
-  }
-
+  const names = {
+    site: siteName,
+    result: (result) => t(`filter_${result}`),
+    ending: (ending) => t(`ending_${ending}`),
+    speed: (speed) => t(`speed_${speed}`),
+  };
   const visible = FILTERS.map((filter) => ({ filter, options: choicesOf(games, chosen, filter) })).filter(
     ({ filter, options }) => options.length > 1 && (filter !== "ending" || ["lost", "won"].includes(chosen.result)),
   );
+  const choosePattern = (pattern) => replaceQuery({ pattern, result: pattern && "lost", ending: null });
 
   return (
     <>
-      {lookThrough.isReady ? (
-        <Patterns
-          total={lost.length}
-          lookThrough={lookThrough}
-          chosen={chosen.pattern}
-          onChoose={(pattern) => replaceQuery({ pattern, result: pattern && "lost", ending: null })}
-        />
-      ) : (
-        lost.length >= FEWEST_LOST && <PatternsOutline />
-      )}
+      {lost.length >= FEWEST_LOST &&
+        (lostStories.length >= FEWEST_LOST ? (
+          <Patterns stories={lostStories} chosen={chosen.pattern} onChoose={choosePattern} />
+        ) : (
+          <PatternsOutline />
+        ))}
       <div className="games__filters">
         {visible.map(({ filter, options }) => (
           <Choices
             key={filter}
             label={t(`filter_${filter}`)}
-            all={t(all[filter])}
+            all={t(ALL[filter])}
             options={options.map((option) => ({ ...option, name: names[filter](option.value) }))}
             value={chosen[filter]}
             onChoose={(value) =>
@@ -95,7 +83,7 @@ function GameList({ games }) {
             }
           />
         ))}
-        {lookThrough.stories.size > 0 && (
+        {lostStories.length > 0 && (
           <Choices
             label={t("sort")}
             all={t("sort_newest")}
@@ -105,33 +93,71 @@ function GameList({ games }) {
           />
         )}
       </div>
-      {shown.length === 0 ? (
-        <p>{t("noMatches")}</p>
+      {shown.length === 0 && <p>{t("noMatches")}</p>}
+      {chosen.sort === "lessons" ? (
+        <Rows games={shown} storyOf={storyOf} />
       ) : (
-        <ul className="games__list">
-          {shown.map((game) => (
-            <li key={keyOf(game)}>
-              <GameRow game={game} story={storyOf(game)} />
-            </li>
-          ))}
-        </ul>
+        groupByTime(shown).map((group) => <TimeGroup key={group.name} group={group} storyOf={storyOf} />)
       )}
+      {hasOlder && (
+        <button type="button" className="button games__older" disabled={isLoadingOlder} onClick={loadOlder}>
+          {t(isLoadingOlder ? "loadingOlder" : "loadOlder")}
+        </button>
+      )}
+      {olderProblem && !isLoadingOlder && <p role="alert">{t(`problem_${olderProblem}`)}</p>}
     </>
   );
 }
+
+function TimeGroup({ group: { name, games }, storyOf }) {
+  const { t, has, code } = useText();
+  const [year, month] = name.split("-").map(Number);
+  const title = has(`group_${name}`)
+    ? t(`group_${name}`)
+    : sentenceCase(
+        new Date(year, month - 1).toLocaleDateString(localeOf(code), {
+          month: "long",
+          ...(year !== new Date().getFullYear() && { year: "numeric" }),
+        }),
+      );
+  const { drew, ...record } = recordOf(games);
+
+  return (
+    <section className="games__group">
+      <div className="games__group-heading">
+        <h2>{title}</h2>
+        <span>
+          {t("record", record)}
+          {drew > 0 && t("recordDrawn", { drew })}
+        </span>
+      </div>
+      <Rows games={games} storyOf={storyOf} />
+    </section>
+  );
+}
+
+const Rows = ({ games, storyOf }) => (
+  <ul className="games__list">
+    {games.map((game) => (
+      <li key={keyOf(game)}>
+        <GameRow game={game} story={storyOf(game)} />
+      </li>
+    ))}
+  </ul>
+);
 
 function GameRow({ game, story }) {
   const text = useText();
   const { t, tCount, code } = text;
   const { name, rating } = game.players.opponent;
-  const date = new Date(game.playedAt).toLocaleDateString(code, { day: "numeric", month: "short" });
-  const details = [
-    siteName(game.site),
-    game.timeControl && formatTimeControl(game.timeControl),
-    tCount("moveCount", Math.ceil(game.moves.length / 2)),
-    date,
-  ];
-  const outcome = ["checkmate", "resignation", "time"].includes(game.ending) && game.result !== "drew";
+  const isNamedEnding = ["checkmate", "resignation", "time"].includes(game.ending) && game.result !== "drew";
+  const outcome = isNamedEnding ? t(`row_${game.result}_${game.ending}`) : t(game.result);
+  const headline = story ? describeHeadline(text, game, story) : outcome;
+  const played = new Date(game.playedAt);
+  const when = isRecent(game.playedAt)
+    ? played.toLocaleTimeString(localeOf(code), { hour: "2-digit", minute: "2-digit" })
+    : played.toLocaleDateString(localeOf(code), { day: "numeric", month: "short" });
+  const opponent = `${name || t("opponentFallback")}${rating ? ` (${rating})` : ""}`;
 
   return (
     <Link
@@ -140,20 +166,20 @@ function GameRow({ game, story }) {
     >
       <Board fen={game.positions.at(-1)} isFlipped={game.side === "black"} label="" site={game.site} />
       <span className="game-row__text">
-        <span className={`game-row__result ${RESULT_TONES[game.result]}`}>
-          {outcome ? t(`row_${game.result}_${game.ending}`) : t(game.result)}
+        <b>{headline}</b>
+        <span>
+          {story && <b className={`game-row__result ${RESULT_TONES[game.result]}`}>{outcome} </b>}
+          {t("against", { opponent })}
         </span>
-        <b>
-          {name || t("opponentFallback")}
-          {rating && ` (${rating})`}
-        </b>
-        {story && (
-          <span className="game-row__story">
-            {describeHeadline(text, game, story)}
-            <small>{t(`pattern_${patternOf(story)}`)}</small>
-          </span>
-        )}
-        <small>{details.filter(Boolean).join(", ")}</small>
+      </span>
+      <span className="game-row__pattern">{story && game.result === "lost" && t(`pattern_${patternOf(story)}`)}</span>
+      <span className="game-row__details">
+        <span>
+          {siteName(game.site)}, {game.timeControl && formatTimeControl(game.timeControl)}
+        </span>
+        <small>
+          {tCount("moveCount", Math.ceil(game.moves.length / 2))}, {when}
+        </small>
       </span>
     </Link>
   );

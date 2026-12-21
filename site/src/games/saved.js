@@ -40,10 +40,14 @@ const answersKeyOf = (game) => `answers/${keyOf(game)}`;
 export const saveAnswers = (game, answers) => withStore("readwrite", (store) => store.put(answers, answersKeyOf(game)));
 export const readAnswers = (game) => withStore("readonly", (store) => store.get(answersKeyOf(game)));
 
-const listKeyOf = (site, username) => `list/${ANALYSIS_VERSION}/${site}/${username.toLowerCase()}`;
-export const saveList = (site, username, games) =>
-  withStore("readwrite", (store) => store.put(games, listKeyOf(site, username)));
+const listKeyOf = (site, username) => `games/${ANALYSIS_VERSION}/${site}/${username.toLowerCase()}`;
+export const saveList = (site, username, list) =>
+  withStore("readwrite", (store) => store.put(list, listKeyOf(site, username)));
 export const readList = (site, username) => withStore("readonly", (store) => store.get(listKeyOf(site, username)));
+
+const PAUSED = "reading-paused";
+export const readIsPaused = () => localStorage.getItem(PAUSED) === "true";
+export const saveIsPaused = (isPaused) => localStorage.setItem(PAUSED, String(isPaused));
 
 const PLAYERS = "players";
 export function readPlayers() {

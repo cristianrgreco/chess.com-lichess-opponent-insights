@@ -4,8 +4,10 @@ import { Link } from "@/components/Link.jsx";
 import { Message } from "@/components/Message.jsx";
 import { CopyFeedback } from "@/components/Feedback.jsx";
 import { IS_TRIAL, NAME } from "@/config.js";
+import { openLibrary } from "@/games/library.js";
 import { readLanguage, readPlayers, saveLanguage } from "@/games/saved.js";
 import { BoardsContext, useBoards } from "@/hooks/useBoards.js";
+import { useLibrary } from "@/hooks/useLibrary.js";
 import { useLocation } from "@/hooks/useLocation.js";
 import { TextContext, useText } from "@/hooks/useText.js";
 import { AboutPage } from "@/pages/AboutPage.jsx";
@@ -26,7 +28,12 @@ export function App() {
   const code = [query.get("lang"), chosen].find((option) => option in LANGUAGES) ?? detectLanguage();
   const text = useMemo(() => createText(code), [code]);
   const { t } = text;
-  const hasPlayers = Object.values(readPlayers()).some(Boolean);
+  const { players } = useLibrary();
+  const hasPlayers = players.length > 0 || Object.values(readPlayers()).some(Boolean);
+
+  useEffect(() => {
+    if (path !== "/") openLibrary(readPlayers());
+  }, [path]);
 
   useEffect(() => {
     document.documentElement.lang = code;

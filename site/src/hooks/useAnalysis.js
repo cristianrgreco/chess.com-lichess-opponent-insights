@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { analyseGame } from "@insights/analysis.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { createRememberingEngine } from "@/engine/remembering-engine.js";
+import { holdReading } from "@/games/library.js";
 import { readAnalysis, readAnswers, saveAnalysis } from "@/games/saved.js";
 
 export function useAnalysis(game, { startsWithHook, focus = null }) {
@@ -9,6 +10,7 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
 
   useEffect(() => {
     const engine = createBrowserEngine();
+    const release = holdReading();
     let isCurrent = true;
     const update = (next) => isCurrent && setState(next);
 
@@ -25,11 +27,15 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
         console.error("Couldn't analyse the game", err);
         update({ phase: "failed" });
       })
-      .finally(() => engine.stop());
+      .finally(() => {
+        engine.stop();
+        release();
+      });
 
     return () => {
       isCurrent = false;
       engine.stop();
+      release();
     };
   }, [game, startsWithHook, focus]);
 

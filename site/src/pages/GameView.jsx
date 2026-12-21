@@ -2,11 +2,11 @@ import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Board } from "@/components/Board.jsx";
 import { Card } from "@/components/Card.jsx";
 import { Chart } from "@/components/Chart.jsx";
+import { Compared } from "@/components/Compared.jsx";
 import { Moments } from "@/components/Moments.jsx";
 import { MoveList } from "@/components/MoveList.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { StepButtons } from "@/components/StepButtons.jsx";
-import { Usual } from "@/components/Usual.jsx";
 import { Feedback } from "@/components/Feedback.jsx";
 import { IS_TRIAL, NAME } from "@/config.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
@@ -211,7 +211,7 @@ export function GameView({ game, analysis, isFromCard, focus = null }) {
             <h2>{text.t("nextTime")}</h2>
             <p>{describeAdvice(text, game, analysis)}</p>
           </section>
-          <Usual game={game} accuracy={analysis.accuracy} />
+          <Compared game={game} accuracy={analysis.accuracy} />
         </div>
         <div className="game__board-column">
           <div className="game__board" ref={boardColumn}>

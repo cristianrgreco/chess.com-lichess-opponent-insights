@@ -518,7 +518,7 @@ main {
   order: 7;
 }
 
-.usual {
+.compared {
   order: 8;
 }
 
@@ -757,7 +757,7 @@ main {
   fill: var(--bad);
 }
 
-.usual {
+.compared {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -829,10 +829,6 @@ main {
 .move-list__move--bad::before,
 .move-list__move--mate::before {
   background: var(--bad);
-}
-
-.dots {
-  width: 100%;
 }
 
 .dots__strip {
@@ -1114,7 +1110,6 @@ progress::-moz-progress-bar {
   gap: 8px 20px;
 }
 
-.games__list,
 .situations ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
@@ -1122,15 +1117,55 @@ progress::-moz-progress-bar {
   list-style: none;
 }
 
+.games__group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.games__group-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.games__group-heading span {
+  font-size: 0.9375rem;
+}
+
+.games__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.games__older {
+  align-self: center;
+}
+
+.reading-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin-block: -12px;
+  gap: 4px 10px;
+  margin-right: auto;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .game-row {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: 2px 14px;
   align-items: center;
-  height: 100%;
   border-left: 4px solid var(--mute);
   border-radius: 8px;
-  padding: 10px;
+  padding: 8px 14px 8px 8px;
   background: var(--card);
   color: var(--text);
   text-decoration: none;
@@ -1144,6 +1179,33 @@ progress::-moz-progress-bar {
   border-left-color: var(--bad);
 }
 
+.game-row__text > b {
+  overflow: hidden;
+  font-size: 1.0625rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-row__pattern,
+.game-row__details {
+  grid-column: 2;
+  font-size: 0.9375rem;
+}
+
+.game-row__pattern:empty {
+  display: none;
+}
+
+.game-row__details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+
+.compared__side {
+  width: 100%;
+}
+
 .game-row__result {
   font-size: 0.875rem;
   font-weight: 700;
@@ -1151,16 +1213,6 @@ progress::-moz-progress-bar {
 
 .game-row b {
   color: var(--ink);
-}
-
-.game-row__story {
-  display: flex;
-  flex-direction: column;
-  color: var(--ink);
-}
-
-.game-row__story small {
-  color: var(--text);
 }
 
 .game-row:hover {
@@ -1198,7 +1250,7 @@ progress::-moz-progress-bar {
 }
 
 .blank--board {
-  width: 84px;
+  width: 60px;
   aspect-ratio: 1;
 }
 
@@ -1216,12 +1268,6 @@ progress::-moz-progress-bar {
   to {
     mask-position: 0 0;
   }
-}
-
-.games__checking {
-  margin-right: auto;
-  color: var(--text);
-  font-size: 0.9375rem;
 }
 
 .games__filters {
@@ -1282,13 +1328,9 @@ progress::-moz-progress-bar {
   background: var(--card);
 }
 
-.patterns p {
-  width: 100%;
-}
-
 .patterns ul {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
   gap: 10px;
   width: 100%;
   margin: 0;
@@ -1310,6 +1352,12 @@ progress::-moz-progress-bar {
   color: var(--ink);
   text-align: left;
   cursor: pointer;
+}
+
+.pattern > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .pattern__count {
@@ -1336,19 +1384,7 @@ progress::-moz-progress-bar {
   grid-column: 1 / -1;
   color: var(--text);
   font-size: 0.9375rem;
-}
-
-.patterns__progress {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-  width: 100%;
-}
-
-.patterns__progress progress {
-  flex: 1;
-  min-width: 140px;
+  min-height: 2.9em;
 }
 
 .notice {
@@ -1358,6 +1394,10 @@ progress::-moz-progress-bar {
 }
 
 @media (width >= 900px) {
+  .game-row {
+    grid-template-columns: 60px minmax(0, 1fr) minmax(0, 250px) 150px;
+  }
+
   .page {
     padding: 20px 48px 28px;
   }
@@ -1424,6 +1464,22 @@ progress::-moz-progress-bar {
     gap: 64px;
     align-items: center;
     flex: 1;
+  }
+}
+
+@media (width >= 900px) {
+  .game-row__pattern,
+  .game-row__details {
+    grid-column: auto;
+  }
+
+  .game-row__pattern:empty {
+    display: block;
+  }
+
+  .game-row__details {
+    flex-direction: column;
+    text-align: right;
   }
 }
 

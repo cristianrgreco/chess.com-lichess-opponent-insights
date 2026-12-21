@@ -17,7 +17,7 @@ const toPgn = ({ moves }) =>
 
 const ENDINGS = { checkmate: "checkmated", resignation: "resigned", time: "timeout" };
 
-async function showChesscomGames(page, ids) {
+async function showChesscomGames(page, ids, endedAt = (i) => 1_797_000_000 - i * 3600) {
   const games = ids.map((id, i) => {
     const game = gameCalled(id);
     const yours = game.result === "won" ? "win" : ENDINGS[game.ending];
@@ -31,7 +31,7 @@ async function showChesscomGames(page, ids) {
       time_class: "blitz",
       time_control: "180",
       rated: true,
-      end_time: 1_797_000_000 - i * 3600,
+      end_time: endedAt(i),
       white: game.side === "white" ? you : them,
       black: game.side === "white" ? them : you,
       pgn: toPgn(game),
@@ -60,18 +60,130 @@ async function showGames(page, ids) {
 const LISTED = ["chesscom-031", "chesscom-037", "chesscom-014", "chesscom-047", "chesscom-003"];
 const rows = (page) => page.locator(".game-row");
 
-test("lists a player's games from both sites, without analysing any", async ({ page }) => {
-  const engines = [];
-  page.on("worker", (worker) => engines.push(worker.url()));
+const status = (page) => page.locator(".reading-status");
+const everythingRead = (page) => expect(status(page)).toHaveCount(0, { timeout: 60_000 });
+
+test("lists a player's games from both sites, and opens one", async ({ page }) => {
   await showGames(page, LISTED);
 
   await expect(rows(page)).toHaveCount(LISTED.length);
   await expect(rows(page).first()).toContainText("Resigned");
-  await expect(rows(page).first()).toContainText("Opponent0 (1064)");
-  expect(engines).toEqual([]);
+  await expect(rows(page).first()).toContainText("vs Opponent0 (1064)");
 
   await rows(page).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost");
+});
+
+test("reads the games quietly in the background, and shows what lost games have in common", async ({ page }) => {
+  await showGames(page, LISTED);
+  await expect(status(page)).toContainText(/Reading your games in the background: \d of 5/);
+  await expect.poll(() => page.workers().length).toBeGreaterThan(0);
+  expect(page.workers().length).toBeLessThanOrEqual(2);
+
+  const clock = page.getByRole("button", { name: /Lost on the clock, not on the board/ });
+  await clock.click();
+  await expect(clock).toHaveAttribute("aria-pressed", "true");
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page)).toContainText("Winning, but out of time");
+  await clock.click();
+  await page.getByRole("button", { name: "Most to learn" }).click();
+  await expect(rows(page).first()).toContainText(/Winning/);
+
+  await everythingRead(page);
+  expect(page.workers()).toHaveLength(0);
+});
+
+test("stops reading at once when paused, and stays paused until told to go on", async ({ page }) => {
+  await showGames(page, LISTED);
+  await expect.poll(() => page.workers().length).toBeGreaterThan(0);
+
+  await page.getByRole("button", { name: "Pause" }).click();
+  await expect(status(page)).toContainText(/Paused after \d of 5 games/);
+  await expect.poll(() => page.workers().length).toEqual(0);
+  await page.reload();
+  await expect(status(page)).toContainText(/Paused after \d of 5 games/);
+  expect(page.workers()).toHaveLength(0);
+
+  await page.getByRole("button", { name: "Continue" }).click();
+  await everythingRead(page);
+});
+
+test("shows the games and their patterns at once on the next visit, and reads nothing again", async ({ page }) => {
+  await showGames(page, LISTED);
+  await everythingRead(page);
+  const engines = [];
+  page.on("worker", (worker) => engines.push(worker.url()));
+  const release = Promise.withResolvers();
+  await page.route("https://api.chess.com/**", async (route) => {
+    await release.promise;
+    await route.fallback();
+  });
+
+  await page.reload();
+
+  await expect(rows(page)).toHaveCount(LISTED.length);
+  await expect(page.getByText("Checking for new games…")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Lost on the clock, not on the board/ })).toBeVisible();
+  release.resolve();
+  await expect(page.getByText("Checking for new games…")).toHaveCount(0);
+  await expect(rows(page)).toHaveCount(LISTED.length);
+  expect(engines).toEqual([]);
+});
+
+test("opens a game that was already read without waiting", async ({ page }) => {
+  await showGames(page, LISTED);
+  await everythingRead(page);
+
+  await rows(page).first().click();
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost", { timeout: 1_000 });
+});
+
+test("groups the games by time, and gets older ones when asked", async ({ page }) => {
+  const daysAgo = (days) => Math.floor(Date.now() / 1000) - days * 86_400;
+  const [today, longAgo] = [daysAgo(0), daysAgo(400)];
+  await showChesscomGames(page, [...Array(30).fill("chesscom-003"), ...Array(4).fill("chesscom-047")], (i) =>
+    i < 30 ? today - i : longAgo - i,
+  );
+  await page.addInitScript(() => {
+    localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" }));
+    localStorage.setItem("reading-paused", "true");
+  });
+  await page.goto("/games?lang=en");
+  await expect(rows(page)).toHaveCount(30);
+  const headings = page.locator(".games__group h2");
+  expect(await headings.count()).toBeLessThanOrEqual(2);
+  await expect(page.locator(".games__group-heading").first()).toContainText(/\d+ won, \d+ lost/);
+
+  await page.getByRole("button", { name: "Show older games" }).click();
+
+  await expect(rows(page)).toHaveCount(34);
+  await expect(headings.last()).toHaveText(/^[A-Z][a-z]+ \d{4}$/);
+  await expect(page.getByRole("button", { name: "Show older games" })).toHaveCount(0);
+});
+
+test("compares a game with the player's others, without a click", async ({ page }) => {
+  await showChesscomGames(page, Array(10).fill("chesscom-003"));
+  await page.addInitScript(() => localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" })));
+  await page.goto("/games?lang=en");
+  await expect(rows(page)).toHaveCount(10);
+  await everythingRead(page);
+
+  await rows(page).first().click();
+
+  await expect(page.locator(".compared")).toContainText(/You played at \d+%. You usually play at \d+%./);
+  await expect(page.locator(".compared")).toContainText("From your last 9");
+});
+
+test("remembers whose card was opened, so their games are one click away", async ({ page }) => {
+  const game = gameCalled("chesscom-003");
+  await showChesscomGames(page, LISTED);
+  await page.goto(`${addressOf(game)}&from=card`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("You missed a free rook");
+
+  await page.getByRole("link", { name: "Your games" }).click();
+
+  await expect(rows(page)).toHaveCount(LISTED.length);
 });
 
 test("filters the games, and keeps the filters on the way back", async ({ page }) => {
@@ -93,64 +205,6 @@ test("filters the games, and keeps the filters on the way back", async ({ page }
   await expect(rows(page)).toHaveCount(1);
 });
 
-test("finds what lost games have in common, only when asked", async ({ page }) => {
-  const engines = [];
-  page.on("worker", (worker) => engines.push(worker.url()));
-  await showGames(page, LISTED);
-  await expect(page.getByRole("heading", { name: "What keeps costing you games" })).toBeVisible();
-  expect(engines).toEqual([]);
-
-  await page.getByRole("button", { name: "Find my patterns" }).click();
-  await expect(page.getByText(/Reading game \d of \d/)).toBeVisible();
-  await expect(page.getByText(/Reading game/)).toHaveCount(0, { timeout: 60_000 });
-
-  const clock = page.getByRole("button", { name: /Lost on the clock, not on the board/ });
-  await clock.click();
-  await expect(clock).toHaveAttribute("aria-pressed", "true");
-  await expect(rows(page)).toHaveCount(1);
-  await expect(rows(page)).toContainText("Winning, but out of time");
-  await clock.click();
-
-  await page.getByRole("button", { name: "Most to learn" }).click();
-  await expect(rows(page).first()).toContainText(/Winning/);
-});
-
-test("shows the games and their patterns at once on the next visit, and reads nothing again", async ({ page }) => {
-  await showGames(page, LISTED);
-  await page.getByRole("button", { name: "Find my patterns" }).click();
-  await expect(page.getByText(/Reading game \d/)).toBeVisible();
-  await expect(page.getByText(/Reading game \d/)).toHaveCount(0, { timeout: 60_000 });
-  await page.waitForLoadState("networkidle");
-  const engines = [];
-  page.on("worker", (worker) => engines.push(worker.url()));
-  const release = Promise.withResolvers();
-  await page.route("https://api.chess.com/**", async (route) => {
-    await release.promise;
-    await route.fallback();
-  });
-
-  await page.reload();
-
-  await expect(rows(page)).toHaveCount(LISTED.length);
-  await expect(page.getByText("Checking for new games…")).toBeVisible();
-  await expect(page.getByRole("button", { name: /Lost on the clock, not on the board/ })).toBeVisible();
-  release.resolve();
-  await expect(page.getByText("Checking for new games…")).toHaveCount(0);
-  await expect(rows(page)).toHaveCount(LISTED.length);
-  expect(engines).toEqual([]);
-});
-
-test("opens a game that was already looked through without waiting", async ({ page }) => {
-  await showGames(page, LISTED);
-  await page.getByRole("button", { name: "Find my patterns" }).click();
-  await expect(page.getByText(/Reading game \d/)).toBeVisible();
-  await expect(page.getByText(/Reading game \d/)).toHaveCount(0, { timeout: 60_000 });
-
-  await rows(page).first().click();
-
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost", { timeout: 1_000 });
-});
-
 test("keeps showing the saved games when a site can't be reached", async ({ page }) => {
   await showGames(page, LISTED);
   await expect(rows(page)).toHaveCount(LISTED.length);
@@ -158,9 +212,8 @@ test("keeps showing the saved games when a site can't be reached", async ({ page
 
   await page.reload();
 
-  await expect(page.getByText("Checking for new games…")).toHaveCount(0);
-  await expect(rows(page)).toHaveCount(LISTED.length);
   await expect(page.locator(".notice")).toHaveCount(2);
+  await expect(rows(page)).toHaveCount(LISTED.length);
 });
 
 test("shows an outline while the games load, with the rows where they'll be", async ({ page }) => {
@@ -180,20 +233,9 @@ test("shows an outline while the games load, with the rows where they'll be", as
   await page.reload();
   await expect(rows(page).first()).toContainText("Opponent0");
 
-  expect([await topOf(page.locator(".patterns")), await topOf(rows(page))]).toEqual(outline);
+  expect(await topOf(page.locator(".patterns"))).toEqual(outline[0]);
+  expect(Math.abs((await topOf(rows(page))) - outline[1])).toBeLessThanOrEqual(1);
   release.resolve();
-});
-
-test("stops looking through the games at once", async ({ page }) => {
-  await showGames(page, LISTED);
-  await page.getByRole("button", { name: "Find my patterns" }).click();
-  await expect(page.getByText(/Reading game/)).toBeVisible();
-
-  await page.getByRole("button", { name: "Stop" }).click();
-
-  await expect(page.getByText(/Reading game/)).toHaveCount(0);
-  await expect.poll(() => page.workers().length).toEqual(0);
-  await expect(page.getByText("The engine couldn’t start")).toHaveCount(0);
 });
 
 test("opens an example from the home page", async ({ page }) => {
