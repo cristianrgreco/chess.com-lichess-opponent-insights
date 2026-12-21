@@ -25,10 +25,10 @@ With admin credentials for the account, in `api/`:
    aws cloudformation deploy --region eu-west-2 --stack-name chess-analytics-github-deploy --template-file github-deploy.yml --capabilities CAPABILITY_NAMED_IAM
    ```
 
-2. Give the deploy jobs the role. The role trusts any job in the repo's `aws` environment, which deploys the API, and its `website` environment, which deploys the website, so each shows apart under the repo's deployments. First create the environments if they're missing, and let only `main` use them:
+2. Give the deploy jobs the role. The role trusts any job in the repo's `api` environment, which deploys the API, and its `website` environment, which deploys the website, so each shows apart under the repo's deployments. First create the environments if they're missing, and let only `main` use them:
 
    ```bash
-   for environment in aws website; do
+   for environment in api website; do
      gh api -X PUT "repos/{owner}/{repo}/environments/$environment" -F 'deployment_branch_policy[protected_branches]=false' -F 'deployment_branch_policy[custom_branch_policies]=true'
      gh api -X POST "repos/{owner}/{repo}/environments/$environment/deployment-branch-policies" -f name=main -f type=branch
    done
@@ -37,7 +37,7 @@ With admin credentials for the account, in `api/`:
    Then put the role in each environment's secret:
 
    ```bash
-   for environment in aws website; do
+   for environment in api website; do
      aws cloudformation describe-stacks --region eu-west-2 --stack-name chess-analytics-github-deploy --query "Stacks[0].Outputs[?OutputKey=='deployRoleArn'].OutputValue" --output text | gh secret set AWS_DEPLOY_ROLE_ARN --env $environment
    done
    ```

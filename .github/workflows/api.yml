@@ -43,7 +43,7 @@ jobs:
     needs: test
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
-    environment: aws
+    environment: api
     permissions:
       contents: read
       id-token: write
