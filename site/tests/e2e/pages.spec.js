@@ -432,7 +432,7 @@ test.describe("for a browser in Russian", () => {
 test("leaves the local version's extras out of the build", async ({ page }) => {
   await page.goto("/situations?lang=en");
 
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("See where your games turned");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Find the turning point in your games");
   await expect(page.getByRole("link", { name: "Every situation" })).toHaveCount(0);
 });
 

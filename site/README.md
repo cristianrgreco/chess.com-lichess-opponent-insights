@@ -1,6 +1,6 @@
 # Website
 
-Shows where a finished game from Chess.com or Lichess turned, and why. It's called Chess Game Insights, and its address will be https://chessgameinsights.com. The name is in `src/text`, `index.html` and `scripts/social-image.html`, and the address in `.env`. It isn't hosted yet: it only runs locally.
+Finds the turning point of a finished game from Chess.com or Lichess, and explains it. It's called Chess Game Insights, and its address will be https://chessgameinsights.com. The name is in `src/text`, `index.html` and `scripts/social-image.html`, and the address in `.env`. It isn't hosted yet: it only runs locally.
 
 ```bash
 npm install

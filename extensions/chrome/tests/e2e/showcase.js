@@ -73,13 +73,15 @@ export async function routeFinishedShowcase(page, serviceWorker, language = "en"
       ["<span>3</span><span>e3</span><span>e6</span>", "<span>17</span><span>Bxd8</span><span>Kxd8</span>"],
       ["<span>4</span><span>Nf3</span>", "<span>18</span><span>Rf8+</span><span>Kd7</span>"],
       [
-        "<p><b>You</b>",
-        `<div class="result-wrap"><b class="result">1-0</b> <span>${RESIGNED[language]}</span></div><p><b>You</b>`,
+        "<p><b>You</b><span>1790</span>",
+        `<div class="result-wrap"><b class="result">1-0</b> <span>${RESIGNED[language]}</span></div><p><b>You</b><span>1790</span>`,
       ],
     ],
     file,
   );
   await answerAnalysisWith(serviceWorker, cards[language]);
-  await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill({ json: toLichessExport(finishedGame("whereTurned")) }));
+  await page.route(LICHESS_EXPORT_URL, (route) =>
+    route.fulfill({ json: toLichessExport(finishedGame("whereTurned")) }),
+  );
   await page.route(LICHESS_GAME_URL, (route) => route.fulfill({ body: html, contentType: "text/html" }));
 }

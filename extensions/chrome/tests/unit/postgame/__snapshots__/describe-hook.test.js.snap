@@ -32,11 +32,11 @@ closeLoss
 resignedWithTime
   You resigned with 0:46 left
   That’s most of your 1:00. See where more time would have helped.
-  [See where it turned]
+  [See the turning point]
 lostWithTime
   You lost with 3:10 left
   You had plenty of time. See where using more of it would have helped.
-  [See where it turned]
+  [See the turning point]
 hugeThink
   68 seconds on one move
   Move 21 took a third of your clock. Was it worth it?
@@ -54,9 +54,9 @@ whatWon
   It ended on move 37, with 1:20 left on your clock and 0:48 on theirs.
   [See what won it]
 whereTurned
-  Where did it turn?
+  What decided it?
   It ended on move 37.
-  [See where it turned]
+  [See the turning point]
 couldWin
   Could you have won it?
   It ended on move 41, with 0:09 left on your clock and 0:00 on theirs.

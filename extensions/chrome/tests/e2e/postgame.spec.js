@@ -275,7 +275,7 @@ test.describe("on Chess.com", () => {
 
     await finishChesscomGame(page, finishedGame("heldUntil"));
 
-    await expect(chesscomTab(page)).toHaveText("Where did it turn?");
+    await expect(chesscomTab(page)).toHaveText("What decided it?");
     await expect(card(page).getByRole("link")).toHaveAttribute(
       "href",
       /^https:\/\/chessgameinsights\.com\/chesscom\/123456789#side=/,
