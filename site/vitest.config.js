@@ -6,6 +6,7 @@ export const resolve = {
   alias: {
     "@": path.resolve(import.meta.dirname, "src"),
     "@insights": path.resolve(import.meta.dirname, "../insights/src"),
+    "@extension": path.resolve(import.meta.dirname, "../extensions/chrome"),
   },
   dedupe: ["chess.js"],
 };

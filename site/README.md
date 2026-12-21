@@ -25,6 +25,12 @@ Then open http://localhost:5180 and type a username.
 - The language comes from the browser. The other language is only offered when the browser lists it, or as the way back.
 - The board has the player's own colours. The extension reads them from the board on the page and puts them in the card's link (`&board=<light>-<dark>`), and the site remembers them. Without a link, it's Chess.com's green and Lichess's brown, the sites' defaults (`src/board-colours.js`).
 
+## Home page and link previews
+
+- The home page introduces the website and the Chrome extension. Its picture of the extension is the first store screenshot in the visitor's language, straight from `extensions/chrome/store`, so it's always current.
+- `index.html` has the description and the link preview for every address, because the services that make previews don't run JavaScript. The preview's picture is `public/social.png`: remake it with `npm run social-image` when the first example or the headline changes. `VITE_SITE_URL` gives it a full address, from `.env` or the build's environment.
+- `/privacy` is the website's own policy. The extension has another, `PRIVACY.md`. Change the page in the same pull request as anything that it describes.
+
 ## Text
 
 All of it is in `src/text/en.js` and `src/text/ru.js`. Numbers are there as facts, and each language chooses its own words, cases and plurals. `npx vitest run -u` writes every sentence for 60 real games to a snapshot: read the changes there.

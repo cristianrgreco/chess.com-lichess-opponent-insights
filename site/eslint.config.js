@@ -17,6 +17,7 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   { files: ["*.js"], languageOptions: { globals: globals.node } },
+  { files: ["scripts/**/*.js"], languageOptions: { globals: { ...globals.browser, ...globals.node } } },
   {
     files: ["tests/**/*.{js,jsx}"],
     extends: [reactHooks.configs.flat.recommended],

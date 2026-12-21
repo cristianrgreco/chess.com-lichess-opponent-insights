@@ -69,6 +69,11 @@ export function readBoards() {
 }
 export const saveBoards = (boards) => localStorage.setItem(BOARDS, JSON.stringify(boards));
 
+export async function forgetEverything() {
+  localStorage.clear();
+  await toPromise(indexedDB.deleteDatabase(DATABASE)).catch((err) => console.log("Couldn't clear the storage", err));
+}
+
 const VERDICTS = "verdicts";
 export function readVerdicts() {
   try {

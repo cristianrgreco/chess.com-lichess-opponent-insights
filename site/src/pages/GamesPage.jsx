@@ -12,6 +12,7 @@ import { isReadable, loadOlder } from "@/games/library.js";
 import { keyOf } from "@/games/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { replaceQuery, useLocation } from "@/hooks/useLocation.js";
+import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { useText } from "@/hooks/useText.js";
 import { describeHeadline, formatTimeControl, siteName } from "@/text/describe.js";
 import { localeOf, sentenceCase } from "@/text/index.js";
@@ -21,6 +22,7 @@ const ALL = { result: "filterAll", ending: "filterAnyEnding", site: "filterBothS
 
 export function GamesPage() {
   const { t } = useText();
+  usePageTitle(t("yourGames"));
   const library = useLibrary();
   const { games, problems, isChecking, isFirstTime } = library;
 

@@ -1005,8 +1005,79 @@ progress::-moz-progress-bar {
 }
 
 .home {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(48px, 9vw, 96px);
+}
+
+.home__top,
+.home__extension {
   display: grid;
   gap: 32px;
+}
+
+.home h2 {
+  font-size: clamp(1.5rem, 1.3rem + 0.9vw, 2rem);
+}
+
+.home .home__examples h2 {
+  font-size: 1.125rem;
+}
+
+.home h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.home__section {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.home__section.home__extension {
+  display: grid;
+  align-items: center;
+}
+
+a.button {
+  text-decoration: none;
+}
+
+.home__extension img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.home__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home__columns li {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-radius: 10px;
+  padding: 18px;
+  background: var(--card);
+}
+
+.home__steps {
+  counter-reset: step;
+}
+
+.home__steps h3::before {
+  counter-increment: step;
+  content: counter(step) ". ";
 }
 
 .home__intro,
@@ -1091,6 +1162,13 @@ progress::-moz-progress-bar {
 }
 
 .games,
+.about section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
 .about,
 .situations {
   display: flex;
@@ -1459,11 +1537,15 @@ progress::-moz-progress-bar {
     grid-column: 1 / -1;
   }
 
-  .home {
+  .home__top {
     grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
     gap: 64px;
     align-items: center;
-    flex: 1;
+  }
+
+  .home__extension {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: 56px;
   }
 }
 

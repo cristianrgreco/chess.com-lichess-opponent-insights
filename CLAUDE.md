@@ -147,7 +147,7 @@ How the sites mark the end of a game, checked in December 2026:
 - **Lichess:** `.result-wrap .result` appears without a reload, and is empty for an aborted game. Its game export has one more clock than moves when the clock was running at the end.
 - A card has to fit its longest text in both languages: `longest-phrases.spec.js` checks every kind of card, with the real games in `tests/e2e/data/finished-games.json`. When adding a kind, add a game for it there.
 
-Before releasing it: update `PRIVACY.md` (the link carries the player's own name and moves to the website), the store descriptions, the READMEs and the store's data disclosures, and add `insights/**` to the `pre-include` paths in `.github/release-drafter.yml`.
+Before releasing it: remove `noindex` from `site/index.html`, check the website's `/privacy` page, update `PRIVACY.md` (the link carries the player's own name and moves to the website), the store descriptions, the READMEs and the store's data disclosures, and add `insights/**` to the `pre-include` paths in `.github/release-drafter.yml`.
 
 ## API
 

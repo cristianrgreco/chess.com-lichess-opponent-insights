@@ -238,6 +238,63 @@ test("shows an outline while the games load, with the rows where they'll be", as
   release.resolve();
 });
 
+test("introduces the extension, and links to it and to the privacy page", async ({ page }) => {
+  await page.goto("/?lang=en");
+
+  await expect(page.getByRole("link", { name: "Get the Chrome extension" })).toHaveAttribute(
+    "href",
+    /^https:\/\/chromewebstore\.google\.com\/detail\/.+\/ldopalelffalhfdpfnljnepkglbocdgg$/,
+  );
+  const picture = page.getByRole("img", { name: /A game on Chess\.com with the extension/ });
+  await picture.scrollIntoViewIfNeeded();
+  await expect.poll(() => picture.evaluate(({ naturalWidth }) => naturalWidth)).toEqual(1280);
+  await page.getByRole("contentinfo").getByRole("link", { name: "Privacy" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Privacy");
+  await expect(page).toHaveTitle(/^Privacy · /);
+});
+
+test("has what search engines and link previews need", async ({ page }) => {
+  const html = await (await page.request.get("/")).text();
+  const contentOf = (name) => html.match(new RegExp(`(?:name|property)="${name}"\\s+content="([^"]+)"`))?.[1];
+
+  for (const name of ["description", "og:title", "og:description", "og:image:alt"]) {
+    expect(contentOf(name)?.length, name).toBeGreaterThan(20);
+  }
+  expect(contentOf("description").length).toBeLessThanOrEqual(160);
+  const picture = await page.request.get(new URL(contentOf("og:image")).pathname);
+  expect(picture.headers()["content-type"]).toEqual("image/png");
+});
+
+test("goes straight to the games of a player it knows", async ({ page }) => {
+  await showGames(page, LISTED);
+  await page.goto("/?lang=en");
+
+  await expect(page.getByLabel("Chess.com username")).toHaveCount(0);
+  await page.getByRole("button", { name: "Change usernames" }).click();
+  await expect(page.getByLabel("Chess.com username")).toHaveValue("somebody");
+  await page.goto("/?lang=en");
+  await page.getByRole("main").getByRole("link", { name: "Show my games" }).click();
+  await expect(rows(page)).toHaveCount(LISTED.length);
+});
+
+test("forgets everything when asked", async ({ page }) => {
+  await showGames(page, LISTED);
+  await everythingRead(page);
+  await page.goto("/privacy?lang=en");
+
+  await page.getByRole("button", { name: "Forget everything on this device" }).click();
+
+  await expect(page.getByText("This browser has forgotten your usernames")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Your games" })).toHaveCount(0);
+  await page.goto("/?lang=en");
+  await expect(page.getByLabel("Chess.com username")).toHaveValue("");
+  const kept = await page.evaluate(async () => ({
+    storage: localStorage.length,
+    databases: (await indexedDB.databases()).map(({ name }) => name),
+  }));
+  expect(kept).toEqual({ storage: 0, databases: [] });
+});
+
 test("opens an example from the home page", async ({ page }) => {
   await page.goto("/?lang=en");
 

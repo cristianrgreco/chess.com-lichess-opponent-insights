@@ -8,7 +8,7 @@ import { MoveList } from "@/components/MoveList.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { StepButtons } from "@/components/StepButtons.jsx";
 import { Feedback } from "@/components/Feedback.jsx";
-import { IS_TRIAL, NAME } from "@/config.js";
+import { IS_TRIAL } from "@/config.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import {
   arrowOf,
@@ -30,6 +30,7 @@ import {
   turnOf,
 } from "@/game/moments.js";
 import { PointerContext } from "@/hooks/usePointer.js";
+import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { useText } from "@/hooks/useText.js";
 import { describeAdvice, describeHeadline, moveName } from "@/text/describe.js";
 import { describeCard } from "@/text/describe-card.js";
@@ -75,13 +76,7 @@ export function GameView({ game, analysis, isFromCard, focus = null }) {
   useEffect(() => () => engine.stop(), [engine]);
 
   const headline = describeHeadline(text, game, analysis);
-  useEffect(() => {
-    const before = document.title;
-    document.title = `${headline} · ${NAME}`;
-    return () => {
-      document.title = before;
-    };
-  }, [headline]);
+  usePageTitle(headline);
 
   const isPlayingLine = view.mode === "line" && view.step < view.line.moves.length;
   useEffect(() => {

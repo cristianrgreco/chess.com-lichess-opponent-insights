@@ -108,6 +108,12 @@ export async function openLibrary(usernames) {
   readInBackground();
 }
 
+export function forgetLibrary() {
+  stopReading();
+  checkedAt.clear();
+  update({ ...EMPTY });
+}
+
 export const isReadable = ({ moves }) => moves.length >= SHORTEST_GAME;
 const allGames = () => Object.values(state.lists).flatMap(({ games }) => games ?? []);
 
