@@ -814,7 +814,7 @@
     "message": "You had plenty of time. See where using more of it would have helped."
   },
   "hookTurnButton": {
-    "message": "See where it turned"
+    "message": "See the turning point"
   },
   "hookLongThinkTitle_one": {
     "message": "$COUNT$ second on move $NUMBER$",
@@ -926,7 +926,7 @@
     "message": "See what won it"
   },
   "hookWhereTurnedTitle": {
-    "message": "Where did it turn?"
+    "message": "What decided it?"
   },
   "hookCouldWinTitle": {
     "message": "Could you have won it?"

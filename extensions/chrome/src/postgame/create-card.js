@@ -1,12 +1,11 @@
 import { encodeGame } from "@insights/handoff.js";
 import { findFact, isAboutOneMove } from "@insights/hook.js";
 
-const SITE_URL = import.meta.env.MODE === "production" ? "https://chessgameinsights.com" : "http://localhost:5180";
-
 const STOCKFISH = "stockfish";
 const RULES = "rules";
 
-const linkTo = (game, reader) => `${SITE_URL}/${game.site}/${game.id}#${encodeGame(game)}&card=${reader}`;
+const linkTo = (game, reader) =>
+  `${import.meta.env.VITE_SITE_URL}/${game.site}/${game.id}#${encodeGame(game)}&card=${reader}`;
 const linkToMove = (game, reader, move) => `${linkTo(game, reader)}&from=card&move=${move}`;
 
 export function createHookCard(game, hook) {

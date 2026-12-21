@@ -9,7 +9,7 @@ import {
   setLichessAccessToken,
   test,
 } from "./fixtures.js";
-import { readFullBoardAnalytics, routeShowcases } from "./showcase.js";
+import { readFullBoardAnalytics, routeFinishedShowcase, routeShowcases } from "./showcase.js";
 
 for (const language of ["en", "ru"]) {
   test.describe(language, () => {
@@ -29,8 +29,7 @@ for (const language of ["en", "ru"]) {
 
     for (const { name, tab } of [
       { name: "2-lichess-results", tab: "results" },
-      { name: "3-lichess-openings", tab: "openings" },
-      { name: "4-lichess-endings", tab: "endings" },
+      { name: "4-lichess-openings", tab: "openings" },
       { name: "5-lichess-clock", tab: "clock" },
     ]) {
       test(`Lichess ${tab}`, async ({ page, serviceWorker, api }) => {
@@ -45,6 +44,16 @@ for (const language of ["en", "ru"]) {
         await expect(page).toHaveScreenshot(screenshot(name));
       });
     }
+
+    test("Lichess after the game", async ({ page, serviceWorker, api }) => {
+      api.userAnalytics = { status: 200, body: readFullBoardAnalytics("lichess-analytics.json") };
+      await setLichessAccessToken(serviceWorker);
+      await routeFinishedShowcase(page, serviceWorker, language);
+      await page.goto(LICHESS_GAME_URL);
+
+      await expect(page.locator(".ca_postgame").getByRole("link")).toBeVisible();
+      await expect(page).toHaveScreenshot(screenshot("3-lichess-postgame"));
+    });
   });
 }
 

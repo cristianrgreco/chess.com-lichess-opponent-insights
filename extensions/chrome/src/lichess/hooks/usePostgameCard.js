@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchFinishedLichessGame, isLichessGameOver } from "@/lichess/finished-game.js";
-import { POSTGAME_ENABLED } from "@/postgame/config.js";
-import { requestCard, stopAnalysis } from "@/postgame/request-card.js";
+import { canRequestCards, requestCard, stopAnalysis } from "@/postgame/request-card.js";
 
 const READING = { isReading: true };
 
@@ -10,13 +9,12 @@ export default function usePostgameCard({ opponentColour }) {
   const [found, setFound] = useState(undefined);
 
   useEffect(() => {
-    if (!POSTGAME_ENABLED) return undefined;
     if (!isLichessGameOver(document)) stopAnalysis();
   }, []);
 
   useEffect(() => {
-    if (!POSTGAME_ENABLED || isOver) return undefined;
-    const check = () => isLichessGameOver(document) && setIsOver(true);
+    if (isOver) return undefined;
+    const check = () => isLichessGameOver(document) && canRequestCards() && setIsOver(true);
     check();
     const observer = new MutationObserver(check);
     observer.observe(document.body, { childList: true, subtree: true });

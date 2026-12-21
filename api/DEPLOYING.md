@@ -49,29 +49,9 @@ With admin credentials for the account, in `api/`:
 
 Edit `github-deploy.yml`, then deploy it with step 1 above before merging the pull request that needs it.
 
-## Hosting the website
+## The website
 
-The website, in `site/`, is a private S3 bucket behind CloudFront, declared in `serverless.yml` beside the API. Its only server code is `receiveReport`, which takes the website's counts and feedback at `/report`.
-
-- **Cost:** CloudFront's always-free allowance is 1 TB of data and 10 million requests a month, and fetching from S3 is free. The bucket holds about 5 MB, which costs a fraction of a cent a month. CloudFront's flat-rate "Free" plan never charges for going over its allowance, but it doesn't include custom response headers, which the site's security headers need (checked 21 December 2026).
-- **Permissions:** the deploy role can only change, delete or clear the cache of distributions tagged `project: chess-analytics-prod`. CloudFront can't limit tagging the same way, so the role could still tag another distribution in the account first. Origin access controls and response headers policies can't be limited by name or tag at all.
-- **Security:** the bucket blocks all public access, and only this distribution can read it, through origin access control. CloudFront redirects HTTP to HTTPS and adds a content security policy and the usual security headers. The policy is in `serverless.yml` and in `site/vite.config.js`, so the website's tests run under it: change both together.
-- **Reports:** `/report` goes to `receiveReport` through its function URL, which only this distribution can call. That costs no API Gateway requests. Browsers have to send the SHA-256 of the body in `x-amz-content-sha256`, because CloudFront signs the request and Lambda doesn't accept unsigned bodies. Anyone can send reports, so the function refuses anything over 2 KB or that doesn't look right, and the counts are only as honest as the visitors.
-- **Caching:** files under `assets/` have hashed names and are cached for a year. `index.html` is never cached. Every other file is cached for a day, and each deploy clears CloudFront's cache.
-- **Address:** chessgameinsights.com is registered with Route 53, which made its hosted zone. `serverless.yml` adds the records. A CloudFront function sends www and CloudFront's own address to it. The deploy role can only change the A and AAAA records of those two names.
-
-Before merging it for the first time, with admin credentials, in `api/`:
-
-1. Deploy `github-deploy.yml` by hand, as in step 1 above. It lets the deploy role manage the bucket, the distribution and the records.
-2. Make the certificate. CloudFront only takes certificates from `us-east-1`, so it has its own stack there, and `serverless.yml` reads its output. It takes a few minutes, and AWS renews it on its own:
-
-   ```bash
-   aws cloudformation deploy --region us-east-1 --stack-name chess-analytics-site-certificate --template-file site-certificate.yml --parameter-overrides hostedZoneId=$(aws route53 list-hosted-zones-by-name --dns-name chessgameinsights.com --max-items 1 --query "HostedZones[0].Id" --output text | cut -d/ -f3)
-   ```
-
-Without either, the API's deploy fails and AWS rolls it back, website and all.
-
-Merging then hosts the website straight away. The API workflow makes the bucket and the distribution, which takes a few minutes the first time, and the website workflow waits up to 15 minutes for them before it uploads. After that, merging a change to `site/` or `insights/` deploys the website and smoke-tests it.
+The website's bucket, CloudFront distribution and domain records are in `serverless.yml` too, so the API's deploy makes them. Setting it up, and how it's hosted, is in [the website's own guide](../site/DEPLOYING.md).
 
 ## What it costs
 

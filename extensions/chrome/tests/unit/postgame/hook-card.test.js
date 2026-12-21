@@ -45,7 +45,7 @@ test.each(FINISHED_GAMES.map((game) => [game.kind, game]))("finds %s on both sit
     expect([request.site, hook.kind]).toEqual([request.site, kind]);
     expect(side).toEqual(game.side);
     expect(position.split(" ")).toHaveLength(6);
-    expect(address).toMatch(/^http:\/\/localhost:5180\/.*&card=stockfish&from=card$/);
+    expect(address).toMatch(/^https:\/\/chessgameinsights\.com\/.*&card=stockfish&from=card$/);
     expect(openLink(address).moves.map(({ san }) => san)).toEqual(game.moves.split(" "));
   }
 });

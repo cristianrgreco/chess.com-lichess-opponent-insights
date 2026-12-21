@@ -3,7 +3,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary.jsx";
 import { Link } from "@/components/Link.jsx";
 import { Message } from "@/components/Message.jsx";
 import { CopyFeedback } from "@/components/Feedback.jsx";
-import { IS_TRIAL, STORE_URL } from "@/config.js";
+import { IS_LOCAL, STORE_URL } from "@/config.js";
 import { openLibrary, showSavedGames } from "@/games/library.js";
 import { readLanguage, readPlayers, saveLanguage } from "@/games/saved.js";
 import { BoardsContext, useBoards } from "@/hooks/useBoards.js";
@@ -20,8 +20,7 @@ import { createText, detectLanguage, LANGUAGES, otherLanguages } from "@/text/in
 
 const GAME_PATH = /^\/(chesscom|lichess)\/([\w-]+)\/?$/;
 const LANGUAGE_NAMES = { en: "English", ru: "Русский" };
-const SituationsPage =
-  import.meta.env.DEV || import.meta.env.MODE === "trial" ? lazy(() => import("@/trial/SituationsPage.jsx")) : null;
+const SituationsPage = import.meta.env.DEV ? lazy(() => import("@/situations/SituationsPage.jsx")) : null;
 
 export function App() {
   const { path, query, hash } = useLocation();
@@ -40,7 +39,7 @@ export function App() {
 
   useLayoutEffect(() => {
     document.documentElement.lang = code;
-    document.title = `${t("name")}: ${t("tagline")}`;
+    document.title = t("homeTitle");
   }, [code, t]);
 
   return (
@@ -53,7 +52,7 @@ export function App() {
               {t("name")}
             </Link>
             <nav>
-              {IS_TRIAL && <Link href="/situations">{t("situations")}</Link>}
+              {IS_LOCAL && <Link href="/situations">{t("situations")}</Link>}
               {hasPlayers && <Link href={gamesAddress()}>{t("yourGames")}</Link>}
             </nav>
           </header>
@@ -83,7 +82,7 @@ export function App() {
                 {LANGUAGE_NAMES[other]}
               </button>
             ))}
-            {IS_TRIAL && <CopyFeedback key={path} />}
+            {IS_LOCAL && <CopyFeedback key={path} />}
           </footer>
         </div>
       </BoardsContext>

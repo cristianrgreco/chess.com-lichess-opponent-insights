@@ -101,7 +101,7 @@ The e2e tests:
 
 - Screenshot baselines can't be merged by hand. On a merge conflict in them, take either side, run `npm run test:e2e:update-snapshots`, and look at the changed images.
 - Playwright forgives small colour differences (`threshold` is 0.2), so a screenshot can pass after a colour changed, and then `--update-snapshots` leaves it as it was. After changing colours, use `--update-snapshots=all` for those tests. A board going from blue to brown slipped through.
-- To run one test in Docker, build first and name it: `npx vite build && node scripts/e2e-docker.mjs lichess.spec --grep "<title>"` (and `npm run build:trial` for `postgame.spec`), adding `--update-snapshots` to update its baselines. `scripts/e2e-docker.mjs` neither builds nor leaves out the `@live`, `@timing` and `@sites` tests on its own.
+- To run one test in Docker, build first and name it: `npx vite build && node scripts/e2e-docker.mjs lichess.spec --grep "<title>"`, adding `--update-snapshots` to update its baselines. `scripts/e2e-docker.mjs` neither builds nor leaves out the `@live`, `@timing` and `@sites` tests on its own.
 - The panels animate when data arrives and when the tab changes. A test that measures positions or sizes must call `page.emulateMedia({ reducedMotion: "reduce" })` first; screenshot assertions already stop animations. Run a new test with `--repeat-each 2` to catch flakiness.
 - Signed out, the Lichess panel sends no requests at all, so a test that expects no request must sign in first with `setLichessAccessToken`. Check that a new regression test fails without the fix.
 - `@playwright/test` is pinned to an exact version, because the tests run in the Playwright Docker image of that version. Before bumping it, check that `mcr.microsoft.com/playwright:v<version>-noble` has been published.
@@ -123,18 +123,18 @@ When a change alters how the panels look, update everything that shows them in t
 
 ## After a game: the card and the website
 
-The website goes live when it's merged. The card in the extension is still a trial, only in `npm run build:trial`: ask the user before releasing it. The website is called Chess Game Insights, at chessgameinsights.com, which the user bought on 21 December 2026. The extension keeps its own name, because it's about opponents and the website is about the player's own games.
+Both ship as soon as they're merged and released: the user decided on 21 December 2026 that nothing is gated, because everything is tested locally first. The website goes live before the extension that links to it. The website is called Chess Game Insights, at chessgameinsights.com, which the user bought on 21 December 2026. The extension keeps its own name, because it's about opponents and the website is about the player's own games. The website's name leaves out Chess.com and Lichess, but its title and description say that it works with them, because that's what people search for.
 
 - **`insights/`** explains a finished game. It returns facts, never sentences, and the extension and the website each write their own text in English and Russian. Its README says how it's tested.
 - **`site/`** is the website. It runs Stockfish in the browser, only ever on finished games. The user found it scary to watch it analyse each game (21 December 2026), then asked for patterns without a click: so it reads quietly, with one line to pause it, and never says which games Stockfish has read. A row only dims, with an eye on its board, once the player has opened that game, as the user asked later that day.
-- **The card** in the extension shows the one thing most worth knowing about the game, from Stockfish, and links to the website. Only `npm run build:trial` includes it (`POSTGAME_ENABLED`), in `dist-trial`. A test checks that the released build shows nothing new.
+- **The card** in the extension shows the one thing most worth knowing about the game, from Stockfish, and links to the website. The address is in `extensions/chrome/.env`. If Chrome updates the extension while a game page is open, that page can't reach the background script any more, so everything the card asks for has to fail quietly (`canRequestCards`).
 
 How we know that it works: the website counts visits from the card, analysis times and failures, and answers to "Was this useful?", through `receiveReport` in the API. The user decided on 21 December 2026 not to release without this. The extension itself reports nothing, because the store requires opt-in consent for that, so nobody sees a card that never appeared. The card's link says whether Stockfish had read the game (`&card=`), which shows how often it falls back to facts.
 
 Rules that shape it:
 
 - **The engine never runs during a game**, even unseen or on a server. Chess.com's fair play policy says "Do not perform any automated analysis or 'blunder checking' of your games in progress", and that it can detect such tools, so players could lose their accounts. The background script opens `src/offscreen` only once the game is over, and closes it when the card is ready. When a game starts in any tab, the panel sends `STOP_POSTGAME_ANALYSIS` and the engine stops at once, even if another tab's card was still reading. That card then shows only facts, from `findFact`. `postgame.spec.js` checks both.
-- The user decided on 20 December 2026 that the engine may run in the extension after a game. Chess.com's page about its API tells extensions not to provide "engine analysis, move suggestions, automation, or anything else that could violate our Fair Play Policy". That policy is about games in progress, but the page makes no exception for finished games, so it's a grey area: raise it with the user again before any release.
+- The user decided on 20 December 2026 that the engine may run in the extension after a game. Chess.com's page about its API tells extensions not to provide "engine analysis, move suggestions, automation, or anything else that could violate our Fair Play Policy". That policy is about games in progress, but the page makes no exception for finished games, so it's a grey area. The user was told so again on 21 December 2026, and chose to ship it.
 - The card and the website use the same analysis and the same text (`site/src/text`). To be ready in about 2 seconds, the card only works out the game's story (`onlyTheStory`), and its link names the move it talked about (`&move=`), so the website opens there even when its fuller analysis tells the story differently. `choose-card.js` picks what the card says, and the outline shows the engine's progress while it reads. If the engine can't start or takes over 30 seconds, the card falls back to `findFact`: a missed mate in one, the clocks, or a plain "Where did it turn?". Without Stockfish, a card must not judge a position. Cards about material or a missed piece were misleading in 39 of 303 real games, mostly "Holding on until move N", so they were removed or now need the engine.
 - Wrong insights are worse than none. A reason is only given when two searches agree, or a third, deeper one settles it. To check a change, see "Checking on new games" in the insights' README.
 - Never hint that an opponent cheated. Lichess forbids it in public, and playing better than usual doesn't show it.
@@ -149,9 +149,9 @@ How the sites mark the end of a game, checked in December 2026:
 - **Lichess:** `.result-wrap .result` appears without a reload, and is empty for an aborted game. Its game export has one more clock than moves when the clock was running at the end.
 - A card has to fit its longest text in both languages: `longest-phrases.spec.js` checks every kind of card, with the real games in `tests/e2e/data/finished-games.json`. When adding a kind, add a game for it there.
 
-Merging to `main` hosts the website: see "Hosting the website" in `api/DEPLOYING.md`. There's no switch, as the user decided on 21 December 2026, because everything can be checked locally first. It has to stay within CloudFront's free allowance, and the bucket's name, which the deploy job masks, never appears in a log.
+Merging to `main` hosts the website: see `site/DEPLOYING.md`. There's no switch, as the user decided on 21 December 2026, because everything can be checked locally first. It has to stay within CloudFront's free allowance, and the bucket's name, which the deploy job masks, never appears in a log.
 
-Before releasing it: check the website's `/privacy` page and `PRIVACY.md` (it covers the website and what it counts), the store descriptions, the READMEs and the store's data disclosures, and add `insights/**` to the `pre-include` paths in `.github/release-drafter.yml`.
+The extension ships code and text from `insights/` and `site/`, so a file there that it starts to use has to be in the `pre-include` paths of `.github/release-drafter.yml`.
 
 ## API
 
@@ -161,7 +161,7 @@ Pull requests don't run the live tests. To run them with CI's Lichess token, pus
 
 A Lichess token allows only one game export at a time. The live tests in CI share one token across jobs that run in parallel, so they can make each other slow. Compare timings across runs before blaming a change. Lichess also slows exports from IP addresses it takes for proxies, which some Lambda containers get: see the `check-production` skill.
 
-The e2e tests can't show how the panels look on the live sites. After changing styles, layout or page scraping, use the `check-real-sites` skill.
+The e2e tests can't show how the panels look on the live sites. After changing styles, layout or page scraping, use the `check-real-sites` skill. To open a build in the user's Brave for them to try, use the `try-in-brave` skill.
 
 To see how production is doing after a deploy or release, use the `check-production` skill.
 

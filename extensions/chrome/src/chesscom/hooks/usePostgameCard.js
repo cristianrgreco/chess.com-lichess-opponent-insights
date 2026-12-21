@@ -5,8 +5,7 @@ import {
   isPlayingOnChesscom,
   readFinishedChesscomGame,
 } from "@/chesscom/finished-game.js";
-import { POSTGAME_ENABLED } from "@/postgame/config.js";
-import { requestCard, stopAnalysis } from "@/postgame/request-card.js";
+import { canRequestCards, requestCard, stopAnalysis } from "@/postgame/request-card.js";
 
 const SETTLING_MS = 500;
 const READING = { isReading: true };
@@ -15,13 +14,13 @@ export default function usePostgameCard() {
   const [card, setCard] = useState(null);
 
   useEffect(() => {
-    if (!POSTGAME_ENABLED) return undefined;
     let playedId = null;
     let isPlaying = false;
     let finishedId = null;
     let timer = null;
 
     async function readGame(id) {
+      if (!canRequestCards()) return;
       const wasPlaying = id !== null && playedId === id;
       const game = readFinishedChesscomGame(document, document.location, { wasPlaying });
       if (!game) {

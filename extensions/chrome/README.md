@@ -19,16 +19,13 @@ HMR is enabled, so you can edit the files in the `src` folder and the extension 
 
 ### The card after a game
 
-A card that links to the [website](../../site) after a game is on trial. The released extension doesn't include it. To
-try it, start the website with `npm run dev` in `site/`, then build the trial version here:
+Once a game is over, the extension runs Stockfish in a hidden page for a few seconds, then closes it, and shows a card that links to the [website](../../site). It never runs during a game. Stockfish is in `public/engine`, a link to the website's copy.
+
+To try the card with a local website, start it with `npm run dev` in `site/`, then build the extension to link there:
 
 ```bash
-npm run build:trial
+VITE_SITE_URL=http://localhost:5180 npm run build
 ```
-
-Load the `dist-trial` folder in `chrome://extensions/`, in a Chrome profile without the store version, or you'll see
-two panels. Then finish a game on either site. Once the game is over, the extension runs Stockfish in a hidden page
-for a few seconds, then closes it. It never runs during a game.
 
 ## Testing
 
@@ -42,6 +39,7 @@ for a few seconds, then closes it. It never runs during a game.
 | `npm run test:e2e:sites`            | The built extension on the live Chess.com and Lichess pages, in a visible browser. Complete any bot check by hand, then look at the screenshots in `test-results/sites`. `LICHESS_PAT` as above. |
 | `npm run test:e2e:timing`           | Times page load to data, by phase, against the real APIs. Excludes the sites loading their own pages. `LICHESS_PAT` as above. Runs after the live tests.                                         |
 | `npm run try:sites`                 | Opens the live Chess.com and Lichess pages with the built extension in a visible browser, for trying it by hand. `LICHESS_PAT` as above. Close the window to stop.                               |
+| `npm run try:brave`                 | Opens Brave on macOS with the built extension, in a separate profile that stays signed in, for playing with it by hand. Quit it with Cmd+Q before running it again.                              |
 
 The e2e tests compare screenshots pixel for pixel, so dependency updates that change how anything renders are caught.
 They include the Chrome Web Store screenshots, so those always show the current design. The store listing is in

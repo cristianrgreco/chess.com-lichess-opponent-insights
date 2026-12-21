@@ -7,7 +7,8 @@ on:
     paths:
       - "extensions/chrome/**"
       - "insights/**"
-      - "site/public/pieces/**"
+      - "site/public/**"
+      - "site/src/**"
       - ".github/workflows/chrome-extension.yml"
       - ".nvmrc"
   release:

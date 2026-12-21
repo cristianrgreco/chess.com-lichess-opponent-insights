@@ -442,10 +442,10 @@ test("runs under the hosted site's security policy", async ({ page }) => {
   expect(blocked).toEqual([]);
 });
 
-test("leaves the trial's extras out of the real build", async ({ page }) => {
+test("leaves the local version's extras out of the build", async ({ page }) => {
   await page.goto("/situations?lang=en");
 
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("See where your games turned");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Find the turning point in your games");
   await expect(page.getByRole("link", { name: "Every situation" })).toHaveCount(0);
 });
 
