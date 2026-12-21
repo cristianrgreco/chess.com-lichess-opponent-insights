@@ -8,10 +8,10 @@ import { FEWEST_LOST, Patterns } from "@/components/Patterns.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, choicesOf, FILTERS, readChosen } from "@/game/filters.js";
 import { countPatterns, patternOf } from "@/game/patterns.js";
-import { findPuzzles } from "@/game/practice.js";
+import { countDue, findPuzzles } from "@/game/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/game/time-groups.js";
 import { isReadable, loadOlder, retry } from "@/games/library.js";
-import { keyOf } from "@/games/saved.js";
+import { keyOf, readPractised } from "@/games/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { rememberGamesQuery, replaceQuery, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
@@ -37,7 +37,7 @@ export function GamesPage() {
       <div className="games__heading">
         <h1>{t("yourGames")}</h1>
         <ReadingStatus library={library} />
-        <Link href="/">{t("changePlayers")}</Link>
+        <Link href="/?change=1">{t("changePlayers")}</Link>
       </div>
       {problems.map(({ site, problem }) => (
         <div key={site} className="notice">
@@ -47,9 +47,15 @@ export function GamesPage() {
               ? `${t("problem_player", { username: usernames[site] })}. ${t("problem_playerWhy")}`
               : `${t(`problem_${problem}`)}. ${t(`problem_${problem}Why`)}`}
           </p>
-          <button type="button" className="button" disabled={isChecking} onClick={retry}>
-            {t("retry")}
-          </button>
+          {problem === "notFound" ? (
+            <Link className="button button--main" href="/?change=1">
+              {t("changeUsername")}
+            </Link>
+          ) : (
+            <button type="button" className="button" disabled={isChecking} onClick={retry}>
+              {t("retry")}
+            </button>
+          )}
         </div>
       ))}
       {isFirstTime && <GamesOutline />}
@@ -68,23 +74,28 @@ function GameList({ library }) {
   const patterns = lostStories.length >= FEWEST_LOST ? countPatterns(lostStories) : [];
   const chosen = readChosen(query);
   const shown = applyFilters(games, chosen, storyOf);
-  const hasPuzzles = findPuzzles(games, storyOf, chosen.pattern).length > 0;
-  const practice = hasPuzzles ? `/practice${chosen.pattern ? `?pattern=${chosen.pattern}` : ""}` : null;
+  const puzzles = findPuzzles(games, storyOf, chosen.pattern);
+  const due = countDue(puzzles, readPractised());
+  const practice = puzzles.length > 0 ? `/practice${chosen.pattern ? `?pattern=${chosen.pattern}` : ""}` : null;
   const names = {
     site: siteName,
     result: (result) => t(`filter_${result}`),
     ending: (ending) => t(`ending_${ending}`),
     speed: (speed) => t(`speed_${speed}`),
   };
-  const visible = FILTERS.map((filter) => ({ filter, options: choicesOf(games, chosen, filter) })).filter(
-    ({ filter, options }) => options.length > 1 && (filter !== "ending" || ["lost", "won"].includes(chosen.result)),
+  const visible = FILTERS.map((filter) => ({
+    filter,
+    options: choicesOf(games, chosen, filter).filter(({ value, count }) => count > 0 || value === chosen[filter]),
+  })).filter(
+    ({ filter, options }) =>
+      (options.length > 1 || chosen[filter]) && (filter !== "ending" || ["lost", "won"].includes(chosen.result)),
   );
   const choosePattern = (pattern) => replaceQuery({ pattern, result: pattern && "lost", ending: null });
 
   return (
     <>
       {patterns.length > 0 && (
-        <Patterns patterns={patterns} chosen={chosen.pattern} practice={practice} onChoose={choosePattern} />
+        <Patterns patterns={patterns} chosen={chosen.pattern} practice={practice} due={due} onChoose={choosePattern} />
       )}
       {patterns.length === 0 && lost.length >= FEWEST_LOST && lostStories.length < lost.length && <PatternsOutline />}
       <div className="games__filters">
@@ -114,7 +125,9 @@ function GameList({ library }) {
       {chosen.sort === "lessons" ? (
         <Rows games={shown} storyOf={storyOf} />
       ) : (
-        groupByTime(shown).map((group) => <TimeGroup key={group.name} group={group} storyOf={storyOf} />)
+        groupByTime(shown).map((group) => (
+          <TimeGroup key={group.name} group={group} storyOf={storyOf} isFiltered={Boolean(chosen.result)} />
+        ))
       )}
       {hasOlder && (
         <button type="button" className="button games__older" disabled={isLoadingOlder} onClick={loadOlder}>
@@ -126,8 +139,8 @@ function GameList({ library }) {
   );
 }
 
-function TimeGroup({ group: { name, games }, storyOf }) {
-  const { t, has, code } = useText();
+function TimeGroup({ group: { name, games }, storyOf, isFiltered }) {
+  const { t, tCount, has, code } = useText();
   const [year, month] = name.split("-").map(Number);
   const title = has(`group_${name}`)
     ? t(`group_${name}`)
@@ -144,34 +157,38 @@ function TimeGroup({ group: { name, games }, storyOf }) {
       <div className="games__group-heading">
         <h2>{title}</h2>
         <span>
-          {t("record", record)}
-          {drew > 0 && t("recordDrawn", { drew })}
+          {isFiltered
+            ? tCount("groupCount", games.length)
+            : `${t("record", record)}${drew > 0 ? t("recordDrawn", { drew }) : ""}`}
         </span>
       </div>
-      <Rows games={games} storyOf={storyOf} />
+      <Rows games={games} storyOf={storyOf} isToday={["today", "yesterday"].includes(name)} />
     </section>
   );
 }
 
-const Rows = ({ games, storyOf }) => (
+const Rows = ({ games, storyOf, isToday = false }) => (
   <ul className="games__list">
     {games.map((game) => (
       <li key={keyOf(game)}>
-        <GameRow game={game} story={storyOf(game)} />
+        <GameRow game={game} story={storyOf(game)} isToday={isToday} />
       </li>
     ))}
   </ul>
 );
 
-function GameRow({ game, story }) {
+function GameRow({ game, story, isToday }) {
   const text = useText();
   const { t, tCount, code } = text;
   const outcome = describeResult(text, game);
   const headline = story ? describeHeadline(text, game, story) : outcome;
   const played = new Date(game.playedAt);
-  const when = isRecent(game.playedAt)
-    ? played.toLocaleTimeString(localeOf(code), { hour: "2-digit", minute: "2-digit" })
-    : played.toLocaleDateString(localeOf(code), { day: "numeric", month: "short" });
+  const time = { hour: "2-digit", minute: "2-digit" };
+  const when = isToday
+    ? played.toLocaleTimeString(localeOf(code), time)
+    : isRecent(game.playedAt)
+      ? played.toLocaleString(localeOf(code), { weekday: "short", ...time })
+      : played.toLocaleDateString(localeOf(code), { day: "numeric", month: "short" });
 
   return (
     <Link

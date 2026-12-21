@@ -2,43 +2,76 @@ import { useEffect, useState } from "react";
 import { encodeGame } from "@insights/handoff.js";
 import { Board } from "@/components/Board.jsx";
 import { Card } from "@/components/Card.jsx";
+import { GameFrame, Position } from "@/components/GameFrame.jsx";
 import { Link } from "@/components/Link.jsx";
 import { Message } from "@/components/Message.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
-import { chooseSet, findPuzzles, SET_SIZE } from "@/game/practice.js";
+import { findPuzzles, lessonOf, RESULTS, SET_SIZE } from "@/game/practice.js";
 import { describePuzzleBoard, startPuzzle } from "@/game/puzzle.js";
-import { readPractised, savePractised } from "@/games/saved.js";
+import { resumeReading } from "@/games/library.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { gamesAddress, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { PointerContext } from "@/hooks/usePointer.js";
+import { usePracticeSession } from "@/hooks/usePracticeSession.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
 import { useText } from "@/hooks/useText.js";
-import { describePracticeCard } from "@/text/describe-card.js";
+import { describePracticeCard, isSolved } from "@/text/describe-card.js";
 import { describeAdvice, describeHeadline, describeOpponent } from "@/text/describe.js";
 import { localeOf } from "@/text/index.js";
 
 const EMPTY_BOARD = "8/8/8/8/8/8/8/8 w - - 0 1";
+const THEIR_MOVE_MS = 500;
+const TONES = { [RESULTS.first]: "good", [RESULTS.later]: "even", [RESULTS.shown]: "bad" };
+const prefersStillness = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const addressOf = (game) => `/${game.site}/${game.id}#${encodeGame(game)}`;
 
 export function PracticePage() {
   const { t } = useText();
   usePageTitle(t("practice"));
   const { query } = useLocation();
-  const { games, storyOf, read, readable, isChecking, isPaused, hasFailed } = useLibrary();
-  const [round, setRound] = useState(0);
-  const puzzles = findPuzzles(games, storyOf, query.get("pattern"));
-  const isStillReading = isChecking || (read < readable && !isPaused && !hasFailed);
+  const pattern = query.get("pattern");
+  return <Practice key={pattern} pattern={pattern} />;
+}
 
-  if (puzzles.length < SET_SIZE && isStillReading) return <PracticeOutline found={puzzles.length} />;
-  if (puzzles.length === 0) {
+function Practice({ pattern }) {
+  const { t } = useText();
+  const { games, storyOf, read, readable, isChecking, isPaused, hasFailed } = useLibrary();
+  const puzzles = findPuzzles(games, storyOf, pattern);
+  const session = usePracticeSession(pattern, puzzles);
+  const [engine] = useState(() => createBrowserEngine());
+  useEffect(() => () => engine.stop(), [engine]);
+
+  const { done, current, waiting } = session;
+  const isStillReading = isChecking || (read < readable && !isPaused && !hasFailed);
+  if (current) {
+    const isRecorded = done.some(({ key }) => key === current.key);
+    const total = isStillReading ? SET_SIZE : Math.min(SET_SIZE, done.length + (isRecorded ? 0 : 1) + waiting);
+    return <Puzzle key={current.key} puzzle={current} session={session} total={total} engine={engine} />;
+  }
+  if (done.length < SET_SIZE && isStillReading) return <Searching done={done} />;
+  if (done.length > 0) return <Summary session={session} puzzles={puzzles} />;
+  if (isPaused && read < readable) {
     return (
-      <Message title={t("practiceNone")} action={<GamesLink />}>
-        {t("practiceNoneWhy")}
+      <Message
+        title={t("practicePaused")}
+        action={
+          <button type="button" className="button button--main" onClick={resumeReading}>
+            {t("resumeReading")}
+          </button>
+        }
+      >
+        {t("practicePausedWhy")}
       </Message>
     );
   }
-  return <PracticeSet key={round} puzzles={puzzles} onMore={() => setRound(round + 1)} />;
+  const title = puzzles.length > 0 ? "practiceEnough" : "practiceNone";
+  return (
+    <Message title={t(title)} action={<GamesLink />}>
+      {t(`${title}Why`)}
+    </Message>
+  );
 }
 
 const GamesLink = () => {
@@ -50,167 +83,191 @@ const GamesLink = () => {
   );
 };
 
-function PracticeOutline({ found }) {
+function Searching({ done }) {
   const { t } = useText();
   return (
-    <div className="game">
-      <div className="game__story">
-        <h1>{t("practice")}</h1>
-        <p role="status">{t("practiceWaiting", { found })}</p>
-      </div>
-      <div className="game__board-column">
-        <div className="game__board">
-          <Board fen={EMPTY_BOARD} label="" />
-        </div>
-      </div>
-    </div>
+    <GameFrame
+      story={
+        <>
+          <h1>{t("practice")}</h1>
+          <Progress done={done} total={SET_SIZE} />
+          <section className="card">
+            <p role="status">{t("practiceSearching")}</p>
+            <progress aria-label={t("practiceSearching")} />
+          </section>
+        </>
+      }
+      board={
+        <>
+          <PlayerRow name="" fallback="" clock={null} />
+          <Position chance={50}>
+            <Board fen={EMPTY_BOARD} label="" />
+          </Position>
+          <PlayerRow name="" fallback="" clock={null} />
+        </>
+      }
+    />
   );
 }
 
-function PracticeSet({ puzzles, onMore }) {
-  const { t } = useText();
-  const [set] = useState(() => chooseSet(puzzles, readPractised()));
-  const [results, setResults] = useState([]);
-  const [engine] = useState(() => createBrowserEngine());
-  useEffect(() => () => engine.stop(), [engine]);
-
-  function finish(result) {
-    savePractised({ ...readPractised(), [set[results.length].key]: result });
-    setResults([...results, result]);
-  }
-
-  if (set.length === 0) {
-    const again = () => {
-      savePractised({});
-      onMore();
-    };
-    return (
-      <Message
-        title={t("practiceAllFound")}
-        action={
-          <div className="buttons">
-            <button type="button" className="button button--main" onClick={again}>
-              {t("practiceAgain")}
-            </button>
-            <GamesLink />
-          </div>
-        }
-      >
-        {t("practiceAllFoundWhy")}
-      </Message>
-    );
-  }
-  if (results.length === set.length) return <PracticeSummary set={set} results={results} onMore={onMore} />;
-  const puzzle = set[results.length];
-  return (
-    <PracticePuzzle key={puzzle.key} puzzle={puzzle} set={set} results={results} engine={engine} onDone={finish} />
-  );
-}
-
-function PracticePuzzle({ puzzle: { game, analysis, moment, quiz }, set, results, engine, onDone }) {
+function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engine }) {
   const text = useText();
   const { t, code } = text;
   const [view, setView] = useState(() => startPuzzle(quiz));
-  const [wasShown, setWasShown] = useState(false);
-  const [isSolved, setIsSolved] = useState(false);
+  const [tries, setTries] = useState({ wasShown: false, hasFailed: false });
   const [pointed, setPointed] = useState(null);
-  const puzzle = usePuzzle({ engine, game, view, setView, onSolved: () => setIsSolved(true) });
-  const isLast = results.length === set.length - 1;
-  const card = describePracticeCard(text, game, analysis, { view, moment, isSolved, isLast });
+  const [isTheirMove, setIsTheirMove] = useState(() => moment.ply > 0 && !prefersStillness());
+
+  useEffect(() => {
+    if (!isTheirMove) return undefined;
+    const timer = setTimeout(() => setIsTheirMove(false), THEIR_MOVE_MS);
+    return () => clearTimeout(timer);
+  }, [isTheirMove]);
+
+  const { done } = session;
+  const number = done.length + (done.some(({ key }) => key === session.current.key) ? 0 : 1);
+  const puzzle = usePuzzle({
+    engine,
+    game,
+    view,
+    setView,
+    isActive: !isTheirMove,
+    onSolved: () => session.record(tries.wasShown ? RESULTS.shown : tries.hasFailed ? RESULTS.later : RESULTS.first),
+  });
+  const isDone = isSolved(view) || done.some(({ key }) => key === session.current.key);
+  const card = describePracticeCard(text, game, analysis, { view, moment, isDone, isLast: number >= total });
   const date = new Date(game.playedAt).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" });
   const actions = {
     ...puzzle,
+    takeBack: () => {
+      setTries({ ...tries, hasFailed: true });
+      puzzle.takeBack();
+    },
     showAnswer: () => {
-      setWasShown(true);
+      setTries({ ...tries, wasShown: true });
       puzzle.showAnswer();
     },
-    skip: () => onDone("shown"),
-    next: () => onDone(wasShown ? "shown" : "found"),
+    skip: session.skip,
+    next: session.next,
   };
+  const chance = view.attempt?.chance ?? moment.before;
 
   return (
     <PointerContext value={setPointed}>
-      <div className="game">
-        <div className="game__story">
-          <h1>{t("practice")}</h1>
-          <Progress set={set} results={results} />
-          <Card {...card} actions={actions} />
-          {isSolved && (
-            <section className="advice">
-              <h2>{t("nextTime")}</h2>
-              <p>{describeAdvice(text, game, analysis)}</p>
-            </section>
-          )}
-          <p className="small practice__from">
-            {t("practiceFrom", { opponent: describeOpponent(text, game), date })}{" "}
-            {isSolved && <Link href={`/${game.site}/${game.id}#${encodeGame(game)}`}>{t("practiceWholeGame")}</Link>}
-          </p>
-        </div>
-        <div className="game__board-column">
-          <div className="game__board">
+      <GameFrame
+        story={
+          <>
+            <h1>{t("practice")}</h1>
+            <Progress done={done} total={total} />
+            <Card {...card} actions={actions} takesFocus={done.length > 0} />
+            {isDone && (
+              <section className="advice">
+                <h2>{t("nextTime")}</h2>
+                <p>{describeAdvice(text, game, analysis)}</p>
+              </section>
+            )}
+            <p className="small practice__from">
+              {t("practiceFrom", { opponent: describeOpponent(text, game), date })}{" "}
+              {isDone && <Link href={addressOf(game)}>{t("practiceWholeGame")}</Link>}
+            </p>
+          </>
+        }
+        board={
+          <>
             <PlayerRow {...game.players.opponent} fallback={t("opponentFallback")} clock={null} />
-            <Board
-              {...describePuzzleBoard(view)}
-              hasLabels
-              site={game.site}
-              pointed={pointed}
-              isFlipped={game.side === "black"}
-              label={t("board")}
-              onPick={puzzle.pick}
-              canDrag={puzzle.canDrag}
+            <Position chance={chance}>
+              <Board
+                {...(isTheirMove ? { fen: game.positions[moment.ply - 1] } : describePuzzleBoard(view))}
+                hasLabels
+                site={game.site}
+                pointed={pointed}
+                isFlipped={game.side === "black"}
+                label={t("board")}
+                onPick={puzzle.pick}
+                canDrag={puzzle.canDrag}
+              />
+            </Position>
+            <PlayerRow
+              {...game.players.you}
+              fallback={t("youFallback")}
+              clock={game.moves[moment.ply - 2]?.clock ?? null}
             />
-            <PlayerRow {...game.players.you} fallback={t("youFallback")} clock={game.moves[moment.ply].clock} />
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
     </PointerContext>
   );
 }
 
-function Progress({ set, results }) {
+function Progress({ done, total }) {
   const { t } = useText();
+  const number = Math.min(total, done.length + 1);
   return (
     <div className="practice__progress">
-      <span>{t("practiceProgress", { number: results.length + 1, total: set.length })}</span>
+      <span>{t("practiceProgress", { number, total })}</span>
       <ol aria-hidden="true">
-        {set.map(({ key }, i) => (
-          <li key={key} className={results[i] ?? (i === results.length ? "current" : "")} />
+        {Array.from({ length: total }, (_, i) => (
+          <li key={i} className={done[i]?.result ?? (i === done.length ? "current" : "")} />
         ))}
       </ol>
     </div>
   );
 }
 
-function PracticeSummary({ set, results, onMore }) {
+function Summary({ session: { done, startAgain }, puzzles }) {
   const text = useText();
   const { t } = text;
-  const found = results.filter((result) => result === "found").length;
+  const shown = done.flatMap(({ key, result }) => {
+    const puzzle = puzzles.find((other) => other.key === key);
+    return puzzle ? [{ ...puzzle, result }] : [];
+  });
+  const found = done.filter(({ result }) => result === RESULTS.first).length;
+  const lesson = lessonOf(shown);
+
   return (
     <div className="games">
-      <h1>{t("practiceDone", { found, total: set.length })}</h1>
+      <h1>{t("practiceDone", { found, total: done.length })}</h1>
+      {lesson && (
+        <section className="advice practice__lesson">
+          <h2>
+            {t("practiceLesson", {
+              count: lesson.count,
+              total: done.length,
+              pattern: t(`pattern_${lesson.pattern}`).toLowerCase(),
+            })}
+          </h2>
+          <p>{describeAdvice(text, ...lessonExample(shown, lesson))}</p>
+        </section>
+      )}
       <ul className="games__list">
-        {set.map(({ key, game, analysis, quiz }, i) => (
+        {shown.map(({ key, game, analysis, quiz, result }) => (
           <li key={key}>
-            <Link
-              className={`game-row game-row--${results[i] === "found" ? "good" : "bad"}`}
-              href={`/${game.site}/${game.id}#${encodeGame(game)}`}
-            >
+            <Link className={`game-row game-row--${TONES[result]}`} href={addressOf(game)}>
               <Board fen={quiz.fen} isFlipped={game.side === "black"} label="" site={game.site} />
               <span className="game-row__text">
                 <b>{describeHeadline(text, game, analysis)}</b>
+                <span>{t("practiceAnswer", { move: quiz.answer })}</span>
+              </span>
+              <span className="game-row__pattern">{t(`practice_${result}`)}</span>
+              <span className="game-row__details">
                 <span>{describeOpponent(text, game)}</span>
               </span>
-              <span className="game-row__pattern">{t(`practice_${results[i]}`)}</span>
             </Link>
           </li>
         ))}
       </ul>
+      {found < done.length && <p>{t("practiceTomorrow")}</p>}
       <div className="buttons">
-        <button type="button" className="button button--main" onClick={onMore}>
+        <button type="button" className="button button--main" onClick={startAgain}>
           {t("practiceMore")}
         </button>
         <GamesLink />
       </div>
     </div>
   );
+}
+
+function lessonExample(shown, { pattern }) {
+  const { game, analysis } = shown.find((puzzle) => lessonOf([puzzle, puzzle])?.pattern === pattern);
+  return [game, analysis];
 }

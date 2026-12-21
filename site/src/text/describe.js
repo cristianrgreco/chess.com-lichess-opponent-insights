@@ -212,12 +212,16 @@ function describeTheirMove(text, game, { chances, story, level }, moment) {
   return [...describeYourAnswer(text, game, moment), ...low];
 }
 
-function describeLostOnTime({ t, tCount }, game, { chances }) {
+const describeTimeLeft = ({ t, tCount }, key, seconds) =>
+  seconds < 1 ? t(`${key}Less`) : tCount(key, Math.floor(seconds));
+
+function describeLostOnTime(text, game, { chances }) {
+  const { t } = text;
   const number = moveNumber(game.moves.length);
   const material = settledMaterial(game).at(-1);
   const sentences = [material > 0 ? t("ranOutAhead", { material, number }) : t("ranOutOn", { number })];
   if (hasClocks(game)) {
-    sentences.push(tCount("theyHad", round(lastClock(game, false))));
+    sentences.push(describeTimeLeft(text, "theyHad", lastClock(game, false)));
     const thinks = game.moves
       .filter(({ mine }) => mine)
       .toSorted((a, b) => b.spent - a.spent)
@@ -239,14 +243,15 @@ function describeLostOnTime({ t, tCount }, game, { chances }) {
   };
 }
 
-function describeWonOnTime({ t, tCount }, game, { chances }) {
+function describeWonOnTime(text, game, { chances }) {
+  const { t } = text;
   return {
     heading: t("theirClock"),
     swing: t("ranOut", { chance: round(chances.at(-1)) }),
     isGood: true,
     sentences: [
       t("theyRanOutOn", { number: moveNumber(game.moves.length) }),
-      ...(hasClocks(game) ? [tCount("youHad", round(lastClock(game, true)))] : []),
+      ...(hasClocks(game) ? [describeTimeLeft(text, "youHad", lastClock(game, true))] : []),
     ],
   };
 }

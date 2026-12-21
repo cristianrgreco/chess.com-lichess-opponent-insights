@@ -15,7 +15,7 @@ const ADVICE = {
 export const FEWEST_LOST = 3;
 export const MOST_SHOWN = 4;
 
-export function Patterns({ patterns, chosen, practice, onChoose }) {
+export function Patterns({ patterns, chosen, practice, due, onChoose }) {
   const { t, tCount } = useText();
   const most = Math.max(...patterns.map(({ count }) => count));
 
@@ -24,9 +24,12 @@ export function Patterns({ patterns, chosen, practice, onChoose }) {
       <div className="patterns__heading">
         <h2>{t("patterns")}</h2>
         {practice && (
-          <Link className="button button--main" href={practice}>
-            {t(chosen ? "practiceThese" : "practice")}
-          </Link>
+          <span className="patterns__practice">
+            {due > 0 && <span>{tCount("practiceDue", due)}</span>}
+            <Link className="button button--main" href={practice}>
+              {t(chosen ? "practiceThese" : "practice")}
+            </Link>
+          </span>
         )}
       </div>
       <ul>

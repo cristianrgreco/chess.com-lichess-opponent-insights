@@ -115,6 +115,19 @@ test("walks through a better line with the buttons", async ({ page }) => {
   await expect.poll(placement).toEqual(end);
 });
 
+test("brings the explanation into view when a key move is chosen", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  const row = page.getByRole("button", { name: /13\.Qa4/ });
+  await row.scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 300);
+
+  await row.click();
+
+  await expect(card(page).getByRole("button", { name: "Try move 13 again" })).toBeInViewport();
+  await expect(heading(page)).toBeInViewport();
+});
+
 test("goes to the place in the game where the chart is clicked", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
   const slider = page.getByRole("slider", { name: "Your chances" });

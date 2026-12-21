@@ -15,22 +15,28 @@ function findNext(games, game, chosen, storyOf) {
   return games.find((other) => other.result === "lost" && keyOf(other) !== keyOf(game)) ?? null;
 }
 
-export function NextGame({ game }) {
+export function useNextGame(game) {
+  const { games, storyOf } = useLibrary();
+  const address = gamesAddress();
+  const chosen = readChosen(new URL(address, window.location.origin).searchParams);
+  const next = games.length > 0 ? findNext(games, game, chosen, storyOf) : null;
+  return next && { game: next, story: storyOf(next), address: `/${next.site}/${next.id}#${encodeGame(next)}` };
+}
+
+export function NextGame({ next }) {
   const text = useText();
   const { t } = text;
   const { games, storyOf } = useLibrary();
-  const address = gamesAddress();
   if (games.length === 0) return null;
-  const next = findNext(games, game, readChosen(new URL(address, window.location.origin).searchParams), storyOf);
-  const story = next && storyOf(next);
 
   return (
     <section className="next-game">
       {next && (
-        <Link className="button button--main next-game__link" href={`/${next.site}/${next.id}#${encodeGame(next)}`}>
+        <Link className="button button--main next-game__link" href={next.address}>
           <small>{t("nextGame")}</small>
           <span>
-            {story ? describeHeadline(text, next, story) : describeResult(text, next)}, {describeOpponent(text, next)}
+            {next.story ? describeHeadline(text, next.game, next.story) : describeResult(text, next.game)},{" "}
+            {describeOpponent(text, next.game)}
           </span>
         </Link>
       )}
@@ -39,7 +45,7 @@ export function NextGame({ game }) {
           {t("practice")}
         </Link>
       )}
-      <Link className="button" href={address}>
+      <Link className="button" href={gamesAddress()}>
         {t("allGames")}
       </Link>
     </section>

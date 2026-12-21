@@ -33,7 +33,9 @@
     "Move 58 gave you the lead",
     "Move 58 opened the door",
     "You missed a free knight",
-    "Too short to learn from"
+    "Too short to learn from",
+    "Your chance came on move 58",
+    "A close game, and a draw"
   ],
   "ru": [
     "Впереди 22 хода, поражение на 58-м ходу",
@@ -69,6 +71,8 @@
     "58-й ход дал вам перевес",
     "58-й ход открыл возможности",
     "Вы не взяли слона",
-    "Партия слишком короткая"
+    "Партия слишком короткая",
+    "Ваш шанс был на 58-м ходу",
+    "Упорная игра и ничья"
   ]
 }

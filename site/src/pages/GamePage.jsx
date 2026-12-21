@@ -5,8 +5,10 @@ import { decodeGame } from "@insights/handoff.js";
 import { findSwings } from "@insights/story.js";
 import { Board } from "@/components/Board.jsx";
 import { ChancesArea } from "@/components/Chart.jsx";
+import { GameFrame, Position } from "@/components/GameFrame.jsx";
 import { Message } from "@/components/Message.jsx";
 import { openLibrary } from "@/games/library.js";
+import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { readPlayers, saveHasExtension, savePlayers } from "@/games/saved.js";
 import { PROBLEMS, readGame, SiteError } from "@/games/sites.js";
 import { useAnalysis } from "@/hooks/useAnalysis.js";
@@ -18,6 +20,7 @@ import { describeOutcome, formatTimeControl, moveName, siteName } from "@/text/d
 const SHORTEST_GAME = 10;
 const STANDS_OUT = 15;
 const NOT_FETCHED = {
+  players: { you: {}, opponent: {} },
   side: "white",
   moves: [],
   positions: ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"],
@@ -75,16 +78,7 @@ function FetchedGame({ site, id, username, side }) {
   }
 
   if (game) return <ReadyGame game={game} />;
-  if (!problem) {
-    return (
-      <>
-        <p className="game-line sweep" aria-hidden="true">
-          <span className="blank" style={{ width: 230, height: "0.8em" }} />
-        </p>
-        <Reading site={site} />
-      </>
-    );
-  }
+  if (!problem) return <Reading site={site} />;
   return (
     <Message
       title={t(`problem_${problem}`)}
@@ -104,85 +98,118 @@ const originalAddress = ({ site, id, side }) =>
     ? `https://lichess.org/${id}${side === "black" ? "/black" : ""}`
     : `https://www.chess.com/game/live/${id}`;
 
-function ReadyGame({ game, isFromCard = false, focus = null, isExample = false }) {
+function GameLine({ game, isExample }) {
   const text = useText();
-  const { t, tCount } = text;
+  const { t } = text;
   const details = { site: siteName(game.site), outcome: describeOutcome(text, game) };
   return (
-    <>
-      <p className="game-line">
-        {isExample && <b className="game-line__example">{t("example")} </b>}
-        {game.timeControl
-          ? t("gameLine", { ...details, time: formatTimeControl(game.timeControl) })
-          : t("gameLineUntimed", details)}
-        {!isExample && (
-          <>
-            {" "}
-            <a href={originalAddress(game)}>{t("openOriginal", { site: details.site })}</a>
-          </>
-        )}
-      </p>
-      {game.moves.length < SHORTEST_GAME ? (
-        <Message title={t("problem_tooShort")}>
-          {tCount("problem_tooShortWhy", Math.ceil(game.moves.length / 2))}
-        </Message>
-      ) : (
-        <AnalysedGame key={`${game.site}/${game.id}/${game.side}`} game={game} isFromCard={isFromCard} focus={focus} />
+    <p className="game-line">
+      {isExample && <b className="game-line__example">{t("example")} </b>}
+      {game.timeControl
+        ? t("gameLine", { ...details, time: formatTimeControl(game.timeControl) })
+        : t("gameLineUntimed", details)}
+      {!isExample && (
+        <>
+          {" "}
+          <a href={originalAddress(game)}>{t("openOriginal", { site: details.site })}</a>
+        </>
       )}
-    </>
+    </p>
   );
 }
 
-function AnalysedGame({ game, isFromCard, focus }) {
+function ReadyGame({ game, isFromCard = false, focus = null, isExample = false }) {
+  const { t, tCount } = useText();
+  const line = <GameLine game={game} isExample={isExample} />;
+  if (game.moves.length < SHORTEST_GAME) {
+    return (
+      <>
+        {line}
+        <Message title={t("problem_tooShort")}>
+          {tCount("problem_tooShortWhy", Math.ceil(game.moves.length / 2))}
+        </Message>
+      </>
+    );
+  }
+  const key = `${game.site}/${game.id}/${game.side}`;
+  return <AnalysedGame key={key} game={game} line={line} isFromCard={isFromCard} focus={focus} />;
+}
+
+function AnalysedGame({ game, line, isFromCard, focus }) {
   const { t } = useText();
   const analysis = useAnalysis(game, { startsWithHook: isFromCard, focus });
 
   if (analysis.phase === "failed") return <Message title={t("problem_engine")}>{t("problem_engineWhy")}</Message>;
-  if (analysis.phase === "reading") return <Reading site={game.site} game={game} chances={analysis.chances} />;
-  return <GameView game={game} analysis={analysis} isFromCard={isFromCard} focus={focus} />;
+  if (analysis.phase === "reading") {
+    return <Reading site={game.site} game={game} line={line} chances={analysis.chances} />;
+  }
+  return <GameView game={game} analysis={analysis} line={line} isFromCard={isFromCard} focus={focus} />;
 }
 
-function Reading({ site, game = NOT_FETCHED, chances = [] }) {
+function Reading({ site, game = NOT_FETCHED, line = <BlankLine />, chances = [] }) {
   const { t } = useText();
   const plies = game.moves.length;
   const read = Math.max(0, chances.length - 1);
+  const { you, opponent } = game.players;
   const [biggest] = findSwings(chances)
     .filter(({ ply, change }) => (isMine(game, ply) ? -change : change) >= STANDS_OUT)
     .toSorted((a, b) => Math.abs(b.change) - Math.abs(a.change));
 
   return (
-    <div className="reading">
-      <div className="reading__board">
-        <Board fen={game.positions[read]} isFlipped={game.side === "black"} label={t("board")} hasLabels site={site} />
-      </div>
-      <div className="reading__progress">
-        <h1>{t("reading")}</h1>
-        <progress max={plies || 1} value={read} aria-label={t("reading")} />
-        <p>
-          {plies
-            ? t("readingMove", { move: moveNumber(Math.max(0, read - 1)), total: Math.ceil(plies / 2) })
-            : t("gettingGame", { site: siteName(site) })}
-        </p>
-        <div className="card">
-          {biggest ? (
-            <>
-              <h2>{t("standsOut")}</h2>
-              <p>
-                {t("standsOutText", {
-                  move: moveName(game, biggest.ply),
-                  before: Math.round(biggest.before),
-                  after: Math.round(biggest.after),
-                })}
-              </p>
-            </>
-          ) : (
-            <p>{t(plies && read === plies ? "explaining" : "nothingYet")}</p>
-          )}
-        </div>
-      </div>
-      <div className="reading__chart">
+    <GameFrame
+      story={
+        <>
+          {line}
+          <h1>{t("reading")}</h1>
+          <section className="card">
+            <progress max={plies || 1} value={read} aria-label={t("reading")} />
+            <p>
+              {plies
+                ? t("readingMove", { move: moveNumber(Math.max(0, read - 1)), total: Math.ceil(plies / 2) })
+                : t("gettingGame", { site: siteName(site) })}
+            </p>
+            {biggest ? (
+              <div>
+                <h2>{t("standsOut")}</h2>
+                <p>
+                  {t("standsOutText", {
+                    move: moveName(game, biggest.ply),
+                    before: Math.round(biggest.before),
+                    after: Math.round(biggest.after),
+                  })}
+                </p>
+              </div>
+            ) : (
+              <p>{t(plies && read === plies ? "explaining" : "nothingYet")}</p>
+            )}
+          </section>
+        </>
+      }
+      board={
+        <>
+          <PlayerRow {...opponent} fallback={plies ? t("opponentFallback") : ""} clock={null} />
+          <Position chance={chances[read] ?? 50}>
+            <Board
+              fen={game.positions[read]}
+              isFlipped={game.side === "black"}
+              label={t("board")}
+              hasLabels
+              site={site}
+            />
+          </Position>
+          <PlayerRow {...you} fallback={plies ? t("youFallback") : ""} clock={null} />
+        </>
+      }
+    >
+      <section className="chances">
         <ChancesArea chances={chances} plies={plies} label={t("chancesLabel")} />
-      </div>
-    </div>
+      </section>
+    </GameFrame>
   );
 }
+
+const BlankLine = () => (
+  <p className="game-line sweep" aria-hidden="true">
+    <span className="blank" style={{ width: 230, height: "0.8em" }} />
+  </p>
+);

@@ -9,9 +9,10 @@ import {
   describeOutcome,
   describeReason,
   formatTimeControl,
+  nameMove,
   slipBehindSuccess,
 } from "@/text/describe.js";
-import { quizOf } from "@/game/moments.js";
+import { isRepeatedByYourMiss, quizOf } from "@/game/moments.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { SITUATIONS } from "@/trial/situations.js";
 import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
@@ -172,6 +173,10 @@ test("never gives a puzzle's answer away before it's asked for", async () => {
     const shown = moment.isTurn
       ? [describeDecision(text, game, analysis).sentences.join(" "), describeAdvice(text, game, analysis)]
       : [describeMoment(text, game, analysis, moment).join(" ")];
+    const others = analysis.moments
+      .filter((other) => other !== moment && !isRepeatedByYourMiss(other, analysis.moments))
+      .map((other) => describeMoment(text, game, analysis, other).join(" "));
+    if (moment.isTurn) shown.push(...others.filter((other) => other.includes(nameMove(quiz.ply, quiz.answer))));
     const moves = shown.flatMap((sentence) => sentence.split(/[\s…\u2060:,.]+/));
     expect(moves, `${game.id} ${moment.ply}`).not.toContain(quiz.answer);
   });

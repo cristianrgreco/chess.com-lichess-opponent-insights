@@ -1,4 +1,5 @@
-import { movesFrom } from "@/game/moments.js";
+import { Chess } from "chess.js";
+import { expectedMove, movesFrom } from "@/game/moments.js";
 
 export const startPuzzle = (quiz) => ({
   quiz,
@@ -12,10 +13,23 @@ export const startPuzzle = (quiz) => ({
 
 export const markMove = (uci, tone) => ({ [uci.slice(0, 2)]: tone, [uci.slice(2, 4)]: tone });
 
-export function describePuzzleBoard({ fen, answer, picked, attempt }) {
+function uciOf(fen, san) {
+  const move = san && new Chess(fen).moves({ verbose: true }).find((legal) => legal.san === san);
+  return move ? move.from + move.to : null;
+}
+
+export function describePuzzleBoard(view) {
+  const { fen, quiz, answer, picked, attempt, isShown } = view;
   if (!attempt) {
     const targets = picked ? movesFrom(fen, picked).map(({ to }) => to) : [];
-    return { fen, marks: { ...(answer && markMove(answer.uci, "on")), ...(picked && { [picked]: "on" }) }, targets };
+    const last = answer?.uci ?? quiz.last;
+    const shown = isShown && uciOf(fen, expectedMove(view));
+    return {
+      fen,
+      marks: { ...(last && markMove(last, "on")), ...(picked && { [picked]: "on" }) },
+      targets,
+      arrows: shown ? [{ uci: shown, tone: "good" }] : [],
+    };
   }
   const { move, status, isGood, replyUci } = attempt;
   const tone = status === "judged" ? (isGood ? "good" : "bad") : "on";

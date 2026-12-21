@@ -20,7 +20,7 @@ chesscom-001
   Their clock
   20% when time ran out
   Their clock ran out on move 34.
-  You had 5 seconds left.
+  You had 4 seconds left.
   Your clock won this one, not the position. Look at where it went wrong as well.
   After 10 moves you were level.
   You spent 0:55 on your moves, and they spent 0:58.
@@ -178,12 +178,12 @@ chesscom-013
   It came down to move 35
   Move 35 decided it
   Even to losing
-  That move let them checkmate you in 7 moves.
+  35…⁠Re5 let them checkmate you in 7 moves.
   Your move took 13 seconds.
   When your king is short of cover, check their checks first.
   After 10 moves you were level.
   You spent 1:35 on your moves, and they spent 1:50.
-  That move let them checkmate you in 7 moves.
+  35…⁠Re5 let them checkmate you in 7 moves.
 
 chesscom-014
   You resigned as Black.
@@ -343,7 +343,7 @@ chesscom-035
 
 chesscom-036
   You were checkmated as White.
-  You were winning until move 17
+  Your chance came on move 17
   Move 17 decided it
   75% to 13%
   You could have won a queen here. You played 17.dxc5.
@@ -376,7 +376,7 @@ chesscom-039
   Their clock
   8% when time ran out
   Their clock ran out on move 62.
-  You had 34 seconds left.
+  You had 33 seconds left.
   Your clock won this one, not the position. Look at where it went wrong as well.
   After 10 moves you were level.
   You spent 2:26 on your moves, and they spent 1:19.
@@ -392,7 +392,7 @@ chesscom-046
   Their clock
   8% when time ran out
   Their clock ran out on move 72.
-  You had 33 seconds left.
+  You had 32 seconds left.
   Your clock won this one, not the position. Look at where it went wrong as well.
   After 10 moves you were a little worse.
   You spent 9:27 on your moves, and they spent 9:59.
@@ -409,7 +409,7 @@ chesscom-047
   Your clock
   94% when time ran out
   You were +4 in material when your clock ran out on move 40.
-  They had 1 second left.
+  They had less than a second left.
   Three moves took 15 of your 60 seconds: 20.Rd3, 24.Rd6, 25.Ne2.
   With a won position and little time, play the simplest safe move you see.
   After 10 moves you were well ahead.
@@ -530,7 +530,7 @@ chesscom-073
 
 chesscom-076
   You were checkmated as White.
-  You were winning until move 42
+  Your chance came on move 42
   Move 42 decided it
   80% to 50%
   42.Qf3 let your advantage go, and the game was level again.
@@ -547,7 +547,7 @@ chesscom-076
 
 chesscom-077
   You drew as Black.
-  An even game from start to finish
+  A close game, and a draw
   Nobody broke through
   You never went above 52% or below 32%.
   You played at 93% accuracy, and they played at 94%.
@@ -572,7 +572,7 @@ chesscom-080
 
 chesscom-082
   You resigned as White.
-  You were winning until move 30
+  Your chance came on move 30
   Move 30 decided it
   72% to 50%
   30.Bxe4 let your advantage go, and the game was level again.
@@ -806,7 +806,7 @@ lichess-193
 
 lichess-204
   You lost on time as White.
-  You were winning until move 9
+  Your chance came on move 9
   Move 9 decided it
   95% to 56%
   You could have won a knight here. You played 9.Qa4+.
@@ -861,7 +861,7 @@ chesscom-001
   Часы соперника
   20% в конце
   Время соперника кончилось на 34-м ходу.
-  У вас оставалось 5 секунд.
+  У вас оставалось 4 секунды.
   Здесь выиграли часы, а не позиция. Посмотрите, где она ухудшилась.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 0:55, соперник 0:58.
@@ -1019,12 +1019,12 @@ chesscom-013
   Партия решилась на 35-м ходу
   Всё решил 35-й ход
   Равно → проигрыш
-  После этого хода соперник мог поставить мат за 7 ходов.
+  После 35…⁠Re5 соперник мог поставить мат за 7 ходов.
   Ваш ход занял 13 секунд.
   Когда ваш король открыт, сначала проверяйте шахи соперника.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 1:35, соперник 1:50.
-  После этого хода соперник мог поставить мат за 7 ходов.
+  После 35…⁠Re5 соперник мог поставить мат за 7 ходов.
 
 chesscom-014
   Вы сдались, играя за чёрных.
@@ -1184,7 +1184,7 @@ chesscom-035
 
 chesscom-036
   Вам поставили мат, вы играли за белых.
-  Вы выигрывали до 17-го хода
+  Ваш шанс был на 17-м ходу
   Всё решил 17-й ход
   75% → 13%
   Здесь можно было выиграть ферзя. Вы сыграли 17.dxc5.
@@ -1217,7 +1217,7 @@ chesscom-039
   Часы соперника
   8% в конце
   Время соперника кончилось на 62-м ходу.
-  У вас оставалось 34 секунды.
+  У вас оставалось 33 секунды.
   Здесь выиграли часы, а не позиция. Посмотрите, где она ухудшилась.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 2:26, соперник 1:19.
@@ -1233,7 +1233,7 @@ chesscom-046
   Часы соперника
   8% в конце
   Время соперника кончилось на 72-м ходу.
-  У вас оставалось 33 секунды.
+  У вас оставалось 32 секунды.
   Здесь выиграли часы, а не позиция. Посмотрите, где она ухудшилась.
   После 10 ходов у вас было немного хуже.
   Вы потратили на ходы 9:27, соперник 9:59.
@@ -1250,7 +1250,7 @@ chesscom-047
   Ваши часы
   94% в конце
   У вас было +4 по материалу, когда на 40-м ходу кончилось время.
-  У соперника оставалась 1 секунда.
+  У соперника оставалось меньше секунды.
   Три хода заняли 15 из ваших 60 секунд: 20.Rd3, 24.Rd6, 25.Ne2.
   В выигранной позиции при нехватке времени играйте самый простой безопасный ход.
   После 10 ходов вы были намного впереди.
@@ -1371,7 +1371,7 @@ chesscom-073
 
 chesscom-076
   Вам поставили мат, вы играли за белых.
-  Вы выигрывали до 42-го хода
+  Ваш шанс был на 42-м ходу
   Всё решил 42-й ход
   80% → 50%
   42.Qf3 упускает ваше преимущество: игра снова равна.
@@ -1388,7 +1388,7 @@ chesscom-076
 
 chesscom-077
   Ничья, вы играли за чёрных.
-  Равная игра от начала до конца
+  Упорная игра и ничья
   Никто не получил перевеса
   Ваши шансы держались между 32% и 52%.
   Ваша точность 93%, точность соперника 94%.
@@ -1413,7 +1413,7 @@ chesscom-080
 
 chesscom-082
   Вы сдались, играя за белых.
-  Вы выигрывали до 30-го хода
+  Ваш шанс был на 30-м ходу
   Всё решил 30-й ход
   72% → 50%
   30.Bxe4 упускает ваше преимущество: игра снова равна.
@@ -1647,7 +1647,7 @@ lichess-193
 
 lichess-204
   Вы просрочили время, играя за белых.
-  Вы выигрывали до 9-го хода
+  Ваш шанс был на 9-м ходу
   Всё решил 9-й ход
   95% → 56%
   Здесь можно было выиграть коня. Вы сыграли 9.Qa4+.

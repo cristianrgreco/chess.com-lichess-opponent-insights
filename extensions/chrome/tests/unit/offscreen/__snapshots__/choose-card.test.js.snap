@@ -37,7 +37,7 @@ chesscom-012 Losing, and you still won
   Their move let you checkmate them straight away.
   [See move 30]
 chesscom-013 It came down to move 35
-  That move let them checkmate you in 7 moves.
+  35…⁠Re5 let them checkmate you in 7 moves.
   [See move 35]
 chesscom-014 It came down to move 15
   You could have won a pawn within 2 moves. You played 15…⁠Bh6.
@@ -100,16 +100,16 @@ chesscom-071 Level until move 8
 chesscom-073 No single move lost this one
   You went from 47% on move 2 to 23% on move 7 and 8% on move 11.
   [See how it went]
-chesscom-076 You were winning until move 42
+chesscom-076 Your chance came on move 42
   42.Qf3 let your advantage go, and the game was level again.
   [See move 42]
-chesscom-077 An even game from start to finish
+chesscom-077 A close game, and a draw
   You never went above 52% or below 32%.
   [See how it went]
 chesscom-080 A win until move 77, then a draw
   77.Bd3 is a draw at once.
   [See move 77]
-chesscom-082 You were winning until move 30
+chesscom-082 Your chance came on move 30
   30.Bxe4 let your advantage go, and the game was level again.
   [See move 30]
 chesscom-084 Down to 16%, and you saved a draw
@@ -151,7 +151,7 @@ lichess-131 You resigned an even game
 lichess-149 A win until move 52, then a draw
   52…⁠f3 is a draw at once.
   [See move 52]
-lichess-204 You were winning until move 9
+lichess-204 Your chance came on move 9
   You could have won a knight here. You played 9.Qa4+.
   [See move 9]
 lichess-205 (missedMate)"
@@ -194,7 +194,7 @@ chesscom-012 Вы отыгрались и выиграли
   После хода соперника вы могли сразу поставить мат.
   [Показать ход 30]
 chesscom-013 Партия решилась на 35-м ходу
-  После этого хода соперник мог поставить мат за 7 ходов.
+  После 35…⁠Re5 соперник мог поставить мат за 7 ходов.
   [Показать ход 35]
 chesscom-014 Партия решилась на 15-м ходу
   Можно было выиграть пешку в течение 2 ходов. Вы сыграли 15…⁠Bh6.
@@ -257,16 +257,16 @@ chesscom-071 Равная игра до 8-го хода
 chesscom-073 Решил не один ход
   2-й ход: 47%, 7-й ход: 23%, 11-й ход: 8%.
   [Посмотреть партию]
-chesscom-076 Вы выигрывали до 42-го хода
+chesscom-076 Ваш шанс был на 42-м ходу
   42.Qf3 упускает ваше преимущество: игра снова равна.
   [Показать ход 42]
-chesscom-077 Равная игра от начала до конца
+chesscom-077 Упорная игра и ничья
   Ваши шансы держались между 32% и 52%.
   [Посмотреть партию]
 chesscom-080 Выигрыш до 77-го хода, потом ничья
   77.Bd3 сразу ведёт к ничьей.
   [Показать ход 77]
-chesscom-082 Вы выигрывали до 30-го хода
+chesscom-082 Ваш шанс был на 30-м ходу
   30.Bxe4 упускает ваше преимущество: игра снова равна.
   [Показать ход 30]
 chesscom-084 Было 16%, и вы спасли ничью
@@ -308,7 +308,7 @@ lichess-131 Вы сдались в равной позиции
 lichess-149 Выигрыш до 52-го хода, потом ничья
   52…⁠f3 сразу ведёт к ничьей.
   [Показать ход 52]
-lichess-204 Вы выигрывали до 9-го хода
+lichess-204 Ваш шанс был на 9-м ходу
   Здесь можно было выиграть коня. Вы сыграли 9.Qa4+.
   [Показать ход 9]
 lichess-205 (missedMate)"
