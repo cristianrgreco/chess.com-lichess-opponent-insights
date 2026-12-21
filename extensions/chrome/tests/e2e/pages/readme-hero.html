@@ -3,6 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <style>
+      @font-face {
+        font-family: "Archivo";
+        src: url("/fonts/archivo.woff2");
+        font-stretch: 62% 125%;
+        font-weight: 100 900;
+      }
       * {
         box-sizing: border-box;
         margin: 0;
@@ -12,9 +18,9 @@
         width: 1280px;
         height: 640px;
         overflow: hidden;
-        background: repeating-conic-gradient(#242220 0 25%, #1e1c1b 0 50%) 0 0 / 160px 160px;
+        background: radial-gradient(900px 620px at 76% 40%, #23766d 0, #123634 44%, #0a1113 82%);
         color: #fff;
-        font-family: "Liberation Sans", Arial, Helvetica, sans-serif;
+        font-family: "Archivo", sans-serif;
       }
       .copy {
         position: absolute;
@@ -42,12 +48,14 @@
       }
       h1 {
         margin-top: 36px;
-        font-size: 74px;
-        line-height: 1;
-        letter-spacing: -0.02em;
+        font-size: 72px;
+        font-stretch: 116%;
+        font-weight: 820;
+        letter-spacing: -0.035em;
+        line-height: 0.98;
       }
       h1 span {
-        color: #81b64c;
+        color: #5fd3c1;
       }
       p {
         margin-top: 28px;

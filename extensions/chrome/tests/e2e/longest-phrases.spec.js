@@ -1,8 +1,14 @@
+import { FINISHED_GAMES } from "../finished-games.js";
 import {
+  answerAnalysisWith,
   answerLichessSignIn,
   CHESSCOM_GAME_URL,
   expect,
+  finishChesscomGame,
+  finishLichessGame,
   LICHESS_GAME_URL,
+  openLichessGame,
+  readJson,
   routeModifiedPage,
   setLichessAccessToken,
   test,
@@ -86,7 +92,175 @@ async function expectTextToFit(panel, options) {
   await expect.poll(fit).toEqual([]);
 }
 
+const cardOverflow = (card) =>
+  card.evaluate((root) => {
+    const linesOf = (element) => Math.round(element.offsetHeight / parseFloat(getComputedStyle(element).lineHeight));
+    const bottomOf = (element) => element.getBoundingClientRect().bottom;
+    const [title, text, button] = ["h2", "p", ".ca_button"].map((selector) => root.querySelector(selector));
+    const room = root.parentElement.getBoundingClientRect();
+    return [
+      linesOf(button.querySelector("span")) > 1 && "the button wraps",
+      bottomOf(text) > button.getBoundingClientRect().top && "the text reaches the button",
+      bottomOf(title) > text.getBoundingClientRect().top && "the title reaches the text",
+      title.getBoundingClientRect().top < room.top && "the title sticks out at the top",
+      bottomOf(button) > room.bottom && "the button sticks out at the bottom",
+    ].filter(Boolean);
+  });
+
+const CARD_GROUPS = 4;
+const TOP_OF_CHESSCOMS_AD = 249;
+const ENGINE_CARDS = readJson("data", "longest-engine-cards.json");
+const HEADLINES = readJson("data", "headlines.json");
+const groupsOfGames = Array.from({ length: CARD_GROUPS }, (_, group) =>
+  FINISHED_GAMES.filter((game, i) => i % CARD_GROUPS === group),
+);
+
 for (const extensionLanguage of ["en", "ru"]) {
+  test.describe(`the longest cards after a game in ${extensionLanguage}`, () => {
+    test.use({ extensionLanguage });
+
+    test.beforeEach(async ({ page, api, serviceWorker }) => {
+      await answerAnalysisWith(serviceWorker, null);
+      api.userAnalytics = {
+        status: 200,
+        body: createAnalytics(OPPONENTS["far below their peak and on tilt"]),
+      };
+      await page.emulateMedia({ reducedMotion: "reduce" });
+    });
+
+    test("fit on Lichess when the engine has the most to say", async ({ page, serviceWorker }) => {
+      await setLichessAccessToken(serviceWorker);
+      const [game] = FINISHED_GAMES;
+      for (const engineCard of ENGINE_CARDS.filter(({ language }) => language === extensionLanguage)) {
+        await answerAnalysisWith(serviceWorker, engineCard);
+        await openLichessGame(page, game);
+        await widenText(page, "lichess");
+        const panel = page.locator(".ca_lichess");
+        await expect(panel.locator(".ca_score")).toBeVisible();
+        await finishLichessGame(page, game);
+        const card = panel.locator(".ca_postgame");
+        await expect(card.getByRole("heading")).toHaveText(engineCard.words.title);
+
+        for (const width of LICHESS_COLUMN_WIDTHS) {
+          await setColumnWidth(page, width);
+          await test.step(`${engineCard.words.text} at ${width}px`, async () => {
+            await expect.poll(() => cardOverflow(card)).toEqual([]);
+            await expectTextToFit(panel, { mayWrap: true });
+          });
+        }
+      }
+    });
+
+    test("fit on Lichess while Stockfish reads the game", async ({ page, serviceWorker }) => {
+      await setLichessAccessToken(serviceWorker);
+      await serviceWorker.evaluate(() => {
+        chrome.runtime.sendMessage = ({ payload }) => {
+          self.tellProgress = (progress) =>
+            chrome.tabs.sendMessage(payload.tabId, { action: "POSTGAME_PROGRESS", ...progress });
+          return new Promise(() => {});
+        };
+      });
+      const [game] = FINISHED_GAMES;
+      await openLichessGame(page, game);
+      await widenText(page, "lichess");
+      await finishLichessGame(page, game);
+      const panel = page.locator(".ca_lichess");
+      const outline = panel.locator(".ca_postgame[role='status']");
+      await expect(outline).toBeVisible();
+      await expect.poll(() => serviceWorker.evaluate(() => typeof self.tellProgress)).toEqual("function");
+
+      for (const progress of [{ read: 151, total: 152 }, { isExplaining: true }]) {
+        await serviceWorker.evaluate((sent) => self.tellProgress(sent), progress);
+        await expect(outline.locator(".ca_postgame__step")).not.toHaveText(/Starting|Запускаем/);
+        for (const width of LICHESS_COLUMN_WIDTHS) {
+          await setColumnWidth(page, width);
+          await test.step(`${JSON.stringify(progress)} at ${width}px`, () => expectTextToFit(panel, { mayWrap: true }));
+        }
+      }
+    });
+
+    test("fit the narrowest Lichess column with any headline", async ({ page, serviceWorker }) => {
+      const [engineCard] = ENGINE_CARDS;
+      const [game] = FINISHED_GAMES;
+      await setLichessAccessToken(serviceWorker);
+      await answerAnalysisWith(serviceWorker, engineCard);
+      await openLichessGame(page, game);
+      await widenText(page, "lichess");
+      await setColumnWidth(page, LICHESS_COLUMN_WIDTHS[0]);
+      await finishLichessGame(page, game);
+      const card = page.locator(".ca_postgame");
+      const heading = card.getByRole("heading");
+      await expect(heading).toHaveText(engineCard.words.title);
+
+      for (const headline of HEADLINES[extensionLanguage]) {
+        await heading.evaluate((element, text) => (element.textContent = text), headline);
+        expect(await cardOverflow(card), headline).toEqual([]);
+        expect(await findMisplacedText(page.locator(".ca_lichess"), { mayWrap: true }), headline).toEqual([]);
+      }
+    });
+
+    test("fit on Chess.com when the engine has the most to say", async ({ page, serviceWorker }) => {
+      for (const engineCard of ENGINE_CARDS.filter(({ language }) => language === extensionLanguage)) {
+        await answerAnalysisWith(serviceWorker, engineCard);
+        await page.goto(CHESSCOM_GAME_URL);
+        await widenText(page, "chesscom");
+        const panel = page.locator(".ca_chesscom");
+        await expect(panel.locator(".ca_score")).toBeVisible();
+        await finishChesscomGame(page, FINISHED_GAMES[0]);
+        const card = panel.locator(".ca_postgame");
+        await expect(card.getByRole("heading")).toHaveText(engineCard.words.title);
+        await expect.poll(() => cardOverflow(card)).toEqual([]);
+        await expectTextToFit(card, { mayWrap: true });
+        const { y, height } = await card.getByRole("link").boundingBox();
+        expect(y + height, engineCard.words.text).toBeLessThan(TOP_OF_CHESSCOMS_AD);
+      }
+    });
+
+    for (const games of groupsOfGames) {
+      const kinds = games.map(({ kind }) => kind).join(", ");
+
+      test(`fit on Lichess: ${kinds}`, async ({ page, serviceWorker }) => {
+        await setLichessAccessToken(serviceWorker);
+        for (const game of games) {
+          await answerAnalysisWith(serviceWorker, game.engineCard ?? null);
+          await openLichessGame(page, game);
+          await widenText(page, "lichess");
+          const panel = page.locator(".ca_lichess");
+          await expect(panel.locator(".ca_score")).toBeVisible();
+          await finishLichessGame(page, game);
+          const card = panel.locator(".ca_postgame");
+          await expect(card.getByRole("link")).toBeVisible();
+
+          for (const width of LICHESS_COLUMN_WIDTHS) {
+            await setColumnWidth(page, width);
+            await test.step(`${game.kind} at ${width}px`, async () => {
+              await expect.poll(() => cardOverflow(card)).toEqual([]);
+              await expectTextToFit(panel, { mayWrap: true });
+            });
+          }
+        }
+      });
+
+      test(`fit on Chess.com: ${kinds}`, async ({ page, serviceWorker }) => {
+        for (const game of games) {
+          await answerAnalysisWith(serviceWorker, game.engineCard ?? null);
+          await page.goto(CHESSCOM_GAME_URL);
+          await widenText(page, "chesscom");
+          const panel = page.locator(".ca_chesscom");
+          await expect(panel.locator(".ca_score")).toBeVisible();
+          await finishChesscomGame(page, game);
+          const card = panel.locator(".ca_postgame");
+          await expect(card.getByRole("link")).toBeVisible();
+
+          await test.step(game.kind, async () => {
+            await expect.poll(() => cardOverflow(card)).toEqual([]);
+            await expectTextToFit(card, { mayWrap: true });
+          });
+        }
+      });
+    }
+  });
+
   test.describe(`the longest phrases in ${extensionLanguage}`, () => {
     test.use({ extensionLanguage });
     const longOpeningName = LONG_OPENING_LABELS[extensionLanguage];

@@ -6,7 +6,7 @@
     "message": "Аналитика соперника для Chess.com и Lichess"
   },
   "extensionDescription": {
-    "message": "Дебюты, время на ход, рейтинг и другая статистика соперника прямо во время партии на Chess.com и Lichess.org"
+    "message": "Статистика соперника в начале партии: дебюты, форма, время. А после неё бесплатный анализ: какой ход всё решил."
   },
   "panelLabel": {
     "message": "Аналитика соперника"
@@ -686,5 +686,423 @@
   },
   "noPermissions": {
     "message": "Доступ к аккаунту не нужен"
+  },
+  "postgame": {
+    "message": "Разбор"
+  },
+  "postgameReading": {
+    "message": "Разбираем партию"
+  },
+  "postgameStarting": {
+    "message": "Запускаем Stockfish"
+  },
+  "postgameReadingMove": {
+    "message": "Ход $MOVE$ из $TOTAL$",
+    "placeholders": {
+      "move": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "postgameExplaining": {
+    "message": "Ищем причину"
+  },
+  "hookTakenBy_p": {
+    "message": "пешкой"
+  },
+  "hookTaken_n": {
+    "message": "коня"
+  },
+  "hookTakenBy_n": {
+    "message": "конём"
+  },
+  "hookTaken_b": {
+    "message": "слона"
+  },
+  "hookTakenBy_b": {
+    "message": "слоном"
+  },
+  "hookTaken_r": {
+    "message": "ладью"
+  },
+  "hookTakenBy_r": {
+    "message": "ладьёй"
+  },
+  "hookTaken_q": {
+    "message": "ферзя"
+  },
+  "hookTakenBy_q": {
+    "message": "ферзём"
+  },
+  "hookTakenBy_k": {
+    "message": "королём"
+  },
+  "hookMissedMateTitle": {
+    "message": "Вы не заметили мат"
+  },
+  "hookMissedMateText": {
+    "message": "На $NUMBER$-м ходу был мат в один ход, а вы сыграли $MOVE$. Найдёте его?",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "move": {
+        "content": "$2"
+      }
+    }
+  },
+  "hookMissedMateButton": {
+    "message": "Найти мат"
+  },
+  "hookTheyMissedMateTitle": {
+    "message": "Соперник не заметил мат"
+  },
+  "hookTheyMissedMateText": {
+    "message": "На $NUMBER$-м ходу у соперника был мат в один ход, но он сыграл $MOVE$.",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "move": {
+        "content": "$2"
+      }
+    }
+  },
+  "hookTheyMissedMateButton": {
+    "message": "Посмотреть момент"
+  },
+  "hookMissedPieceTitle": {
+    "message": "Вы не взяли $PIECE$",
+    "placeholders": {
+      "piece": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookMissedPieceText": {
+    "message": "На $NUMBER$-м ходу это можно было сделать $BY$. Вы сыграли $MOVE$.",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "by": {
+        "content": "$2"
+      },
+      "move": {
+        "content": "$3"
+      }
+    }
+  },
+  "hookMissedPieceButton": {
+    "message": "Что ещё вы упустили"
+  },
+  "hookTheyMissedPieceTitle": {
+    "message": "Соперник не взял $PIECE$",
+    "placeholders": {
+      "piece": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookTheyMissedPieceText": {
+    "message": "На $NUMBER$-м ходу это можно было сделать $BY$. Соперник сыграл $MOVE$.",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "by": {
+        "content": "$2"
+      },
+      "move": {
+        "content": "$3"
+      }
+    }
+  },
+  "hookTheyMissedPieceButton": {
+    "message": "Что ещё случилось"
+  },
+  "hookClockRanOutAheadTitle": {
+    "message": "Время кончилось при +$MATERIAL$",
+    "placeholders": {
+      "material": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookClockRanOutAheadText_one": {
+    "message": "У соперника оставалась $COUNT$ секунда.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookClockRanOutAheadText_few": {
+    "message": "У соперника оставалось $COUNT$ секунды.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookClockRanOutAheadText_many": {
+    "message": "У соперника оставалось $COUNT$ секунд.",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookClockButton": {
+    "message": "На что ушло время"
+  },
+  "hookCloseWinTitle_one": {
+    "message": "У вас оставалась $COUNT$ секунда",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookCloseWinTitle_few": {
+    "message": "У вас оставалось $COUNT$ секунды",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookCloseWinTitle_many": {
+    "message": "У вас оставалось $COUNT$ секунд",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookCloseWinText": {
+    "message": "Едва успели. Посмотрите, куда ушло ваше время."
+  },
+  "hookCloseLossTitle_one": {
+    "message": "Почти: у соперника $COUNT$ секунда",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookCloseLossTitle_few": {
+    "message": "Почти: у соперника $COUNT$ секунды",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookCloseLossTitle_many": {
+    "message": "Почти: у соперника $COUNT$ секунд",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookCloseLossText": {
+    "message": "Посмотрите, какие ходы заняли больше всего времени."
+  },
+  "hookResignedWithTimeTitle": {
+    "message": "Вы сдались, а на часах $LEFT$",
+    "placeholders": {
+      "left": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookLostWithTimeTitle": {
+    "message": "Вы проиграли, а на часах $LEFT$",
+    "placeholders": {
+      "left": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookMostOfYourTimeText": {
+    "message": "Почти все ваши $INITIAL$. Посмотрите, где стоило подумать.",
+    "placeholders": {
+      "initial": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookPlentyOfTimeText": {
+    "message": "Времени было много. Посмотрите, где стоило подумать."
+  },
+  "hookTurnButton": {
+    "message": "Переломный момент"
+  },
+  "hookLongThinkTitle_one": {
+    "message": "$COUNT$ секунда на $NUMBER$-й ход",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "number": {
+        "content": "$2"
+      }
+    }
+  },
+  "hookLongThinkTitle_few": {
+    "message": "$COUNT$ секунды на $NUMBER$-й ход",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "number": {
+        "content": "$2"
+      }
+    }
+  },
+  "hookLongThinkTitle_many": {
+    "message": "$COUNT$ секунд на $NUMBER$-й ход",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      },
+      "number": {
+        "content": "$2"
+      }
+    }
+  },
+  "hookLongThinkClockTitle": {
+    "message": "$TIME$ на $NUMBER$-й ход",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      },
+      "number": {
+        "content": "$2"
+      }
+    }
+  },
+  "hookLongThinkText": {
+    "message": "Дольше всего вы думали здесь. Не зря ли?"
+  },
+  "hookHugeThinkTitle_one": {
+    "message": "$COUNT$ секунда на один ход",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookHugeThinkTitle_few": {
+    "message": "$COUNT$ секунды на один ход",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookHugeThinkTitle_many": {
+    "message": "$COUNT$ секунд на один ход",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookHugeThinkClockTitle": {
+    "message": "$TIME$ на один ход",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookHalfOfClockText": {
+    "message": "$NUMBER$-й ход занял половину вашего времени. Не зря ли?",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookThirdOfClockText": {
+    "message": "$NUMBER$-й ход занял треть вашего времени. Не зря ли?",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookSeeMoveButton": {
+    "message": "Показать ход $NUMBER$",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookTheyThoughtTitle": {
+    "message": "Соперник думал $TIME$ и проиграл",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookTheyThoughtText": {
+    "message": "Это был ход $NUMBER$. Узнайте, когда всё решилось на самом деле.",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookTheyThoughtButton": {
+    "message": "Когда всё решилось"
+  },
+  "hookWhatWonTitle": {
+    "message": "Что принесло победу?"
+  },
+  "hookWhatWonButton": {
+    "message": "Узнать, что решило"
+  },
+  "hookWhereTurnedTitle": {
+    "message": "Что решило партию?"
+  },
+  "hookCouldWinTitle": {
+    "message": "Можно ли было выиграть?"
+  },
+  "hookCouldWinButton": {
+    "message": "Ваш лучший шанс"
+  },
+  "hookMovesAndClocksText": {
+    "message": "Конец на $NUMBER$-м ходу. На ваших часах $YOURS$, у соперника $THEIRS$.",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      },
+      "yours": {
+        "content": "$2"
+      },
+      "theirs": {
+        "content": "$3"
+      }
+    }
+  },
+  "hookMovesText": {
+    "message": "Конец на $NUMBER$-м ходу.",
+    "placeholders": {
+      "number": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookPosition": {
+    "message": "Позиция, о которой речь"
   }
 }

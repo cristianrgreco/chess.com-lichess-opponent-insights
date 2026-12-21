@@ -1,5 +1,5 @@
 const OBSTACLES =
-  ".ca_tile, .ca_track, .ca_blank, .ca_facts__blank, .ca_clock i, .ca_bar, .ca_results_board, .ca_tiles__board, .ca_sign_in__logo";
+  ".ca_tile, .ca_track, .ca_blank, .ca_facts__blank, .ca_clock i, .ca_bar, .ca_results_board, .ca_tiles__board, .ca_sign_in__logo, .ca_position";
 const NOT_SHOWN = ".ca_visually_hidden, .ca_tiles__board--hidden, .ca_chesscom__handle";
 
 export function findMisplacedText(panel, { mayWrap = false, longOpeningName = "" } = {}) {
@@ -8,7 +8,8 @@ export function findMisplacedText(panel, { mayWrap = false, longOpeningName = ""
       const ROUNDING = 1;
 
       const isShown = (element) =>
-        element.checkVisibility({ checkOpacity: true }) && !element.closest(options.notShown);
+        element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+        !element.closest(options.notShown);
       const textNodesOf = (element) =>
         Array.from(element.childNodes).filter((node) => node.nodeType === Node.TEXT_NODE && node.data.trim());
       const overlap = (a, b) =>

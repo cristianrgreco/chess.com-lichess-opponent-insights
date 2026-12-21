@@ -20,6 +20,9 @@
     "service_worker": "src/background/main.js",
     "type": "module"
   },
-  "permissions": ["identity", "storage"],
+  "permissions": ["identity", "offscreen", "storage"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  },
   "host_permissions": ["https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod/*"]
 }

@@ -1,6 +1,6 @@
 # Chrome Extension
 
-Developed using [Vite + React](https://crxjs.dev/vite-plugin/). Requires Node 26 (see [`.nvmrc`](../../.nvmrc)).
+Developed using [Vite + React](https://github.com/crxjs/chrome-extension-tools). Requires Node 26 (see [`.nvmrc`](../../.nvmrc)).
 
 ## Development
 
@@ -16,6 +16,16 @@ HMR is enabled, so you can edit the files in the `src` folder and the extension 
 
 > [!NOTE]
 > If you make changes to the `manifest.json`, you need to restart the development server and refresh the extension in Chrome.
+
+### The card after a game
+
+Once a game is over, the extension runs Stockfish in a hidden page for a few seconds, then closes it, and shows a card that links to the [website](../../site). It never runs during a game. Stockfish is in `public/engine`, a link to the website's copy.
+
+To try the card with a local website, start it with `npm run dev` in `site/`, then build the extension to link there:
+
+```bash
+VITE_SITE_URL=http://localhost:5180 npm run build
+```
 
 ## Testing
 

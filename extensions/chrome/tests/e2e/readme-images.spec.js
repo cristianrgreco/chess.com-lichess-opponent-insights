@@ -3,12 +3,13 @@ import {
   CHESSCOM_GAME_URL,
   expect,
   fixture,
+  HEADLINE_FONT,
   LICHESS_GAME_URL,
   loadedPanel,
   setLichessAccessToken,
   test,
 } from "./fixtures.js";
-import { readFullBoardAnalytics, routeShowcases } from "./showcase.js";
+import { readFullBoardAnalytics, routeFinishedShowcase, routeShowcases } from "./showcase.js";
 
 const HERO_URL = "https://readme.test/hero";
 
@@ -27,6 +28,35 @@ async function openLichessPanel(page, api, serviceWorker) {
   await expect(loadedPanel(page, "lichess")).toBeVisible();
 }
 
+for (const language of ["en", "ru"]) {
+  test.describe(`a whole Chess.com page in ${language}`, () => {
+    test.use({ extensionLanguage: language, viewport: { width: 1280, height: 800 } });
+
+    test.beforeEach(({ page }) => routeShowcases(page, language));
+
+    test("with the panel open", async ({ page, api }) => {
+      await openChesscomPanel(page, api);
+      await expect(page).toHaveScreenshot(`chesscom-${language}.png`);
+    });
+  });
+}
+
+test("a whole Lichess page", async ({ page, api, serviceWorker }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openLichessPanel(page, api, serviceWorker);
+  await expect(page).toHaveScreenshot("lichess-en.png");
+});
+
+test("close-up of the card after a game", async ({ page, serviceWorker, api }) => {
+  api.userAnalytics = { status: 200, body: readFullBoardAnalytics("lichess-analytics.json") };
+  await setLichessAccessToken(serviceWorker);
+  await routeFinishedShowcase(page, serviceWorker);
+  await page.goto(LICHESS_GAME_URL);
+
+  await expect(page.locator(".ca_postgame").getByRole("link")).toBeVisible();
+  await expect(page.locator(".ca_lichess")).toHaveScreenshot("postgame.png", { scale: "device" });
+});
+
 test("hero", async ({ page, serviceWorker, api }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await openChesscomPanel(page, api);
@@ -37,6 +67,7 @@ test("hero", async ({ page, serviceWorker, api }) => {
   for (const [url, response] of [
     [HERO_URL, { path: fixture("pages", "readme-hero.html"), contentType: "text/html" }],
     ["**/icons/logo.png", { path: path.join(import.meta.dirname, "..", "..", "icons", "logo.png") }],
+    ["**/fonts/archivo.woff2", { path: HEADLINE_FONT }],
     ["**/panels/chesscom.png", { body: chesscomPanel, contentType: "image/png" }],
     ["**/panels/lichess.png", { body: lichessPanel, contentType: "image/png" }],
   ]) {
