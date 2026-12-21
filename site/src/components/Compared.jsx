@@ -29,7 +29,7 @@ export function Compared({ game, accuracy }) {
         return (
           <div key={side} className="compared__side">
             <p>{t(`compared_${side}`, values)}</p>
-            <DotStrip accuracies={usual} accuracy={accuracy[side]} />
+            <DotStrip accuracies={usual} accuracy={accuracy[side]} isGood={accuracy[side] >= values.usual} />
           </div>
         );
       })}
@@ -38,7 +38,7 @@ export function Compared({ game, accuracy }) {
   );
 }
 
-function DotStrip({ accuracies, accuracy }) {
+function DotStrip({ accuracies, accuracy, isGood }) {
   const lowest = Math.floor((Math.min(accuracy, ...accuracies) - 2) / 10) * 10;
   const at = (value) => `${((value - lowest) / (100 - lowest)) * 100}%`;
   return (
@@ -46,7 +46,10 @@ function DotStrip({ accuracies, accuracy }) {
       {accuracies.map((value, i) => (
         <span key={i} className="dots__dot" style={{ left: at(value) }} />
       ))}
-      <span className="dots__dot dots__dot--this" style={{ left: at(accuracy) }} />
+      <span
+        className={`dots__dot dots__dot--this ${isGood ? "" : "dots__dot--below"}`}
+        style={{ left: at(accuracy) }}
+      />
     </div>
   );
 }

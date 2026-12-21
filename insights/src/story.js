@@ -11,6 +11,8 @@ const CLEARLY_AHEAD = 70;
 const CLEARLY_BEHIND = 30;
 const EVEN = { low: 42, high: 58 };
 const NEVER_WORSE = 48;
+const LEVEL = { low: 40, high: 60 };
+const YOUR_MOVES_BEFORE = [2, 4];
 
 export const LEVELS = { plain: "plain", middle: "middle", strong: "strong" };
 const MOMENTS = {
@@ -140,7 +142,8 @@ function findHeadline(kind, turn, game, chances, { low, peak, end }) {
 function findDrawHeadline(peak, low) {
   if (peak > CLEARLY_AHEAD && low < CLEARLY_BEHIND) return "drawEitherWay";
   if (peak > CLEARLY_AHEAD) return "drawYouWereBetter";
-  return low < CLEARLY_BEHIND ? "drawTheyWereBetter" : "evenDraw";
+  if (low < CLEARLY_BEHIND) return "drawTheyWereBetter";
+  return peak <= LEVEL.high && low >= LEVEL.low ? "evenDraw" : "closeDraw";
 }
 
 function findHeadlineWithoutTurn({ result, ending }, chances, end) {
@@ -158,6 +161,8 @@ function headlineOfWin(turn, number, chances) {
 
 function headlineOfLoss(turn, number, game, chances) {
   if (countWinningSpells(chances.slice(0, -1)) >= 2) return { kind: "winningTwice", result: game.result };
+  const wasBetter = YOUR_MOVES_BEFORE.every((plies) => (chances[turn.ply - plies] ?? 0) >= LEVEL.high);
+  if (turn.before >= EVEN.high && !wasBetter) return { kind: "chanceCame", number };
   if (game.result === "drew") return { kind: "winUntil", number };
   if (turn.before >= 70) {
     const moves = chances.filter((chance, ply) => ply <= turn.ply && isMine(game, ply) && chance >= 70).length;

@@ -3,7 +3,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary.jsx";
 import { Link } from "@/components/Link.jsx";
 import { Message } from "@/components/Message.jsx";
 import { CopyFeedback } from "@/components/Feedback.jsx";
-import { IS_TRIAL, NAME, STORE_URL } from "@/config.js";
+import { IS_TRIAL, STORE_URL } from "@/config.js";
 import { openLibrary } from "@/games/library.js";
 import { readLanguage, readPlayers, saveLanguage } from "@/games/saved.js";
 import { BoardsContext, useBoards } from "@/hooks/useBoards.js";
@@ -14,6 +14,7 @@ import { AboutPage } from "@/pages/AboutPage.jsx";
 import { GamePage } from "@/pages/GamePage.jsx";
 import { GamesPage } from "@/pages/GamesPage.jsx";
 import { HomePage } from "@/pages/HomePage.jsx";
+import { PracticePage } from "@/pages/PracticePage.jsx";
 import { PrivacyPage } from "@/pages/PrivacyPage.jsx";
 import { createText, detectLanguage, LANGUAGES, otherLanguages } from "@/text/index.js";
 
@@ -38,7 +39,7 @@ export function App() {
 
   useLayoutEffect(() => {
     document.documentElement.lang = code;
-    document.title = `${NAME}: ${t("tagline")}`;
+    document.title = `${t("name")}: ${t("tagline")}`;
   }, [code, t]);
 
   return (
@@ -48,7 +49,7 @@ export function App() {
           <header className="header">
             <Link href="/" className="brand">
               <img src="/logo.png" alt="" width="32" height="32" />
-              {NAME}
+              {t("name")}
             </Link>
             <nav>
               {IS_TRIAL && <Link href="/situations">{t("situations")}</Link>}
@@ -109,6 +110,7 @@ function Page({ path }) {
   const [, site, id] = path.match(GAME_PATH) ?? [];
   if (id) return <GamePage key={path} site={site} id={id} />;
   if (path === "/games") return <GamesPage />;
+  if (path === "/practice") return <PracticePage />;
   if (path === "/about") return <AboutPage />;
   if (path === "/privacy") return <PrivacyPage />;
   if (path === "/situations" && SituationsPage) return <SituationsPage />;

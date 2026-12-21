@@ -18,9 +18,9 @@ export function checkHeadline(game, { story, chances }) {
   const isOnTime = game.ending === "time";
   const claims = {
     aheadThenLost: isLost && before >= 70 && untilTurn.filter((chance) => chance >= 70).length >= headline.moves,
-    winningUntil: isLost && before >= 70 && after < before,
+    winningUntil: isLost && before >= 70 && after < before && chances[turn - 2] >= 60 && chances[turn - 4] >= 60,
     winningTwice: !isWon && peak >= 80 && chances.some((chance, ply) => chance < 60 && ply > chances.indexOf(peak) - 1),
-    winUntil: isDrawn && before >= 65 && after < before,
+    winUntil: isDrawn && before >= 58 && after < before && chances[turn - 2] >= 60,
     doingWellUntil: !isWon && before >= 58 && after < before,
     levelUntil: isLost && untilTurn.every((chance) => chance > 30 && chance < 70),
     decidedOn: isLost && before >= 42 && after < before,
@@ -39,7 +39,10 @@ export function checkHeadline(game, { story, chances }) {
     resignedEven: isLost && game.ending === "resignation" && end >= 40 && end < 65,
     resignedAhead: isLost && game.ending === "resignation" && end >= 65,
     outplayed: isLost && chances.slice(1).every((chance, ply) => !isMine(game, ply) || chances[ply] - chance < 15),
-    evenDraw: isDrawn && peak <= 70 && low >= 30,
+    evenDraw: isDrawn && peak <= 60 && low >= 40,
+    closeDraw: isDrawn && peak <= 70 && low >= 30,
+    chanceCame:
+      !isWon && before >= 58 && after < before && Math.min(chances[turn - 2] ?? 0, chances[turn - 4] ?? 0) < 60,
     drawEitherWay: isDrawn && peak > 70 && low < 30,
     drawYouWereBetter: isDrawn && peak > 70 && low >= 30,
     drawTheyWereBetter: isDrawn && peak <= 70 && low < 30,

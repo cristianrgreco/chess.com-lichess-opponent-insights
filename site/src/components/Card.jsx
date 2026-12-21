@@ -4,6 +4,7 @@ import { useText } from "@/hooks/useText.js";
 
 export function Card({
   isAboutChances = false,
+  takesFocus = false,
   heading,
   swing = "",
   isGood = false,
@@ -15,6 +16,11 @@ export function Card({
   const { t } = useText();
   const [isFromKeyboard, setIsFromKeyboard] = useState(false);
   const row = useRef(null);
+  const title = useRef(null);
+  useEffect(() => {
+    if (takesFocus) title.current.focus({ preventScroll: true });
+  }, [takesFocus]);
+
   const [firstAction] = buttons.map(({ action }) => action);
 
   useEffect(() => {
@@ -25,7 +31,7 @@ export function Card({
     <section className="card">
       <div className="card__text" aria-live="polite">
         <div className="card__heading">
-          <h2>
+          <h2 ref={title} tabIndex={-1}>
             <MoveText>{heading}</MoveText>
           </h2>
           {swing && (

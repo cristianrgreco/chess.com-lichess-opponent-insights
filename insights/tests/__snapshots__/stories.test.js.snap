@@ -244,7 +244,7 @@ accuracy: 65 and 56
 
 exports[`chesscom-036 > tells the expected story 1`] = `
 "lost by checkmate: missedChance, middle
-headline: winningUntil 17
+headline: chanceCame 17
 card: missedPiece
 accuracy: 69 and 78
   you 5.Bb5 55>9 ignoredThreat
@@ -382,7 +382,7 @@ accuracy: 89 and 95
 
 exports[`chesscom-076 > tells the expected story 1`] = `
 "lost by checkmate: thrownAway, strong
-headline: winningUntil 42
+headline: chanceCame 42
 card: theyMissedMate
 accuracy: 81 and 88
   they 26…Rg4 27>48 lostAdvantage
@@ -395,7 +395,7 @@ accuracy: 81 and 88
 
 exports[`chesscom-077 > tells the expected story 1`] = `
 "drew by repetition: evenDraw, strong
-headline: evenDraw
+headline: closeDraw
 card: longThink
 accuracy: 93 and 94
   you 25…g6 44>32 better"
@@ -413,7 +413,7 @@ accuracy: 81 and 86
 
 exports[`chesscom-082 > tells the expected story 1`] = `
 "lost by resignation: lostInOneMove, strong
-headline: winningUntil 30
+headline: chanceCame 30
 card: longThink
 accuracy: 84 and 91
   they 28…Qc6 49>61 better
@@ -588,7 +588,7 @@ accuracy: 52 and 8"
 
 exports[`lichess-204 > tells the expected story 1`] = `
 "lost by time: thrownAway, strong
-headline: winningUntil 9
+headline: chanceCame 9
 card: whereTurned
 accuracy: 67 and 74
   they 7…Bg4 55>81 better

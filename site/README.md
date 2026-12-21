@@ -1,6 +1,6 @@
 # Website
 
-Shows where a finished game from Chess.com or Lichess turned, and why. It uses the extension's name for now, kept in `src/config.js` and `index.html`. "Aftermove" was the working name. It isn't hosted yet. How it will be is in [Deploying](../api/DEPLOYING.md#hosting-the-website).
+Shows where a finished game from Chess.com or Lichess turned, and why. It uses the extension's name for now, kept in `src/text` and `index.html`. "Aftermove" was the working name. It isn't hosted yet. How it will be is in [Deploying](../api/DEPLOYING.md#hosting-the-website).
 
 ```bash
 npm install
@@ -21,6 +21,7 @@ Then open http://localhost:5180 and type a username.
 - The browser asks Chess.com and Lichess directly, never through our API, so their limits apply to each player on their own. Requests to a site wait for each other, as both sites ask, and a site that answers "too many requests" is left alone for a minute.
 - When a move wins something later, the puzzle plays the whole line, with the opponent's best answers in between.
 - The answer to a puzzle stays hidden until it's found or asked for: the text says what kind of chance it was (`tease_…` messages), the arrow waits, and "Next time" never names the move. A test checks it for every recorded game.
+- `/practice` replays five of the player's own turning points, from lost and drawn games. It uses the same puzzle code as the game page (`src/game/puzzle.js`, `src/hooks/usePuzzle.js`). It starts with the first position found, keeps the set while the player looks at a game, and says what the set had in common. What wasn't found first time comes back the next day, and the rest after two weeks.
 - For the opponent's mistakes, the text says what the player could do about them, not what the opponent should have played.
 - Moves in the text show their square on the board, but only for the insight that the board is showing.
 - The language comes from the browser. The other language is only offered when the browser lists it, or as the way back.
@@ -31,6 +32,12 @@ Then open http://localhost:5180 and type a username.
 - The home page introduces the website and the Chrome extension. Its picture of the extension is the first store screenshot in the visitor's language, straight from `extensions/chrome/store`, so it's always current.
 - `index.html` has the description and the link preview for every address, because the services that make previews don't run JavaScript. The preview's picture is `public/social.png`: remake it with `npm run social-image` when the first example or the headline changes. `VITE_SITE_URL` gives it a full address, from `.env` or the build's environment.
 - `/privacy` is the website's own policy. The extension has another, `PRIVACY.md`. Change the page in the same pull request as anything that it describes.
+
+## Look
+
+- Every page with a board uses `GameFrame`, so the board has the same size and place while a game is read, reviewed or replayed. It stays in view beside the story.
+- Text is 13, 15 or 17px, section headings 20px, card headings 22px. The chequered background is only behind the top of the home page and fades out below it: across a whole page it looked amateurish and competed with the board.
+- Secondary buttons have a border on the page and a fill inside cards. The one green button is the main thing to do.
 
 ## Text
 
