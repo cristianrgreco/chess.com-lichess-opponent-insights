@@ -17,6 +17,12 @@ When you start a game, the extension reads the game page and sends our API:
 
 It doesn't send your own username, your moves or the position on the board.
 
+## After your game
+
+Once your game is over, the extension reads its moves and clocks, from the page on Chess.com and from Lichess's public game export on Lichess. Stockfish analyses the game on your own computer. None of this goes to our API.
+
+The card it shows links to our website. The link holds the game, with both usernames and ratings, after a `#`, a part of the address that browsers don't send to the server. Nothing opens until you click it.
+
 ## What our API does with it
 
 The API asks Chess.com or Lichess for your opponent's public games and ratings, works out the insights and sends them back. It has no database.

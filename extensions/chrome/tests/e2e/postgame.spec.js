@@ -35,8 +35,6 @@ const bottomOf = async (locator) => {
 };
 
 test.describe("on Lichess", () => {
-  test.use({ extensionBuild: "dist-trial" });
-
   test.beforeEach(async ({ page, api, serviceWorker }) => {
     api.userAnalytics = { status: 200, body: analytics.lichess };
     await setLichessAccessToken(serviceWorker);
@@ -60,7 +58,7 @@ test.describe("on Lichess", () => {
     const link = card(page).getByRole("link", { name: "Find the mate" });
     await expect(link).toHaveAttribute(
       "href",
-      /^http:\/\/localhost:5180\/lichess\/abcd1234#side=.*&from=card&move=\d+$/,
+      /^https:\/\/chessgameinsights\.com\/lichess\/abcd1234#side=.*&from=card&move=\d+$/,
     );
     await expect(link).toHaveAttribute("target", "_blank");
     expect(await heightOf(panel)).toEqual(height);
@@ -165,8 +163,6 @@ test.describe("on Lichess", () => {
 });
 
 test.describe("the player's own board", () => {
-  test.use({ extensionBuild: "dist-trial" });
-
   const BOARD_PICTURE = "https://assets.example/board.svg";
   const [LIGHT, DARK] = ["#d9e0e6", "#315991"];
   const drawBoard = () => {
@@ -240,7 +236,7 @@ test.describe("the player's own board", () => {
 });
 
 test.describe("on Chess.com", () => {
-  test.use({ extensionBuild: "dist-trial", viewport: { width: 1280, height: 720 } });
+  test.use({ viewport: { width: 1280, height: 720 } });
 
   test.beforeEach(async ({ page, api, serviceWorker }) => {
     api.userAnalytics = { status: 200, body: analytics.chesscom };
@@ -279,10 +275,10 @@ test.describe("on Chess.com", () => {
 
     await finishChesscomGame(page, finishedGame("heldUntil"));
 
-    await expect(chesscomTab(page)).toHaveText("Where did it turn?");
+    await expect(chesscomTab(page)).toHaveText("What decided it?");
     await expect(card(page).getByRole("link")).toHaveAttribute(
       "href",
-      /^http:\/\/localhost:5180\/chesscom\/123456789#side=/,
+      /^https:\/\/chessgameinsights\.com\/chesscom\/123456789#side=/,
     );
     await expect(panel).toHaveAttribute("data-open", "false");
     await expect(page).toHaveScreenshot("chesscom-closed.png");
@@ -337,7 +333,6 @@ test.describe("on Chess.com", () => {
 });
 
 test.describe("with the engine", () => {
-  test.use({ extensionBuild: "dist-trial" });
   test.setTimeout(ENGINE_TIMEOUT_MS);
 
   const isEngineRunning = (serviceWorker) => serviceWorker.evaluate(() => chrome.offscreen.hasDocument());
@@ -396,26 +391,5 @@ test.describe("with the engine", () => {
 
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
     await expect(card(page)).toHaveCount(0);
-  });
-});
-
-test.describe("in the released extension", () => {
-  test("shows nothing new after a game", async ({ page, api, serviceWorker }) => {
-    api.userAnalytics = { status: 200, body: analytics.lichess };
-    await setLichessAccessToken(serviceWorker);
-    const game = finishedGame("missedMate");
-    await openLichessGame(page, game);
-    await expect(loadedPanel(page, "lichess")).toBeVisible();
-    await finishLichessGame(page, game);
-    await page.waitForTimeout(LICHESS_WAIT_MS);
-    await expect(page.getByRole("tab")).toHaveCount(4);
-
-    api.userAnalytics = { status: 200, body: analytics.chesscom };
-    await page.goto(CHESSCOM_GAME_URL);
-    await expect(loadedPanel(page, "chesscom")).toBeVisible();
-    await finishChesscomGame(page, finishedGame("missedMate"));
-    await page.waitForTimeout(LICHESS_WAIT_MS);
-    await expect(card(page)).toHaveCount(0);
-    await expect(chesscomTab(page)).toHaveCount(0);
   });
 });

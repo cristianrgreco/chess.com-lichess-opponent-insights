@@ -14,8 +14,8 @@
     "social-image": "node scripts/social-image.js",
     "test": "vitest run",
     "test:e2e": "vite build && playwright test",
-    "format": "prettier --write src tests scripts index.html *.js README.md",
-    "format:check": "prettier --check src tests scripts index.html *.js README.md",
+    "format": "prettier --write src tests scripts index.html *.js README.md DEPLOYING.md",
+    "format:check": "prettier --check src tests scripts index.html *.js README.md DEPLOYING.md",
     "lint": "eslint --max-warnings 0 ."
   },
   "license": "UNLICENSED",

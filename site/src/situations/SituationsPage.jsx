@@ -3,7 +3,7 @@ import { encodeGame } from "@insights/handoff.js";
 import { Board } from "@/components/Board.jsx";
 import { Link } from "@/components/Link.jsx";
 import { useText } from "@/hooks/useText.js";
-import { SITUATIONS } from "@/trial/situations.js";
+import { SITUATIONS } from "@/situations/situations.js";
 import games from "../../../insights/tests/fixtures/games.json";
 
 const examples = SITUATIONS.map(({ title, id, card }) => {

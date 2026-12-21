@@ -1,0 +1,27 @@
+{
+  "finalPosition": "r1b2RB1/pppk4/2np4/4p3/1P2P2p/PN1P3P/2P3P1/RN4K1 w - - 1 19",
+  "cards": {
+    "en": {
+      "words": {
+        "title": "You were winning until move 14",
+        "text": "They were already threatening Bg5+, which wins a queen. 14…⁠d6 didn’t stop it.",
+        "button": "See move 14"
+      },
+      "position": "r1bq1bB1/ppp1k3/2np4/4p2n/1P2P2p/PN1P3P/2P2RP1/RNB3K1 w - - 0 15",
+      "arrow": "c1g5",
+      "side": "black",
+      "address": "https://chessgameinsights.com"
+    },
+    "ru": {
+      "words": {
+        "title": "Вы выигрывали до 14-го хода",
+        "text": "Соперник уже грозил ходом Bg5+, выигрывая ферзя. 14…⁠d6 этому не мешает.",
+        "button": "Показать ход 14"
+      },
+      "position": "r1bq1bB1/ppp1k3/2np4/4p2n/1P2P2p/PN1P3P/2P2RP1/RNB3K1 w - - 0 15",
+      "arrow": "c1g5",
+      "side": "black",
+      "address": "https://chessgameinsights.com"
+    }
+  }
+}

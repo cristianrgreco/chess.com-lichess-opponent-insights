@@ -29,7 +29,8 @@ export default {
   countMoves: (count) => `${count} ${count === 1 ? "move" : "moves"}`,
   messages: {
     name: "Chess Game Insights",
-    tagline: "See where your games turned",
+    homeTitle: "Chess Game Insights for Chess.com and Lichess",
+    tagline: "Find the turning point in your games",
     homeIntro:
       "Stockfish reads your finished games from Chess.com and Lichess, and shows the move that decided each one, why it mattered and what to look for next time.",
     chesscomUsername: "Chess.com username",
@@ -52,7 +53,7 @@ export default {
     step_duringTitle: "When a game starts",
     step_duringText: "The extension shows who you’re up against, next to the board.",
     step_afterTitle: "When it ends",
-    step_afterText: "A card says where the game turned. One click opens the full story here.",
+    step_afterText: "A card shows the turning point. One click opens the full story here.",
     step_reviewTitle: "When you have a minute",
     step_reviewText: "Try the key move again, and see what keeps costing you games.",
     homePromises: "Fair, private and open",
@@ -222,7 +223,7 @@ export default {
 
     decided: "Move {number} decided it",
     lostLead: "Move {number} gave up your lead",
-    turned: "Move {number} turned it",
+    turned: "Move {number} was the turning point",
     yourChance: "Move {number} was your chance",
     letGo: "Move {number} let the win go",
     swing: "{before}% to {after}%",
@@ -392,7 +393,7 @@ export default {
     practiceMore: "Replay more",
     practiceNone: "Nothing to replay yet",
     practiceNoneWhy:
-      "This takes lost games that turned on one mistake. Look at older games, or come back after your next ones.",
+      "This takes lost games that came down to one mistake. Look at older games, or come back after your next ones.",
     headline_chanceCame: "Your chance came on move {number}",
     headline_closeDraw: "A close game, and a draw",
     plain_allowsMate: "{move} let them checkmate you in {moves} moves.",
@@ -462,7 +463,7 @@ export default {
     you: "You",
     them: "Them",
     decidedIt: "The move that decided it",
-    turnedIt: "The move that turned it",
+    turnedIt: "The turning point",
     letItGo: "The move that let the win go",
     lostTheLead: "The move that gave up your lead",
     mateHere: "You had mate in one here. Can you find it?",
@@ -576,7 +577,7 @@ export default {
     situations: "Every situation",
     situationsIntro: "Real games, one for each story the site can tell. Only the local version has this page.",
 
-    aboutIntro: "It reads your finished public games from Chess.com and Lichess and explains where they turned.",
+    aboutIntro: "It reads your finished public games from Chess.com and Lichess and explains what decided them.",
     aboutEngine:
       "The analysis runs in your browser with Stockfish 19, which is free software under the GPL 3.0 licence.",
     aboutEngineLicence: "Licence",

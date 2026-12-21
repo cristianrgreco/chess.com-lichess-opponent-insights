@@ -15,7 +15,7 @@ import {
 } from "@/text/describe.js";
 import { isRepeatedByYourMiss, quizOf } from "@/game/moments.js";
 import { createText, LANGUAGES } from "@/text/index.js";
-import { SITUATIONS } from "@/trial/situations.js";
+import { SITUATIONS } from "@/situations/situations.js";
 import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
 import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
 
