@@ -103,7 +103,9 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: repo:cristianrgreco/chess.com-lichess-opponent-insights:environment:aws
+                token.actions.githubusercontent.com:sub:
+                  - repo:cristianrgreco/chess.com-lichess-opponent-insights:environment:aws
+                  - repo:cristianrgreco/chess.com-lichess-opponent-insights:environment:website
       Policies:
         - PolicyName: deploy-chess-analytics-prod
           PolicyDocument:
