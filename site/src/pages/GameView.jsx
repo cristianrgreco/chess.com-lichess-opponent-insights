@@ -16,6 +16,7 @@ import {
   answerObjection,
   arrowOf,
   askForLine,
+  canContinueFrom,
   bestLineOf,
   continueFrom,
   findObjection,
@@ -31,7 +32,7 @@ import {
   toneOf,
   turnOf,
 } from "@/game/moments.js";
-import { describePuzzleBoard, markMove, startPuzzle } from "@/game/puzzle.js";
+import { describeLineBoard, describePuzzleBoard, markMove, startPuzzle } from "@/game/puzzle.js";
 import { compareMaterial } from "@/game/material.js";
 import { PointerContext } from "@/hooks/usePointer.js";
 import { navigate } from "@/hooks/useLocation.js";
@@ -68,13 +69,6 @@ function describeOnward({ t }, insight, next) {
   }
   return next && { action: "nextGame", label: t("nextGame"), isMain: true };
 }
-
-const canContinueFrom = ({ mode, attempt, quiz }) =>
-  mode === "try" &&
-  Boolean(attempt?.isGood) &&
-  !quiz.isMate &&
-  !attempt.move.san.endsWith("#") &&
-  (!attempt.isOnLine || quiz.line.length === 1);
 
 const expectedReply = ({ wins }) => wins?.bestMoves?.[1];
 
@@ -224,7 +218,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
     reply,
     isRevealed,
     objection,
-    canContinue: canContinueFrom(view),
+    canContinue: view.mode === "try" && canContinueFrom(view),
     isElsewhere,
     onward: analysis.phase === "complete" ? describeOnward(text, insight, next) : null,
   });
@@ -346,7 +340,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
 }
 
 function describeBoard(game, view, moment, isRevealed) {
-  if (view.mode === "line") return describeLine(view);
+  if (view.mode === "line") return describeLineBoard(view);
   if (view.mode === "try") return describePuzzleBoard(view);
   const { position } = view;
   const last = game.moves[position - 1];
@@ -360,11 +354,6 @@ function describeBoard(game, view, moment, isRevealed) {
     arrows: arrow ? [arrow] : [],
     momentPly: isMoment ? moment.ply : null,
   };
-}
-
-function describeLine({ line, step }) {
-  const move = line.moves[step - 1];
-  return { fen: move?.fen ?? line.fen, marks: move ? markMove(move.uci, line.tone) : {} };
 }
 
 function chanceShown({ mode, position, line, quiz, attempt }, chances) {

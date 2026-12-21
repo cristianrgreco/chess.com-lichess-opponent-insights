@@ -245,6 +245,12 @@ export async function answerObjection(engine, { start, fen, move, tempting }) {
   };
 }
 
+export const canContinueFrom = ({ attempt, quiz }) =>
+  Boolean(attempt?.isGood) &&
+  !quiz.isMate &&
+  !attempt.move.san.endsWith("#") &&
+  (!attempt.isOnLine || quiz.line.length === 1);
+
 export async function continueFrom(engine, { start, fen, move }) {
   const evaluation = await evaluatePosition(engine, move.fen, NODES.recheck);
   const chess = new Chess(move.fen);

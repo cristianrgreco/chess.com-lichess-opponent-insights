@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { ChancesArea } from "@/components/Chart.jsx";
-import { Choices } from "@/components/Choices.jsx";
+import { ChoiceMenu, Choices } from "@/components/Choices.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { GamesOutline, PatternsOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
@@ -119,21 +119,24 @@ function GameList({ library }) {
         </div>
       )}
       <div className="games__filters">
-        {visible.map(({ filter, options }) => (
-          <Choices
-            key={filter}
-            label={t(`filter_${filter}`)}
-            all={t(ALL[filter])}
-            options={options.map((option) => ({ ...option, name: names[filter](option.value) }))}
-            value={chosen[filter]}
-            onChoose={(value) => {
-              countUse("chooseFilter");
-              replaceQuery({ [filter]: value, ...(filter === "result" && { ending: null, pattern: null }) });
-            }}
-          />
-        ))}
+        {visible.map(({ filter, options }) => {
+          const Control = filter === "result" ? Choices : ChoiceMenu;
+          return (
+            <Control
+              key={filter}
+              label={t(`filter_${filter}`)}
+              all={t(ALL[filter])}
+              options={options.map((option) => ({ ...option, name: names[filter](option.value) }))}
+              value={chosen[filter]}
+              onChoose={(value) => {
+                countUse("chooseFilter");
+                replaceQuery({ [filter]: value, ...(filter === "result" && { ending: null, pattern: null }) });
+              }}
+            />
+          );
+        })}
         {lostStories.length > 0 && (
-          <Choices
+          <ChoiceMenu
             label={t("sort")}
             all={t("sort_newest")}
             options={[{ value: "lessons", name: t("sort_lessons") }]}

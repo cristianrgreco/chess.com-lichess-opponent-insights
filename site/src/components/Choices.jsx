@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 export function Choices({ label, all, options, value, onChoose }) {
   return (
     <div className="choices" role="group" aria-label={label}>
@@ -17,5 +19,31 @@ export function Choices({ label, all, options, value, onChoose }) {
         </button>
       ))}
     </div>
+  );
+}
+
+export function ChoiceMenu({ label, all, options, value, onChoose }) {
+  const id = useId();
+  return (
+    <span className="choices">
+      <label className="choices__label" htmlFor={id}>
+        {label}
+      </label>
+      <span className="choices__select">
+        <select
+          id={id}
+          className={`choices__menu ${value ? "choices__menu--chosen" : ""}`}
+          value={value ?? ""}
+          onChange={(event) => onChoose(event.target.value || null)}
+        >
+          <option value="">{all}</option>
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.count === undefined ? option.name : `${option.name} (${option.count})`}
+            </option>
+          ))}
+        </select>
+      </span>
+    </span>
   );
 }

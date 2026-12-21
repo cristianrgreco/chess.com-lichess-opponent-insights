@@ -114,10 +114,20 @@ async function takePictures({ language, locale, habitWidth }) {
   const click = ([file, rank]) => page.mouse.click(x + (width * file) / 8, y + (width * rank) / 8);
   await click(BETTER_MOVE.from);
   await click(BETTER_MOVE.to);
-  await page.locator(".card .good").waitFor();
+  await page.locator(".card .mark--good").waitFor();
   await page.mouse.move(0, 0);
-  await save(page, "solved");
-  await save(page.locator(".card"), "solved-card");
+  const [position, story] = await Promise.all(
+    [".game__position", ".game__story"].map((part) => page.locator(part).boundingBox()),
+  );
+  const area = {
+    x: position.x - 12,
+    y: position.y - 12,
+    right: story.x + story.width + 12,
+    bottom: position.y + position.height + 12,
+  };
+  pictures[`solved-${language}.png`] = await page.screenshot({
+    clip: { x: area.x, y: area.y, width: area.right - area.x, height: area.bottom - area.y },
+  });
 
   await page.evaluate(() => localStorage.setItem("players", JSON.stringify({ chesscom: "You" })));
   await page.goto("/games");
