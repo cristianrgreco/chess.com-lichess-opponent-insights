@@ -77,9 +77,12 @@ test("lists a player's games, and opens one", async ({ page }) => {
 
 test("reads the games quietly in the background, and shows what lost games have in common", async ({ page }) => {
   await showGames(page, LISTED);
-  await expect(status(page)).toContainText(/Reading in the background: \d of 6/);
+  await expect(status(page).getByRole("progressbar", { name: /Reading in the background: \d of 6/ })).toHaveAttribute(
+    "max",
+    "6",
+  );
   await expect.poll(() => page.workers().length).toBeGreaterThan(0);
-  expect(page.workers().length).toBeLessThanOrEqual(2);
+  expect(page.workers().length).toBeLessThanOrEqual(6);
 
   const clock = page.getByRole("button", { name: /Lost on the clock, not on the board/ });
   await clock.click();
@@ -101,10 +104,10 @@ test("stops reading at once when paused, and stays paused until told to go on", 
   await expect.poll(() => page.workers().length).toBeGreaterThan(0);
 
   await page.getByRole("button", { name: "Pause" }).click();
-  await expect(status(page)).toContainText(/Paused after \d of 6 games/);
+  await expect(status(page).getByRole("progressbar", { name: /Paused after \d of 6 games/ })).toBeVisible();
   await expect.poll(() => page.workers().length).toEqual(0);
   await page.reload();
-  await expect(status(page)).toContainText(/Paused after \d of 6 games/);
+  await expect(status(page).getByRole("progressbar", { name: /Paused after \d of 6 games/ })).toBeVisible();
   expect(page.workers()).toHaveLength(0);
 
   await page.getByRole("button", { name: "Continue" }).click();

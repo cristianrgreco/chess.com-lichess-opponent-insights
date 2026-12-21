@@ -1,4 +1,4 @@
-import { createBrowserEngine, parseScore } from "@/engine/browser-engine.js";
+import { createBrowserEngine, parseScore, readingCapacity } from "@/engine/browser-engine.js";
 
 class FakeWorker {
   static all = [];
@@ -99,4 +99,20 @@ test("starts nothing new after it's stopped", async () => {
 
   await expect(second).rejects.toThrow("stopped");
   expect(FakeWorker.all).toHaveLength(1);
+});
+
+test.each([
+  [{ hardwareConcurrency: 2 }, { workers: 1, games: 1 }],
+  [{ hardwareConcurrency: 4 }, { workers: 2, games: 2 }],
+  [
+    { hardwareConcurrency: 8, deviceMemory: 4 },
+    { workers: 2, games: 2 },
+  ],
+  [
+    { hardwareConcurrency: 8, deviceMemory: 8 },
+    { workers: 6, games: 3 },
+  ],
+  [{ hardwareConcurrency: 16 }, { workers: 6, games: 3 }],
+])("reads in the background with room to spare on %o", (device, capacity) => {
+  expect(readingCapacity(device)).toEqual(capacity);
 });

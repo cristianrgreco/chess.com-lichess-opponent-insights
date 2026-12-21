@@ -1,5 +1,5 @@
 import { analyseGame } from "@insights/analysis.js";
-import { createBrowserEngine } from "@/engine/browser-engine.js";
+import { createBrowserEngine, readingCapacity } from "@/engine/browser-engine.js";
 import { createRememberingEngine } from "@/engine/remembering-engine.js";
 import {
   keyOf,
@@ -19,7 +19,6 @@ const PAGE = 30;
 const MOST_SAVED = 300;
 const FRESH_MS = 60_000;
 const SHORTEST_GAME = 10;
-const MANY_PROCESSORS = 8;
 
 const EMPTY = {
   players: [],
@@ -188,9 +187,10 @@ export async function loadOlder() {
 }
 
 const lostFirst = (a, b) => (b.result === "lost") - (a.result === "lost") || b.playedAt - a.playedAt;
+const beingRead = new Set();
 const nextToRead = () =>
   shownGames(state.lists)
-    .filter((game) => isReadable(game) && !state.stories.has(keyOf(game)))
+    .filter((game) => isReadable(game) && !state.stories.has(keyOf(game)) && !beingRead.has(keyOf(game)))
     .toSorted(lostFirst)[0];
 
 const untilStopped = (signal) =>
@@ -206,15 +206,24 @@ async function readOne(game, engine) {
 }
 
 async function readUnread(signal) {
-  const engine = createBrowserEngine({ size: navigator.hardwareConcurrency >= MANY_PROCESSORS ? 2 : 1 });
+  const { workers, games } = readingCapacity();
+  const engine = createBrowserEngine({ size: workers });
   const stopped = untilStopped(signal);
   stopped.catch(() => engine.stop());
-  try {
+  const readLoop = async () => {
     for (let game = nextToRead(); game; game = nextToRead()) {
-      const story = await Promise.race([readOne(game, engine), stopped]);
-      await saveStory(game, story);
-      update({ stories: new Map(state.stories).set(keyOf(game), story) });
+      beingRead.add(keyOf(game));
+      try {
+        const story = await Promise.race([readOne(game, engine), stopped]);
+        await saveStory(game, story);
+        update({ stories: new Map(state.stories).set(keyOf(game), story) });
+      } finally {
+        beingRead.delete(keyOf(game));
+      }
     }
+  };
+  try {
+    await Promise.all(Array.from({ length: games }, readLoop));
   } finally {
     engine.stop();
   }

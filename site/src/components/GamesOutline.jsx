@@ -1,4 +1,3 @@
-import { MOST_SHOWN } from "@/components/Patterns.jsx";
 import { useText } from "@/hooks/useText.js";
 
 const ROWS = 9;
@@ -9,29 +8,11 @@ const Blank = ({ width }) => <span className="blank" style={{ width, height: "0.
 export function PatternsOutline() {
   const { t } = useText();
   return (
-    <section className="patterns" aria-hidden="true">
+    <section className="patterns">
       <div className="patterns__heading">
         <h2>{t("patterns")}</h2>
-        <span className="blank sweep" style={{ width: 188, height: 44 }} />
       </div>
-      <ul className="sweep">
-        {Array.from({ length: MOST_SHOWN }, (_, i) => (
-          <li key={i}>
-            <div className="pattern">
-              <b>
-                <Blank width={`${110 + ((i * 37) % 60)}px`} />
-              </b>
-              <span className="pattern__count">
-                <Blank width="48px" />
-              </span>
-              <span className="pattern__bar" />
-              <span className="pattern__advice">
-                <Blank width="100%" />
-              </span>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <p className="patterns__pending">{t("patternsPending")}</p>
     </section>
   );
 }

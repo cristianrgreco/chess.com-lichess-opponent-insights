@@ -1560,7 +1560,7 @@ a.button {
 }
 
 .about {
-  max-width: 42em;
+  max-width: 38em;
   font-size: 1.0625rem;
 }
 
@@ -1657,7 +1657,7 @@ a.button {
 .reading-status {
   display: inline-flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   margin-block: -12px;
   gap: 4px 10px;
   margin-right: auto;
@@ -1950,6 +1950,41 @@ a.button {
   align-items: center;
   gap: 8px 14px;
   font-size: 0.9375rem;
+}
+
+.reading-status__bar {
+  width: 88px;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--field);
+  appearance: none;
+  overflow: hidden;
+}
+
+.reading-status__bar::-webkit-progress-bar {
+  background: var(--field);
+}
+
+.reading-status__bar::-webkit-progress-value {
+  border-radius: 3px;
+  background: var(--good);
+  transition: inline-size 0.4s;
+}
+
+.reading-status__bar::-moz-progress-bar {
+  border-radius: 3px;
+  background: var(--good);
+}
+
+.patterns__pending {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 98px;
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: var(--card);
 }
 
 .patterns__heading {
