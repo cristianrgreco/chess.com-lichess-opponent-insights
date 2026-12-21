@@ -157,7 +157,7 @@ Pull requests don't run the live tests. To run them with CI's Lichess token, pus
 
 A Lichess token allows only one game export at a time. The live tests in CI share one token across jobs that run in parallel, so they can make each other slow. Compare timings across runs before blaming a change. Lichess also slows exports from IP addresses it takes for proxies, which some Lambda containers get: see the `check-production` skill.
 
-The e2e tests can't show how the panels look on the live sites. After changing styles, layout or page scraping, use the `check-real-sites` skill.
+The e2e tests can't show how the panels look on the live sites. After changing styles, layout or page scraping, use the `check-real-sites` skill. To open a build in the user's Brave for them to try, use the `try-in-brave` skill.
 
 To see how production is doing after a deploy or release, use the `check-production` skill.
 
