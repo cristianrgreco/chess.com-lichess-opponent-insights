@@ -26,8 +26,11 @@ async function withStore(mode, run) {
   }
 }
 
-export const ANALYSIS_VERSION = 2;
-export const keyOf = ({ site, id, side, moves }) => [ANALYSIS_VERSION, site, id, side, moves.length].join("/");
+export const ANALYSIS_VERSION = 3;
+const ANSWERS_VERSION = 2;
+const LIST_VERSION = 2;
+const nameOf = ({ site, id, side, moves }) => [site, id, side, moves.length].join("/");
+export const keyOf = (game) => `${ANALYSIS_VERSION}/${nameOf(game)}`;
 
 export const saveAnalysis = (game, analysis) => withStore("readwrite", (store) => store.put(analysis, keyOf(game)));
 export const readAnalysis = (game) => withStore("readonly", (store) => store.get(keyOf(game)));
@@ -36,11 +39,11 @@ const storyKeyOf = (game) => `story/${keyOf(game)}`;
 export const saveStory = (game, story) => withStore("readwrite", (store) => store.put(story, storyKeyOf(game)));
 export const readStory = (game) => withStore("readonly", (store) => store.get(storyKeyOf(game)));
 
-const answersKeyOf = (game) => `answers/${keyOf(game)}`;
+const answersKeyOf = (game) => `answers/${ANSWERS_VERSION}/${nameOf(game)}`;
 export const saveAnswers = (game, answers) => withStore("readwrite", (store) => store.put(answers, answersKeyOf(game)));
 export const readAnswers = (game) => withStore("readonly", (store) => store.get(answersKeyOf(game)));
 
-const listKeyOf = (site, username) => `games/${ANALYSIS_VERSION}/${site}/${username.toLowerCase()}`;
+const listKeyOf = (site, username) => `games/${LIST_VERSION}/${site}/${username.toLowerCase()}`;
 export const saveList = (site, username, list) =>
   withStore("readwrite", (store) => store.put(list, listKeyOf(site, username)));
 export const readList = (site, username) => withStore("readonly", (store) => store.get(listKeyOf(site, username)));
@@ -68,6 +71,25 @@ export function readPractised() {
   }
 }
 export const savePractised = (practised) => localStorage.setItem(PRACTISED, JSON.stringify(practised));
+
+const VIEWED = "viewed";
+const MOST_VIEWED = 2000;
+const viewedKeyOf = ({ site, id, side }) => [site, id, side].join("/");
+function readViewed() {
+  try {
+    return JSON.parse(localStorage.getItem(VIEWED)) ?? [];
+  } catch {
+    return [];
+  }
+}
+export function findViewed(games) {
+  const viewed = new Set(readViewed());
+  return new Set(games.filter((game) => viewed.has(viewedKeyOf(game))));
+}
+export function saveViewed(game) {
+  const others = readViewed().filter((key) => key !== viewedKeyOf(game));
+  localStorage.setItem(VIEWED, JSON.stringify([viewedKeyOf(game), ...others].slice(0, MOST_VIEWED)));
+}
 
 const HAS_EXTENSION = "has-extension";
 export const readHasExtension = () => localStorage.getItem(HAS_EXTENSION) === "true";

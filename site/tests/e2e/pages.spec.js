@@ -149,6 +149,19 @@ test("uses the page's whole width for the list and the patterns", async ({ page 
   expect(await widthOf(".game-row")).toEqual(width);
 });
 
+test("says which games the player has viewed, and not which ones have been read", async ({ page }) => {
+  await showGames(page, LISTED);
+  await everythingRead(page);
+  await expect(rows(page).filter({ hasText: "viewed" })).toHaveCount(0);
+
+  await rows(page).first().click();
+  await expect(page.getByRole("heading", { name: "How the game went" })).toBeVisible();
+  await page.goBack();
+
+  await expect(rows(page).filter({ hasText: "viewed" })).toHaveCount(1);
+  await expect(rows(page).first()).toContainText("viewed");
+});
+
 test("groups the games by time, and gets older ones when asked", async ({ page }) => {
   const daysAgo = (days) => Math.floor(Date.now() / 1000) - days * 86_400;
   const [today, longAgo] = [daysAgo(0), daysAgo(400)];

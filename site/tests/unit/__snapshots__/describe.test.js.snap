@@ -121,7 +121,7 @@ chesscom-008
 chesscom-009
   You lost on time as White.
   Ahead for 25 moves, lost on move 27
-  Move 27 decided it
+  Move 27 let the win go
   Winning to even
   You put your rook on e7, where their king could take it.
   Your move took 5 seconds and left you with 0:04.
@@ -144,12 +144,13 @@ chesscom-010
   You spent 6:45 on your moves, and they spent 3:15.
   11.Nxc6 was their slip. The best answer was 11…⁠Nxd1.
   12…⁠Rxd8 was a slip. The best answer to it was 13.Kxd1.
+  23.Bxb5 didn’t deal with your threat, Bxa3.
   They put their rook on c1, where your rook could take it.
 
 chesscom-011
   You were checkmated as White.
   You were winning until move 9
-  Move 9 decided it
+  Move 9 let the win go
   Winning to even
   9.d5 allows 9…⁠cxd5, which wins a pawn at once.
   Your move took 8 seconds.
@@ -384,6 +385,7 @@ chesscom-039
   They were already threatening Kxe3, taking your knight. 31…⁠g6 didn’t stop it.
   They missed 32.Kxe3, which wins your knight.
   They were already threatening Rxg6+, which wins material. 32…⁠Nf5 didn’t stop it.
+  41.g7 was their slip. The best answer was 41…⁠Nxg7.
   61…⁠a3 lets their pawn through: it promotes on d8 within 2 moves.
 
 chesscom-046
@@ -473,7 +475,7 @@ chesscom-054
 chesscom-061
   You resigned as White.
   Ahead for 13 moves, lost on move 36
-  Move 36 decided it
+  Move 36 let the win go
   90% to 51%
   They were already threatening Rxc5, taking your knight. 36.b3 didn’t stop it.
   Your move took 8 seconds.
@@ -498,6 +500,7 @@ chesscom-062
   After 10 moves you were well ahead.
   You spent 3:56 on your moves, and they spent 3:50.
   9.Bg5 let your advantage go, and the game was level again.
+  Their 9…⁠Bg4 let you win a pawn at once.
   You could have won a knight here. You played 21.Rf3.
   21…⁠Rg8 was their slip, and a chance for you.
   22.Rbf1 was a slip. The best answer to it was 22…⁠Nd2.
@@ -531,7 +534,7 @@ chesscom-073
 chesscom-076
   You were checkmated as White.
   Your chance came on move 42
-  Move 42 decided it
+  Move 42 let the win go
   80% to 50%
   42.Qf3 let your advantage go, and the game was level again.
   Your move took 1 second.
@@ -573,7 +576,7 @@ chesscom-080
 chesscom-082
   You resigned as White.
   Your chance came on move 30
-  Move 30 decided it
+  Move 30 gave up your lead
   72% to 50%
   30.Bxe4 let your advantage go, and the game was level again.
   Your move took 1 second.
@@ -727,6 +730,7 @@ lichess-113
   After 10 moves you were a little worse.
   You spent 0:59 on your moves, and they spent 0:56.
   29…⁠Qd7 let your advantage go, and the game was level again.
+  Their 32.Bh3 allows 32…⁠Nf2+, which attacks their king and bishop at the same time.
   You could have won a queen here. You played 33…⁠Bxh3.
   Their 34.Bf4 gave you a forced mate in 6.
   You had a forced mate in 6 here. You played 34…⁠Bg4.
@@ -807,7 +811,7 @@ lichess-193
 lichess-204
   You lost on time as White.
   Your chance came on move 9
-  Move 9 decided it
+  Move 9 let the win go
   95% to 56%
   You could have won a knight here. You played 9.Qa4+.
   Your move took 2 seconds.
@@ -962,7 +966,7 @@ chesscom-008
 chesscom-009
   Вы просрочили время, играя за белых.
   Впереди 25 ходов, поражение на 27-м ходу
-  Всё решил 27-й ход
+  Выигрыш упущен на 27-м ходу
   Выигрыш → равно
   Вы поставили ладью на e7, под удар короля соперника.
   Ваш ход занял 5 секунд, на часах осталось 0:04.
@@ -985,12 +989,13 @@ chesscom-010
   Вы потратили на ходы 6:45, соперник 3:15.
   11.Nxc6 был ошибкой соперника. Лучший ответ: 11…⁠Nxd1.
   12…⁠Rxd8 был ошибкой. Лучший ответ на него: 13.Kxd1.
+  23.Bxb5 не защищает от вашей угрозы Bxa3.
   Соперник поставил ладью на c1, под удар вашей ладьи.
 
 chesscom-011
   Вам поставили мат, вы играли за белых.
   Вы выигрывали до 9-го хода
-  Всё решил 9-й ход
+  Выигрыш упущен на 9-м ходу
   Выигрыш → равно
   9.d5 разрешает 9…⁠cxd5, и соперник выигрывает пешку сразу.
   Ваш ход занял 8 секунд.
@@ -1225,6 +1230,7 @@ chesscom-039
   Соперник уже грозил ходом Kxe3, забирая вашего коня. 31…⁠g6 этому не мешает.
   Соперник не заметил 32.Kxe3 с выигрышем вашего коня.
   Соперник уже грозил ходом Rxg6+, выигрывая материал. 32…⁠Nf5 этому не мешает.
+  41.g7 был ошибкой соперника. Лучший ответ: 41…⁠Nxg7.
   61…⁠a3 пропускает пешку соперника: она превращается на d8 в течение 2 ходов.
 
 chesscom-046
@@ -1314,7 +1320,7 @@ chesscom-054
 chesscom-061
   Вы сдались, играя за белых.
   Впереди 13 ходов, поражение на 36-м ходу
-  Всё решил 36-й ход
+  Выигрыш упущен на 36-м ходу
   90% → 51%
   Соперник уже грозил ходом Rxc5, забирая вашего коня. 36.b3 этому не мешает.
   Ваш ход занял 8 секунд.
@@ -1339,6 +1345,7 @@ chesscom-062
   После 10 ходов вы были намного впереди.
   Вы потратили на ходы 3:56, соперник 3:50.
   9.Bg5 упускает ваше преимущество: игра снова равна.
+  9…⁠Bg4 позволяет вам выиграть пешку сразу.
   Здесь можно было выиграть коня. Вы сыграли 21.Rf3.
   21…⁠Rg8 был ошибкой соперника и шансом для вас.
   22.Rbf1 был ошибкой. Лучший ответ на него: 22…⁠Nd2.
@@ -1372,7 +1379,7 @@ chesscom-073
 chesscom-076
   Вам поставили мат, вы играли за белых.
   Ваш шанс был на 42-м ходу
-  Всё решил 42-й ход
+  Выигрыш упущен на 42-м ходу
   80% → 50%
   42.Qf3 упускает ваше преимущество: игра снова равна.
   Ваш ход занял 1 секунду.
@@ -1414,7 +1421,7 @@ chesscom-080
 chesscom-082
   Вы сдались, играя за белых.
   Ваш шанс был на 30-м ходу
-  Всё решил 30-й ход
+  Перевес упущен на 30-м ходу
   72% → 50%
   30.Bxe4 упускает ваше преимущество: игра снова равна.
   Ваш ход занял 1 секунду.
@@ -1568,6 +1575,7 @@ lichess-113
   После 10 ходов у вас было немного хуже.
   Вы потратили на ходы 0:59, соперник 0:56.
   29…⁠Qd7 упускает ваше преимущество: игра снова равна.
+  32.Bh3 разрешает 32…⁠Nf2+, двойной удар по королю и слону.
   Здесь можно было выиграть ферзя. Вы сыграли 33…⁠Bxh3.
   34.Bf4 даёт вам мат за 6 ходов.
   Здесь у вас был мат за 6 ходов. Вы сыграли 34…⁠Bg4.
@@ -1648,7 +1656,7 @@ lichess-193
 lichess-204
   Вы просрочили время, играя за белых.
   Ваш шанс был на 9-м ходу
-  Всё решил 9-й ход
+  Выигрыш упущен на 9-м ходу
   95% → 56%
   Здесь можно было выиграть коня. Вы сыграли 9.Qa4+.
   Ваш ход занял 2 секунды.

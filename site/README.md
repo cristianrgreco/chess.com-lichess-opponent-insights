@@ -17,7 +17,7 @@ Then open http://localhost:5180 and type a username.
 - Results are kept in the browser. When a change to the analysis should replace them, raise `ANALYSIS_VERSION` in `src/games/saved.js`.
 - It only reads finished games, and asks Lichess for one thing at a time.
 - `src/games/library.js` holds the player's games from both sites, 30 from each at a time, and what was read from them. It's all kept in IndexedDB, so the next visit shows it at once and only checks for new games. "Show older games" gets the next 30, and never shows a stretch of time that only one site has been read for.
-- It reads those games quietly in the background, lost ones first, so that patterns, headlines and comparisons need no click. It uses one or two workers, stops while a game is being opened or the tab is hidden, runs in one tab at a time, and can be paused for good. The list never marks games as read or unread.
+- It reads those games quietly in the background, lost ones first, so that patterns, headlines and comparisons need no click. It uses one or two workers, stops while a game is being opened or the tab is hidden, runs in one tab at a time, and can be paused for good. The list never says which games it has read, only which ones the player has viewed.
 - The browser asks Chess.com and Lichess directly, never through our API, so their limits apply to each player on their own. Requests to a site wait for each other, as both sites ask, and a site that answers "too many requests" is left alone for a minute.
 - When a move wins something later, the puzzle plays the whole line, with the opponent's best answers in between.
 - The answer to a puzzle stays hidden until it's found or asked for: the text says what kind of chance it was (`tease_…` messages), the arrow waits, and "Next time" never names the move. A test checks it for every recorded game.
@@ -35,7 +35,7 @@ Then open http://localhost:5180 and type a username.
 
 ## Look
 
-- Every page with a board uses `GameFrame`, so the board has the same size and place while a game is read, reviewed or replayed. It stays in view beside the story.
+- Every page with a board uses `GameFrame`, so the board has the same size and place while a game is read, reviewed or replayed. It stays in view beside the story, with the chart under it. The board is as big as it can be with the chart still in view: about half of the page, less in a short window. The page grows to 1520px.
 - Text is 13, 15 or 17px, section headings 20px, card headings 22px. The chequered background is only behind the top of the home page and fades out below it: across a whole page it looked amateurish and competed with the board.
 - Secondary buttons have a border on the page and a fill inside cards. The one green button is the main thing to do.
 

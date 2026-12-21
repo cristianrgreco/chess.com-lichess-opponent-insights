@@ -71,7 +71,7 @@ function summarise(game, { story, level, accuracy, moments }) {
   const { kind, ...headline } = story.headline ?? { kind: "none" };
   return [
     `${game.result} by ${game.ending}: ${story.kind}, ${level}`,
-    `headline: ${[kind, ...Object.values(headline).map((value) => (Number.isFinite(value) ? Math.round(value) : value))].join(" ")}`,
+    `${story.isFinal ? "decided, " : ""}headline: ${[kind, ...Object.values(headline).map((value) => (Number.isFinite(value) ? Math.round(value) : value))].join(" ")}`,
     `card: ${findHook(game)?.kind ?? "none"}`,
     `accuracy: ${accuracy.you} and ${accuracy.opponent}`,
     ...moments.map(

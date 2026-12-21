@@ -4,6 +4,7 @@ import { LEVELS } from "@insights/story.js";
 import { isFound } from "../game/moments.js";
 import { sentenceCase } from "./index.js";
 
+const WINNING = 80;
 const OPENING_PLIES = 20;
 const SHORTEST_WITH_OPENING = 26;
 const LONG_THINK_SHARE = 0.1;
@@ -156,6 +157,11 @@ const SPECIAL_DECISIONS = {
   winningDraw: describeWinningDraw,
 };
 
+export function losingMove({ isFinal }, { before }) {
+  if (isFinal) return "decided";
+  return before >= WINNING ? "letGo" : "lostLead";
+}
+
 function describeTurn(text, game, analysis, isRevealed) {
   const { t } = text;
   const { story, level, moments } = analysis;
@@ -168,7 +174,7 @@ function describeTurn(text, game, analysis, isRevealed) {
         ? "letGo"
         : "turned"
       : !isGood
-        ? "decided"
+        ? losingMove(story, moment)
         : story.kind === "comeback"
           ? "turned"
           : "yourChance";
