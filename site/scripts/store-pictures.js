@@ -110,7 +110,6 @@ async function takePictures({ language, locale, habitWidth }) {
   await page.locator(".arrow--good").waitFor();
   await page.addStyleTag({ content: "[class*=label] { visibility: hidden }" });
   const board = page.locator(".game__position .board");
-  await save(board, "better-move");
   const { x, y, width } = await board.boundingBox();
   const click = ([file, rank]) => page.mouse.click(x + (width * file) / 8, y + (width * rank) / 8);
   await click(BETTER_MOVE.from);

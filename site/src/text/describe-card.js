@@ -37,7 +37,7 @@ export function describeCard(text, game, analysis, options) {
   if (view.selected === null) {
     return { ...describeDecision(text, game, analysis, { isRevealed }), buttons, link: wayBack };
   }
-  const toTheStory = { action: "backToMain", label: text.t(turnOf(analysis) ? "seeTurningPoint" : "backToGame") };
+  const toTheStory = turnOf(analysis) ? null : { action: "backToMain", label: text.t("backToGame") };
   const isMate = describeMoment(text, game, analysis, moment)[0] === text.t("mateHere");
   return {
     heading: moveName(game, moment.ply),
@@ -48,6 +48,8 @@ export function describeCard(text, game, analysis, options) {
     link: wayBack ?? toTheStory,
   };
 }
+
+const backToGame = (t) => ({ action: "backToMoment", label: t("backToGame") });
 
 const withoutTakingBack = (card, view) =>
   isSolved(view) ? { ...card, buttons: card.buttons.filter(({ action }) => action !== "takeBack") } : card;
@@ -97,7 +99,8 @@ function describeLine(text, game, analysis, { line }, moment) {
           chance: Math.round(line.chance),
         }),
       ],
-      buttons: [{ action: "backToMoment", label: t("backToGame") }],
+      buttons: [],
+      link: backToGame(t),
     };
   }
   const isReply = line.kind === "reply";
@@ -109,7 +112,8 @@ function describeLine(text, game, analysis, { line }, moment) {
       moment && line.kind === "best" && describeReason(text, game, moment, analysis.level, { isRevealed: true }),
       t(`${isReply ? "replyLine" : "bestLine"}${suffix}`, { moves, chance: Math.round(line.chance) }),
     ].filter(Boolean),
-    buttons: [{ action: "backToMoment", label: t("backToGame") }],
+    buttons: [],
+    link: backToGame(t),
   };
 }
 
@@ -141,7 +145,7 @@ export function describePrompt({ t }, { quiz }) {
 function describeQuiz(text, game, analysis, view) {
   const { t } = text;
   const { quiz, step, attempt, isShown } = view;
-  const back = { action: "backToMoment", label: t("backToGame") };
+  const back = backToGame(t);
   if (!attempt) {
     const canShow = expectedMove(view) !== null && !isShown;
     return {
@@ -149,13 +153,15 @@ function describeQuiz(text, game, analysis, view) {
       swing: t("yourTurn"),
       isGood: true,
       sentences: isShown ? describeAnswer(text, game, analysis, view) : describeTask(text, view),
-      buttons: [canShow && { action: "showAnswer", label: t("showMe") }, back].filter(Boolean),
+      buttons: canShow ? [{ action: "showAnswer", label: t("showMe") }] : [],
+      link: back,
     };
   }
   const { move, status } = attempt;
-  if (status === "checking") return { heading: t("thinking", { move: move.san }), sentences: [], buttons: [back] };
+  if (status === "checking")
+    return { heading: t("thinking", { move: move.san }), sentences: [], buttons: [], link: back };
   if (status === "failed") {
-    return { heading: t("problem_engine"), sentences: [t("problem_engineWhy")], buttons: [back] };
+    return { heading: t("problem_engine"), sentences: [t("problem_engineWhy")], buttons: [], link: back };
   }
   if (attempt.isOnLine && !isPlayedOut(view)) {
     return {
@@ -163,7 +169,8 @@ function describeQuiz(text, game, analysis, view) {
       isGood: true,
       verdict: "good",
       sentences: [t("theyAnswer", { reply: attempt.reply })],
-      buttons: [back],
+      buttons: [],
+      link: back,
     };
   }
   if (attempt.isOnLine) {
@@ -173,14 +180,16 @@ function describeQuiz(text, game, analysis, view) {
       isGood: true,
       verdict: "good",
       sentences: [describeWin(text, analysis, view)],
-      buttons: [back, { action: "startAgain", label: t("startAgain") }],
+      buttons: [{ action: "startAgain", label: t("startAgain") }],
+      link: back,
     };
   }
   const takeBack = { action: "takeBack", label: t("takeBack"), isMain: !attempt.isGood };
   return {
     ...describeVerdict(text, analysis, view),
     verdict: attempt.isGood ? "good" : "bad",
-    buttons: attempt.isGood ? [back, takeBack] : [takeBack, back],
+    buttons: [takeBack],
+    link: back,
   };
 }
 
@@ -190,11 +199,10 @@ export function describePracticeCard(text, game, analysis, { view, moment, isDon
   const { t } = text;
   const card = describeQuiz(text, game, analysis, view);
   const isStart = !view.attempt && !view.isShown && view.step === 0;
-  const others = card.buttons
-    .filter(({ action }) => action !== "backToMoment")
-    .map((button) => (isDone ? { ...button, isMain: false } : button));
+  const others = card.buttons.map((button) => (isDone ? { ...button, isMain: false } : button));
   return {
     ...card,
+    link: null,
     sentences: isStart ? [describeReason(text, game, moment, analysis.level), ...card.sentences] : card.sentences,
     buttons: isDone
       ? [{ action: "next", label: t(isLast ? "practiceFinish" : "practiceNext"), isMain: true }, ...others]

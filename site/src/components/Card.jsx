@@ -61,12 +61,14 @@ export function Card({
                 actions[action]();
               }}
             >
-              {label}
+              <span>
+                <MoveText>{label}</MoveText>
+              </span>
             </button>
           ))}
           {link && (
             <button type="button" className="link-button" onClick={actions[link.action]}>
-              {link.label}
+              <MoveText>{link.label}</MoveText>
             </button>
           )}
         </div>

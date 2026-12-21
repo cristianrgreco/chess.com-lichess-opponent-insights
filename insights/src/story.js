@@ -1,7 +1,6 @@
 import { moveNumber } from "./board.js";
-import { isMine } from "./game.js";
+import { isMine, SHORTEST_GAME } from "./game.js";
 
-const SHORTEST_GAME = 10;
 const BIG_SWING = 15;
 const AHEAD = 65;
 const WINNING = 80;

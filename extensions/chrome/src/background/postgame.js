@@ -1,9 +1,9 @@
+import { SHORTEST_GAME } from "@insights/game.js";
 import { createFactCard } from "@/postgame/create-card.js";
 import { readGame } from "@/postgame/read-game.js";
 
 const ANALYSIS_PAGE = "src/offscreen/index.html";
 const LONGEST_ANALYSIS_MS = 30_000;
-const SHORTEST_GAME = 10;
 const LONGEST_ANSWER_MS = 500;
 
 let analyses = 0;

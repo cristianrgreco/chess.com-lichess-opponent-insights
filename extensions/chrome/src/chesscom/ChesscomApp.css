@@ -159,11 +159,6 @@
   border-bottom: 1px solid var(--ca-line);
 }
 
-.ca_chesscom .ca_chesscom__postgame h2 {
-  margin: 0 0 6px;
-  font-size: 18px;
-}
-
 .ca_panel .ca_chesscom__postgame .ca_button {
   background: var(--ca-ink);
   color: var(--ca-surface);

@@ -4,9 +4,9 @@ const MONDAY = 1;
 const startOfDay = (date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 const daysBefore = (date, days) => new Date(date.getFullYear(), date.getMonth(), date.getDate() - days);
 
-export function groupByTime(games, now = new Date(), firstDay = MONDAY) {
+export function groupByTime(games, now = new Date()) {
   const today = startOfDay(now);
-  const week = daysBefore(today, (today.getDay() - firstDay + 7) % 7);
+  const week = daysBefore(today, (today.getDay() - MONDAY + 7) % 7);
   const starts = [
     ["today", today],
     ["yesterday", daysBefore(today, 1)],

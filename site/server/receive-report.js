@@ -1,11 +1,10 @@
 import { recordMetrics } from "../../api/src/core/metrics.js";
+import { LONGEST_MESSAGE, LONGEST_NOTE, RATING_BAND, REASONS } from "../src/report-limits.js";
 import { USES } from "../src/uses.js";
 
 const LONGEST_REPORT = 2_048;
 const LONGEST_ANALYSIS_MS = 600_000;
-const LONGEST_NOTE = 280;
 const LONGEST_SENTENCE = 400;
-const REASONS = ["wrong", "unclear", "obvious", "notTheReason", "somethingElse"];
 const POSITION = /^[pnbrqkPNBRQK1-8/]{15,71} [wb] (?:-|K?Q?k?q?) (?:-|[a-h][36]) \d{1,3} \d{1,3}$/;
 const MOVE = /^(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)[+#]?$/;
 const NAME = /^[A-Za-z]{1,40}$/;
@@ -15,9 +14,7 @@ const BUILD = /^[a-z0-9]{1,12}$/;
 const PAGE = /^[a-z]{1,20}$/;
 const SPEEDS = ["ultraBullet", "bullet", "blitz", "rapid", "classical", "daily"];
 const SITES = ["chesscom", "lichess"];
-const LONGEST_MESSAGE = 200;
 const HIGHEST_RATING = 4_000;
-const RATING_BAND = 200;
 const MOST_WEEKS = 520;
 const MOST_TIMES = 9_999;
 

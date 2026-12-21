@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { SHORTEST_GAME } from "@insights/game.js";
 import {
   fetchFinishedLichessGame,
   getLichessGameId,
@@ -9,7 +10,6 @@ import { createLinkCard } from "@/postgame/create-card.js";
 import { canRequestCards, requestCard, stopAnalysis } from "@/postgame/request-card.js";
 
 const READING = { isReading: true };
-const SHORTEST_GAME = 10;
 
 const isTooShort = ({ export: { moves = "" } }) => moves.split(" ").length < SHORTEST_GAME;
 

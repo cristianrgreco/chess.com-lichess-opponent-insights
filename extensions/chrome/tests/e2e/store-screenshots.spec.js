@@ -17,9 +17,7 @@ import { createScenes } from "./store-scenes.js";
 import { STORE_TEXTS } from "./store-texts.js";
 
 const SCENE_URL = "https://store.test/";
-const WEBSITE_PICTURES = ["better-move", "solved", "solved-card", "habit-1", "habit-2", "habit-3", "habit-4"];
-const WHOLE_POSITION =
-  ".ca_position { position: fixed; inset: 0 auto auto 0; z-index: 99999; width: 800px !important; height: 800px !important; max-width: none; border-radius: 0 }";
+const WEBSITE_PICTURES = ["solved", "solved-card", "habit-1", "habit-2", "habit-3", "habit-4"];
 
 for (const language of ["en", "ru"]) {
   test.describe(language, () => {
@@ -38,7 +36,6 @@ for (const language of ["en", "ru"]) {
       await page.goto(CHESSCOM_GAME_URL);
       await expect(loadedPanel(page, "chesscom")).toHaveAttribute("data-open", "true");
       await take("panel", page.locator(".ca_chesscom__content"));
-      await take("board", page.locator(".board"));
       const [, opening, time, clock] = await page.locator(".ca_insight").all();
       await take("strong-opening", opening);
       await take("time-trouble", time);
@@ -58,9 +55,6 @@ for (const language of ["en", "ru"]) {
       await page.goto(LICHESS_GAME_URL);
       await expect(page.locator(".ca_postgame").getByRole("link")).toBeVisible();
       await take("card", page.locator(".ca_lichess"));
-      await page.addStyleTag({ content: WHOLE_POSITION });
-      const clip = { x: 0, y: 0, width: 800, height: 800 };
-      pictures.set("position", await page.screenshot({ clip }));
 
       await page.route(`${SCENE_URL}**`, (route) => {
         const [, folder, ...names] = new URL(route.request().url()).pathname.split("/");

@@ -89,7 +89,7 @@ export function explainMove({ fen, san, before, after, threat = null }) {
   };
 }
 
-export function followLine(fen, pv, colour) {
+function followLine(fen, pv, colour) {
   const chess = new Chess(fen);
   const start = material(chess, colour);
   const moves = [];

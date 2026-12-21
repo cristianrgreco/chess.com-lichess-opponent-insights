@@ -25,7 +25,7 @@ function findWinner(document) {
 const readName = (document, place) =>
   document.querySelector(`.player-${place} ${USERNAME}`)?.textContent.trim() ?? null;
 
-export const readChesscomPlayer = (document) => readName(document, "bottom");
+const readChesscomPlayer = (document) => readName(document, "bottom");
 
 export function readFinishedChesscomGame(document, location, { wasPlaying, username = null }) {
   const winner = findWinner(document);

@@ -44,11 +44,13 @@ test.describe("on Lichess", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
   });
 
-  test("shows nothing during the game, then opens a last tab", async ({ page }) => {
+  test("shows nothing during the game, then opens a last tab, even after other tabs were used", async ({ page }) => {
     const game = finishedGame("missedMate");
     await openLichessGame(page, game);
     const panel = loadedPanel(page, "lichess");
     await expect(panel.getByRole("tab")).toHaveText(["Results", "Openings", "Endings", "Clock"]);
+    await panel.getByRole("tab", { name: "Openings" }).click();
+    await panel.getByRole("tab", { name: "Results" }).click();
     const height = await heightOf(panel);
     const chat = await page.locator(".mchat").boundingBox();
 
@@ -167,18 +169,6 @@ test.describe("on Lichess", () => {
     );
     expect(requests).toEqual(1);
     await expect(loadedPanel(page, "lichess")).toHaveScreenshot("lichess-link.png");
-  });
-
-  test("opens the last tab when the game ends, even after other tabs were used", async ({ page }) => {
-    const game = finishedGame("missedMate");
-    await openLichessGame(page, game);
-    const panel = loadedPanel(page, "lichess");
-    await panel.getByRole("tab", { name: "Openings" }).click();
-    await panel.getByRole("tab", { name: "Results" }).click();
-
-    await finishLichessGame(page, game);
-
-    await expect(postgameTab(page)).toHaveAttribute("aria-selected", "true");
   });
 
   test("gives every tab the same room around its name, up to the panel's edges", async ({ page }) => {

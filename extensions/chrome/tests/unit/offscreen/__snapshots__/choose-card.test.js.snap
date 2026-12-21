@@ -104,7 +104,7 @@ chesscom-076 It came down to move 48
   48.Qg2 allows 48…⁠Rxg1+, the start of a run of checks on your king.
   [See move 48]
 chesscom-077 A close game, and a draw
-  You never went above 52% or below 32%.
+  You never went above 52% or below 34%.
   [See how it went]
 chesscom-080 A win until move 77, then a draw
   77.Bd3 is a draw at once.
@@ -125,7 +125,7 @@ chesscom-095 An even game from start to finish
   You never went above 53% or below 44%.
   [See how it went]
 chesscom-097 A draw, but they had the better chances
-  You never went above 63% or below 19%.
+  You never went above 63% or below 24%.
   [See how it went]
 chesscom-099 No single move lost this one
   You went from 47% on move 7 to 34% on move 9 and 9% on move 11.
@@ -261,7 +261,7 @@ chesscom-076 Партия решилась на 48-м ходу
   48.Qg2 допускает 48…⁠Rxg1+ и серию шахов вашему королю.
   [Показать ход 48]
 chesscom-077 Упорная игра и ничья
-  Ваши шансы держались между 32% и 52%.
+  Ваши шансы держались между 34% и 52%.
   [Посмотреть партию]
 chesscom-080 Выигрыш до 77-го хода, потом ничья
   77.Bd3 сразу ведёт к ничьей.
@@ -282,7 +282,7 @@ chesscom-095 Равная игра от начала до конца
   Ваши шансы держались между 44% и 53%.
   [Посмотреть партию]
 chesscom-097 Ничья, но шансы были у соперника
-  Ваши шансы держались между 19% и 63%.
+  Ваши шансы держались между 24% и 63%.
   [Посмотреть партию]
 chesscom-099 Решил не один ход
   7-й ход: 47%, 9-й ход: 34%, 11-й ход: 9%.

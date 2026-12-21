@@ -1,14 +1,13 @@
 import { speedOf } from "@insights/clocks.js";
 import { readHasExtension, readLanguage } from "@/games/saved.js";
 import { lasting } from "@/games/storage.js";
+import { LONGEST_MESSAGE, RATING_BAND } from "@/report-limits.js";
 import { sendReport } from "@/reports.js";
 import { detectLanguage } from "@/text/index.js";
 
 const DAY_MS = 86_400_000;
 const FLUSH_MS = 15_000;
 const MOST_ERRORS = 3;
-const LONGEST_MESSAGE = 200;
-const RATING_BAND = 200;
 const PHONE_WIDTH = 640;
 const USAGE = "usage";
 const UNCOUNTED = "uncounted";
@@ -29,15 +28,8 @@ const isCounted = () => !isForgotten && !navigator.globalPrivacyControl && !read
 
 export const sendCount = (report) => isCounted() && sendReport(report);
 
-function readUsage() {
-  try {
-    return JSON.parse(lasting.get(USAGE)) ?? {};
-  } catch {
-    return {};
-  }
-}
-
-const saveUsage = (changes) => lasting.set(USAGE, JSON.stringify({ ...readUsage(), ...changes }));
+const readUsage = () => lasting.readJson(USAGE, {});
+const saveUsage = (changes) => lasting.saveJson(USAGE, { ...readUsage(), ...changes });
 
 function findSource() {
   const flags = new URLSearchParams(window.location.hash.slice(1));

@@ -20,7 +20,7 @@ beforeAll(async () => {
         const game = toGame(data);
         return {
           game,
-          analysis: await analyseGame(game, createRecordedEngine(game, answers[data.id])),
+          analysis: await analyseGame(game, createRecordedEngine(game, answers[data.id]), { onlyTheStory: true }),
         };
       }),
   );

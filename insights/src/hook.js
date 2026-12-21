@@ -1,8 +1,7 @@
 import { moveNumber } from "./board.js";
-import { hasClocks, lastClock, settledMaterial } from "./game.js";
+import { hasClocks, lastClock, settledMaterial, SHORTEST_GAME } from "./game.js";
 import { findMissedChances } from "./missed.js";
 
-const SHORTEST_GAME = 10;
 const LONG_THINK_SHARE = 0.15;
 const LONGEST_THINK_SECONDS = 8;
 const CLOSE_FINISH_SECONDS = 10;

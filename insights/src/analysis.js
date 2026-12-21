@@ -105,14 +105,14 @@ export async function evaluatePosition(engine, fen, nodes) {
 const chanceForWhite = (evaluation, ply) =>
   ply % 2 === 0 ? winningChance(evaluation) : 100 - winningChance(evaluation);
 
-export function chancesOf({ colour }, evaluations) {
+function chancesOf({ colour }, evaluations) {
   return evaluations.map((evaluation, ply) => {
     const white = chanceForWhite(evaluation, ply);
     return colour === "w" ? white : 100 - white;
   });
 }
 
-export function accuracyOfBoth(game, evaluations) {
+function accuracyOfBoth(game, evaluations) {
   const yours = chancesOf(game, evaluations);
   return {
     you: accuracyOf(yours, (ply) => isMine(game, ply)),

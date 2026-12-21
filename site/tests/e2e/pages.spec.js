@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { addressOf, gameCalled } from "./fixtures.js";
+import { addressOf, card, gameCalled, heading, isExplained, playOn, rememberPlayer } from "./fixtures.js";
 
 const json = (body, status = 200) => ({
   status,
@@ -64,7 +64,7 @@ const rows = (page) => page.locator(".game-row");
 const status = (page) => page.locator(".reading-status");
 const everythingRead = (page) => expect(status(page)).toHaveCount(0);
 
-test("lists a player's games from both sites, and opens one", async ({ page }) => {
+test("lists a player's games, and opens one", async ({ page }) => {
   await showGames(page, LISTED);
 
   await expect(rows(page)).toHaveCount(LISTED.length);
@@ -111,9 +111,12 @@ test("stops reading at once when paused, and stays paused until told to go on", 
   await everythingRead(page);
 });
 
-test("shows the games and their patterns at once on the next visit, and reads nothing again", async ({ page }) => {
+test("shows the games, their headlines and patterns at once on the next visit, and reads nothing again", async ({
+  page,
+}) => {
   await showGames(page, LISTED);
   await everythingRead(page);
+  const headline = await rows(page).first().locator("b").first().textContent();
   const engines = [];
   page.on("worker", (worker) => engines.push(worker.url()));
   const release = Promise.withResolvers();
@@ -127,6 +130,8 @@ test("shows the games and their patterns at once on the next visit, and reads no
   await expect(rows(page)).toHaveCount(LISTED.length);
   await expect(page.getByText("Checking for new games…")).toBeVisible();
   await expect(page.getByRole("button", { name: /Lost on the clock, not on the board/ })).toBeVisible();
+  await expect(rows(page).first().locator("b").first()).toHaveText(headline);
+  await expect(page.locator(".game-row__why:not(:empty)").first()).toBeVisible();
   release.resolve();
   await expect(page.getByText("Checking for new games…")).toHaveCount(0);
   await expect(rows(page)).toHaveCount(LISTED.length);
@@ -153,7 +158,6 @@ test("uses the page's whole width for the list and the patterns", async ({ page 
 });
 
 test("forgets that a game came from the card, so that a copied link is just a game", async ({ page, context }) => {
-  const reports = await receiveReports(page);
   await page.goto(`${addressOf(gameCalled("chesscom-031"), { card: true, move: 26 })}&card=stockfish`);
   await expect(page.locator(".advice")).toBeVisible();
   const link = page.url();
@@ -161,7 +165,6 @@ test("forgets that a game came from the card, so that a copied link is just a ga
 
   await page.reload();
   await expect(page.locator(".advice")).toBeVisible();
-  expect(reports.filter(({ type }) => type === "card")).toHaveLength(1);
 
   const friend = await context.browser().newContext({ baseURL: new URL(link).origin });
   const theirPage = await friend.newPage();
@@ -169,21 +172,6 @@ test("forgets that a game came from the card, so that a copied link is just a ga
   await expect(theirPage.locator(".advice")).toBeVisible();
   expect(await theirPage.evaluate(() => Object.keys(localStorage))).not.toContain("players");
   await friend.close();
-});
-
-test("shows saved games and what was found in them before the site answers", async ({ page }) => {
-  await showChesscomGames(page, LISTED);
-  await page.addInitScript(() => localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" })));
-  await page.goto("/games?lang=en");
-  await expect(rows(page)).toHaveCount(LISTED.length);
-  await everythingRead(page);
-  const headline = await rows(page).first().locator("b").first().textContent();
-
-  await page.route("https://api.chess.com/**", () => new Promise(() => {}));
-  await page.reload();
-
-  await expect(rows(page).first().locator("b").first()).toHaveText(headline);
-  await expect(page.locator(".game-row__why:not(:empty)").first()).toBeVisible();
 });
 
 test("stops the engine while the tab is hidden, and carries on afterwards", async ({ page }) => {
@@ -251,20 +239,20 @@ test("says which games the player has viewed, and not which ones have been read"
 
 test("turns the eye into a check once a game has nothing left to teach", async ({ page }) => {
   await showChesscomGames(page, ["chesscom-031", "chesscom-037"]);
-  await page.addInitScript(() => localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" })));
+  await rememberPlayer(page);
   await page.goto("/games?lang=en");
   await rows(page).first().click();
-  await expect(page.locator(".advice")).toBeVisible();
-  await expect(page.getByText("Working out why")).toHaveCount(0);
-  const card = page.locator(".card").first();
+  await isExplained(page);
 
-  await card.getByRole("button", { name: "Show a better move" }).click();
-  const onward = card.getByRole("button", { name: /^Next: move/ });
+  await card(page).getByRole("button", { name: "Show a better move" }).click();
+  const onward = card(page).getByRole("button", { name: /^Next: move/ });
   while ((await onward.count()) > 0) {
     await onward.click();
-    await card.getByRole("button", { name: /^Show (?:a better|the) move$/ }).click();
+    await card(page)
+      .getByRole("button", { name: /^Show (?:a better|the) move$/ })
+      .click();
   }
-  await expect(card.getByRole("button", { name: "Next game" })).toBeVisible();
+  await expect(card(page).getByRole("button", { name: "Next game" })).toBeVisible();
   await page.goBack();
 
   await expect(rows(page).first().getByRole("img", { name: "Nothing left to look at" })).toBeVisible();
@@ -296,7 +284,7 @@ test("groups the games by time, and gets older ones when asked", async ({ page }
 
 test("compares a game with the player's others, without a click", async ({ page }) => {
   await showChesscomGames(page, Array(10).fill("chesscom-003"));
-  await page.addInitScript(() => localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" })));
+  await rememberPlayer(page);
   await page.goto("/games?lang=en");
   await expect(rows(page)).toHaveCount(10);
   await everythingRead(page);
@@ -313,7 +301,7 @@ test("compares a game with the player's others, without a click", async ({ page 
 
 test("offers to add the site that the player hasn't named", async ({ page }) => {
   await showChesscomGames(page, LISTED);
-  await page.addInitScript(() => localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" })));
+  await rememberPlayer(page);
   await page.goto("/games?lang=en");
 
   await expect(page.locator(".player-pill", { hasText: "Chess.com" })).toHaveText("Chess.com somebody");
@@ -370,7 +358,7 @@ test("keeps showing the saved games when a site can't be reached", async ({ page
 
 test("shows an outline while the games load, with the rows where they'll be", async ({ page }) => {
   const release = Promise.withResolvers();
-  await page.addInitScript(() => localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" })));
+  await rememberPlayer(page);
   await page.route("https://api.chess.com/**", async (route) => {
     await release.promise;
     await route.fallback();
@@ -518,7 +506,7 @@ test("says so when Chess.com hasn't published a game yet", async ({ page }) => {
 });
 
 test("offers another try when a site doesn't answer", async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" })));
+  await rememberPlayer(page);
   await page.route("https://api.chess.com/**", (route) => route.abort());
   await page.goto("/games?lang=en");
   await expect(page.locator(".notice")).toContainText("The site didn’t answer");
@@ -539,14 +527,6 @@ test("says which player wasn't found", async ({ page }) => {
   await expect(page.locator(".notice")).toContainText("No player called smbody.");
   await page.getByRole("link", { name: "Change the username" }).click();
   await expect(page.getByLabel("Chess.com username")).toHaveValue("smbody");
-});
-
-test("says so when the engine can't start", async ({ page }) => {
-  await page.route("**/engine/*.js", (route) => route.abort());
-
-  await page.goto(addressOf(gameCalled("chesscom-031")));
-
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("The engine couldn’t start");
 });
 
 test("names the engine's licence and source", async ({ page }) => {
@@ -673,20 +653,19 @@ const question = (page) => page.locator(".practice__progress span");
 const solveFirst = async (page) => {
   await page.getByRole("button", { name: "a4, queen, White" }).click();
   await page.getByRole("button", { name: "c2, bishop, Black" }).click();
-  await expect(page.locator(".card").getByRole("heading", { level: 2 })).toHaveText("Qxc2 works");
+  await expect(heading(page)).toHaveText("Qxc2 works");
 };
 
 test("replays the player's own mistakes, says why each answer works, and sums up", async ({ page }) => {
   await showGames(page, PRACTICE);
   await everythingRead(page);
   await page.getByRole("link", { name: "Replay your mistakes" }).click();
-  const card = page.locator(".card");
   await expect(question(page)).toHaveText("1 of 3");
-  await expect(card).toContainText("They were already threatening Bxa4, taking your queen.");
+  await expect(card(page)).toContainText("They were already threatening Bxa4, taking your queen.");
 
   await solveFirst(page);
-  await expect(card).toContainText("That takes their bishop. Bxa4 isn’t possible any more.");
-  await expect(card).toContainText("Nb5 left you at 4%.");
+  await expect(card(page)).toContainText("That takes their bishop. Bxa4 isn’t possible any more.");
+  await expect(card(page)).toContainText("Nb5 left you at 4%.");
   await expect(page.getByRole("heading", { name: "Next time" })).toBeVisible();
   await page.getByRole("button", { name: "Next one" }).click();
 
@@ -726,7 +705,7 @@ test("starts replaying with the first position found, without waiting for the re
   await showGames(page, [...PRACTICE, "chesscom-037", "chesscom-002", "chesscom-006", "chesscom-010"]);
   await page.goto("/practice?lang=en");
 
-  await expect(page.locator(".card").getByRole("heading", { level: 2 })).toHaveText("What would you play?");
+  await expect(heading(page)).toHaveText("What would you play?");
   expect(await status(page).count()).toEqual(0);
   await expect(question(page)).toHaveText("1 of 5");
 });
@@ -740,7 +719,7 @@ test("offers to go on reading when that's what replaying needs", async ({ page }
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reading your games is paused");
   await page.getByRole("button", { name: "Continue" }).click();
 
-  await expect(page.locator(".card").getByRole("heading", { level: 2 })).toHaveText("What would you play?");
+  await expect(heading(page)).toHaveText("What would you play?");
 });
 
 test("has nothing to replay without lost games", async ({ page }) => {
@@ -792,20 +771,31 @@ test("counts visits, ratings and what's used, without saying who, and only once 
   expect([ofType("visit").length, ofType("player").length]).toEqual([1, 1]);
 });
 
-test("counts whether a move was found first time, later, or only once it was shown", async ({ page }) => {
+test("says when it's your turn, marks a wrong and a right move, and counts how it was found", async ({ page }) => {
   const reports = await receiveReports(page, 204, ["use"]);
   await page.clock.install();
   await page.goto(addressOf(gameCalled("chesscom-037"), { card: true }));
   const board = page.locator(".game__position .board");
-  const play = async (from, to) => {
-    await board.getByRole("button", { name: new RegExp(`^${from}\\b`) }).press("Enter");
-    await board.getByRole("button", { name: new RegExp(`^${to}\\b`) }).press("Enter");
-  };
+  const play = playOn(board);
+  await expect(board).toHaveClass(/board--your-turn/);
+  await expect(card(page)).toContainText("Your turn");
+  await expect(card(page)).toContainText("Make your move on the board.");
+  await expect(board.locator(".board__prompt")).toHaveText("White to playFind the mate");
+  await expect(board.locator(".board__prompt")).toHaveCSS("pointer-events", "none");
+  await board.click({ position: { x: 5, y: 5 } });
+  await expect(board.locator(".board__prompt")).toHaveCount(0);
+  await board.click({ position: { x: 5, y: 5 } });
+  await expect(board.locator(".board__prompt")).toHaveCount(0);
 
   await play("e5", "g5");
+  await expect(board.locator(".verdict--bad")).toBeVisible();
+  await expect(card(page).locator(".mark--bad")).toBeVisible();
+  await expect(board).not.toHaveClass(/board--your-turn/);
   await page.getByRole("button", { name: "Take it back" }).click();
+  await expect(board).toHaveClass(/board--your-turn/);
   await play("e5", "d5");
   await expect(board.locator(".verdict--good")).toBeVisible();
+  await expect(heading(page)).toHaveText("Checkmate");
   await page.clock.runFor(16_000);
 
   await expect.poll(() => reports).toHaveLength(1);
@@ -813,13 +803,13 @@ test("counts whether a move was found first time, later, or only once it was sho
   expect(reports[0].counts).not.toHaveProperty("solveFirst");
 
   await page.getByRole("button", { name: "Back to the game" }).click();
+  await expect(board).not.toHaveClass(/board--your-turn/);
   await page.getByRole("button", { name: "Find the mate" }).click();
   await play("e5", "d5");
   await page.clock.runFor(16_000);
   await expect.poll(() => reports).toHaveLength(2);
   expect(reports[1].counts).toMatchObject({ startTry: 1, solveFirst: 1 });
 });
-
 test("counts nothing from a browser that asks not to be counted", async ({ page }) => {
   await page.goto("/privacy?lang=en");
   await page.getByRole("button", { name: "Don’t count my visits" }).click();

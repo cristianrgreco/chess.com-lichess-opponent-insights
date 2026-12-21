@@ -1,5 +1,4 @@
 export const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-export const PIECE_NAMES = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
 export const opposite = (colour) => (colour === "w" ? "b" : "w");
 export const colourToMove = (ply) => (ply % 2 === 0 ? "w" : "b");

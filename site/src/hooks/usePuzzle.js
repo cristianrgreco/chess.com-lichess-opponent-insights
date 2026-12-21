@@ -11,7 +11,7 @@ function nameSolution({ hasMissed, wasShown }) {
   return hasMissed ? "solveLater" : "solveFirst";
 }
 
-export function usePuzzle({ engine, game, view, setView, isActive = true, onSolved }) {
+export function usePuzzle({ engine, game, view, setView, isActive, onSolved }) {
   const { quiz } = view;
   const tried = useRef(NEW_TRY);
   useEffect(() => {

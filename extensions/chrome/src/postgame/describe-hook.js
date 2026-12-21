@@ -1,25 +1,25 @@
+import { formatClock } from "@insights/clocks.js";
 import { t, tCount } from "@/shared/i18n.js";
 
 const LONGEST_COUNTED_SECONDS = 90;
 
-const toClock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 const countSeconds = (seconds) => Math.max(1, Math.round(seconds));
 const seeMove = ({ number }) => t("hookSeeMoveButton", number);
 
 function describeThink(kind, { seconds, number }) {
   return seconds > LONGEST_COUNTED_SECONDS
-    ? t(`${kind}ClockTitle`, toClock(seconds), number)
+    ? t(`${kind}ClockTitle`, formatClock(seconds), number)
     : tCount(`${kind}Title`, countSeconds(seconds), number);
 }
 
 function describeTimeLeft({ left, initial }) {
-  return left < initial ? t("hookMostOfYourTimeText", toClock(initial)) : t("hookPlentyOfTimeText");
+  return left < initial ? t("hookMostOfYourTimeText", formatClock(initial)) : t("hookPlentyOfTimeText");
 }
 
 function describeEnd({ moves, yourClock, theirClock }) {
   return yourClock === undefined
     ? t("hookMovesText", moves)
-    : t("hookMovesAndClocksText", moves, toClock(yourClock), toClock(theirClock));
+    : t("hookMovesAndClocksText", moves, formatClock(yourClock), formatClock(theirClock));
 }
 
 const DESCRIPTIONS = {
@@ -59,12 +59,12 @@ const DESCRIPTIONS = {
     button: t("hookClockButton"),
   }),
   resignedWithTime: (hook) => ({
-    title: t("hookResignedWithTimeTitle", toClock(hook.left)),
+    title: t("hookResignedWithTimeTitle", formatClock(hook.left)),
     text: describeTimeLeft(hook),
     button: t("hookTurnButton"),
   }),
   lostWithTime: (hook) => ({
-    title: t("hookLostWithTimeTitle", toClock(hook.left)),
+    title: t("hookLostWithTimeTitle", formatClock(hook.left)),
     text: describeTimeLeft(hook),
     button: t("hookTurnButton"),
   }),
@@ -79,7 +79,7 @@ const DESCRIPTIONS = {
     button: seeMove(hook),
   }),
   theyThoughtThenLost: ({ seconds, number }) => ({
-    title: t("hookTheyThoughtTitle", toClock(seconds)),
+    title: t("hookTheyThoughtTitle", formatClock(seconds)),
     text: t("hookTheyThoughtText", number),
     button: t("hookTheyThoughtButton"),
   }),

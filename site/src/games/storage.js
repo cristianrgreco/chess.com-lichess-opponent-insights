@@ -13,6 +13,16 @@ const reachable = (find) => ({
       console.log("Couldn't save in the browser", err);
     }
   },
+  readJson(key, fallback) {
+    try {
+      return JSON.parse(this.get(key)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  },
+  saveJson(key, value) {
+    this.set(key, JSON.stringify(value));
+  },
   clear() {
     try {
       find().clear();

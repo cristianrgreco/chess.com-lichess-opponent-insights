@@ -25,6 +25,9 @@ const COMMON_TIME_CONTROLS = [
 const CLEARLY_BETTER_SECONDS = 0.5;
 const TOLERANCE_SECONDS = 2;
 
+export const formatClock = (seconds) =>
+  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+
 const ofColour = (values, offset) => values.filter((_, ply) => ply % 2 === offset);
 const sum = (values) => values.reduce((total, value) => total + value, 0);
 

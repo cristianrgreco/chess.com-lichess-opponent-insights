@@ -1,5 +1,5 @@
 import { useText } from "@/hooks/useText.js";
-import { formatClock } from "@/text/describe.js";
+import { formatClock } from "@insights/clocks.js";
 
 export function PlayerRow({ name, fallback, rating, clock, ahead = null }) {
   return (
