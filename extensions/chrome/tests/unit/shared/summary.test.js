@@ -1,5 +1,5 @@
 import { regularOpenings, summarise } from "@/shared/summary.js";
-import { createAnalytics, createAnalyticsWithoutGames, createMoves, createOpening } from "../analytics.js";
+import { createAnalytics, createAnalyticsWithoutGames, createMoves, createOpening } from "../../analytics.js";
 
 const counts = (endings) => Object.fromEntries(endings.map(({ key, count }) => [key, count]));
 

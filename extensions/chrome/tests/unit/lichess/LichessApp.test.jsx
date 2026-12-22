@@ -3,7 +3,8 @@ import { vi } from "vitest";
 import LichessApp from "@/lichess/LichessApp.jsx";
 import * as api from "@/shared/api.js";
 import { ApiError } from "@/shared/api.js";
-import { createAnalytics, createAnalyticsWithoutGames } from "../analytics.js";
+import { createAnalytics, createAnalyticsWithoutGames } from "../../analytics.js";
+import { finishedGame, toLichessExport } from "../../finished-games.js";
 import { createStorageArea } from "../chrome-storage.js";
 
 vi.mock("@/shared/api", async (importOriginal) => ({
@@ -338,5 +339,113 @@ describe("without insights", () => {
     await act(async () => screen.getByRole("button", { name: "Try again" }).click());
 
     expect(screen.getByText("Last 60 games")).toBeInTheDocument();
+  });
+});
+
+describe("after a game", () => {
+  const game = finishedGame("missedMate");
+  const card = {
+    words: { title: "You missed checkmate", text: "You had mate in one.", button: "Find the mate" },
+    position: "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+    side: "white",
+    address: "https://chessgameinsights.com/lichess/abcd1234#side=white",
+  };
+  let sendMessage;
+
+  const finish = () =>
+    act(async () => {
+      document.body.insertAdjacentHTML("beforeend", '<div class="result-wrap"><p class="result">1-0</p></div>');
+    });
+  const waitForLichess = () => act(async () => vi.runAllTimersAsync());
+  const link = () => screen.getByRole("link");
+  const savedTab = () => JSON.parse(storage.items.preferences).currentTab;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    window.history.replaceState(null, "", "/game/abcd1234");
+    sendMessage = vi.fn(async () => card);
+    const onMessage = { addListener() {}, removeListener() {} };
+    vi.stubGlobal("chrome", { ...chrome, runtime: { ...chrome.runtime, id: "extension", onMessage, sendMessage } });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(toLichessExport(game))),
+    );
+  });
+
+  afterEach(() => {
+    document.querySelector(".result-wrap")?.remove();
+    window.history.replaceState(null, "", "/");
+    vi.useRealTimers();
+  });
+
+  test("asks Lichess for the game once, and only after it ends", async () => {
+    await signIn();
+    await waitForLichess();
+    expect(fetch).not.toHaveBeenCalled();
+
+    await finish();
+    await waitForLichess();
+
+    expect(selectedTab()).toEqual("Review");
+    expect(link()).toHaveTextContent("Find the mate");
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/\/game\/export\/abcd1234\?/),
+      expect.objectContaining({ headers: { Accept: "application/json" } }),
+    );
+  });
+
+  test("links to the website when Lichess is busy, without asking again or starting the engine", async () => {
+    fetch.mockResolvedValue(new Response(null, { status: 429 }));
+    await signIn();
+    await finish();
+    await waitForLichess();
+
+    expect(selectedTab()).toEqual("Review");
+    expect(link()).toHaveAttribute("href", "https://chessgameinsights.com/lichess/abcd1234#side=white");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  test("asks for a rating under the card until it's closed, also after looking at another tab", async () => {
+    storage.items.ratingRequest = { games: 5 };
+    await signIn();
+    await finish();
+    await waitForLichess();
+    expect(screen.getByRole("link", { name: "Rate us" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Report a problem" })).toBeInTheDocument();
+
+    await act(async () => screen.getByRole("button", { name: "Don’t ask again" }).click());
+    await openTab("Results");
+    await openTab("Review");
+
+    expect(link()).toHaveTextContent("Find the mate");
+    expect(storage.items.ratingRequest).toEqual({ isClosed: true });
+  });
+
+  test("does nothing for a player who isn't connected to Lichess", async () => {
+    await signOut();
+    await finish();
+    await waitForLichess();
+
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  test("leaves the other tabs as they were, and remembers only those", async () => {
+    await signIn();
+    await openTab("Endings");
+    await finish();
+    await waitForLichess();
+    expect(selectedTab()).toEqual("Review");
+    expect(savedTab()).toEqual("ENDINGS");
+
+    await openTab("Openings");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(document.querySelector(".ca_row_label")).toBeVisible();
+
+    await openTab("Review");
+    expect(link()).toBeInTheDocument();
+    expect(savedTab()).toEqual("OPENINGS");
   });
 });

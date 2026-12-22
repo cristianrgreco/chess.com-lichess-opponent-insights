@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import { layOutPreview } from "@/lichess/preview-layout.js";
 import { VIEW_HEIGHT } from "@/lichess/tiles.js";
 import clock from "@/lichess/views/clock.jsx";
@@ -5,7 +6,8 @@ import endings from "@/lichess/views/endings.jsx";
 import openings from "@/lichess/views/openings.jsx";
 import results from "@/lichess/views/results.jsx";
 import { summarise } from "@/shared/summary.js";
-import { createAnalytics, createOpening } from "../analytics.js";
+import { createAnalytics, createOpening } from "../../analytics.js";
+import { createI18n, LANGUAGES } from "../../chrome-messages.js";
 
 const WIDTHS = [198, 283, 319];
 const RATES = { mateRate: 0.3, resignRate: 0.5, outOfTimeRate: 0.15 };
@@ -209,5 +211,19 @@ describe.each(WIDTHS)("the outline at %ipx wide", (width) => {
       columns.map((column) => [column.x, column.width, column.y + column.height]),
     );
     expect(new Set(tracks.map(({ height }) => height)).size).toEqual(1);
+  });
+});
+
+describe.each(LANGUAGES)("in %s", (language) => {
+  test.each(WIDTHS)("has a board, and room for the score beside it, at %ipx wide", async (width) => {
+    vi.resetModules();
+    vi.stubGlobal("chrome", { i18n: createI18n(language) });
+    const { boardFrame } = await import("@/lichess/tiles.js");
+
+    const { size, textLeft } = boardFrame(width);
+
+    expect(size).toBeGreaterThan(0);
+    expect(textLeft).toBeGreaterThan(size);
+    expect(textLeft).toBeLessThan(width);
   });
 });

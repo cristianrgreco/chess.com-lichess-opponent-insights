@@ -1,51 +1,50 @@
+import { createAnalytics, createOpening } from "../analytics.js";
+import { LANGUAGES, readMessages } from "../chrome-messages.js";
 import { FINISHED_GAMES } from "../finished-games.js";
 import {
-  answerAnalysisWith,
   answerLichessSignIn,
   CHESSCOM_GAME_URL,
   expect,
-  finishChesscomGame,
-  finishLichessGame,
   LICHESS_GAME_URL,
-  openLichessGame,
   readJson,
   routeModifiedPage,
   setLichessAccessToken,
   setRatingRequest,
   test,
 } from "./fixtures.js";
-import { findMisplacedText } from "./text-fit.js";
+import { answerAnalysisWith, finishChesscomGame, finishLichessGame, openLichessGame } from "./games.js";
+import { findMisplacedText } from "./measure.js";
 
 const LONG_OPENING_NAME = "Nimzo Indian Defense Reshevsky Variation";
 const LONG_OPENING_LABELS = { en: "Nimzo Indian", ru: "Защита Нимцовича" };
 const LICHESS_COLUMN_WIDTHS = [212, 218, 274, 307, 340];
 const EXTRA_WIDTH_OF_THE_SITES_FONTS = { lichess: "0.4px", chesscom: "0.6px" };
 
-const createOpening = (name, { win = 0, draw = 0, lose = 0 }) => ({
-  name,
-  insights: { totals: { win, draw, lose }, accuracy: 100 },
-});
+const createAccurateOpening = (name, results) => createOpening(name, { ...results, accuracy: 100 });
 const otherOpenings = (length, totals) =>
-  Array.from({ length }, (_, i) => createOpening(`Opening ${String.fromCharCode(65 + i)}`, totals));
+  Array.from({ length }, (_, i) => createAccurateOpening(`Opening ${String.fromCharCode(65 + i)}`, totals));
 const ends = (way) => ({ mateRate: 0, resignRate: 0, outOfTimeRate: 0, ...way });
 const thinks = (start, taken) => Array(3).fill(Array.from({ length: 64 }, (_, i) => [start * (1 - i / 64), taken]));
 
 const OPPONENTS = {
   "far below their peak and on tilt": {
-    openings: [createOpening(LONG_OPENING_NAME, { win: 10, draw: 2, lose: 2 }), ...otherOpenings(15, { lose: 2 })],
+    openings: [
+      createAccurateOpening(LONG_OPENING_NAME, { win: 10, draw: 2, lose: 2 }),
+      ...otherOpenings(15, { lose: 2 }),
+    ],
     lose: ends({ outOfTimeRate: 1 }),
     moveTimes: thinks(5400, 125),
     performance: { currentRating: 1843, highestRating: 3187, currentLosingStreak: 58, tilt: true },
   },
   "close to their peak and winning": {
-    openings: [createOpening(LONG_OPENING_NAME, { draw: 4, lose: 20 }), ...otherOpenings(22, { win: 1 })],
+    openings: [createAccurateOpening(LONG_OPENING_NAME, { draw: 4, lose: 20 }), ...otherOpenings(22, { win: 1 })],
     lose: ends({ resignRate: 1 }),
     moveTimes: thinks(600, 8.8),
     performance: { currentRating: 2888, highestRating: 2987, currentWinningStreak: 64 },
   },
   "at their peak after losing once": {
     openings: [
-      createOpening(LONG_OPENING_NAME, { win: 11, draw: 8, lose: 11 }),
+      createAccurateOpening(LONG_OPENING_NAME, { win: 11, draw: 8, lose: 11 }),
       ...otherOpenings(15, { win: 1, lose: 1 }),
     ],
     lose: ends({ mateRate: 1 }),
@@ -53,124 +52,176 @@ const OPPONENTS = {
     performance: { currentRating: 2987, highestRating: 2987, currentLosingStreak: 1 },
   },
   "without a rating after winning once": {
-    openings: [createOpening(LONG_OPENING_NAME, { draw: 20, lose: 14 }), ...otherOpenings(15, { win: 1, lose: 1 })],
+    openings: [
+      createAccurateOpening(LONG_OPENING_NAME, { draw: 20, lose: 14 }),
+      ...otherOpenings(15, { win: 1, lose: 1 }),
+    ],
     lose: ends(),
     moveTimes: [],
     performance: { currentRating: null, highestRating: null, currentWinningStreak: 1 },
   },
   "without a rating after losing twice": {
-    openings: [createOpening(LONG_OPENING_NAME, { win: 32, draw: 1, lose: 1 }), ...otherOpenings(15, { lose: 1 })],
+    openings: [
+      createAccurateOpening(LONG_OPENING_NAME, { win: 32, draw: 1, lose: 1 }),
+      ...otherOpenings(15, { lose: 1 }),
+    ],
     lose: ends(),
     moveTimes: thinks(60, 0.5),
     performance: { currentRating: null, highestRating: null, currentLosingStreak: 2 },
   },
 };
 
-function createAnalytics({ openings, lose, moveTimes, performance }) {
-  return {
-    games: { stats: { win: lose, lose }, openings, moveTimes },
+const describeOpponent = ({ lose, performance, ...games }) =>
+  createAnalytics({
+    ...games,
+    win: lose,
+    lose,
     performance: {
       totalNumberOfGames: 1000,
       totalNumberOfDisconnects: 125,
       currentWinningStreak: 0,
-      currentLosingStreak: 0,
-      tilt: false,
       ...performance,
     },
-    latestPuzzleRating: { value: 3187 },
-  };
-}
+    puzzles: { value: 3187 },
+  });
 
 const widenText = (page, site) =>
   page.addStyleTag({
     content: `.ca_panel * { letter-spacing: ${EXTRA_WIDTH_OF_THE_SITES_FONTS[site]} !important }`,
   });
-const setColumnWidth = (page, width) =>
-  page.locator(".round__side").evaluate((column, pixels) => (column.style.width = `${pixels}px`), width);
+const setColumnWidthAndSettle = (page, width) =>
+  page.locator(".round__side").evaluate(async (column, pixels) => {
+    column.style.width = `${pixels}px`;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  }, width);
 
 async function expectTextToFit(panel, options) {
   const fit = () => findMisplacedText(panel, options);
   await expect.poll(fit).toEqual([]);
 }
 
-const cardOverflow = (card) =>
-  card.evaluate((root) => {
-    const linesOf = (element) => Math.round(element.offsetHeight / parseFloat(getComputedStyle(element).lineHeight));
-    const bottomOf = (element) => element.getBoundingClientRect().bottom;
-    const rightOf = (element) => element.getBoundingClientRect().right;
-    const leftOf = (element) => element.getBoundingClientRect().left;
-    const [title, text, button] = ["h2", "p", ".ca_button"].map((selector) => root.querySelector(selector));
-    const room = root.parentElement.getBoundingClientRect();
-    const rating = root.querySelector(".ca_rating");
-    return [
-      linesOf(button.querySelector("span")) > 1 && "the button wraps",
-      bottomOf(text) > button.getBoundingClientRect().top && "the text reaches the button",
-      bottomOf(title) > text.getBoundingClientRect().top && "the title reaches the text",
-      title.getBoundingClientRect().top < room.top && "the title sticks out at the top",
-      bottomOf(rating ?? button) > room.bottom && "the card sticks out at the bottom",
-      rating &&
-        rightOf(rating.querySelector("a + a")) > leftOf(rating.querySelector("button")) &&
-        "the rating links reach the cross",
-    ].filter(Boolean);
-  });
-
-async function withAndWithoutRating(card, check) {
-  const rating = card.locator(".ca_rating");
-  await expect(rating).toBeVisible();
-  await test.step("with the rating links", check);
-  await rating.getByRole("button").click();
-  await expect(rating).toHaveCount(0);
-  await test.step("without the rating links", check);
-}
-
-const CARD_GROUPS = 4;
 const TOP_OF_CHESSCOMS_AD = 249;
+const [ANY_GAME] = FINISHED_GAMES;
 const ENGINE_CARDS = readJson("data", "longest-engine-cards.json");
 const HEADLINES = readJson("data", "headlines.json");
-const groupsOfGames = Array.from({ length: CARD_GROUPS }, (_, group) =>
-  FINISHED_GAMES.filter((game, i) => i % CARD_GROUPS === group),
-);
 
-for (const extensionLanguage of ["en", "ru"]) {
+const findOverflow = (card, words, lowest) =>
+  card.evaluate(
+    (root, { title, text, button, lowestEnd }) => {
+      const linesOf = (element) => Math.round(element.offsetHeight / parseFloat(getComputedStyle(element).lineHeight));
+      const topOf = (element) => element.getBoundingClientRect().top;
+      const bottomOf = (element) => element.getBoundingClientRect().bottom;
+      const leftOf = (element) => element.getBoundingClientRect().left;
+      const rightOf = (element) => element.getBoundingClientRect().right;
+      const [heading, paragraph, link, label] = ["h2", "p", ".ca_button", ".ca_button span"].map((selector) =>
+        root.querySelector(selector),
+      );
+      const rating = root.querySelector(".ca_rating");
+      heading.textContent = title;
+      paragraph.textContent = text;
+      label.textContent = button;
+      return [
+        linesOf(label) > 1 && "the button wraps",
+        bottomOf(paragraph) > topOf(link) && "the text reaches the button",
+        bottomOf(heading) > topOf(paragraph) && "the title reaches the text",
+        topOf(heading) < topOf(root.parentElement) && "the title sticks out at the top",
+        bottomOf(rating ?? link) > bottomOf(root.parentElement) && "the card sticks out at the bottom",
+        bottomOf(rating ?? link) >= lowestEnd && "the card is behind the ad",
+        rating &&
+          rightOf(rating.querySelector("a + a")) > leftOf(rating.querySelector("button")) &&
+          "the rating links reach the cross",
+      ].filter(Boolean);
+    },
+    { ...words, lowestEnd: lowest },
+  );
+
+async function findCardProblems(panel, cards, { lowest = Infinity } = {}) {
+  const problems = [];
+  for (const words of cards) {
+    const overflow = await findOverflow(panel.locator(".ca_postgame"), words, lowest);
+    const misplaced = await findMisplacedText(panel, { mayWrap: true });
+    problems.push(...[...overflow, ...misplaced].map((problem) => `${words.title} | ${words.text}: ${problem}`));
+  }
+  return problems;
+}
+
+async function withAndWithoutRating(panel, check) {
+  const rating = panel.locator(".ca_rating");
+  await expect(rating).toBeVisible();
+  await check("with the rating links");
+  await rating.getByRole("button").click();
+  await expect(rating).toHaveCount(0);
+  await check("without the rating links");
+}
+
+async function showLichessCard({ page, serviceWorker }, words) {
+  await setLichessAccessToken(serviceWorker);
+  await answerAnalysisWith(serviceWorker, { ...ENGINE_CARDS[0], words });
+  await openLichessGame(page, ANY_GAME);
+  await widenText(page, "lichess");
+  const panel = page.locator(".ca_lichess");
+  await expect(panel.locator(".ca_score")).toBeVisible();
+  await setRatingRequest(serviceWorker, { games: 5 });
+  await finishLichessGame(page, ANY_GAME);
+  await expect(panel.locator(".ca_postgame").getByRole("heading")).toHaveText(words.title);
+  return panel;
+}
+
+for (const extensionLanguage of LANGUAGES) {
   test.describe(`the longest cards after a game in ${extensionLanguage}`, () => {
     test.use({ extensionLanguage });
+    const cards = readJson("data", "card-texts", `${extensionLanguage}.json`);
 
     test.beforeEach(async ({ page, api, serviceWorker }) => {
       await answerAnalysisWith(serviceWorker, null);
       api.userAnalytics = {
         status: 200,
-        body: createAnalytics(OPPONENTS["far below their peak and on tilt"]),
+        body: describeOpponent(OPPONENTS["far below their peak and on tilt"]),
       };
       await page.emulateMedia({ reducedMotion: "reduce" });
     });
 
-    test("fit on Lichess when the engine has the most to say", async ({ page, serviceWorker }) => {
-      await setLichessAccessToken(serviceWorker);
-      const [game] = FINISHED_GAMES;
-      for (const engineCard of ENGINE_CARDS.filter(({ language }) => language === extensionLanguage)) {
-        await answerAnalysisWith(serviceWorker, engineCard);
-        await openLichessGame(page, game);
-        await widenText(page, "lichess");
-        const panel = page.locator(".ca_lichess");
-        await expect(panel.locator(".ca_score")).toBeVisible();
-        await setRatingRequest(serviceWorker, { games: 5 });
-        await finishLichessGame(page, game);
-        const card = panel.locator(".ca_postgame");
-        await expect(card.getByRole("heading")).toHaveText(engineCard.words.title);
-
-        await withAndWithoutRating(card, async () => {
+    test("fit on Lichess", async ({ page, serviceWorker }) => {
+      for (const alike of Map.groupBy(cards, ({ stacked }) => stacked).values()) {
+        const panel = await showLichessCard({ page, serviceWorker }, alike[0]);
+        await withAndWithoutRating(panel, async (variant) => {
           for (const width of LICHESS_COLUMN_WIDTHS) {
-            await setColumnWidth(page, width);
-            await test.step(`${engineCard.words.text} at ${width}px`, async () => {
-              await expect.poll(() => cardOverflow(card)).toEqual([]);
-              await expectTextToFit(panel, { mayWrap: true });
-            });
+            await setColumnWidthAndSettle(page, width);
+            expect.soft(await findCardProblems(panel, alike), `${variant} at ${width}px`).toEqual([]);
           }
         });
       }
     });
 
+    test("fit the narrowest Lichess column with any headline", async ({ page, serviceWorker }) => {
+      const longest = cards.reduce((a, b) => (b.text.length > a.text.length ? b : a));
+      const panel = await showLichessCard({ page, serviceWorker }, longest);
+      await setColumnWidthAndSettle(page, LICHESS_COLUMN_WIDTHS[0]);
+
+      const withHeadlines = HEADLINES[extensionLanguage].map((title) => ({ ...longest, title }));
+      await withAndWithoutRating(panel, async (variant) =>
+        expect.soft(await findCardProblems(panel, withHeadlines), variant).toEqual([]),
+      );
+    });
+
+    test("fit on Chess.com, above its ad", async ({ page, serviceWorker }) => {
+      await answerAnalysisWith(serviceWorker, { ...ENGINE_CARDS[0], words: cards[0] });
+      await page.goto(CHESSCOM_GAME_URL);
+      await widenText(page, "chesscom");
+      const panel = page.locator(".ca_chesscom");
+      await expect(panel.locator(".ca_score")).toBeVisible();
+      await setRatingRequest(serviceWorker, { games: 5 });
+      await finishChesscomGame(page, ANY_GAME);
+      const review = panel.locator(".ca_chesscom__postgame");
+      await expect(review.getByRole("heading")).toHaveText(cards[0].title);
+
+      await withAndWithoutRating(review, async (variant) =>
+        expect.soft(await findCardProblems(review, cards, { lowest: TOP_OF_CHESSCOMS_AD }), variant).toEqual([]),
+      );
+    });
+
     test("fit on Lichess while Stockfish reads the game", async ({ page, serviceWorker }) => {
+      const starting = readMessages(extensionLanguage).postgameStarting.message;
       await setLichessAccessToken(serviceWorker);
       await serviceWorker.evaluate(() => {
         chrome.runtime.sendMessage = ({ payload }) => {
@@ -179,10 +230,9 @@ for (const extensionLanguage of ["en", "ru"]) {
           return new Promise(() => {});
         };
       });
-      const [game] = FINISHED_GAMES;
-      await openLichessGame(page, game);
+      await openLichessGame(page, ANY_GAME);
       await widenText(page, "lichess");
-      await finishLichessGame(page, game);
+      await finishLichessGame(page, ANY_GAME);
       const panel = page.locator(".ca_lichess");
       const outline = panel.locator(".ca_postgame[role='status']");
       await expect(outline).toBeVisible();
@@ -190,106 +240,13 @@ for (const extensionLanguage of ["en", "ru"]) {
 
       for (const progress of [{ read: 151, total: 152 }, { isExplaining: true }]) {
         await serviceWorker.evaluate((sent) => self.tellProgress(sent), progress);
-        await expect(outline.locator(".ca_postgame__step")).not.toHaveText(/Starting|Запускаем/);
+        await expect(outline.locator(".ca_postgame__step")).not.toHaveText(starting);
         for (const width of LICHESS_COLUMN_WIDTHS) {
-          await setColumnWidth(page, width);
+          await setColumnWidthAndSettle(page, width);
           await test.step(`${JSON.stringify(progress)} at ${width}px`, () => expectTextToFit(panel, { mayWrap: true }));
         }
       }
     });
-
-    test("fit the narrowest Lichess column with any headline", async ({ page, serviceWorker }) => {
-      const [engineCard] = ENGINE_CARDS;
-      const [game] = FINISHED_GAMES;
-      await setLichessAccessToken(serviceWorker);
-      await answerAnalysisWith(serviceWorker, engineCard);
-      await openLichessGame(page, game);
-      await widenText(page, "lichess");
-      await setColumnWidth(page, LICHESS_COLUMN_WIDTHS[0]);
-      await setRatingRequest(serviceWorker, { games: 5 });
-      await finishLichessGame(page, game);
-      const card = page.locator(".ca_postgame");
-      const heading = card.getByRole("heading");
-      await expect(heading).toHaveText(engineCard.words.title);
-
-      await withAndWithoutRating(card, async () => {
-        for (const headline of HEADLINES[extensionLanguage]) {
-          await heading.evaluate((element, text) => (element.textContent = text), headline);
-          expect(await cardOverflow(card), headline).toEqual([]);
-          expect(await findMisplacedText(page.locator(".ca_lichess"), { mayWrap: true }), headline).toEqual([]);
-        }
-      });
-    });
-
-    test("fit on Chess.com when the engine has the most to say", async ({ page, serviceWorker }) => {
-      for (const engineCard of ENGINE_CARDS.filter(({ language }) => language === extensionLanguage)) {
-        await answerAnalysisWith(serviceWorker, engineCard);
-        await page.goto(CHESSCOM_GAME_URL);
-        await widenText(page, "chesscom");
-        const panel = page.locator(".ca_chesscom");
-        await expect(panel.locator(".ca_score")).toBeVisible();
-        await setRatingRequest(serviceWorker, { games: 5 });
-        await finishChesscomGame(page, FINISHED_GAMES[0]);
-        const card = panel.locator(".ca_postgame");
-        await expect(card.getByRole("heading")).toHaveText(engineCard.words.title);
-        await withAndWithoutRating(card, async () => {
-          await expect.poll(() => cardOverflow(card)).toEqual([]);
-          await expectTextToFit(card, { mayWrap: true });
-          const { y, height } = await card.locator(":scope > :last-child").boundingBox();
-          expect(y + height, engineCard.words.text).toBeLessThan(TOP_OF_CHESSCOMS_AD);
-        });
-      }
-    });
-
-    for (const games of groupsOfGames) {
-      const kinds = games.map(({ kind }) => kind).join(", ");
-
-      test(`fit on Lichess: ${kinds}`, async ({ page, serviceWorker }) => {
-        await setLichessAccessToken(serviceWorker);
-        for (const game of games) {
-          await answerAnalysisWith(serviceWorker, game.engineCard ?? null);
-          await openLichessGame(page, game);
-          await widenText(page, "lichess");
-          const panel = page.locator(".ca_lichess");
-          await expect(panel.locator(".ca_score")).toBeVisible();
-          await setRatingRequest(serviceWorker, { games: 5 });
-          await finishLichessGame(page, game);
-          const card = panel.locator(".ca_postgame");
-          await expect(card.getByRole("link").first()).toBeVisible();
-
-          await withAndWithoutRating(card, async () => {
-            for (const width of LICHESS_COLUMN_WIDTHS) {
-              await setColumnWidth(page, width);
-              await test.step(`${game.kind} at ${width}px`, async () => {
-                await expect.poll(() => cardOverflow(card)).toEqual([]);
-                await expectTextToFit(panel, { mayWrap: true });
-              });
-            }
-          });
-        }
-      });
-
-      test(`fit on Chess.com: ${kinds}`, async ({ page, serviceWorker }) => {
-        for (const game of games) {
-          await answerAnalysisWith(serviceWorker, game.engineCard ?? null);
-          await page.goto(CHESSCOM_GAME_URL);
-          await widenText(page, "chesscom");
-          const panel = page.locator(".ca_chesscom");
-          await expect(panel.locator(".ca_score")).toBeVisible();
-          await setRatingRequest(serviceWorker, { games: 5 });
-          await finishChesscomGame(page, game);
-          const card = panel.locator(".ca_postgame");
-          await expect(card.getByRole("link").first()).toBeVisible();
-
-          await withAndWithoutRating(card, () =>
-            test.step(game.kind, async () => {
-              await expect.poll(() => cardOverflow(card)).toEqual([]);
-              await expectTextToFit(card, { mayWrap: true });
-            }),
-          );
-        }
-      });
-    }
   });
 
   test.describe(`the longest phrases in ${extensionLanguage}`, () => {
@@ -302,18 +259,15 @@ for (const extensionLanguage of ["en", "ru"]) {
 
     for (const [description, opponent] of Object.entries(OPPONENTS)) {
       test(`stay on one line on Lichess for an opponent ${description}`, async ({ page, api, serviceWorker }) => {
-        api.userAnalytics = { status: 200, body: createAnalytics(opponent) };
+        api.userAnalytics = { status: 200, body: describeOpponent(opponent) };
         await setLichessAccessToken(serviceWorker);
-        await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
-          html.replace("player white", "player black"),
-        );
-        await page.goto(LICHESS_GAME_URL);
+        await openLichessGame(page, { side: "white" });
         await widenText(page, "lichess");
         const panel = page.locator(".ca_lichess");
         await expect(panel.locator(".ca_score")).toBeVisible();
 
         for (const width of LICHESS_COLUMN_WIDTHS) {
-          await setColumnWidth(page, width);
+          await setColumnWidthAndSettle(page, width);
           for (const tab of await panel.getByRole("tab").all()) {
             await tab.click();
             await test.step(`${await tab.textContent()} at ${width}px`, () =>
@@ -323,7 +277,7 @@ for (const extensionLanguage of ["en", "ru"]) {
       });
 
       test(`stay on one line on Chess.com for an opponent ${description}`, async ({ page, api }) => {
-        api.userAnalytics = { status: 200, body: createAnalytics(opponent) };
+        api.userAnalytics = { status: 200, body: describeOpponent(opponent) };
         await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
           html.replace("clock-white", "clock-black"),
         );
@@ -342,16 +296,13 @@ for (const extensionLanguage of ["en", "ru"]) {
     test("stay on one line on Lichess while loading", async ({ page, api, serviceWorker }) => {
       api.hold();
       await setLichessAccessToken(serviceWorker);
-      await routeModifiedPage(page, LICHESS_GAME_URL, "lichess-game.html", (html) =>
-        html.replace("player white", "player black"),
-      );
-      await page.goto(LICHESS_GAME_URL);
+      await openLichessGame(page, { side: "white" });
       await widenText(page, "lichess");
       const panel = page.locator(".ca_lichess");
       await expect(panel.getByRole("status")).toBeVisible();
 
       for (const width of LICHESS_COLUMN_WIDTHS) {
-        await setColumnWidth(page, width);
+        await setColumnWidthAndSettle(page, width);
         for (const tab of await panel.getByRole("tab").all()) {
           await tab.click();
           await test.step(`${await tab.textContent()} at ${width}px`, () => expectTextToFit(panel));
@@ -398,7 +349,7 @@ for (const extensionLanguage of ["en", "ru"]) {
         await widenText(page, "lichess");
 
         for (const width of LICHESS_COLUMN_WIDTHS) {
-          await setColumnWidth(page, width);
+          await setColumnWidthAndSettle(page, width);
           await test.step(`${width}px`, () => expectTextToFit(panel, { mayWrap: true, longOpeningName }));
         }
       });
