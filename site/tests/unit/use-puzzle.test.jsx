@@ -3,9 +3,9 @@ import { useState } from "react";
 import { startPuzzle } from "@/game/puzzle.js";
 import { usePracticeSession } from "@/hooks/usePracticeSession.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
-import { countUse } from "@/usage.js";
+import { countUse } from "@/usage/usage.js";
 
-vi.mock("@/usage.js", () => ({ countUse: vi.fn() }));
+vi.mock("@/usage/usage.js", () => ({ countUse: vi.fn() }));
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const GAME = { positions: [START], moves: [] };

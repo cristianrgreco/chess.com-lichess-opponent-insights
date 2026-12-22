@@ -9,11 +9,10 @@ import {
   describeOutcome,
   describeReason,
   formatTimeControl,
-  losingMove,
   nameMove,
-  slipBehindSuccess,
 } from "@/text/describe.js";
-import { isRepeatedByYourMiss, quizOf } from "@/game/moments.js";
+import { isRepeatedByYourMiss, losingMove, slipBehindSuccess } from "@/game/moments.js";
+import { quizOf } from "@/game/quiz.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, recordedGames } from "../../../insights/tests/support/recorded-analysis.js";
 

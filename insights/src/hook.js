@@ -12,7 +12,7 @@ const strongest = (hooks) => hooks.reduce((best, hook) => (hook.strength > best.
 
 function findHooks(game) {
   if (game.moves.length < SHORTEST_GAME) return [];
-  return [questionHook(game), ...missedChanceHooks(game), ...clockHooks(game, settledMaterial(game))];
+  return [questionHook(game), ...missedChanceHooks(game), ...finishHooks(game), ...thinkingHooks(game)];
 }
 
 export function findHook(game) {
@@ -51,24 +51,30 @@ function missedChanceHooks(game) {
   });
 }
 
-function clockHooks(game, material) {
-  if (!hasClocks(game)) return [];
-  const { result, ending, moves, initial, timeControl } = game;
-  if (!(initial > 0)) return clockFinishes(game, material);
-  const last = moves.length;
-  const yours = lastClock(game, true);
-  const theirs = lastClock(game, false);
+function finishHooks(game) {
+  const { result, ending, moves } = game;
+  if (!hasClocks(game) || ending !== "time" || result === "drew") return [];
+  const ply = moves.length;
+  const seconds = lastClock(game, result === "won");
+  const material = settledMaterial(game).at(-1);
   const hooks = [];
 
-  if (ending === "time" && result === "lost" && material.at(-1) >= 2) {
-    hooks.push({ kind: "clockRanOutAhead", strength: 93, ply: last, material: material.at(-1), seconds: theirs });
+  if (result === "lost" && material >= 2) {
+    hooks.push({ kind: "clockRanOutAhead", strength: 93, ply, material, seconds });
   }
-  if (ending === "time" && result !== "drew") {
-    const seconds = result === "won" ? yours : theirs;
-    if (seconds <= CLOSE_FINISH_SECONDS) {
-      hooks.push({ kind: result === "won" ? "closeWin" : "closeLoss", strength: 61, ply: last, seconds });
-    }
+  if (seconds <= CLOSE_FINISH_SECONDS) {
+    hooks.push({ kind: result === "won" ? "closeWin" : "closeLoss", strength: 61, ply, seconds });
   }
+  return hooks;
+}
+
+function thinkingHooks(game) {
+  const { result, ending, moves, initial, timeControl } = game;
+  if (!(initial > 0)) return [];
+  const last = moves.length;
+  const yours = lastClock(game, true);
+  const hooks = [];
+
   if (result === "lost" && ending !== "time" && yours / initial >= 0.7) {
     const kind = ending === "resignation" ? "resignedWithTime" : "lostWithTime";
     hooks.push({ kind, strength: 66, ply: last, left: yours, initial });
@@ -98,13 +104,6 @@ function clockHooks(game, material) {
     });
   }
   return hooks;
-}
-
-function clockFinishes(game, material) {
-  return clockHooks(
-    { ...game, initial: Infinity, timeControl: { ...game.timeControl, initial: Infinity } },
-    material,
-  ).filter(({ kind }) => ["clockRanOutAhead", "closeWin", "closeLoss"].includes(kind));
 }
 
 function longestThink(moves, mine) {

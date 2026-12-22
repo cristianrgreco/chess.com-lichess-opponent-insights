@@ -1,8 +1,8 @@
 import { render } from "@testing-library/react";
 import { useSeen } from "@/hooks/useSeen.js";
-import { countUse } from "@/usage.js";
+import { countUse } from "@/usage/usage.js";
 
-vi.mock("@/usage.js", () => ({ countUse: vi.fn() }));
+vi.mock("@/usage/usage.js", () => ({ countUse: vi.fn() }));
 
 let observers;
 

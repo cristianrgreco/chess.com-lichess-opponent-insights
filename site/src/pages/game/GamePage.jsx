@@ -1,33 +1,25 @@
 import { useEffect, useState } from "react";
-import { moveNumber } from "@insights/board.js";
-import { isMine } from "@insights/game.js";
 import { decodeGame } from "@insights/handoff.js";
-import { findSwings } from "@insights/story.js";
-import { Board } from "@/components/Board.jsx";
-import { ChancesArea } from "@/components/Chart.jsx";
-import { GameFrame, Position } from "@/components/GameFrame.jsx";
 import { Message } from "@/components/Message.jsx";
-import { openLibrary } from "@/games/library.js";
-import { PlayerRow } from "@/components/PlayerRow.jsx";
-import { readPlayers, saveHasExtension, savePlayers, saveViewed } from "@/games/saved.js";
-import { PROBLEMS, readGame, SiteError } from "@/games/sites.js";
+import { openLibrary } from "@/library/library.js";
+import { isReadable } from "@/library/lists.js";
+import { readPlayers, saveHasExtension, savePlayers, saveViewed } from "@/storage/saved.js";
+import { PROBLEMS, problemOf, readGame } from "@/library/sites.js";
 import { useAnalysis } from "@/hooks/useAnalysis.js";
 import { dropFlags, useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
-import { countUse, reportPlayer, sendCount } from "@/usage.js";
-import { GameView } from "@/pages/GameView.jsx";
-import { describeOutcome, formatTimeControl, moveName, siteName } from "@/text/describe.js";
+import { countUse, reportPlayer, sendCount } from "@/usage/usage.js";
+import { GameView } from "@/pages/game/GameView.jsx";
+import { Reading } from "@/pages/game/Reading.jsx";
+import { describeOutcome, formatTimeControl, siteName } from "@/text/describe.js";
 
-const SHORTEST_GAME = 10;
-const STANDS_OUT = 15;
+const ARRIVAL_FLAGS = ["from", "card", "move"];
 const NOT_FETCHED = {
   players: { you: {}, opponent: {} },
   side: "white",
   moves: [],
   positions: ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"],
 };
-
-const ARRIVAL_FLAGS = ["from", "card", "move"];
 
 function readArrival({ site, id, hash }) {
   const flags = new URLSearchParams(hash.slice(1));
@@ -86,7 +78,7 @@ function FetchedGame({ site, id, username, side }) {
       .then((found) => isCurrent && setState({ game: found }))
       .catch((err) => {
         console.error("Couldn't read the game", err);
-        const found = err instanceof SiteError ? err.problem : PROBLEMS.offline;
+        const found = problemOf(err, PROBLEMS.offline);
         if (!isCurrent) return;
         countUse(`problem_${found}`);
         setState({ problem: found });
@@ -102,7 +94,7 @@ function FetchedGame({ site, id, username, side }) {
   }
 
   if (game) return <ReadyGame game={game} />;
-  if (!problem) return <Reading site={site} />;
+  if (!problem) return <Reading game={{ ...NOT_FETCHED, site }} />;
   return (
     <Message
       title={t(`problem_${problem}`)}
@@ -154,7 +146,7 @@ function ReadyGame({ game, isFromCard = false, focus = null, isExample = false }
     reportPlayer(game);
   }, [game, isExample]);
 
-  if (game.moves.length < SHORTEST_GAME) {
+  if (!isReadable(game)) {
     return (
       <>
         {line}
@@ -174,81 +166,7 @@ function AnalysedGame({ game, line, isFromCard, focus }) {
 
   if (analysis.phase === "failed") return <Message title={t("problem_engine")}>{t("problem_engineWhy")}</Message>;
   if (analysis.phase === "reading") {
-    return <Reading site={game.site} game={game} line={line} chances={analysis.chances} focus={focus} />;
+    return <Reading game={game} line={line} chances={analysis.chances} focus={focus} />;
   }
   return <GameView game={game} analysis={analysis} line={line} isFromCard={isFromCard} focus={focus} />;
 }
-
-function Reading({ site, game = NOT_FETCHED, line = <BlankLine />, chances = [], focus = null }) {
-  const { t } = useText();
-  const plies = game.moves.length;
-  const read = Math.max(0, chances.length - 1);
-  const isRead = plies > 0 && read === plies;
-  const position = focus === null ? read : focus + 1;
-  const { you, opponent } = game.players;
-  const [biggest] = findSwings(chances)
-    .filter(({ ply, change }) => (isMine(game, ply) ? -change : change) >= STANDS_OUT)
-    .toSorted((a, b) => Math.abs(b.change) - Math.abs(a.change));
-
-  return (
-    <GameFrame
-      story={
-        <>
-          {line}
-          <h1>{t("reading")}</h1>
-          <section className="card">
-            <progress max={plies || 1} value={read} aria-label={t("reading")} />
-            <p>
-              {plies
-                ? isRead
-                  ? t("explaining")
-                  : t("readingMove", { move: moveNumber(Math.max(0, read - 1)), total: Math.ceil(plies / 2) })
-                : t("gettingGame", { site: siteName(site) })}
-            </p>
-            {biggest ? (
-              <div>
-                <h2>{t("standsOut")}</h2>
-                <p>
-                  {t("standsOutText", {
-                    move: moveName(game, biggest.ply),
-                    before: Math.round(biggest.before),
-                    after: Math.round(biggest.after),
-                  })}
-                </p>
-              </div>
-            ) : (
-              !isRead && <p>{t("nothingYet")}</p>
-            )}
-          </section>
-        </>
-      }
-      board={
-        <>
-          <PlayerRow {...opponent} fallback={plies ? t("opponentFallback") : ""} clock={null} />
-          <Position chance={chances[position] ?? chances[read] ?? 50}>
-            <Board
-              fen={game.positions[position]}
-              isFlipped={game.side === "black"}
-              label={t("board")}
-              hasLabels
-              site={site}
-            />
-          </Position>
-          <PlayerRow {...you} fallback={plies ? t("youFallback") : ""} clock={null} />
-        </>
-      }
-      chart={
-        <section className="chances">
-          <h2>{t("yourChances")}</h2>
-          <ChancesArea chances={chances} plies={plies} label={t("chancesLabel")} />
-        </section>
-      }
-    />
-  );
-}
-
-const BlankLine = () => (
-  <p className="game-line sweep" aria-hidden="true">
-    <span className="blank" style={{ width: 230, height: "0.8em" }} />
-  </p>
-);

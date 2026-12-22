@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
-import { patternOf } from "@/game/patterns.js";
-import { countDue, findPuzzles, hasPuzzles, lessonOf, orderPuzzles, RESULTS } from "@/game/practice.js";
+import { patternOf } from "@/library/patterns.js";
+import { countDue, findPuzzles, hasPuzzles, lessonOf, orderPuzzles, RESULTS } from "@/library/practice.js";
 import { describePuzzleBoard, startPuzzle } from "@/game/puzzle.js";
 import { describePracticeCard } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";

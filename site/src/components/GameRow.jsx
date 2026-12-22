@@ -1,13 +1,11 @@
-import { encodeGame } from "@insights/handoff.js";
 import { Board } from "@/components/Board.jsx";
 import { Link } from "@/components/Link.jsx";
+import { addressOf } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
 import { describeHeadline, describeOpponent, describeResult } from "@/text/describe.js";
 import "./GameRow.css";
 
 const RESULT_TONES = { won: "good", lost: "bad", drew: "" };
-
-export const addressOf = (game) => `/${game.site}/${game.id}#${encodeGame(game)}`;
 
 export function GameRow({ game, story, mark = null, className = "", children }) {
   const text = useText();

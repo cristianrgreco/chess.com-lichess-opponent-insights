@@ -1,6 +1,8 @@
 import { createGame } from "../src/game.js";
 import { decodeGame, encodeGame } from "../src/handoff.js";
 import { readGames, toGame } from "./support/games.js";
+import { recordedGame } from "./support/recorded-analysis.js";
+import { LINK_FROM_1_9_1 } from "./support/released-links.js";
 
 test("a link carries every game, with its clocks", () => {
   for (const data of readGames().slice(0, 60)) {
@@ -12,6 +14,21 @@ test("a link carries every game, with its clocks", () => {
     expect(decoded).toMatchObject({ side: game.side, result: game.result, ending: game.ending });
     decoded.moves.forEach(({ clock }, ply) => expect(clock).toBeCloseTo(game.moves[ply].clock, 1));
   }
+});
+
+test("still reads the links that version 1.9.1 of the extension makes", () => {
+  const { pathname, hash } = new URL(LINK_FROM_1_9_1, "https://example.com");
+  const [, site, id] = pathname.split("/");
+  const played = recordedGame("lichess-149");
+
+  expect(decodeGame({ site, id, hash })).toEqual({
+    ...played,
+    recorded: undefined,
+    speed: null,
+    players: { you: { name: "Some_body-1", rating: 1852 }, opponent: { name: "Opponent", rating: 1765 } },
+    finalClock: 7.3,
+  });
+  expect(played.moves.filter(({ uci }) => uci[4]).map(({ uci }) => uci)).toEqual(["e2e1q", "a7a8q", "g2g1q"]);
 });
 
 test("a link carries how much time was left at the end", () => {

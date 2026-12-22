@@ -1,4 +1,4 @@
-import { lasting, passing } from "@/games/storage.js";
+import { lasting, passing } from "@/storage/browser-storage.js";
 
 const DATABASE = "games";
 const STORE = "analyses";

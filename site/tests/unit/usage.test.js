@@ -1,6 +1,6 @@
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 
-vi.mock("@/reports.js", () => ({ sendReport: vi.fn() }));
+vi.mock("@/usage/reports.js", () => ({ sendReport: vi.fn() }));
 
 const DAY_MS = 86_400_000;
 const FLUSH_MS = 15_000;
@@ -9,8 +9,8 @@ let sendReport;
 
 async function openInNewTab() {
   vi.resetModules();
-  ({ sendReport } = await import("@/reports.js"));
-  usage = await import("@/usage.js");
+  ({ sendReport } = await import("@/usage/reports.js"));
+  usage = await import("@/usage/usage.js");
 }
 
 beforeEach(async () => {

@@ -1,8 +1,8 @@
 import { speedOf } from "@insights/clocks.js";
-import { readHasExtension, readLanguage } from "@/games/saved.js";
-import { lasting } from "@/games/storage.js";
-import { LONGEST_MESSAGE, RATING_BAND } from "@/report-limits.js";
-import { sendReport } from "@/reports.js";
+import { readHasExtension, readLanguage } from "@/storage/saved.js";
+import { lasting } from "@/storage/browser-storage.js";
+import { LONGEST_MESSAGE, RATING_BAND } from "@/usage/contract.js";
+import { sendReport } from "@/usage/reports.js";
 import { detectLanguage } from "@/text/index.js";
 
 const DAY_MS = 86_400_000;

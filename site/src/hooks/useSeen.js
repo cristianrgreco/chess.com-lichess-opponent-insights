@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { countUse } from "@/usage.js";
+import { countUse } from "@/usage/usage.js";
 
 export function useSeen(name) {
   return useCallback(

@@ -1,21 +1,8 @@
 import { Chess } from "chess.js";
-import {
-  arrowOf,
-  bestLineOf,
-  expectedMove,
-  isAllLearned,
-  isPlayedOut,
-  judge,
-  judgeOnLine,
-  mateQuiz,
-  movesFrom,
-  nextInsight,
-  openingMoment,
-  playAnswer,
-  quizOf,
-  replyLineOf,
-  turnOf,
-} from "@/game/moments.js";
+import { bestLineOf, replyLineOf } from "@/game/lines.js";
+import { arrowOf, openingMoment, turnOf } from "@/game/moments.js";
+import { expectedMove, isPlayedOut, judge, judgeOnLine, movesFrom, playAnswer } from "@/game/puzzle.js";
+import { isAllLearned, mateQuiz, nextInsight, quizOf } from "@/game/quiz.js";
 import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
 
 test("offers the lost game's turning move again", async () => {

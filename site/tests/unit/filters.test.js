@@ -1,5 +1,5 @@
-import { applyFilters, choicesOf } from "@/game/filters.js";
-import { costOf, countPatterns, patternOf } from "@/game/patterns.js";
+import { applyFilters, choicesOf } from "@/library/filters.js";
+import { costOf, countPatterns, patternOf } from "@/library/patterns.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, readableGames } from "../../../insights/tests/support/recorded-analysis.js";
 

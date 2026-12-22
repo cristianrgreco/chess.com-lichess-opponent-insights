@@ -6,7 +6,7 @@ import "./styles/base.css";
 import "./styles/buttons.css";
 import "./styles/blanks.css";
 import { App } from "./App.jsx";
-import { startCounting } from "./usage.js";
+import { startCounting } from "./usage/usage.js";
 
 startCounting();
 

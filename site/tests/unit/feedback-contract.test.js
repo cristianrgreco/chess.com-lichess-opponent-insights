@@ -1,4 +1,4 @@
-import { LONGEST_NOTE, REASONS } from "@/report-limits.js";
+import { LONGEST_NOTE, REASONS } from "@/usage/contract.js";
 import { describeCard } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { receiveReport } from "../../server/receive-report.js";
