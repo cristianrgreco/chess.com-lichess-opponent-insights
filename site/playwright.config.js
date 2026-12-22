@@ -1,12 +1,11 @@
 import { defineConfig } from "@playwright/test";
 
 const PORT = 5181;
+const REAL_ENGINE = "**/engine.spec.js";
 
 export default defineConfig({
   testDir: "tests/e2e",
-  timeout: 240_000,
   fullyParallel: true,
-  expect: { timeout: 100_000 },
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   workers: 2,
@@ -18,5 +17,15 @@ export default defineConfig({
     viewport: { width: 1280, height: 800 },
     contextOptions: { reducedMotion: "reduce" },
   },
+  projects: [
+    { name: "recorded engine", testIgnore: REAL_ENGINE, timeout: 30_000, expect: { timeout: 10_000 } },
+    {
+      name: "real engine",
+      testMatch: REAL_ENGINE,
+      timeout: 120_000,
+      expect: { timeout: 60_000 },
+      use: { hasRealEngine: true },
+    },
+  ],
   webServer: { command: `npx vite preview --port ${PORT}`, port: PORT, reuseExistingServer: false },
 });
