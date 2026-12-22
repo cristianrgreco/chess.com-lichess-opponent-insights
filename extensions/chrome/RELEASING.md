@@ -112,7 +112,10 @@ echo "GCP_WORKLOAD_IDENTITY_PROVIDER=projects/$PROJECT_NUMBER/locations/global/w
 In the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole):
 
 - **Account**: add the service account's email. Only one service account can be added per publisher.
-- **Publisher > Settings**: copy the publisher ID.
+- **Publisher > Settings**: copy the publisher ID. Turn on **Visibility** under **Item support**, and the emails for
+  **Item support issue received** and **Item review completed**, then press **Save changes**.
+- **Store listing**: leave **Support URL** empty. With an address there, the store sends players to it instead of
+  showing its own support form, which is where "Report a problem" in the extension leads.
 - Publishing requires 2-step verification on the Google account.
 
 Then set the repository variables (Settings > Secrets and variables > Actions > Variables), or:

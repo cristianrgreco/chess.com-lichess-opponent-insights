@@ -54,6 +54,14 @@ Everything here is public, including pull requests, CI logs and CI artifacts. Ne
 - Everything in AWS stays in the free tier. Check the current prices before adding a service, and tell the user what it costs.
 - Everything is in English and Russian. Change both together.
 
+## Setup done by hand
+
+Anything that has to be done by hand outside the repo, even once, goes in the package's setup docs in the same pull request: a command, a dashboard setting, a secret, an email to confirm. Otherwise nobody can set the project up again, or tell what was done.
+
+- Put it in its place among the setup steps, even if the feature is explained elsewhere: "Setting up AWS from scratch" in `api/DEPLOYING.md`, "First-time setup" in `site/DEPLOYING.md`, or "Recreating it" in `extensions/chrome/RELEASING.md`. Someone following only those steps has to end up with everything working.
+- Say what shows that it worked.
+- Before giving the user a command to run or a setting to change, check that it's in those docs.
+
 ## Before making a claim or a proposal
 
 Before telling the user that a service such as the Chrome Web Store, GitHub, AWS, Chess.com or Lichess can't do something, or how it behaves, check its current docs, try it where that's safe, and look at how others do it. Say what you checked and when, and say so when the docs don't cover it.
