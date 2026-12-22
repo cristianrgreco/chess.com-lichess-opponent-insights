@@ -1,7 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { copyBuildAsVersion, versionAt } from "./copy-build.mjs";
 
 const BRAVE = "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";
 const DEFAULT_PAGES = ["https://www.chess.com/play/online", "https://lichess.org"];
@@ -17,8 +17,7 @@ if (alreadyOpen) {
   process.exit(1);
 }
 
-fs.rmSync(extension, { recursive: true, force: true });
-fs.cpSync(dist, extension, { recursive: true });
+copyBuildAsVersion(versionAt(Date.now()), dist, extension);
 
 const pages = process.argv.slice(2);
 const brave = spawn(

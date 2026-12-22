@@ -39,9 +39,15 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
       if (!isCurrent) return;
       answers.current = remembering.answers;
       const started = performance.now();
-      const analysis = await analyseGame(game, remembering, { onUpdate: update, startsWithHook, focus });
+      const elapsed = () => Math.round(performance.now() - started);
+      let storyMs = null;
+      function onUpdate(next) {
+        if (hasStory(next)) storyMs ??= elapsed();
+        update(next);
+      }
+      const analysis = await analyseGame(game, remembering, { onUpdate, startsWithHook, focus });
       if (!isCurrent) return;
-      if (!known) sendCount({ type: "analysis", ms: Math.round(performance.now() - started) });
+      if (!known) sendCount({ type: "analysis", ms: elapsed(), storyMs });
       finish(analysis);
       await saveAnalysis(game, analysis);
     }
@@ -49,7 +55,7 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
       .catch((err) => {
         if (!isCurrent) return;
         console.error("Couldn't analyse the game", err);
-        sendCount({ type: "analysis", ms: null });
+        sendCount({ type: "analysis", ms: null, storyMs: null });
         countUse("problem_engine");
         finish({ phase: "failed" });
       })

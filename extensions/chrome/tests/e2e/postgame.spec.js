@@ -28,6 +28,7 @@ const analytics = {
   lichess: readJson("data", "lichess-analytics.json"),
   chesscom: readJson("data", "chesscom-analytics.json"),
 };
+const { version } = readJson("..", "..", "manifest.json");
 const postgameTab = (page) => page.getByRole("tab", { name: "Review" });
 const chesscomTab = (page) => page.locator(".ca_chesscom__postgame-tab");
 const card = (page) => page.locator(".ca_postgame");
@@ -64,7 +65,7 @@ test.describe("on Lichess", () => {
     const link = card(page).getByRole("link", { name: "Find the mate" });
     await expect(link).toHaveAttribute(
       "href",
-      /^https:\/\/chessgameinsights\.com\/lichess\/abcd1234#side=.*&from=card&move=\d+$/,
+      /^https:\/\/chessgameinsights\.com\/lichess\/abcd1234#side=.*&from=card&move=\d+&version=[\d.]+&why=failed$/,
     );
     await expect(link).toHaveAttribute("target", "_blank");
     expect(await heightOf(panel)).toEqual(height);
@@ -258,7 +259,7 @@ test.describe("on Chess.com", () => {
 
     await expect(card(page).getByRole("heading")).toHaveText(/^They missed your/);
     const link = card(page).getByRole("link", { name: "See what else happened" });
-    await expect(link).toHaveAttribute("href", engineCard.address);
+    await expect(link).toHaveAttribute("href", `${engineCard.address}&version=${version}`);
     expect(await bottomOf(link)).toBeLessThan(TOP_OF_CHESSCOMS_AD);
     expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
     await expect(chesscomTab(page)).toHaveCount(0);
@@ -418,7 +419,7 @@ test.describe("with the engine", () => {
     await expect(card(page)).toContainText("They put their bishop on c3, where your knight could take it.");
     await expect(card(page).getByRole("link", { name: "See how it went" })).toHaveAttribute(
       "href",
-      /&from=card&move=29$/,
+      /&from=card&move=29&version=[\d.]+$/,
     );
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
   });

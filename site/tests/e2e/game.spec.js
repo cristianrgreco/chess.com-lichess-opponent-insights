@@ -360,7 +360,7 @@ test("says when it's your turn, marks a wrong and a right move, and counts how i
 test("reports a visit from the card and what was useful, without saying who or which game", async ({ page }) => {
   const reports = await receiveReports(page, ["visit", "player", "card", "analysis", "feedback"]);
   const game = gameCalled("chesscom-031");
-  await page.goto(`${addressOf(game, { card: true, move: 26 })}&card=stockfish`);
+  await page.goto(`${addressOf(game, { card: true, move: 26 })}&card=stockfish&version=1.10.0`);
   await isExplained(page);
   await page.getByRole("button", { name: "Yes", exact: true }).click();
   await expect(page.getByText("Thanks, glad it helped.")).toBeVisible();
@@ -369,8 +369,8 @@ test("reports a visit from the card and what was useful, without saying who or w
   expect(Object.fromEntries(reports.map(({ type, ...report }) => [type, report]))).toEqual({
     visit: expect.objectContaining({ isNew: true, from: "card", hasExtension: true }),
     player: { site: "chesscom", rating: 1000, speed: "blitz" },
-    card: { hasStockfish: true },
-    analysis: { ms: expect.any(Number) },
+    card: { hasStockfish: true, version: "1.10.0", why: null },
+    analysis: { ms: expect.any(Number), storyMs: expect.any(Number) },
     feedback: {
       isUseful: true,
       reasons: [],

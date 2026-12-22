@@ -1,8 +1,12 @@
 import { vi } from "vitest";
+import { WITHOUT_STOCKFISH } from "@site/usage/contract.js";
 import { answerCardRequests, findCard } from "@/background/postgame.js";
 import { finishedGame, toLichessExport } from "../../finished-games.js";
 
-const ENGINE_CARD = { words: { title: "Level until move 52" } };
+const ENGINE_CARD = { words: { title: "Level until move 52" }, address: "https://example.com/1#card=stockfish" };
+const SHOWN_CARD = { ...ENGINE_CARD, address: `${ENGINE_CARD.address}&version=1.10.0` };
+const [STOPPED, SLOW, FAILED] = WITHOUT_STOCKFISH;
+const whyWithoutStockfish = ({ address }) => new URLSearchParams(new URL(address).hash).get("why");
 const toPayload = (game) => ({
   game: { site: "lichess", side: game.side, export: toLichessExport(game) },
   language: "en",
@@ -21,12 +25,17 @@ beforeEach(() => {
   };
   sendMessage = vi.fn(async () => ENGINE_CARD);
   tabs = { sendMessage: vi.fn(async () => {}) };
-  vi.stubGlobal("chrome", { offscreen, tabs, runtime: { sendMessage, onMessage: { addListener: vi.fn() } } });
+  const getManifest = () => ({ version: "1.10.0" });
+  vi.stubGlobal("chrome", {
+    offscreen,
+    tabs,
+    runtime: { sendMessage, getManifest, onMessage: { addListener: vi.fn() } },
+  });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
 test("opens the engine's page for one finished game, then closes it", async () => {
-  expect(await findCard(payload)).toEqual(ENGINE_CARD);
+  expect(await findCard(payload)).toEqual(SHOWN_CARD);
 
   expect(sendMessage).toHaveBeenCalledExactlyOnceWith({
     action: "ANALYSE_FINISHED_GAME",
@@ -68,9 +77,10 @@ test("stops only the analysis of the page that asks", async () => {
   listener({ action: "STOP_POSTGAME_ANALYSIS" }, { tab: { id: 1 } }, () => {});
 
   expect((await closed).hook.kind).toEqual("missedMate");
+  expect(whyWithoutStockfish(await closed)).toEqual(STOPPED);
   expect(await offscreen.hasDocument()).toBe(true);
   answer.resolve(ENGINE_CARD);
-  expect(await open).toEqual(ENGINE_CARD);
+  expect(await open).toEqual(SHOWN_CARD);
   expect(await offscreen.hasDocument()).toBe(false);
 });
 
@@ -79,8 +89,12 @@ test.each([
   ["can't start", () => offscreen.createDocument.mockRejectedValue(new Error("No page"))],
 ])("falls back to what the rules of chess show when the engine %s", async (_, arrange) => {
   arrange();
+  const card = await findCard(payload);
 
-  expect((await findCard(payload)).hook.kind).toEqual("missedMate");
+  expect(card.hook.kind).toEqual("missedMate");
+  expect(card.address).toContain("&card=rules");
+  expect(card.address).toContain("&version=1.10.0");
+  expect(whyWithoutStockfish(card)).toEqual(FAILED);
 });
 
 test("doesn't wait for ever", async () => {
@@ -91,6 +105,7 @@ test("doesn't wait for ever", async () => {
   await vi.advanceTimersByTimeAsync(30_000);
 
   expect((await card).hook.kind).toEqual("missedMate");
+  expect(whyWithoutStockfish(await card)).toEqual(SLOW);
   expect(offscreen.closeDocument).toHaveBeenCalledTimes(1);
   vi.useRealTimers();
 });
@@ -123,5 +138,5 @@ test("answers the page, even when the game can't be read", async () => {
   expect(listener({ action: "SOMETHING_ELSE" }, {}, () => {})).toBeUndefined();
   expect(listener({ action: "STOP_POSTGAME_ANALYSIS" }, {}, () => {})).toBeUndefined();
   expect(await ask({ action: "FIND_POSTGAME_CARD", payload: { game: { site: "lichess" } } })).toBeNull();
-  expect(await ask({ action: "FIND_POSTGAME_CARD", payload })).toEqual(ENGINE_CARD);
+  expect(await ask({ action: "FIND_POSTGAME_CARD", payload })).toEqual(SHOWN_CARD);
 });
