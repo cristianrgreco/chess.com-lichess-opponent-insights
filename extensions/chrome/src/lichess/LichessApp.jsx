@@ -12,6 +12,7 @@ import { layOutPreview } from "@/lichess/preview-layout.js";
 import { isSlim, VIEW_HEIGHT } from "@/lichess/tiles.js";
 import { VIEWS } from "@/lichess/views/index.js";
 import PostgameCard from "@/postgame/components/PostgameCard.jsx";
+import useRatingRequest from "@/postgame/hooks/useRatingRequest.js";
 import Facts from "@/shared/components/Facts.jsx";
 import Insight from "@/shared/components/Insight.jsx";
 import LoadError from "@/shared/components/LoadError.jsx";
@@ -46,6 +47,7 @@ export default function LichessApp({ gameInfo }) {
 
   const signedOut = SIGNED_OUT.has(connection);
   const card = usePostgameCard({ opponentColour: gameInfo.opponentColour, isSignedOut: signedOut });
+  const { asksForRating, closeRatingRequest } = useRatingRequest(card);
   const showsPostgame = card !== null && !leftPostgame;
   const isRoomy = width >= ROOMY_WIDTH;
   const tabs = card ? [...VIEWS, isRoomy ? POSTGAME : { ...POSTGAME, icon: <Flag /> }] : VIEWS;
@@ -117,7 +119,12 @@ export default function LichessApp({ gameInfo }) {
           role="tabpanel"
           aria-labelledby={`${panelId}-${POSTGAME.key}`}
         >
-          <PostgameCard card={card} site="lichess" stacks={isRoomy ? "when-long" : "always"} />
+          <PostgameCard
+            card={card}
+            site="lichess"
+            stacks={isRoomy ? "when-long" : "always"}
+            onCloseRating={asksForRating ? closeRatingRequest : null}
+          />
         </div>
       )}
     </section>

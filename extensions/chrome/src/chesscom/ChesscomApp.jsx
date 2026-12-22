@@ -12,6 +12,7 @@ import usePanelOpen from "@/chesscom/hooks/usePanelOpen.js";
 import usePostgameCard from "@/chesscom/hooks/usePostgameCard.js";
 import PostgameCard from "@/postgame/components/PostgameCard.jsx";
 import { describeCard } from "@/postgame/describe-hook.js";
+import useRatingRequest from "@/postgame/hooks/useRatingRequest.js";
 import Facts from "@/shared/components/Facts.jsx";
 import LoadError from "@/shared/components/LoadError.jsx";
 import Score from "@/shared/components/Score.jsx";
@@ -25,6 +26,7 @@ export default function ChesscomApp({ gameInfo }) {
   const summary = useMemo(() => userAnalytics && summarise(userAnalytics), [userAnalytics]);
   const { open, openWhileLoading, togglePanel } = usePanelOpen({ hasInsights: summary !== null });
   const card = usePostgameCard();
+  const { asksForRating, closeRatingRequest } = useRatingRequest(card);
   const content = useRef(null);
   const hasCard = card !== null;
 
@@ -44,7 +46,7 @@ export default function ChesscomApp({ gameInfo }) {
       <div ref={content} className="ca_chesscom__content" inert={!open}>
         {card && (
           <section className="ca_chesscom__postgame" aria-label={t("postgame")}>
-            <PostgameCard card={card} site="chesscom" />
+            <PostgameCard card={card} site="chesscom" onCloseRating={asksForRating ? closeRatingRequest : null} />
           </section>
         )}
         <header>

@@ -105,8 +105,16 @@
   height: 100%;
 }
 
+.ca_lichess__postgame .ca_postgame:has(.ca_rating) {
+  --ca-position-size: 152px;
+}
+
 .ca_lichess__postgame .ca_postgame--stacked {
   --ca-position-size: 104px;
+}
+
+.ca_lichess__postgame .ca_postgame--stacked:has(.ca_rating) {
+  --ca-position-size: 84px;
 }
 
 .ca_lichess--slim .ca_lichess__postgame .ca_postgame--stacked {
