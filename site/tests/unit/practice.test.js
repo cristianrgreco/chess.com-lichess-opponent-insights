@@ -1,7 +1,7 @@
 import { Chess } from "chess.js";
 import { analyseGame } from "@insights/analysis.js";
 import { patternOf } from "@/game/patterns.js";
-import { countDue, findPuzzles, lessonOf, orderPuzzles, RESULTS } from "@/game/practice.js";
+import { countDue, findPuzzles, hasPuzzles, lessonOf, orderPuzzles, RESULTS } from "@/game/practice.js";
 import { describePuzzleBoard, startPuzzle } from "@/game/puzzle.js";
 import { describePracticeCard } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
@@ -39,6 +39,14 @@ test("takes the player's own turning points, never from a game they won", () => 
 
 test("leaves out games that haven't been read yet", () => {
   expect(findPuzzles(games, () => undefined)).toEqual([]);
+});
+
+test("looks for one puzzle, and no further, to know whether there are any", () => {
+  const storyOf = vi.fn(({ id }) => stories.get(id));
+
+  expect(hasPuzzles(games, storyOf)).toBe(true);
+  expect(storyOf).toHaveBeenLastCalledWith(puzzles[0].game);
+  expect(hasPuzzles(games, () => undefined)).toBe(false);
 });
 
 test("can stick to one kind of mistake", () => {

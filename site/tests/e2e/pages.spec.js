@@ -62,7 +62,10 @@ const LISTED = ["chesscom-031", "chesscom-037", "chesscom-014", "chesscom-047", 
 const rows = (page) => page.locator(".game-row");
 
 const status = (page) => page.locator(".reading-status");
-const everythingRead = (page) => expect(status(page)).toHaveCount(0);
+async function everythingRead(page) {
+  await expect(page.locator("a.game-row")).not.toHaveCount(0);
+  await expect(status(page)).toHaveCount(0);
+}
 
 test("lists a player's games, and opens one", async ({ page }) => {
   await showGames(page, LISTED);
@@ -771,15 +774,16 @@ test("says when it's your turn, marks a wrong and a right move, and counts how i
   await page.goto(addressOf(gameCalled("chesscom-037"), { card: true }));
   const board = page.locator(".game__position .board");
   const play = playOn(board);
-  await expect(board).toHaveClass(/board--your-turn/);
-  await expect(card(page)).toContainText("Your turn");
-  await expect(card(page)).toContainText("Make your move on the board.");
+  await expect(board.locator(".board__prompt")).toHaveCSS("opacity", "1");
   await expect(board.locator(".board__prompt")).toHaveText("White to playFind the mate");
   await expect(board.locator(".board__prompt")).toHaveCSS("pointer-events", "none");
   await board.click({ position: { x: 5, y: 5 } });
   await expect(board.locator(".board__prompt")).toHaveCount(0);
   await board.click({ position: { x: 5, y: 5 } });
   await expect(board.locator(".board__prompt")).toHaveCount(0);
+  await expect(board).toHaveClass(/board--your-turn/);
+  await expect(card(page)).toContainText("Your turn");
+  await expect(card(page)).toContainText("Make your move on the board.");
 
   await play("e5", "g5");
   await expect(board.locator(".verdict--bad")).toBeVisible();
