@@ -27,7 +27,7 @@ With admin credentials for the account, in `api/`:
 
    AWS emails that address a link. Click it, because no alarm can reach you until you do. Without `budgetEmail`, the stack has no [alarms](#alarms) and no spending email. The address stays in AWS and never goes in the repo.
 
-   The three "quiet" alarms go off at first, because nobody has used anything yet. Each one clears after the first lookup on its site, or the first visit to the website.
+   Each of the five alarms then sends its first email, and "OK" means that it's working. On a new account, the three "quiet" ones go off instead, because nobody has used anything yet. Each sends its "OK" after the first lookup on its site, or the first visit to the website.
 
 2. Give the deploy jobs the role. The role trusts any job in the repo's `api` environment, which deploys the API, and its `website` environment, which deploys the website, so each shows apart under the repo's deployments. First create the environments if they're missing, and let only `main` use them:
 

@@ -26,6 +26,14 @@ Playwright traces record request headers. Any test that uses the real `LICHESS_P
 
 `PRIVACY.md` is the privacy policy that the Chrome Web Store listing links to. When a change affects what the extension stores or sends, or what the API logs, update it, the website's own privacy page (the `privacy_` texts in `site/src/text`) and the README's privacy section in the same pull request, and tell the user if the data disclosures in the store dashboard need to change too. A policy isn't enough for sending anything new from the browser: the store also requires the player's consent inside the extension (question 10 of its User Data FAQ), so raise it with the user first.
 
+## Setup done by hand
+
+Anything that has to be done by hand outside the repo, even once, goes in the package's setup docs in the same pull request: a command, a dashboard setting, a secret, an email to confirm. Otherwise nobody can set the project up again, or tell what was done.
+
+- Put it in its place among the setup steps, even if the feature is explained elsewhere: "Setting up AWS from scratch" in `api/DEPLOYING.md`, "First-time setup" in `site/DEPLOYING.md`, or "Recreating it" in `extensions/chrome/RELEASING.md`. On 22 December 2026 the command that turns the alarms on was only under the costs, so following the setup would have left them off.
+- Say what shows that it worked.
+- Before giving the user a command to run or a setting to change, check that it's in those docs.
+
 ## Other services
 
 Before telling the user that a service such as the Chrome Web Store, GitHub, AWS, Chess.com or Lichess can't do something, or how it behaves, check its current docs, try it where that's safe, and look at how others do it. Say what you checked and when, and say so when the docs don't cover it.
