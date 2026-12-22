@@ -45,6 +45,7 @@ const GAMES_BY_CARD = {
 
 const PLURAL_FORM = /_(?:one|few|many|other)$/;
 const PLACEHOLDERS = /\{(\w+)(?::\w+)?\}/g;
+const SAME_DETAIL = { movesCount: "moves" };
 const LONGEST_HEADLINE = 50;
 
 let analysed;
@@ -104,17 +105,17 @@ test("the recorded games tell every story, and every kind of card", () => {
 });
 
 test("both languages have the same messages, with the same details", () => {
-  const read = ({ messages }) =>
-    new Map(
-      Object.entries(messages).map(([key, message]) => [
-        key.replace(PLURAL_FORM, ""),
-        Array.from(new Set(Array.from(message.matchAll(PLACEHOLDERS), ([, name]) => name))).toSorted(),
-      ]),
-    );
-  const english = read(LANGUAGES.en);
-  const russian = read(LANGUAGES.ru);
+  const detailsOf = ({ messages }) => {
+    const details = {};
+    for (const [key, message] of Object.entries(messages)) {
+      const names = Array.from(message.matchAll(PLACEHOLDERS), ([, name]) => SAME_DETAIL[name] ?? name);
+      const name = key.replace(PLURAL_FORM, "");
+      details[name] = new Set([...(details[name] ?? []), ...names]);
+    }
+    return details;
+  };
 
-  expect([...russian.keys()].toSorted()).toEqual([...english.keys()].toSorted());
+  expect(detailsOf(LANGUAGES.ru)).toEqual(detailsOf(LANGUAGES.en));
 });
 
 test.each(Object.entries(LANGUAGES))("%s has every plural form that it uses", (code, { messages }) => {
