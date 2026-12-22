@@ -103,7 +103,7 @@ The [privacy policy](PRIVACY.md) has the details.
 
 ## How it works
 
-The extension reads who you're playing from the game page and asks the API about them. The API fetches their recent games and ratings from the site, works out the insights and sends them back.
+**When a game starts**, the extension reads who you're playing from the game page and asks the API about them. The API fetches their recent games and ratings from the site, works out the insights and sends them back.
 
 ```mermaid
 flowchart TB
@@ -111,6 +111,16 @@ flowchart TB
     api -- "insights" --> extension
     api <-- "games, ratings" --> chesscom["Chess.com API"]
     api <-- "games, ratings" --> lichess["Lichess API"]
+```
+
+**When it's over**, nothing goes through the API. The extension reads the finished game and analyses it with Stockfish in your browser, then shows a card about the move that mattered most. The card's link carries the whole game after the `#`, which browsers never send to a server, and the website analyses it in your browser too. It gets your other games straight from Chess.com and Lichess.
+
+```mermaid
+flowchart TB
+    page["Finished game<br>(Chess.com or Lichess)"] -- "moves, clocks" --> stockfish["Extension<br>(Stockfish)"]
+    stockfish -- "turning point" --> card["Card beside the board"]
+    card -- "the game, in the link" --> website["Chess Game Insights<br>(Stockfish)"]
+    website -- "counts of what's used, answers" --> report["Report<br>(AWS Lambda)"]
 ```
 
 | Folder                                    | What's in it                                                                                                  |

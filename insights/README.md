@@ -4,6 +4,18 @@ Explains a finished chess game: what kind of game it was, which moves mattered a
 
 It returns facts, not sentences, so each language can be written properly. For example, `{ kind: "fork", targets: ["q", "n"] }`.
 
+## Modules, and the words they use
+
+| Module                 | What it does                                                                                                                                         |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parsers/`, `game.js`  | Read a finished game from Chess.com or Lichess into one shape, with every position.                                                                  |
+| `hook.js`, `missed.js` | Find the **hook**: the most striking thing about the game, found without an engine.                                                                  |
+| `chances.js`           | Turns the engine's score of a position into a **chance**: how likely the player is to win, from 0 to 100.                                            |
+| `story.js`             | Tells the **story**: what kind of game it was, and its **turn**, the move that decided it. Also picks the **moments**: the other moves worth a look. |
+| `explain.js`           | Gives a move its **reason**, such as a fork or a missed mate.                                                                                        |
+| `analysis.js`          | Asks the engine, and puts all of this together (`analyseGame`).                                                                                      |
+| `handoff.js`           | Packs a whole game into a link, the **handoff** from the extension's card to the website.                                                            |
+
 ## Two kinds of insight
 
 - **With an engine** (`analyseGame`): the whole story, for the website and the extension's card. It reads every position quickly, looks again at the biggest swings, then explains the moves that mattered. A reason is only given when a quick search and one four times deeper agree, or when a third search, deeper still, backs one of them.

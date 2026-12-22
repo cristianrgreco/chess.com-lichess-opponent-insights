@@ -2,8 +2,11 @@
 
 Finds the turning point of a finished game from Chess.com or Lichess, and explains it. It's called Chess Game Insights, at https://chessgameinsights.com. The name is in `src/text`, `index.html` and `scripts/social-image.html`, and the address in `.env`. How it's hosted is in [Deploying](DEPLOYING.md).
 
+It uses the code in `../insights`, so that needs its packages too:
+
 ```bash
-npm install
+npm ci --prefix ../insights
+npm ci
 npm run dev
 ```
 
@@ -40,7 +43,7 @@ Then open http://localhost:5180 and type a username.
 
 - Every page with a board uses `GameFrame`, so the board has the same size and place while a game is read, reviewed or replayed. It stays in view beside the story, with the chart under it. The board is as big as it can be with the chart still in view: about half of the page, less in a short window. The page grows to 1520px.
 - Text is 13, 15 or 17px, section headings 20px, card headings 22px. The chequered background is only behind the top of the home page and fades out below it: across a whole page it looked amateurish and competed with the board.
-- Secondary buttons have a border on the page and a fill inside cards. The one green button is the main thing to do.
+- Secondary buttons have a border on the page and a fill inside cards. The one teal button is the main thing to do.
 
 ## Text
 
