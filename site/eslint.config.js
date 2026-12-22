@@ -16,6 +16,27 @@ export default defineConfig([
     extends: [reactHooks.configs.flat.recommended],
     languageOptions: { globals: globals.browser },
   },
+  {
+    files: ["src/{board,engine,game,text}/**/*.{js,jsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^@/",
+              message:
+                "The extension bundles this folder, and @/ is the extension's own src there. Use a relative import.",
+            },
+            {
+              regex: "^\\.\\./(?!(?:board|engine|game|text)/)",
+              message: "The extension bundles this folder, so it can only import from board, engine, game and text.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   { files: ["*.js", "server/**/*.js"], languageOptions: { globals: globals.node } },
   { files: ["scripts/**/*.js"], languageOptions: { globals: { ...globals.browser, ...globals.node } } },
   {

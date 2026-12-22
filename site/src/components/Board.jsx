@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { columnOf, followPieces, readPieces, rowOf, squareName } from "@/components/pieces.js";
-import { ARROWS, drawArrow, inkOn } from "@/board-colours.js";
+import { columnOf, followPieces, readPieces, rowOf, squareName } from "@/board/pieces.js";
+import { ARROWS, drawArrow, inkOn } from "@/board/colours.js";
 import { useBoardColours } from "@/hooks/useBoards.js";
 import { useText } from "@/hooks/useText.js";
 

@@ -1,5 +1,5 @@
-import { costOf } from "@/game/patterns.js";
-import { findMarks } from "@/games/saved.js";
+import { costOf } from "@/library/patterns.js";
+import { findMarks } from "@/storage/saved.js";
 
 const SHOWN = 3;
 

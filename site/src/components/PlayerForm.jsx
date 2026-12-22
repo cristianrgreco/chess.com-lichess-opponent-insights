@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { readPlayers, savePlayers } from "@/games/saved.js";
-import { toUsername } from "@/games/username.js";
+import { readPlayers, savePlayers } from "@/storage/saved.js";
+import { toUsername } from "@/library/username.js";
 import { navigate } from "@/hooks/useLocation.js";
-import { countUse } from "@/usage.js";
+import { countUse } from "@/usage/usage.js";
 import { useText } from "@/hooks/useText.js";
 
 const FIELDS = [

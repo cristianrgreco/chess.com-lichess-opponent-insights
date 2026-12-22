@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { countUse } from "@/usage.js";
+import { countUse } from "@/usage/usage.js";
 
 export function useSeen(name) {
   const element = useRef(null);

@@ -38,9 +38,9 @@ import { PointerContext } from "@/hooks/usePointer.js";
 import { navigate } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
-import { readLearned, saveFinished, saveLearned } from "@/games/saved.js";
+import { readLearned, saveFinished, saveLearned } from "@/storage/saved.js";
 import { useText } from "@/hooks/useText.js";
-import { countUse } from "@/usage.js";
+import { countUse } from "@/usage/usage.js";
 import { describeAdvice, describeHeadline, moveName, slipBehindSuccess } from "@/text/describe.js";
 import { describeCard, describePrompt } from "@/text/describe-card.js";
 

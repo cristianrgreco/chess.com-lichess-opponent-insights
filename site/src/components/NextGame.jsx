@@ -1,11 +1,11 @@
 import { addressOf, GameRow } from "@/components/GameRow.jsx";
 import { Link } from "@/components/Link.jsx";
-import { applyFilters, readChosen } from "@/game/filters.js";
-import { findPuzzles } from "@/game/practice.js";
-import { findMarks, keyOf } from "@/games/saved.js";
+import { applyFilters, readChosen } from "@/library/filters.js";
+import { findPuzzles } from "@/library/practice.js";
+import { findMarks, keyOf } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { gamesAddress } from "@/hooks/useLocation.js";
-import { countUse } from "@/usage.js";
+import { countUse } from "@/usage/usage.js";
 import { useText } from "@/hooks/useText.js";
 
 function findNext(games, game, chosen, storyOf) {

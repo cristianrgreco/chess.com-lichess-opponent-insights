@@ -6,13 +6,13 @@ import { PlayerForm } from "@/components/PlayerForm.jsx";
 import { REVIEWS_URL, SOURCE_URL, STORE_URL } from "@/config.js";
 import { arrowOf, isPlain, toneOf, turnOf } from "@/game/moments.js";
 import { markMove } from "@/game/puzzle.js";
-import { findWorthALook } from "@/game/worth-a-look.js";
-import { keyOf, readHasExtension, readPlayers } from "@/games/saved.js";
+import { findWorthALook } from "@/library/worth-a-look.js";
+import { keyOf, readHasExtension, readPlayers } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
 import EXAMPLES from "@/pages/examples.json";
-import { countUse } from "@/usage.js";
+import { countUse } from "@/usage/usage.js";
 import {
   describeHeadline,
   describeOpponent,

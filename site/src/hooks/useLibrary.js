@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { getLibrary, horizonOf, isReadable, shownGames, subscribe } from "@/games/library.js";
-import { keyOf } from "@/games/saved.js";
+import { getLibrary, horizonOf, isReadable, shownGames, subscribe } from "@/library/library.js";
+import { keyOf } from "@/storage/saved.js";
 
 export function useLibrary() {
   const library = useSyncExternalStore(subscribe, getLibrary);

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { ISSUES_URL, POLICY_URL } from "@/config.js";
-import { forgetLibrary } from "@/games/library.js";
-import { forgetEverything } from "@/games/saved.js";
+import { forgetLibrary } from "@/library/library.js";
+import { forgetEverything } from "@/storage/saved.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
-import { forgetUsage, readIsUncounted, saveIsUncounted } from "@/usage.js";
+import { forgetUsage, readIsUncounted, saveIsUncounted } from "@/usage/usage.js";
 import { useText } from "@/hooks/useText.js";
 
 const SECTIONS = ["reads", "keeps", "receives", "host"];

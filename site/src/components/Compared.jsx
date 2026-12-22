@@ -1,5 +1,5 @@
 import { speedOf } from "@insights/clocks.js";
-import { keyOf } from "@/games/saved.js";
+import { keyOf } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { useSeen } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";

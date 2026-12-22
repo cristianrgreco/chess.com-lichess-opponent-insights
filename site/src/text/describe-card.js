@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import { moveNumber } from "@insights/board.js";
-import { expectedMove, isFair, isFound, isPlain, isPlayedOut, toneOf, turnOf } from "@/game/moments.js";
+import { expectedMove, isFair, isFound, isPlain, isPlayedOut, toneOf, turnOf } from "../game/moments.js";
 import {
   describeDecision,
   describeMoment,
@@ -10,7 +10,7 @@ import {
   formatMoves,
   moveName,
   nameMove,
-} from "@/text/describe.js";
+} from "./describe.js";
 
 export function describeCard(text, game, analysis, options) {
   const { view, moment, quiz, reply, isRevealed, objection = null, canContinue = false } = options;

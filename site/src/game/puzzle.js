@@ -1,5 +1,5 @@
 import { Chess } from "chess.js";
-import { expectedMove, movesFrom } from "@/game/moments.js";
+import { expectedMove, movesFrom } from "./moments.js";
 
 export const startPuzzle = (quiz) => ({
   quiz,

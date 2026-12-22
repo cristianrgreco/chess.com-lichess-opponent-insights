@@ -1,6 +1,6 @@
 import { analyseGame } from "@insights/analysis.js";
-import { applyFilters, choicesOf } from "@/game/filters.js";
-import { costOf, countPatterns, patternOf } from "@/game/patterns.js";
+import { applyFilters, choicesOf } from "@/library/filters.js";
+import { costOf, countPatterns, patternOf } from "@/library/patterns.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
 import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";

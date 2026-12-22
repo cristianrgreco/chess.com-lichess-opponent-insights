@@ -1,4 +1,4 @@
-import { inkOn, luminanceOf, readFlag, toFlag, USUAL_COLOURS } from "@/board-colours.js";
+import { inkOn, luminanceOf, readFlag, toFlag, USUAL_COLOURS } from "@/board/colours.js";
 
 test("carries both colours in a link", () => {
   expect(toFlag(USUAL_COLOURS.lichess)).toEqual("f0d9b5-b58863");

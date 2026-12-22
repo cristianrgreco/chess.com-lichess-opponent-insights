@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { passing } from "@/games/storage.js";
+import { passing } from "@/storage/browser-storage.js";
 
 const MOVED = "site:moved";
 const readAddress = () => window.location.pathname + window.location.search + window.location.hash;

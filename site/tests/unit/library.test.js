@@ -1,4 +1,4 @@
-import { horizonOf, joinLists, shownGames } from "@/games/library.js";
+import { horizonOf, joinLists, shownGames } from "@/library/library.js";
 
 const game = (id, playedAt, site = "chesscom") => ({ site, id, side: "white", moves: [{ uci: "e2e4" }], playedAt });
 const idsOf = (games) => games.map(({ id }) => id).join("");

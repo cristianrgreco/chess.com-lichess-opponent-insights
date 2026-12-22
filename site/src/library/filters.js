@@ -1,5 +1,5 @@
 import { speedOf } from "@insights/clocks.js";
-import { costOf, patternOf } from "@/game/patterns.js";
+import { costOf, patternOf } from "@/library/patterns.js";
 
 const ENDINGS = ["checkmate", "resignation", "time"];
 const SPEEDS = ["ultraBullet", "bullet", "blitz", "rapid", "classical"];

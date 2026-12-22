@@ -1,9 +1,9 @@
 import { analyseGame } from "@insights/analysis.js";
 import { createBrowserEngine, readingCapacity } from "@/engine/browser-engine.js";
 import { createRememberingEngine } from "@/engine/remembering-engine.js";
-import { keyOf, readAnalysis, readList, readStory, saveAnswers, saveList, saveStory } from "@/games/saved.js";
-import { readGames, SiteError } from "@/games/sites.js";
-import { countUse, reportPlayer } from "@/usage.js";
+import { keyOf, readAnalysis, readList, readStory, saveAnswers, saveList, saveStory } from "@/storage/saved.js";
+import { readGames, SiteError } from "@/library/sites.js";
+import { countUse, reportPlayer } from "@/usage/usage.js";
 
 const PAGE = 30;
 const MOST_SAVED = 300;
