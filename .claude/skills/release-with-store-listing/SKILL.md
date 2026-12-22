@@ -71,9 +71,9 @@ The **Submit to Chrome Web Store** job finds the upload from step 2 and only sub
 
 If it fails, nothing is submitted, but the draft already holds the package and the listing: the user can press **Submit for review** in the dashboard, choosing to publish once approved. See the `release` skill for the other cases.
 
-## 5. After the review
+## 5. Finish without waiting for the review
 
-As in the `release` skill. A new listing goes live with the version.
+As in step 3 of the `release` skill. A new listing goes live with the version.
 
 ## Updating the listing without a new version
 
