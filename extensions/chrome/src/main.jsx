@@ -5,11 +5,11 @@ import LichessFinishedGame from "./lichess/LichessFinishedGame";
 import ChesscomPageWrapper from "./chesscom/ChesscomPageWrapper";
 import { getLichessGameInfo, isLichessGamePage, readOwnFinishedGame } from "./lichess/game-info.js";
 import { isChesscomGamePage } from "./chesscom/game-info.js";
-import { watchGames } from "./postgame/watch-games.js";
+import { stopAnalysis } from "./postgame/request-card.js";
 
 const CHESSCOM_GAME_CHECK_INTERVAL_MS = 100;
 
-watchGames(window);
+window.addEventListener("pagehide", stopAnalysis);
 
 if (document.location.hostname === "lichess.org" && isLichessGamePage(document)) {
   renderLichessApp();

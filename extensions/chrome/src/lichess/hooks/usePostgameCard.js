@@ -1,13 +1,8 @@
 import { useEffect, useState } from "react";
 import { SHORTEST_GAME } from "@insights/game.js";
-import {
-  fetchFinishedLichessGame,
-  getLichessGameId,
-  isLichessGameOver,
-  isPlayingOnLichess,
-} from "@/lichess/finished-game.js";
+import { fetchFinishedLichessGame, getLichessGameId, isLichessGameOver } from "@/lichess/finished-game.js";
 import { createLinkCard } from "@/postgame/create-card.js";
-import { canRequestCards, requestCard, stopAnalysis } from "@/postgame/request-card.js";
+import { canRequestCards, requestCard } from "@/postgame/request-card.js";
 
 const READING = { isReading: true };
 
@@ -31,10 +26,6 @@ async function findCard({ location, opponentColour }, signal) {
 export default function usePostgameCard({ opponentColour, isSignedOut, hasFinished = false }) {
   const [isOver, setIsOver] = useState(hasFinished);
   const [found, setFound] = useState(undefined);
-
-  useEffect(() => {
-    if (isPlayingOnLichess(document)) stopAnalysis();
-  }, []);
 
   useEffect(() => {
     if (isOver) return undefined;

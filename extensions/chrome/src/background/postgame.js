@@ -4,7 +4,6 @@ import { readGame } from "@/postgame/read-game.js";
 
 const ANALYSIS_PAGE = "src/offscreen/index.html";
 const LONGEST_ANALYSIS_MS = 30_000;
-const LONGEST_ANSWER_MS = 500;
 
 const requests = new Set();
 let analyses = 0;
@@ -15,17 +14,6 @@ const giveUpAfter = (ms) => new Promise((resolve) => setTimeout(() => resolve(nu
 const whenStopped = (signal) =>
   new Promise((resolve) => signal.addEventListener("abort", () => resolve(null), { once: true }));
 
-const isPlayingIn = ({ id }) =>
-  Promise.race([
-    chrome.tabs.sendMessage(id, { action: "IS_GAME_ON" }).catch(() => false),
-    giveUpAfter(LONGEST_ANSWER_MS),
-  ]);
-
-async function isAnyGameOn() {
-  const tabs = await chrome.tabs.query({});
-  const answers = await Promise.all(tabs.map(isPlayingIn));
-  return answers.includes(true);
-}
 const onPage = (step) => (pageSteps = pageSteps.then(step, step));
 
 const openAnalysisPage = () =>
@@ -70,9 +58,7 @@ export async function findCard(payload, tabId = null) {
   const request = { tabId, stop: () => controller.abort() };
   requests.add(request);
   try {
-    const mayAnalyse = !(await isAnyGameOn()) && !signal.aborted;
-    const card = mayAnalyse ? await analyse(payload, { tabId, signal }) : null;
-    return (!signal.aborted && card) || createFactCard(game);
+    return (await analyse(payload, { tabId, signal })) ?? createFactCard(game);
   } finally {
     requests.delete(request);
   }
@@ -83,18 +69,9 @@ const stopAnalysesOf = (tabId) =>
     if (request.tabId === tabId) request.stop();
   });
 
-export function stopAnalyses() {
-  requests.forEach((request) => request.stop());
-  return closeAnalysisPage().catch((err) => console.error("Couldn't stop the analysis", err));
-}
-
 export function answerCardRequests() {
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === "STOP_POSTGAME_ANALYSIS") {
-      stopAnalyses();
-      return undefined;
-    }
-    if (message.action === "STOP_OWN_POSTGAME_ANALYSIS") {
       stopAnalysesOf(sender.tab?.id ?? null);
       return undefined;
     }

@@ -36,7 +36,7 @@ function stopEngineOf(tabId) {
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.action === "STOP_OWN_POSTGAME_ANALYSIS") stopEngineOf(sender.tab?.id);
+  if (message.action === "STOP_POSTGAME_ANALYSIS") stopEngineOf(sender.tab?.id);
   if (message.action !== "ANALYSE_FINISHED_GAME") return undefined;
   findCard(message.payload).then(sendResponse, (err) => {
     console.error("Couldn't analyse the finished game", err);
