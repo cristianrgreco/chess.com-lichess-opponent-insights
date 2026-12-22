@@ -8,9 +8,9 @@ Chess Game Insights, at chessgameinsights.com: it finds the turning point of the
 
 ## Code that the extension ships too
 
-The extension's card uses files from `src/board`, `src/engine`, `src/game` and `src/text`.
+The extension's card uses files from `src/board`, `src/engine`, `src/game` and `src/text`, and the store's addresses in `src/config.js`.
 
-- Import by relative path or `@insights/` there, and only from those four folders. In the extension's build, `@/` means the extension's own `src`. ESLint rejects the rest.
+- In those four folders, import by relative path or `@insights/`, and only from each other. In the extension's build, `@/` means the extension's own `src`. ESLint rejects the rest.
 - After changing one of those files, run the extension's `npm test` and `npm run build` too, and its `longest-phrases.spec.js` if the card's text got longer. A test there also compares `tests/e2e/data/headlines.json` with the `headline_` texts.
 
 ## What it says

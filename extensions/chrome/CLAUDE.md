@@ -111,7 +111,18 @@ It shows the one thing most worth knowing about the game, from Stockfish, and li
 - The card has to fit its longest text in both languages: `longest-phrases.spec.js` checks every kind of card, with the real games in `tests/e2e/data/finished-games.json`. When adding a kind, add a game for it there.
 - The card and the website draw the board in the player's own colours (`read-board-colours.js`). Neither site gives the theme a name that both share: Chess.com's image addresses hold random IDs. So the extension samples a light and a dark square from the board's own image, and falls back to the site's default, which is green on Chess.com and brown on Lichess. Don't copy the player's pieces: Chess.com's aren't free to use, and many of Lichess's forbid commercial use.
 
-How the sites mark the end of a game, checked in December 2026:
+### "Rate us" and "Report a problem"
+
+These links show under every card after a player's first five games, until they click the cross (`rating-request.js`). The user asked for as little friction as possible, and for nothing cleverer than that (22 December 2026): no dialog, no stars of our own, no waiting for a win, and no hiding the line when a link is clicked or after some time.
+
+- Both links are always there together, with the same words for everyone. Don't send happy players to the reviews and unhappy ones elsewhere, and don't offer anything for a rating: the store's policies forbid manipulating ratings.
+- It's in `chrome.storage.sync`, so closing it on one computer closes it on the others. Nothing is sent, so nobody knows how many clicked: compare the store's ratings instead.
+- "Report a problem" opens the store's support page, not GitHub, where players would need an account. The user turned on the store's support hub on 22 December 2026 (**Settings**, **Item support**, in the dashboard). The page still sends players on to GitHub's issues until a release goes out with the listing's support URL removed.
+- To see it, run `chrome.storage.sync.set({ ratingRequest: { games: 5 } })` in the extension's service worker, then finish a game.
+
+### How the sites mark the end of a game
+
+Checked in December 2026:
 
 - **Chess.com:** `.result-row .game-result` has the result. The link in its window says how the game ended, after the `#`, in every language. `.game-over-modal-header-whiteWon` and `blackWon` are left out when the player won. Resign and draw buttons are only there for players, which is how `finished-game.js` tells your game from one you're watching. We read that in Chess.com's own code, but haven't seen it signed in yet.
 - **Chess.com's times** don't include a move that was never made, such as the think before resigning or running out of time. `inferTimeControl` allows for that.

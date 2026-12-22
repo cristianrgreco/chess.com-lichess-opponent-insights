@@ -58,6 +58,8 @@ Everything here is public, including pull requests, CI logs and CI artifacts. Ne
 
 Before telling the user that a service such as the Chrome Web Store, GitHub, AWS, Chess.com or Lichess can't do something, or how it behaves, check its current docs, try it where that's safe, and look at how others do it. Say what you checked and when, and say so when the docs don't cover it.
 
+Before proposing to remove or replace something that players use, find out why it's there: look in the guidance, the READMEs, and the pull request that added it (`git log -S'<name>'`). If the reason isn't written down, ask the user, then write it where the next session will find it. The Lichess sign-in, for example, is there for Lichess's limits, and the user had to point that out when Claude proposed dropping it.
+
 ## Pull requests, merging and releases
 
 `main` only takes pull requests, merged by squashing. Label those that add or change features `enhancement`, so the next release is a minor version. Say in the pull request what merging it will do, because a merge can deploy the API or the website at once (step 1 of the `merge` skill).

@@ -9,9 +9,14 @@ The Lambda function that looks up an opponent's last games and returns how they 
 ## Asking Chess.com and Lichess
 
 - Check any change to what the API asks for against the real site, with the live tests or a script, before merging: merging deploys it. Mocks only show what you expect. For example, Lichess's game export is one streamed response that can hold more games than asked for: asking for 64 streams 90. `fetchGames` stops reading at the 64th game.
-- Ask a site for one thing at a time. Lichess limits how many exports an account runs at once, and Chess.com may answer 429 to requests sent in parallel. Lichess also slows exports from IP addresses it takes for proxies, which some Lambda containers get: see the `check-production` skill.
 - Every request that the API makes to the sites names the app and our website in its `User-Agent` (`upstream.js`). Lichess's API docs require one, and Chess.com uses the contact details in it to get in touch before blocking an app (both read on 22 December 2026).
 - API Gateway ends a request after 29 seconds with a 504 that the extension can't read. `timeouts.deadlineMs` stays below that, and each upstream timeout below the deadline.
+
+Both sites limit how much we can ask for, and all our players share the API's addresses, so it asks a site for one thing at a time. Read the limits again before changing who sends a request, how many go at once, or whether a token goes with it. On 22 December 2026 they were:
+
+- **Lichess** counts game exports by account when a token is sent, 3 at once, and by IP address when it isn't, 2 at once (`download` in `Limiters.scala`, in `lichess-org/lila`). So the sign-in gives each player their own limit. That's new: the code changed on 22 December 2026 (commit `199482d8`), and until then an address could only have 2 at once whether or not a token was sent. We only read the code, so we don't know when it reached lichess.org. It sends 30 games a second with a token and 25 without. Its API docs ask for one request at a time, and for a minute's wait after a 429.
+- **Lichess also slows exports** from IP addresses it takes for proxies, which some Lambda containers get: see the `check-production` skill.
+- **Chess.com** needs no sign-in, and has no token to send. Requests sent one after another are unlimited, but any sent in parallel may get a 429, and unusual activity can get the app blocked ("Rate Limiting" in its [API docs](https://www.chess.com/news/view/published-data-api)).
 
 ## Reading what they answer
 
