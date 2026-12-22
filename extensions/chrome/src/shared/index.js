@@ -7,7 +7,6 @@ export { default as Score } from "@/shared/components/presentational/Score.jsx";
 export { default as ScoreOutline } from "@/shared/components/presentational/ScoreOutline.jsx";
 
 export { default as useUserAnalyticsData } from "@/shared/hooks/useUserAnalyticsData.js";
-export { default as usePreferences } from "@/shared/hooks/usePreferences.js";
 
 export * as api from "@/shared/api";
 export * from "@/shared/constants";

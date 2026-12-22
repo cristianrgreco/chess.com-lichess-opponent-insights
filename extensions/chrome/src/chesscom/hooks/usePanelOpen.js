@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
-import { readPanelOpen, savePanelOpen } from "@/chesscom/panel-preference.js";
+import { readStored, store } from "@/shared/storage.js";
+
+const PANEL_OPEN = "chesscomPanelOpen";
 
 export default function usePanelOpen({ hasInsights }) {
   const [savedOpen, setSavedOpen] = useState(null);
@@ -8,7 +10,7 @@ export default function usePanelOpen({ hasInsights }) {
   const open = choice ?? false;
 
   useEffect(() => {
-    readPanelOpen().then(setSavedOpen);
+    readStored("local", PANEL_OPEN, true).then(setSavedOpen);
   }, []);
 
   if (choice === null && hasInsights && savedOpen !== null) {
@@ -20,7 +22,7 @@ export default function usePanelOpen({ hasInsights }) {
 
   function togglePanel() {
     setChoice(!open);
-    savePanelOpen(!open);
+    store("local", PANEL_OPEN, !open);
   }
 
   return { open, openWhileLoading, togglePanel };

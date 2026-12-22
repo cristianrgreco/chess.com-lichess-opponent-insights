@@ -47,10 +47,9 @@ function renderLichessApp() {
     side.appendChild(rootDiv);
   }
 
-  const port = chrome.runtime.connect({ name: "ca-port" });
   ReactDOM.createRoot(rootDiv).render(
     <React.StrictMode>
-      <LichessApp port={port} gameInfo={gameInfo} />
+      <LichessApp gameInfo={gameInfo} />
     </React.StrictMode>,
   );
 }
@@ -61,10 +60,9 @@ function renderLichessFinishedGame() {
 
   const rootDiv = document.createElement("div");
   document.querySelector(".analyse__side .game__meta").insertAdjacentElement("afterend", rootDiv);
-  const port = chrome.runtime.connect({ name: "ca-port" });
   ReactDOM.createRoot(rootDiv).render(
     <React.StrictMode>
-      <LichessFinishedGame port={port} {...game} />
+      <LichessFinishedGame {...game} />
     </React.StrictMode>,
   );
 }
