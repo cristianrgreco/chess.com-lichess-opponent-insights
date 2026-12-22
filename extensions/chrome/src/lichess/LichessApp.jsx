@@ -13,6 +13,7 @@ import {
 } from "@/lichess/components/presentational/ViewLabels.jsx";
 import useLichessAuth, { CONNECTION } from "@/lichess/hooks/useLichessAuth.js";
 import usePostgameCard from "@/lichess/hooks/usePostgameCard.js";
+import useSavedTab from "@/lichess/hooks/useSavedTab.js";
 import useWidth from "@/lichess/hooks/useWidth.js";
 import {
   boardFrame,
@@ -43,10 +44,10 @@ import {
   summarise,
   t,
   tCount,
-  usePreferences,
   useUserAnalyticsData,
 } from "@/shared";
 
+const PANEL_LABEL = t("panelLabel");
 const TABS = [
   { key: "RESULTS", label: t("results"), insight: "results" },
   { key: "OPENINGS", label: t("openings"), insight: "openings" },
@@ -72,14 +73,13 @@ const SLIM_SIGN_IN_HEIGHT = 300;
 const PREVIEW_TOP = 106;
 const SIGNED_OUT = new Set([CONNECTION.connect, CONNECTION.waiting, CONNECTION.refused, CONNECTION.expired]);
 
-export default function LichessApp({ port, gameInfo }) {
-  const [selectedTab, setSelectedTab] = useState(null);
+export default function LichessApp({ gameInfo }) {
+  const [chosenTab, chooseTab] = useSavedTab();
   const [leftPostgame, setLeftPostgame] = useState(false);
   const [viewRef, width] = useWidth();
   const panelId = useId();
 
-  const { preferences, savePreferences } = usePreferences({ port });
-  const { connection, accessToken, connect, expire } = useLichessAuth({ port, user: gameInfo.user });
+  const { connection, accessToken, connect, expire } = useLichessAuth({ user: gameInfo.user });
   const { userAnalytics, failed, retry } = useUserAnalyticsData({
     platform: "lichess",
     gameInfo,
@@ -95,7 +95,7 @@ export default function LichessApp({ port, gameInfo }) {
   const isRoomy = width >= ROOMY_WIDTH;
   const tabs = card ? [...TABS, isRoomy ? POSTGAME : { ...POSTGAME, icon: <Flag /> }] : TABS;
 
-  const savedTab = TABS.find(({ key }) => key === (selectedTab ?? preferences?.currentTab)) ?? TABS[0];
+  const savedTab = TABS.find(({ key }) => key === chosenTab) ?? TABS[0];
   const currentTab = showsPostgame ? POSTGAME.key : savedTab.key;
   const layout = useMemo(() => {
     if (signedOut) return layOutPreview(width, PREVIEW_TOP);
@@ -109,16 +109,13 @@ export default function LichessApp({ port, gameInfo }) {
 
   function changeTab(tab) {
     setLeftPostgame(card !== null && tab !== POSTGAME.key);
-    if (tab === POSTGAME.key) return;
-    setSelectedTab(tab);
-    console.log("Saving preferences");
-    savePreferences({ currentTab: tab });
+    if (tab !== POSTGAME.key) chooseTab(tab);
   }
 
   return (
     <section
       className={classOf({ slim: isSlim(width), postgame: showsPostgame })}
-      aria-label={t("panelLabel")}
+      aria-label={PANEL_LABEL}
       lang={locale}
     >
       {!signedOut && <Tabs tabs={tabs} currentTab={currentTab} onChange={changeTab} panelId={panelId} />}
