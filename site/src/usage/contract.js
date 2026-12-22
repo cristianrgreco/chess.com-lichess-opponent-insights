@@ -39,6 +39,8 @@ export const USES = [
   "problem_engine",
 ];
 export const REASONS = ["wrong", "unclear", "obvious", "notTheReason", "somethingElse"];
+export const WITHOUT_STOCKFISH = ["stopped", "slow", "failed"];
+export const EXTENSION_VERSION = /^\d{1,5}(?:\.\d{1,5}){1,3}$/;
 export const LONGEST_NOTE = 280;
 export const LONGEST_MESSAGE = 200;
 export const RATING_BAND = 200;
