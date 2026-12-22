@@ -1,14 +1,8 @@
-import {
-  forgetLibrary,
-  getLibrary,
-  hasOlder,
-  horizonOf,
-  joinLists,
-  loadOlder,
-  openLibrary,
-  shownGames,
-} from "@/library/library.js";
+import { forgetLibrary, loadOlder, openLibrary, retry, showSavedGames } from "@/library/library.js";
+import { hasOlder, shownGames } from "@/library/lists.js";
 import { PROBLEMS, readGames, SiteError } from "@/library/sites.js";
+import { getLibrary } from "@/library/store.js";
+import { readList, saveList } from "@/storage/saved.js";
 
 vi.mock("@/library/sites.js", async (original) => ({ ...(await original()), readGames: vi.fn() }));
 vi.mock("@/storage/saved.js", async (original) => ({
@@ -28,46 +22,65 @@ const game = (id, playedAt, site = "chesscom") => ({
 });
 const idsOf = (games) => games.map(({ id }) => id).join("");
 
-describe("joining the newest games with the saved ones", () => {
-  const known = { games: [game("c", 3), game("b", 2), game("a", 1)], next: 1 };
-
-  test("keeps older games that were loaded before", () => {
-    const joined = joinLists(known, { games: [game("e", 5), game("d", 4), game("c", 3)], next: 3 });
-
-    expect(idsOf(joined.games)).toEqual("edcba");
-    expect(joined.next).toEqual(1);
-  });
-
-  test("changes nothing when there's nothing new", () => {
-    expect(joinLists(known, { games: [game("c", 3), game("b", 2)], next: 2 })).toBe(known);
-  });
-
-  test("copes with a site that has only failed so far", () => {
-    const latest = { games: [game("a", 1)], next: null };
-
-    expect(joinLists({ problem: "noAnswer" }, latest)).toBe(latest);
-  });
-
-  test("starts again when games in between are missing", () => {
-    const latest = { games: [game("z", 26), game("y", 25)], next: 25 };
-
-    expect(joinLists(known, latest)).toBe(latest);
-  });
-});
-
-test("doesn't show a gap where only one site has been read", () => {
-  const lists = {
-    chesscom: { games: [game("d", 40), game("c", 30)], next: 30 },
-    lichess: { games: [game("b", 35, "lichess"), game("a", 10, "lichess")], next: 10 },
-  };
-
-  expect(horizonOf(lists)).toEqual(30);
-  expect(idsOf(shownGames(lists))).toEqual("dbc");
-  expect(idsOf(shownGames({ ...lists, chesscom: { ...lists.chesscom, next: null } }))).toEqual("dbca");
-});
-
 describe("reading a player's games", () => {
   beforeEach(forgetLibrary);
+
+  test("shows the saved games while the site is asked for newer ones, then saves them all", async () => {
+    const latest = Promise.withResolvers();
+    readList.mockResolvedValueOnce({ games: [game("a", 1)], next: null });
+    readGames.mockReturnValue(latest.promise);
+    const opened = openLibrary({ chesscom: "somebody" });
+    await vi.waitFor(() => expect(readGames).toHaveBeenCalled());
+    expect(idsOf(shownGames(getLibrary().lists))).toEqual("a");
+
+    const joined = { games: [game("b", 2), game("a", 1)], next: null };
+    latest.resolve(joined);
+    await opened;
+
+    expect(idsOf(shownGames(getLibrary().lists))).toEqual("ba");
+    expect(saveList).toHaveBeenLastCalledWith("chesscom", "somebody", joined);
+  });
+
+  test("shows saved games without asking the sites", async () => {
+    readList.mockResolvedValueOnce({ games: [game("a", 1)], next: null });
+    await showSavedGames({ chesscom: "somebody", lichess: "" });
+
+    expect(idsOf(shownGames(getLibrary().lists))).toEqual("a");
+    expect(getLibrary().areStoriesReady).toBe(true);
+    expect(readGames).not.toHaveBeenCalled();
+  });
+
+  test("asks a site again after a minute, or when the player tries again", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    readGames.mockResolvedValue({ games: [game("a", 1)], next: null });
+    const open = () => openLibrary({ chesscom: "somebody" });
+    await open();
+    await open();
+    expect(readGames).toHaveBeenCalledTimes(1);
+
+    vi.setSystemTime(Date.now() + 60_000);
+    await open();
+    expect(readGames).toHaveBeenCalledTimes(2);
+
+    retry();
+    await vi.waitFor(() => expect(getLibrary().isChecking).toBe(false));
+    expect(readGames).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+  });
+
+  test.each([
+    [new SiteError(PROBLEMS.notFound), "notFound"],
+    [new TypeError("Something else"), "unknown"],
+  ])("says what went wrong with one site, and still shows the other: %s", async (err, problem) => {
+    readGames.mockImplementation(async ({ site }) => {
+      if (site === "chesscom") throw err;
+      return { games: [game("a", 1, "lichess")], next: null };
+    });
+    await openLibrary({ chesscom: "somebody", lichess: "somebody" });
+
+    expect(getLibrary().lists.chesscom).toEqual({ problem });
+    expect(idsOf(shownGames(getLibrary().lists))).toEqual("a");
+  });
 
   test("is still checking the new player's games when the old player's arrive", async () => {
     const pages = { one: Promise.withResolvers(), two: Promise.withResolvers() };
@@ -148,12 +161,5 @@ describe("reading a player's games", () => {
     await second;
     expect(getLibrary().isLoadingOlder).toBe(false);
     expect(idsOf(shownGames(getLibrary().lists))).toEqual("dc");
-  });
-
-  test("offers older games while either site has more", () => {
-    const finished = { games: [game("a", 90, "lichess")], next: null };
-
-    expect(hasOlder({ chesscom: { games: [], next: 100 }, lichess: finished })).toBe(true);
-    expect(hasOlder({ chesscom: { problem: "busy" }, lichess: finished })).toBe(false);
   });
 });

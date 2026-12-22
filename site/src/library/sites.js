@@ -16,6 +16,7 @@ export const PROBLEMS = {
   unfinished: "unfinished",
   notPublished: "notPublished",
   unsupported: "unsupported",
+  unknown: "unknown",
 };
 
 export class SiteError extends Error {
@@ -24,6 +25,8 @@ export class SiteError extends Error {
     this.problem = problem;
   }
 }
+
+export const problemOf = (err, otherwise = PROBLEMS.unknown) => (err instanceof SiteError ? err.problem : otherwise);
 
 const queues = new Map();
 const busyUntil = new Map();

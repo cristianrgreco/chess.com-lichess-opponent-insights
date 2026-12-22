@@ -8,9 +8,10 @@ import { ChancesArea } from "@/components/Chart.jsx";
 import { GameFrame, Position } from "@/components/GameFrame.jsx";
 import { Message } from "@/components/Message.jsx";
 import { openLibrary } from "@/library/library.js";
+import { isReadable } from "@/library/lists.js";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { readPlayers, saveHasExtension, savePlayers, saveViewed } from "@/storage/saved.js";
-import { PROBLEMS, readGame, SiteError } from "@/library/sites.js";
+import { PROBLEMS, problemOf, readGame } from "@/library/sites.js";
 import { useAnalysis } from "@/hooks/useAnalysis.js";
 import { dropFlags, useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
@@ -18,7 +19,6 @@ import { countUse, reportPlayer, sendCount } from "@/usage/usage.js";
 import { GameView } from "@/pages/game/GameView.jsx";
 import { describeOutcome, formatTimeControl, moveName, siteName } from "@/text/describe.js";
 
-const SHORTEST_GAME = 10;
 const STANDS_OUT = 15;
 const NOT_FETCHED = {
   players: { you: {}, opponent: {} },
@@ -86,7 +86,7 @@ function FetchedGame({ site, id, username, side }) {
       .then((found) => isCurrent && setState({ game: found }))
       .catch((err) => {
         console.error("Couldn't read the game", err);
-        const found = err instanceof SiteError ? err.problem : PROBLEMS.offline;
+        const found = problemOf(err, PROBLEMS.offline);
         if (!isCurrent) return;
         countUse(`problem_${found}`);
         setState({ problem: found });
@@ -154,7 +154,7 @@ function ReadyGame({ game, isFromCard = false, focus = null, isExample = false }
     reportPlayer(game);
   }, [game, isExample]);
 
-  if (game.moves.length < SHORTEST_GAME) {
+  if (!isReadable(game)) {
     return (
       <>
         {line}

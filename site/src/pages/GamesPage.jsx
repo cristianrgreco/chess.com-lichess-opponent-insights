@@ -11,7 +11,8 @@ import { applyFilters, choicesOf, FILTERS, readChosen } from "@/library/filters.
 import { countPatterns } from "@/library/patterns.js";
 import { countDue, findPuzzles } from "@/library/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
-import { isReadable, loadOlder, retry } from "@/library/library.js";
+import { loadOlder, retry } from "@/library/library.js";
+import { isReadable } from "@/library/lists.js";
 import { findMarks, keyOf, readPractised } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { rememberGamesQuery, replaceQuery, useLocation } from "@/hooks/useLocation.js";
