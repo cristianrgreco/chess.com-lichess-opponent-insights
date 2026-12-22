@@ -1,6 +1,6 @@
 ---
 name: release
-description: Release a new version of the Chrome extension to the Chrome Web Store when the store listing stays the same, which is the usual case. Use when asked to release, ship or publish the extension, or to plan a release. If the draft release has a "With store listing changes to upload" section, or adds a language, use release-with-store-listing instead.
+description: Release a new version of the Chrome extension to the Chrome Web Store when the store listing stays the same, which is the usual case. Use when asked to release, ship or publish the extension, or to plan a release. If the draft release has a "With store listing changes to upload" section, or adds a language or a permission, use release-with-store-listing instead.
 ---
 
 # Release the Chrome extension
@@ -9,9 +9,9 @@ Merging an extension change to `main` adds it to a draft GitHub release, `chrome
 
 ## 1. Check what's going out
 
-- Find the draft with `gh release list` and read it with `gh release view chrome-vX.Y.Z`. If it has a **With store listing changes to upload** section, or the release adds a language to `_locales`, stop and use `release-with-store-listing`.
+- Find the draft with `gh release list` and read it with `gh release view chrome-vX.Y.Z`. If it has a **With store listing changes to upload** section, or the release adds a language to `_locales`, stop and use `release-with-store-listing`. Do the same if `git diff <last tag> origin/main -- extensions/chrome/manifest.json` shows a new permission, because the dashboard asks what each one is for.
 - Check that CI passed on the latest commit on `main`, and ask the user whether any open pull request should go in first.
-- Check the build on the live sites with the `check-real-sites` skill, in every language in `_locales`. Then suggest the user plays a game on each site with it, signed in, because the checks don't cover playing: `npm run try:sites` in `extensions/chrome` opens a window for that.
+- Check the build on the live sites with the `check-real-sites` skill, in every language in `_locales`. Then suggest the user plays a game on each site with it, signed in, because the checks cover neither playing nor the card after a game. The `try-in-brave` skill opens a window that stays signed in. Without Brave, use `npm run try:sites`, which starts signed out every time.
 
 ## 2. Publish, once the user approves
 

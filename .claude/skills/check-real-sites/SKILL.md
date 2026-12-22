@@ -38,9 +38,9 @@ For real data from other players, such as players with few, many or unrated game
 - **Chess.com:** a finished public game, with the panel open in two window heights and both themes. First comes the outline that shows while the games load, in both themes.
 - **Lichess:** a live game on Lichess TV, with every tab in two window widths, both while the games load and after, and all three themes. The test marks the page as the viewer's own game, so no account is needed. Lichess TV opens the next game as soon as one ends, so the test ignores that once the panel has loaded (`ignoreNavigation`).
 
-Lichess shows a finished game as an analysis page, without the extension, to everyone except its two players. To check on one of the user's own finished games, set `LICHESS_GAME_URL` to the link they give you, and have them sign in to Lichess in the window and open the link again. Don't commit the link: the long form identifies the player.
+After a reload, Lichess shows a finished game to its two players as the usual game page, with the whole panel. At the game's short address they get an analysis page, where only the card appears, and everyone else gets that page without the extension. To check on one of the user's own finished games, set `LICHESS_GAME_URL` to the link they give you, and have them sign in to Lichess in the window and open the link again. Don't commit the link: the long form identifies the player.
 
-It doesn't cover playing a game while signed in, such as moving from one game to the next.
+It doesn't cover playing a game while signed in, so neither moving from one game to the next nor the card after a game. After changing those, have the user play a game with the `try-in-brave` skill.
 
 Chess.com's end-of-game ad can overlap the panel's left edge. That's their ad, above the panel on purpose so their dialogs stay clickable. The extension doesn't hide ads.
 
