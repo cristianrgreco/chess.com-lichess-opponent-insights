@@ -81,6 +81,27 @@ test("keeps visits, ratings and errors without anything that says who", async ()
   expect(logged().map(({ event }) => event)).toEqual(["visit", "player", "error"]);
   expect(JSON.stringify(lines())).not.toContain("somebody");
 });
+
+test("keeps which extension made a card, why it had no Stockfish, and how long the story took", async () => {
+  await send({ type: "card", hasStockfish: false, version: "1.10.0", why: "slow", username: "somebody" });
+  await send({ type: "analysis", ms: 9000, storyMs: 3000 });
+
+  expect(logged()).toEqual([
+    { event: "card", hasStockfish: 0, version: "1.10.0", why: "slow" },
+    { event: "analysis", ms: 9000, storyMs: 3000 },
+  ]);
+});
+
+test("still counts reports from pages that were open before the versions and the story's time", async () => {
+  await send({ type: "card", hasStockfish: true });
+  await send({ type: "analysis", ms: 9000 });
+
+  expect(logged()).toEqual([
+    { event: "card", hasStockfish: 1, version: "unknown", why: "none" },
+    { event: "analysis", ms: 9000, storyMs: null },
+  ]);
+});
+
 test("reads a body that arrives in base64", async () => {
   const body = Buffer.from(JSON.stringify({ type: "analysis", ms: 10 })).toString("base64");
 
@@ -95,6 +116,9 @@ test.each([
   ["a list for a type", { body: JSON.stringify({ type: ["card"], hasStockfish: "yes" }) }],
   ["a time that isn't a number", { body: JSON.stringify({ type: "analysis", ms: "fast" }) }],
   ["a time of a week", { body: JSON.stringify({ type: "analysis", ms: 604_800_000 }) }],
+  ["a story that took a week", { body: JSON.stringify({ type: "analysis", ms: 10, storyMs: 604_800_000 }) }],
+  ["a version that isn't one", { body: JSON.stringify({ type: "card", hasStockfish: true, version: "somebody" }) }],
+  ["a made-up why", { body: JSON.stringify({ type: "card", hasStockfish: false, why: "somebody lost" }) }],
   ["a note that's too long", { body: JSON.stringify({ ...FEEDBACK, note: "a".repeat(281) }) }],
   ["a reason we don't offer", { body: JSON.stringify({ ...FEEDBACK, reasons: ["rude"] }) }],
   ["a position that isn't one", { body: JSON.stringify({ ...FEEDBACK, position: "somebody lost" }) }],

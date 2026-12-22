@@ -47,10 +47,21 @@ test("opens a link from version 1.9.1 of the extension on its move, in the playe
   expect(board.style.getPropertyValue("--square-dark")).toEqual("#b58863");
   const [pieces] = recordedGame("lichess-149").positions[58].split(" ");
   expect(board.querySelectorAll(".piece")).toHaveLength(pieces.replace(/[^a-z]/gi, "").length);
-  expect(sendReport).toHaveBeenCalledWith({ type: "card", hasStockfish: true });
+  expect(sendReport).toHaveBeenCalledWith({ type: "card", hasStockfish: true, version: null, why: null });
   expect(readBoards()).toEqual({ lichess: "f0d9b5-b58863" });
   expect(readPlayers()).toEqual({ lichess: "Some_body-1" });
   expect(readHasExtension()).toBe(true);
+});
+
+test.each([
+  ["&version=1.10.0&why=stopped", { version: "1.10.0", why: "stopped" }],
+  ["&version=somebody&why=somebody", { version: null, why: null }],
+])("counts a card without Stockfish with %s, and tidies the address", (origin, expected) => {
+  const game = recordedGame("lichess-193");
+  open(`/lichess/${game.id}?lang=en#${encodeGame(game)}&card=rules&from=card${origin}`);
+
+  expect(sendReport).toHaveBeenCalledWith({ type: "card", hasStockfish: false, ...expected });
+  expect(window.location.hash).toEqual(`#${encodeGame(game)}`);
 });
 
 test("says when the engine can't start, and counts it", async () => {
@@ -65,7 +76,7 @@ test("says when the engine can't start, and counts it", async () => {
   openCarried("chesscom-031");
 
   expect(await title("The engine couldn’t start")).toBeVisible();
-  expect(sendReport).toHaveBeenCalledWith({ type: "analysis", ms: null });
+  expect(sendReport).toHaveBeenCalledWith({ type: "analysis", ms: null, storyMs: null });
 });
 
 const STARTED = {

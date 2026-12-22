@@ -8,12 +8,13 @@ import { PROBLEMS, problemOf, readGame } from "@/library/sites.js";
 import { useAnalysis } from "@/hooks/useAnalysis.js";
 import { dropFlags, useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
+import { EXTENSION_VERSION, WITHOUT_STOCKFISH } from "@/usage/contract.js";
 import { countUse, reportPlayer, sendCount } from "@/usage/usage.js";
 import { GameView } from "@/pages/game/GameView.jsx";
 import { Reading } from "@/pages/game/Reading.jsx";
 import { describeOutcome, formatTimeControl, siteName } from "@/text/describe.js";
 
-const ARRIVAL_FLAGS = ["from", "card", "move"];
+const ARRIVAL_FLAGS = ["from", "card", "move", "version", "why"];
 const NOT_FETCHED = {
   players: { you: {}, opponent: {} },
   side: "white",
@@ -21,15 +22,25 @@ const NOT_FETCHED = {
   positions: ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"],
 };
 
+function reportOfCard(flags) {
+  const [version, why] = [flags.get("version"), flags.get("why")];
+  return {
+    type: "card",
+    hasStockfish: flags.get("card") === "stockfish",
+    version: EXTENSION_VERSION.test(version) ? version : null,
+    why: WITHOUT_STOCKFISH.includes(why) ? why : null,
+  };
+}
+
 function readArrival({ site, id, hash }) {
   const flags = new URLSearchParams(hash.slice(1));
   const isFromCard = flags.get("from") === "card";
-  const card = flags.get("card");
+  const hasCard = flags.get("card") !== null;
   return {
     carried: decodeGame({ site, id, hash }),
     isFromCard,
-    card,
-    isFromExtension: isFromCard || card !== null,
+    cardReport: hasCard ? reportOfCard(flags) : null,
+    isFromExtension: isFromCard || hasCard,
     isExample: flags.has("example"),
     side: flags.get("side"),
     focus: isFromCard && flags.has("move") ? Number(flags.get("move")) : null,
@@ -39,14 +50,14 @@ function readArrival({ site, id, hash }) {
 export function GamePage({ site, id }) {
   const { hash, query } = useLocation();
   const [arrival] = useState(() => readArrival({ site, id, hash }));
-  const { carried, isFromCard, card, isFromExtension, isExample, focus, side } = arrival;
+  const { carried, isFromCard, cardReport, isFromExtension, isExample, focus, side } = arrival;
   const username = query.get("as") ?? readPlayers()[site];
 
   useEffect(() => dropFlags(ARRIVAL_FLAGS), []);
 
   useEffect(() => {
-    if (card) sendCount({ type: "card", hasStockfish: card === "stockfish" });
-  }, [card]);
+    if (cardReport) sendCount(cardReport);
+  }, [cardReport]);
 
   const player = isFromExtension ? (carried?.players.you.name ?? null) : null;
 
