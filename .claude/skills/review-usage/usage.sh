@@ -13,7 +13,7 @@ export LOG_FUNCTION=chess-analytics-site-prod-receiveReport
 
 show() {
   printf '\n== %s\n%s\n' "$1" "$2"
-  "$query" "$start" "$end" "$3" | column -t -s $'\t' || true
+  "$query" "$start" "$end" "$3" | column -t -s $'\t'
 }
 
 show "Visitors each day" "day, visitors, new, first this week, first this month, on a phone, with the extension" \
@@ -32,7 +32,7 @@ show "What gets used" "part, visitors a day, of whom 2 times or more, 5 or more,
   'filter event = "use" and name not like /^problem_/ | stats sum(isFirstToday) as n, sum(reaches2), sum(reaches5), sum(reaches10), sum(times) by name | sort n desc'
 show "What went wrong for them" "problem, visitors, times" \
   'filter event = "use" and name like /^problem_/ | stats sum(isFirstToday) as n, sum(times) by name | sort n desc'
-show "Errors in our code" "times, message, page, latest build, last seen" \
+show "Errors in our code" "message, page, times, latest build, last seen" \
   'filter event = "error" | stats count(*) as n, latest(build), latest(@timestamp) by message, where | sort n desc | limit 20'
 show "Explanations, by kind" "kind, answers, useful" \
   'filter event = "feedback" | stats count(*) as n, sum(isUseful) by kind | sort n desc'

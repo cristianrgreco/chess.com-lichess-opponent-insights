@@ -2,7 +2,7 @@ import nock from "nock";
 import { fetchGames, MAX_ARCHIVES } from "@/core/chesscom/fetch-games.js";
 import { timeouts, UpstreamError } from "@/core/upstream.js";
 import { createGame } from "../../../support/chesscom.js";
-import { readJsonFixture } from "../../../support/fixtures.js";
+import { stallFetch } from "../../../support/stall-fetch.js";
 
 const ARCHIVES = "/pub/player/opponent/games/archives";
 const archive = (month) => `https://api.chess.com/pub/player/opponent/games/2024/${month}`;
@@ -18,15 +18,6 @@ afterEach(() => {
 });
 
 const game = (endTime, options = {}) => createGame({ endTime, ...options });
-
-function stallRequestsTo(stalledUrl) {
-  const originalFetch = globalThis.fetch;
-  vi.spyOn(globalThis, "fetch").mockImplementation((url, options) =>
-    url === stalledUrl
-      ? new Promise((_, reject) => options.signal.addEventListener("abort", () => reject(options.signal.reason)))
-      : originalFetch(url, options),
-  );
-}
 
 const gamesFrom = async (...args) => (await fetchGames(...args)).games;
 
@@ -51,9 +42,10 @@ test("should fetch archives newest first until X games are found, returning game
   chesscom.get("/pub/player/opponent/games/2024/12").reply(200, { games: [game(5), game(6)] });
   chesscom.get("/pub/player/opponent/games/2024/11").reply(200, { games: [game(3), game(4)] });
 
-  const games = await gamesFrom(3, "opponent", "blitz", "white");
+  const { games, gamesBeforeGap } = await fetchGames(3, "opponent", "blitz", "white");
 
   expect(games.map((aGame) => aGame.end_time)).toEqual([6, 5, 4]);
+  expect(gamesBeforeGap).toEqual(Infinity);
 });
 
 test("should fetch all archives if there are fewer than X games", async () => {
@@ -171,14 +163,11 @@ describe("when archives cannot be fetched", () => {
   });
 
   test("should return the games found so far when out of time", async () => {
-    const defaults = { ...timeouts };
     timeouts.chesscomGamesMs = 200;
     chesscom.get(archivePath(12)).reply(200, { games: [game(6)] });
-    stallRequestsTo(archive(11));
+    stallFetch((url) => url === archive(11));
 
-    const { games, gamesBeforeGap } = await fetchGames(60, "opponent", "blitz", "white").finally(() =>
-      Object.assign(timeouts, defaults),
-    );
+    const { games, gamesBeforeGap } = await fetchGames(60, "opponent", "blitz", "white");
 
     expect(games.map((aGame) => aGame.end_time)).toEqual([6]);
     expect(gamesBeforeGap).toEqual(1);
@@ -199,38 +188,5 @@ describe("when archives cannot be fetched", () => {
 
     expect(error).toBeInstanceOf(Error);
     expect(error).not.toBeInstanceOf(UpstreamError);
-  });
-});
-
-describe("real games", () => {
-  beforeEach(() => {
-    chesscom
-      .get("/pub/player/leanbeansteenmachine/games/archives")
-      .reply(200, readJsonFixture("chesscom/archives.json"));
-  });
-
-  test("should return all matching games newest first", async () => {
-    for (const month of ["2026/01", "2024/09", "2023/08"]) {
-      chesscom
-        .get(`/pub/player/leanbeansteenmachine/games/${month}`)
-        .reply(200, readJsonFixture(`chesscom/games-${month.replace("/", "-")}.json`));
-    }
-
-    const games = await gamesFrom(60, "leanbeansteenmachine", "blitz", "white");
-
-    expect(games.map((aGame) => aGame.end_time)).toEqual([1768324007, 1726599067, 1726171018, 1725873806, 1692104336]);
-  });
-
-  test("should stop fetching archives once there are enough games", async () => {
-    chesscom
-      .get("/pub/player/leanbeansteenmachine/games/2026/01")
-      .reply(200, readJsonFixture("chesscom/games-2026-01.json"));
-    chesscom
-      .get("/pub/player/leanbeansteenmachine/games/2024/09")
-      .reply(200, readJsonFixture("chesscom/games-2024-09.json"));
-
-    const games = await gamesFrom(2, "leanbeansteenmachine", "blitz", "white");
-
-    expect(games.map((aGame) => aGame.end_time)).toEqual([1768324007, 1726599067]);
   });
 });

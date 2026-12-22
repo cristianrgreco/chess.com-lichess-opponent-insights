@@ -1,5 +1,6 @@
 import nock from "nock";
 import { fetchFromUpstream, isTimeout, timeouts, UpstreamError, withDeadline } from "@/core/upstream.js";
+import { stallFetch } from "../../support/stall-fetch.js";
 
 test("should return successful responses", async () => {
   nock("https://example.com").get("/ok").reply(200, { ok: true });
@@ -7,6 +8,20 @@ test("should return successful responses", async () => {
   const response = await fetchFromUpstream("lichess", "https://example.com/ok");
 
   expect(await response.json()).toEqual({ ok: true });
+});
+
+test("should say which app is asking, and keep the other headers", async () => {
+  nock("https://example.com", {
+    reqheaders: { "user-agent": /chessgameinsights\.com/, authorization: "Bearer token" },
+  })
+    .get("/ok")
+    .reply(200);
+
+  const response = await fetchFromUpstream("lichess", "https://example.com/ok", {
+    headers: { Authorization: "Bearer token" },
+  });
+
+  expect(response.status).toBe(200);
 });
 
 test("should throw an upstream error with the platform and status for unsuccessful responses", async () => {
@@ -53,29 +68,21 @@ test("should propagate network errors", async () => {
   await expect(fetchFromUpstream("lichess", "https://example.com/down")).rejects.toThrow();
 });
 
-function stalledFetch() {
-  return vi
-    .spyOn(globalThis, "fetch")
-    .mockImplementation(
-      (url, { signal }) =>
-        new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
-    );
-}
-
 describe("timeouts", () => {
-  const defaults = { ...timeouts };
-
   beforeEach(() => {
     vi.spyOn(console, "log").mockImplementation(() => {});
   });
 
-  afterEach(() => {
-    Object.assign(timeouts, defaults);
+  test("should answer before API Gateway gives up after 29 s, and give each request less time than the deadline", () => {
+    const { deadlineMs, ...requestTimeouts } = timeouts;
+
+    expect(deadlineMs).toBeLessThan(29_000);
+    expect(Math.max(...Object.values(requestTimeouts))).toBeLessThan(deadlineMs);
   });
 
   test("should throw a 504 upstream error when a request takes too long", async () => {
     timeouts.requestMs = 20;
-    stalledFetch();
+    stallFetch();
 
     const error = await fetchFromUpstream("chesscom", "https://example.com/slow").catch((err) => err);
 
@@ -116,7 +123,7 @@ describe("timeouts", () => {
 
   test("should give up on requests still in progress when the deadline passes", async () => {
     timeouts.deadlineMs = 20;
-    stalledFetch();
+    stallFetch();
 
     const error = await withDeadline(() => fetchFromUpstream("lichess", "https://example.com/slow")).catch(
       (err) => err,
@@ -133,11 +140,5 @@ describe("timeouts", () => {
     await new Promise((resolve) => setTimeout(resolve, 20));
 
     expect(fetch.mock.lastCall[1].signal.aborted).toBe(false);
-  });
-
-  test("should pass on other errors", async () => {
-    vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("fetch failed"));
-
-    await expect(fetchFromUpstream("chesscom", "https://example.com/down")).rejects.toThrow("fetch failed");
   });
 });

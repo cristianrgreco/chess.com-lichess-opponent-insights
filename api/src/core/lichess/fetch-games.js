@@ -1,8 +1,7 @@
+import { NUMBER_OF_GAMES } from "../analytics.js";
 import { parseNdjson } from "../ndjson.js";
 import { fetchFromUpstream, timeouts } from "../upstream.js";
 import { authorisationHeaders, LICHESS_API, PLATFORM } from "./utils.js";
-
-export const NUMBER_OF_GAMES = 64;
 
 export async function fetchGames(authorisation, username, gameType, colour) {
   const params = new URLSearchParams({

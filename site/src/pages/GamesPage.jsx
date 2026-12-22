@@ -1,25 +1,27 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { ChancesArea } from "@/components/Chart.jsx";
 import { ChoiceMenu, Choices } from "@/components/Choices.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { GamesOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
-import { ENOUGH_LOST, FEWEST_LOST, Patterns } from "@/components/Patterns.jsx";
+import { Patterns } from "@/components/Patterns.jsx";
 import { PlayerPills } from "@/components/PlayerPills.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
-import { applyFilters, choicesOf, FILTERS, readChosen } from "@/game/filters.js";
-import { countPatterns } from "@/game/patterns.js";
-import { countDue, findPuzzles } from "@/game/practice.js";
-import { groupByTime, isRecent, recordOf } from "@/game/time-groups.js";
-import { isReadable, loadOlder, retry } from "@/games/library.js";
-import { findMarks, keyOf, readPractised } from "@/games/saved.js";
+import { applyFilters, choicesOf, FILTERS, readChosen } from "@/library/filters.js";
+import { countPatterns, ENOUGH_LOST, FEWEST_LOST } from "@/library/patterns.js";
+import { countDue, findPuzzles } from "@/library/practice.js";
+import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
+import { loadOlder, retry } from "@/library/library.js";
+import { isReadable } from "@/library/lists.js";
+import { findMarks, keyOf, readPractised } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { rememberGamesQuery, replaceQuery, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
-import { countUse } from "@/usage.js";
+import { countUse } from "@/usage/usage.js";
 import { useText } from "@/hooks/useText.js";
 import { describeDecision, formatTimeControl, siteName } from "@/text/describe.js";
 import { localeOf, sentenceCase } from "@/text/index.js";
+import "./GamesPage.css";
 
 const ALL = { result: "filterAll", ending: "filterAnyEnding", site: "filterBothSites", speed: "filterAnySpeed" };
 
@@ -80,7 +82,8 @@ function GameList({ library }) {
     if (storyOf(game) || !isReadable(game) || library.hasFailed) return null;
     return library.beingRead.has(keyOf(game)) ? "reading" : "waiting";
   };
-  const puzzles = findPuzzles(games, storyOf, chosen.pattern);
+  const pattern = query.get("pattern");
+  const puzzles = useMemo(() => findPuzzles(games, storyOf, pattern), [games, storyOf, pattern]);
   const due = countDue(puzzles, readPractised());
   const practice = puzzles.length > 0 ? `/practice${chosen.pattern ? `?pattern=${chosen.pattern}` : ""}` : null;
   const names = {

@@ -1,4 +1,4 @@
-import { toUsername } from "@/games/username.js";
+import { toUsername } from "@/library/username.js";
 
 test.each([
   ["somebody", "somebody"],

@@ -1,4 +1,5 @@
-import { expectValidAnalytics, unlikelyUsername } from "./invariants.js";
+import { expectValidAnalytics } from "../support/expect-valid-analytics.js";
+import { unlikelyUsername } from "./unlikely-username.js";
 
 const API_URL = process.env.API_URL?.replace(/\/$/, "");
 const authorisation = process.env.LICHESS_PAT ? `Bearer ${process.env.LICHESS_PAT}` : undefined;

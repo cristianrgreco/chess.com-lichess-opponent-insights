@@ -1,6 +1,7 @@
 import { Fragment, useEffect } from "react";
 import { usePointer } from "@/hooks/usePointer.js";
 import { findMoves } from "@/text/find-moves.js";
+import "./MoveText.css";
 
 export function MoveText({ children }) {
   const point = usePointer();

@@ -1,9 +1,18 @@
 import { parseNdjson } from "@/core/ndjson.js";
-import { streamOf } from "../../support/fixtures.js";
+
+function streamOf(chunks) {
+  const encoder = new TextEncoder();
+  return new ReadableStream({
+    start(controller) {
+      chunks.forEach((chunk) => controller.enqueue(typeof chunk === "string" ? encoder.encode(chunk) : chunk));
+      controller.close();
+    },
+  });
+}
 
 async function parse(...chunks) {
   const values = [];
-  for await (const value of parseNdjson(streamOf(...chunks))) {
+  for await (const value of parseNdjson(streamOf(chunks))) {
     values.push(value);
   }
   return values;

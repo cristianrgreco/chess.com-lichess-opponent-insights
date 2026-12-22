@@ -1,5 +1,5 @@
 import { Component } from "react";
-import { reportError } from "@/usage.js";
+import { reportError } from "@/usage/usage.js";
 
 export class ErrorBoundary extends Component {
   state = { hasFailed: false };

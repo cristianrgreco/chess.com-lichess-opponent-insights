@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
-import { isPlayedOut, isYourPiece, judge, judgeOnLine, movesFrom, playAnswer } from "@/game/moments.js";
-import { startPuzzle } from "@/game/puzzle.js";
-import { countUse } from "@/usage.js";
+import { isPlayedOut, isYourPiece, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
+import { countUse } from "@/usage/usage.js";
 
 const ANSWER_MS = 1000;
 const NEW_TRY = { hasMissed: false, wasShown: false, isCounted: false };
@@ -12,13 +11,22 @@ function nameSolution({ hasMissed, wasShown }) {
 }
 
 export function usePuzzle({ engine, game, view, setView, isActive, onSolved }) {
-  const { quiz } = view;
+  const puzzlePly = view.quiz?.ply ?? null;
   const tried = useRef(NEW_TRY);
   useEffect(() => {
-    if (!isActive || !quiz) return;
+    if (!isActive || puzzlePly === null) return;
     tried.current = NEW_TRY;
     countUse("startTry");
-  }, [isActive, quiz]);
+  }, [isActive, puzzlePly]);
+
+  const beingChecked = useRef(null);
+  const isChecking = view.attempt?.status === "checking";
+  useEffect(() => {
+    if (!isChecking) return undefined;
+    return () => {
+      beingChecked.current = null;
+    };
+  }, [isChecking]);
 
   function solve() {
     if (!tried.current.isCounted) countUse(nameSolution(tried.current));
@@ -63,8 +71,10 @@ export function usePuzzle({ engine, game, view, setView, isActive, onSolved }) {
       if (isPlayedOut(view)) solve();
       return;
     }
+    beingChecked.current = move;
     try {
       const verdict = await judge(engine, game, view.quiz, move);
+      if (beingChecked.current !== move) return;
       if (verdict.isGood) solve();
       else miss();
       settle({ status: "judged", ...verdict });

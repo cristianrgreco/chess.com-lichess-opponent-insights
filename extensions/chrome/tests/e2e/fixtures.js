@@ -3,10 +3,12 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const EXTENSION_PATH = path.resolve(import.meta.dirname, "..", "..", "dist");
+const EXTENSION_FOLDER = path.resolve(import.meta.dirname, "..", "..");
+export const FONTS_FOLDER = path.join(EXTENSION_FOLDER, "node_modules", "@fontsource-variable");
+export const HEADLINE_FONT = path.join(FONTS_FOLDER, "archivo", "files", "archivo-latin-wdth-normal.woff2");
 const API_URL = "https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod";
 
-export const LICHESS_GAME_URL = "https://lichess.org/abcd1234";
+export const LICHESS_GAME_URL = "https://lichess.org/game/abcd1234";
 export const CHESSCOM_GAME_URL = "https://www.chess.com/game/live/123456789";
 
 export const LIVE_CHESSCOM_GAME_URL = "https://www.chess.com/game/live/189582245626";
@@ -66,11 +68,12 @@ export const test = base.extend({
   extensionLanguage: ["en", { option: true }],
 
   extensionPath: async ({ extensionLanguage }, use) => {
-    if (!fs.existsSync(path.join(EXTENSION_PATH, "manifest.json"))) {
-      throw new Error(`Extension not built: run "npm run build" before the e2e tests`);
+    const build = path.join(EXTENSION_FOLDER, "dist");
+    if (!fs.existsSync(path.join(build, "manifest.json"))) {
+      throw new Error('dist is missing: run "npm run build" before the e2e tests');
     }
     const copy = fs.mkdtempSync(path.join(os.tmpdir(), "extension-"));
-    fs.cpSync(EXTENSION_PATH, copy, { recursive: true });
+    fs.cpSync(build, copy, { recursive: true });
     keepOneLanguage(copy, extensionLanguage);
     await use(copy);
     fs.rmSync(copy, { recursive: true });
@@ -159,8 +162,8 @@ export function turnSpectatorIntoPlayer() {
   });
 }
 
-export async function setPreferences(serviceWorker, preferences) {
-  await serviceWorker.evaluate((saved) => chrome.storage.sync.set({ preferences: JSON.stringify(saved) }), preferences);
+export async function setRatingRequest(serviceWorker, ratingRequest) {
+  await serviceWorker.evaluate((saved) => chrome.storage.sync.set({ ratingRequest: saved }), ratingRequest);
 }
 
 export async function answerLichessSignIn(serviceWorker, { approve }) {
@@ -176,83 +179,25 @@ export async function answerLichessSignIn(serviceWorker, { approve }) {
   }, approve);
 }
 
-export async function lowestTextContrast(page, selector) {
-  const texts = await page.evaluate((root) => {
-    const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-    const toRgba = (colour) => {
-      context.clearRect(0, 0, 1, 1);
-      context.fillStyle = colour;
-      context.fillRect(0, 0, 1, 1);
-      return Array.from(context.getImageData(0, 0, 1, 1).data);
-    };
-    return Array.from(document.querySelectorAll(`${root} *`))
-      .filter((element) => Array.from(element.childNodes).some((node) => node.nodeType === 3 && node.data.trim()))
-      .map((element) => {
-        let surface = element;
-        while (surface.parentElement && toRgba(getComputedStyle(surface).backgroundColor)[3] < 255) {
-          surface = surface.parentElement;
-        }
-        return {
-          colour: toRgba(getComputedStyle(element).color),
-          surface: toRgba(getComputedStyle(surface).backgroundColor),
-        };
-      });
-  }, selector);
-  return Math.min(...texts.map(({ colour, surface }) => contrast(colour, surface)));
+export async function stopBackgroundWorker(page) {
+  const session = await page.context().newCDPSession(page);
+  const stopped = new Promise((resolve) =>
+    session.on("ServiceWorker.workerVersionUpdated", ({ versions }) => {
+      if (versions.some(({ runningStatus }) => runningStatus === "stopped")) resolve();
+    }),
+  );
+  await session.send("ServiceWorker.enable");
+  await session.send("ServiceWorker.stopAllWorkers");
+  await stopped;
+  return session;
 }
 
-function contrast([r, g, b, alpha], surface) {
-  const opacity = alpha / 255;
-  const text = [r, g, b].map((channel, i) => channel * opacity + surface[i] * (1 - opacity));
-  const [darker, lighter] = [luminance(text), luminance(surface)].sort((x, y) => x - y);
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-function luminance(colour) {
-  const [r, g, b] = colour.slice(0, 3).map((channel) => {
-    const value = channel / 255;
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+export async function restartBackgroundWorker(page, serviceWorker) {
+  const session = await stopBackgroundWorker(page);
+  await session.send("ServiceWorker.startWorker", { scopeURL: new URL("/", serviceWorker.url()).href });
 }
 
 export const loadedPanel = (page, site) => page.locator(`.ca_${site}:has(.ca_facts dd:not(:empty))`);
-
-export async function textPositions(panel) {
-  const positions = await panel.evaluate((root) =>
-    Array.from(root.querySelectorAll(":not([role='status'] *)"))
-      .filter((element) => Array.from(element.childNodes).some((node) => node.nodeType === 3 && node.data.trim()))
-      .map((element) => {
-        const range = document.createRange();
-        range.selectNodeContents(element);
-        const { x, y } = range.getBoundingClientRect();
-        return [element.textContent, [x, y].map(Math.round)];
-      }),
-  );
-  return Object.fromEntries(positions);
-}
-
-const WIDTH_OF_REAL_NUMBERS = 1;
-
-export function expectNothingMoved(before, after) {
-  expect(after).toMatchObject(Object.fromEntries(Object.keys(before).map((text) => [text, expect.any(Array)])));
-  for (const [text, [x, y]] of Object.entries(before)) {
-    const [newX, newY] = after[text];
-    expect(Math.abs(newX - x), `"${text}" moved sideways`).toBeLessThanOrEqual(WIDTH_OF_REAL_NUMBERS);
-    expect(newY, `"${text}" moved up or down`).toEqual(y);
-  }
-}
-
-export async function pauseAnimations(page) {
-  const style = await page.addStyleTag({ content: ".ca_panel * { animation-play-state: paused !important }" });
-  return () => style.evaluate((element) => element.remove());
-}
-
-export const runningAnimations = (page, name) =>
-  page.evaluate(
-    (prefix) => document.getAnimations().filter(({ animationName }) => animationName?.startsWith(prefix)).length,
-    name,
-  );
 
 export const fact = (panel, label) => panel.locator(".ca_facts__fact", { hasText: label }).locator("dd");
 

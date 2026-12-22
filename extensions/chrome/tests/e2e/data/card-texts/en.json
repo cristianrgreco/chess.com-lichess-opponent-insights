@@ -1,0 +1,152 @@
+[
+  {
+    "title": "You were +14 when your clock ran out",
+    "text": "They had 5 seconds left.",
+    "button": "See where the time went",
+    "stacked": false
+  },
+  {
+    "title": "So close: they had 10 seconds",
+    "text": "See the moves that cost you the most time.",
+    "button": "See where the time went",
+    "stacked": false
+  },
+  {
+    "title": "You had 3 seconds left",
+    "text": "That was close. See where your time went.",
+    "button": "See where the time went",
+    "stacked": false
+  },
+  {
+    "title": "Could you have won it?",
+    "text": "It ended on move 35, with 0:09 left on your clock and 1:26 on theirs.",
+    "button": "See your best chance",
+    "stacked": false
+  },
+  {
+    "title": "68 seconds on one move",
+    "text": "Move 21 took a third of your clock. Was it worth it?",
+    "button": "See move 21",
+    "stacked": false
+  },
+  {
+    "title": "52 seconds on move 22",
+    "text": "Your longest think of the game. Did it pay off?",
+    "button": "See move 22",
+    "stacked": false
+  },
+  {
+    "title": "You lost with 0:24 left",
+    "text": "That’s most of your 0:30. See where more time would have helped.",
+    "button": "See the turning point",
+    "stacked": false
+  },
+  {
+    "title": "You missed checkmate",
+    "text": "You had mate in one on move 38, and played Qbxf7+. Can you find it?",
+    "button": "Find the mate",
+    "stacked": false
+  },
+  {
+    "title": "You missed their bishop",
+    "text": "Your queen could take it on move 13. You played Qg3.",
+    "button": "See what else you missed",
+    "stacked": false
+  },
+  {
+    "title": "You resigned with 9:15 left",
+    "text": "That’s most of your 10:00. See where more time would have helped.",
+    "button": "See the turning point",
+    "stacked": false
+  },
+  {
+    "title": "They missed checkmate",
+    "text": "They had mate in one on move 24, and played Bxg4+.",
+    "button": "See how close it was",
+    "stacked": false
+  },
+  {
+    "title": "They missed your queen",
+    "text": "Their pawn could take it on move 19. They played Be6+.",
+    "button": "See what else happened",
+    "stacked": false
+  },
+  {
+    "title": "They thought for 4:00, then lost",
+    "text": "That was on move 52. See when it really slipped away.",
+    "button": "See when it slipped",
+    "stacked": false
+  },
+  {
+    "title": "What won it for you?",
+    "text": "It ended on move 53, with 4:46 left on your clock and 5:33 on theirs.",
+    "button": "See what won it",
+    "stacked": false
+  },
+  {
+    "title": "What decided it?",
+    "text": "It ended on move 37, with 1:24 left on your clock and 1:09 on theirs.",
+    "button": "See the turning point",
+    "stacked": false
+  },
+  {
+    "title": "It came down to move 6",
+    "text": "They were already threatening Bxg4, which wins a knight for a pawn. 6.exd5 didn’t stop it.",
+    "button": "See move 6",
+    "stacked": true
+  },
+  {
+    "title": "Move 11 opened the door",
+    "text": "They were already threatening f4, which wins a bishop for a pawn. 11.a5 didn’t stop it.",
+    "button": "See move 11",
+    "stacked": true
+  },
+  {
+    "title": "Down to 16%, and you still won",
+    "text": "Their 22…⁠Bd5 allows 23.Ne7+, which attacks their king and bishop at the same time.",
+    "button": "See move 22",
+    "stacked": false
+  },
+  {
+    "title": "Down to 4%, and you still won",
+    "text": "You were already threatening Nxd5, taking their bishop. 26.Rfb1 didn’t stop it.",
+    "button": "See move 26",
+    "stacked": false
+  },
+  {
+    "title": "In control from move 10",
+    "text": "You were already threatening Nxd7, taking their knight. 10…⁠Bf5 didn’t stop it.",
+    "button": "See move 10",
+    "stacked": false
+  },
+  {
+    "title": "You were doing well until move 9",
+    "text": "9…⁠h6 was better than 9…⁠Bxg5. It attacks their knight, so they have to react.",
+    "button": "See move 9",
+    "stacked": false
+  },
+  {
+    "title": "You were winning until move 9",
+    "text": "They were already threatening Qxe4+, which wins material. 9.b3 didn’t stop it.",
+    "button": "See move 9",
+    "stacked": false
+  },
+  {
+    "title": "You were doing well until move 7",
+    "text": "Taking with the bishop, 7…⁠Bxc2, was better than taking with the knight.",
+    "button": "See move 7",
+    "stacked": false
+  },
+  {
+    "title": "You were doing well until move 19",
+    "text": "19.Nxh6 puts your knight where the knight can take it.",
+    "button": "See move 19",
+    "stacked": false
+  },
+  {
+    "title": "You were doing well until move 11",
+    "text": "11…⁠Bxh2+ puts your bishop where the king can take it.",
+    "button": "See move 11",
+    "stacked": false
+  }
+]

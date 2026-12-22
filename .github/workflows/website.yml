@@ -11,6 +11,7 @@ on:
       - "extensions/chrome/readme/chesscom-*.png"
       - ".github/workflows/website.yml"
       - ".nvmrc"
+      - "!**/CLAUDE.md"
   workflow_dispatch:
 
 concurrency:
@@ -68,10 +69,6 @@ jobs:
   browser:
     name: Website browser tests
     runs-on: ubuntu-26.04
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3]
     defaults:
       run:
         working-directory: site
@@ -89,14 +86,14 @@ jobs:
       - run: npm ci
         working-directory: insights
       - run: npm ci
-      - run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+      - run: npm run test:e2e
         env:
           CI: true
       - name: Upload test results
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: website-e2e-test-results-${{ matrix.shard }}
+          name: website-e2e-test-results
           path: |
             site/test-results
             site/playwright-report
@@ -106,7 +103,9 @@ jobs:
     needs: [insights, website, browser]
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
-    environment: aws
+    environment:
+      name: website
+      url: https://chessgameinsights.com
     permissions:
       contents: read
       id-token: write
@@ -175,6 +174,16 @@ jobs:
             sleep 15
           done
           curl -fsS "$URL/lichess/abcd1234" | grep -qF "$script"
+          curl -fsS -o /dev/null "$URL/$script"
+      - name: Check the headers and the redirects
+        env:
+          URL: https://chessgameinsights.com
+        run: |
+          curl -fsSI "$URL/" | grep -qi "^content-security-policy: default-src 'self'"
+          curl -fsSI "$URL/" | grep -qi "^strict-transport-security:"
+          curl -fsSI "$URL/engine/stockfish-19-lite-single.wasm" | grep -qi "^content-type: application/wasm"
+          test "$(curl -s -o /dev/null -w '%{http_code}' "http://${URL#https://}/")" = "301"
+          test "$(curl -s -o /dev/null -w '%{redirect_url}' "https://www.${URL#https://}/games?lang=ru")" = "$URL/games?lang=ru"
       - name: Check that reports arrive
         env:
           URL: https://chessgameinsights.com
@@ -185,11 +194,3 @@ jobs:
             -H "x-amz-content-sha256: $hash" -d "$body" "$URL/report")
           echo "The function answered $status, and turns away a report it doesn't know with 400"
           [ "$status" = 400 ]
-          curl -fsS -o /dev/null "$URL/$script"
-          curl -fsSI "$URL/" | grep -qi "^content-security-policy: default-src 'self'"
-          curl -fsSI "$URL/" | grep -qi "^strict-transport-security:"
-          curl -fsSI "$URL/engine/stockfish-19-lite-single.wasm" | grep -qi "^content-type: application/wasm"
-          test "$(curl -s -o /dev/null -w '%{http_code}' "http://${URL#https://}/")" = "301"
-          test "$(curl -s -o /dev/null -w '%{redirect_url}' "https://www.${URL#https://}/games?lang=ru")" = "$URL/games?lang=ru"
-          hash=$(printf '{}' | sha256sum | cut -d ' ' -f 1)
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Content-Type: application/json" -H "x-amz-content-sha256: $hash" -d '{}' "$URL/report")" = "400"

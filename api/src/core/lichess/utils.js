@@ -8,10 +8,3 @@ export function userUrl(username) {
 export function authorisationHeaders(authorisation) {
   return authorisation ? { Authorization: authorisation } : {};
 }
-
-export function gameResult(game, colour) {
-  if (!game.winner) {
-    return "draw";
-  }
-  return game.winner === colour ? "win" : "lose";
-}

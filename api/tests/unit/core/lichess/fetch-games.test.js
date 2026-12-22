@@ -1,6 +1,6 @@
 import nock from "nock";
 import { fetchGames } from "@/core/lichess/fetch-games.js";
-import { timeouts, UpstreamError } from "@/core/upstream.js";
+import { timeouts } from "@/core/upstream.js";
 import { readFixture } from "../../../support/fixtures.js";
 
 const GAMES_PARAMS = {
@@ -48,7 +48,6 @@ test("should return 64 games when Lichess sends more, as it does by rounding up 
 });
 
 test("should wait longer than for other requests, as Lichess can take ~10s to export some players' games", async () => {
-  const defaults = { ...timeouts };
   Object.assign(timeouts, { requestMs: 20, lichessGameExportMs: 2_000 });
   nock("https://lichess.org")
     .get("/api/games/user/DrNykterstein")
@@ -56,30 +55,18 @@ test("should wait longer than for other requests, as Lichess can take ~10s to ex
     .delay(100)
     .reply(200, readFixture("lichess/games.ndjson"));
 
-  const games = await fetchGames("Bearer token", "DrNykterstein", "blitz", "white").finally(() =>
-    Object.assign(timeouts, defaults),
-  );
+  const games = await fetchGames("Bearer token", "DrNykterstein", "blitz", "white");
 
   expect(games).toHaveLength(20);
 });
 
 test("should give up on an export that takes too long", async () => {
-  const defaults = { ...timeouts };
   timeouts.lichessGameExportMs = 20;
   vi.spyOn(console, "log").mockImplementation(() => {});
   nock("https://lichess.org").get("/api/games/user/DrNykterstein").query(true).delay(1_000).reply(200, "");
 
-  const error = await fetchGames("Bearer token", "DrNykterstein", "blitz", "white")
-    .catch((err) => err)
-    .finally(() => Object.assign(timeouts, defaults));
-
-  expect(error).toMatchObject({ platform: "lichess", status: 504 });
-});
-
-test.each([401, 404, 429, 500])("should throw an upstream error when Lichess responds with %i", async (status) => {
-  nock("https://lichess.org").get("/api/games/user/DrNykterstein").query(true).reply(status, { error: "Error" });
-
-  await expect(fetchGames("Bearer token", "DrNykterstein", "blitz", "white")).rejects.toEqual(
-    new UpstreamError("lichess", status),
-  );
+  await expect(fetchGames("Bearer token", "DrNykterstein", "blitz", "white")).rejects.toMatchObject({
+    platform: "lichess",
+    status: 504,
+  });
 });

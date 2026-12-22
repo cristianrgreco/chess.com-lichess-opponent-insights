@@ -1,27 +1,20 @@
+import { analyseGames } from "../analyse-games.js";
+import { NUMBER_OF_GAMES } from "../analytics.js";
 import { fetchFromUpstream, timeouts } from "../upstream.js";
 import { PLATFORM, playerUrl } from "./utils.js";
 import { fetchGames } from "./fetch-games.js";
-import { parseGameStats } from "./parse-game-stats.js";
-import { parseMoveTimes } from "./parse-move-times.js";
-import { parseOpenings } from "./parse-openings.js";
+import { ENDING_CODES, parseGame } from "./parse-game.js";
 import { parsePerformance } from "./parse-performance.js";
 import { parsePuzzleRating } from "./parse-puzzle-rating.js";
-import { parseResults } from "./parse-results.js";
-
-export const NUMBER_OF_GAMES = 64;
 
 export async function fetchAnalytics(username, gameType, colour) {
   const stats = await fetchStats(username);
-  const { games, gamesBeforeGap } = await fetchGames(NUMBER_OF_GAMES, username, gameType, colour);
+  const archived = await fetchGames(NUMBER_OF_GAMES, username, gameType, colour);
+  const games = archived.games.map((game) => parseGame(game, colour));
 
   return {
-    games: {
-      stats: parseGameStats(games, colour),
-      results: parseResults(games, colour),
-      openings: parseOpenings(games, colour),
-      moveTimes: parseMoveTimes(games, colour),
-    },
-    performance: parsePerformance(stats, games, gameType, colour, gamesBeforeGap),
+    games: analyseGames(games, ENDING_CODES),
+    performance: parsePerformance(stats[`chess_${gameType}`], games, archived.gamesBeforeGap),
     latestPuzzleRating: parsePuzzleRating(stats),
   };
 }
