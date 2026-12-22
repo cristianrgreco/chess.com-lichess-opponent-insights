@@ -1,0 +1,17 @@
+.about section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.about {
+  max-width: 38em;
+  font-size: 1.0625rem;
+}

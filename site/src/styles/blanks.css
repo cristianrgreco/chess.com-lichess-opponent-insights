@@ -1,0 +1,34 @@
+.blank {
+  display: inline-block;
+  max-width: 100%;
+  border-radius: 4px;
+  background: var(--field);
+}
+
+.blank-text {
+  border-radius: 4px;
+  background: linear-gradient(var(--field) 0 0) 0 55% / 100% 0.8em no-repeat;
+  color: transparent;
+  box-decoration-break: clone;
+}
+
+.blank--board {
+  width: 60px;
+  aspect-ratio: 1;
+}
+
+.blank--choice {
+  height: 34px;
+  border-radius: 17px;
+}
+
+.sweep {
+  mask: linear-gradient(100deg, #000 38%, rgb(0 0 0 / 33%) 50%, #000 62%) 100% 0 / 300% 100%;
+  animation: sweep 1.9s ease-in-out infinite;
+}
+
+@keyframes sweep {
+  to {
+    mask-position: 0 0;
+  }
+}

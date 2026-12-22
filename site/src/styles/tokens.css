@@ -1,0 +1,46 @@
+:root {
+  color-scheme: dark;
+  --background: #131416;
+  --background-dark: #191b1d;
+  --card: #1e2023;
+  --field: #2d3034;
+  --ink: #ffffff;
+  --text: #c3c6ca;
+  --line: rgb(255 255 255 / 12%);
+  --good: #52bfae;
+  --on-good: #0c1a1a;
+  --bad: #f3846a;
+  --track: #0b0c0d;
+  --area: #e2e4e6;
+  --mute: #6b7076;
+  --faint: #868b91;
+  --cursor: #5b9bec;
+  font-family: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+:root:lang(ru) {
+  font-family: system-ui, "Helvetica Neue", Arial, sans-serif;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --background: #f5f5f4;
+    --background-dark: #eeeeed;
+    --card: #ffffff;
+    --field: #e6e7e7;
+    --ink: #17191b;
+    --text: #494e53;
+    --line: rgb(23 25 27 / 14%);
+    --good: #0f766b;
+    --on-good: #ffffff;
+    --bad: #b93c26;
+    --track: #2b2e32;
+    --area: #ffffff;
+    --mute: #90959a;
+    --faint: #5f656b;
+    --cursor: #2f74c9;
+  }
+}

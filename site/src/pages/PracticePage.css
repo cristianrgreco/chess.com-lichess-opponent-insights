@@ -1,0 +1,41 @@
+.practice__from {
+  order: 5;
+}
+
+.practice__progress {
+  order: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.practice__progress ol {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.practice__progress li {
+  width: 34px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--field);
+}
+
+.practice__progress .current {
+  background: var(--ink);
+}
+
+.practice__progress .first {
+  background: var(--good);
+}
+
+.practice__progress .later {
+  background: var(--mute);
+}
+
+.practice__progress .shown {
+  background: var(--bad);
+}

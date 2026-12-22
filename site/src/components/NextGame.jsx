@@ -7,6 +7,7 @@ import { useLibrary } from "@/hooks/useLibrary.js";
 import { gamesAddress } from "@/hooks/useLocation.js";
 import { countUse } from "@/usage.js";
 import { useText } from "@/hooks/useText.js";
+import "./NextGame.css";
 
 function findNext(games, game, chosen, storyOf) {
   const listed = applyFilters(games, chosen, storyOf);

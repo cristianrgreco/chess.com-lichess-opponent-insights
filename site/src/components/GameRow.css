@@ -1,0 +1,201 @@
+.game-row {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: 2px 14px;
+  align-items: center;
+  border-left: 4px solid var(--mute);
+  border-radius: 8px;
+  padding: 8px 14px 8px 8px;
+  background: var(--card);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.game-row--good {
+  border-left-color: var(--good);
+}
+
+.game-row--bad {
+  border-left-color: var(--bad);
+}
+
+.game-row__text > b {
+  overflow: hidden;
+  font-size: 1.0625rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-row__why,
+.game-row__details {
+  grid-column: 2;
+  font-size: 0.9375rem;
+}
+
+.game-row__why {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.game-row__chances {
+  display: none;
+}
+
+.game-row__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.game-row__status--waiting {
+  opacity: 0.65;
+}
+
+.game-row__status-icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+}
+
+.game-row__status--reading .game-row__status-icon {
+  border-color: var(--field);
+  border-top-color: var(--good);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+.game-row__chances .chart {
+  height: 44px;
+  cursor: inherit;
+}
+
+.game-row--viewed .game-row__chances {
+  opacity: 0.5;
+}
+
+.game-row__details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+
+.game-row__details > * {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-row__result {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.game-row b {
+  color: var(--ink);
+}
+
+.game-row b.good {
+  color: var(--good);
+}
+
+.game-row b.bad {
+  color: var(--bad);
+}
+
+.game-row__board {
+  position: relative;
+}
+
+.game-row__eye {
+  position: absolute;
+  inset: 0;
+  width: 30px;
+  height: 30px;
+  margin: auto;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.game-row__check {
+  stroke: var(--good);
+  stroke-width: 3;
+}
+
+.game-row--viewed {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.game-row--viewed .board {
+  opacity: 0.25;
+}
+
+.game-row--viewed .game-row__text > b {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.game-row:hover {
+  background: var(--field);
+}
+
+.game-row__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+@media (width >= 900px) {
+  .game-row {
+    grid-auto-columns: auto;
+    grid-auto-flow: column;
+    grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 20px;
+  }
+
+  .game-row__text > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .game-row__why,
+  .game-row__details {
+    grid-column: auto;
+  }
+
+  .game-row__details {
+    flex-direction: column;
+    min-width: 170px;
+    text-align: right;
+  }
+}
+
+@media (width >= 1150px) {
+  .game-row {
+    grid-template-columns: 60px minmax(0, 400px) minmax(0, 1fr);
+  }
+
+  .game-row__chances {
+    display: block;
+    width: 150px;
+  }
+}

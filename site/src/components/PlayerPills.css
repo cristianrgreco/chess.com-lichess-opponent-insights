@@ -1,0 +1,59 @@
+.players {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.players > a:last-child {
+  flex: none;
+}
+
+.player-pill {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 34px;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  padding: 5px 14px 5px 10px;
+  white-space: nowrap;
+  background: var(--card);
+  font-size: 0.9375rem;
+}
+
+.player-pill b {
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-pill__squares {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+}
+
+.player-pill--missing {
+  border-style: dashed;
+  padding-left: 14px;
+  background: none;
+  text-decoration: none;
+}
+
+.player-pill--missing:hover {
+  background: var(--field);
+}
+
+@media (width >= 1150px) {
+  .players {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+}

@@ -1,0 +1,38 @@
+.next-game {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.next-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.next-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.next-arrow {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.game-row--next .next-arrow {
+  color: var(--ink);
+}
+
+.game-row.game-row--next {
+  grid-auto-flow: row;
+  grid-template-columns: 60px minmax(0, 1fr) auto;
+}

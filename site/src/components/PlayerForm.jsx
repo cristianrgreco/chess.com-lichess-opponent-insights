@@ -4,6 +4,7 @@ import { toUsername } from "@/games/username.js";
 import { navigate } from "@/hooks/useLocation.js";
 import { countUse } from "@/usage.js";
 import { useText } from "@/hooks/useText.js";
+import "./PlayerForm.css";
 
 const FIELDS = [
   ["chesscom", "chesscomUsername"],

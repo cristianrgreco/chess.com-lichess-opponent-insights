@@ -20,6 +20,7 @@ import { countUse } from "@/usage.js";
 import { useText } from "@/hooks/useText.js";
 import { describeDecision, formatTimeControl, siteName } from "@/text/describe.js";
 import { localeOf, sentenceCase } from "@/text/index.js";
+import "./GamesPage.css";
 
 const ALL = { result: "filterAll", ending: "filterAnyEnding", site: "filterBothSites", speed: "filterAnySpeed" };
 
