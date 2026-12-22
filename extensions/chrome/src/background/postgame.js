@@ -58,7 +58,8 @@ export async function findCard(payload, tabId = null) {
   const request = { tabId, stop: () => controller.abort() };
   requests.add(request);
   try {
-    return (await analyse(payload, { tabId, signal })) ?? createFactCard(game);
+    const card = (await analyse(payload, { tabId, signal })) ?? createFactCard(game);
+    return card && { ...card, isWon: game.result === "won" };
   } finally {
     requests.delete(request);
   }

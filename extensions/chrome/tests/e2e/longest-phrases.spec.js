@@ -1,4 +1,4 @@
-import { FINISHED_GAMES } from "../finished-games.js";
+import { FINISHED_GAMES, finishedGame } from "../finished-games.js";
 import {
   answerAnalysisWith,
   answerLichessSignIn,
@@ -11,6 +11,7 @@ import {
   readJson,
   routeModifiedPage,
   setLichessAccessToken,
+  setRatingRequest,
   test,
 } from "./fixtures.js";
 import { findMisplacedText } from "./text-fit.js";
@@ -96,14 +97,20 @@ const cardOverflow = (card) =>
   card.evaluate((root) => {
     const linesOf = (element) => Math.round(element.offsetHeight / parseFloat(getComputedStyle(element).lineHeight));
     const bottomOf = (element) => element.getBoundingClientRect().bottom;
+    const rightOf = (element) => element.getBoundingClientRect().right;
+    const leftOf = (element) => element.getBoundingClientRect().left;
     const [title, text, button] = ["h2", "p", ".ca_button"].map((selector) => root.querySelector(selector));
     const room = root.parentElement.getBoundingClientRect();
+    const rating = root.querySelector(".ca_rating");
     return [
       linesOf(button.querySelector("span")) > 1 && "the button wraps",
       bottomOf(text) > button.getBoundingClientRect().top && "the text reaches the button",
       bottomOf(title) > text.getBoundingClientRect().top && "the title reaches the text",
       title.getBoundingClientRect().top < room.top && "the title sticks out at the top",
-      bottomOf(button) > room.bottom && "the button sticks out at the bottom",
+      bottomOf(rating ?? button) > room.bottom && "the card sticks out at the bottom",
+      rating &&
+        rightOf(rating.querySelector("a + a")) > leftOf(rating.querySelector("button")) &&
+        "the rating links reach the cross",
     ].filter(Boolean);
   });
 
@@ -179,23 +186,70 @@ for (const extensionLanguage of ["en", "ru"]) {
       }
     });
 
-    test("fit the narrowest Lichess column with any headline", async ({ page, serviceWorker }) => {
-      const [engineCard] = ENGINE_CARDS;
-      const [game] = FINISHED_GAMES;
-      await setLichessAccessToken(serviceWorker);
-      await answerAnalysisWith(serviceWorker, engineCard);
-      await openLichessGame(page, game);
-      await widenText(page, "lichess");
-      await setColumnWidth(page, LICHESS_COLUMN_WIDTHS[0]);
-      await finishLichessGame(page, game);
-      const card = page.locator(".ca_postgame");
-      const heading = card.getByRole("heading");
-      await expect(heading).toHaveText(engineCard.words.title);
+    for (const [description, games] of Object.entries({ "": 0, " and the rating links": 5 })) {
+      test(`fit the narrowest Lichess column with any headline${description}`, async ({ page, serviceWorker }) => {
+        const [engineCard] = ENGINE_CARDS;
+        const game = finishedGame("whatWon");
+        await setLichessAccessToken(serviceWorker);
+        await setRatingRequest(serviceWorker, { games });
+        await answerAnalysisWith(serviceWorker, engineCard);
+        await openLichessGame(page, game);
+        await widenText(page, "lichess");
+        await setColumnWidth(page, LICHESS_COLUMN_WIDTHS[0]);
+        await finishLichessGame(page, game);
+        const card = page.locator(".ca_postgame");
+        const heading = card.getByRole("heading");
+        await expect(heading).toHaveText(engineCard.words.title);
+        await expect(card.locator(".ca_rating")).toHaveCount(games ? 1 : 0);
 
-      for (const headline of HEADLINES[extensionLanguage]) {
-        await heading.evaluate((element, text) => (element.textContent = text), headline);
-        expect(await cardOverflow(card), headline).toEqual([]);
-        expect(await findMisplacedText(page.locator(".ca_lichess"), { mayWrap: true }), headline).toEqual([]);
+        for (const headline of HEADLINES[extensionLanguage]) {
+          await heading.evaluate((element, text) => (element.textContent = text), headline);
+          expect(await cardOverflow(card), headline).toEqual([]);
+          expect(await findMisplacedText(page.locator(".ca_lichess"), { mayWrap: true }), headline).toEqual([]);
+        }
+      });
+    }
+
+    test("fit on Lichess with the rating links", async ({ page, serviceWorker }) => {
+      await setLichessAccessToken(serviceWorker);
+      const game = finishedGame("whatWon");
+      for (const engineCard of ENGINE_CARDS.filter(({ language }) => language === extensionLanguage)) {
+        await answerAnalysisWith(serviceWorker, engineCard);
+        await openLichessGame(page, game);
+        await widenText(page, "lichess");
+        const panel = page.locator(".ca_lichess");
+        await expect(panel.locator(".ca_score")).toBeVisible();
+        await setRatingRequest(serviceWorker, { games: 5 });
+        await finishLichessGame(page, game);
+        const card = panel.locator(".ca_postgame");
+        await expect(card.locator(".ca_rating")).toBeVisible();
+
+        for (const width of LICHESS_COLUMN_WIDTHS) {
+          await setColumnWidth(page, width);
+          await test.step(`${engineCard.words.text} at ${width}px`, async () => {
+            await expect.poll(() => cardOverflow(card)).toEqual([]);
+            await expectTextToFit(panel, { mayWrap: true });
+          });
+        }
+      }
+    });
+
+    test("fit on Chess.com with the rating links", async ({ page, serviceWorker }) => {
+      for (const engineCard of ENGINE_CARDS.filter(({ language }) => language === extensionLanguage)) {
+        await answerAnalysisWith(serviceWorker, engineCard);
+        await page.goto(CHESSCOM_GAME_URL);
+        await widenText(page, "chesscom");
+        const panel = page.locator(".ca_chesscom");
+        await expect(panel.locator(".ca_score")).toBeVisible();
+        await setRatingRequest(serviceWorker, { games: 5 });
+        await finishChesscomGame(page, finishedGame("whatWon"));
+        const card = panel.locator(".ca_postgame");
+        const rating = card.locator(".ca_rating");
+        await expect(rating).toBeVisible();
+        await expect.poll(() => cardOverflow(card)).toEqual([]);
+        await expectTextToFit(card, { mayWrap: true });
+        const { y, height } = await rating.boundingBox();
+        expect(y + height, engineCard.words.text).toBeLessThan(TOP_OF_CHESSCOMS_AD);
       }
     });
 

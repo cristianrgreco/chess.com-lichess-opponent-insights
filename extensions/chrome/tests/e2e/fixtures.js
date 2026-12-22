@@ -243,6 +243,13 @@ export async function setPreferences(serviceWorker, preferences) {
   await serviceWorker.evaluate((saved) => chrome.storage.sync.set({ preferences: JSON.stringify(saved) }), preferences);
 }
 
+export async function setRatingRequest(serviceWorker, ratingRequest) {
+  await serviceWorker.evaluate((saved) => chrome.storage.sync.set({ ratingRequest: saved }), ratingRequest);
+}
+
+export const readRatingRequest = (serviceWorker) =>
+  serviceWorker.evaluate(async () => (await chrome.storage.sync.get("ratingRequest")).ratingRequest);
+
 export async function answerLichessSignIn(serviceWorker, { approve }) {
   await serviceWorker.evaluate((isApproved) => {
     chrome.identity.launchWebAuthFlow = async ({ url }) => {
