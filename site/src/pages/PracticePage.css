@@ -1,7 +1,3 @@
-.practice__from {
-  order: 5;
-}
-
 .practice__progress {
   order: 1;
   display: flex;
@@ -38,4 +34,8 @@
 
 .practice__progress .shown {
   background: var(--bad);
+}
+
+.practice__from {
+  order: 5;
 }

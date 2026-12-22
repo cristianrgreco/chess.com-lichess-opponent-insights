@@ -1,5 +1,7 @@
-.game-line {
-  font-size: 0.9375rem;
+.game {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
 .game__story,
@@ -8,18 +10,16 @@
   display: contents;
 }
 
-.game {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
 .game__story > h1 {
   order: 1;
 }
 
 .game__board {
   order: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scroll-margin-top: 12px;
 }
 
 .game__story > .card,
@@ -28,7 +28,8 @@
   scroll-margin-top: 16px;
 }
 
-.moments {
+.moments,
+.pace {
   order: 5;
 }
 
@@ -36,27 +37,16 @@
   order: 6;
 }
 
-.pace {
-  order: 5;
+.compared {
+  order: 7;
 }
 
 .move-list {
   order: 8;
 }
 
-.compared {
-  order: 7;
-}
-
 .next-game {
   order: 9;
-}
-
-.game__board {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  scroll-margin-top: 12px;
 }
 
 .game__position {
@@ -86,6 +76,10 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 4px 20px;
+}
+
+.game-line {
+  font-size: 0.9375rem;
 }
 
 @media (width >= 900px) {

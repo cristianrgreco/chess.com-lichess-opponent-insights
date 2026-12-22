@@ -12,6 +12,26 @@
   gap: 8px 20px;
 }
 
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: var(--card);
+}
+
+.games__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  margin-top: 18px;
+}
+
 .games__group {
   display: flex;
   flex-direction: column;
@@ -40,26 +60,6 @@
 
 .games__older {
   align-self: center;
-}
-
-.games__filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 24px;
-  margin-top: 18px;
-}
-
-.notice {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 20px;
-
-  border-radius: 8px;
-  padding: 12px 14px;
-  background: var(--card);
 }
 
 @media (width >= 1150px) {

@@ -7,6 +7,18 @@
   overflow: hidden;
 }
 
+.board--your-turn {
+  box-shadow: 0 0 0 3px var(--good);
+}
+
+.board--playable {
+  touch-action: none;
+}
+
+.board--dragging {
+  cursor: grabbing;
+}
+
 .board__squares {
   display: grid;
   grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
@@ -57,6 +69,18 @@
   outline-offset: -3px;
 }
 
+.board--playable .square {
+  cursor: default;
+}
+
+.board--playable .square--movable {
+  cursor: grab;
+}
+
+.board--dragging .square {
+  cursor: grabbing;
+}
+
 .board__pieces {
   position: absolute;
   inset: 0;
@@ -76,14 +100,6 @@
   z-index: 2;
   transition: none;
   filter: drop-shadow(0 4px 6px rgb(0 0 0 / 35%));
-}
-
-.board--playable {
-  touch-action: none;
-}
-
-.board--dragging {
-  cursor: grabbing;
 }
 
 .board__targets {
@@ -184,22 +200,6 @@
   pointer-events: none;
 }
 
-.board--your-turn {
-  box-shadow: 0 0 0 3px var(--good);
-}
-
-.board--playable .square {
-  cursor: default;
-}
-
-.board--playable .square--movable {
-  cursor: grab;
-}
-
-.board--dragging .square {
-  cursor: grabbing;
-}
-
 .board__prompt {
   position: absolute;
   inset: 0;
@@ -268,6 +268,12 @@
   right: 4%;
 }
 
+@keyframes pop {
+  0% {
+    scale: 0;
+  }
+}
+
 .verdict__spark {
   position: absolute;
   top: 50%;
@@ -283,12 +289,6 @@
 
 .verdict__spark:nth-of-type(even) {
   background: #fff;
-}
-
-@keyframes pop {
-  0% {
-    scale: 0;
-  }
 }
 
 @keyframes spark {

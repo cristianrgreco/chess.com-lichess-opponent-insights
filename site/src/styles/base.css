@@ -54,30 +54,10 @@ button {
   cursor: pointer;
 }
 
-:focus-visible {
-  outline: 3px solid var(--cursor);
-  outline-offset: 2px;
-}
-
-.good {
-  color: var(--good);
-}
-
-.bad {
-  color: var(--bad);
-}
-
-.small {
-  font-size: 0.8125rem;
-}
-
 progress {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-progress {
   width: 100%;
   height: 12px;
   border: 0;
@@ -97,6 +77,23 @@ progress::-webkit-progress-value {
 
 progress::-moz-progress-bar {
   background: var(--good);
+}
+
+:focus-visible {
+  outline: 3px solid var(--cursor);
+  outline-offset: 2px;
+}
+
+.good {
+  color: var(--good);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+.small {
+  font-size: 0.8125rem;
 }
 
 .visually-hidden {

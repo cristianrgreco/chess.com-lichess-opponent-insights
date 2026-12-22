@@ -1,11 +1,3 @@
-.card__heading .mark {
-  width: 24px;
-  height: 24px;
-  margin: -4px 9px -4px 0;
-  translate: 0 -2px;
-  vertical-align: middle;
-}
-
 .card {
   display: flex;
   flex-direction: column;
@@ -34,19 +26,32 @@
   gap: 4px 14px;
 }
 
+.card__heading h2 {
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
 .card__heading h2:focus {
   outline: none;
 }
 
-.card__heading h2 {
-  font-size: 1.375rem;
-  font-weight: 800;
+.card__heading .mark {
+  width: 24px;
+  height: 24px;
+  margin: -4px 9px -4px 0;
+  translate: 0 -2px;
+  vertical-align: middle;
 }
 
 .card__heading .good,
 .card__heading .bad {
   font-size: 1.0625rem;
   font-weight: 800;
+}
+
+.card__swing small {
+  color: var(--text);
+  font-size: 0.9375rem;
 }
 
 .advice {
@@ -67,11 +72,6 @@
   color: var(--ink);
   font-size: 1.0625rem;
   font-weight: 700;
-}
-
-.card__swing small {
-  color: var(--text);
-  font-size: 0.9375rem;
 }
 
 @media (width >= 900px) {

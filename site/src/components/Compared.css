@@ -5,6 +5,10 @@
   gap: 8px;
 }
 
+.compared__side {
+  width: 100%;
+}
+
 .dots__strip {
   position: relative;
   height: 32px;
@@ -41,8 +45,4 @@
   margin-left: -9px;
   background: var(--dot, var(--good));
   opacity: 1;
-}
-
-.compared__side {
-  width: 100%;
 }
