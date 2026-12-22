@@ -31,8 +31,7 @@ main:has(> .home) + .footer {
   font-size: clamp(1.5rem, 1.3rem + 0.9vw, 2rem);
 }
 
-.home__top,
-.home__extension {
+.home__top {
   display: grid;
   gap: 32px;
 }
@@ -255,7 +254,7 @@ main:has(> .home) + .footer {
   background: none;
 }
 
-.home__section.home__extension {
+.home__extension {
   display: grid;
   align-items: center;
 }
