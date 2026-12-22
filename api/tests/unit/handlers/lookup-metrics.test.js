@@ -30,6 +30,7 @@ test.each([
 
 test.each([
   ["a site we don't know", { platform: "chess24" }, 400],
+  ["a site named after something that every object has", { platform: "constructor" }, 400],
   ["a player who isn't signed in to Lichess", { platform: "lichess" }, 401],
   ["the live tests", { platform: "chesscom", username: "Hikaru" }, 200],
   ["the live tests' missing player", { platform: "chesscom", username: "no_such_user_123" }, 404],

@@ -76,7 +76,7 @@ Lichess only shares a player's games with signed-in users, so Lichess requests a
 | `games.results`                                                | `win`, `draw` or `lose` for each game, newest first.                                                                                                                                                         |
 | `games.openings`                                               | Their openings, most played first, with the result and the site's own name for how each game ended. On Lichess, each opening also has its `variations`, and an `accuracy` if any of its games were analysed. |
 | `games.moveTimes`                                              | One list for each game, with `[seconds left, seconds taken]` for each of their moves. The increment is added back.                                                                                           |
-| `latestPuzzleRating`                                           | Their puzzle rating and its date, or `null` if they don't have one.                                                                                                                                          |
+| `latestPuzzleRating`                                           | Their puzzle rating and its date, or `null` if they don't have one or it can't be fetched.                                                                                                                   |
 
 Any rating is `null` if the site doesn't have it or, on Chess.com, if the ratings can't be fetched. Lichess hides the ratings of players it has marked for breaking its rules, so theirs are `null` too, and both counts next to them are 0.
 

@@ -230,6 +230,7 @@ describe("validation", () => {
     ["no query parameters", null],
     ["no platform", { ...chesscomParams, platform: undefined }],
     ["an unknown platform", { ...chesscomParams, platform: "chess24" }],
+    ["a platform that every object has", { ...chesscomParams, platform: "constructor" }],
     ["no username", { ...chesscomParams, username: undefined }],
     ["an empty username", { ...chesscomParams, username: "" }],
     ["a username that is a path", { ...chesscomParams, username: "../../admin" }],
