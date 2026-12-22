@@ -1,0 +1,328 @@
+.board {
+  position: relative;
+  width: 100%;
+  user-select: none;
+  aspect-ratio: 1;
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.board--your-turn {
+  box-shadow: 0 0 0 3px var(--good);
+}
+
+.board--playable {
+  touch-action: none;
+}
+
+.board--dragging {
+  cursor: grabbing;
+}
+
+.board__squares {
+  display: grid;
+  grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
+  width: 100%;
+  height: 100%;
+}
+
+.square {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: var(--square);
+}
+
+.square--dark {
+  background: var(--square-dark);
+}
+
+.square--on {
+  background: #f3dd8a;
+}
+
+.square--on.square--dark {
+  background: #c6ae4e;
+}
+
+.square--bad {
+  background: #f19a84;
+}
+
+.square--bad.square--dark {
+  background: #cd6c55;
+}
+
+.square--good {
+  background: #97d8ca;
+}
+
+.square--good.square--dark {
+  background: #4c9f8f;
+}
+
+.square:focus-visible {
+  z-index: 1;
+  outline-offset: -3px;
+}
+
+.board--playable .square {
+  cursor: default;
+}
+
+.board--playable .square--movable {
+  cursor: grab;
+}
+
+.board--dragging .square {
+  cursor: grabbing;
+}
+
+.board__pieces {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.piece {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12.5%;
+  height: 12.5%;
+  transition: translate 0.16s ease-out;
+}
+
+.piece--held {
+  z-index: 2;
+  transition: none;
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 35%));
+}
+
+.board__targets {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.target {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12.5%;
+  height: 12.5%;
+}
+
+.target::after {
+  position: absolute;
+  inset: 36%;
+  border-radius: 50%;
+  background: rgb(10 30 35 / 45%);
+  content: "";
+}
+
+.target--capture::after {
+  inset: 4%;
+  border: 0.35em solid rgb(10 30 35 / 45%);
+  background: none;
+}
+
+.pointed {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12.5%;
+  height: 12.5%;
+}
+
+.pointed::after {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #d97706;
+  background: rgb(217 119 6 / 25%);
+  content: "";
+}
+
+.board__labels {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.board__ranks,
+.board__files {
+  position: absolute;
+  display: flex;
+  font-size: clamp(8px, 2.3cqi, 13px);
+  line-height: 1;
+}
+
+.board__ranks {
+  flex-direction: column;
+  inset: 0 auto 0 0.5cqi;
+}
+
+.board__files {
+  inset: auto 0 0.5cqi;
+}
+
+.board__ranks span {
+  flex: 1;
+  padding-top: 0.5cqi;
+}
+
+.board__files span {
+  flex: 1;
+  padding-right: 0.6cqi;
+  text-align: right;
+}
+
+.board__ranks span:nth-child(odd),
+.board__files span:nth-child(even) {
+  color: var(--ink-on-light);
+}
+
+.board__ranks span:nth-child(even),
+.board__files span:nth-child(odd) {
+  color: var(--ink-on-dark);
+}
+
+.board__arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.board__prompt {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(8 20 23 / 45%);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  opacity: 0;
+  pointer-events: none;
+  animation: prompt 1.9s ease-out;
+}
+
+.board__prompt b {
+  display: block;
+  font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.25rem);
+  font-weight: 800;
+}
+
+.board__prompt span {
+  border-radius: 12px;
+  padding: 14px 24px 16px;
+  background: #131416;
+}
+
+@keyframes prompt {
+  0% {
+    opacity: 0;
+  }
+
+  10%,
+  72% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.verdict {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12.5%;
+  height: 12.5%;
+}
+
+.verdict .mark {
+  position: absolute;
+  top: -14%;
+  right: -14%;
+  width: 46%;
+  animation: pop 0.34s cubic-bezier(0.3, 1.7, 0.5, 1);
+}
+
+.verdict--below .mark {
+  top: 4%;
+}
+
+.verdict--left .mark {
+  right: 4%;
+}
+
+@keyframes pop {
+  0% {
+    scale: 0;
+  }
+}
+
+.verdict__spark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10%;
+  height: 10%;
+  margin: -5%;
+  border-radius: 50%;
+  background: #ffd84d;
+  opacity: 0;
+  animation: spark 0.7s 0.08s ease-out;
+}
+
+.verdict__spark:nth-of-type(even) {
+  background: #fff;
+}
+
+@keyframes spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(-120%);
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-1150%) scale(0.3);
+  }
+}
+
+.mark {
+  fill: none;
+}
+
+.mark circle {
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+
+.mark--good circle {
+  fill: #0d8a68;
+}
+
+.mark--bad circle {
+  fill: #c5351b;
+}
+
+.mark path {
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

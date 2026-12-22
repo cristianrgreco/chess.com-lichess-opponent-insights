@@ -1,0 +1,72 @@
+import { isMine } from "@insights/game.js";
+import { findObjection } from "./lines.js";
+import { arrowOf, isFair, missesSomething, openingMoment, toneOf } from "./moments.js";
+import { canContinueFrom, describeLineBoard, describePuzzleBoard, markMove, startPuzzle } from "./puzzle.js";
+import { mateQuiz } from "./quiz.js";
+
+const mainPosition = (game, { story }) => (story.turn === null ? game.positions.length - 1 : story.turn + 1);
+
+export const showMain = (game, analysis) => ({
+  mode: "game",
+  selected: null,
+  position: mainPosition(game, analysis),
+});
+export const showMoment = ({ ply, isTurn }) => ({ mode: "game", selected: isTurn ? null : ply, position: ply + 1 });
+export const showQuiz = (view, quiz) => ({ ...view, mode: "try", line: null, ...startPuzzle(quiz) });
+export const showLine = (view, { line, step }) => ({ ...view, mode: "line", line, step });
+
+export function openingView(game, analysis, { isFromCard, focus }) {
+  const focused = focus === null ? null : analysis.moments.find(({ ply }) => ply === focus);
+  const moment = focused ?? (isFromCard ? openingMoment(analysis) : null);
+  if (!moment) return showMain(game, analysis);
+  const view = showMoment(moment);
+  return analysis.hook?.kind === "missedMate" && analysis.hook.ply === moment.ply
+    ? showQuiz(view, mateQuiz(game, moment.ply))
+    : view;
+}
+
+export function positionShown({ mode, position, line, quiz }) {
+  if (mode === "line") return line.start;
+  return mode === "try" ? quiz.ply : position;
+}
+
+export function chanceShown({ mode, position, line, quiz, attempt }, chances) {
+  if (mode === "line") return line.chance;
+  return mode === "try" ? (attempt?.chance ?? chances[quiz.ply]) : chances[position];
+}
+
+export function describeBoard(game, view, moment, isRevealed) {
+  if (view.mode === "line") return describeLineBoard(view);
+  if (view.mode === "try") return describePuzzleBoard(view);
+  const { position } = view;
+  const last = game.moves[position - 1];
+  const isMoment = moment?.ply === position - 1;
+  const tone = isMoment && !isFair(moment) ? toneOf(moment) : "on";
+  const isAnswer = moment && !moment.mine !== missesSomething(moment);
+  const arrow = isMoment && (isRevealed || !isAnswer) && arrowOf(game, moment);
+  return {
+    fen: game.positions[position],
+    marks: last ? markMove(last.uci, tone) : {},
+    arrows: arrow ? [arrow] : [],
+    momentPly: isMoment ? moment.ply : null,
+  };
+}
+
+export function clocksAt(game, position) {
+  const clockOf = (mine) => {
+    const last = game.moves.findLast((move) => move.ply < position && move.mine === mine);
+    return last ? last.clock : (game.timeControl?.initial ?? null);
+  };
+  return { yours: clockOf(true), theirs: clockOf(false) };
+}
+
+export function objectionTo(game, view) {
+  if (view.mode === "line") {
+    const { kind, start, fen, moves } = view.line;
+    return kind === "best" && isMine(game, start) ? findObjection(start, fen, moves[0], moves[1]?.san) : null;
+  }
+  if (view.mode !== "try" || !canContinueFrom(view)) return null;
+  const { attempt, quiz, step, fen } = view;
+  const reply = attempt.reply ?? quiz.wins?.bestMoves?.[1];
+  return findObjection(quiz.ply + step * 2, fen, attempt.move, reply);
+}

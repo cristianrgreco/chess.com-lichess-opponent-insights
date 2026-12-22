@@ -1,5 +1,5 @@
 import { Chess } from "chess.js";
-import { opposite, toMove } from "./board.js";
+import { passTurn, toMove } from "./board.js";
 import { accuracyOf, winningChance } from "./chances.js";
 import { agreeOn, explainMove, isConcrete } from "./explain.js";
 import { isMine } from "./game.js";
@@ -11,13 +11,13 @@ const RECHECKED_SWING = 8;
 const MOST_RECHECKED = 6;
 const MOST_RETELLINGS = 3;
 
-export async function readGame(game, engine, { nodes = NODES.read, onPosition = () => {} } = {}) {
+async function readPositions(game, engine, onPosition) {
   const { positions } = game;
   const evaluations = Array(positions.length).fill(null);
   let read = 0;
   await Promise.all(
     positions.map(async (fen, ply) => {
-      evaluations[ply] = await evaluatePosition(engine, fen, nodes);
+      evaluations[ply] = await evaluatePosition(engine, fen, NODES.read);
       const firstUnread = evaluations.indexOf(null);
       const next = firstUnread < 0 ? positions.length : firstUnread;
       if (next === read) return;
@@ -45,9 +45,7 @@ export async function analyseGame(
   { onUpdate = () => {}, startsWithHook = false, focus = null, onlyTheStory = false } = {},
 ) {
   const engine = rememberAnswers(askedEngine);
-  const evaluations = await readGame(game, engine, {
-    onPosition: (progress) => onUpdate({ phase: "reading", ...progress }),
-  });
+  const evaluations = await readPositions(game, engine, (progress) => onUpdate({ phase: "reading", ...progress }));
   await recheckSwings(game, engine, evaluations);
 
   const explanations = new Map();
@@ -165,11 +163,7 @@ async function explainPly(game, engine, evaluations, ply) {
 }
 
 async function findThreat(engine, fen) {
-  const chess = new Chess(fen);
-  if (chess.inCheck()) return null;
-  const [pieces, turn, castling, , halfmoves, fullmoves] = fen.split(" ");
-  const passed = [pieces, opposite(turn), castling, "-", halfmoves, fullmoves].join(" ");
-  return evaluatePosition(engine, passed, NODES.threat);
+  return new Chess(fen).inCheck() ? null : evaluatePosition(engine, passTurn(fen), NODES.threat);
 }
 
 async function checkHook(game, engine, hook) {

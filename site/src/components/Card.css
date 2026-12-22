@@ -1,0 +1,78 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  --card-padding: 18px;
+
+  border-radius: 10px;
+  padding: var(--card-padding);
+  background: var(--card);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+.card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 116px;
+  font-size: var(--font-size-lead);
+}
+
+.card__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+}
+
+.card__heading h2 {
+  font-size: 1.375rem;
+  font-weight: 800;
+}
+
+.card__heading h2:focus {
+  outline: none;
+}
+
+.card__heading .mark {
+  width: 24px;
+  height: 24px;
+  margin: -4px 9px -4px 0;
+  translate: 0 -2px;
+  vertical-align: middle;
+}
+
+.card__heading .good,
+.card__heading .bad {
+  font-size: var(--font-size-lead);
+  font-weight: 800;
+}
+
+.card__swing small {
+  color: var(--text);
+  font-size: var(--font-size-detail);
+}
+
+.advice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--font-size-lead);
+}
+
+.card .advice {
+  border-top: 1px solid var(--line);
+  margin: 0 calc(-1 * var(--card-padding));
+  padding: 14px var(--card-padding) 0;
+}
+
+@media (width >= 900px) {
+  .card {
+    --card-padding: 22px;
+  }
+
+  .card__text {
+    min-height: 88px;
+  }
+}

@@ -1,0 +1,142 @@
+import { addressOf, card, expect, gameCalled, heading, isExplained, test } from "./fixtures.js";
+import { LISTED, rememberPlayer, rows, showChesscomGames, showGames } from "./player-games.js";
+
+const overflowing = (page) =>
+  page.evaluate(() =>
+    [document.documentElement, ...document.querySelectorAll("main *")]
+      .filter(({ scrollWidth, clientWidth }) => clientWidth > 0 && scrollWidth > clientWidth + 1)
+      .map(({ tagName, className }) => `${tagName} ${className}`),
+  );
+
+for (const id of ["chesscom-031", "chesscom-047", "chesscom-062", "lichess-113"]) {
+  test(`fits ${id} at every width, in both languages`, async ({ page }) => {
+    await page.goto(addressOf(gameCalled(id)));
+    await expect(page.locator(".advice")).toBeVisible();
+    await expect(page.locator(".moments__note")).toHaveCount(0);
+
+    for (const lang of ["en", "ru"]) {
+      await page.goto(addressOf(gameCalled(id), { lang }));
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(page.locator(".advice")).toBeVisible();
+      for (const width of [320, 390, 768, 900, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await overflowing(page), `${lang} at ${width}`).toEqual([]);
+      }
+    }
+  });
+}
+
+test("keeps every move on one line in the list", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-062")));
+  await expect(page.locator(".move-list__move").first()).toBeVisible();
+
+  for (const width of [900, 1280, 1492]) {
+    await page.setViewportSize({ width, height: 800 });
+    const heights = await page
+      .locator(".move-list__move")
+      .evaluateAll((moves) => moves.map((move) => move.getBoundingClientRect().height));
+    expect(new Set(heights), `at ${width}`).toEqual(new Set([32]));
+  }
+});
+
+test("fills every common window, with the chart under the board", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  await isExplained(page);
+  const boxOf = (selector) => page.locator(selector).boundingBox();
+
+  for (const [width, height] of [
+    [1280, 800],
+    [1492, 1008],
+    [1920, 970],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const [board, chart, story] = [await boxOf(".game__position"), await boxOf(".chart"), await boxOf(".game__story")];
+    const size = `${width} by ${height}`;
+    expect(chart.width, size).toEqual(board.width);
+    expect(chart.y, size).toBeGreaterThan(board.y + board.height);
+    expect(chart.y + chart.height / 2, size).toBeLessThan(height);
+    expect(board.width, size).toBeGreaterThan(width * 0.3);
+    expect(board.x + width - story.x - story.width, size).toBeLessThanOrEqual(Math.max(96, width - 1424));
+  }
+});
+
+test("keeps the board in view beside the whole story", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  await page.locator(".move-list__move").last().scrollIntoViewIfNeeded();
+  await page.locator(".move-list__move").last().click();
+
+  const board = await page.locator(".game__position .board").boundingBox();
+  expect(board.y).toBeGreaterThanOrEqual(0);
+  expect(board.y + board.height).toBeLessThanOrEqual(720);
+});
+
+test("brings the explanation into view when a key move is chosen", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  const row = page.getByRole("button", { name: /13\.Qa4/ });
+  await row.scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 300);
+
+  await row.click();
+
+  await expect(card(page).getByRole("button", { name: "Try it yourself" })).toBeInViewport();
+  await expect(heading(page)).toBeInViewport();
+});
+
+test("goes to the place in the game where the chart is clicked", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  const slider = page.getByRole("slider", { name: "Your chances" });
+  await expect(slider).toBeVisible();
+  const { width, height } = await page.locator(".chart").boundingBox();
+
+  await page.locator(".chart").click({ position: { x: width / 2, y: height / 2 } });
+
+  const [value, max] = [Number(await slider.inputValue()), Number(await slider.getAttribute("max"))];
+  expect(Math.abs(value - max / 2)).toBeLessThanOrEqual(1);
+});
+
+test("uses the page's whole width for the list and the patterns", async ({ page }) => {
+  await showGames(page, LISTED);
+  const widthOf = async (selector) => Math.round((await page.locator(selector).first().boundingBox()).width);
+  await expect(rows(page)).toHaveCount(LISTED.length);
+
+  const width = await widthOf(".header");
+  expect(await widthOf(".patterns")).toEqual(width);
+  expect(await widthOf(".game-row")).toEqual(width);
+});
+
+test("shows an outline while the games load, with the rows where they'll be", async ({ page }) => {
+  const release = Promise.withResolvers();
+  await rememberPlayer(page);
+  await page.route("https://api.chess.com/**", async (route) => {
+    await release.promise;
+    await route.fallback();
+  });
+  await page.goto("/games?lang=en");
+  await expect(page.getByRole("status")).toHaveText("Reading your games…");
+  const topOf = async (locator) => Math.round((await locator.first().boundingBox()).y);
+  const outline = await topOf(rows(page));
+
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+  await showChesscomGames(page, LISTED);
+  await page.reload();
+  await expect(rows(page).first()).toContainText("Opponent0");
+
+  expect(Math.abs((await topOf(rows(page))) - outline)).toBeLessThanOrEqual(1);
+  release.resolve();
+});
+
+test("draws the home page's boards with equal squares", async ({ page }) => {
+  await page.goto("/?lang=en");
+  await expect(page.locator(".example")).toHaveCount(3);
+
+  const uneven = await page.locator(".home .board").evaluateAll((boards) =>
+    boards.filter((board) => {
+      const heights = Array.from(board.querySelectorAll(".square"), (square) => square.getBoundingClientRect().height);
+      return Math.max(...heights) - Math.min(...heights) > 0.5;
+    }),
+  );
+
+  expect(uneven).toHaveLength(0);
+});

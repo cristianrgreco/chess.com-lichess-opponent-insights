@@ -1,0 +1,299 @@
+[
+  {
+    "language": "en",
+    "words": {
+      "title": "It came down to move 6",
+      "text": "They were already threatening Bxg4, which wins a knight for a pawn. 6.exd5 didn’t stop it.",
+      "button": "See move 6"
+    },
+    "position": "rnb1k1nr/ppp2ppp/8/2bP4/5qN1/3B4/PPPP1PPP/RNBQK2R b KQkq - 0 6",
+    "arrow": {
+      "uci": "c8g4",
+      "tone": "bad"
+    },
+    "side": "white",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "en",
+    "words": {
+      "title": "Move 11 opened the door",
+      "text": "They were already threatening f4, which wins a bishop for a pawn. 11.a5 didn’t stop it.",
+      "button": "See move 11"
+    },
+    "position": "rnbqk2r/2p1n1b1/pp1p2pp/P2Ppp2/4P3/2NBBN2/1PPQ1PPP/R4RK1 b kq - 0 11",
+    "arrow": {
+      "uci": "f5f4",
+      "tone": "bad"
+    },
+    "side": "white",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "en",
+    "words": {
+      "title": "Down to 16%, and you still won",
+      "text": "Their 22…⁠Bd5 allows 23.Ne7+, which attacks their king and bishop at the same time.",
+      "button": "See move 22"
+    },
+    "position": "r4rk1/5ppp/p1N5/1ppb4/2p5/P7/1PP2PPP/R1K4R w - - 2 23",
+    "arrow": {
+      "uci": "c6e7",
+      "tone": "bad"
+    },
+    "side": "white",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "en",
+    "words": {
+      "title": "Down to 4%, and you still won",
+      "text": "You were already threatening Nxd5, taking their bishop. 26.Rfb1 didn’t stop it.",
+      "button": "See move 26"
+    },
+    "position": "r1b2rk1/1pp2ppp/8/2PB4/1n6/4BPP1/P6P/RR4K1 b - - 1 26",
+    "arrow": {
+      "uci": "b4d5",
+      "tone": "bad"
+    },
+    "side": "black",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "en",
+    "words": {
+      "title": "In control from move 10",
+      "text": "You were already threatening Nxd7, taking their knight. 10…⁠Bf5 didn’t stop it.",
+      "button": "See move 10"
+    },
+    "position": "r2qkb1r/p2n1ppp/2Q1p3/3pNb2/8/2N1P3/PP1P1PPP/R1B1K2R w KQkq - 3 11",
+    "arrow": {
+      "uci": "e5d7",
+      "tone": "bad"
+    },
+    "side": "white",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "en",
+    "words": {
+      "title": "You were doing well until move 9",
+      "text": "9…⁠h6 was better than 9…⁠Bxg5. It attacks their knight, so they have to react.",
+      "button": "See move 9"
+    },
+    "position": "rnbq1knr/pppp2pp/8/6b1/4PP2/2N5/PP4PP/R1BQK2R w KQ - 0 10",
+    "arrow": {
+      "uci": "f4g5",
+      "tone": "bad"
+    },
+    "side": "black",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "en",
+    "words": {
+      "title": "You were winning until move 9",
+      "text": "They were already threatening Qxe4+, which wins material. 9.b3 didn’t stop it.",
+      "button": "See move 9"
+    },
+    "position": "r1b1kb1r/pp1p1ppp/5n2/2p5/q3P3/1P6/P1PB1PPP/RN1QKB1R b KQkq - 0 9",
+    "arrow": {
+      "uci": "a4e4",
+      "tone": "bad"
+    },
+    "side": "white",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "en",
+    "words": {
+      "title": "You were doing well until move 7",
+      "text": "Taking with the bishop, 7…⁠Bxc2, was better than taking with the knight.",
+      "button": "See move 7"
+    },
+    "position": "r2qkb1r/ppp2ppp/4pn2/3p1b2/3P1B1N/4P3/PPn1BPPP/RN1Q1RK1 w kq - 0 8",
+    "arrow": {
+      "uci": "h4f5",
+      "tone": "bad"
+    },
+    "side": "black",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "en",
+    "words": {
+      "title": "You were doing well until move 19",
+      "text": "19.Nxh6 puts your knight where the knight can take it.",
+      "button": "See move 19"
+    },
+    "position": "r4rn1/pbp2p1k/3p1q1N/2p4Q/4PP2/2N4R/PPP4P/R5K1 b - - 0 19",
+    "arrow": {
+      "uci": "g8h6",
+      "tone": "bad"
+    },
+    "side": "white",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "en",
+    "words": {
+      "title": "You were doing well until move 11",
+      "text": "11…⁠Bxh2+ puts your bishop where the king can take it.",
+      "button": "See move 11"
+    },
+    "position": "r2q1rk1/pp2nppp/2p5/8/3QP1b1/5N2/PP3PPb/RNBR2K1 w - - 0 12",
+    "arrow": {
+      "uci": "g1h2",
+      "tone": "bad"
+    },
+    "side": "black",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "ru",
+    "words": {
+      "title": "34-й ход всё осложнил",
+      "text": "34.Kxd4 разрешает 34…⁠Rc4+, и соперник выигрывает слона за пешку в течение 4 ходов.",
+      "button": "Показать ход 34"
+    },
+    "position": "8/p2k1p2/4p1p1/n3P1Pp/n2KBB1P/P1r5/2P2P2/1R6 b - - 0 34",
+    "arrow": {
+      "uci": "c3c4",
+      "tone": "bad"
+    },
+    "side": "white",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "ru",
+    "words": {
+      "title": "До 9-го хода всё шло хорошо",
+      "text": "9…⁠h6 сильнее, чем 9…⁠Bxg5: этот ход нападает на коня, и сопернику надо отвечать.",
+      "button": "Показать ход 9"
+    },
+    "position": "rnbq1knr/pppp2pp/8/6b1/4PP2/2N5/PP4PP/R1BQK2R w KQ - 0 10",
+    "arrow": {
+      "uci": "f4g5",
+      "tone": "bad"
+    },
+    "side": "black",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "ru",
+    "words": {
+      "title": "Партия решилась на 32-м ходу",
+      "text": "32.Kf3 сильнее, чем 32.Kf4: этот ход нападает на коня, и сопернику надо отвечать.",
+      "button": "Показать ход 32"
+    },
+    "position": "r2r2k1/pp2bpp1/4p2p/4P3/2RPnKPP/8/PB2N3/3R4 b - - 2 32",
+    "arrow": {
+      "uci": "b7b5",
+      "tone": "bad"
+    },
+    "side": "white",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "ru",
+    "words": {
+      "title": "Партия решилась на 6-м ходу",
+      "text": "Соперник уже грозил ходом Bxg4, выигрывая коня за пешку. 6.exd5 этому не мешает.",
+      "button": "Показать ход 6"
+    },
+    "position": "rnb1k1nr/ppp2ppp/8/2bP4/5qN1/3B4/PPPP1PPP/RNBQK2R b KQkq - 0 6",
+    "arrow": {
+      "uci": "c8g4",
+      "tone": "bad"
+    },
+    "side": "white",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "ru",
+    "words": {
+      "title": "11-й ход открыл возможности",
+      "text": "Соперник уже грозил ходом f4, выигрывая слона за пешку. 11.a5 этому не мешает.",
+      "button": "Показать ход 11"
+    },
+    "position": "rnbqk2r/2p1n1b1/pp1p2pp/P2Ppp2/4P3/2NBBN2/1PPQ1PPP/R4RK1 b kq - 0 11",
+    "arrow": {
+      "uci": "f5f4",
+      "tone": "bad"
+    },
+    "side": "white",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "ru",
+    "words": {
+      "title": "Всё под контролем с 15-го хода",
+      "text": "15.Bxc6 разрешает 15…⁠Qd6, и вы выигрываете слона за пешку в течение 2 ходов.",
+      "button": "Показать ход 15"
+    },
+    "position": "rb1q1rk1/p4ppp/2B1pn2/3p4/8/3P1Q1P/PPP2PP1/R1B2RK1 b - - 0 15",
+    "arrow": {
+      "uci": "d8d6",
+      "tone": "bad"
+    },
+    "side": "black",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "ru",
+    "words": {
+      "title": "Всё под контролем с 29-го хода",
+      "text": "Вы уже грозили ходом Qxa1+, забирая ладью соперника. 29.Qc2 этому не мешает.",
+      "button": "Показать ход 29"
+    },
+    "position": "r3k3/1p2bp2/3p2p1/1Pp1p3/2P1P1n1/2qP1NP1/P1Q2PB1/R2K4 b q - 8 29",
+    "arrow": {
+      "uci": "c3a1",
+      "tone": "bad"
+    },
+    "side": "black",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "ru",
+    "words": {
+      "title": "Всё под контролем с 10-го хода",
+      "text": "Вы уже грозили ходом Nxd3+, забирая ферзя соперника. 10.e5 этому не мешает.",
+      "button": "Показать ход 10"
+    },
+    "position": "r1bq1rk1/pp1ppp1p/5bp1/4P3/1n3P2/2NQ4/PPP3PP/2KR1BNR b - - 0 10",
+    "arrow": {
+      "uci": "b4d3",
+      "tone": "bad"
+    },
+    "side": "black",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "ru",
+    "words": {
+      "title": "Выигрыш до 41-го хода, потом ничья",
+      "text": "41…⁠Bxe4+ выигрывает коня. Вы сыграли 41…⁠a2.",
+      "button": "Показать ход 41"
+    },
+    "position": "8/8/2p2p2/3b4/1k2N1PP/3K1p2/p1P5/1B6 w - - 0 42",
+    "arrow": {
+      "uci": "d5e4",
+      "tone": "bad"
+    },
+    "side": "black",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  },
+  {
+    "language": "ru",
+    "words": {
+      "title": "У соперника раньше кончилось время",
+      "text": "Время соперника кончилось на 51-м ходу.",
+      "button": "Посмотреть партию"
+    },
+    "position": "2R2Q2/6pk/5p2/7p/2K1r2P/2N5/2q5/8 w - - 16 51",
+    "arrow": null,
+    "side": "black",
+    "address": "https://chessgameinsights.com/lichess/abcd1234"
+  }
+]

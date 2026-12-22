@@ -1,6 +1,5 @@
 import { recordMetrics } from "../../api/src/core/metrics.js";
-import { LONGEST_MESSAGE, LONGEST_NOTE, RATING_BAND, REASONS } from "../src/report-limits.js";
-import { USES } from "../src/uses.js";
+import { LONGEST_MESSAGE, LONGEST_NOTE, RATING_BAND, REASONS, USES } from "../src/usage/contract.js";
 
 const LONGEST_REPORT = 2_048;
 const LONGEST_ANALYSIS_MS = 600_000;

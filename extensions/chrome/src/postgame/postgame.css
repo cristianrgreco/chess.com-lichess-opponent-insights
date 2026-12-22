@@ -1,0 +1,170 @@
+.ca_postgame {
+  display: grid;
+  grid-template: "board title" 1fr "board text" 1fr "button button" auto / var(--ca-position-size) minmax(0, 1fr);
+  gap: 0 16px;
+}
+
+.ca_position {
+  display: block;
+  grid-area: board;
+  width: 100%;
+  border-radius: 4px;
+}
+
+.ca_panel .ca_postgame h2 {
+  grid-area: title;
+  align-self: end;
+  margin: 0 0 6px;
+  color: var(--ca-ink);
+  font-family: var(--ca-heading-font);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.ca_panel .ca_postgame p {
+  grid-area: text;
+  align-self: start;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.ca_panel .ca_postgame .ca_button {
+  grid-area: button;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 14px;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.ca_postgame .ca_button svg {
+  flex: none;
+}
+
+.ca_panel .ca_postgame .ca_button:focus-visible {
+  outline: 2px solid var(--ca-focus);
+  outline-offset: 2px;
+}
+
+.ca_postgame--link {
+  grid-template: "title" 1fr "text" 1fr "button" auto / minmax(0, 1fr);
+}
+
+.ca_postgame--stacked {
+  grid-template: "board title" auto "text text" 1fr "button button" auto / var(--ca-position-size) minmax(0, 1fr);
+  gap: 0 10px;
+}
+
+.ca_panel .ca_postgame--stacked h2 {
+  align-self: center;
+  margin: 0;
+  font-size: 15px;
+}
+
+.ca_panel .ca_postgame--stacked p {
+  margin-top: 9px;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.ca_panel .ca_postgame--stacked .ca_button {
+  margin-top: 0;
+}
+
+.ca_rating {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 26px;
+  margin-top: 5px;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.ca_panel .ca_rating a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  color: var(--ca-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ca_rating a span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ca_rating a:hover span {
+  text-decoration-thickness: 2px;
+}
+
+.ca_panel .ca_rating a:focus-visible {
+  outline: 2px solid var(--ca-focus);
+}
+
+.ca_panel .ca_rating button {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0 -8px 0 auto;
+  cursor: pointer;
+}
+
+.ca_panel .ca_rating button:hover {
+  color: var(--ca-ink);
+}
+
+.ca_postgame--stacked .ca_rating {
+  gap: 10px;
+  font-size: 12px;
+}
+
+.ca_position--blank {
+  aspect-ratio: 1;
+  background: var(--ca-field);
+}
+
+.ca_postgame--outline p {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.ca_postgame__progress {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--ca-field);
+}
+
+.ca_postgame__progress span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--ca-win);
+  transition: width 200ms ease-out;
+}
+
+.ca_panel .ca_postgame .ca_button--blank {
+  min-height: 44px;
+  background: var(--ca-field);
+  cursor: default;
+}
+
+.ca_panel .ca_postgame .ca_button--blank:hover {
+  background: var(--ca-field);
+}

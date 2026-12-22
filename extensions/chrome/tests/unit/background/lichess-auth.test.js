@@ -1,14 +1,19 @@
 // @vitest-environment node
 import { createHash } from "node:crypto";
 import { vi } from "vitest";
+import {
+  answerSignInRequests,
+  createCodeChallenge,
+  requestAccessToken,
+  shouldRefreshAuthToken,
+} from "@/background/lichess-auth.js";
 
 const REDIRECT_URL = "https://extension-id.chromiumapp.org/";
 
 const storage = new Map();
-const onConnectListeners = [];
 
 vi.stubGlobal("chrome", {
-  runtime: { onConnect: { addListener: (listener) => onConnectListeners.push(listener) } },
+  runtime: { onMessage: { addListener: vi.fn() } },
   identity: { getRedirectURL: () => REDIRECT_URL, launchWebAuthFlow: vi.fn() },
   storage: {
     sync: {
@@ -19,8 +24,9 @@ vi.stubGlobal("chrome", {
   },
 });
 
-const { createCodeChallenge, requestAccessToken, shouldRefreshAuthToken } =
-  await import("@/background/lichess-auth.js");
+answerSignInRequests();
+const [[listener]] = chrome.runtime.onMessage.addListener.mock.calls;
+const ask = (message) => new Promise((resolve) => expect(listener(message, {}, resolve)).toBe(true));
 
 beforeEach(() => {
   storage.clear();
@@ -36,13 +42,6 @@ function authoriseWith(params = {}) {
 
 function tokenResponse(status, body) {
   fetch.mockResolvedValue(new Response(JSON.stringify(body), { status }));
-}
-
-function connectPort() {
-  const port = { postMessage: vi.fn(), onMessage: { addListener: vi.fn() } };
-  onConnectListeners.forEach((listener) => listener(port));
-  const send = (message) => port.onMessage.addListener.mock.calls.forEach(([listener]) => listener(message));
-  return { port, send };
 }
 
 describe("PKCE", () => {
@@ -118,83 +117,61 @@ describe("requesting an access token", () => {
 });
 
 describe("messages", () => {
+  const HOUR_MS = 60 * 60 * 1000;
+  const storeToken = (expiresAt) => storage.set("lichessAccessToken", JSON.stringify({ value: "token", expiresAt }));
+
+  beforeEach(() => vi.spyOn(console, "error").mockImplementation(() => {}));
+
   test("returns a stored access token", async () => {
-    const accessToken = { value: "token", expiresAt: Date.now() + 24 * 60 * 60 * 1000 };
-    storage.set("lichessAccessToken", JSON.stringify(accessToken));
-    const { port, send } = connectPort();
+    const expiresAt = Date.now() + 24 * HOUR_MS;
+    storeToken(expiresAt);
 
-    send({ action: "GET_LICHESS_ACCESS_TOKEN" });
-
-    await vi.waitFor(() =>
-      expect(port.postMessage).toHaveBeenCalledWith({ action: "GET_LICHESS_ACCESS_TOKEN", payload: accessToken }),
-    );
+    expect(await ask({ action: "GET_LICHESS_ACCESS_TOKEN" })).toEqual({ accessToken: { value: "token", expiresAt } });
   });
 
   test("reports an access token that is about to expire as expired", async () => {
-    storage.set("lichessAccessToken", JSON.stringify({ value: "token", expiresAt: Date.now() + 30 * 60 * 1000 }));
-    const { port, send } = connectPort();
+    storeToken(Date.now() + HOUR_MS / 2);
 
-    send({ action: "GET_LICHESS_ACCESS_TOKEN" });
-
-    await vi.waitFor(() =>
-      expect(port.postMessage).toHaveBeenCalledWith({
-        action: "GET_LICHESS_ACCESS_TOKEN",
-        payload: undefined,
-        expired: true,
-      }),
-    );
+    expect(await ask({ action: "GET_LICHESS_ACCESS_TOKEN" })).toEqual({ expired: true });
   });
 
   test("doesn't call a missing access token expired", async () => {
-    const { port, send } = connectPort();
-
-    send({ action: "GET_LICHESS_ACCESS_TOKEN" });
-
-    await vi.waitFor(() =>
-      expect(port.postMessage).toHaveBeenCalledWith({
-        action: "GET_LICHESS_ACCESS_TOKEN",
-        payload: undefined,
-        expired: false,
-      }),
-    );
+    expect(await ask({ action: "GET_LICHESS_ACCESS_TOKEN" })).toEqual({ expired: false });
   });
 
   test("stores and returns a new access token", async () => {
     authoriseWith();
     tokenResponse(200, { access_token: "token", expires_in: 3600 });
-    const { port, send } = connectPort();
 
-    send({ action: "AUTH_LICHESS", payload: { user: "user" } });
+    const { accessToken } = await ask({ action: "AUTH_LICHESS", payload: { user: "user" } });
 
-    await vi.waitFor(() =>
-      expect(port.postMessage).toHaveBeenCalledWith({
-        action: "AUTH_LICHESS",
-        payload: { value: "token", expiresAt: expect.any(Number) },
-      }),
-    );
-    expect(JSON.parse(storage.get("lichessAccessToken")).value).toEqual("token");
+    expect(accessToken).toEqual({ value: "token", expiresAt: expect.any(Number) });
+    expect(storage).toEqual(new Map([["lichessAccessToken", JSON.stringify(accessToken)]]));
   });
 
-  test("tells the page when authorisation fails", async () => {
+  test("answers without an access token when authorisation fails", async () => {
     chrome.identity.launchWebAuthFlow.mockRejectedValue(new Error("The user did not approve access."));
-    const { port, send } = connectPort();
 
-    send({ action: "AUTH_LICHESS", payload: { user: "user" } });
-
-    await vi.waitFor(() =>
-      expect(port.postMessage).toHaveBeenCalledWith(
-        expect.objectContaining({ action: "AUTH_LICHESS", payload: undefined }),
-      ),
-    );
+    expect(await ask({ action: "AUTH_LICHESS", payload: { user: "user" } })).toEqual({});
+    expect(storage.size).toEqual(0);
   });
 
   test("clears the stored access token", async () => {
-    storage.set("lichessAccessToken", "{}");
-    const { send } = connectPort();
+    storeToken(Date.now());
 
-    send({ action: "CLEAR_LICHESS_ACCESS_TOKEN" });
+    await ask({ action: "CLEAR_LICHESS_ACCESS_TOKEN" });
 
-    await vi.waitFor(() => expect(storage.has("lichessAccessToken")).toBe(false));
+    expect(storage.size).toEqual(0);
+  });
+
+  test("answers even when the browser's storage fails", async () => {
+    chrome.storage.sync.remove.mockRejectedValueOnce(new Error("Storage is not available"));
+
+    expect(await ask({ action: "CLEAR_LICHESS_ACCESS_TOKEN" })).toEqual({});
+  });
+
+  test("leaves other messages to other listeners", () => {
+    expect(listener({ action: "FIND_POSTGAME_CARD" }, {}, () => {})).toBeUndefined();
   });
 });
 

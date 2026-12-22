@@ -13,6 +13,7 @@
   --ca-win: var(--color-icon-win, #81b64c);
   --ca-lose: color-mix(in oklab, var(--color-icon-loss, #fa412d) 66%, var(--color-gray-400, #bebdb9));
   --ca-draw: color-mix(in srgb, var(--ca-text) 50%, var(--ca-surface));
+  --ca-draw-dark: color-mix(in srgb, var(--ca-text) 42%, var(--ca-surface));
   --ca-surface: var(--color-bg-opaque, #262421);
   --ca-ink: var(--color-text-boldest, #fff);
   --ca-text: var(--color-text-default, rgba(255, 255, 255, 0.72));
@@ -129,6 +130,77 @@
   overflow-y: auto;
 }
 
+.ca_chesscom--postgame .ca_chesscom__handle {
+  justify-content: flex-start;
+  padding-top: 20px;
+}
+
+.ca_chesscom--postgame[data-open="true"] :is(.ca_chesscom__handle-file, .ca_chesscom__handle-alert) {
+  display: none;
+}
+
+.ca_chesscom--postgame[data-open="false"] {
+  overflow: visible;
+  translate: 100%;
+}
+
+.ca_chesscom--postgame[data-open="false"]::before {
+  display: none;
+}
+
+.ca_chesscom--postgame[data-open="false"] .ca_chesscom__handle {
+  visibility: hidden;
+}
+
+.ca_chesscom__postgame {
+  --ca-position-size: 136px;
+  --ca-button: var(--ca-ink);
+  --ca-button-hover: color-mix(in oklab, var(--ca-ink), var(--ca-surface) 12%);
+  --ca-button-text: var(--ca-surface);
+
+  flex: none;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--ca-line);
+}
+
+.ca_panel .ca_chesscom__postgame-tab {
+  all: unset;
+  position: absolute;
+  top: 50%;
+  right: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 10px;
+  max-height: calc(100vh - 32px);
+  padding: 16px 10px;
+  border-radius: 8px 0 0 8px;
+  background: var(--ca-ink);
+  box-shadow: 0 2px 14px rgb(0 0 0 / 35%);
+  color: var(--ca-surface);
+  translate: 0 -50%;
+  cursor: pointer;
+  animation: ca_tab_in 240ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.ca_panel .ca_chesscom__postgame-tab:hover {
+  background: color-mix(in oklab, var(--ca-ink), var(--ca-surface) 12%);
+}
+
+.ca_panel .ca_chesscom__postgame-tab:focus-visible {
+  outline-offset: 2px;
+}
+
+.ca_chesscom__postgame-tab span {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+}
+
 .ca_chesscom h1 {
   overflow: hidden;
   color: var(--ca-ink);
@@ -177,24 +249,12 @@
 }
 
 .ca_results_board {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
   width: var(--ca-board-size);
   aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 4px;
 }
 
 .ca_results_board i {
   display: grid;
-}
-
-.ca_results_board .ca_light {
-  background: var(--ca-field);
-}
-
-.ca_results_board .ca_dark {
-  background: var(--ca-field-soft);
 }
 
 .ca_results_board b {
@@ -202,15 +262,15 @@
 }
 
 .ca_results_board .ca_dark .ca_square--win {
-  background: color-mix(in srgb, var(--ca-win) 84%, #000);
+  background: var(--ca-win-dark);
 }
 
 .ca_results_board .ca_dark .ca_square--lose {
-  background: color-mix(in srgb, var(--ca-lose) 84%, #000);
+  background: var(--ca-lose-dark);
 }
 
 .ca_results_board .ca_dark .ca_square--draw {
-  background: color-mix(in srgb, var(--ca-text) 42%, var(--ca-surface));
+  background: var(--ca-draw-dark);
 }
 
 .ca_bar {
@@ -359,6 +419,12 @@
   justify-content: space-between;
   margin-top: 3px;
   font-size: 11px;
+}
+
+@keyframes ca_tab_in {
+  from {
+    translate: 100% -50%;
+  }
 }
 
 @keyframes ca_settle {

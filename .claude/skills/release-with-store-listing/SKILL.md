@@ -1,6 +1,6 @@
 ---
 name: release-with-store-listing
-description: Release the Chrome extension when the Chrome Web Store listing changes too, or update the listing on its own. The package goes into the store's draft first, the user updates the listing in the Developer Dashboard with Claude's help, and publishing submits both together. Use when the draft release lists "With store listing changes to upload", when a release adds a language, or when asked to change the store description, screenshots or promo tile.
+description: Release the Chrome extension when the Chrome Web Store listing changes too, or update the listing on its own. The package goes into the store's draft first, the user updates the listing in the Developer Dashboard with Claude's help, and publishing submits both together. Use when the draft release lists "With store listing changes to upload", when a release adds a language or a permission, or when asked to change the store description, screenshots or promo tile.
 ---
 
 # Release with store listing changes
@@ -17,13 +17,9 @@ It lives in `extensions/chrome/store/`, with a folder for each language in `_loc
 
 The name and the short summary under it come from `extensionName` and `extensionDescription` in `_locales`, and ship with the package.
 
-The store screenshot e2e test makes the screenshots, from the showcase pages in `tests/e2e/pages`, and the tile, from `tests/e2e/pages/promo-tile.html`. `npm run test:e2e:update-snapshots` remakes them.
+The pictures are made by tests, never by hand. The `update-pictures` skill says how to remake them, and how they should look.
 
-- Keep the screenshots in the dark theme, so they look like one set, and spend the five on the panels' main views, not the sign-in screen.
-- Show only what the extension really does, with realistic data.
-- Keep the piece drawings in `showcase.js` original. Don't copy a licensed piece set.
-- The promo tile is a small advert, not a screenshot: the logo and "Chess.com · Lichess", the headline "Know your opponent." with "opponent" in the panel's green (`#81b64c`), one short line under it, and a slightly tilted results board, grouped by result like the panels', with the "56% won as White" card overlapping its corner. Keep the text that short, as the store shows the tile small. To change it, edit `promo-tile.html`, look at it rendered at twice the size, then update the baseline in Docker, whose fonts it's drawn with.
-- In the descriptions, call the extension "this extension", or by its full name from `extensionName` ("Chess.com/Lichess Opponent Insights"). Never shorten it. Describe what players see, not setup steps such as signing in to Lichess. Every claim must be true of the code on `main`, and the languages must say the same thing.
+In the descriptions, call the extension "this extension", or by its full name from `extensionName` ("Chess.com/Lichess Opponent Insights"). Never shorten it. Describe what players see, not setup steps such as signing in to Lichess. Every claim must be true of the code on `main`, and the languages must say the same thing.
 
 The public listing is at `https://chromewebstore.google.com/detail/ldopalelffalhfdpfnljnepkglbocdgg?hl=<language>`. Read it with `curl`.
 
@@ -59,8 +55,9 @@ Use the tag of the live version. If the listing was updated on its own since the
 2. Give them every step for every language in one numbered list, to do in one go, instead of waiting for them after each language: open the [Developer Dashboard](https://chrome.google.com/webstore/devconsole) in Chrome, sign in, go to the extension's **Store listing**, then for each language select it in the dropdown at the top, paste its description, replace its screenshots and press **Save draft**.
 3. Name the screenshots that changed by filename. They go in two places. **Global screenshots** are shared by every language: the English set goes there. **Localised screenshots** belong to the language selected at the top and replace the global ones for it: each other language's set goes there, and English's stays empty. Changing the global ones from another language's page changes them for English too.
 4. If `promo/small-tile.png` changed, it goes on **Small promo tile**. It's shared by every language, so once is enough.
-5. To check, ask to see Chrome: request computer use access to Google Chrome, which is granted read-only. Have the user select each language and scroll to the description and to both screenshot sections in turn, telling you each time, and zoom in on the thumbnails. The showcase pages' own text, such as "London System" or «Лондонская система», tells the languages apart. **Save draft** is greyed out once everything is saved.
-6. Ask them not to press **Submit for review**: the next step submits the package and the listing together.
+5. If `manifest.json` has a new permission, it needs a justification under **Privacy practices**. If the extension does something new, check there too that the single purpose and the data disclosures still cover it. The pull request that made the change should have the wording.
+6. To check, ask to see Chrome: request computer use access to Google Chrome, which is granted read-only. Have the user select each language and scroll to the description and to both screenshot sections in turn, telling you each time, and zoom in on the thumbnails. The headlines tell the languages apart. **Save draft** is greyed out once everything is saved.
+7. Ask them not to press **Submit for review**: the next step submits the package and the listing together.
 
 ## 4. Publish, once the user approves
 

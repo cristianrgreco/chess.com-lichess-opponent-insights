@@ -1,6 +1,8 @@
 import { Chess } from "chess.js";
 import { moveNumber } from "@insights/board.js";
-import { expectedMove, isFair, isFound, isPlain, isPlayedOut, toneOf, turnOf } from "@/game/moments.js";
+import { isFair, isFound, isPlain, toneOf, turnOf } from "../game/moments.js";
+import { expectedMove, isPlayedOut, isSolved } from "../game/puzzle.js";
+import { REASONS } from "../game/reasons.js";
 import {
   describeDecision,
   describeMoment,
@@ -10,7 +12,7 @@ import {
   formatMoves,
   moveName,
   nameMove,
-} from "@/text/describe.js";
+} from "./describe.js";
 
 export function describeCard(text, game, analysis, options) {
   const { view, moment, quiz, reply, isRevealed, objection = null, canContinue = false } = options;
@@ -49,14 +51,19 @@ export function describeCard(text, game, analysis, options) {
   };
 }
 
+export function describeOnward({ t }, insight, next) {
+  if (insight) {
+    return { action: "nextInsight", label: t("nextInsight", { number: moveNumber(insight.ply) }), isMain: true };
+  }
+  return next && { action: "nextGame", label: t("nextGame"), isMain: true };
+}
+
 const backToGame = (t) => ({ action: "backToMoment", label: t("backToGame") });
 
 const withoutTakingBack = (card, view) =>
   isSolved(view) ? { ...card, buttons: card.buttons.filter(({ action }) => action !== "takeBack") } : card;
 
 const withButton = (card, button) => (button ? { ...card, buttons: [button, ...card.buttons] } : card);
-
-export const isSolved = (view) => Boolean(view.attempt?.isGood) && (!view.attempt.isOnLine || isPlayedOut(view));
 
 function answerLabel(game, moment) {
   if (!moment || moment.mine) return "showBetter";
@@ -193,8 +200,6 @@ function describeQuiz(text, game, analysis, view) {
   };
 }
 
-const WINS_A_PIECE = ["missesPiece", "pieceMovedIntoDanger", "pieceLeft", "ignoredThreat"];
-
 const nextPuzzle = (t, isLast) => ({
   action: "next",
   label: t(isLast ? "practiceFinish" : "practiceNext"),
@@ -229,7 +234,7 @@ function describeWin(text, analysis, { quiz, attempt }) {
   const { kind, gain, square, piece } = quiz.wins;
   if (attempt.move.san.endsWith("#")) return t("endsGame");
   if (quiz.won?.gain.length > 0) return t("wonIt", { trade: language.trade(quiz.won) });
-  if (piece && WINS_A_PIECE.includes(kind)) return t("wonPiece", { piece });
+  if (piece && REASONS[kind].winsPiece) return t("wonPiece", { piece });
   if (gain) return t("wonIt", { trade: language.trade(quiz.wins) });
   if (attempt.move.san.includes("=")) return t("promotedIt", { square });
   return isPlain(analysis)

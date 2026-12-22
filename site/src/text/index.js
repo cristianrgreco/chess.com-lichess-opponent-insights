@@ -2,11 +2,17 @@ import en from "./en.js";
 import ru from "./ru.js";
 
 export const LANGUAGES = { en, ru };
+const DEFAULT_LANGUAGE = "en";
 const PLACEHOLDER = /\{(\w+)(?::(\w+))?\}/g;
 
 const codeOf = (language) => language.toLowerCase().split("-")[0];
 
-export const detectLanguage = (languages = navigator.languages) => (codeOf(languages[0] ?? "") === "ru" ? "ru" : "en");
+export const isLanguage = (code) => Object.hasOwn(LANGUAGES, code);
+
+export function detectLanguage(languages = navigator.languages) {
+  const code = codeOf(languages[0] ?? "");
+  return isLanguage(code) ? code : DEFAULT_LANGUAGE;
+}
 
 export const localeOf = (code, languages = navigator.languages) =>
   languages.find((language) => codeOf(language) === code) ?? code;

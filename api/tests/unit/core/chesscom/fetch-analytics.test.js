@@ -1,45 +1,15 @@
-import nock from "nock";
 import { fetchAnalytics } from "@/core/chesscom/fetch-analytics.js";
 import { timeouts } from "@/core/upstream.js";
-import { readJsonFixture } from "../../../support/fixtures.js";
-
-let chesscom;
-
-beforeEach(() => {
-  chesscom = nock("https://api.chess.com/pub/player/leanbeansteenmachine");
-  chesscom.get("/games/archives").reply(200, readJsonFixture("chesscom/archives.json"));
-});
-
-function mockStats() {
-  chesscom.get("/stats").reply(200, readJsonFixture("chesscom/stats.json"));
-}
-
-function mockArchives(months = ["2026/01", "2024/09", "2023/08"]) {
-  for (const month of months) {
-    chesscom.get(`/games/${month}`).reply(200, readJsonFixture(`chesscom/games-${month.replace("/", "-")}.json`));
-  }
-}
-
-function stallStats() {
-  timeouts.chesscomStatsMs = 20;
-  const fetch = globalThis.fetch;
-  vi.spyOn(globalThis, "fetch").mockImplementation((url, options) =>
-    url.endsWith("/stats")
-      ? new Promise((_, reject) => options.signal.addEventListener("abort", () => reject(options.signal.reason)))
-      : fetch(url, options),
-  );
-}
-
-afterEach(() => {
-  expect(chesscom.isDone()).toBe(true);
-});
+import { CHESSCOM_PLAYER, createGame, mockChesscomGames, mockChesscomPlayer } from "../../../support/chesscom.js";
+import { expectValidAnalytics } from "../../../support/expect-valid-analytics.js";
+import { stallFetch } from "../../../support/stall-fetch.js";
 
 test("should return analytics for the player's games as white", async () => {
-  mockStats();
-  mockArchives();
+  const chesscom = mockChesscomPlayer();
 
-  const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "white");
+  const analytics = await fetchAnalytics(CHESSCOM_PLAYER, "blitz", "white");
 
+  expectValidAnalytics(analytics);
   expect(analytics.performance).toEqual({
     lowestRating: 1003,
     lowestRatingDateTime: null,
@@ -70,14 +40,15 @@ test("should return analytics for the player's games as white", async () => {
     variations: [],
   });
   expect(analytics.games.moveTimes).toHaveLength(5);
+  expect(chesscom.isDone()).toBe(true);
 });
 
 test("should return analytics for the player's games as black", async () => {
-  mockStats();
-  mockArchives();
+  mockChesscomPlayer();
 
-  const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "black");
+  const analytics = await fetchAnalytics(CHESSCOM_PLAYER, "blitz", "black");
 
+  expectValidAnalytics(analytics);
   expect(analytics.games.stats).toEqual({
     numberOfGames: 6,
     win: { mateRate: 0, resignRate: 0.5, outOfTimeRate: 0.5 },
@@ -90,11 +61,9 @@ test("should return analytics for the player's games as black", async () => {
 
 test("should return analytics for the other games, without a streak, when the newest archive is missing", async () => {
   vi.spyOn(console, "log").mockImplementation(() => {});
-  mockStats();
-  chesscom.get("/games/2026/01").reply(404, { code: 0, message: "An internal error has occurred." });
-  mockArchives(["2024/09", "2023/08"]);
+  mockChesscomPlayer({ missingMonths: ["2026/01"] });
 
-  const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "white");
+  const analytics = await fetchAnalytics(CHESSCOM_PLAYER, "blitz", "white");
 
   expect(analytics.games.stats.numberOfGames).toEqual(4);
   expect(analytics.performance).toMatchObject({
@@ -105,33 +74,50 @@ test("should return analytics for the other games, without a streak, when the ne
   });
 });
 
-describe("without stats", () => {
-  const defaults = { ...timeouts };
+test("should look at the player's 64 newest games", async () => {
+  const games = Array.from({ length: 70 }, (_, i) =>
+    createGame({ username: CHESSCOM_PLAYER, endTime: i, opening: `Opening-${i}` }),
+  );
+  mockChesscomGames(games);
 
+  const analytics = await fetchAnalytics(CHESSCOM_PLAYER, "blitz", "white");
+
+  expect(analytics.games.openings.map(({ name }) => name)).toEqual(
+    Array.from({ length: 64 }, (_, i) => `Opening ${69 - i}`),
+  );
+});
+
+describe("without stats", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockImplementation(() => {});
-  });
-
-  afterEach(() => {
-    Object.assign(timeouts, defaults);
   });
 
   test.each([
     [
       "has none for the player",
-      () => chesscom.get("/stats").reply(404, { code: 0, message: "An internal error has occurred." }),
+      (chesscom) => chesscom.get("/stats").reply(404, { code: 0, message: "An internal error has occurred." }),
     ],
-    ["limits the rate of requests", () => chesscom.get("/stats").reply(429, "<!doctype html>")],
-    ["is down", () => chesscom.get("/stats").reply(502, "<!doctype html>")],
-    ["cannot be reached", () => chesscom.get("/stats").replyWithError("connection reset")],
-    ["responds with something unexpected", () => chesscom.get("/stats").reply(200, "<html>Just a moment...</html>")],
-    ["takes too long to respond", stallStats],
+    ["limits the rate of requests", (chesscom) => chesscom.get("/stats").reply(429, "<!doctype html>")],
+    ["is down", (chesscom) => chesscom.get("/stats").reply(502, "<!doctype html>")],
+    ["cannot be reached", (chesscom) => chesscom.get("/stats").replyWithError("connection reset")],
+    [
+      "responds with something unexpected",
+      (chesscom) => chesscom.get("/stats").reply(200, "<html>Just a moment...</html>"),
+    ],
+    [
+      "takes too long to respond",
+      () => {
+        timeouts.chesscomStatsMs = 20;
+        stallFetch((url) => url.endsWith("/stats"));
+      },
+    ],
   ])("should return analytics without ratings when Chess.com %s", async (_, failStats) => {
-    failStats();
-    mockArchives();
+    const chesscom = mockChesscomPlayer({ hasStats: false });
+    failStats(chesscom);
 
-    const analytics = await fetchAnalytics("leanbeansteenmachine", "blitz", "white");
+    const analytics = await fetchAnalytics(CHESSCOM_PLAYER, "blitz", "white");
 
+    expectValidAnalytics(analytics);
     expect(analytics.performance).toEqual({
       lowestRating: null,
       lowestRatingDateTime: null,

@@ -22,7 +22,7 @@ Sign in to AWS as `check-production` describes, with the checks user's key, and 
 
 ## What the counts mean
 
-The website sends counts with no ID, from `site/src/usage.js` to `receiveReport`. Each line in the log is JSON with an `event`:
+The website sends counts with no ID, from `site/src/usage/usage.js` to `receiveReport`. Each line in the log is JSON with an `event`:
 
 | Event      | Sent                                           | Says                                                                                                                  |
 | ---------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -38,7 +38,8 @@ The website sends counts with no ID, from `site/src/usage.js` to `receiveReport`
 - **They're browsers, not people.** Two devices count twice, and so does someone who clears their data. Private windows count as new each time. Browsers that opted out or send Global Privacy Control don't count at all.
 - **Ratings** are what the player had in the newest game, and Lichess's are a few hundred points higher than Chess.com's for the same player. Keep the sites apart.
 - **`from`** is `card` for the extension's card, `direct` for a typed address or an app that hides the source, or the website that linked to us.
-- The names of the parts are in `site/src/uses.js`. `seeCompared` and `seePatterns` mean that the section was on the screen, not that it was read.
+- The names of the parts are in `site/src/usage/contract.js`. `seeCompared` and `seePatterns` mean that the section was on the screen, not that it was read.
+- **Don't compare `startTry` or `seeCompared` across the day that #132 went live** (`gh pr view 132 --json mergedAt`). Before it, one try could count many times, so more people seemed to give up, and `seeCompared` missed sections that appeared after the page did.
 - Our own testing on localhost sends nothing, but visits to the real address do.
 
 ## Judge

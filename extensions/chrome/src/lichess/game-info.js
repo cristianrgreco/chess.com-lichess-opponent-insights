@@ -1,3 +1,5 @@
+import { otherSide } from "@insights/board.js";
+
 const GAME_TYPES_BY_MAX_SECONDS = [
   [29, "ultraBullet"],
   [179, "bullet"],
@@ -10,17 +12,37 @@ const CLOCK_PATTERN = /(\d+(?:\.\d+)?|[¼½¾])\+(\d+)/;
 const MOVES_IN_A_TYPICAL_GAME = 40;
 
 export function isLichessGamePage(document) {
-  return document.querySelector("body.playing main.round") !== null;
+  const isPlaying = document.querySelector("body.playing main.round") !== null;
+  return isPlaying || findYouInFinishedGame(document, "main.round") !== null;
 }
 
-export function getLichessGameInfo(document) {
-  const user = document.querySelector("#user_tag")?.textContent.trim();
-  const opponent = Array.from(document.querySelectorAll(".game__meta .player .user-link"))
+const readUser = (document) => document.querySelector("#user_tag")?.textContent.trim();
+
+const readPlayers = (document) =>
+  Array.from(document.querySelectorAll(".game__meta .player .user-link"))
     .map((userLink) => ({
       name: userLink.getAttribute("href")?.split("/").pop(),
       colour: userLink.closest(".player").classList.contains("white") ? "white" : "black",
     }))
-    .find((player) => player.name && player.name.toLowerCase() !== user?.toLowerCase());
+    .filter(({ name }) => name);
+
+const isNamed = (user) => (player) => player.name.toLowerCase() === user?.toLowerCase();
+
+function findYouInFinishedGame(document, page) {
+  const isFinished = document.querySelector(`${page} .game__meta .status`) !== null;
+  return (isFinished && readPlayers(document).find(isNamed(readUser(document)))) || null;
+}
+
+export function readOwnFinishedGame(document) {
+  const you = findYouInFinishedGame(document, "main.analyse");
+  const gameType = getGameType(document.querySelector(".game__meta .header .setup"));
+  if (!you || !gameType) return null;
+  return { user: readUser(document), opponentColour: otherSide(you.colour) };
+}
+
+export function getLichessGameInfo(document) {
+  const user = readUser(document);
+  const opponent = readPlayers(document).find((player) => !isNamed(user)(player));
   const gameType = getGameType(document.querySelector(".game__meta .header .setup"));
 
   if (!user || !opponent || !gameType) {

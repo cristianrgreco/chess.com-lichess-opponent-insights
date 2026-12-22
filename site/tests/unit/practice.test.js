@@ -1,30 +1,19 @@
 import { Chess } from "chess.js";
-import { analyseGame } from "@insights/analysis.js";
-import { patternOf } from "@/game/patterns.js";
-import { countDue, findPuzzles, lessonOf, orderPuzzles, RESULTS } from "@/game/practice.js";
+import { patternOf } from "@/library/patterns.js";
+import { countDue, findPuzzles, hasPuzzles, lessonOf, orderPuzzles, RESULTS } from "@/library/practice.js";
 import { describePuzzleBoard, startPuzzle } from "@/game/puzzle.js";
 import { describePracticeCard } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
-import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
-import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
+import { analyseRecorded, readableGames } from "../../../insights/tests/support/recorded-analysis.js";
 
-const answers = readAnswers();
 let games;
 let stories;
 let puzzles;
 
 beforeAll(async () => {
-  games = readGames()
-    .filter(({ recorded, moves }) => recorded && moves.split(" ").length >= 10)
-    .map(toGame);
-  stories = new Map(
-    await Promise.all(
-      games.map(async (game) => [
-        game.id,
-        await analyseGame(game, createRecordedEngine(game, answers[game.id]), { onlyTheStory: true }),
-      ]),
-    ),
-  );
+  games = readableGames();
+  const analysed = await Promise.all(games.map(({ id }) => analyseRecorded(id, { onlyTheStory: true })));
+  stories = new Map(analysed.map(({ game, analysis }) => [game.id, analysis]));
   puzzles = findPuzzles(games, ({ id }) => stories.get(id));
 }, 60_000);
 
@@ -39,6 +28,14 @@ test("takes the player's own turning points, never from a game they won", () => 
 
 test("leaves out games that haven't been read yet", () => {
   expect(findPuzzles(games, () => undefined)).toEqual([]);
+});
+
+test("looks for one puzzle, and no further, to know whether there are any", () => {
+  const storyOf = vi.fn(({ id }) => stories.get(id));
+
+  expect(hasPuzzles(games, storyOf)).toBe(true);
+  expect(storyOf).toHaveBeenLastCalledWith(puzzles[0].game);
+  expect(hasPuzzles(games, () => undefined)).toBe(false);
 });
 
 test("can stick to one kind of mistake", () => {

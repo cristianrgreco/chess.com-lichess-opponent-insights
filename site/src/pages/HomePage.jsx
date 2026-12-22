@@ -1,18 +1,17 @@
 import { useState } from "react";
 import { Board } from "@/components/Board.jsx";
-import { addressOf } from "@/components/GameRow.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PlayerForm } from "@/components/PlayerForm.jsx";
 import { REVIEWS_URL, SOURCE_URL, STORE_URL } from "@/config.js";
 import { arrowOf, isPlain, toneOf, turnOf } from "@/game/moments.js";
 import { markMove } from "@/game/puzzle.js";
-import { findWorthALook } from "@/game/worth-a-look.js";
-import { keyOf, readHasExtension, readPlayers } from "@/games/saved.js";
+import { findWorthALook } from "@/library/worth-a-look.js";
+import { keyOf, readHasExtension, readPlayers } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
-import { useLocation } from "@/hooks/useLocation.js";
+import { addressOf, useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
 import EXAMPLES from "@/pages/examples.json";
-import { countUse } from "@/usage.js";
+import { countUse } from "@/usage/usage.js";
 import {
   describeHeadline,
   describeOpponent,
@@ -21,6 +20,7 @@ import {
   describeSwing,
   moveName,
 } from "@/text/describe.js";
+import "./HomePage.css";
 
 const PICTURES = import.meta.glob("@extension/readme/chesscom-*.png", {
   eager: true,

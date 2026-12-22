@@ -2,10 +2,10 @@ import { moveNumber, notation } from "@insights/board.js";
 import { formatClock } from "@insights/clocks.js";
 import { hasClocks, isMine, lastClock, settledMaterial } from "@insights/game.js";
 import { LEVELS } from "@insights/story.js";
-import { isFound } from "../game/moments.js";
+import { isFair, isFound, losingMove, missesSomething, slipBehindSuccess } from "../game/moments.js";
+import { REASONS, STORIES } from "../game/reasons.js";
 import { sentenceCase } from "./index.js";
 
-const WINNING = 80;
 const OPENING_PLIES = 20;
 const SHORTEST_WITH_OPENING = 26;
 const LONG_THINK_SHARE = 0.1;
@@ -60,10 +60,7 @@ export function describeHeadline(text, game, { story, level, moments }) {
   });
 }
 
-const THEIRS_TOLD_BY_YOUR_ANSWER = ["gainsTime", "shouldCastle", "wrongRecapture"];
-
-const kindToTell = ({ mine, reason: { kind } }) =>
-  !mine && THEIRS_TOLD_BY_YOUR_ANSWER.includes(kind) ? "better" : kind;
+const kindToTell = ({ mine, reason: { kind } }) => (!mine && REASONS[kind].isOnlyForYou ? "better" : kind);
 
 export function describeReason(text, game, moment, level, { isRevealed = false } = {}) {
   const { ply, mine, reason } = moment;
@@ -157,11 +154,6 @@ const SPECIAL_DECISIONS = {
   winningDraw: describeWinningDraw,
 };
 
-export function losingMove({ isFinal }, { before }) {
-  if (isFinal) return "decided";
-  return before >= WINNING ? "letGo" : "lostLead";
-}
-
 function describeTurn(text, game, analysis, isRevealed) {
   const { t } = text;
   const { story, level, moments } = analysis;
@@ -204,13 +196,13 @@ function describeYourMove({ tCount }, game, { ply, reason }, { isRevealed }) {
     : [tCount("playedIn", seconds)];
 }
 
-function describeYourAnswer({ t, tCount }, game, { ply, reason }) {
-  if (reason.kind.startsWith("misses") || reason.kind === "notAMistake" || !reason.reply) return [];
+function describeYourAnswer({ t, tCount }, game, moment) {
+  const { ply, reason } = moment;
+  if (missesSomething(moment) || isFair(moment) || !reason.reply) return [];
   const answer = game.moves[ply + 1];
   if (!answer) return game.result === "won" ? [t("theyResigned")] : [];
   if (answer.uci !== reason.replyUci) return [t("youPlayed", { move: answer.san })];
-  const found =
-    reason.kind === "better" || THEIRS_TOLD_BY_YOUR_ANSWER.includes(reason.kind) ? [] : [t("foundItUntimed")];
+  const found = kindToTell(moment) === "better" ? [] : [t("foundItUntimed")];
   return answer.spent === null ? found : [...found, tCount("foundIt", Math.max(1, round(answer.spent)))];
 }
 
@@ -355,47 +347,12 @@ function describeNoMoment(text, { accuracy }) {
 
 const describeAccuracies = ({ t }, { you, opponent }) => t("accuracies", { yours: you, theirs: opponent });
 
-const ADVICE = {
-  pieceMovedIntoDanger: "danger",
-  pieceLeft: "danger",
-  ignoredThreat: "threat",
-  ignoredMaterialThreat: "threat",
-  ignoredMateThreat: "threat",
-  missesPiece: "free",
-  losesMaterial: "captures",
-  trapped: "captures",
-  allowsSacrifice: "captures",
-  allowsMate: "checks",
-  kingAttack: "king",
-  perpetualCheck: "king",
-  missesMate: "mate",
-  fork: "fork",
-  missesMaterial: "ownCaptures",
-  missesSacrifice: "ownCaptures",
-};
-const STORY_ADVICE = {
-  outOfTimeAhead: "clock",
-  savedByClock: "theirClock",
-  resignedEven: "resign",
-  outplayed: "outplayed",
-};
 const QUICK_MOVE_SECONDS = 5;
 const TIME_TO_THINK = 60;
-const REAL_SLIP = 10;
-
-export function slipBehindSuccess(game, { story, moments }) {
-  const isYourStory = moments.some(({ isTurn, mine }) => isTurn && mine);
-  if (game.result === "lost" || STORY_ADVICE[story.kind] || isYourStory) return null;
-  const slips = moments.filter(
-    ({ mine, isTurn, reason, before, after }) =>
-      mine && !isTurn && reason.kind !== "notAMistake" && before - after >= REAL_SLIP,
-  );
-  return slips.toSorted((a, b) => b.before - b.after - (a.before - a.after))[0] ?? null;
-}
 
 function describeHabit({ t, tCount }, game, { ply, reason }) {
-  if (reason.kind === "stalemate") return t("next_stalemate");
-  if (ADVICE[reason.kind]) return t(`next_${ADVICE[reason.kind]}`);
+  const { advice } = REASONS[reason.kind];
+  if (advice) return t(`next_${advice}`);
   const { spent, clock } = game.moves[ply];
   if (spent === null || spent > QUICK_MOVE_SECONDS || clock < TIME_TO_THINK) return t("next_compare");
   return tCount("next_slowDown", Math.max(1, round(spent)), { left: formatClock(clock) });
@@ -404,7 +361,7 @@ function describeHabit({ t, tCount }, game, { ply, reason }) {
 export function describeAdvice(text, game, analysis) {
   const { t } = text;
   const { story, moments } = analysis;
-  if (STORY_ADVICE[story.kind]) return t(`next_${STORY_ADVICE[story.kind]}`);
+  if (STORIES[story.kind]) return t(`next_${STORIES[story.kind].advice}`);
   const turn = moments.find(({ isTurn }) => isTurn);
   if (turn?.mine) return describeHabit(text, game, turn);
   const slip = slipBehindSuccess(game, analysis);
