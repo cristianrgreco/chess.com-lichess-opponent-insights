@@ -13,7 +13,7 @@ import { userUrl } from "./utils.js";
 export async function fetchAnalytics(authorisation, username, gameType, colour) {
   const allGames = await fetchGames(authorisation, username, gameType, colour);
   const performance = await fetchPerformanceUnlessHidden(authorisation, username, gameType);
-  const ratingHistory = await fetchRatingHistory(authorisation, username);
+  const ratingHistory = await fetchRatingHistoryIfPossible(authorisation, username);
 
   const games = allGames.filter((game) => game.opening);
   const results = parseResults(games, colour);
@@ -39,5 +39,14 @@ async function fetchPerformanceUnlessHidden(authorisation, username, gameType) {
       return {};
     }
     throw err;
+  }
+}
+
+async function fetchRatingHistoryIfPossible(authorisation, username) {
+  try {
+    return await fetchRatingHistory(authorisation, username);
+  } catch (err) {
+    console.log(`Continuing without ${userUrl(username)}/rating-history: ${err.message}`);
+    return [];
   }
 }

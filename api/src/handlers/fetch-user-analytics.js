@@ -20,7 +20,7 @@ export const fetchUserAnalytics = withResponseLog(async function fetchUserAnalyt
   const username = trimmed(params.username);
   const { gameType, colour } = params;
 
-  if (!GAME_TYPES[platform]) {
+  if (!Object.hasOwn(GAME_TYPES, platform)) {
     return errorResponse(400, `platform must be one of: ${Object.keys(GAME_TYPES).join(", ")}`);
   }
   if (!isUsername(username)) {
