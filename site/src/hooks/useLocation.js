@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { encodeGame } from "@insights/handoff.js";
 import { passing } from "@/storage/browser-storage.js";
 
 const MOVED = "site:moved";
@@ -34,6 +35,8 @@ export function dropFlags(names) {
   names.forEach((name) => flags.delete(name));
   window.history.replaceState(null, "", `${pathname}${search}${flags.size ? `#${flags}` : ""}`);
 }
+
+export const addressOf = (game) => `/${game.site}/${game.id}#${encodeGame(game)}`;
 
 const GAMES_QUERY = "games-query";
 export const rememberGamesQuery = () => passing.set(GAMES_QUERY, window.location.search);

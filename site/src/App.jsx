@@ -17,20 +17,27 @@ import { HomePage } from "@/pages/HomePage.jsx";
 import { PracticePage } from "@/pages/PracticePage.jsx";
 import { PrivacyPage } from "@/pages/PrivacyPage.jsx";
 import { countUse } from "@/usage/usage.js";
-import { createText, detectLanguage, LANGUAGES, otherLanguages } from "@/text/index.js";
+import { createText, detectLanguage, isLanguage, LANGUAGES, otherLanguages } from "@/text/index.js";
 
 const GAME_PATH = /^\/(chesscom|lichess)\/([\w-]+)\/?$/;
-const LANGUAGE_NAMES = { en: "English", ru: "Русский" };
+const PAGES = {
+  "/": { Page: HomePage, use: "openHome" },
+  "/games": { Page: GamesPage, use: "openList" },
+  "/practice": { Page: PracticePage, use: "openPractice" },
+  "/about": { Page: AboutPage },
+  "/privacy": { Page: PrivacyPage },
+};
 
-const PAGES = { "/": "openHome", "/games": "openList", "/practice": "openPractice" };
-const nameOf = (path, flags) =>
-  GAME_PATH.test(path) ? (flags.has("example") ? "openExample" : "openGame") : PAGES[path];
+function nameOf(path, flags) {
+  if (GAME_PATH.test(path)) return flags.has("example") ? "openExample" : "openGame";
+  return PAGES[path]?.use;
+}
 
 export function App() {
   const { path, query, hash } = useLocation();
   const boards = useBoards({ path, hash });
   const [chosen, setChosen] = useState(readLanguage);
-  const code = [query.get("lang"), chosen].find((option) => option in LANGUAGES) ?? detectLanguage();
+  const code = [query.get("lang"), chosen].find(isLanguage) ?? detectLanguage();
   const text = useMemo(() => createText(code), [code]);
   const { t } = text;
   const { players } = useLibrary();
@@ -64,7 +71,7 @@ export function App() {
           </header>
           <main>
             <ErrorBoundary key={path} fallback={<Failure />}>
-              <Page path={path} />
+              <PageAt path={path} />
             </ErrorBoundary>
           </main>
           <footer className="footer">
@@ -85,7 +92,7 @@ export function App() {
                   setChosen(other);
                 }}
               >
-                {LANGUAGE_NAMES[other]}
+                {LANGUAGES[other].name}
               </button>
             ))}
             {IS_LOCAL && <CopyFeedback key={path} />}
@@ -112,12 +119,9 @@ function Failure() {
   );
 }
 
-function Page({ path }) {
+function PageAt({ path }) {
   const [, site, id] = path.match(GAME_PATH) ?? [];
   if (id) return <GamePage key={path} site={site} id={id} />;
-  if (path === "/games") return <GamesPage />;
-  if (path === "/practice") return <PracticePage />;
-  if (path === "/about") return <AboutPage />;
-  if (path === "/privacy") return <PrivacyPage />;
-  return <HomePage />;
+  const { Page } = PAGES[path] ?? PAGES["/"];
+  return <Page />;
 }

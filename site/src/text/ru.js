@@ -1,10 +1,10 @@
 const pieces = {
-  p: { nom: "пешка", acc: "пешку", gen: "пешки", dat: "пешке", ins: "пешкой", two: "две пешки", many: "пешек" },
-  n: { nom: "конь", acc: "коня", gen: "коня", dat: "коню", ins: "конём", two: "двух коней", many: "коней" },
-  b: { nom: "слон", acc: "слона", gen: "слона", dat: "слону", ins: "слоном", two: "двух слонов", many: "слонов" },
-  r: { nom: "ладья", acc: "ладью", gen: "ладьи", dat: "ладье", ins: "ладьёй", two: "две ладьи", many: "ладей" },
-  q: { nom: "ферзь", acc: "ферзя", gen: "ферзя", dat: "ферзю", ins: "ферзём", two: "двух ферзей", many: "ферзей" },
-  k: { nom: "король", acc: "короля", gen: "короля", dat: "королю", ins: "королём", two: "", many: "" },
+  p: { name: "пешка", acc: "пешку", gen: "пешки", dat: "пешке", ins: "пешкой", two: "две пешки", many: "пешек" },
+  n: { name: "конь", acc: "коня", gen: "коня", dat: "коню", ins: "конём", two: "двух коней", many: "коней" },
+  b: { name: "слон", acc: "слона", gen: "слона", dat: "слону", ins: "слоном", two: "двух слонов", many: "слонов" },
+  r: { name: "ладья", acc: "ладью", gen: "ладьи", dat: "ладье", ins: "ладьёй", two: "две ладьи", many: "ладей" },
+  q: { name: "ферзь", acc: "ферзя", gen: "ферзя", dat: "ферзю", ins: "ферзём", two: "двух ферзей", many: "ферзей" },
+  k: { name: "король", acc: "короля", gen: "короля", dat: "королю", ins: "королём", two: "", many: "" },
 };
 const DATIVE_PLURALS = { p: "пешкам", n: "коням", b: "слонам", r: "ладьям", q: "ферзям" };
 const SMALL_COUNTS = { 3: "три", 4: "четыре" };
@@ -46,6 +46,7 @@ const MOVES = { one: "ход", few: "хода", many: "ходов" };
 const countMoves = (count) => `${count} ${MOVES[moveForms.select(count)]}`;
 
 export default {
+  name: "Русский",
   locale: "ru",
   pieces: withPossessives,
   trade,

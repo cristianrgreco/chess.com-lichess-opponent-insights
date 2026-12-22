@@ -237,9 +237,8 @@ function PlayableSquares({ squares, pieces, marks, onPick, canDrag }) {
   function describe(name) {
     const code = codes.get(name);
     if (!code) return name;
-    const forms = language.pieces[code.toLowerCase()];
     const side = t(code === code.toUpperCase() ? "white" : "black");
-    return t("square", { square: name, piece: forms.name ?? forms.nom, side });
+    return t("square", { square: name, piece: language.pieces[code.toLowerCase()].name, side });
   }
 
   return (

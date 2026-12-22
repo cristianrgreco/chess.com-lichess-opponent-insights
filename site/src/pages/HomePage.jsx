@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Board } from "@/components/Board.jsx";
-import { addressOf } from "@/components/GameRow.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PlayerForm } from "@/components/PlayerForm.jsx";
 import { REVIEWS_URL, SOURCE_URL, STORE_URL } from "@/config.js";
@@ -9,7 +8,7 @@ import { markMove } from "@/game/puzzle.js";
 import { findWorthALook } from "@/library/worth-a-look.js";
 import { keyOf, readHasExtension, readPlayers } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
-import { useLocation } from "@/hooks/useLocation.js";
+import { addressOf, useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
 import EXAMPLES from "@/pages/examples.json";
 import { countUse } from "@/usage/usage.js";

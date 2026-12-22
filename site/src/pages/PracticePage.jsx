@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { encodeGame } from "@insights/handoff.js";
 import { Board } from "@/components/Board.jsx";
 import { Card } from "@/components/Card.jsx";
 import { GameFrame, Position } from "@/components/GameFrame.jsx";
@@ -12,7 +11,7 @@ import { findPuzzles, lessonOf, RESULTS, SET_SIZE } from "@/library/practice.js"
 import { canContinueFrom, describeLineBoard, describePuzzleBoard, isSolved, startPuzzle } from "@/game/puzzle.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
-import { gamesAddress, useLocation } from "@/hooks/useLocation.js";
+import { addressOf, gamesAddress, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { PointerContext } from "@/hooks/usePointer.js";
 import { usePracticeSession } from "@/hooks/usePracticeSession.js";
@@ -27,7 +26,6 @@ import { localeOf } from "@/text/index.js";
 const EMPTY_BOARD = "8/8/8/8/8/8/8/8 w - - 0 1";
 const THEIR_MOVE_MS = 500;
 const TONES = { [RESULTS.first]: "good", [RESULTS.later]: "even", [RESULTS.shown]: "bad" };
-const addressOf = (game) => `/${game.site}/${game.id}#${encodeGame(game)}`;
 
 export function PracticePage() {
   const { t } = useText();

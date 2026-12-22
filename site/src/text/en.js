@@ -18,6 +18,7 @@ function trade({ gain, price }) {
 const isMinor = ({ piece, count }) => count === 1 && (piece === "n" || piece === "b");
 
 export default {
+  name: "English",
   locale: "en",
   pieces: Object.fromEntries(Object.entries(names).map(([piece, name]) => [piece, { name }])),
   trade,

@@ -14,9 +14,7 @@ const ADVICE = {
   slide: "next_slide",
   betterMove: "next_betterMove",
 };
-export const FEWEST_LOST = 3;
-export const ENOUGH_LOST = 10;
-export const MOST_SHOWN = 4;
+const MOST_SHOWN = 4;
 
 export function Patterns({ patterns, lost, chosen, practice, due, onChoose }) {
   const { t, tCount } = useText();

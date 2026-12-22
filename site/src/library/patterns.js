@@ -1,6 +1,8 @@
 import { turnOf } from "@/game/moments.js";
 import { REASONS, STORIES } from "@/game/reasons.js";
 
+export const FEWEST_LOST = 3;
+export const ENOUGH_LOST = 10;
 const FEWEST_TO_BE_A_PATTERN = 2;
 
 export function patternOf(analysis) {
