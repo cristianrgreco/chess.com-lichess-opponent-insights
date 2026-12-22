@@ -13,7 +13,7 @@ export default function TileBoard({ layout, width, waiting = false }) {
     <div className="ca_tiles" aria-hidden="true">
       <div className={`ca_tiles__layer ${waiting ? "ca_sweep" : ""}`}>
         <div
-          className={`ca_tiles__board ${layout.board ? "" : "ca_tiles__board--hidden"}`}
+          className={`ca_board ca_tiles__board ${layout.board ? "" : "ca_tiles__board--hidden"}`}
           style={{ width: frame.size, height: frame.size, top: frame.top }}
           title={layout.board && !waiting ? t("eachSquareIsAGame") : undefined}
         >

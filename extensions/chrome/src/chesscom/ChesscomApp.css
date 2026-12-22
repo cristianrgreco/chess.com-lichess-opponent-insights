@@ -13,6 +13,7 @@
   --ca-win: var(--color-icon-win, #81b64c);
   --ca-lose: color-mix(in oklab, var(--color-icon-loss, #fa412d) 66%, var(--color-gray-400, #bebdb9));
   --ca-draw: color-mix(in srgb, var(--ca-text) 50%, var(--ca-surface));
+  --ca-draw-dark: color-mix(in srgb, var(--ca-text) 42%, var(--ca-surface));
   --ca-surface: var(--color-bg-opaque, #262421);
   --ca-ink: var(--color-text-boldest, #fff);
   --ca-text: var(--color-text-default, rgba(255, 255, 255, 0.72));
@@ -248,24 +249,12 @@
 }
 
 .ca_results_board {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
   width: var(--ca-board-size);
   aspect-ratio: 1;
-  overflow: hidden;
-  border-radius: 4px;
 }
 
 .ca_results_board i {
   display: grid;
-}
-
-.ca_results_board .ca_light {
-  background: var(--ca-field);
-}
-
-.ca_results_board .ca_dark {
-  background: var(--ca-field-soft);
 }
 
 .ca_results_board b {
@@ -273,15 +262,15 @@
 }
 
 .ca_results_board .ca_dark .ca_square--win {
-  background: color-mix(in srgb, var(--ca-win) 84%, #000);
+  background: var(--ca-win-dark);
 }
 
 .ca_results_board .ca_dark .ca_square--lose {
-  background: color-mix(in srgb, var(--ca-lose) 84%, #000);
+  background: var(--ca-lose-dark);
 }
 
 .ca_results_board .ca_dark .ca_square--draw {
-  background: color-mix(in srgb, var(--ca-text) 42%, var(--ca-surface));
+  background: var(--ca-draw-dark);
 }
 
 .ca_bar {
