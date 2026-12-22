@@ -31,13 +31,6 @@ main:has(> .home) + .footer {
   font-size: clamp(1.5rem, 1.3rem + 0.9vw, 2rem);
 }
 
-.home h3 {
-  margin: 0;
-  color: var(--ink);
-  font-size: 1.0625rem;
-  font-weight: 700;
-}
-
 .home__top,
 .home__extension {
   display: grid;
@@ -63,7 +56,7 @@ main:has(> .home) + .footer {
 
 .home__lead {
   max-width: 30em;
-  font-size: 1.0625rem;
+  font-size: var(--font-size-lead);
 }
 
 .home__examples {
@@ -77,7 +70,7 @@ main:has(> .home) + .footer {
 }
 
 .home .home__examples h2 {
-  font-size: 1.0625rem;
+  font-size: var(--font-size-lead);
 }
 
 .home__boards {
@@ -93,7 +86,7 @@ main:has(> .home) + .footer {
   align-items: center;
   border-radius: 7px;
   color: var(--text);
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
   text-decoration: none;
   transition: translate 0.12s ease-out;
 }
@@ -112,7 +105,7 @@ main:has(> .home) + .footer {
 
 .example__words > b {
   color: var(--ink);
-  font-size: 1.0625rem;
+  font-size: var(--font-size-lead);
   line-height: 1.25;
   text-wrap: balance;
 }
@@ -144,7 +137,7 @@ main:has(> .home) + .footer {
 
 .example--main .example__why {
   color: var(--ink);
-  font-size: 1.0625rem;
+  font-size: var(--font-size-lead);
   line-height: 1.45;
 }
 
@@ -158,8 +151,6 @@ main:has(> .home) + .footer {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
   gap: 12px;
-  margin: 0;
-  padding: 0;
   list-style: none;
 }
 
@@ -232,7 +223,7 @@ main:has(> .home) + .footer {
 
 .step__words b {
   color: var(--ink);
-  font-size: 1.0625rem;
+  font-size: var(--font-size-lead);
   text-wrap: balance;
 }
 
@@ -257,7 +248,7 @@ main:has(> .home) + .footer {
   height: auto;
   padding: 8px 12px 11px;
   cursor: inherit;
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
 }
 
 .step__habits .pattern:hover {

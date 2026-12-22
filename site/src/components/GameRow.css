@@ -76,7 +76,7 @@
 
 .game-row__text > b {
   overflow: hidden;
-  font-size: 1.0625rem;
+  font-size: var(--font-size-lead);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -94,7 +94,7 @@
 .game-row__why,
 .game-row__details {
   grid-column: 2;
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
 }
 
 .game-row__why {

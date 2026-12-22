@@ -27,7 +27,7 @@
 
 .reading-status__text b {
   color: var(--ink);
-  font-size: 1.0625rem;
+  font-size: var(--font-size-lead);
   font-weight: 600;
 }
 

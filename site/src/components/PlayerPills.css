@@ -14,15 +14,15 @@
   display: inline-flex;
   gap: 7px;
   align-items: center;
-  min-height: 34px;
+  min-height: var(--pill-height);
   min-width: 0;
   max-width: 100%;
   border: 1px solid var(--line);
-  border-radius: 17px;
+  border-radius: calc(var(--pill-height) / 2);
   padding: 5px 14px 5px 10px;
   white-space: nowrap;
   background: var(--card);
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
 }
 
 .player-pill b {

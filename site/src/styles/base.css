@@ -12,8 +12,10 @@ body {
 
 h1,
 h2,
+h3,
 p,
 ul,
+ol,
 figure {
   margin: 0;
   padding: 0;
@@ -33,6 +35,12 @@ h2 {
   font-size: 1.25rem;
   font-weight: 700;
   line-height: 1.25;
+}
+
+h3 {
+  color: var(--ink);
+  font-size: var(--font-size-lead);
+  font-weight: 700;
 }
 
 b {

@@ -6,7 +6,7 @@
   margin: 0 calc(-1 * var(--card-padding)) calc(-1 * var(--card-padding));
   border-top: 1px solid var(--line);
   padding: 12px var(--card-padding);
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
 }
 
 .feedback__option {

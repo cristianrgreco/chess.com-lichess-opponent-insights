@@ -7,20 +7,20 @@
 
 .choices__label {
   margin-right: 4px;
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
 }
 
 .choices__option {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  min-height: 34px;
+  min-height: var(--pill-height);
   border: 1px solid var(--line);
-  border-radius: 17px;
+  border-radius: calc(var(--pill-height) / 2);
   padding: 5px 13px;
   background: var(--card);
   color: var(--ink);
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
   cursor: pointer;
 }
 
@@ -35,7 +35,7 @@
 
 .choices__option[aria-pressed="true"] {
   border-color: var(--good);
-  background: color-mix(in srgb, var(--good) 18%, var(--card));
+  background: var(--chosen);
 }
 
 .choices__select {
@@ -58,14 +58,14 @@
 }
 
 .choices__menu {
-  min-height: 34px;
+  min-height: var(--pill-height);
   border: 1px solid var(--line);
-  border-radius: 17px;
+  border-radius: calc(var(--pill-height) / 2);
   padding: 5px 34px 5px 13px;
   background: var(--card);
   color: var(--ink);
   font: inherit;
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
   cursor: pointer;
   appearance: none;
 }
@@ -76,5 +76,5 @@
 
 .choices__menu--chosen {
   border-color: var(--good);
-  background: color-mix(in srgb, var(--good) 18%, var(--card));
+  background: var(--chosen);
 }

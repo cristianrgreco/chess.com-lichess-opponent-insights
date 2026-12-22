@@ -27,7 +27,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
 }
 
 .patterns ul {
@@ -35,8 +35,6 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
   gap: 10px;
   width: 100%;
-  margin: 0;
-  padding: 0;
   list-style: none;
 }
 
@@ -62,7 +60,7 @@
 
 .pattern[aria-pressed="true"] {
   border-color: var(--good);
-  background: color-mix(in srgb, var(--good) 18%, var(--card));
+  background: var(--chosen);
 }
 
 .pattern__count {
@@ -88,7 +86,7 @@
 .pattern__advice {
   grid-column: 1 / -1;
   color: var(--text);
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
 }
 
 .patterns ul:has(> :nth-child(4)) .pattern__advice {

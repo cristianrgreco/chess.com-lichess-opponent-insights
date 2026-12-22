@@ -79,7 +79,7 @@
 }
 
 .game-line {
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
 }
 
 @media (width >= 900px) {

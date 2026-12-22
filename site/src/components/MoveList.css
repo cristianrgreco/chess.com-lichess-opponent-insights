@@ -7,8 +7,6 @@
 .move-list ol {
   column-width: 190px;
   column-gap: 16px;
-  margin: 0;
-  padding: 0;
   list-style: none;
   font-variant-numeric: tabular-nums;
 }
@@ -33,7 +31,7 @@
   padding: 2px 6px 2px 14px;
   background: none;
   color: var(--ink);
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
   text-align: left;
   white-space: nowrap;
 }

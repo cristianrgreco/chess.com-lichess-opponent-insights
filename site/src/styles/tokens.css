@@ -15,6 +15,11 @@
   --mute: #6b7076;
   --faint: #868b91;
   --cursor: #5b9bec;
+  --chosen: color-mix(in srgb, var(--good) 18%, var(--card));
+  --font-size-detail: 0.9375rem;
+  --font-size-lead: 1.0625rem;
+  --pill-height: 34px;
+
   font-family: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
   font-size: 16px;
   line-height: 1.45;

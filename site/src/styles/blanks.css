@@ -18,8 +18,8 @@
 }
 
 .blank--choice {
-  height: 34px;
-  border-radius: 17px;
+  height: var(--pill-height);
+  border-radius: calc(var(--pill-height) / 2);
 }
 
 .sweep {

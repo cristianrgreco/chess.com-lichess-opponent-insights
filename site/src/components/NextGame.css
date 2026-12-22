@@ -17,7 +17,7 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
   font-weight: 700;
   text-decoration: none;
 }

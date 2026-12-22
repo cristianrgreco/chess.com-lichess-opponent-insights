@@ -15,7 +15,7 @@
   flex-direction: column;
   gap: 10px;
   min-height: 116px;
-  font-size: 1.0625rem;
+  font-size: var(--font-size-lead);
 }
 
 .card__heading {
@@ -45,33 +45,26 @@
 
 .card__heading .good,
 .card__heading .bad {
-  font-size: 1.0625rem;
+  font-size: var(--font-size-lead);
   font-weight: 800;
 }
 
 .card__swing small {
   color: var(--text);
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
 }
 
 .advice {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 1.0625rem;
+  font-size: var(--font-size-lead);
 }
 
 .card .advice {
   border-top: 1px solid var(--line);
   margin: 0 calc(-1 * var(--card-padding));
   padding: 14px var(--card-padding) 0;
-}
-
-.card .advice h3 {
-  margin: 0;
-  color: var(--ink);
-  font-size: 1.0625rem;
-  font-weight: 700;
 }
 
 @media (width >= 900px) {

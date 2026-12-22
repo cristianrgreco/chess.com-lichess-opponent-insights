@@ -3,7 +3,7 @@
   flex-direction: column;
   gap: 18px;
   max-width: 38em;
-  font-size: 1.0625rem;
+  font-size: var(--font-size-lead);
 }
 
 .about section {

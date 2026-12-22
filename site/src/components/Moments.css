@@ -1,4 +1,6 @@
 .moments {
+  --moment-name-width: 80px;
+
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -11,10 +13,10 @@
 .fact,
 .moment {
   display: grid;
-  grid-template-columns: 80px minmax(0, 1fr);
+  grid-template-columns: var(--moment-name-width) minmax(0, 1fr);
   gap: 2px 12px;
   padding: 8px 14px;
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
   line-height: 1.4;
 }
 
@@ -38,7 +40,7 @@
 .moment--selected,
 .moment--selected:hover {
   border-color: var(--good);
-  background: color-mix(in srgb, var(--good) 18%, var(--card));
+  background: var(--chosen);
   color: var(--ink);
 }
 
@@ -80,24 +82,23 @@
 
 .moments__more,
 .moments__note {
-  margin-left: 106px;
-  font-size: 0.9375rem;
+  margin-left: calc(14px + var(--moment-name-width) + 12px);
+  font-size: var(--font-size-detail);
 }
 
 @media (width >= 1150px) {
+  .moments {
+    --moment-name-width: 92px;
+  }
+
   .fact,
   .moment {
-    grid-template-columns: 92px minmax(0, 1fr) auto;
+    grid-template-columns: var(--moment-name-width) minmax(0, 1fr) auto;
   }
 
   .moment__swing {
     grid-column: 3;
     min-width: 88px;
     text-align: right;
-  }
-
-  .moments__more,
-  .moments__note {
-    margin-left: 118px;
   }
 }

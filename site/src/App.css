@@ -30,7 +30,7 @@ main {
 
 .header nav,
 .footer {
-  font-size: 0.9375rem;
+  font-size: var(--font-size-detail);
 }
 
 .page > .footer {
@@ -48,7 +48,7 @@ main {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 1.0625rem;
+  font-size: var(--font-size-lead);
   font-weight: 800;
   text-decoration: none;
 }
