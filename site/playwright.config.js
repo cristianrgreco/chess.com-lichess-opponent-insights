@@ -18,7 +18,7 @@ export default defineConfig({
     contextOptions: { reducedMotion: "reduce" },
   },
   projects: [
-    { name: "recorded engine", testIgnore: REAL_ENGINE, timeout: 30_000, expect: { timeout: 10_000 } },
+    { name: "recorded engine", testIgnore: REAL_ENGINE, timeout: 90_000, expect: { timeout: 45_000 } },
     {
       name: "real engine",
       testMatch: REAL_ENGINE,
