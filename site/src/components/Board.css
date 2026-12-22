@@ -326,9 +326,3 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .board__prompt {
-    animation: prompt 1.9s step-end !important;
-  }
-}
