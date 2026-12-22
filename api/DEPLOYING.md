@@ -79,7 +79,7 @@ To stay free:
 - `receiveReport` takes requests from anyone who finds it. If someone floods it, stop it the same way as the API below, with `--function-name chess-analytics-site-prod-receiveReport`.
 - Never share the dashboard publicly. It shows usage, and anyone with a public link could see it.
 
-Nothing limits how many requests the API takes: the usage plan in `serverless.yml` only applies to requests with an API key, and ours have none. AWS can't cap spending either, so an email warns instead. Step 1 of the setup makes it when given an address. The address stays in AWS and never goes in the repo:
+Nothing limits how many requests the API takes, and AWS can't cap spending, so an email warns instead. Step 1 of the setup makes it when given an address. The address stays in AWS and never goes in the repo:
 
 ```bash
 aws cloudformation deploy --region eu-west-2 --stack-name chess-analytics-github-deploy --template-file github-deploy.yml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides budgetEmail=<your address>

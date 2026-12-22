@@ -6,15 +6,6 @@ provider:
   architecture: arm64
   region: eu-west-2
 
-  apiGateway:
-    usagePlan:
-      quota:
-        limit: 10000
-        period: MONTH
-      throttle:
-        burstLimit: 100
-        rateLimit: 100
-
   memorySize: 128
   timeout: 30
   logRetentionInDays: 14
@@ -36,13 +27,9 @@ functions:
 
 package:
   patterns:
-    - "!tests/**"
-    - "!scripts/**"
-    - "!*.md"
-    - "!vitest.config.js"
-    - "!.prettierrc"
-    - "!github-deploy.yml"
-    - "!dashboard.js"
+    - "!**"
+    - "src/**"
+    - "package.json"
 
 resources:
   Resources:
