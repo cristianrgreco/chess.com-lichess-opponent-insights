@@ -1,5 +1,5 @@
-import "./preferences.js";
-import "./lichess-auth";
+import { answerSignInRequests } from "./lichess-auth.js";
 import { answerCardRequests } from "./postgame.js";
 
+answerSignInRequests();
 answerCardRequests();
