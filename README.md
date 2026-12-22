@@ -152,6 +152,7 @@ Then open `chrome://extensions`, turn on **Developer mode**, press **Load unpack
 | Deploy your own API                            | [Deploying](api/DEPLOYING.md)                         |
 | Deploy your own website                        | [Deploying the website](site/DEPLOYING.md)            |
 | Release a version to the Chrome Web Store      | [Releasing](extensions/chrome/RELEASING.md)           |
+| Set up the GitHub repository                   | [GitHub setup](.github/SETUP.md)                      |
 
 ### CI
 

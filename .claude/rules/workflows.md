@@ -6,8 +6,7 @@ paths:
 
 # Workflows and releases
 
-- The ruleset on `main` requires the jobs `Test`, `Unit tests`, `E2E tests`, `Website tests` and `Insights tests`. Don't rename them, and don't limit which pull requests run their workflows: a required check from a workflow that never runs stays pending for ever.
-- `Website browser tests` isn't required, so GitHub lets a pull request merge while it's red. The `merge` skill checks it.
+- The ruleset on `main`, in `.github/main-ruleset.json`, requires the jobs that it lists. `.github/SETUP.md` says how to change it, and every other setting of the repository. Don't rename those jobs, and don't limit which pull requests run their workflows: a required check from a workflow that never runs stays pending for ever.
 - On `main`, each workflow only runs when a merge changes one of its `on.push.paths`. `CLAUDE.md` files are left out of them, so that changing the guidance deploys nothing.
 - Prefer an established action, such as Release Drafter or Dependabot, to custom workflow code or crons.
 - Every job runs on the same pinned runner image. Keep runner and action versions the same everywhere, and when changing one, move them all to the latest stable version.
