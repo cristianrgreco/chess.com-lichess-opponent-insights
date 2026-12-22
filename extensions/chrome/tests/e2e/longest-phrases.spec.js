@@ -9,6 +9,7 @@ import {
   readJson,
   routeModifiedPage,
   setLichessAccessToken,
+  setRatingRequest,
   test,
 } from "./fixtures.js";
 import { answerAnalysisWith, finishChesscomGame, finishLichessGame, openLichessGame } from "./games.js";
@@ -110,9 +111,12 @@ const findOverflow = (card, words, lowest) =>
       const linesOf = (element) => Math.round(element.offsetHeight / parseFloat(getComputedStyle(element).lineHeight));
       const topOf = (element) => element.getBoundingClientRect().top;
       const bottomOf = (element) => element.getBoundingClientRect().bottom;
+      const leftOf = (element) => element.getBoundingClientRect().left;
+      const rightOf = (element) => element.getBoundingClientRect().right;
       const [heading, paragraph, link, label] = ["h2", "p", ".ca_button", ".ca_button span"].map((selector) =>
         root.querySelector(selector),
       );
+      const rating = root.querySelector(".ca_rating");
       heading.textContent = title;
       paragraph.textContent = text;
       label.textContent = button;
@@ -121,8 +125,11 @@ const findOverflow = (card, words, lowest) =>
         bottomOf(paragraph) > topOf(link) && "the text reaches the button",
         bottomOf(heading) > topOf(paragraph) && "the title reaches the text",
         topOf(heading) < topOf(root.parentElement) && "the title sticks out at the top",
-        bottomOf(link) > bottomOf(root.parentElement) && "the button sticks out at the bottom",
-        bottomOf(link) >= lowestEnd && "the button is behind the ad",
+        bottomOf(rating ?? link) > bottomOf(root.parentElement) && "the card sticks out at the bottom",
+        bottomOf(rating ?? link) >= lowestEnd && "the card is behind the ad",
+        rating &&
+          rightOf(rating.querySelector("a + a")) > leftOf(rating.querySelector("button")) &&
+          "the rating links reach the cross",
       ].filter(Boolean);
     },
     { ...words, lowestEnd: lowest },
@@ -138,6 +145,15 @@ async function findCardProblems(panel, cards, { lowest = Infinity } = {}) {
   return problems;
 }
 
+async function withAndWithoutRating(panel, check) {
+  const rating = panel.locator(".ca_rating");
+  await expect(rating).toBeVisible();
+  await check("with the rating links");
+  await rating.getByRole("button").click();
+  await expect(rating).toHaveCount(0);
+  await check("without the rating links");
+}
+
 async function showLichessCard({ page, serviceWorker }, words) {
   await setLichessAccessToken(serviceWorker);
   await answerAnalysisWith(serviceWorker, { ...ENGINE_CARDS[0], words });
@@ -145,6 +161,7 @@ async function showLichessCard({ page, serviceWorker }, words) {
   await widenText(page, "lichess");
   const panel = page.locator(".ca_lichess");
   await expect(panel.locator(".ca_score")).toBeVisible();
+  await setRatingRequest(serviceWorker, { games: 5 });
   await finishLichessGame(page, ANY_GAME);
   await expect(panel.locator(".ca_postgame").getByRole("heading")).toHaveText(words.title);
   return panel;
@@ -167,10 +184,12 @@ for (const extensionLanguage of LANGUAGES) {
     test("fit on Lichess", async ({ page, serviceWorker }) => {
       for (const alike of Map.groupBy(cards, ({ stacked }) => stacked).values()) {
         const panel = await showLichessCard({ page, serviceWorker }, alike[0]);
-        for (const width of LICHESS_COLUMN_WIDTHS) {
-          await setColumnWidthAndSettle(page, width);
-          expect.soft(await findCardProblems(panel, alike), `at ${width}px`).toEqual([]);
-        }
+        await withAndWithoutRating(panel, async (variant) => {
+          for (const width of LICHESS_COLUMN_WIDTHS) {
+            await setColumnWidthAndSettle(page, width);
+            expect.soft(await findCardProblems(panel, alike), `${variant} at ${width}px`).toEqual([]);
+          }
+        });
       }
     });
 
@@ -180,7 +199,9 @@ for (const extensionLanguage of LANGUAGES) {
       await setColumnWidthAndSettle(page, LICHESS_COLUMN_WIDTHS[0]);
 
       const withHeadlines = HEADLINES[extensionLanguage].map((title) => ({ ...longest, title }));
-      expect(await findCardProblems(panel, withHeadlines)).toEqual([]);
+      await withAndWithoutRating(panel, async (variant) =>
+        expect.soft(await findCardProblems(panel, withHeadlines), variant).toEqual([]),
+      );
     });
 
     test("fit on Chess.com, above its ad", async ({ page, serviceWorker }) => {
@@ -189,11 +210,14 @@ for (const extensionLanguage of LANGUAGES) {
       await widenText(page, "chesscom");
       const panel = page.locator(".ca_chesscom");
       await expect(panel.locator(".ca_score")).toBeVisible();
+      await setRatingRequest(serviceWorker, { games: 5 });
       await finishChesscomGame(page, ANY_GAME);
       const review = panel.locator(".ca_chesscom__postgame");
       await expect(review.getByRole("heading")).toHaveText(cards[0].title);
 
-      expect(await findCardProblems(review, cards, { lowest: TOP_OF_CHESSCOMS_AD })).toEqual([]);
+      await withAndWithoutRating(review, async (variant) =>
+        expect.soft(await findCardProblems(review, cards, { lowest: TOP_OF_CHESSCOMS_AD }), variant).toEqual([]),
+      );
     });
 
     test("fit on Lichess while Stockfish reads the game", async ({ page, serviceWorker }) => {

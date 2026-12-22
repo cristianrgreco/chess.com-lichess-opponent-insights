@@ -713,6 +713,18 @@
   "postgameLinkButton": {
     "message": "Открыть партию"
   },
+  "rateUs": {
+    "message": "Оцените нас"
+  },
+  "reportProblem": {
+    "message": "Сообщить о проблеме"
+  },
+  "reportProblemShort": {
+    "message": "Проблема?"
+  },
+  "dontAskAgain": {
+    "message": "Больше не спрашивать"
+  },
   "hookTakenBy_p": {
     "message": "пешкой"
   },

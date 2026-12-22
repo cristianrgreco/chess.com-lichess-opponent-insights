@@ -1,12 +1,13 @@
 import "@/postgame/postgame.css";
 import Position from "@/postgame/components/Position.jsx";
+import RatingRequest from "@/postgame/components/RatingRequest.jsx";
 import useAnalysisProgress from "@/postgame/hooks/useAnalysisProgress.js";
 import { t } from "@/shared/i18n.js";
 import { describeCard } from "@/postgame/describe-hook.js";
 
 const LONGEST_BESIDE_THE_BOARD = 85;
 
-export default function PostgameCard({ card, site, stacks = "never" }) {
+export default function PostgameCard({ card, site, stacks = "never", onCloseRating = null }) {
   if (card.isReading) return <PostgameOutline isStacked={stacks === "always"} />;
   const { position, side, arrow, address, colours, isLink } = card;
   const { title, text, button } = describeCard(card);
@@ -29,6 +30,7 @@ export default function PostgameCard({ card, site, stacks = "never" }) {
           />
         </svg>
       </a>
+      {onCloseRating && <RatingRequest isShort={stacks === "always"} onClose={onCloseRating} />}
     </div>
   );
 }

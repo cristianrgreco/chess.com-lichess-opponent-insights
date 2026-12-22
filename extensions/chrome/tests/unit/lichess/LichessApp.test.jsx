@@ -406,6 +406,22 @@ describe("after a game", () => {
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
+  test("asks for a rating under the card until it's closed, also after looking at another tab", async () => {
+    storage.items.ratingRequest = { games: 5 };
+    await signIn();
+    await finish();
+    await waitForLichess();
+    expect(screen.getByRole("link", { name: "Rate us" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Report a problem" })).toBeInTheDocument();
+
+    await act(async () => screen.getByRole("button", { name: "Don’t ask again" }).click());
+    await openTab("Results");
+    await openTab("Review");
+
+    expect(link()).toHaveTextContent("Find the mate");
+    expect(storage.items.ratingRequest).toEqual({ isClosed: true });
+  });
+
   test("does nothing for a player who isn't connected to Lichess", async () => {
     await signOut();
     await finish();

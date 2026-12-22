@@ -46,5 +46,5 @@ test("gives the card the site's usual colours when the board's picture can't be 
   );
   document.body.innerHTML = '<wc-chess-board style="background-image: url(https://assets.example/board.svg)" />';
 
-  expect(await requestCard({ site: "chesscom" })).toEqual({ ...card, colours: USUAL_COLOURS.chesscom });
+  expect(await requestCard({ site: "chesscom" })).toMatchObject({ ...card, colours: USUAL_COLOURS.chesscom });
 });

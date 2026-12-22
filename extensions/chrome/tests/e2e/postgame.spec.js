@@ -6,6 +6,7 @@ import {
   readJson,
   routeModifiedPage,
   setLichessAccessToken,
+  setRatingRequest,
   test,
 } from "./fixtures.js";
 import {
@@ -328,6 +329,70 @@ test.describe("on Chess.com", () => {
     await expect(card(page).getByRole("link")).toBeVisible();
     expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
     await expect(card(page)).toHaveScreenshot("chesscom-light.png");
+  });
+});
+
+test.describe("asking for a rating", () => {
+  const game = finishedGame("theyMissedPiece");
+  const STORE_PAGES = [
+    ["Rate us", "reviews"],
+    ["Report a problem", "support"],
+  ];
+  const PLAY = {
+    lichess: async (page) => {
+      await openLichessGame(page, game);
+      await expect(loadedPanel(page, "lichess")).toBeVisible();
+      await finishLichessGame(page, game);
+    },
+    chesscom: async (page) => {
+      await page.goto(CHESSCOM_GAME_URL);
+      await expect(loadedPanel(page, "chesscom")).toBeVisible();
+      await finishChesscomGame(page, game);
+    },
+  };
+  const ratingLine = (page) => page.locator(".ca_rating");
+
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  test.beforeEach(async ({ page, serviceWorker }) => {
+    await setLichessAccessToken(serviceWorker);
+    await answerAnalysisWith(serviceWorker, game.engineCard);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+  });
+
+  for (const [site, play] of Object.entries(PLAY)) {
+    test(`fits under the card on ${site}`, async ({ page, api, serviceWorker }) => {
+      api.userAnalytics = { status: 200, body: analytics[site] };
+      await setRatingRequest(serviceWorker, { games: 5 });
+      await play(page);
+
+      await expect(ratingLine(page)).toBeVisible();
+      expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
+      await expect(loadedPanel(page, site)).toHaveScreenshot(`${site}-rating.png`);
+    });
+  }
+
+  test("starts after five games, and only stops when it's closed", async ({ page, api, serviceWorker }) => {
+    api.userAnalytics = { status: 200, body: analytics.chesscom };
+    await setRatingRequest(serviceWorker, { games: 4 });
+    await PLAY.chesscom(page);
+    await expect(card(page).getByRole("link")).toHaveCount(1);
+
+    await PLAY.chesscom(page);
+    await page.evaluate(() => document.addEventListener("click", (event) => event.preventDefault()));
+    for (const [name, storePage] of STORE_PAGES) {
+      const link = ratingLine(page).getByRole("link", { name });
+      await expect(link).toHaveAttribute("href", new RegExp(`/ldopalelffalhfdpfnljnepkglbocdgg/${storePage}$`));
+      await link.click();
+      await expect(link).toBeVisible();
+    }
+
+    await PLAY.chesscom(page);
+    await ratingLine(page).getByRole("button", { name: "Don’t ask again" }).click();
+    await expect(ratingLine(page)).toHaveCount(0);
+
+    await PLAY.chesscom(page);
+    await expect(card(page).getByRole("link")).toHaveCount(1);
   });
 });
 

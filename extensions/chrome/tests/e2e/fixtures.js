@@ -162,6 +162,10 @@ export function turnSpectatorIntoPlayer() {
   });
 }
 
+export async function setRatingRequest(serviceWorker, ratingRequest) {
+  await serviceWorker.evaluate((saved) => chrome.storage.sync.set({ ratingRequest: saved }), ratingRequest);
+}
+
 export async function answerLichessSignIn(serviceWorker, { approve }) {
   await serviceWorker.evaluate((isApproved) => {
     chrome.identity.launchWebAuthFlow = async ({ url }) => {
