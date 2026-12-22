@@ -55,7 +55,7 @@ Edit `github-deploy.yml`, then deploy it with step 1 above before merging the pu
 
 ## What it costs
 
-These are the allowances that never run out, from AWS's pricing pages on 21 December 2026:
+These are the allowances that never run out, from AWS's pricing pages on 21 December 2026, and its price list on 22 December for alarms and SNS:
 
 |                       | Free every month                                                    | What we use                                                      |
 | --------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------- |
@@ -66,6 +66,8 @@ These are the allowances that never run out, from AWS's pricing pages on 21 Dece
 | CloudFront            | 10 million requests and 1 TB                                        | A few files and a report every 15 seconds of use                 |
 | CloudFront functions  | 2 million runs                                                      | One for each file, so about 100,000 visits. Then $0.10 a million |
 | Budget emails         | All                                                                 | 1 budget                                                         |
+| CloudWatch alarms     | 10                                                                  | 5, in `github-deploy.yml`                                        |
+| SNS emails            | 1,000                                                               | One when an alarm goes off, and one when it clears               |
 
 The website's address isn't free: about $16 a year for the domain, and $0.50 a month for its hosted zone.
 
@@ -86,6 +88,22 @@ aws cloudformation deploy --region eu-west-2 --stack-name chess-analytics-github
 ```
 
 It emails when the account has spent half of $3 in a month, or is heading for more than $3, which leaves room for the hosted zone. The month in which the domain renews goes over. Set `budgetDollars` to change that. Later deploys of the stack keep both values. AWS updates costs a few times a day, so the email can be hours late.
+
+The same address hears when a site stops working for players. A site can change its page so that the panel stops appearing and nothing is asked for, or change its API so that everything asked for fails, so there are two kinds of alarm:
+
+| Alarm                                                                 | Goes off when                                                     |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `chess-analytics-chesscom-quiet`, `chess-analytics-lichess-quiet`     | No lookup on that site has worked for 24 hours                    |
+| `chess-analytics-website-quiet`                                       | Nobody has opened the website for 24 hours                        |
+| `chess-analytics-chesscom-failing`, `chess-analytics-lichess-failing` | At least half of the lookups on that site have failed for 3 hours |
+
+- The live tests don't count, so they can't hide a problem or cause an alarm.
+- A lookup answered with 400, 401 or 404 isn't a failure, because that usually means a name that isn't a player's, or an old Lichess token. If a site starts to answer everything that way, the 24-hour alarm still goes off.
+- Deploy the API before the alarms. The failing ones need the zero that it records for each lookup that worked.
+- AWS first emails a link to confirm the address, and sends nothing until it's clicked.
+- A change that affects only some players sets nothing off. Look at the dashboard for those.
+
+When one goes off, use the `check-production` skill, then `check-real-sites`.
 
 To stop the API at once, at the cost of the panel not working:
 
