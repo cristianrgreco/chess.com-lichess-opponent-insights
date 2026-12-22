@@ -18,6 +18,7 @@ categories:
         - "site/public/engine/**"
         - "site/public/pieces/**"
         - "site/src/board/**"
+        - "site/src/config.js"
         - "site/src/engine/**"
         - "site/src/game/**"
         - "site/src/text/**"

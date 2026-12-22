@@ -16,8 +16,8 @@ function recorded(params, answer) {
 }
 
 test.each([
-  ["chesscom", 200, { ChesscomLookupTime: 1500 }],
-  ["lichess", 200, { LichessLookupTime: 1500 }],
+  ["chesscom", 200, { ChesscomLookupTime: 1500, ChesscomFailures: 0 }],
+  ["lichess", 200, { LichessLookupTime: 1500, LichessFailures: 0 }],
   ["chesscom", 502, { ChesscomFailures: 1 }],
   ["lichess", 429, { LichessFailures: 1 }],
   ["lichess", 504, { LichessFailures: 1 }],
