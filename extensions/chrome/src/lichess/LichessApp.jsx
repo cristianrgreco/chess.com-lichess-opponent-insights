@@ -1,16 +1,10 @@
 import { useId, useMemo, useState } from "react";
 import "@/shared/panel.css";
 import "./LichessApp.css";
-import SignIn from "@/lichess/components/presentational/SignIn.jsx";
-import Tabs from "@/lichess/components/presentational/Tabs.jsx";
-import TileBoard from "@/lichess/components/presentational/TileBoard.jsx";
-import {
-  ClockLabels,
-  ClockNames,
-  EndingLabels,
-  EndingNames,
-  OpeningLabels,
-} from "@/lichess/components/presentational/ViewLabels.jsx";
+import SignIn from "@/lichess/components/SignIn.jsx";
+import Tabs from "@/lichess/components/Tabs.jsx";
+import TileBoard from "@/lichess/components/TileBoard.jsx";
+import { ClockLabels, ClockNames, EndingLabels, EndingNames, OpeningLabels } from "@/lichess/components/ViewLabels.jsx";
 import useLichessAuth, { CONNECTION } from "@/lichess/hooks/useLichessAuth.js";
 import usePostgameCard from "@/lichess/hooks/usePostgameCard.js";
 import useSavedTab from "@/lichess/hooks/useSavedTab.js";

@@ -1,4 +1,4 @@
-import ShareBar from "@/chesscom/components/presentational/ShareBar.jsx";
+import ShareBar from "@/chesscom/components/ShareBar.jsx";
 import { percent } from "@/shared/format.js";
 import { t } from "@/shared/i18n.js";
 import { pairEndings } from "@/shared/summary.js";

@@ -1,4 +1,4 @@
-import ResultsBar from "@/chesscom/components/presentational/ResultsBar.jsx";
+import ResultsBar from "@/chesscom/components/ResultsBar.jsx";
 import { t, tCount } from "@/shared/i18n.js";
 import { regularOpenings } from "@/shared/summary.js";
 

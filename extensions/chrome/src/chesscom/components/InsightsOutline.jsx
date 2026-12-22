@@ -1,4 +1,4 @@
-import ResultsBoard from "@/chesscom/components/presentational/ResultsBoard.jsx";
+import ResultsBoard from "@/chesscom/components/ResultsBoard.jsx";
 import { Blank, CLOCK_COLUMNS, ENDING_NAMES, Facts, LookingUp, ScoreOutline, t } from "@/shared";
 
 const INSIGHT_WIDTHS = [
