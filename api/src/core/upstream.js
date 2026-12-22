@@ -17,6 +17,8 @@ export const timeouts = {
   deadlineMs: 25_000,
 };
 
+const USER_AGENT = "ChessOpponentInsights (+https://chessgameinsights.com)";
+
 const deadline = new AsyncLocalStorage();
 
 export function withDeadline(fn) {
@@ -30,11 +32,12 @@ export function isTimeout(err) {
 export async function fetchFromUpstream(platform, url, { timeoutMs = timeouts.requestMs, ...options } = {}) {
   const signal = AbortSignal.any([AbortSignal.timeout(timeoutMs), deadline.getStore(), options.signal].filter(Boolean));
   const request = `${platform} ${url.split("?")[0]}`;
+  const headers = { "User-Agent": USER_AGENT, ...options.headers };
   const started = Date.now();
 
   let response;
   try {
-    response = await fetch(url, { ...options, signal });
+    response = await fetch(url, { ...options, headers, signal });
   } catch (err) {
     if (isTimeout(err)) {
       console.log(`${request} timed out after ${Date.now() - started} ms`);

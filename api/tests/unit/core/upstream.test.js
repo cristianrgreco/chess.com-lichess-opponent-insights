@@ -9,6 +9,20 @@ test("should return successful responses", async () => {
   expect(await response.json()).toEqual({ ok: true });
 });
 
+test("should say which app is asking, and keep the other headers", async () => {
+  nock("https://example.com", {
+    reqheaders: { "user-agent": /chessgameinsights\.com/, authorization: "Bearer token" },
+  })
+    .get("/ok")
+    .reply(200);
+
+  const response = await fetchFromUpstream("lichess", "https://example.com/ok", {
+    headers: { Authorization: "Bearer token" },
+  });
+
+  expect(response.status).toBe(200);
+});
+
 test("should throw an upstream error with the platform and status for unsuccessful responses", async () => {
   nock("https://example.com").get("/missing").reply(404, "Not found");
 
