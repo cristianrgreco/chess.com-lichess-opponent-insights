@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { ChancesArea } from "@/components/Chart.jsx";
 import { ChoiceMenu, Choices } from "@/components/Choices.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
@@ -80,7 +80,8 @@ function GameList({ library }) {
     if (storyOf(game) || !isReadable(game) || library.hasFailed) return null;
     return library.beingRead.has(keyOf(game)) ? "reading" : "waiting";
   };
-  const puzzles = findPuzzles(games, storyOf, chosen.pattern);
+  const pattern = query.get("pattern");
+  const puzzles = useMemo(() => findPuzzles(games, storyOf, pattern), [games, storyOf, pattern]);
   const due = countDue(puzzles, readPractised());
   const practice = puzzles.length > 0 ? `/practice${chosen.pattern ? `?pattern=${chosen.pattern}` : ""}` : null;
   const names = {

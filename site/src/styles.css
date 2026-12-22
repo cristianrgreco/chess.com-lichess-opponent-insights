@@ -2359,4 +2359,8 @@ main:has(.reading-status) {
     transition: none !important;
     animation: none !important;
   }
+
+  .board__prompt {
+    animation: prompt 1.9s step-end !important;
+  }
 }
