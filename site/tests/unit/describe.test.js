@@ -1,4 +1,5 @@
 import { analyseGame } from "@insights/analysis.js";
+import { LEVELS } from "@insights/story.js";
 import {
   describeAdvice,
   describeClock,
@@ -205,6 +206,47 @@ test("never gives a puzzle's answer away before it's asked for", async () => {
     expect(moves, `${game.id} ${moment.ply}`).not.toContain(quiz.answer);
   });
   expect(puzzles).toBeGreaterThan(40);
+});
+
+const KINDS = Object.keys(LANGUAGES.en.messages).flatMap((key) => key.match(/^why_([A-Za-z]+)$/)?.[1] ?? []);
+const VARIANTS = {
+  allowsMate: [{ moves: 1 }, { moves: 3 }],
+  missesMate: [{ moves: 1 }, { moves: 3 }],
+  kingAttack: [{ checks: true }, { checks: false }],
+  better: [{}, { reply: null }],
+};
+const ANSWER = "e8=Q#";
+const OTHER = "Kh2";
+const PIECES = { piece: "n", by: "b", given: "r", betterPiece: "b", targets: ["k", "r"] };
+const TRADE = { gain: [{ piece: "n", count: 1 }], price: [] };
+
+const reasonFor = (kind, mine) => ({
+  ...PIECES,
+  ...TRADE,
+  kind,
+  within: 1,
+  square: kind === (mine ? "missesPromotion" : "promotion") ? "e8" : "a1",
+  best: mine ? ANSWER : OTHER,
+  reply: mine ? OTHER : ANSWER,
+  threat: mine ? OTHER : ANSWER,
+});
+
+describe.each(Object.keys(LANGUAGES))("in %s, before the answer is asked for", (code) => {
+  const text = createText(code);
+
+  test.each(KINDS.flatMap((kind) => (VARIANTS[kind] ?? [{}]).map((variant) => [kind, variant])))(
+    "%s %j doesn't give it away",
+    (kind, variant) => {
+      const [{ game }] = analysed;
+      for (const mine of [true, false]) {
+        const ply = game.moves.findIndex((move) => move.mine === mine);
+        const moment = { ply, mine, reason: { ...reasonFor(kind, mine), ...variant } };
+        for (const level of Object.values(LEVELS)) {
+          expect(describeReason(text, game, moment, level)).not.toContain("e8");
+        }
+      }
+    },
+  );
 });
 
 test("tells the whole reason once the answer is out", async () => {
