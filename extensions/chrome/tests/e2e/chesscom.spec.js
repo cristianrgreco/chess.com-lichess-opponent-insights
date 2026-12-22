@@ -5,6 +5,7 @@ import {
   lowestTextContrast,
   pauseAnimations,
   runningAnimations,
+  SEES_FAINT_COLOURS,
   textPositions,
 } from "./measure.js";
 
@@ -18,7 +19,6 @@ const NOT_LOOKED_UP = {
 
 const analytics = readJson("data", "chesscom-analytics.json");
 
-const FAINT = 0.05;
 const PANEL_LEFT_WHEN_OPEN = 880;
 const leftEdge = (panel) => panel.evaluate((element) => element.getBoundingClientRect().left);
 const panelWithInsights = (page) => loadedPanel(page, "chesscom");
@@ -81,7 +81,7 @@ test.describe("themes", () => {
     );
     await page.goto(CHESSCOM_GAME_URL);
 
-    await expect(panelWithInsights(page)).toHaveScreenshot("panel-picture.png", { threshold: FAINT });
+    await expect(panelWithInsights(page)).toHaveScreenshot("panel-picture.png", SEES_FAINT_COLOURS);
   });
 
   test("stays readable in every theme", async ({ page }) => {
@@ -210,7 +210,7 @@ test.describe("while loading", () => {
   test("outlines the insights, readable in every theme", async ({ page }) => {
     const panel = await openEarly(page);
 
-    await expect(panel).toHaveScreenshot("panel-loading-dark.png");
+    await expect(panel).toHaveScreenshot("panel-loading-dark.png", SEES_FAINT_COLOURS);
     for (const theme of ["dark-mode", "light-mode"]) {
       await page.evaluate((className) => (document.documentElement.className = className), theme);
       expect(await lowestTextContrast(page, ".ca_chesscom__content")).toBeGreaterThanOrEqual(4.5);
@@ -222,7 +222,7 @@ test.describe("while loading", () => {
       html.replace("<body>", `<body style="--theme-background-image: linear-gradient(#33415f, #8a5f78, #142734)">`),
     );
 
-    await expect(await openEarly(page)).toHaveScreenshot("panel-loading-picture.png", { threshold: FAINT });
+    await expect(await openEarly(page)).toHaveScreenshot("panel-loading-picture.png", SEES_FAINT_COLOURS);
   });
 
   test("only animates what can be seen", async ({ page }) => {
@@ -325,7 +325,7 @@ test.describe("while loading", () => {
       const panel = await openEarly(page);
       const content = panel.locator(".ca_chesscom__content");
       expect(await content.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(0);
-      await expect(panel).toHaveScreenshot("panel-loading-720.png");
+      await expect(panel).toHaveScreenshot("panel-loading-720.png", SEES_FAINT_COLOURS);
       const insights = panel.locator(".ca_chesscom__insights");
       const outline = await textPositions(insights);
       expect(Object.keys(outline)).toHaveLength(14);

@@ -13,15 +13,21 @@ import {
   test,
 } from "./fixtures.js";
 import { openLichessGame } from "./games.js";
-import { expectNothingMoved, lowestTextContrast, runningAnimations, textPositions } from "./measure.js";
+import {
+  expectNothingMoved,
+  lowestTextContrast,
+  runningAnimations,
+  SEES_FAINT_COLOURS,
+  textPositions,
+} from "./measure.js";
 
 const NOT_LOOKED_UP = {
-  "a page without a game": (html) => html.replace(/<main[\s\S]*<\/main>/, ""),
+  "a page that isn't a game": (html) => html.replace('<main class="round">', '<main class="tour">'),
   "an opponent without a profile": (html) =>
     html.replace('<a class="user-link" href="/@/OpponentName">OpponentName</a> (1843)', "Anonymous"),
 };
 const PICTURED_WIDTHS = [222, 340];
-const FAINT = 0.05;
+const TELLS_THEMES_APART = { threshold: 0.04 };
 
 const analytics = readJson("data", "lichess-analytics.json");
 
@@ -221,7 +227,7 @@ test.describe("when connected", () => {
         for (const name of TABS) {
           await openTab(page, name);
           if (PICTURED_WIDTHS.includes(width)) {
-            await expect(panel).toHaveScreenshot(`loading-${name.toLowerCase()}-${width}.png`);
+            await expect(panel).toHaveScreenshot(`loading-${name.toLowerCase()}-${width}.png`, SEES_FAINT_COLOURS);
           }
           expect(await panel.boundingBox()).toEqual(size);
           expect(await panel.evaluate((element) => element.scrollWidth - element.clientWidth)).toEqual(0);
@@ -243,7 +249,7 @@ test.describe("when connected", () => {
       test(`follows the ${theme} theme`, async ({ page }) => {
         const panel = await openEarly(page, { theme });
 
-        await expect(panel).toHaveScreenshot(`loading-results-${theme}.png`, { threshold: FAINT });
+        await expect(panel).toHaveScreenshot(`loading-results-${theme}.png`, TELLS_THEMES_APART);
       });
     }
 
@@ -314,7 +320,7 @@ test.describe("when connected", () => {
 
         const panel = page.locator(".ca_lichess");
         await expect(panel.getByText("Last 60 games")).toBeVisible();
-        await expect(panel).toHaveScreenshot(`results-${theme}.png`, { threshold: FAINT });
+        await expect(panel).toHaveScreenshot(`results-${theme}.png`, SEES_FAINT_COLOURS);
       });
     }
 

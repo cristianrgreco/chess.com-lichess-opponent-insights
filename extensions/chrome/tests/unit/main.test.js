@@ -54,7 +54,7 @@ describe("on Lichess", () => {
       "the opponent is anonymous",
       (html) => html.replace('<a class="user-link" href="/@/OpponentName">OpponentName</a> (1843)', "Anonymous"),
     ],
-    ["the page isn't a game", (html) => html.replace(/<main[\s\S]*<\/main>/, "").replace("playing", "")],
+    ["the page isn't a game", (html) => html.replace('<main class="round">', '<main class="tour">')],
   ])("does nothing when %s", async (_, modify) => {
     await open(modify);
 
