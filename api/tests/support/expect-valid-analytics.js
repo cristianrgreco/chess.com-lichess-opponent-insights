@@ -88,8 +88,10 @@ function expectValidGames({ stats, results, openings, moveTimes }) {
   const numberOfGamesPerOpening = openings.map((opening) => opening.insights.numberOfGames);
   expect(numberOfGamesPerOpening).toEqual([...numberOfGamesPerOpening].sort((a, b) => b - a));
   for (const opening of openings) {
+    expect(opening.name).toEqual(expect.any(String));
     expectValidInsights(opening.insights);
     for (const variation of opening.variations) {
+      expect(variation.name).toEqual(expect.any(String));
       expectValidInsights(variation.insights);
       expect(variation.insights.numberOfGames).toBeLessThanOrEqual(opening.insights.numberOfGames);
     }
@@ -116,12 +118,14 @@ function expectValidRates(rates, numberOfGames) {
   }
 }
 
-function expectValidInsights({ numberOfGames, totals, results }) {
+function expectValidInsights({ numberOfGames, totals, results, accuracy = 100 }) {
   expect(numberOfGames).toBeGreaterThan(0);
   expect(totals.win + totals.lose + totals.draw).toEqual(numberOfGames);
   for (const result of ["win", "lose", "draw"]) {
     expect(Object.values(results[result]).reduce((a, b) => a + b, 0)).toEqual(totals[result]);
   }
+  expect(accuracy).toBeGreaterThanOrEqual(0);
+  expect(accuracy).toBeLessThanOrEqual(100);
 }
 
 function expectRating(rating) {
@@ -138,8 +142,4 @@ function expectPastDate(dateTime) {
   const time = new Date(dateTime).getTime();
   expect(time).toBeGreaterThan(new Date("2005-01-01").getTime());
   expect(time).toBeLessThanOrEqual(Date.now());
-}
-
-export function unlikelyUsername() {
-  return `no_such_user_${Math.random().toString(36).slice(2, 10)}`;
 }

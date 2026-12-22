@@ -2,7 +2,10 @@ import { vi } from "vitest";
 import nock from "nock";
 import { timeouts } from "@/core/upstream.js";
 import { fetchUserAnalytics } from "@/handlers/fetch-user-analytics.js";
-import { readFixture, readJsonFixture } from "../../support/fixtures.js";
+import { CHESSCOM_PLAYER, createGame, mockChesscomGames, mockChesscomPlayer } from "../../support/chesscom.js";
+import { expectValidAnalytics } from "../../support/expect-valid-analytics.js";
+import { mockLichessPlayer } from "../../support/lichess.js";
+import { stallFetch } from "../../support/stall-fetch.js";
 
 const CORS = { "Access-Control-Allow-Origin": "*" };
 
@@ -11,50 +14,33 @@ function event(params, headers = {}) {
 }
 
 const lichessParams = { platform: "lichess", username: "DrNykterstein", gameType: "blitz", colour: "white" };
-const chesscomParams = { platform: "chesscom", username: "leanbeansteenmachine", gameType: "blitz", colour: "white" };
+const chesscomParams = { platform: "chesscom", username: CHESSCOM_PLAYER, gameType: "blitz", colour: "white" };
 const lichessAuth = { Authorization: "Bearer token" };
 
-function mockLichess({ gamesStatus = 200 } = {}) {
-  const lichess = nock("https://lichess.org/api", { reqheaders: { authorization: "Bearer token" } });
-  lichess
-    .get("/games/user/DrNykterstein")
-    .query(true)
-    .reply(gamesStatus, gamesStatus === 200 ? readFixture("lichess/games.ndjson") : {});
-  if (gamesStatus === 200) {
-    lichess.get("/user/DrNykterstein/perf/blitz").reply(200, readJsonFixture("lichess/perf-blitz.json"));
-    lichess.get("/user/DrNykterstein/rating-history").reply(200, readJsonFixture("lichess/rating-history.json"));
-  }
-  return lichess;
-}
-
-function mockChesscom() {
-  const chesscom = nock("https://api.chess.com/pub/player/leanbeansteenmachine");
-  chesscom.get("/stats").reply(200, readJsonFixture("chesscom/stats.json"));
-  chesscom.get("/games/archives").reply(200, readJsonFixture("chesscom/archives.json"));
-  for (const month of ["2026/01", "2024/09", "2023/08"]) {
-    chesscom.get(`/games/${month}`).reply(200, readJsonFixture(`chesscom/games-${month.replace("/", "-")}.json`));
-  }
-  return chesscom;
+function inBothColours(...gameTypes) {
+  return gameTypes.flatMap((gameType) => [
+    [gameType, "white"],
+    [gameType, "black"],
+  ]);
 }
 
 describe("Lichess", () => {
   test("should return analytics", async () => {
-    const lichess = mockLichess();
+    const { lichess } = mockLichessPlayer();
 
     const response = await fetchUserAnalytics(event(lichessParams, lichessAuth));
 
     expect(response.statusCode).toEqual(200);
     expect(response.headers).toEqual({ ...CORS, "Content-Type": "application/json" });
     const body = JSON.parse(response.body);
-    expect(Object.keys(body).sort()).toEqual(["games", "latestPuzzleRating", "performance"]);
-    expect(Object.keys(body.games).sort()).toEqual(["moveTimes", "openings", "results", "stats"]);
+    expectValidAnalytics(body);
     expect(body.games.stats.numberOfGames).toEqual(20);
     expect(lichess.isDone()).toBe(true);
   });
 
   test("should log the opponent's rating band", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    mockLichess();
+    mockLichessPlayer();
 
     await fetchUserAnalytics(event(lichessParams, lichessAuth));
 
@@ -62,7 +48,7 @@ describe("Lichess", () => {
   });
 
   test("should accept a lower case authorization header", async () => {
-    mockLichess();
+    mockLichessPlayer();
 
     const response = await fetchUserAnalytics(event(lichessParams, { authorization: "Bearer token" }));
 
@@ -84,7 +70,7 @@ describe("Lichess", () => {
     [500, 502],
     [503, 502],
   ])("should map a Lichess %i to a %i", async (lichessStatus, expectedStatus) => {
-    mockLichess({ gamesStatus: lichessStatus });
+    mockLichessPlayer({ gamesStatus: lichessStatus });
 
     const response = await fetchUserAnalytics(event(lichessParams, lichessAuth));
 
@@ -102,35 +88,54 @@ describe("Lichess", () => {
     expect(response.statusCode).toEqual(502);
   });
 
-  test("should accept every Lichess game type", async () => {
-    for (const gameType of ["ultraBullet", "bullet", "blitz", "rapid", "classical", "correspondence"]) {
-      nock("https://lichess.org").get(/.*/).reply(404);
-      const response = await fetchUserAnalytics(event({ ...lichessParams, gameType }, lichessAuth));
+  test.each(inBothColours("ultraBullet", "bullet", "blitz", "rapid", "classical", "correspondence"))(
+    "should ask for %s games as %s",
+    async (gameType, colour) => {
+      const lichess = nock("https://lichess.org")
+        .get("/api/games/user/DrNykterstein")
+        .query((query) => query.perfType === gameType && query.color === colour)
+        .reply(404);
+
+      const response = await fetchUserAnalytics(event({ ...lichessParams, gameType, colour }, lichessAuth));
+
       expect(response.statusCode).toEqual(404);
-    }
-  });
+      expect(lichess.isDone()).toBe(true);
+    },
+  );
 });
 
 describe("Chess.com", () => {
   test("should return analytics", async () => {
-    const chesscom = mockChesscom();
+    const chesscom = mockChesscomPlayer();
 
     const response = await fetchUserAnalytics(event(chesscomParams));
 
     expect(response.statusCode).toEqual(200);
     const body = JSON.parse(response.body);
+    expectValidAnalytics(body);
     expect(body.performance.totalNumberOfGames).toEqual(5);
     expect(body.games.stats.numberOfGames).toEqual(5);
     expect(chesscom.isDone()).toBe(true);
   });
 
-  test("should log the opponent's rating band", async () => {
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    mockChesscom();
+  const everyKindOfGame = inBothColours("bullet", "blitz", "rapid", "daily");
 
-    await fetchUserAnalytics(event(chesscomParams));
+  test.each(everyKindOfGame)("should analyse only %s games as %s", async (gameType, colour) => {
+    const games = everyKindOfGame.map(([aGameType, aColour]) =>
+      createGame({
+        username: CHESSCOM_PLAYER,
+        gameType: aGameType,
+        colour: aColour,
+        opening: `${aGameType}-as-${aColour}`,
+      }),
+    );
+    mockChesscomGames(games, { [`chess_${gameType}`]: { last: { rating: 1284, date: 1726599068, rd: 98 } } });
 
-    expect(log).toHaveBeenCalledWith("Opponent rating: 1000-1199");
+    const response = await fetchUserAnalytics(event({ ...chesscomParams, gameType, colour }));
+
+    const body = JSON.parse(response.body);
+    expect(body.games.openings.map(({ name }) => name)).toEqual([`${gameType} as ${colour}`]);
+    expect(body.performance.currentRating).toEqual(1284);
   });
 
   test("should log an opponent as unrated when the ratings can't be fetched", async () => {
@@ -145,7 +150,7 @@ describe("Chess.com", () => {
   });
 
   test("should trim the username", async () => {
-    mockChesscom();
+    mockChesscomPlayer();
 
     const response = await fetchUserAnalytics(event({ ...chesscomParams, username: " leanbeansteenmachine\n" }));
 
@@ -172,13 +177,7 @@ describe("Chess.com", () => {
   test("should return 502, not 404, when none of an existing player's games can be fetched", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const chesscom = nock("https://api.chess.com/pub/player/leanbeansteenmachine");
-    chesscom.get("/stats").reply(200, readJsonFixture("chesscom/stats.json"));
-    chesscom.get("/games/archives").reply(200, readJsonFixture("chesscom/archives.json"));
-    chesscom
-      .get(/\/games\/\d{4}\/\d{2}/)
-      .times(3)
-      .reply(404, {});
+    mockChesscomPlayer({ missingMonths: ["2026/01", "2024/09", "2023/08"] });
 
     const response = await fetchUserAnalytics(event(chesscomParams));
 
@@ -187,15 +186,11 @@ describe("Chess.com", () => {
 
   test("should return 504, with CORS headers, when Chess.com takes too long to respond", async () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
-    const defaults = { ...timeouts };
     timeouts.requestMs = 50;
     timeouts.chesscomStatsMs = 50;
-    vi.spyOn(globalThis, "fetch").mockImplementation(
-      (url, { signal }) =>
-        new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
-    );
+    stallFetch();
 
-    const response = await fetchUserAnalytics(event(chesscomParams)).finally(() => Object.assign(timeouts, defaults));
+    const response = await fetchUserAnalytics(event(chesscomParams));
 
     expect(response.statusCode).toEqual(504);
     expect(response.headers).toMatchObject(CORS);
