@@ -32,6 +32,10 @@ show "What gets used" "part, visitors a day, of whom 2 times or more, 5 or more,
   'filter event = "use" and name not like /^problem_/ | stats sum(isFirstToday) as n, sum(reaches2), sum(reaches5), sum(reaches10), sum(times) by name | sort n desc'
 show "What went wrong for them" "problem, visitors, times" \
   'filter event = "use" and name like /^problem_/ | stats sum(isFirstToday) as n, sum(times) by name | sort n desc'
+show "Cards opened" "extension, with Stockfish, why not, cards" \
+  'filter event = "card" | stats count(*) as n by version, hasStockfish, why | sort n desc'
+show "How long analysing takes" "analyses, ms until the story: typical, slowest 10%, ms in all: typical, slowest 10%" \
+  'filter event = "analysis" and ms >= 0 | stats count(*), pct(storyMs, 50), pct(storyMs, 90), pct(ms, 50), pct(ms, 90)'
 show "Errors in our code" "message, page, times, latest build, last seen" \
   'filter event = "error" | stats count(*) as n, latest(build), latest(@timestamp) by message, where | sort n desc | limit 20'
 show "Explanations, by kind" "kind, answers, useful" \

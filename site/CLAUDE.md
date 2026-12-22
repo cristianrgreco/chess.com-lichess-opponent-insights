@@ -57,4 +57,4 @@ The website counts visits, ratings in bands of 200, which parts get used, cards 
 - There's no ID in any of it, on purpose.
 - All 10 free metrics are taken, so anything new belongs in the logs.
 - When what's counted changes, change the `review-usage` skill too, which turns it into what works and what to change, and the privacy texts that the root `CLAUDE.md` names.
-- The extension itself reports nothing, so nobody sees a card that never appeared. The card's link says whether Stockfish had read the game (`&card=`), which shows how often it falls back to facts.
+- The extension itself reports nothing, so nobody sees a card that never appeared. The card's link says whether Stockfish had read the game (`&card=`), the extension's version (`&version=`) and, if it fell back to facts, why (`&why=`). The website counts these when a player opens the link. They're in the logs. Links from older releases have only `&card=`.

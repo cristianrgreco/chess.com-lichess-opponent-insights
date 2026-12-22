@@ -4,15 +4,16 @@ import { readGame } from "@/postgame/read-game.js";
 
 const ANALYSIS_PAGE = "src/offscreen/index.html";
 const LONGEST_ANALYSIS_MS = 30_000;
+const [STOPPED, SLOW, FAILED] = ["stopped", "slow", "failed"].map((why) => ({ card: null, why }));
 
 const requests = new Set();
 let analyses = 0;
 let pageSteps = Promise.resolve();
 
-const giveUpAfter = (ms) => new Promise((resolve) => setTimeout(() => resolve(null), ms));
+const giveUpAfter = (ms) => new Promise((resolve) => setTimeout(() => resolve(SLOW), ms));
 
 const whenStopped = (signal) =>
-  new Promise((resolve) => signal.addEventListener("abort", () => resolve(null), { once: true }));
+  new Promise((resolve) => signal.addEventListener("abort", () => resolve(STOPPED), { once: true }));
 
 const onPage = (step) => (pageSteps = pageSteps.then(step, step));
 
@@ -31,23 +32,34 @@ const closeAnalysisPage = () =>
     if (await chrome.offscreen.hasDocument()) await chrome.offscreen.closeDocument();
   });
 
+async function askEngine(payload) {
+  const card = await chrome.runtime.sendMessage({ action: "ANALYSE_FINISHED_GAME", payload });
+  return card ? { card } : FAILED;
+}
+
 async function analyse(payload, { tabId, signal }) {
   analyses++;
   try {
     await openAnalysisPage();
-    if (signal.aborted) return null;
+    if (signal.aborted) return STOPPED;
     return await Promise.race([
-      chrome.runtime.sendMessage({ action: "ANALYSE_FINISHED_GAME", payload: { ...payload, tabId } }),
+      askEngine({ ...payload, tabId }),
       giveUpAfter(LONGEST_ANALYSIS_MS),
       whenStopped(signal),
     ]);
   } catch (err) {
     console.error("Couldn't analyse the finished game", err);
-    return null;
+    return FAILED;
   } finally {
     analyses--;
     if (analyses === 0) await closeAnalysisPage().catch(() => {});
   }
+}
+
+function addOrigin(card, why) {
+  if (!card) return null;
+  const origin = new URLSearchParams({ version: chrome.runtime.getManifest().version, ...(why && { why }) });
+  return { ...card, address: `${card.address}&${origin}` };
 }
 
 export async function findCard(payload, tabId = null) {
@@ -58,7 +70,8 @@ export async function findCard(payload, tabId = null) {
   const request = { tabId, stop: () => controller.abort() };
   requests.add(request);
   try {
-    return (await analyse(payload, { tabId, signal })) ?? createFactCard(game);
+    const { card, why } = await analyse(payload, { tabId, signal });
+    return addOrigin(card ?? createFactCard(game), why);
   } finally {
     requests.delete(request);
   }
