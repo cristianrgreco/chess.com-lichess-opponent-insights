@@ -1,3 +1,5 @@
+import { readName } from "@/chesscom/read-name.js";
+
 const GAME_TYPES = new Set(["bullet", "blitz", "rapid"]);
 const GUEST_PATTERN = /^Guest\d+$/;
 const GAME_PATH = /^\/(?:live\/|daily\/)?game\//;
@@ -14,10 +16,8 @@ export function getChesscomGameInfo(document, location) {
     return null;
   }
 
-  const opponent = document
-    .querySelector(".player-top [data-test-element='user-tagline-username']")
-    ?.textContent.trim();
-  const user = document.querySelector(".player-bottom [data-test-element='user-tagline-username']")?.textContent.trim();
+  const opponent = readName(document, "top");
+  const user = readName(document, "bottom");
   const opponentClock = document.querySelector(".player-top .clock-top");
   const gameType = getGameType(document);
 

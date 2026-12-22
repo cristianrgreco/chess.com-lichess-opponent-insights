@@ -21,6 +21,13 @@ export default function usePostgameCard() {
     let finishedId = null;
     let timer = null;
 
+    function forgetGame() {
+      stopAnalysis();
+      clearTimeout(timer);
+      finishedId = null;
+      setCard(null);
+    }
+
     async function readGame(id) {
       if (!canRequestCards()) return;
       const wasPlaying = id !== null && playedId === id;
@@ -42,20 +49,10 @@ export default function usePostgameCard() {
       const wasPlaying = isPlaying;
       isPlaying = isPlayingOnChesscom(document);
       if (isPlaying) playedId = id;
-      if (isPlaying && !wasPlaying) {
-        stopAnalysis();
-        clearTimeout(timer);
-        finishedId = null;
-        setCard(null);
-      }
+      if (isPlaying && !wasPlaying) forgetGame();
       if (id === null || isPlaying) return;
       const isOver = isChesscomGameOver(document);
-      if (finishedId !== null && (!isOver || id !== finishedId)) {
-        stopAnalysis();
-        clearTimeout(timer);
-        finishedId = null;
-        setCard(null);
-      }
+      if (finishedId !== null && (!isOver || id !== finishedId)) forgetGame();
       if (isOver && finishedId === null) {
         finishedId = id;
         timer = setTimeout(() => readGame(id), SETTLING_MS);
