@@ -89,7 +89,7 @@ To stay free:
 - `receiveReport` takes requests from anyone who finds it. If someone floods it, stop it the same way as the API below, with `--function-name chess-analytics-site-prod-receiveReport`.
 - Never share the dashboard publicly. It shows usage, and anyone with a public link could see it.
 
-Nothing limits how many requests the API takes: the usage plan in `serverless.yml` only applies to requests with an API key, and ours have none. AWS can't cap spending either, so an email warns instead, at the address given in step 1 of the setup. It's sent when the account has spent half of $3 in a month, or is heading for more than $3, which leaves room for the hosted zone. The month in which the domain renews goes over. Set `budgetDollars` to change that, in the same way as `budgetEmail`. Later deploys of the stack keep both values. AWS updates costs a few times a day, so the email can be hours late.
+Nothing limits how many requests the API takes, and AWS can't cap spending, so an email warns instead, at the address given in step 1 of the setup. It's sent when the account has spent half of $3 in a month, or is heading for more than $3, which leaves room for the hosted zone. The month in which the domain renews goes over. Set `budgetDollars` to change that, in the same way as `budgetEmail`. Later deploys of the stack keep both values. AWS updates costs a few times a day, so the email can be hours late.
 
 To stop the API at once, at the cost of the panel not working:
 

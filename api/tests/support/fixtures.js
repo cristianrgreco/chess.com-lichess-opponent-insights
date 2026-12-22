@@ -21,13 +21,3 @@ export function lichessGames() {
 export function chesscomSampleGames() {
   return readJsonFixture("chesscom/sample-games.json").games;
 }
-
-export function streamOf(...chunks) {
-  const encoder = new TextEncoder();
-  return new ReadableStream({
-    start(controller) {
-      chunks.forEach((chunk) => controller.enqueue(typeof chunk === "string" ? encoder.encode(chunk) : chunk));
-      controller.close();
-    },
-  });
-}

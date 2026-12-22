@@ -33,3 +33,18 @@ test("only stops an analysis that this page asked for", async () => {
   card.resolve(null);
   await requested;
 });
+
+test("gives the card the site's usual colours when the board's picture can't be loaded", async () => {
+  const usualGreen = ["#ebecd0", "#739552"];
+  const card = { address: "https://chessgameinsights.com/chesscom/1#side=white" };
+  vi.stubGlobal("chrome", { ...chrome, runtime: { id: "extension", sendMessage: async () => card } });
+  vi.stubGlobal(
+    "Image",
+    class {
+      decode = () => Promise.reject(new Error("Not found"));
+    },
+  );
+  document.body.innerHTML = '<wc-chess-board style="background-image: url(https://assets.example/board.svg)" />';
+
+  expect(await requestCard({ site: "chesscom" })).toMatchObject({ ...card, colours: usualGreen });
+});

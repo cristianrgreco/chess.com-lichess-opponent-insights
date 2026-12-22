@@ -11,8 +11,9 @@ Most releases only change the extension:
 
 1. Open the draft in [releases](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/releases). It
    lists the pull requests merged since the last release that change what ships.
-2. Try it: on an up-to-date `main`, run `npm ci && npm run try:sites` in `extensions/chrome`, and play a game on each
-   site in the window it opens.
+2. Try it: on an up-to-date `main`, run `npm ci && npm run try:brave` in `extensions/chrome`, and play a game on each
+   site in the window it opens. It keeps you signed in for the next time. Without Brave, use `npm run try:sites`, which
+   starts signed out every time.
 3. Press **Publish release**. This tags the latest commit on `main`, runs the tests on it, signs it, uploads it to the
    store and submits it for review. It goes live once Google approves it.
 

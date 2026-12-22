@@ -11,6 +11,7 @@ on:
       - "site/src/**"
       - ".github/workflows/chrome-extension.yml"
       - ".nvmrc"
+      - "!**/CLAUDE.md"
   release:
     types: [published]
   workflow_dispatch:

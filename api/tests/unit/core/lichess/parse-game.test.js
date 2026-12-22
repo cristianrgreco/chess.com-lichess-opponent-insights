@@ -1,0 +1,59 @@
+import { parseGame } from "@/core/lichess/parse-game.js";
+import { lichessGames } from "../../../support/fixtures.js";
+
+const createGame = (options = {}) => ({
+  opening: { name: "Ruy Lopez" },
+  winner: "white",
+  status: "resign",
+  players: { white: {}, black: {} },
+  ...options,
+});
+
+test.each([
+  ["white", "mate", { white: "win", black: "lose" }],
+  ["black", "outoftime", { white: "lose", black: "win" }],
+  [undefined, "stalemate", { white: "draw", black: "draw" }],
+])("should parse a game with %s as the winner by %s", (winner, status, results) => {
+  const game = createGame({ winner, status });
+
+  expect(parseGame(game, "white")).toMatchObject({ result: results.white, ending: status });
+  expect(parseGame(game, "black")).toMatchObject({ result: results.black, ending: status });
+});
+
+test.each([
+  ["Slav Defense", { name: "Slav Defense" }],
+  ["Caro-Kann Defense: Exchange Variation", { name: "Caro-Kann Defense", variationName: "Exchange Variation" }],
+  [
+    "Sicilian Defense: Delayed Alapin Variation, with e6",
+    { name: "Sicilian Defense", variationName: "Delayed Alapin Variation, with e6" },
+  ],
+])("should parse the opening %s", (name, expected) => {
+  expect(parseGame(createGame({ opening: { name } }), "white").opening).toEqual(expected);
+});
+
+test("should return the player's own accuracy, if the game was analysed", () => {
+  const players = { white: { analysis: { accuracy: 80 } }, black: { analysis: { accuracy: 90 } } };
+
+  expect(parseGame(createGame({ players }), "white").accuracy).toEqual(80);
+  expect(parseGame(createGame({ players }), "black").accuracy).toEqual(90);
+  expect(parseGame(createGame(), "white").accuracy).toBeUndefined();
+});
+
+test("should return the seconds left after each of the player's moves", () => {
+  const game = createGame({ clocks: [6000, 6050, 5900, 5500, 5800, 5000] });
+
+  expect(parseGame(game, "white").clocks).toEqual([60, 59, 58]);
+  expect(parseGame(game, "black").clocks).toEqual([60.5, 55, 50]);
+});
+
+test("should return no clocks and no increment for a game without them", () => {
+  expect(parseGame(createGame(), "white")).toMatchObject({ clocks: [], increment: 0 });
+});
+
+test("should parse a real game with an increment", () => {
+  const { clocks, increment } = parseGame(lichessGames()[0], "white");
+
+  expect(clocks.slice(0, 4)).toEqual([180.03, 180.51, 180.43, 180.99]);
+  expect(clocks).toHaveLength(15);
+  expect(increment).toEqual(2);
+});

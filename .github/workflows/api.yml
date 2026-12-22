@@ -8,6 +8,7 @@ on:
       - "api/**"
       - ".github/workflows/api.yml"
       - ".nvmrc"
+      - "!**/CLAUDE.md"
   workflow_dispatch:
 
 concurrency:
