@@ -45,16 +45,17 @@ function reportVisit() {
   if (!isCounted() || last === day) return;
   saveUsage({ first: first ?? day, last: day });
   if (readUsage().last !== day) return;
+  const from = findSource();
   sendCount({
     type: "visit",
     isNew: first === undefined,
     isFirstThisWeek: last === undefined || weekOf(last) !== weekOf(day),
     isFirstThisMonth: last === undefined || monthOf(last) !== monthOf(day),
     weeks: Math.floor((day - (first ?? day)) / 7),
-    from: findSource(),
+    from,
     language: readLanguage() ?? detectLanguage(),
     isPhone: window.innerWidth < PHONE_WIDTH,
-    hasExtension: readHasExtension(),
+    hasExtension: from === "card" || readHasExtension(),
     build: BUILD,
   });
 }

@@ -482,19 +482,24 @@ test.describe("with the engine", () => {
     await expect(card(page)).toHaveCount(0);
   });
 
-  test("never starts it while a game is on in another tab", async ({ page, context, api, serviceWorker }) => {
-    api.userAnalytics = { status: 200, body: analytics.chesscom };
-    await page.goto(CHESSCOM_GAME_URL);
-    await expect(loadedPanel(page, "chesscom")).toBeVisible();
+  test("reads a finished game while another one is on in another tab", async ({
+    page,
+    context,
+    api,
+    serviceWorker,
+  }) => {
+    api.userAnalytics = { status: 200, body: analytics.lichess };
+    await setLichessAccessToken(serviceWorker);
     const other = await context.newPage();
-    await openLichessGame(other, { side: "white" }, (html) => html.replace("Standard", "Chess960"));
+    await openLichessGame(other, { side: "white" });
     await expect(other.locator("body.playing")).toBeVisible();
-    await countEnginePages(serviceWorker);
 
-    await finishChesscomGame(page, finishedGame("missedMate"));
+    await reopenLichessGame(page, finishedGame("comeback"));
 
-    await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
-    expect(await serviceWorker.evaluate(() => self.enginePages)).toBe(0);
+    await expect(card(page).getByRole("link")).toHaveAttribute("href", /&card=stockfish&/, {
+      timeout: ENGINE_TIMEOUT_MS,
+    });
+    await expect(postgameTab(other)).toHaveCount(0);
   });
 
   test("stops it when the player leaves for a page without a panel", async ({ page, api, serviceWorker }) => {
@@ -510,6 +515,23 @@ test.describe("with the engine", () => {
 
     await page.goto("https://lichess.org/training");
 
+    await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
+  });
+
+  test("keeps reading for the other tabs when one of them closes", async ({ page, context, api, serviceWorker }) => {
+    api.userAnalytics = { status: 200, body: analytics.lichess };
+    await setLichessAccessToken(serviceWorker);
+    const others = [await context.newPage(), await context.newPage()];
+    await Promise.all([page, ...others].map((tab) => reopenLichessGame(tab, finishedGame("comeback"))));
+    await expect.poll(() => isEngineRunning(serviceWorker)).toBe(true);
+
+    await page.close();
+
+    for (const tab of others) {
+      await expect(card(tab).getByRole("link")).toHaveAttribute("href", /&card=stockfish&/, {
+        timeout: ENGINE_TIMEOUT_MS,
+      });
+    }
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
   });
 

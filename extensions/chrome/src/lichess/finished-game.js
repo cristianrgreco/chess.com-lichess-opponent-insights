@@ -7,9 +7,6 @@ export const getLichessGameId = ({ pathname }) => pathname.match(GAME_PATH)?.[1]
 export const isLichessGameOver = (document) =>
   Boolean(document.querySelector(".result-wrap .result")?.textContent.trim());
 
-export const isPlayingOnLichess = (document) =>
-  document.body.classList.contains("playing") && !isLichessGameOver(document);
-
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export async function fetchFinishedLichessGame({ location, opponentColour }, signal) {

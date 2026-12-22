@@ -26,14 +26,10 @@ export async function requestCard(game) {
 }
 
 export async function stopAnalysis() {
-  if (!canRequestCards()) return;
+  if (requested === 0 || !canRequestCards()) return;
   try {
     await chrome.runtime.sendMessage({ action: "STOP_POSTGAME_ANALYSIS" });
   } catch (err) {
     console.log("Couldn't stop the analysis", err);
   }
-}
-
-export function stopOwnAnalysis() {
-  if (requested > 0) stopAnalysis();
 }

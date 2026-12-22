@@ -19,7 +19,7 @@ HMR is enabled, so you can edit the files in the `src` folder and the extension 
 
 ### The card after a game
 
-Once a game is over, the extension runs Stockfish in a hidden page for a few seconds, then closes it, and shows a card that links to the [website](../../site). It never runs during a game. Stockfish is in `public/engine`, a link to the website's copy.
+Once a game is over, the extension runs Stockfish in a hidden page for a few seconds, then closes it, and shows a card that links to the [website](../../site). It only ever reads finished games. Stockfish is in `public/engine`, a link to the website's copy.
 
 To try the card with a local website, start it with `npm run dev` in `site/`, then build the extension to link there:
 

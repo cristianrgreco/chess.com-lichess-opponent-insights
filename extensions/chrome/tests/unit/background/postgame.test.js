@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { answerCardRequests, findCard, stopAnalyses } from "@/background/postgame.js";
+import { answerCardRequests, findCard } from "@/background/postgame.js";
 import { finishedGame, toLichessExport } from "../../finished-games.js";
 
 const ENGINE_CARD = { words: { title: "Level until move 52" } };
@@ -20,7 +20,7 @@ beforeEach(() => {
     closeDocument: vi.fn(async () => void (isOpen = false)),
   };
   sendMessage = vi.fn(async () => ENGINE_CARD);
-  tabs = { query: vi.fn(async () => []), sendMessage: vi.fn(async () => false) };
+  tabs = { sendMessage: vi.fn(async () => {}) };
   vi.stubGlobal("chrome", { offscreen, tabs, runtime: { sendMessage, onMessage: { addListener: vi.fn() } } });
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
@@ -57,49 +57,21 @@ test("opens only one page for games that end at the same time", async () => {
   expect(await offscreen.hasDocument()).toBe(false);
 });
 
-test("stops at once when a game starts, and falls back to what the rules show", async () => {
+test("stops only the analysis of the page that asks", async () => {
+  answerCardRequests();
+  const [[listener]] = chrome.runtime.onMessage.addListener.mock.calls;
   const answer = Promise.withResolvers();
   sendMessage.mockReturnValue(answer.promise);
-  const card = findCard(payload);
-  await vi.waitFor(() => expect(sendMessage).toHaveBeenCalled());
+  const [closed, open] = [findCard(payload, 1), findCard(payload, 2)];
+  await vi.waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(2));
 
-  await stopAnalyses();
+  listener({ action: "STOP_POSTGAME_ANALYSIS" }, { tab: { id: 1 } }, () => {});
+
+  expect((await closed).hook.kind).toEqual("missedMate");
+  expect(await offscreen.hasDocument()).toBe(true);
   answer.resolve(ENGINE_CARD);
-
+  expect(await open).toEqual(ENGINE_CARD);
   expect(await offscreen.hasDocument()).toBe(false);
-  expect((await card).hook.kind).toEqual("missedMate");
-});
-
-test("never opens the engine while a game is on in any tab", async () => {
-  tabs.query.mockResolvedValue([{ id: 1 }, { id: 2 }, { id: 3 }]);
-  tabs.sendMessage.mockImplementation(async (id) => {
-    if (id === 1) throw new Error("Nobody is listening");
-    return id === 3;
-  });
-
-  expect((await findCard(payload)).hook.kind).toEqual("missedMate");
-  expect(tabs.sendMessage).toHaveBeenCalledWith(3, { action: "IS_GAME_ON" });
-  expect(offscreen.createDocument).not.toHaveBeenCalled();
-});
-
-test("doesn't wait long for a tab that never answers", async () => {
-  tabs.query.mockResolvedValue([{ id: 1 }]);
-  tabs.sendMessage.mockReturnValue(new Promise(() => {}));
-
-  expect(await findCard(payload)).toEqual(ENGINE_CARD);
-});
-
-test("doesn't open the engine for a game that started while it was asking", async () => {
-  const answer = Promise.withResolvers();
-  tabs.query.mockResolvedValue([{ id: 1 }]);
-  tabs.sendMessage.mockReturnValue(answer.promise);
-  const card = findCard(payload);
-
-  await stopAnalyses();
-  answer.resolve(false);
-
-  expect((await card).hook.kind).toEqual("missedMate");
-  expect(offscreen.createDocument).not.toHaveBeenCalled();
 });
 
 test.each([
