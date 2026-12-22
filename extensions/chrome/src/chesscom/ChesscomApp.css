@@ -153,19 +153,13 @@
 
 .ca_chesscom__postgame {
   --ca-position-size: 136px;
+  --ca-button: var(--ca-ink);
+  --ca-button-hover: color-mix(in oklab, var(--ca-ink), var(--ca-surface) 12%);
+  --ca-button-text: var(--ca-surface);
 
   flex: none;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--ca-line);
-}
-
-.ca_panel .ca_chesscom__postgame .ca_button {
-  background: var(--ca-ink);
-  color: var(--ca-surface);
-}
-
-.ca_panel .ca_chesscom__postgame .ca_button:hover {
-  background: color-mix(in oklab, var(--ca-ink), var(--ca-surface) 12%);
 }
 
 .ca_panel .ca_chesscom__postgame-tab {

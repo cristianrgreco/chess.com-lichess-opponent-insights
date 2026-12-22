@@ -2,50 +2,39 @@ const LICHESS_URL = "https://lichess.org";
 const CLIENT_ID = "chess-analytics.com";
 const ACCESS_TOKEN_STORAGE_KEY = "lichessAccessToken";
 
-chrome.runtime.onConnect.addListener((port) => {
-  port.onMessage.addListener((message) => {
-    if (message.action === "GET_LICHESS_ACCESS_TOKEN") {
-      handleGetLichessAccessToken(port);
-    } else if (message.action === "AUTH_LICHESS") {
-      handleAuthLichess(port, message);
-    } else if (message.action === "CLEAR_LICHESS_ACCESS_TOKEN") {
-      handleClearLichessAccessToken();
-    }
-  });
-});
+const ANSWERS = {
+  GET_LICHESS_ACCESS_TOKEN: findAccessToken,
+  AUTH_LICHESS: signIn,
+  CLEAR_LICHESS_ACCESS_TOKEN: clearAccessToken,
+};
 
-async function handleGetLichessAccessToken(port) {
-  console.log("Check for existing Lichess access token");
-  const accessTokenFromStorage = await loadAccessToken();
-  if (accessTokenFromStorage && !shouldRefreshAuthToken(accessTokenFromStorage.expiresAt)) {
-    console.log("Returning Lichess access token from cache");
-    port.postMessage({ action: "GET_LICHESS_ACCESS_TOKEN", payload: accessTokenFromStorage });
-  } else {
-    console.log("Lichess authorisation required");
-    port.postMessage({
-      action: "GET_LICHESS_ACCESS_TOKEN",
-      payload: undefined,
-      expired: accessTokenFromStorage !== undefined,
+export function answerSignInRequests() {
+  chrome.runtime.onMessage.addListener(({ action, payload }, sender, sendResponse) => {
+    if (!Object.hasOwn(ANSWERS, action)) return undefined;
+    ANSWERS[action](payload).then(sendResponse, (err) => {
+      console.error(`Couldn't answer ${action}`, err);
+      sendResponse({});
     });
-  }
+    return true;
+  });
 }
 
-async function handleAuthLichess(port, message) {
-  console.log("Requesting new Lichess access token");
-  try {
-    const accessToken = await requestAccessToken(message.payload);
-    console.log("Requested new Lichess access token");
-    await saveAccessToken(accessToken);
-    port.postMessage({ action: "AUTH_LICHESS", payload: accessToken });
-  } catch (err) {
-    console.error(`Failed to request new Lichess access token: ${err}`);
-    port.postMessage({ action: "AUTH_LICHESS", payload: undefined, error: String(err) });
-  }
+async function findAccessToken() {
+  const accessToken = await loadAccessToken();
+  return accessToken && !shouldRefreshAuthToken(accessToken.expiresAt)
+    ? { accessToken }
+    : { expired: accessToken !== undefined };
 }
 
-async function handleClearLichessAccessToken() {
-  console.log("Clearing Lichess access token");
+async function signIn({ user }) {
+  const accessToken = await requestAccessToken({ user });
+  await saveAccessToken(accessToken);
+  return { accessToken };
+}
+
+async function clearAccessToken() {
   await chrome.storage.sync.remove(ACCESS_TOKEN_STORAGE_KEY);
+  return {};
 }
 
 async function loadAccessToken() {
