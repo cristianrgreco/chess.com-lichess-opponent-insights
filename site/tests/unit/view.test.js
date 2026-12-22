@@ -1,0 +1,120 @@
+import { analyseGame } from "@insights/analysis.js";
+import { bestLineOf } from "@/game/lines.js";
+import { turnOf } from "@/game/moments.js";
+import { quizOf } from "@/game/quiz.js";
+import {
+  chanceShown,
+  clocksAt,
+  describeBoard,
+  openingView,
+  positionShown,
+  showLine,
+  showMain,
+  showMoment,
+  showQuiz,
+} from "@/game/view.js";
+import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
+import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
+
+const answers = readAnswers();
+
+async function analyse(id, options) {
+  const game = toGame(readGames().find((data) => data.id === id));
+  return { game, analysis: await analyseGame(game, createRecordedEngine(game, answers[id]), options) };
+}
+
+describe("the view that a game opens on", () => {
+  test("is the turning point, with nothing selected", async () => {
+    const { game, analysis } = await analyse("chesscom-031");
+
+    expect(openingView(game, analysis, { isFromCard: false, focus: null })).toEqual({
+      mode: "game",
+      selected: null,
+      position: 27,
+    });
+  });
+
+  test("is the end of a game without a turning point", async () => {
+    const { game, analysis } = await analyse("chesscom-047");
+
+    expect(showMain(game, analysis).position).toEqual(game.positions.length - 1);
+  });
+
+  test("is the move that the link names, when it's one of the moments", async () => {
+    const { game, analysis } = await analyse("chesscom-031");
+    const other = analysis.moments.find(({ isTurn }) => !isTurn);
+
+    expect(openingView(game, analysis, { isFromCard: false, focus: other.ply })).toEqual({
+      mode: "game",
+      selected: other.ply,
+      position: other.ply + 1,
+    });
+    expect(openingView(game, analysis, { isFromCard: false, focus: 0 })).toEqual(showMain(game, analysis));
+  });
+
+  test("is the move that the extension's card was about", async () => {
+    const { game, analysis } = await analyse("lichess-113", { startsWithHook: true });
+
+    expect(openingView(game, analysis, { isFromCard: true, focus: null }).position).toEqual(analysis.hook.ply + 1);
+  });
+
+  test("is the puzzle, when the card was about a missed mate", async () => {
+    const { game, analysis } = await analyse("chesscom-031");
+    const turn = turnOf(analysis);
+    const hook = { kind: "missedMate", ply: turn.ply };
+
+    expect(openingView(game, { ...analysis, hook }, { isFromCard: false, focus: turn.ply })).toMatchObject({
+      mode: "try",
+      quiz: { ply: turn.ply, isMate: true },
+      fen: game.positions[turn.ply],
+    });
+  });
+});
+
+test("shows the position, the chances and the board of the game, a puzzle and a line", async () => {
+  const { game, analysis } = await analyse("chesscom-031");
+  const { chances } = analysis;
+  const turn = turnOf(analysis);
+  const onGame = showMoment(turn);
+  const onQuiz = showQuiz(onGame, quizOf(game, analysis, turn));
+  const line = bestLineOf(game, analysis, turn);
+  const onLine = showLine(onGame, { line, step: 0 });
+
+  expect([onGame, onQuiz, onLine].map(positionShown)).toEqual([27, 26, 26]);
+  expect([onGame, onQuiz, onLine].map((view) => chanceShown(view, chances))).toEqual([
+    chances[27],
+    chances[26],
+    line.chance,
+  ]);
+  expect(chanceShown({ ...onQuiz, attempt: { chance: 12 } }, chances)).toEqual(12);
+  expect(describeBoard(game, onGame, turn, true).fen).toEqual(game.positions[27]);
+  expect(describeBoard(game, onQuiz, turn, true).fen).toEqual(game.positions[26]);
+  expect(describeBoard(game, onLine, turn, true).fen).toEqual(line.fen);
+});
+
+test("keeps the answer off the board until the player asks for it", async () => {
+  const { game, analysis } = await analyse("chesscom-014");
+  const chance = analysis.moments.find(({ ply }) => ply === 28);
+  const arrowsWhen = (isRevealed) => describeBoard(game, showMoment(chance), chance, isRevealed).arrows;
+
+  expect(arrowsWhen(true)).toHaveLength(1);
+  expect(arrowsWhen(false)).toHaveLength(0);
+});
+
+test("starts a puzzle without the line that was shown before it", async () => {
+  const { game, analysis } = await analyse("chesscom-031");
+  const turn = turnOf(analysis);
+  const onLine = showLine(showMoment(turn), { line: bestLineOf(game, analysis, turn), step: 2 });
+
+  expect(showQuiz(onLine, quizOf(game, analysis, turn))).toMatchObject({ mode: "try", line: null, step: 0 });
+});
+
+test("shows each player's clock after their last move, and the full time before it", () => {
+  const move = (ply, clock) => ({ ply, clock, mine: ply % 2 === 0 });
+  const game = { timeControl: { initial: 300 }, moves: [move(0, 299), move(1, 298), move(2, 290)] };
+
+  expect(clocksAt(game, 0)).toEqual({ yours: 300, theirs: 300 });
+  expect(clocksAt(game, 1)).toEqual({ yours: 299, theirs: 300 });
+  expect(clocksAt(game, 3)).toEqual({ yours: 290, theirs: 298 });
+  expect(clocksAt({ timeControl: null, moves: [] }, 0)).toEqual({ yours: null, theirs: null });
+});

@@ -1,4 +1,4 @@
-import { detectLanguage, otherLanguages } from "@/text/index.js";
+import { detectLanguage, isLanguage, LANGUAGES, otherLanguages } from "@/text/index.js";
 
 test.each([
   [["en-GB", "en"], "en", []],
@@ -14,4 +14,14 @@ test.each([
 
 test("offers the way back from a language that the browser didn't ask for", () => {
   expect(otherLanguages("ru", ["en-GB"])).toEqual(["en"]);
+});
+
+test("only takes a language that the website has", () => {
+  expect(["en", "ru", "de", "constructor", "", null].filter(isLanguage)).toEqual(["en", "ru"]);
+});
+
+test("names every piece in every language", () => {
+  const names = Object.values(LANGUAGES).flatMap(({ pieces }) => Object.values(pieces).map(({ name }) => name));
+
+  expect(names.filter(Boolean)).toHaveLength(Object.keys(LANGUAGES).length * 6);
 });
