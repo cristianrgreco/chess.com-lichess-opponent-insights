@@ -1,17 +1,19 @@
 const GAME_TYPES = new Set(["bullet", "blitz", "rapid"]);
 const GUEST_PATTERN = /^Guest\d+$/;
 const GAME_PATH = /^\/(?:live\/|daily\/)?game\//;
+const BOT_PATH = /^\/(?:game|play)\/computer(?:\/|$)/;
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 export function isChesscomGamePage(location) {
   return GAME_PATH.test(location.pathname);
 }
 
-export function isChesscomBotGame(location) {
-  return location.pathname.startsWith("/game/computer/");
-}
+export function getChesscomGameInfo(document, location) {
+  const isAgainstBot = BOT_PATH.test(location.pathname);
+  if (!isAgainstBot && !isChesscomGamePage(location)) {
+    return null;
+  }
 
-export function getChesscomGameInfo(document) {
   const opponent = document
     .querySelector(".player-top [data-test-element='user-tagline-username']")
     ?.textContent.trim();
@@ -29,7 +31,7 @@ export function getChesscomGameInfo(document) {
   }
 
   const opponentColour = opponentClock.classList.contains("clock-white") ? "white" : "black";
-  const canLookUpOpponent = !opponentIsGuest && USERNAME_PATTERN.test(opponent);
+  const canLookUpOpponent = !isAgainstBot && !opponentIsGuest && USERNAME_PATTERN.test(opponent);
   return { user, opponent, opponentColour, gameType, canLookUpOpponent };
 }
 
@@ -51,11 +53,9 @@ function getGameType(document) {
   return icon ? Array.from(icon.classList).find((aClass) => GAME_TYPES.has(aClass)) : undefined;
 }
 
-export function isSameGameInfo(a, b) {
-  return (
-    a?.user === b?.user &&
-    a?.opponent === b?.opponent &&
-    a?.opponentColour === b?.opponentColour &&
-    a?.gameType === b?.gameType
-  );
+export function hasGameInfoChanged(current, latest) {
+  if (current === null) return true;
+  const isAnotherGame = ["user", "opponent", "opponentColour", "gameType"].some((key) => current[key] !== latest[key]);
+  const isBotAfterAll = current.canLookUpOpponent && !latest.canLookUpOpponent;
+  return isAnotherGame || isBotAfterAll;
 }
