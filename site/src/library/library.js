@@ -161,6 +161,8 @@ const leastReadPlayer = () =>
 export async function loadOlder() {
   countUse("loadOlder");
   if (state.isLoadingOlder) return;
+  const { players } = state;
+  const isStillOpen = () => state.players === players;
   update({ isLoadingOlder: true, olderProblem: null });
   const wanted = shownGames(state.lists).length + PAGE / 2;
   try {
@@ -169,14 +171,14 @@ export async function loadOlder() {
       const [site, username] = player;
       const { games, next } = state.lists[site];
       const older = await readGames({ site, username, most: PAGE, before: next });
-      if (!isStill(player)) return;
+      if (!isStillOpen()) return;
       await changeList(player, { games: [...games, ...older.games], next: older.next });
     }
   } catch (err) {
     console.log("Couldn't read older games", err);
-    if (err instanceof SiteError) update({ olderProblem: err.problem });
+    if (isStillOpen() && err instanceof SiteError) update({ olderProblem: err.problem });
   } finally {
-    update({ isLoadingOlder: false });
+    if (isStillOpen()) update({ isLoadingOlder: false });
   }
   await readSavedStories();
   readInBackground();

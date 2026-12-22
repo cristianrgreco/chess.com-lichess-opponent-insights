@@ -8,7 +8,7 @@ import {
   openLibrary,
   shownGames,
 } from "@/library/library.js";
-import { readGames } from "@/library/sites.js";
+import { PROBLEMS, readGames, SiteError } from "@/library/sites.js";
 
 vi.mock("@/library/sites.js", async (original) => ({ ...(await original()), readGames: vi.fn() }));
 vi.mock("@/storage/saved.js", async (original) => ({
@@ -129,6 +129,25 @@ describe("reading a player's games", () => {
     expect(getLibrary().olderProblem).toBeNull();
     expect(idsOf(shownGames(getLibrary().lists))).toEqual("abcd");
     expect(hasOlder(getLibrary().lists)).toBe(false);
+  });
+
+  test("is still loading the new player's older games when the old player's arrive", async () => {
+    const newest = { one: { games: [game("b", 2)], next: 2 }, two: { games: [game("d", 4)], next: 4 } };
+    const older = { one: Promise.withResolvers(), two: Promise.withResolvers() };
+    readGames.mockImplementation(async ({ username, before }) => (before ? older[username].promise : newest[username]));
+    await openLibrary({ chesscom: "one" });
+    const first = loadOlder();
+    await openLibrary({ chesscom: "two" });
+    const second = loadOlder();
+
+    older.one.reject(new SiteError(PROBLEMS.busy));
+    await first;
+    expect(getLibrary()).toMatchObject({ isLoadingOlder: true, olderProblem: null });
+
+    older.two.resolve({ games: [game("c", 3)], next: null });
+    await second;
+    expect(getLibrary().isLoadingOlder).toBe(false);
+    expect(idsOf(shownGames(getLibrary().lists))).toEqual("dc");
   });
 
   test("offers older games while either site has more", () => {
