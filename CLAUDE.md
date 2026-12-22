@@ -13,7 +13,7 @@ Keep the guidance up to date as you work: this file, the packages' own, `.claude
 
 Where new code goes:
 
-- What's true about a finished game: `insights/src`. How it's said: `site/src/text`, for the website and the extension's card alike.
+- What's true about a finished game: `insights/src`. How it's said: `site/src/text`, for the website and the extension's card alike. Only the card's facts without Stockfish are in the extension's `_locales`.
 - What the panels say about an opponent: `extensions/chrome/src/shared`. What only one site's page needs: `chesscom/` or `lichess/` beside it.
 - Fetching or reading an opponent's games: `api/src/core/<site>`.
 

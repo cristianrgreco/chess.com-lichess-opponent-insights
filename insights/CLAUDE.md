@@ -3,7 +3,7 @@
 Explains a finished game, for the website and for the extension's card. `README.md` says what each module does and how the insights are checked.
 
 - **It only ever reads finished games.** Players whose games in progress are analysed could lose their accounts, so never add anything that could be used during a game.
-- It returns facts, never sentences. The words for them are in `site/src/text`, in English and Russian, for the website and the card alike.
+- It returns facts, never sentences. The words for them are in `site/src/text`, in English and Russian, for the website and the card alike. The card's facts from `findFact` are the exception: their words are in the extension's `_locales`.
 - Wrong insights are worse than none. A reason is only given when two searches agree, or a third, deeper one settles it. After changing how reasons are found, follow "Checking on new games" in `README.md`: the recorded games can't show how often the insights are right.
 - Without an engine, never judge a position. `findFact` only states what the rules of chess, the moves and the clocks prove. Facts about material or a missed piece were misleading in 39 of 303 real games, mostly "Holding on until move N", so those were removed or now need the engine.
 - The turning point never changes once it's shown. `analyseGame` checks the closest rival move too before naming one, in the same way for the card, the games list and the game's page, so they always agree. Don't retell the story later.
