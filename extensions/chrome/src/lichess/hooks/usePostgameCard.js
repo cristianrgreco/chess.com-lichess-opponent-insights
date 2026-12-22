@@ -1,8 +1,7 @@
 import { useEffect, useState } from "react";
-import { otherSide } from "@insights/board.js";
-import { SHORTEST_GAME } from "@insights/game.js";
+import { otherSide, SHORTEST_GAME } from "@insights/board.js";
 import { fetchFinishedLichessGame, getLichessGameId, isLichessGameOver } from "@/lichess/finished-game.js";
-import { createLinkCard } from "@/postgame/create-card.js";
+import { createLinkCard } from "@/postgame/create-link-card.js";
 import { canRequestCards, requestCard } from "@/postgame/request-card.js";
 
 const READING = { isReading: true };
