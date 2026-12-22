@@ -30,6 +30,8 @@ Playwright traces record request headers. Any test that uses the real `LICHESS_P
 
 Before telling the user that a service such as the Chrome Web Store, GitHub, AWS, Chess.com or Lichess can't do something, or how it behaves, check its current docs, try it where that's safe, and look at how others do it. Say what you checked and when, and say so when the docs don't cover it.
 
+Before proposing to remove or replace something that players use, find out why it's there: look in this file, the READMEs, and the pull request that added it (`git log -S'<name>'`). If the reason isn't written down, ask the user, then write it here. On 22 December 2026 Claude proposed dropping the Lichess sign-in without saying that it's there for Lichess's limits, and the user had to point it out.
+
 ## Chrome extension
 
 The panels are ordinary elements in the Chess.com and Lichess pages, so the sites' own styles apply to them:
@@ -178,7 +180,12 @@ Check any change to what the API asks Lichess or Chess.com for against the real 
 
 Pull requests don't run the live tests. To run them with CI's Lichess token, push the branch and run `gh workflow run live.yml --ref <branch>`, then find the run with `gh run list --workflow live.yml --branch <branch> --limit 1`. The API job tests the branch's own code against the real sites. The deployed-API test and the extension's live tests call the deployed API, so they fail on anything that isn't deployed yet. Locally, a password manager's CLI waits for the user to approve reading the token and gives up after about a minute, so warn them before running it.
 
-A Lichess token allows only one game export at a time. The live tests in CI share one token across jobs that run in parallel, so they can make each other slow. Compare timings across runs before blaming a change. Lichess also slows exports from IP addresses it takes for proxies, which some Lambda containers get: see the `check-production` skill.
+Both sites limit how much we can ask for, and all our players share the API's addresses. Read the limits again before changing who sends a request, how many go at once, or whether a token goes with it. On 22 December 2026 they were:
+
+- **Lichess** counts game exports by account when a token is sent, 3 at once, and by IP address when it isn't, 2 at once (`download` in `Limiters.scala`, in `lichess-org/lila`). So the sign-in gives each player their own limit. That's new: the code changed on 22 December 2026 (commit `199482d8`), and until then an address could only have 2 at once whether or not a token was sent. We only read the code, so we don't know when it reached lichess.org. It sends 30 games a second with a token and 25 without. Its API docs ask for one request at a time, and for a minute's wait after a 429.
+- **Chess.com** needs no sign-in, and has no token to send. Requests sent one after another are unlimited, but any sent in parallel may get a 429, and unusual activity can get the app blocked ("Rate Limiting" in its [API docs](https://www.chess.com/news/view/published-data-api)).
+
+The live tests in CI share one Lichess token across jobs that run in parallel, so they can make each other slow. Compare timings across runs before blaming a change. Lichess also slows exports from IP addresses it takes for proxies, which some Lambda containers get: see the `check-production` skill.
 
 Every request to the sites names the app and our website in its `User-Agent` (`upstream.js`). Lichess's API docs require one, and Chess.com uses the contact details in it to get in touch before blocking an app (both read on 22 December 2026).
 
@@ -205,6 +212,7 @@ Metrics, the dashboard and costs (`api/DEPLOYING.md` has the prices and allowanc
 - Our metrics never have dimensions, because each combination of values is billed as another metric. Every metric is in `METRICS` in `api/src/core/metrics.js`, and a test fails at the eleventh. Anything with many values, such as usernames or versions, belongs in the logs.
 - `api/dashboard.js` draws the dashboard, and a deploy replaces what was changed in the console. Links to it in the docs are fine, because they need a sign-in and have no account ID. Never share it publicly, and never paste a console address that starts with the account ID.
 - Metrics must not name players, and what the API keeps has to match `PRIVACY.md`.
+- Alarms email the user when a site's lookups or the website's visits stop for 24 hours, and when at least half of a site's lookups fail for 3 hours (`github-deploy.yml`, explained in `api/DEPLOYING.md`). They read `ChesscomLookupTime`, `LichessLookupTime`, `Visitors`, `ChesscomFailures` and `LichessFailures`, so a change that stops recording one of those, such as fetching a site's games in the browser, takes its alarm away too. Until December 2026 the Chess.com panel could disappear without anyone noticing, and most of the store's bad reviews are about that.
 
 API Gateway ends a request after 29 seconds with a 504 that the extension can't read. `timeouts.deadlineMs` in `api/src/core/upstream.js` stays below that, and each upstream timeout below the deadline.
 
