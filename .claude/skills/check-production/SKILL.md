@@ -1,6 +1,6 @@
 ---
 name: check-production
-description: Check how the deployed API is doing since a release or deploy, from CI's live runs, CloudWatch metrics and the Lambda logs. Use after merging to main, after publishing a release, or when asked how things are looking in production.
+description: Check how the deployed API and website are doing since a merge, deploy or release, from CI's live runs, CloudWatch metrics and the Lambda logs. Covers errors, failed lookups and slow requests. Use after merging to main, after publishing a release, or when asked how things are looking in production. For how many people use them, what they use and what to build next, use review-usage.
 ---
 
 # Check production
@@ -53,7 +53,7 @@ The user can see the same metrics on the [dashboard](https://eu-west-2.console.a
 The scripts in this folder need `aws`, `jq` and `node`:
 
 - `metrics.sh <start> [end]` prints one row per day: the analytics function's calls, errors, throttles and duration, API Gateway's requests, 4XX, 5XX and p95 latency, and our own metrics, which leave out the live tests: lookups that worked on each site, failures and rejected lookups, then the website's visitors, cards opened, analysis time and failures, and answers to "Was this useful?". Times are ISO 8601, such as `2026-12-09T20:30:00Z`.
-- `insights.sh <start> <end|now> <query>` runs a Logs Insights query on the analytics function's logs and prints the rows tab-separated.
+- `insights.sh <start> <end|now> <query>` runs a Logs Insights query on the analytics function's logs and prints the rows tab-separated, under a row with the fields' names. A cell with nothing in it is `-`. No output means that no logs matched.
 
 ## Logs Insights queries
 
@@ -155,7 +155,7 @@ For who uses the website and what they use in it, see the `review-usage` skill.
 
 ## Reading the numbers
 
-- The live tests call the API, in bursts, as `thibault`, `DrNykterstein`, `penguingim1` and `ci-smoke-test` on Lichess, and as `Hikaru`, `leanbeansteenmachine` and a random `no_such_user_*` on Chess.com. Keep the queries' list in step with `api/tests/live` and `extensions/chrome/tests/e2e`.
+- The live tests call the API, in bursts, as `thibault`, `DrNykterstein`, `penguingim1` and `ci-smoke-test` on Lichess, and as `Hikaru`, `leanbeansteenmachine` and a random `no_such_user_*` on Chess.com. The queries above list them, and so does `TEST_PLAYERS` in `api/src/handlers/lookup-metrics.js`, which keeps them out of the metrics. Keep both in step with `api/tests/live` and `extensions/chrome/tests/e2e`.
 - The tests cause most 4XXs: `colour=red` gives 400, Lichess without a token gives 401, and `no_such_user_*` gives 404. Leave them out before calling a 4XX a real player's.
 - A real player's failed request often points to an extension bug: a placeholder name in another language, a bot's display name ("Gotham Chess" gets a 400, "Li" a 404), a `Guest\d+` opponent or a game type the API doesn't support. Usernames with spaces get a 400. Before calling a 404 a missing player, look the name up at `https://api.chess.com/pub/player/<name>`.
 - If one site gets no requests from real players, its page detection has probably broken. In December 2026 Chess.com changed its game-type icon. Use the `check-real-sites` skill.

@@ -27,4 +27,10 @@ if [[ "$status" != Complete ]]; then
   echo "query $status" >&2
   exit 1
 fi
-jq -r '.results[] | map(select(.field != "@ptr") | .value) | @tsv' <<<"$out"
+jq -r '
+  [.results[] | map(select(.field != "@ptr") | {(.field): .value}) | add] as $rows
+  | select($rows != [])
+  | (reduce $rows[] as $row ([]; . + (($row | keys_unsorted) - .))) as $fields
+  | $fields, ($rows[] | [.[$fields[]] | if . == null or . == "" then "-" else . end])
+  | @tsv
+' <<<"$out"

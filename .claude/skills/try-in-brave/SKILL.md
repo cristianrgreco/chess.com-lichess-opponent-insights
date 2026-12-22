@@ -31,6 +31,6 @@ A running Brave ignores a new build, so the script stops with "The test Brave is
 ## Good to know
 
 - Everything is in `~/.chess-analytics-brave`. The build is copied there because Chrome derives an unpacked extension's ID from its path: one fixed path keeps the extension's sign-in across branches and worktrees. The profile holds the user's sign-ins, so don't read it, copy it or delete it without asking.
-- The extension calls the deployed API, so a change in `api/` doesn't show here until it's merged.
+- The extension calls the deployed API and its card links to the deployed website, so a change in `api/` or `site/` doesn't show there until it's merged.
 - Don't run it with another `HOME`. Brave then can't find the login keychain, and macOS shows a "Keychain Not Found" dialog. If the user sees one, tell them to click Cancel, not "Reset To Defaults".
 - It can't work with Chrome, which has ignored `--load-extension` since version 137. Tried in December 2026: Brave 156 loads the extension, Chrome 159 doesn't. If Brave stops too, the user can load `~/.chess-analytics-brave/extension` once with "Load unpacked" in that profile.
