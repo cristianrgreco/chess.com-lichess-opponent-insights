@@ -1,14 +1,13 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { moveNumber } from "@insights/board.js";
-import { Board } from "@/components/Board.jsx";
 import { Card } from "@/components/Card.jsx";
 import { Chart, TimeBars } from "@/components/Chart.jsx";
 import { Compared } from "@/components/Compared.jsx";
 import { Moments } from "@/components/Moments.jsx";
 import { MoveList } from "@/components/MoveList.jsx";
-import { GameFrame, Position } from "@/components/GameFrame.jsx";
+import { GameFrame } from "@/components/GameFrame.jsx";
 import { NextGame, NextGameLink, useNextGame } from "@/components/NextGame.jsx";
-import { PlayerRow } from "@/components/PlayerRow.jsx";
+import { PlayedBoard } from "@/components/PlayedBoard.jsx";
 import { StepButtons } from "@/components/StepButtons.jsx";
 import { Feedback } from "@/components/Feedback.jsx";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
@@ -126,9 +125,6 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
   const shownPosition = positionShown(view);
   const isRevealed = !quiz || revealed.has(moment?.ply);
   const board = describeBoard(game, view, moment, isRevealed);
-  const chance = chanceShown(view, chances);
-  const material = compareMaterial(board.fen, game.side);
-  const clocks = clocksAt(game, shownPosition);
   const actions = {
     startQuiz: () => setView(showQuiz(view, quiz)),
     showBest,
@@ -233,34 +229,19 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
         }
         board={
           <>
-            <PlayerRow
-              {...game.players.opponent}
-              fallback={text.t("opponentFallback")}
-              clock={clocks.theirs}
-              ahead={material.theirs}
-            />
-            <Position chance={chance}>
-              <Board
-                {...board}
-                hasLabels
-                site={game.site}
-                pointed={isBoardOnText ? pointed : null}
-                isFlipped={game.side === "black"}
-                label={
-                  shownPosition === 0
-                    ? text.t("start")
-                    : text.t("afterMove", { move: moveName(game, shownPosition - 1) })
-                }
-                onPick={puzzle.pick}
-                canDrag={puzzle.canDrag}
-                prompt={view.mode === "try" ? describePrompt(text, view) : null}
-              />
-            </Position>
-            <PlayerRow
-              {...game.players.you}
-              fallback={text.t("youFallback")}
-              clock={clocks.yours}
-              ahead={material.yours}
+            <PlayedBoard
+              {...board}
+              game={game}
+              chance={chanceShown(view, chances)}
+              clocks={clocksAt(game, shownPosition)}
+              material={compareMaterial(board.fen, game.side)}
+              pointed={isBoardOnText ? pointed : null}
+              label={
+                shownPosition === 0 ? text.t("start") : text.t("afterMove", { move: moveName(game, shownPosition - 1) })
+              }
+              onPick={puzzle.pick}
+              canDrag={puzzle.canDrag}
+              prompt={view.mode === "try" ? describePrompt(text, view) : null}
             />
             <StepButtons {...walk} />
           </>

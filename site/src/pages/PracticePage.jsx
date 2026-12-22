@@ -4,6 +4,7 @@ import { Card } from "@/components/Card.jsx";
 import { GameFrame, Position } from "@/components/GameFrame.jsx";
 import { Link } from "@/components/Link.jsx";
 import { Message } from "@/components/Message.jsx";
+import { PlayedBoard } from "@/components/PlayedBoard.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { continueFrom } from "@/game/lines.js";
@@ -85,11 +86,11 @@ function Searching({ done }) {
       }
       board={
         <>
-          <PlayerRow name="" fallback="" clock={null} />
+          <PlayerRow fallback="" />
           <Position chance={50}>
             <Board fen={EMPTY_BOARD} label="" />
           </Position>
-          <PlayerRow name="" fallback="" clock={null} />
+          <PlayerRow fallback="" />
         </>
       }
     />
@@ -187,27 +188,17 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
           </>
         }
         board={
-          <>
-            <PlayerRow {...game.players.opponent} fallback={t("opponentFallback")} clock={null} />
-            <Position chance={chance}>
-              <Board
-                {...board}
-                hasLabels
-                site={game.site}
-                pointed={pointed}
-                isFlipped={game.side === "black"}
-                label={t("board")}
-                onPick={shownLine ? null : puzzle.pick}
-                canDrag={shownLine ? () => false : puzzle.canDrag}
-                prompt={isTheirMove || shownLine ? null : describePrompt(text, view)}
-              />
-            </Position>
-            <PlayerRow
-              {...game.players.you}
-              fallback={t("youFallback")}
-              clock={game.moves[moment.ply - 2]?.clock ?? null}
-            />
-          </>
+          <PlayedBoard
+            {...board}
+            game={game}
+            chance={chance}
+            clocks={{ yours: game.moves[moment.ply - 2]?.clock }}
+            pointed={pointed}
+            label={t("board")}
+            onPick={shownLine ? null : puzzle.pick}
+            canDrag={shownLine ? () => false : puzzle.canDrag}
+            prompt={isTheirMove || shownLine ? null : describePrompt(text, view)}
+          />
         }
       />
     </PointerContext>

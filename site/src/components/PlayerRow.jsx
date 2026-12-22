@@ -1,7 +1,7 @@
 import { useText } from "@/hooks/useText.js";
 import { formatClock } from "@insights/clocks.js";
 
-export function PlayerRow({ name, fallback, rating, clock, ahead = null }) {
+export function PlayerRow({ name, fallback, rating, clock = null, ahead = null }) {
   return (
     <div className="player">
       <span className="player__name">
