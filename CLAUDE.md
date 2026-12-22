@@ -137,7 +137,7 @@ How we know that it works: the website counts visits, ratings in bands of 200, w
 
 - Both links are always there together, with the same words for everyone. Don't send happy players to the reviews and unhappy ones elsewhere, and don't offer anything for a rating: the store's policies forbid manipulating ratings.
 - It's in `chrome.storage.sync`, so closing it on one computer closes it on the others. Nothing is sent, so nobody knows how many clicked: compare the store's ratings instead.
-- "Report a problem" opens the store's support page, not GitHub, where players would need an account. Until the user turns on the support hub in the dashboard, that page sends them on to GitHub's issues.
+- "Report a problem" opens the store's support page, not GitHub, where players would need an account. The user turned on the store's support hub on 22 December 2026 (**Settings**, **Item support**, in the dashboard). The page still sends players on to GitHub's issues until a release goes out with the listing's support URL removed.
 - To see it, run `chrome.storage.sync.set({ ratingRequest: { games: 5 } })` in the extension's service worker, then finish a game.
 
 Rules that shape it:
