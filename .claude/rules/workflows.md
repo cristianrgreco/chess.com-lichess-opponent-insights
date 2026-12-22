@@ -14,6 +14,7 @@ paths:
 - Jobs that need write permission stay separate from the rest.
 - Workflow steps run in the package's folder by default, which doesn't exist before `actions/checkout`, so a step before it needs `working-directory: .`.
 - Release Drafter only counts pull requests that touch the `pre-include` paths in `release-drafter.yml`. A file or folder that ships in the extension or changes the store listing has to be there, or its pull requests won't reach the draft release. That includes files in `insights/` and `site/` that the extension uses.
+- Pull requests skip `Draft release`, so a new major version of Release Drafter looks green even when it rejects `release-drafter.yml`, as version 8 did. Try it with `dry-run: true`, as below, before merging.
 - To try a job that only runs on `main`, push a temporary branch that removes the job's `if`, using its dry-run mode where it has one. Run it with `gh workflow run <workflow> --ref <branch>`, then delete the branch.
 - The release jobs only run against the store, so read a new step's first run closely.
 - The extension is opted in to the store's verified CRX uploads, so the store rejects anything not signed with the `CWS_SIGNING_KEY` secret. The release jobs sign `dist` with the runner image's Google Chrome (`--pack-extension`) and upload `dist.crx`, never a zip.
