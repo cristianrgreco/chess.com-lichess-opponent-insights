@@ -747,7 +747,7 @@ test("counts visits, ratings and what's used, without saying who, and only once 
       from: "card",
       language: "en",
       isPhone: false,
-      hasExtension: false,
+      hasExtension: true,
       build: "local",
     },
   ]);

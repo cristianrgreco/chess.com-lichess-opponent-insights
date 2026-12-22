@@ -70,6 +70,23 @@ test("stops at once when a game starts, and falls back to what the rules show", 
   expect((await card).hook.kind).toEqual("missedMate");
 });
 
+test("stops only the analysis of a page that goes away", async () => {
+  answerCardRequests();
+  const [[listener]] = chrome.runtime.onMessage.addListener.mock.calls;
+  const answer = Promise.withResolvers();
+  sendMessage.mockReturnValue(answer.promise);
+  const [closed, open] = [findCard(payload, 1), findCard(payload, 2)];
+  await vi.waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(2));
+
+  listener({ action: "STOP_OWN_POSTGAME_ANALYSIS" }, { tab: { id: 1 } }, () => {});
+
+  expect((await closed).hook.kind).toEqual("missedMate");
+  expect(await offscreen.hasDocument()).toBe(true);
+  answer.resolve(ENGINE_CARD);
+  expect(await open).toEqual(ENGINE_CARD);
+  expect(await offscreen.hasDocument()).toBe(false);
+});
+
 test("never opens the engine while a game is on in any tab", async () => {
   tabs.query.mockResolvedValue([{ id: 1 }, { id: 2 }, { id: 3 }]);
   tabs.sendMessage.mockImplementation(async (id) => {

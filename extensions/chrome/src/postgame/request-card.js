@@ -25,15 +25,17 @@ export async function requestCard(game) {
   }
 }
 
-export async function stopAnalysis() {
+async function sendStop(action) {
   if (!canRequestCards()) return;
   try {
-    await chrome.runtime.sendMessage({ action: "STOP_POSTGAME_ANALYSIS" });
+    await chrome.runtime.sendMessage({ action });
   } catch (err) {
     console.log("Couldn't stop the analysis", err);
   }
 }
 
+export const stopAnalysis = () => sendStop("STOP_POSTGAME_ANALYSIS");
+
 export function stopOwnAnalysis() {
-  if (requested > 0) stopAnalysis();
+  if (requested > 0) sendStop("STOP_OWN_POSTGAME_ANALYSIS");
 }

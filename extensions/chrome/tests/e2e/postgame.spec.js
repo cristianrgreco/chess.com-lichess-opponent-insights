@@ -513,6 +513,23 @@ test.describe("with the engine", () => {
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
   });
 
+  test("keeps reading for the other tabs when one of them closes", async ({ page, context, api, serviceWorker }) => {
+    api.userAnalytics = { status: 200, body: analytics.lichess };
+    await setLichessAccessToken(serviceWorker);
+    const others = [await context.newPage(), await context.newPage()];
+    await Promise.all([page, ...others].map((tab) => reopenLichessGame(tab, finishedGame("comeback"))));
+    await expect.poll(() => isEngineRunning(serviceWorker)).toBe(true);
+
+    await page.close();
+
+    for (const tab of others) {
+      await expect(card(tab).getByRole("link")).toHaveAttribute("href", /&card=stockfish&/, {
+        timeout: ENGINE_TIMEOUT_MS,
+      });
+    }
+    await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
+  });
+
   test("never starts it for a player who isn't connected to Lichess", async ({ page, serviceWorker }) => {
     const exports = [];
     page.on("request", (request) => LICHESS_EXPORT_URL.test(request.url()) && exports.push(request.url()));

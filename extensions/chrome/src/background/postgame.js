@@ -6,11 +6,14 @@ const ANALYSIS_PAGE = "src/offscreen/index.html";
 const LONGEST_ANALYSIS_MS = 30_000;
 const LONGEST_ANSWER_MS = 500;
 
+const requests = new Set();
 let analyses = 0;
-let stops = 0;
 let pageSteps = Promise.resolve();
 
 const giveUpAfter = (ms) => new Promise((resolve) => setTimeout(() => resolve(null), ms));
+
+const whenStopped = (signal) =>
+  new Promise((resolve) => signal.addEventListener("abort", () => resolve(null), { once: true }));
 
 const isPlayingIn = ({ id }) =>
   Promise.race([
@@ -40,13 +43,15 @@ const closeAnalysisPage = () =>
     if (await chrome.offscreen.hasDocument()) await chrome.offscreen.closeDocument();
   });
 
-async function analyse(payload, tabId) {
+async function analyse(payload, { tabId, signal }) {
   analyses++;
   try {
     await openAnalysisPage();
+    if (signal.aborted) return null;
     return await Promise.race([
       chrome.runtime.sendMessage({ action: "ANALYSE_FINISHED_GAME", payload: { ...payload, tabId } }),
       giveUpAfter(LONGEST_ANALYSIS_MS),
+      whenStopped(signal),
     ]);
   } catch (err) {
     console.error("Couldn't analyse the finished game", err);
@@ -60,14 +65,26 @@ async function analyse(payload, tabId) {
 export async function findCard(payload, tabId = null) {
   const game = readGame(payload.game);
   if (!game || game.moves.length < SHORTEST_GAME) return null;
-  const stopsBefore = stops;
-  const mayAnalyse = !(await isAnyGameOn()) && stops === stopsBefore;
-  const card = mayAnalyse ? await analyse(payload, tabId) : null;
-  return (stops === stopsBefore && card) || createFactCard(game);
+  const controller = new AbortController();
+  const { signal } = controller;
+  const request = { tabId, stop: () => controller.abort() };
+  requests.add(request);
+  try {
+    const mayAnalyse = !(await isAnyGameOn()) && !signal.aborted;
+    const card = mayAnalyse ? await analyse(payload, { tabId, signal }) : null;
+    return (!signal.aborted && card) || createFactCard(game);
+  } finally {
+    requests.delete(request);
+  }
 }
 
+const stopAnalysesOf = (tabId) =>
+  requests.forEach((request) => {
+    if (request.tabId === tabId) request.stop();
+  });
+
 export function stopAnalyses() {
-  stops++;
+  requests.forEach((request) => request.stop());
   return closeAnalysisPage().catch((err) => console.error("Couldn't stop the analysis", err));
 }
 
@@ -75,6 +92,10 @@ export function answerCardRequests() {
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === "STOP_POSTGAME_ANALYSIS") {
       stopAnalyses();
+      return undefined;
+    }
+    if (message.action === "STOP_OWN_POSTGAME_ANALYSIS") {
+      stopAnalysesOf(sender.tab?.id ?? null);
       return undefined;
     }
     if (message.action === "POSTGAME_PROGRESS") {
