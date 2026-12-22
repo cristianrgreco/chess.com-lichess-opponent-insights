@@ -3,8 +3,8 @@ import { vi } from "vitest";
 import { METRICS, NAMESPACE, recordMetrics } from "@/core/metrics.js";
 import { body, widgets } from "../../../dashboard.js";
 
-const FREE = { metrics: 10, dashboards: 3, metricsOnADashboard: 50 };
-const readConfig = () => readFileSync(new URL("../../../serverless.yml", import.meta.url), "utf8");
+const FREE = { metrics: 10, dashboards: 3, metricsOnADashboard: 50, alarms: 10 };
+const readConfig = (name = "serverless.yml") => readFileSync(new URL(`../../../${name}`, import.meta.url), "utf8");
 
 let written;
 beforeEach(() => {
@@ -61,4 +61,24 @@ test("the dashboard shows every metric, and only ones that exist", () => {
   expect(new Set(shown)).toEqual(new Set(Object.keys(METRICS)));
   expect(JSON.parse(body).widgets).toHaveLength(widgets.length);
   expect(body).not.toMatch(/\d{12}/);
+});
+
+test("the alarms watch metrics that exist, and stay within the free allowance", () => {
+  const alarms = readConfig("github-deploy.yml")
+    .split(/^ {2}(?=\w+:$)/m)
+    .filter((resource) => resource.includes("Type: AWS::CloudWatch::Alarm"))
+    .map((alarm) =>
+      Object.fromEntries(Array.from(alarm.matchAll(/^ {6}(\w+): (.+)$/gm), ([, name, value]) => [name, value])),
+    );
+  const watched = (statistic) =>
+    alarms.filter((alarm) => alarm.Statistic === statistic).map((alarm) => alarm.MetricName);
+
+  expect(watched("SampleCount")).toEqual(["ChesscomLookupTime", "LichessLookupTime", "Visitors"]);
+  expect(watched("Average")).toEqual(["ChesscomFailures", "LichessFailures"]);
+  expect(alarms.length).toBeLessThanOrEqual(FREE.alarms);
+  for (const alarm of alarms) {
+    expect(METRICS).toHaveProperty(alarm.MetricName);
+    expect(alarm.Namespace).toEqual(NAMESPACE);
+    expect(alarm.TreatMissingData).toEqual(alarm.Statistic === "Average" ? "notBreaching" : "breaching");
+  }
 });

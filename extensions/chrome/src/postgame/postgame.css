@@ -92,6 +92,60 @@
   display: none;
 }
 
+.ca_rating {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 26px;
+  margin-top: 5px;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.ca_panel .ca_rating a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  color: var(--ca-ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ca_rating a span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ca_rating a:hover span {
+  text-decoration-thickness: 2px;
+}
+
+.ca_panel .ca_rating a:focus-visible {
+  outline: 2px solid var(--ca-focus);
+}
+
+.ca_panel .ca_rating button {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0 -8px 0 auto;
+  cursor: pointer;
+}
+
+.ca_panel .ca_rating button:hover {
+  color: var(--ca-ink);
+}
+
+.ca_postgame--stacked .ca_rating {
+  gap: 10px;
+  font-size: 12px;
+}
+
 .ca_position--blank {
   aspect-ratio: 1;
   background: var(--ca-field);

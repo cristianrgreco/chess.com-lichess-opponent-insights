@@ -610,6 +610,18 @@
   "postgameLinkButton": {
     "message": "See your game"
   },
+  "rateUs": {
+    "message": "Rate us"
+  },
+  "reportProblem": {
+    "message": "Report a problem"
+  },
+  "reportProblemShort": {
+    "message": "Report a problem"
+  },
+  "dontAskAgain": {
+    "message": "Don’t ask again"
+  },
   "hookTakenBy_p": {
     "message": "pawn"
   },
