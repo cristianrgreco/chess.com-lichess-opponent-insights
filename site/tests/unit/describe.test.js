@@ -1,4 +1,3 @@
-import { analyseGame } from "@insights/analysis.js";
 import { LEVELS } from "@insights/story.js";
 import {
   describeAdvice,
@@ -16,8 +15,7 @@ import {
 } from "@/text/describe.js";
 import { isRepeatedByYourMiss, quizOf } from "@/game/moments.js";
 import { createText, LANGUAGES } from "@/text/index.js";
-import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
-import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
+import { analyseRecorded, recordedGames } from "../../../insights/tests/support/recorded-analysis.js";
 
 const GAMES_BY_STORY = {
   thrownAway: "chesscom-031",
@@ -45,21 +43,13 @@ const GAMES_BY_CARD = {
   longThink: "chesscom-082",
 };
 
-const answers = readAnswers();
 const PLURAL_FORM = /_(?:one|few|many|other)$/;
 const PLACEHOLDERS = /\{(\w+)(?::\w+)?\}/g;
 const LONGEST_HEADLINE = 50;
 
 let analysed;
 beforeAll(async () => {
-  analysed = await Promise.all(
-    readGames()
-      .filter(({ recorded }) => recorded)
-      .map(async (data) => {
-        const game = toGame(data);
-        return { game, analysis: await analyseGame(game, createRecordedEngine(game, answers[data.id])) };
-      }),
-  );
+  analysed = await Promise.all(recordedGames().map(({ id }) => analyseRecorded(id)));
 }, 60_000);
 
 const describeEverything = (text, game, analysis) => {
