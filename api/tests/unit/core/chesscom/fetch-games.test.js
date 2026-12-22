@@ -42,9 +42,10 @@ test("should fetch archives newest first until X games are found, returning game
   chesscom.get("/pub/player/opponent/games/2024/12").reply(200, { games: [game(5), game(6)] });
   chesscom.get("/pub/player/opponent/games/2024/11").reply(200, { games: [game(3), game(4)] });
 
-  const games = await gamesFrom(3, "opponent", "blitz", "white");
+  const { games, gamesBeforeGap } = await fetchGames(3, "opponent", "blitz", "white");
 
   expect(games.map((aGame) => aGame.end_time)).toEqual([6, 5, 4]);
+  expect(gamesBeforeGap).toEqual(Infinity);
 });
 
 test("should fetch all archives if there are fewer than X games", async () => {

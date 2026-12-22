@@ -118,14 +118,16 @@ function expectValidRates(rates, numberOfGames) {
   }
 }
 
-function expectValidInsights({ numberOfGames, totals, results, accuracy = 100 }) {
+function expectValidInsights({ numberOfGames, totals, results, accuracy }) {
   expect(numberOfGames).toBeGreaterThan(0);
   expect(totals.win + totals.lose + totals.draw).toEqual(numberOfGames);
   for (const result of ["win", "lose", "draw"]) {
     expect(Object.values(results[result]).reduce((a, b) => a + b, 0)).toEqual(totals[result]);
   }
-  expect(accuracy).toBeGreaterThanOrEqual(0);
-  expect(accuracy).toBeLessThanOrEqual(100);
+  if (accuracy !== undefined) {
+    expect(accuracy).toBeGreaterThanOrEqual(0);
+    expect(accuracy).toBeLessThanOrEqual(100);
+  }
 }
 
 function expectRating(rating) {
