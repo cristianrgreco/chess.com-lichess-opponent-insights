@@ -1,3 +1,5 @@
+import { otherSide } from "@insights/board.js";
+
 const GAME_TYPES_BY_MAX_SECONDS = [
   [29, "ultraBullet"],
   [179, "bullet"],
@@ -35,7 +37,7 @@ export function readOwnFinishedGame(document) {
   const you = findYouInFinishedGame(document, "main.analyse");
   const gameType = getGameType(document.querySelector(".game__meta .header .setup"));
   if (!you || !gameType) return null;
-  return { user: readUser(document), opponentColour: you.colour === "white" ? "black" : "white" };
+  return { user: readUser(document), opponentColour: otherSide(you.colour) };
 }
 
 export function getLichessGameInfo(document) {

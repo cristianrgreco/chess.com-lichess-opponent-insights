@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import LichessApp from "@/lichess/LichessApp.jsx";
-import { api } from "@/shared";
+import * as api from "@/shared/api.js";
 import { ApiError } from "@/shared/api.js";
 import { createAnalytics, createAnalyticsWithoutGames } from "../../analytics.js";
 import { finishedGame, toLichessExport } from "../../finished-games.js";

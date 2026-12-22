@@ -1,4 +1,4 @@
-import logo from "@/logo_128x128.png";
+import logo from "../../../icons/logo_128x128.png";
 import { CONNECTION } from "@/lichess/hooks/useLichessAuth.js";
 import { t } from "@/shared/i18n.js";
 

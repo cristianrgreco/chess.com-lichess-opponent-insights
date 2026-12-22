@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { SHORTEST_GAME } from "@insights/game.js";
+import { otherSide, SHORTEST_GAME } from "@insights/board.js";
 import { fetchFinishedLichessGame, getLichessGameId, isLichessGameOver } from "@/lichess/finished-game.js";
-import { createLinkCard } from "@/postgame/create-card.js";
+import { createLinkCard } from "@/postgame/create-link-card.js";
 import { canRequestCards, requestCard } from "@/postgame/request-card.js";
 
 const READING = { isReading: true };
@@ -11,7 +11,7 @@ const isTooShort = ({ export: { moves = "" } }) => moves.split(" ").length < SHO
 async function findCard({ location, opponentColour }, signal) {
   const link = () => {
     const id = getLichessGameId(location);
-    return id && createLinkCard({ site: "lichess", id, side: opponentColour === "white" ? "black" : "white" });
+    return id && createLinkCard({ site: "lichess", id, side: otherSide(opponentColour) });
   };
   try {
     const game = await fetchFinishedLichessGame({ location, opponentColour }, signal);

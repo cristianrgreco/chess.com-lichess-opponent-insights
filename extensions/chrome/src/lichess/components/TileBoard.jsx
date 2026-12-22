@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { t } from "@/shared/i18n.js";
-import { boardFrame, squareOnBoard, TILES } from "@/lichess/tile-layouts.js";
+import { boardFrame, squareOnBoard, TILES } from "@/lichess/tiles.js";
 
 const TILE_SIZE = 24;
 const COLLAPSED_SIZE = 0.5;
@@ -13,7 +13,7 @@ export default function TileBoard({ layout, width, waiting = false }) {
     <div className="ca_tiles" aria-hidden="true">
       <div className={`ca_tiles__layer ${waiting ? "ca_sweep" : ""}`}>
         <div
-          className={`ca_tiles__board ${layout.board ? "" : "ca_tiles__board--hidden"}`}
+          className={`ca_board ca_tiles__board ${layout.board ? "" : "ca_tiles__board--hidden"}`}
           style={{ width: frame.size, height: frame.size, top: frame.top }}
           title={layout.board && !waiting ? t("eachSquareIsAGame") : undefined}
         >

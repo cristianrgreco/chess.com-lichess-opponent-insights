@@ -1,29 +1,24 @@
 import { useEffect, useMemo, useRef } from "react";
 import "@/shared/panel.css";
 import "./ChesscomApp.css";
-import ClockColumns from "@/chesscom/components/presentational/ClockColumns.jsx";
-import Endings from "@/chesscom/components/presentational/Endings.jsx";
-import InsightsOutline from "@/chesscom/components/presentational/InsightsOutline.jsx";
-import OpeningsList from "@/chesscom/components/presentational/OpeningsList.jsx";
-import PanelHandle from "@/chesscom/components/presentational/PanelHandle.jsx";
-import ResultsBoard from "@/chesscom/components/presentational/ResultsBoard.jsx";
-import StandsOut from "@/chesscom/components/presentational/StandsOut.jsx";
+import ClockColumns from "@/chesscom/components/ClockColumns.jsx";
+import Endings from "@/chesscom/components/Endings.jsx";
+import InsightsOutline from "@/chesscom/components/InsightsOutline.jsx";
+import OpeningsList from "@/chesscom/components/OpeningsList.jsx";
+import PanelHandle from "@/chesscom/components/PanelHandle.jsx";
+import ResultsBoard from "@/chesscom/components/ResultsBoard.jsx";
+import StandsOut from "@/chesscom/components/StandsOut.jsx";
 import usePanelOpen from "@/chesscom/hooks/usePanelOpen.js";
 import usePostgameCard from "@/chesscom/hooks/usePostgameCard.js";
 import PostgameCard from "@/postgame/components/PostgameCard.jsx";
 import { describeCard } from "@/postgame/describe-hook.js";
-import {
-  Facts,
-  findInsights,
-  LoadError,
-  locale,
-  Score,
-  summarise,
-  t,
-  tCount,
-  tSide,
-  useUserAnalyticsData,
-} from "@/shared";
+import Facts from "@/shared/components/Facts.jsx";
+import LoadError from "@/shared/components/LoadError.jsx";
+import Score from "@/shared/components/Score.jsx";
+import useUserAnalyticsData from "@/shared/hooks/useUserAnalyticsData.js";
+import { locale, t, tCount, tSide } from "@/shared/i18n.js";
+import { findInsights } from "@/shared/insights.js";
+import { summarise } from "@/shared/summary.js";
 
 export default function ChesscomApp({ gameInfo }) {
   const { userAnalytics, failed, retry } = useUserAnalyticsData({ platform: "chesscom", gameInfo });

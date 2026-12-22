@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useState } from "react";
-import { api } from "@/shared";
+import { fetchUserAnalytics } from "@/shared/api.js";
 
 export default function useUserAnalyticsData({ platform, gameInfo, accessToken, onUnauthorised }) {
   const [attempt, setAttempt] = useState(0);
@@ -24,15 +24,14 @@ export default function useUserAnalyticsData({ platform, gameInfo, accessToken, 
     const request = { gameInfo, accessToken, attempt };
 
     console.log("Fetching user analytics");
-    api
-      .fetchUserAnalytics(
-        platform,
-        gameInfo.opponent,
-        gameInfo.opponentColour,
-        gameInfo.gameType,
-        accessToken,
-        abortController.signal,
-      )
+    fetchUserAnalytics(
+      platform,
+      gameInfo.opponent,
+      gameInfo.opponentColour,
+      gameInfo.gameType,
+      accessToken,
+      abortController.signal,
+    )
       .then((userAnalytics) => {
         console.log("Fetched user analytics");
         setResult({ ...request, userAnalytics, failed: false });

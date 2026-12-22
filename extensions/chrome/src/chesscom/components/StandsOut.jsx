@@ -1,4 +1,4 @@
-import Insight from "@/shared/components/presentational/Insight.jsx";
+import Insight from "@/shared/components/Insight.jsx";
 import { t } from "@/shared/i18n.js";
 
 export default function StandsOut({ insights }) {

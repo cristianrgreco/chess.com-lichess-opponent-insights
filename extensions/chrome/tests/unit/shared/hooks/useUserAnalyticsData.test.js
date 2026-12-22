@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
-import { api, useUserAnalyticsData } from "@/shared";
+import * as api from "@/shared/api.js";
+import useUserAnalyticsData from "@/shared/hooks/useUserAnalyticsData.js";
 import { ApiError } from "@/shared/api.js";
 
 vi.mock("@/shared/api", async (importOriginal) => ({

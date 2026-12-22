@@ -6,7 +6,7 @@ const SQUARES = Array.from({ length: 64 }, (_, i) => ({ row: Math.floor(i / 8), 
 export default function ResultsBoard({ summary }) {
   return (
     <div
-      className={`ca_results_board ${summary ? "" : "ca_sweep"}`}
+      className={`ca_board ca_results_board ${summary ? "" : "ca_sweep"}`}
       {...(summary ? describe(summary) : { "aria-hidden": true })}
     >
       {SQUARES.map(({ row, column }, i) => {
