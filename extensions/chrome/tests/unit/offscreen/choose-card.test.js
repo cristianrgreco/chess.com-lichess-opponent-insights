@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Chess } from "chess.js";
 import { analyseGame } from "@insights/analysis.js";
-import { LANGUAGES } from "@site/text/index.js";
+import { LANGUAGES as SITE_LANGUAGES } from "@site/text/index.js";
 import { chooseCard } from "@/offscreen/choose-card.js";
+import { LANGUAGES } from "../../chrome-messages.js";
 import { listHeadlines } from "../../headlines.js";
 import { readAnswers, readGames, toGame } from "../../../../../insights/tests/support/games.js";
 import { createRecordedEngine } from "../../../../../insights/tests/support/recorded-engine.js";
@@ -28,7 +29,7 @@ beforeAll(async () => {
 
 const describeHookCard = ({ kind }) => `(${kind})`;
 
-test.each(["en", "ru"])("finds something to say about every game in %s", (language) => {
+test.each(LANGUAGES)("finds something to say about every game in %s", (language) => {
   const cards = analysed.map(({ game, analysis }) => {
     const { words, hook } = chooseCard(game, analysis, language);
     return `${game.id} ${words ? `${words.title}\n  ${words.text}\n  [${words.button}]` : describeHookCard(hook)}`;
@@ -67,7 +68,7 @@ test("links to the move that the card is about", () => {
 test("the e2e tests measure the headlines that the website has now", () => {
   const measured = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../../e2e/data/headlines.json"), "utf8"));
 
-  for (const [code, language] of Object.entries(LANGUAGES)) {
-    expect(measured[code]).toEqual(listHeadlines(code, language));
+  for (const code of LANGUAGES) {
+    expect(measured[code]).toEqual(listHeadlines(code, SITE_LANGUAGES[code]));
   }
 });
