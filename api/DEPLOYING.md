@@ -14,7 +14,7 @@ npm run deploy
 
 The API lives in two CloudFormation stacks in `eu-west-2`. The website has [its own](../site/DEPLOYING.md), and shares the first:
 
-- `chess-analytics-github-deploy`, from `github-deploy.yml`: GitHub's OIDC provider, the deploy role that both the API and the website use, and the `chess-analytics-boundary` permissions boundary. It's deployed by hand, never by CI, so that a deploy can't widen its own permissions.
+- `chess-analytics-github-deploy`, from `github-deploy.yml`: GitHub's OIDC provider, the deploy role that both the API and the website use, the `chess-analytics-boundary` permissions boundary, and the emails about spending and about a site that stops working. It's deployed by hand, never by CI, so that a deploy can't widen its own permissions.
 - `chess-analytics-prod`, from `serverless.yml`: the API, and the read-only `chess-analytics-prod-checks` user for the `check-production` skill. CI deploys it.
 
 With admin credentials for the account, in `api/`:
@@ -22,8 +22,12 @@ With admin credentials for the account, in `api/`:
 1. Deploy the first stack. It has to exist before the second, because `serverless.yml` gives the Lambda role and the checks user its boundary.
 
    ```bash
-   aws cloudformation deploy --region eu-west-2 --stack-name chess-analytics-github-deploy --template-file github-deploy.yml --capabilities CAPABILITY_NAMED_IAM
+   aws cloudformation deploy --region eu-west-2 --stack-name chess-analytics-github-deploy --template-file github-deploy.yml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides budgetEmail=<your address>
    ```
+
+   AWS emails that address a link. Click it, because no alarm can reach you until you do. Without `budgetEmail`, the stack has no [alarms](#alarms) and no spending email. The address stays in AWS and never goes in the repo.
+
+   Each of the five alarms then sends its first email, and "OK" means that it's working. On a new account, the three "quiet" ones go off instead, because nobody has used anything yet. Each sends its "OK" after the first lookup on its site, or the first visit to the website.
 
 2. Give the deploy jobs the role. The role trusts any job in the repo's `api` environment, which deploys the API, and its `website` environment, which deploys the website, so each shows apart under the repo's deployments. First create the environments if they're missing, and let only `main` use them:
 
@@ -49,9 +53,13 @@ With admin credentials for the account, in `api/`:
    aws iam create-access-key --user-name chess-analytics-prod-checks
    ```
 
-## Changing what deploys may do
+## Changing what deploys may do, or the alarms
 
-Edit `github-deploy.yml`, then deploy it with step 1 above before merging the pull request that needs it.
+Edit `github-deploy.yml`, then deploy it by hand, in `api/`, before merging the pull request that needs it. The stack keeps the address it already has:
+
+```bash
+aws cloudformation deploy --region eu-west-2 --stack-name chess-analytics-github-deploy --template-file github-deploy.yml --capabilities CAPABILITY_NAMED_IAM
+```
 
 ## What it costs
 
@@ -81,15 +89,19 @@ To stay free:
 - `receiveReport` takes requests from anyone who finds it. If someone floods it, stop it the same way as the API below, with `--function-name chess-analytics-site-prod-receiveReport`.
 - Never share the dashboard publicly. It shows usage, and anyone with a public link could see it.
 
-Nothing limits how many requests the API takes, and AWS can't cap spending, so an email warns instead. Step 1 of the setup makes it when given an address. The address stays in AWS and never goes in the repo:
+Nothing limits how many requests the API takes, and AWS can't cap spending, so an email warns instead, at the address given in step 1 of the setup. It's sent when the account has spent half of $3 in a month, or is heading for more than $3, which leaves room for the hosted zone. The month in which the domain renews goes over. Set `budgetDollars` to change that, in the same way as `budgetEmail`. Later deploys of the stack keep both values. AWS updates costs a few times a day, so the email can be hours late.
+
+To stop the API at once, at the cost of the panel not working:
 
 ```bash
-aws cloudformation deploy --region eu-west-2 --stack-name chess-analytics-github-deploy --template-file github-deploy.yml --capabilities CAPABILITY_NAMED_IAM --parameter-overrides budgetEmail=<your address>
+aws lambda put-function-concurrency --region eu-west-2 --function-name chess-analytics-prod-fetchUserAnalytics --reserved-concurrent-executions 0
 ```
 
-It emails when the account has spent half of $3 in a month, or is heading for more than $3, which leaves room for the hosted zone. The month in which the domain renews goes over. Set `budgetDollars` to change that. Later deploys of the stack keep both values. AWS updates costs a few times a day, so the email can be hours late.
+`aws lambda delete-function-concurrency` with the same region and name starts it again.
 
-The same address hears when a site stops working for players. A site can change its page so that the panel stops appearing and nothing is asked for, or change its API so that everything asked for fails, so there are two kinds of alarm:
+## Alarms
+
+The address from step 1 of the setup hears when a site stops working for players. A site can change its page so that the panel stops appearing and nothing is asked for, or change its API so that everything asked for fails, so there are two kinds of alarm:
 
 | Alarm                                                                 | Goes off when                                                     |
 | --------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -99,16 +111,6 @@ The same address hears when a site stops working for players. A site can change 
 
 - The live tests don't count, so they can't hide a problem or cause an alarm.
 - A lookup answered with 400, 401 or 404 isn't a failure, because that usually means a name that isn't a player's, or an old Lichess token. If a site starts to answer everything that way, the 24-hour alarm still goes off.
-- Deploy the API before the alarms. The failing ones need the zero that it records for each lookup that worked.
-- AWS first emails a link to confirm the address, and sends nothing until it's clicked.
 - A change that affects only some players sets nothing off. Look at the dashboard for those.
 
 When one goes off, use the `check-production` skill, then `check-real-sites`.
-
-To stop the API at once, at the cost of the panel not working:
-
-```bash
-aws lambda put-function-concurrency --region eu-west-2 --function-name chess-analytics-prod-fetchUserAnalytics --reserved-concurrent-executions 0
-```
-
-`aws lambda delete-function-concurrency` with the same region and name starts it again.
