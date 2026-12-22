@@ -1,5 +1,5 @@
 import { Chess } from "chess.js";
-import { opposite, PIECE_VALUES, piecesOf, toMove, toUci } from "./board.js";
+import { materialBalance, opposite, passTurn, PIECE_VALUES, piecesOf, toMove, toUci } from "./board.js";
 import { winningChance } from "./chances.js";
 
 const REAL_LOSS = 7;
@@ -16,8 +16,6 @@ const BIG_PIECES = "nbrq";
 const FILES = "abcdefgh";
 
 const isCheck = (san) => /[+#]/.test(san);
-const material = (chess, colour) =>
-  piecesOf(chess).reduce((total, { type, color }) => total + (color === colour ? 1 : -1) * PIECE_VALUES[type], 0);
 
 export const isConcrete = (reason) => !reason.soft && reason.kind !== "better" && reason.kind !== "notAMistake";
 
@@ -91,7 +89,7 @@ export function explainMove({ fen, san, before, after, threat = null }) {
 
 function followLine(fen, pv, colour) {
   const chess = new Chess(fen);
-  const start = material(chess, colour);
+  const start = materialBalance(fen, colour);
   const moves = [];
   const gains = [0];
   const positions = [fen];
@@ -101,8 +99,8 @@ function followLine(fen, pv, colour) {
     } catch {
       break;
     }
-    gains.push(material(chess, colour) - start);
     positions.push(chess.fen());
+    gains.push(materialBalance(positions.at(-1), colour) - start);
   }
   const settledAt = findSettledPly(gains, moves);
   return { moves, positions, gains, settledAt, gain: settledAt === null ? null : gains[settledAt] };
@@ -160,10 +158,9 @@ function findPerpetualCheck({ chanceBefore, after, lossesLine, foe }) {
     : null;
 }
 
-function findThreat({ fen, foe, mover, threat, after }) {
+function findThreat({ fen, mover, threat, after }) {
   if (!threat?.pv?.length || threat.pv[0] !== after.pv[0]) return null;
-  const [pieces, , castling, , halfmoves, fullmoves] = fen.split(" ");
-  const line = followLine([pieces, foe, castling, "-", halfmoves, fullmoves].join(" "), threat.pv, mover);
+  const line = followLine(passTurn(fen), threat.pv, mover);
   const isReal = threat.mate > 0 || (line.gain !== null && line.gain <= -1);
   return line.moves[0] && isReal ? line : null;
 }
@@ -367,10 +364,9 @@ function findGainOfTime({ fen, best, bestLine, mover, foe }) {
   return target ? { kind: "gainsTime", soft: true, piece: target.type } : null;
 }
 
-function findBetterDefence({ fen, foe, mover, threat, best, bestLine }) {
+function findBetterDefence({ fen, mover, threat, best, bestLine }) {
   if (!threat?.pv?.length || !best) return null;
-  const [pieces, , castling, , halfmoves, fullmoves] = fen.split(" ");
-  const line = followLine([pieces, foe, castling, "-", halfmoves, fullmoves].join(" "), threat.pv, mover);
+  const line = followLine(passTurn(fen), threat.pv, mover);
   const isSerious = threat.mate > 0 || (line.gain !== null && line.gain <= -3);
   const [first] = line.moves;
   return first && isSerious && bestLine.moves[1]?.san !== first.san

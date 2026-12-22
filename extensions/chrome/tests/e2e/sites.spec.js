@@ -8,7 +8,7 @@ import {
   test,
   turnSpectatorIntoPlayer,
 } from "./fixtures.js";
-import { findMisplacedText } from "./text-fit.js";
+import { findMisplacedText } from "./measure.js";
 
 const BOT_CHECK_TIMEOUT_MS = 5 * 60_000;
 const LOADING_TIMEOUT_MS = 30_000;

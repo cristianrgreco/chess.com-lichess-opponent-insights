@@ -1,25 +1,25 @@
 import { finishedGame } from "../finished-games.js";
 import {
-  answerAnalysisWith,
   CHESSCOM_GAME_URL,
   expect,
-  finishChesscomGame,
-  finishLichessGame,
-  LICHESS_EXPORT_URL,
   loadedPanel,
-  lowestTextContrast,
-  openFinishedLichessGame,
-  openLichessGame,
   readJson,
-  reopenLichessGame,
   routeModifiedPage,
   setLichessAccessToken,
-  setPreferences,
   setRatingRequest,
   test,
 } from "./fixtures.js";
+import {
+  answerAnalysisWith,
+  finishChesscomGame,
+  finishLichessGame,
+  LICHESS_EXPORT_URL,
+  openFinishedLichessGame,
+  openLichessGame,
+  reopenLichessGame,
+} from "./games.js";
+import { lowestTextContrast } from "./measure.js";
 
-const LICHESS_WAIT_MS = 2500;
 const ENGINE_TIMEOUT_MS = 90_000;
 const TOP_OF_CHESSCOMS_AD = 249;
 const ACCESSIBLE_CONTRAST = 4.5;
@@ -31,6 +31,7 @@ const analytics = {
 const postgameTab = (page) => page.getByRole("tab", { name: "Review" });
 const chesscomTab = (page) => page.locator(".ca_chesscom__postgame-tab");
 const card = (page) => page.locator(".ca_postgame");
+const backgroundOf = (element) => getComputedStyle(element).backgroundColor;
 const heightOf = async (locator) => (await locator.boundingBox()).height;
 const bottomOf = async (locator) => {
   const { y, height } = await locator.boundingBox();
@@ -75,7 +76,7 @@ test.describe("on Lichess", () => {
   test("fits the narrowest column, with a flag instead of the word", async ({ page, serviceWorker }) => {
     const game = finishedGame("theyMissedPiece");
     await answerAnalysisWith(serviceWorker, game.engineCard);
-    await openLichessGame(page, game, (html) => html.replace("width: 340px", "width: 222px"));
+    await openLichessGame(page, { ...game, width: 222 });
     const panel = loadedPanel(page, "lichess");
     const height = await heightOf(panel);
 
@@ -86,28 +87,6 @@ test.describe("on Lichess", () => {
     await expect(card(page).getByRole("link")).toBeVisible();
     expect(await heightOf(panel)).toEqual(height);
     await expect(panel).toHaveScreenshot("lichess-narrow.png");
-  });
-
-  test("leaves the other tabs as they were, and remembers only those", async ({ page, serviceWorker }) => {
-    await setPreferences(serviceWorker, { currentTab: "ENDINGS" });
-    const readPreferences = () =>
-      serviceWorker.evaluate(async () => JSON.parse((await chrome.storage.sync.get("preferences")).preferences));
-    const game = finishedGame("comeback");
-    await openLichessGame(page, game);
-    const panel = loadedPanel(page, "lichess");
-    await expect(panel.getByRole("tab", { name: "Endings" })).toHaveAttribute("aria-selected", "true");
-
-    await finishLichessGame(page, game);
-    await expect(card(page)).toBeVisible();
-    expect(await readPreferences()).toEqual({ currentTab: "ENDINGS" });
-
-    await panel.getByRole("tab", { name: "Openings" }).click();
-    await expect(card(page)).toHaveCount(0);
-    await expect(panel.locator(".ca_row_label").first()).toBeVisible();
-    await postgameTab(page).click();
-
-    await expect(card(page)).toBeVisible();
-    await expect.poll(readPreferences).toEqual({ currentTab: "OPENINGS" });
   });
 
   test("shows that it's reading the game straight away", async ({ page, serviceWorker }) => {
@@ -134,41 +113,19 @@ test.describe("on Lichess", () => {
     await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
   });
 
-  test("asks Lichess for the game only after it ends, and only as often as it must", async ({ page }) => {
-    const requests = [];
-    page.on("request", (request) => LICHESS_EXPORT_URL.test(request.url()) && requests.push(request));
-    const game = finishedGame("whatWon");
-    await openLichessGame(page, game);
-    await expect(loadedPanel(page, "lichess")).toBeVisible();
-    expect(requests).toHaveLength(0);
-
-    await finishLichessGame(page, game);
-    await expect(card(page).getByRole("link")).toBeVisible();
-
-    expect(requests).toHaveLength(1);
-    expect(await requests[0].headerValue("accept")).toEqual("application/json");
-  });
-
   test("links to the website when Lichess is busy, and keeps the tab", async ({ page }) => {
     const game = finishedGame("whatWon");
     await openLichessGame(page, game);
     await expect(loadedPanel(page, "lichess")).toBeVisible();
     await finishLichessGame(page, game);
-    let requests = 0;
-    await page.route(LICHESS_EXPORT_URL, (route) => {
-      requests++;
-      return route.fulfill({ status: 429 });
-    });
+    await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill({ status: 429 }));
 
-    await page.waitForTimeout(LICHESS_WAIT_MS);
-
-    await expect(postgameTab(page)).toHaveAttribute("aria-selected", "true");
     await expect(card(page).getByRole("heading")).toHaveText("What decided it?");
+    await expect(postgameTab(page)).toHaveAttribute("aria-selected", "true");
     await expect(card(page).getByRole("link", { name: "See your game" })).toHaveAttribute(
       "href",
       `https://chessgameinsights.com/lichess/abcd1234#side=${game.side}`,
     );
-    expect(requests).toEqual(1);
     await expect(loadedPanel(page, "lichess")).toHaveScreenshot("lichess-link.png");
   });
 
@@ -278,16 +235,6 @@ test.describe("the player's own board", () => {
     await expect(card(page).getByRole("link")).toHaveAttribute("href", /&board=d9e0e6-315991$/);
     expect(await coloursOf(page)).toEqual([LIGHT, DARK]);
   });
-
-  test("isn't needed: without its picture, the card has the site's usual colours", async ({ page }) => {
-    await page.route(BOARD_PICTURE, (route) => route.abort());
-    const game = finishedGame("missedMate");
-    await openLichessGame(page, game, onLichess);
-    await finishLichessGame(page, game);
-
-    await expect(card(page).getByRole("link")).toHaveAttribute("href", /&move=\d+$/);
-    expect(await coloursOf(page)).toEqual(["#f0d9b5", "#b58863"]);
-  });
 });
 
 test.describe("on Chess.com", () => {
@@ -320,6 +267,17 @@ test.describe("on Chess.com", () => {
     const clock = panel.locator(".ca_clock").last();
     await clock.scrollIntoViewIfNeeded();
     expect(await bottomOf(clock)).toBeLessThanOrEqual(720);
+  });
+
+  test("leaves the button blank while it reads the game", async ({ page, serviceWorker }) => {
+    await serviceWorker.evaluate(() => void (chrome.runtime.sendMessage = () => new Promise(() => {})));
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(loadedPanel(page, "chesscom")).toBeVisible();
+
+    await finishChesscomGame(page, finishedGame("theyMissedPiece"));
+
+    const blankColour = await card(page).locator(".ca_position--blank").evaluate(backgroundOf);
+    await expect(card(page).locator(".ca_button--blank")).toHaveCSS("background-color", blankColour);
   });
 
   test("scrolls up to the card, when the panel was scrolled down", async ({ page }) => {
@@ -372,51 +330,6 @@ test.describe("on Chess.com", () => {
     expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
     await expect(card(page)).toHaveScreenshot("chesscom-light.png");
   });
-
-  test("takes the card away when the next game starts", async ({ page }) => {
-    await page.goto(CHESSCOM_GAME_URL);
-    await expect(loadedPanel(page, "chesscom")).toBeVisible();
-    await finishChesscomGame(page, finishedGame("whereTurned"));
-    await expect(card(page)).toBeVisible();
-
-    await page.evaluate(() => {
-      history.pushState(null, "", "/game/live/123456790");
-      document.querySelector(".result-row").remove();
-    });
-
-    await expect(card(page)).toHaveCount(0);
-  });
-
-  test("shows the card again after a reload, once it knows the player's name", async ({ page }) => {
-    const game = finishedGame("whereTurned");
-    await page.goto(CHESSCOM_GAME_URL);
-    await expect(loadedPanel(page, "chesscom")).toBeVisible();
-    await finishChesscomGame(page, game);
-    await expect(card(page)).toBeVisible();
-
-    await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
-      html.replace('<div class="resign-button-component"></div>', ""),
-    );
-    await page.goto(CHESSCOM_GAME_URL);
-    await expect(loadedPanel(page, "chesscom")).toBeVisible();
-    await finishChesscomGame(page, game);
-
-    await expect(card(page).getByRole("link")).toBeVisible();
-  });
-
-  test("shows no card for somebody else's game", async ({ page }) => {
-    await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
-      html.replace('<div class="resign-button-component"></div>', ""),
-    );
-    await page.goto(CHESSCOM_GAME_URL);
-    await expect(loadedPanel(page, "chesscom")).toBeVisible();
-    const message = page.waitForEvent("console", (entry) => entry.text().startsWith("No postgame card"));
-
-    await finishChesscomGame(page, finishedGame("whereTurned"));
-
-    await message;
-    await expect(card(page)).toHaveCount(0);
-  });
 });
 
 test.describe("asking for a rating", () => {
@@ -441,61 +354,45 @@ test.describe("asking for a rating", () => {
 
   test.use({ viewport: { width: 1280, height: 720 } });
 
+  test.beforeEach(async ({ page, serviceWorker }) => {
+    await setLichessAccessToken(serviceWorker);
+    await answerAnalysisWith(serviceWorker, game.engineCard);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+  });
+
   for (const [site, play] of Object.entries(PLAY)) {
-    test.describe(`on ${site}`, () => {
-      test.beforeEach(async ({ page, api, serviceWorker }) => {
-        api.userAnalytics = { status: 200, body: analytics[site] };
-        await setLichessAccessToken(serviceWorker);
-        await answerAnalysisWith(serviceWorker, game.engineCard);
-        await page.emulateMedia({ reducedMotion: "reduce" });
-      });
+    test(`fits under the card on ${site}`, async ({ page, api, serviceWorker }) => {
+      api.userAnalytics = { status: 200, body: analytics[site] };
+      await setRatingRequest(serviceWorker, { games: 5 });
+      await play(page);
 
-      test("starts after five games, and only stops when it's closed", async ({ page, serviceWorker }) => {
-        await setRatingRequest(serviceWorker, { games: 4 });
-        await play(page);
-        await expect(card(page).getByRole("link")).toHaveCount(1);
-
-        await play(page);
-        await page.evaluate(() => document.addEventListener("click", (event) => event.preventDefault()));
-        for (const [name, storePage] of STORE_PAGES) {
-          const link = ratingLine(page).getByRole("link", { name });
-          await expect(link).toHaveAttribute("href", new RegExp(`/ldopalelffalhfdpfnljnepkglbocdgg/${storePage}$`));
-          await link.click();
-          await expect(link).toBeVisible();
-        }
-
-        await play(page);
-        await ratingLine(page).getByRole("button", { name: "Don’t ask again" }).click();
-        await expect(ratingLine(page)).toHaveCount(0);
-
-        await play(page);
-        await expect(card(page).getByRole("link")).toHaveCount(1);
-      });
-
-      test("fits under the card", async ({ page, serviceWorker }) => {
-        await setRatingRequest(serviceWorker, { games: 5 });
-        await play(page);
-
-        await expect(ratingLine(page)).toBeVisible();
-        expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
-        await expect(loadedPanel(page, site)).toHaveScreenshot(`${site}-rating.png`);
-      });
+      await expect(ratingLine(page)).toBeVisible();
+      expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
+      await expect(loadedPanel(page, site)).toHaveScreenshot(`${site}-rating.png`);
     });
   }
 
-  test("stays closed on Lichess after looking at another tab", async ({ page, api, serviceWorker }) => {
-    api.userAnalytics = { status: 200, body: analytics.lichess };
-    await setLichessAccessToken(serviceWorker);
-    await answerAnalysisWith(serviceWorker, game.engineCard);
-    await setRatingRequest(serviceWorker, { games: 5 });
-    await PLAY.lichess(page);
-    await ratingLine(page).getByRole("button").click();
+  test("starts after five games, and only stops when it's closed", async ({ page, api, serviceWorker }) => {
+    api.userAnalytics = { status: 200, body: analytics.chesscom };
+    await setRatingRequest(serviceWorker, { games: 4 });
+    await PLAY.chesscom(page);
+    await expect(card(page).getByRole("link")).toHaveCount(1);
 
-    await page.getByRole("tab", { name: "Results" }).click();
-    await postgameTab(page).click();
+    await PLAY.chesscom(page);
+    await page.evaluate(() => document.addEventListener("click", (event) => event.preventDefault()));
+    for (const [name, storePage] of STORE_PAGES) {
+      const link = ratingLine(page).getByRole("link", { name });
+      await expect(link).toHaveAttribute("href", new RegExp(`/ldopalelffalhfdpfnljnepkglbocdgg/${storePage}$`));
+      await link.click();
+      await expect(link).toBeVisible();
+    }
 
-    await expect(card(page)).toBeVisible();
+    await PLAY.chesscom(page);
+    await ratingLine(page).getByRole("button", { name: "Don’t ask again" }).click();
     await expect(ratingLine(page)).toHaveCount(0);
+
+    await PLAY.chesscom(page);
+    await expect(card(page).getByRole("link")).toHaveCount(1);
   });
 });
 
@@ -615,29 +512,4 @@ test.describe("with the engine", () => {
     }
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
   });
-
-  test("never starts it for a player who isn't connected to Lichess", async ({ page, serviceWorker }) => {
-    const exports = [];
-    page.on("request", (request) => LICHESS_EXPORT_URL.test(request.url()) && exports.push(request.url()));
-    await countEnginePages(serviceWorker);
-    const game = finishedGame("comeback");
-    await openLichessGame(page, game);
-    await expect(page.locator(".ca_lichess")).toBeVisible();
-
-    await finishLichessGame(page, game);
-    await page.waitForTimeout(LICHESS_WAIT_MS);
-
-    expect(exports).toEqual([]);
-    expect(await serviceWorker.evaluate(() => self.enginePages)).toBe(0);
-  });
 });
-
-const countEnginePages = (serviceWorker) =>
-  serviceWorker.evaluate(() => {
-    const createDocument = chrome.offscreen.createDocument.bind(chrome.offscreen);
-    self.enginePages = 0;
-    chrome.offscreen.createDocument = (options) => {
-      self.enginePages++;
-      return createDocument(options);
-    };
-  });

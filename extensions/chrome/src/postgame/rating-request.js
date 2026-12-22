@@ -1,21 +1,18 @@
+import { store } from "@/shared/storage.js";
+
+const RATING_REQUEST = "ratingRequest";
 const GAMES_BEFORE_ASKING = 5;
 
 export async function shouldAskForRating() {
   try {
-    const { ratingRequest = {} } = await chrome.storage.sync.get("ratingRequest");
-    const { isClosed = false, games = 0 } = ratingRequest;
+    const { [RATING_REQUEST]: saved = {} } = await chrome.storage.sync.get(RATING_REQUEST);
+    const { isClosed = false, games = 0 } = saved;
     if (isClosed || games >= GAMES_BEFORE_ASKING) return !isClosed;
-    await chrome.storage.sync.set({ ratingRequest: { games: games + 1 } });
+    await store("sync", RATING_REQUEST, { games: games + 1 });
   } catch (err) {
     console.log("Couldn't tell whether to ask for a rating", err);
   }
   return false;
 }
 
-export async function saveRatingRequestClosed() {
-  try {
-    await chrome.storage.sync.set({ ratingRequest: { isClosed: true } });
-  } catch (err) {
-    console.log("Couldn't remember to stop asking for a rating", err);
-  }
-}
+export const saveRatingRequestClosed = () => store("sync", RATING_REQUEST, { isClosed: true });

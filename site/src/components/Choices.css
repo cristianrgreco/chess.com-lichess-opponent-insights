@@ -1,0 +1,80 @@
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.choices__label {
+  margin-right: 4px;
+  font-size: var(--font-size-detail);
+}
+
+.choices__option {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: var(--pill-height);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--pill-height) / 2);
+  padding: 5px 13px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--font-size-detail);
+  cursor: pointer;
+}
+
+.choices__option small {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.choices__option:hover {
+  background: var(--field);
+}
+
+.choices__option[aria-pressed="true"] {
+  border-color: var(--good);
+  background: var(--chosen);
+}
+
+.choices__select {
+  position: relative;
+  display: inline-flex;
+}
+
+.choices__select::after {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid var(--text);
+  border-bottom: 2px solid var(--text);
+  content: "";
+  pointer-events: none;
+  translate: 0 -70%;
+  rotate: 45deg;
+}
+
+.choices__menu {
+  min-height: var(--pill-height);
+  border: 1px solid var(--line);
+  border-radius: calc(var(--pill-height) / 2);
+  padding: 5px 34px 5px 13px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--font-size-detail);
+  cursor: pointer;
+  appearance: none;
+}
+
+.choices__menu:hover {
+  background: var(--field);
+}
+
+.choices__menu--chosen {
+  border-color: var(--good);
+  background: var(--chosen);
+}

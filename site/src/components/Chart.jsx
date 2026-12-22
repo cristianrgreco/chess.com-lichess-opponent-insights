@@ -2,6 +2,7 @@ import { useId } from "react";
 import { hasClocks } from "@insights/game.js";
 import { useText } from "@/hooks/useText.js";
 import { moveName } from "@/text/describe.js";
+import "./Chart.css";
 
 const WIDTH = 1200;
 const HEIGHT = 130;

@@ -1,4 +1,5 @@
 import { useText } from "@/hooks/useText.js";
+import "./StepButtons.css";
 
 const STEPS = [
   { name: "first", shape: "M5 4h2v16H5zM19 4v16L9 12z", to: () => 0 },

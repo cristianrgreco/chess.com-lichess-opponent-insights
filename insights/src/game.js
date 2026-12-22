@@ -2,9 +2,10 @@ import { Chess } from "chess.js";
 import { colourToMove, materialBalance, toMove, toUci } from "./board.js";
 import { timeSpent } from "./clocks.js";
 
+export { SHORTEST_GAME } from "./board.js";
+
 const UCI = /^[a-h][1-8][a-h][1-8][nbrq]?$/;
 const SETTLING_PLIES = 4;
-export const SHORTEST_GAME = 10;
 
 export function createGame({ moves, clocks = [], finalClock = null, timeControl = null, side, site, ...details }) {
   const replayed = replay(moves);

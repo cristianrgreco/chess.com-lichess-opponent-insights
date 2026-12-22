@@ -1,13 +1,7 @@
 import fs from "node:fs";
 import { finishedGame, toLichessExport } from "../finished-games.js";
-import {
-  answerAnalysisWith,
-  CHESSCOM_GAME_URL,
-  fixture,
-  LICHESS_EXPORT_URL,
-  LICHESS_GAME_URL,
-  readJson,
-} from "./fixtures.js";
+import { CHESSCOM_GAME_URL, fixture, LICHESS_GAME_URL, readJson } from "./fixtures.js";
+import { answerAnalysisWith, LICHESS_EXPORT_URL } from "./games.js";
 
 const FULL_BOARD = 64;
 

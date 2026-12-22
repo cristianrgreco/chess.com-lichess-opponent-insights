@@ -1,3 +1,5 @@
+import "./GameFrame.css";
+
 export function GameFrame({ story, board, chart = null, children = null }) {
   return (
     <div className="game">

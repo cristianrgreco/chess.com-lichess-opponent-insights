@@ -2,6 +2,7 @@ import { Link } from "@/components/Link.jsx";
 import { useBoardColours } from "@/hooks/useBoards.js";
 import { useText } from "@/hooks/useText.js";
 import { siteName } from "@/text/describe.js";
+import "./PlayerPills.css";
 
 const SITES = ["chesscom", "lichess"];
 const CHANGE = "/?change=1";

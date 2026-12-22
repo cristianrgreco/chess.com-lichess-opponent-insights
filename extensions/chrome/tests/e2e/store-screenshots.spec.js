@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { readMessages } from "../chrome-messages.js";
+import { LANGUAGES, readMessages } from "../chrome-messages.js";
 import {
   CHESSCOM_GAME_URL,
   expect,
@@ -19,7 +19,7 @@ import { STORE_TEXTS } from "./store-texts.js";
 const SCENE_URL = "https://store.test/";
 const WEBSITE_PICTURES = ["solved", "habit-1", "habit-2", "habit-3", "habit-4"];
 
-for (const language of ["en", "ru"]) {
+for (const language of LANGUAGES) {
   test.describe(language, () => {
     test.use({ extensionLanguage: language, deviceScaleFactor: 3 });
 

@@ -1,4 +1,6 @@
-const USERNAME = "[data-test-element='user-tagline-username']";
+import { otherSide } from "@insights/board.js";
+import { readName } from "@/chesscom/read-name.js";
+
 const PLAYER_CONTROLS = ".resign-button-component, .draw-button-component";
 const MAIN_LINE = /^0-\d+$/;
 const TENTHS = 10;
@@ -21,11 +23,6 @@ function findWinner(document) {
   if (result === "0-1") return "black";
   return /^(?:½|1\/2)/.test(result ?? "") ? "nobody" : null;
 }
-
-const readName = (document, place) =>
-  document.querySelector(`.player-${place} ${USERNAME}`)?.textContent.trim() ?? null;
-
-const readChesscomPlayer = (document) => readName(document, "bottom");
 
 export function readFinishedChesscomGame(document, location, { wasPlaying, username = null }) {
   const winner = findWinner(document);
@@ -59,7 +56,7 @@ function isOwnGame(document, { winner, side, wasPlaying, username }) {
   const header = document.querySelector(".game-over-modal-header-component");
   const hasWon = header && !header.matches(".game-over-modal-header-whiteWon, .game-over-modal-header-blackWon");
   if (wasPlaying) return !header || winner === "nobody" || hasWon === (winner === side);
-  const isYourName = username !== null && readChesscomPlayer(document)?.toLowerCase() === username.toLowerCase();
+  const isYourName = username !== null && readName(document, "bottom")?.toLowerCase() === username.toLowerCase();
   return isYourName || (Boolean(hasWon) && winner === side);
 }
 
@@ -100,6 +97,6 @@ function readEnding(document, { result, side, lastMove }) {
   if (reason) return ENDINGS[reason] ?? "other";
   if (result === "drew") return "other";
   if (lastMove.endsWith("#")) return "checkmate";
-  const loser = result === "won" ? (side === "white" ? "black" : "white") : side;
+  const loser = result === "won" ? otherSide(side) : side;
   return readClock(document, loser) === 0 ? "time" : "resignation";
 }

@@ -1,3 +1,5 @@
+import { otherSide } from "@insights/board.js";
+
 const GAME_PATH = /^\/(?:game\/)?(\w{8})(?:\w{4})?(?:\/(?:white|black))?\/?$/;
 const RETRY_DELAYS_MS = [700, 1500, 3000, 6000, 12_000];
 const TOO_MANY_REQUESTS = 429;
@@ -23,7 +25,7 @@ export async function fetchFinishedLichessGame({ location, opponentColour }, sig
     if (response.status === TOO_MANY_REQUESTS) return null;
     const game = response.ok ? await response.json() : null;
     if (game && !["created", "started"].includes(game.status)) {
-      return { site: "lichess", side: opponentColour === "white" ? "black" : "white", export: game };
+      return { site: "lichess", side: otherSide(opponentColour), export: game };
     }
   }
   return null;

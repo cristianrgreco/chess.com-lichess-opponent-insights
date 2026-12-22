@@ -1,6 +1,27 @@
-import { expect } from "@playwright/test";
+import { test as base, expect } from "@playwright/test";
 import { encodeGame } from "../../../insights/src/handoff.js";
 import { readGames, toGame } from "../../../insights/tests/support/games.js";
+import { replayEngine } from "./recorded-engine.js";
+
+export { expect };
+
+export const test = base.extend({
+  hasRealEngine: [false, { option: true }],
+  context: async ({ context, hasRealEngine }, run) => {
+    if (!hasRealEngine) await replayEngine(context);
+    await run(context);
+  },
+  page: async ({ page }, run) => {
+    const mistakes = [];
+    page.on(
+      "console",
+      (message) => message.text().includes("Content Security Policy") && mistakes.push(message.text()),
+    );
+    page.on("pageerror", (error) => mistakes.push(error.message));
+    await run(page);
+    expect(mistakes).toEqual([]);
+  },
+});
 
 export const gameCalled = (id) => toGame(readGames().find((game) => game.id === id));
 
@@ -11,10 +32,20 @@ export function addressOf(game, { card = false, move = null, lang = "en" } = {})
 
 export const card = (page) => page.locator(".card").first();
 export const heading = (page) => card(page).getByRole("heading", { level: 2 });
+export const title = (page) => page.getByRole("heading", { level: 1 });
 
 export async function isExplained(page) {
   await expect(page.locator(".advice")).toBeVisible();
   await expect(page.getByText("Working out why")).toHaveCount(0);
+}
+
+export async function holdEngine(page) {
+  const { promise, resolve } = Promise.withResolvers();
+  await page.route("**/engine/*.js", async (route) => {
+    await promise;
+    await route.fallback();
+  });
+  return resolve;
 }
 
 export function playOn(board) {
@@ -24,6 +55,3 @@ export function playOn(board) {
     await press(to);
   };
 }
-
-export const rememberPlayer = (page) =>
-  page.addInitScript(() => localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" })));

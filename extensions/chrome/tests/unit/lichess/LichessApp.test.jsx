@@ -1,20 +1,22 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import LichessApp from "@/lichess/LichessApp.jsx";
-import { api } from "@/shared";
+import * as api from "@/shared/api.js";
 import { ApiError } from "@/shared/api.js";
-import { createAnalytics, createAnalyticsWithoutGames } from "../analytics.js";
+import { createAnalytics, createAnalyticsWithoutGames } from "../../analytics.js";
+import { finishedGame, toLichessExport } from "../../finished-games.js";
+import { createStorageArea } from "../chrome-storage.js";
 
 vi.mock("@/shared/api", async (importOriginal) => ({
   ...(await importOriginal()),
   fetchUserAnalytics: vi.fn(),
 }));
 
-vi.stubGlobal("chrome", { ...chrome, runtime: { getURL: (path) => path } });
-
+const extension = chrome;
 const gameInfo = { user: "me", opponent: "opponent", opponentColour: "black", gameType: "blitz" };
 
-let port;
+let background;
+let storage;
 let width;
 
 vi.stubGlobal(
@@ -30,27 +32,31 @@ vi.stubGlobal(
   },
 );
 
-function createPort() {
-  const listeners = new Set();
+function createBackground() {
+  const waiting = new Map();
   return {
-    postMessage: vi.fn(),
-    onMessage: {
-      addListener: (listener) => listeners.add(listener),
-      removeListener: (listener) => listeners.delete(listener),
-    },
-    receive: (message) => act(async () => listeners.forEach((listener) => listener(message))),
+    sendMessage: vi.fn(({ action }) => new Promise((resolve) => waiting.set(action, resolve))),
+    answer: (action, answer) => act(async () => waiting.get(action)(answer)),
   };
 }
 
+const openPanel = () => render(<LichessApp gameInfo={gameInfo} />);
+
 beforeEach(() => {
   width = 316;
-  port = createPort();
+  background = createBackground();
+  storage = createStorageArea();
+  vi.stubGlobal("chrome", {
+    ...extension,
+    runtime: { ...extension.runtime, sendMessage: background.sendMessage },
+    storage: { sync: storage },
+  });
   api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
-  render(<LichessApp port={port} gameInfo={gameInfo} />);
+  openPanel();
 });
 
-const signIn = () => port.receive({ action: "GET_LICHESS_ACCESS_TOKEN", payload: { value: "token" } });
-const signOut = (message) => port.receive({ action: "GET_LICHESS_ACCESS_TOKEN", payload: undefined, ...message });
+const signIn = () => background.answer("GET_LICHESS_ACCESS_TOKEN", { accessToken: { value: "token" } });
+const signOut = ({ expired = false } = {}) => background.answer("GET_LICHESS_ACCESS_TOKEN", { expired });
 const tab = (name) => screen.getByRole("tab", { name });
 const openTab = (name) => act(async () => tab(name).click());
 const selectedTab = () => screen.getByRole("tab", { selected: true }).textContent;
@@ -62,7 +68,7 @@ describe("signing in", () => {
   test("doesn't ask to sign in before knowing whether it is needed", () => {
     expect(screen.queryByRole("button", { name: /connect/i })).not.toBeInTheDocument();
     expect(screen.getByText("Looking up their games")).toBeInTheDocument();
-    expect(port.postMessage).toHaveBeenCalledWith({ action: "GET_LICHESS_ACCESS_TOKEN" });
+    expect(background.sendMessage).toHaveBeenCalledWith({ action: "GET_LICHESS_ACCESS_TOKEN" });
   });
 
   test("previews the tabs when there is no access token", async () => {
@@ -90,11 +96,11 @@ describe("signing in", () => {
     await signOut();
     await act(async () => screen.getByRole("button", { name: "Connect with Lichess" }).click());
 
-    expect(port.postMessage).toHaveBeenCalledWith({ action: "AUTH_LICHESS", payload: { user: "me" } });
+    expect(background.sendMessage).toHaveBeenCalledWith({ action: "AUTH_LICHESS", payload: { user: "me" } });
     expect(screen.getByRole("heading", { name: "Waiting for Lichess" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Waiting…" })).toBeDisabled();
 
-    await port.receive({ action: "AUTH_LICHESS", payload: { value: "token" } });
+    await background.answer("AUTH_LICHESS", { accessToken: { value: "token" } });
 
     expect(api.fetchUserAnalytics.mock.lastCall[4]).toEqual("token");
     expect(screen.getByText("Last 60 games")).toBeInTheDocument();
@@ -103,7 +109,7 @@ describe("signing in", () => {
   test("offers to try again when signing in fails", async () => {
     await signOut();
     await act(async () => screen.getByRole("button", { name: "Connect with Lichess" }).click());
-    await port.receive({ action: "AUTH_LICHESS", payload: undefined, error: "The user did not approve access." });
+    await background.answer("AUTH_LICHESS", {});
 
     expect(screen.getByRole("alert")).toHaveTextContent("That didn’t connect");
     expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
@@ -114,7 +120,23 @@ describe("signing in", () => {
     await signIn();
 
     expect(screen.getByRole("heading", { name: "Time to reconnect" })).toBeInTheDocument();
-    expect(port.postMessage).toHaveBeenCalledWith({ action: "CLEAR_LICHESS_ACCESS_TOKEN" });
+    expect(background.sendMessage).toHaveBeenCalledWith({ action: "CLEAR_LICHESS_ACCESS_TOKEN" });
+  });
+
+  test("offers to try again on a page left open while the extension was updated", async () => {
+    await signOut();
+    const invalidated = () => {
+      throw new Error("Extension context invalidated.");
+    };
+    vi.stubGlobal("chrome", {
+      i18n: { getMessage: invalidated },
+      runtime: { getURL: invalidated, sendMessage: invalidated },
+    });
+
+    await act(async () => screen.getByRole("button", { name: "Connect with Lichess" }).click());
+
+    expect(screen.getByRole("alert")).toHaveTextContent("That didn’t connect");
+    expect(screen.getByRole("button", { name: "Try again" })).toBeEnabled();
   });
 });
 
@@ -177,25 +199,24 @@ describe("tabs", () => {
     ]);
   });
 
-  test("remembers the tab", async () => {
+  test("opens the last used tab on the next page", async () => {
     await signIn();
     await openTab("Endings");
+    cleanup();
 
-    expect(port.postMessage).toHaveBeenCalledWith({ action: "SAVE_PREFERENCES", payload: { currentTab: "ENDINGS" } });
-  });
-
-  test("opens the remembered tab", async () => {
+    openPanel();
     await signIn();
-    await port.receive({ action: "GET_PREFERENCES", payload: { currentTab: "CLOCK" } });
 
-    expect(selectedTab()).toEqual("Clock");
+    expect(selectedTab()).toEqual("Endings");
   });
 
   test.each(["STATS", "NOTES"])(
     "shows the results when the remembered tab is %s, which no longer exists",
     async (key) => {
+      cleanup();
+      storage.items.preferences = JSON.stringify({ currentTab: key });
+      openPanel();
       await signIn();
-      await port.receive({ action: "GET_PREFERENCES", payload: { currentTab: key } });
 
       expect(selectedTab()).toEqual("Results");
     },
@@ -318,5 +339,113 @@ describe("without insights", () => {
     await act(async () => screen.getByRole("button", { name: "Try again" }).click());
 
     expect(screen.getByText("Last 60 games")).toBeInTheDocument();
+  });
+});
+
+describe("after a game", () => {
+  const game = finishedGame("missedMate");
+  const card = {
+    words: { title: "You missed checkmate", text: "You had mate in one.", button: "Find the mate" },
+    position: "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+    side: "white",
+    address: "https://chessgameinsights.com/lichess/abcd1234#side=white",
+  };
+  let sendMessage;
+
+  const finish = () =>
+    act(async () => {
+      document.body.insertAdjacentHTML("beforeend", '<div class="result-wrap"><p class="result">1-0</p></div>');
+    });
+  const waitForLichess = () => act(async () => vi.runAllTimersAsync());
+  const link = () => screen.getByRole("link");
+  const savedTab = () => JSON.parse(storage.items.preferences).currentTab;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    window.history.replaceState(null, "", "/game/abcd1234");
+    sendMessage = vi.fn(async () => card);
+    const onMessage = { addListener() {}, removeListener() {} };
+    vi.stubGlobal("chrome", { ...chrome, runtime: { ...chrome.runtime, id: "extension", onMessage, sendMessage } });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(toLichessExport(game))),
+    );
+  });
+
+  afterEach(() => {
+    document.querySelector(".result-wrap")?.remove();
+    window.history.replaceState(null, "", "/");
+    vi.useRealTimers();
+  });
+
+  test("asks Lichess for the game once, and only after it ends", async () => {
+    await signIn();
+    await waitForLichess();
+    expect(fetch).not.toHaveBeenCalled();
+
+    await finish();
+    await waitForLichess();
+
+    expect(selectedTab()).toEqual("Review");
+    expect(link()).toHaveTextContent("Find the mate");
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      expect.stringMatching(/\/game\/export\/abcd1234\?/),
+      expect.objectContaining({ headers: { Accept: "application/json" } }),
+    );
+  });
+
+  test("links to the website when Lichess is busy, without asking again or starting the engine", async () => {
+    fetch.mockResolvedValue(new Response(null, { status: 429 }));
+    await signIn();
+    await finish();
+    await waitForLichess();
+
+    expect(selectedTab()).toEqual("Review");
+    expect(link()).toHaveAttribute("href", "https://chessgameinsights.com/lichess/abcd1234#side=white");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  test("asks for a rating under the card until it's closed, also after looking at another tab", async () => {
+    storage.items.ratingRequest = { games: 5 };
+    await signIn();
+    await finish();
+    await waitForLichess();
+    expect(screen.getByRole("link", { name: "Rate us" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Report a problem" })).toBeInTheDocument();
+
+    await act(async () => screen.getByRole("button", { name: "Don’t ask again" }).click());
+    await openTab("Results");
+    await openTab("Review");
+
+    expect(link()).toHaveTextContent("Find the mate");
+    expect(storage.items.ratingRequest).toEqual({ isClosed: true });
+  });
+
+  test("does nothing for a player who isn't connected to Lichess", async () => {
+    await signOut();
+    await finish();
+    await waitForLichess();
+
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  test("leaves the other tabs as they were, and remembers only those", async () => {
+    await signIn();
+    await openTab("Endings");
+    await finish();
+    await waitForLichess();
+    expect(selectedTab()).toEqual("Review");
+    expect(savedTab()).toEqual("ENDINGS");
+
+    await openTab("Openings");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(document.querySelector(".ca_row_label")).toBeVisible();
+
+    await openTab("Review");
+    expect(link()).toBeInTheDocument();
+    expect(savedTab()).toEqual("OPENINGS");
   });
 });
