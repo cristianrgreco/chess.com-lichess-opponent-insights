@@ -236,22 +236,19 @@ test("answers the capture that looks good against a better move", async ({ page 
 });
 
 test("uses the board colours on the card's link, and remembers them for that site", async ({ page }) => {
-  const colourOf = (name) =>
-    page
-      .locator(".board")
-      .first()
-      .evaluate((board, property) => getComputedStyle(board).getPropertyValue(property), name);
+  const board = page.locator(".board").first();
   await page.goto(`${addressOf(gameCalled("lichess-113"))}&board=d9e0e6-315991`);
-  await expect(heading(page)).toBeVisible();
-  expect([await colourOf("--square"), await colourOf("--square-dark")]).toEqual(["#d9e0e6", "#315991"]);
+  await isExplained(page);
+  await expect(board).toHaveCSS("--square", "#d9e0e6");
+  await expect(board).toHaveCSS("--square-dark", "#315991");
 
   await page.goto(addressOf(gameCalled("lichess-204")));
-  await expect(heading(page)).toBeVisible();
-  expect(await colourOf("--square-dark")).toEqual("#315991");
+  await isExplained(page);
+  await expect(board).toHaveCSS("--square-dark", "#315991");
 
   await page.goto(addressOf(gameCalled("chesscom-031")));
-  await expect(heading(page)).toBeVisible();
-  expect(await colourOf("--square-dark")).toEqual("#739552");
+  await isExplained(page);
+  await expect(board).toHaveCSS("--square-dark", "#739552");
 });
 
 test("asks the engine only once for the same game", async ({ page }) => {
