@@ -10,6 +10,7 @@ import {
   losingMove,
   moveName,
 } from "@/text/describe.js";
+import "./Moments.css";
 
 const LOSING_TEXTS = { decided: "decidedIt", letGo: "letItGo", lostLead: "lostTheLead" };
 

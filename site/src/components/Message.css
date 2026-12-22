@@ -1,0 +1,9 @@
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 620px;
+  padding: clamp(16px, 6vh, 64px) 0;
+  font-size: var(--font-size-lead);
+}

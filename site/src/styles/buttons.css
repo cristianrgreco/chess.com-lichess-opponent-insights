@@ -1,0 +1,68 @@
+.link-button {
+  border: 0;
+  padding: 10px 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 18px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--font-size-detail);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+:is(.card, .patterns, .notice) .button {
+  border-color: transparent;
+  background: var(--field);
+}
+
+.button:hover {
+  background: color-mix(in srgb, var(--field), var(--ink) 8%);
+}
+
+.button.button--main {
+  border-color: transparent;
+  background: var(--good);
+  color: var(--on-good);
+}
+
+.button.button--main:hover {
+  background: color-mix(in srgb, var(--good), var(--ink) 14%);
+}
+
+.button:disabled {
+  color: var(--text);
+  cursor: not-allowed;
+}
+
+.button.button--main:disabled {
+  background: color-mix(in srgb, var(--good) 28%, var(--card));
+  color: var(--text);
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.buttons:has(> .link-button) {
+  column-gap: 14px;
+}
+
+a.button {
+  text-decoration: none;
+}

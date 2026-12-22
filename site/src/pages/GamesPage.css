@@ -1,0 +1,71 @@
+.games {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.games__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: var(--card);
+}
+
+.games__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  margin-top: 18px;
+}
+
+.games__group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.games__group-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.games__group-heading span {
+  font-size: var(--font-size-detail);
+}
+
+.games__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  list-style: none;
+}
+
+.games__older {
+  align-self: center;
+}
+
+@media (width >= 1150px) {
+  .games__heading {
+    flex-wrap: nowrap;
+  }
+
+  .games__heading > :not(.players) {
+    flex: none;
+  }
+}

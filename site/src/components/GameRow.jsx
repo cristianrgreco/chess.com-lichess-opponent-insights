@@ -3,6 +3,7 @@ import { Board } from "@/components/Board.jsx";
 import { Link } from "@/components/Link.jsx";
 import { useText } from "@/hooks/useText.js";
 import { describeHeadline, describeOpponent, describeResult } from "@/text/describe.js";
+import "./GameRow.css";
 
 const RESULT_TONES = { won: "good", lost: "bad", drew: "" };
 

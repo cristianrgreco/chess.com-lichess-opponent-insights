@@ -1,0 +1,48 @@
+.compared {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.compared__side {
+  width: 100%;
+}
+
+.dots__strip {
+  position: relative;
+  height: 32px;
+  margin: 0 9px;
+}
+
+.dots__strip::before {
+  position: absolute;
+  inset: 15px -9px auto;
+  height: 2px;
+  background: var(--field);
+  content: "";
+}
+
+.dots__dot {
+  position: absolute;
+  top: 11px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--text);
+  opacity: 0.55;
+}
+
+.dots__dot--below {
+  --dot: var(--bad);
+}
+
+.dots__dot--this {
+  top: 7px;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  background: var(--dot, var(--good));
+  opacity: 1;
+}

@@ -1,0 +1,97 @@
+.chances {
+  --chart-height: 64px;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chances__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  font-size: var(--font-size-detail);
+}
+
+.chances__slider {
+  position: absolute;
+  inset: auto 0 0;
+  width: 100%;
+  height: var(--chart-height);
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chances:has(.chances__slider:focus-visible) .chart {
+  outline: 3px solid var(--cursor);
+  outline-offset: 2px;
+}
+
+.pace {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chart,
+.times {
+  display: block;
+  width: 100%;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.chart {
+  height: var(--chart-height);
+  border-radius: 5px;
+  background: var(--track);
+}
+
+.times {
+  height: 46px;
+}
+
+.chart__area {
+  fill: var(--area);
+}
+
+.chart__middle {
+  stroke: var(--mute);
+  stroke-dasharray: 3 5;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart__turn,
+.chart__cursor {
+  stroke-width: 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart__turn--good {
+  stroke: var(--good);
+}
+
+.chart__turn--bad {
+  stroke: var(--bad);
+}
+
+.chart__cursor {
+  stroke: var(--cursor);
+  stroke-width: 3;
+}
+
+.times__bar {
+  fill: var(--mute);
+}
+
+.times__bar--yours {
+  fill: var(--text);
+}
+
+.times__bar--turn {
+  fill: var(--bad);
+}

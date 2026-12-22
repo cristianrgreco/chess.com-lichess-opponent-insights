@@ -1,3 +1,5 @@
+import "./Message.css";
+
 export function Message({ title, children, action = null }) {
   return (
     <div className="message" role="status">

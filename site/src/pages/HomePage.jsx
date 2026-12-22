@@ -21,6 +21,7 @@ import {
   describeSwing,
   moveName,
 } from "@/text/describe.js";
+import "./HomePage.css";
 
 const PICTURES = import.meta.glob("@extension/readme/chesscom-*.png", {
   eager: true,
