@@ -29,6 +29,8 @@ If the job fails:
 - **After the upload:** the store's draft holds the new package, so the user can submit it themselves with **Submit for review** in the [Developer Dashboard](https://chrome.google.com/webstore/devconsole), choosing to publish once approved.
 - **Before the upload:** re-running uses the workflow from the tagged commit, so it fails the same way if the workflow is at fault. Fix the workflow on `main`, upload with `gh workflow run chrome-extension.yml --ref main`, then have the user press **Submit for review**.
 
-## 3. After the review
+## 3. Finish without waiting for the review
 
-Reviews have taken from about 10 minutes to about a day. The `check-production` skill shows which version the store serves. Once the new one is live, check production with that skill, and do anything that was waiting for it, such as pull requests marked to merge once the new version is live in the store.
+The release is done once the store reports **pending review**. A review takes from about 10 minutes to about a day, and Google emails the user when it's over. Don't watch the store or poll it for the new version. Tell the user that it's submitted, list what's left to do once it's live, such as pull requests marked to merge then, and finish.
+
+When the user says it's live, or asks, check production with the `check-production` skill, which also shows the version that the store serves. Then do what was on that list.
