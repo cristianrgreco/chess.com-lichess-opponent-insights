@@ -18,6 +18,7 @@ function trade({ gain, price }) {
 const isMinor = ({ piece, count }) => count === 1 && (piece === "n" || piece === "b");
 
 export default {
+  name: "English",
   locale: "en",
   pieces: Object.fromEntries(Object.entries(names).map(([piece, name]) => [piece, { name }])),
   trade,
@@ -371,6 +372,7 @@ export default {
     takingNoBetterForThem: "Taking your {piece:name} was no better for them.",
 
     tease_missesMate: "You had a forced mate in {moves} here. You played {move}.",
+    tease_missesMate_now: "You had checkmate here. You played {move}.",
     tease_missesPiece: "You could have won a {piece:name} here. You played {move}.",
     tease_missesPromotion: "You could have got a pawn through {within}. You played {move}.",
     tease_missesSacrifice: "You could have given up a piece to win their {piece:name} {within}. You played {move}.",
@@ -388,6 +390,7 @@ export default {
     teaseTheir_allowsMate: "Their {move} gave you a forced mate in {moves}.",
     teaseTheir_allowsMate_now: "Their {move} gave you mate at once.",
     teaseTheir_losesMaterial: "Their {move} let you win {trade} {within}.",
+    teaseTheir_promotion: "Their {move} let you get a pawn through {within}.",
     teaseTheir_allowsSacrifice: "Their {move} let you give up a piece to win their {piece:name} {within}.",
     teaseTheir_trapped: "Their {move} left their {piece:name} on {square} without a safe square.",
     teaseTheir_kingAttack: "Their {move} let you get at their king.",

@@ -2,6 +2,7 @@ import { ENGINE_LICENCE, ENGINE_SOURCE, ISSUES_URL, SOURCE_URL } from "@/config.
 import { Link } from "@/components/Link.jsx";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { useText } from "@/hooks/useText.js";
+import "./AboutPage.css";
 
 export function AboutPage() {
   const { t } = useText();

@@ -1,4 +1,4 @@
-import { toFlag, USUAL_COLOURS } from "@site/board-colours.js";
+import { toFlag, USUAL_COLOURS } from "@site/board/colours.js";
 import { shouldAskForRating } from "@/postgame/rating-request.js";
 import { readBoardColours } from "@/postgame/read-board-colours.js";
 import { locale } from "@/shared/i18n.js";

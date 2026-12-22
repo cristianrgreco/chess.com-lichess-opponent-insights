@@ -1,4 +1,4 @@
-import { analyseGame } from "@insights/analysis.js";
+import { LEVELS } from "@insights/story.js";
 import {
   describeAdvice,
   describeClock,
@@ -9,14 +9,12 @@ import {
   describeOutcome,
   describeReason,
   formatTimeControl,
-  losingMove,
   nameMove,
-  slipBehindSuccess,
 } from "@/text/describe.js";
-import { isRepeatedByYourMiss, quizOf } from "@/game/moments.js";
+import { isRepeatedByYourMiss, losingMove, slipBehindSuccess } from "@/game/moments.js";
+import { quizOf } from "@/game/quiz.js";
 import { createText, LANGUAGES } from "@/text/index.js";
-import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
-import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
+import { analyseRecorded, recordedGames } from "../../../insights/tests/support/recorded-analysis.js";
 
 const GAMES_BY_STORY = {
   thrownAway: "chesscom-031",
@@ -44,21 +42,14 @@ const GAMES_BY_CARD = {
   longThink: "chesscom-082",
 };
 
-const answers = readAnswers();
 const PLURAL_FORM = /_(?:one|few|many|other)$/;
 const PLACEHOLDERS = /\{(\w+)(?::\w+)?\}/g;
+const SAME_DETAIL = { movesCount: "moves" };
 const LONGEST_HEADLINE = 50;
 
 let analysed;
 beforeAll(async () => {
-  analysed = await Promise.all(
-    readGames()
-      .filter(({ recorded }) => recorded)
-      .map(async (data) => {
-        const game = toGame(data);
-        return { game, analysis: await analyseGame(game, createRecordedEngine(game, answers[data.id])) };
-      }),
-  );
+  analysed = await Promise.all(recordedGames().map(({ id }) => analyseRecorded(id)));
 }, 60_000);
 
 const describeEverything = (text, game, analysis) => {
@@ -113,17 +104,17 @@ test("the recorded games tell every story, and every kind of card", () => {
 });
 
 test("both languages have the same messages, with the same details", () => {
-  const read = ({ messages }) =>
-    new Map(
-      Object.entries(messages).map(([key, message]) => [
-        key.replace(PLURAL_FORM, ""),
-        Array.from(new Set(Array.from(message.matchAll(PLACEHOLDERS), ([, name]) => name))).toSorted(),
-      ]),
-    );
-  const english = read(LANGUAGES.en);
-  const russian = read(LANGUAGES.ru);
+  const detailsOf = ({ messages }) => {
+    const details = {};
+    for (const [key, message] of Object.entries(messages)) {
+      const names = Array.from(message.matchAll(PLACEHOLDERS), ([, name]) => SAME_DETAIL[name] ?? name);
+      const name = key.replace(PLURAL_FORM, "");
+      details[name] = new Set([...(details[name] ?? []), ...names]);
+    }
+    return details;
+  };
 
-  expect([...russian.keys()].toSorted()).toEqual([...english.keys()].toSorted());
+  expect(detailsOf(LANGUAGES.ru)).toEqual(detailsOf(LANGUAGES.en));
 });
 
 test.each(Object.entries(LANGUAGES))("%s has every plural form that it uses", (code, { messages }) => {
@@ -205,6 +196,47 @@ test("never gives a puzzle's answer away before it's asked for", async () => {
     expect(moves, `${game.id} ${moment.ply}`).not.toContain(quiz.answer);
   });
   expect(puzzles).toBeGreaterThan(40);
+});
+
+const KINDS = Object.keys(LANGUAGES.en.messages).flatMap((key) => key.match(/^why_([A-Za-z]+)$/)?.[1] ?? []);
+const VARIANTS = {
+  allowsMate: [{ moves: 1 }, { moves: 3 }],
+  missesMate: [{ moves: 1 }, { moves: 3 }],
+  kingAttack: [{ checks: true }, { checks: false }],
+  better: [{}, { reply: null }],
+};
+const ANSWER = "e8=Q#";
+const OTHER = "Kh2";
+const PIECES = { piece: "n", by: "b", given: "r", betterPiece: "b", targets: ["k", "r"] };
+const TRADE = { gain: [{ piece: "n", count: 1 }], price: [] };
+
+const reasonFor = (kind, mine) => ({
+  ...PIECES,
+  ...TRADE,
+  kind,
+  within: 1,
+  square: kind === (mine ? "missesPromotion" : "promotion") ? "e8" : "a1",
+  best: mine ? ANSWER : OTHER,
+  reply: mine ? OTHER : ANSWER,
+  threat: mine ? OTHER : ANSWER,
+});
+
+describe.each(Object.keys(LANGUAGES))("in %s, before the answer is asked for", (code) => {
+  const text = createText(code);
+
+  test.each(KINDS.flatMap((kind) => (VARIANTS[kind] ?? [{}]).map((variant) => [kind, variant])))(
+    "%s %j doesn't give it away",
+    (kind, variant) => {
+      const [{ game }] = analysed;
+      for (const mine of [true, false]) {
+        const ply = game.moves.findIndex((move) => move.mine === mine);
+        const moment = { ply, mine, reason: { ...reasonFor(kind, mine), ...variant } };
+        for (const level of Object.values(LEVELS)) {
+          expect(describeReason(text, game, moment, level)).not.toContain("e8");
+        }
+      }
+    },
+  );
 });
 
 test("tells the whole reason once the answer is out", async () => {

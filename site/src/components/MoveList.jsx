@@ -1,6 +1,7 @@
 import { moveNumber } from "@insights/board.js";
 import { isMissedMate, toneOf } from "@/game/moments.js";
 import { useText } from "@/hooks/useText.js";
+import "./MoveList.css";
 
 export function MoveList({ game, analysis, position, onMove }) {
   const { t } = useText();

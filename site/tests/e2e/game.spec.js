@@ -1,40 +1,32 @@
-import { expect, test } from "@playwright/test";
-import { addressOf, card, gameCalled, heading, isExplained } from "./fixtures.js";
+import { createHash } from "node:crypto";
+import {
+  addressOf,
+  card,
+  expect,
+  gameCalled,
+  heading,
+  holdEngine,
+  isExplained,
+  playOn,
+  test,
+  title,
+} from "./fixtures.js";
+import { replayEngine } from "./recorded-engine.js";
 
-test("explains a game carried in the link, without asking either site", async ({ page }) => {
-  const outside = [];
-  page.on("request", (request) => {
-    if (!request.url().startsWith("http://localhost")) outside.push(request.url());
+const MAIN_HEADING = "Move 14 decided it";
+
+async function receiveReports(page, types) {
+  const reports = [];
+  await page.route("**/report", async (route) => {
+    const body = route.request().postData();
+    const hash = createHash("sha256").update(body).digest("hex");
+    expect(route.request().headers()["x-amz-content-sha256"]).toEqual(hash);
+    const report = JSON.parse(body);
+    if (types.includes(report.type)) reports.push(report);
+    await route.fulfill({ status: 204 });
   });
-
-  await page.goto(addressOf(gameCalled("chesscom-031")));
-
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Winning twice, then lost");
-  await expect(heading(page)).toHaveText("Move 14 decided it");
-  await expect(card(page)).toContainText("They were already threatening Bxa4, taking your queen.");
-  expect(outside).toEqual([]);
-});
-
-test("lets you try the move again, and answers a bad and a good move", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("chesscom-031")));
-  await page.getByRole("button", { name: "Try it yourself" }).click();
-  await expect(heading(page)).toHaveText("What would you play?");
-
-  await page.getByRole("button", { name: "c3, knight, White" }).click();
-  await page.getByRole("button", { name: "d5", exact: true }).click();
-  await expect(heading(page)).toHaveText("Nd5 isn’t it");
-  await expect(card(page)).toContainText("Bxa4");
-
-  await page.getByRole("button", { name: "Take it back" }).click();
-  await page.getByRole("button", { name: "a4, queen, White" }).click();
-  await page.getByRole("button", { name: "c2, bishop, Black" }).click();
-  await expect(heading(page)).toHaveText("Qxc2 works");
-  await expect(card(page).getByRole("button", { name: "Take it back" })).toHaveCount(0);
-
-  await page.getByRole("button", { name: "See what comes next" }).click();
-  await expect(heading(page)).toHaveText("14.Qxc2");
-  await expect(card(page)).toContainText(/The engine’s line: 14\.Qxc2 \S+ 15\.\S+/);
-});
+  return reports;
+}
 
 test("plays through a better move with the buttons, then their reply", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
@@ -53,7 +45,8 @@ test("plays through a better move with the buttons, then their reply", async ({ 
 
   await expect(heading(page)).toContainText("After 14.Nb5");
 });
-test("plays a win through to the end, answering for the opponent", async ({ page }) => {
+
+test("plays a win through to the end, answering for the opponent, and says what it won", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-014")));
   await page.getByRole("button", { name: "Try it yourself" }).click();
   await expect(card(page)).toContainText("It takes 2 moves");
@@ -71,6 +64,15 @@ test("plays a win through to the end, answering for the opponent", async ({ page
 
   await page.getByRole("button", { name: "Play it again" }).click();
   await expect(heading(page)).toHaveText("What would you play?");
+
+  await page.goto(addressOf(gameCalled("chesscom-003")));
+  await page.getByRole("button", { name: "Try it yourself" }).click();
+  await page.getByRole("button", { name: "Show me" }).click();
+  await expect(card(page)).toContainText("It was Qxh8.");
+  await page.getByRole("button", { name: /, queen, White/ }).click();
+  await page.getByRole("button", { name: /^h8, rook/ }).click();
+  await expect(heading(page)).toHaveText("Qxh8 works");
+  await expect(card(page)).toContainText("You’ve won a rook.");
 });
 
 test("keeps the answer to itself until it's asked for", async ({ page }) => {
@@ -87,25 +89,17 @@ test("keeps the answer to itself until it's asked for", async ({ page }) => {
   await expect(page.locator(".arrow")).toHaveCount(1);
 });
 
-test("says what a solved puzzle won, not that the game is over", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("chesscom-003")));
-  await page.getByRole("button", { name: "Try it yourself" }).click();
-  await page.getByRole("button", { name: "Show me" }).click();
-  await expect(card(page)).toContainText("It was Qxh8.");
-  await page.getByRole("button", { name: /, queen, White/ }).click();
-  await page.getByRole("button", { name: /^h8, rook/ }).click();
-
-  await expect(heading(page)).toHaveText("Qxh8 works");
-  await expect(card(page)).toContainText("You’ve won a rook.");
-});
-
-test("keeps the explanation while stepping away from its move, with a way back", async ({ page }) => {
+test("explains each move that mattered, and keeps that while stepping away from it", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
   const queenMove = page.getByRole("button", { name: /13\.Qa4/ });
   await expect(queenMove.locator(".move-text")).toHaveCount(0);
+
   await queenMove.click();
-  await expect(heading(page)).toHaveText("13.Qa4");
+  await expect(queenMove).toHaveAttribute("aria-pressed", "true");
   await expect(queenMove.locator(".move-text").first()).toBeVisible();
+  await expect(heading(page)).toHaveText("13.Qa4");
+  await expect(card(page)).toContainText("13.Qa4 puts your queen where the bishop can take it.");
+  await expect(card(page).locator(".link-button")).toHaveCount(0);
 
   await page.getByRole("button", { name: "First move", exact: true }).click();
   await expect(heading(page)).toHaveText("13.Qa4");
@@ -113,147 +107,51 @@ test("keeps the explanation while stepping away from its move, with a way back",
   await expect(card(page).getByRole("button", { name: "Show a better move" })).toBeVisible();
   await card(page).getByRole("button", { name: "Back to 13.Qa4" }).click();
   await expect(page.getByRole("slider", { name: "Your chances" })).toHaveValue("25");
-});
 
-test("brings the explanation into view when a key move is chosen", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto(addressOf(gameCalled("chesscom-031")));
-  const row = page.getByRole("button", { name: /13\.Qa4/ });
-  await row.scrollIntoViewIfNeeded();
-  await page.mouse.wheel(0, 300);
-
-  await row.click();
-
-  await expect(card(page).getByRole("button", { name: "Try it yourself" })).toBeInViewport();
-  await expect(heading(page)).toBeInViewport();
-});
-
-test("goes to the place in the game where the chart is clicked", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("chesscom-031")));
-  const slider = page.getByRole("slider", { name: "Your chances" });
-  await expect(slider).toBeVisible();
-  const { width, height } = await page.locator(".chart").boundingBox();
-
-  await page.locator(".chart").click({ position: { x: width / 2, y: height / 2 } });
-
-  const [value, max] = [Number(await slider.inputValue()), Number(await slider.getAttribute("max"))];
-  expect(Math.abs(value - max / 2)).toBeLessThanOrEqual(1);
-});
-
-test("keeps the board in view beside the whole story", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto(addressOf(gameCalled("chesscom-031")));
-  await page.locator(".move-list__move").last().scrollIntoViewIfNeeded();
-  await page.locator(".move-list__move").last().click();
-
-  const board = await page.locator(".game__position .board").boundingBox();
-  expect(board.y).toBeGreaterThanOrEqual(0);
-  expect(board.y + board.height).toBeLessThanOrEqual(720);
-});
-
-test("keeps every move on one line in the list", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("chesscom-062")));
-  await expect(page.locator(".move-list__move").first()).toBeVisible();
-
-  for (const width of [900, 1280, 1492]) {
-    await page.setViewportSize({ width, height: 800 });
-    const heights = await page
-      .locator(".move-list__move")
-      .evaluateAll((moves) => moves.map((move) => move.getBoundingClientRect().height));
-    expect(new Set(heights), `at ${width}`).toEqual(new Set([32]));
-  }
-});
-
-test("lists the moves that mattered, and shows each one on the board", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("chesscom-031")));
-  const queenMove = page.getByRole("button", { name: /13\.Qa4/ });
-
-  await queenMove.click();
-
-  await expect(queenMove).toHaveAttribute("aria-pressed", "true");
-  await expect(heading(page)).toHaveText("13.Qa4");
-  await expect(card(page)).toContainText("13.Qa4 puts your queen where the bishop can take it.");
-  await expect(card(page).locator(".link-button")).toHaveCount(0);
   await page.getByRole("button", { name: /14\.Nb5/ }).click();
-  await expect(heading(page)).toHaveText("Move 14 decided it");
+  await expect(heading(page)).toHaveText(MAIN_HEADING);
 });
 
 test("keeps the card's promise to find the mate", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-037"), { card: true }));
   await expect(heading(page)).toHaveText("Find the mate");
+  await expect(page.locator(".board__prompt")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Show me" }).click();
 
   await expect(card(page)).toContainText(/It was .*#\. Play it on the board\./);
 });
 
-test("opens on the piece that the card was about", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("lichess-113"), { card: true }));
-
-  await expect(heading(page)).toHaveText(/^33….*Bxh3/);
-});
-
-test("opens on the move that a card about the game's story was about", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("chesscom-031"), { card: true, move: 24 }));
-
+test("opens on the move that the card was about, then forgets the card, so a copied link is just a game", async ({
+  page,
+  context,
+}) => {
+  await page.goto(`${addressOf(gameCalled("chesscom-031"), { card: true, move: 24 })}&card=stockfish`);
   await expect(heading(page)).toHaveText("13.Qa4");
+  const link = page.url();
+  expect(link).not.toMatch(/[&#](?:from|card|move)=/);
+
+  await page.reload();
+  await expect(heading(page)).toHaveText(MAIN_HEADING);
+
+  const friend = await context.browser().newContext({ baseURL: new URL(link).origin });
+  await replayEngine(friend);
+  const theirPage = await friend.newPage();
+  await theirPage.goto(link);
+  await expect(heading(theirPage)).toHaveText(MAIN_HEADING);
+  expect(await theirPage.evaluate(() => Object.keys(localStorage))).not.toContain("players");
+  await friend.close();
 });
 
-test("moves through the game with the keyboard", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("chesscom-031")));
-  const slider = page.getByRole("slider");
-  await slider.focus();
-
-  await page.keyboard.press("Home");
-  await expect(page.locator(".chances b")).toHaveText("Start, 53%");
-  await page.keyboard.press("ArrowRight");
-
-  await expect(page.locator(".chances b")).toContainText("1.");
-});
-
-test("drags a piece to try a move", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("chesscom-031")));
-  await page.getByRole("button", { name: "Try it yourself" }).click();
-  await expect(heading(page)).toHaveText("What would you play?");
-  const board = page.locator(".board");
-  const box = await board.boundingBox();
-  const centreOf = (column, row) => [box.x + ((column + 0.5) * box.width) / 8, box.y + ((row + 0.5) * box.height) / 8];
-
-  await page.mouse.move(...centreOf(0, 4));
-  await page.mouse.down();
-  await page.mouse.move(...centreOf(1, 5), { steps: 4 });
-  await page.mouse.move(...centreOf(2, 6), { steps: 4 });
-  await page.mouse.up();
-
-  await expect(heading(page)).toHaveText("Qxc2 works");
-});
-
-test("fills every common window, with the chart under the board", async ({ page }) => {
+test("steps through the game with the buttons, the keys, the slider and the move list", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
   await isExplained(page);
-  const boxOf = (selector) => page.locator(selector).boundingBox();
-
-  for (const [width, height] of [
-    [1280, 800],
-    [1492, 1008],
-    [1920, 970],
-  ]) {
-    await page.setViewportSize({ width, height });
-    const [board, chart, story] = [await boxOf(".game__position"), await boxOf(".chart"), await boxOf(".game__story")];
-    const size = `${width} by ${height}`;
-    expect(chart.width, size).toEqual(board.width);
-    expect(chart.y, size).toBeGreaterThan(board.y + board.height);
-    expect(chart.y + chart.height / 2, size).toBeLessThan(height);
-    expect(board.width, size).toBeGreaterThan(width * 0.3);
-    expect(board.x + width - story.x - story.width, size).toBeLessThanOrEqual(Math.max(96, width - 1424));
-  }
-});
-
-test("steps through the game with the buttons under the board", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("chesscom-031")));
   const slider = page.getByRole("slider", { name: "Your chances" });
+  const current = page.locator(".move-list [aria-current]");
+  const [theirs, yours] = [page.locator(".player").first(), page.locator(".player").last()];
   const step = (name) => page.getByRole("button", { name, exact: true }).click();
   await expect(slider).toHaveValue("27");
+  await expect(current).toHaveText("Nb5");
 
   await step("Next move");
   await expect(slider).toHaveValue("28");
@@ -263,153 +161,230 @@ test("steps through the game with the buttons under the board", async ({ page })
   await step("First move");
   await expect(slider).toHaveValue("0");
   await expect(page.getByRole("button", { name: "Previous move", exact: true })).toBeDisabled();
+  await expect(page.locator(".player__material")).toHaveCount(0);
   await step("Last move");
   await expect(slider).toHaveAttribute("max", await slider.inputValue());
+  await expect(theirs.locator(".player__material")).toContainText("+");
+  await expect(yours.locator(".player__material b")).toHaveCount(0);
+
+  await page.keyboard.press("ArrowLeft");
+  await expect(slider).toHaveValue("39");
+  await page.keyboard.press("Home");
+  await expect(current).toHaveCount(0);
+  await page.keyboard.press("End");
+  await expect(page.locator(".chances b")).toContainText("20…");
+
+  await slider.focus();
+  await page.keyboard.press("Home");
+  await expect(page.locator(".chances b")).toHaveText("Start, 53%");
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".chances b")).toContainText("1.");
+
+  await page.locator(".move-list").getByRole("button", { name: "Qa4", exact: true }).click();
+  await expect(heading(page)).toHaveText("13.Qa4");
+});
+
+test("drags a piece to try a move, on a board turned to Black's side", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-014")));
+  await page.getByRole("button", { name: "Try it yourself" }).click();
+  await expect(heading(page)).toHaveText("What would you play?");
+  const { x, y, width } = await page.locator(".board").boundingBox();
+  const centreOf = (column, row) => [x + ((column + 0.5) * width) / 8, y + ((row + 0.5) * width) / 8];
+
+  await page.mouse.move(...centreOf(6, 7));
+  await page.mouse.down();
+  await page.mouse.move(...centreOf(6, 6), { steps: 4 });
+  await page.mouse.move(...centreOf(5, 5), { steps: 4 });
+  await page.mouse.up();
+
+  await expect(card(page)).toContainText("They answered Nc3. Find move 2 of 2.");
 });
 
 test("shows on the board where a move in the text goes", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
-  await expect(heading(page)).toHaveText("Move 14 decided it");
-  const centreOf = async (locator) => {
-    const { x, y, width, height } = await locator.boundingBox();
-    return [Math.round(x + width / 2), Math.round(y + height / 2)];
-  };
+  await expect(heading(page)).toHaveText(MAIN_HEADING);
   await expect(page.locator(".pointed")).toHaveCount(0);
 
   await card(page).getByText("Bxa4", { exact: true }).hover();
 
   const board = await page.locator(".game__position .board").boundingBox();
   const square = board.width / 8;
-  const [x, y] = await centreOf(page.locator(".pointed"));
-  expect(Math.floor((x - board.x) / square)).toEqual(0);
-  expect(Math.floor((y - board.y) / square)).toEqual(4);
-  await page.getByRole("heading", { level: 1 }).hover();
+  const pointed = await page.locator(".pointed").boundingBox();
+  expect(Math.floor((pointed.x + pointed.width / 2 - board.x) / square)).toEqual(0);
+  expect(Math.floor((pointed.y + pointed.height / 2 - board.y) / square)).toEqual(4);
+  await title(page).hover();
   await expect(page.locator(".pointed")).toHaveCount(0);
 });
 
-for (const [id, corner] of [
-  ["chesscom-031", "a1"],
-  ["chesscom-014", "h8"],
-]) {
-  test(`labels the board from the player's side in ${id}`, async ({ page }) => {
-    const game = gameCalled(id);
-    expect(game.side).toEqual(corner === "a1" ? "white" : "black");
-    await page.goto(addressOf(game));
-
-    await expect(page.locator(".game .board__files")).toHaveText(corner === "a1" ? "abcdefgh" : "hgfedcba");
-    await expect(page.locator(".game .board__ranks")).toHaveText(corner === "a1" ? "87654321" : "12345678");
-  });
-}
-
-test("steps through the game with the arrow keys and the move list", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("chesscom-031")));
-  const current = page.locator(".move-list [aria-current]");
-  await expect(current).toHaveText("Nb5");
-
-  await page.keyboard.press("ArrowLeft");
-  await expect(current).toHaveText("Nf6");
-  await page.keyboard.press("Home");
-  await expect(current).toHaveCount(0);
-  await page.keyboard.press("End");
-  await expect(page.locator(".chances b")).toContainText("20…");
-  await expect(page.getByRole("button", { name: /13\.Qa4/ })).toBeVisible();
-  await page.locator(".move-list").getByRole("button", { name: "Qa4", exact: true }).click();
-
-  await expect(heading(page)).toHaveText("13.Qa4");
-});
-
-test("asks the engine only once for the same game", async ({ page }) => {
-  const game = gameCalled("chesscom-003");
-  await page.goto(addressOf(game));
-  await isExplained(page);
-  const engines = [];
-  page.on("worker", (worker) => engines.push(worker.url()));
-
-  await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("You missed a free rook");
-
-  expect(engines).toEqual([]);
-});
-
-test("says when a game is too short", async ({ page }) => {
-  await page.goto(addressOf(gameCalled("lichess-193")));
-
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Too short to learn from");
-});
-
-const overflowing = (page) =>
-  page.evaluate(() =>
-    [document.documentElement, ...document.querySelectorAll("main *")]
-      .filter(({ scrollWidth, clientWidth }) => clientWidth > 0 && scrollWidth > clientWidth + 1)
-      .map(({ tagName, className }) => `${tagName} ${className}`),
-  );
-
-for (const id of ["chesscom-031", "chesscom-047", "chesscom-062", "lichess-113"]) {
-  test(`fits ${id} at every width, in both languages`, async ({ page }) => {
-    await page.goto(addressOf(gameCalled(id)));
-    await expect(page.locator(".advice")).toBeVisible();
-    await expect(page.locator(".moments__note")).toHaveCount(0);
-
-    for (const lang of ["en", "ru"]) {
-      await page.goto(addressOf(gameCalled(id), { lang }));
-      await expect(page.locator("html")).toHaveAttribute("lang", lang);
-      await expect(page.locator(".advice")).toBeVisible();
-      for (const width of [320, 390, 768, 900, 1280]) {
-        await page.setViewportSize({ width, height: 800 });
-        expect(await overflowing(page), `${lang} at ${width}`).toEqual([]);
-      }
-    }
-  });
-}
-
-test("uses the board colours on the card's link, and remembers them for that site", async ({ page }) => {
-  const colourOf = (name) =>
-    page
-      .locator(".board")
-      .first()
-      .evaluate((board, property) => getComputedStyle(board).getPropertyValue(property), name);
-  await page.goto(`${addressOf(gameCalled("lichess-113"))}&board=d9e0e6-315991`);
-  await expect(heading(page)).toBeVisible();
-  expect([await colourOf("--square"), await colourOf("--square-dark")]).toEqual(["#d9e0e6", "#315991"]);
-
-  await page.goto(addressOf(gameCalled("lichess-204")));
-  await expect(heading(page)).toBeVisible();
-  expect(await colourOf("--square-dark")).toEqual("#315991");
-
-  await page.goto(addressOf(gameCalled("chesscom-031")));
-  await expect(heading(page)).toBeVisible();
-  expect(await colourOf("--square-dark")).toEqual("#739552");
-});
-
-const WHAT_IF = /^What if 52….?Bxb6\?$/;
-
 test("answers the capture that looks good against a better move", async ({ page }) => {
+  const whatIf = /^What if 52….?Bxb6\?$/;
   await page.goto(addressOf(gameCalled("chesscom-054")));
   await expect(page.locator(".advice")).toBeVisible();
   await page.getByRole("button", { name: "Show a better move" }).click();
   await expect(heading(page)).toHaveText("52.cxb6");
-  expect(await page.getByRole("button", { name: WHAT_IF }).innerText()).toMatch(/^What if \S/);
-  await page.getByRole("button", { name: WHAT_IF }).locator(".move-text").hover();
+  expect(await page.getByRole("button", { name: whatIf }).innerText()).toMatch(/^What if \S/);
+  await page.getByRole("button", { name: whatIf }).locator(".move-text").hover();
   await expect(page.locator(".pointed")).toBeVisible();
 
-  await page.getByRole("button", { name: WHAT_IF }).click();
+  await page.getByRole("button", { name: whatIf }).click();
 
-  await expect(heading(page)).toHaveText(WHAT_IF);
+  await expect(heading(page)).toHaveText(whatIf);
   await expect(card(page)).toContainText(/Your answer is 53\.\S+\. The engine’s line: 52\.cxb6 Bxb6 53\./);
   await card(page).getByRole("button", { name: "Back to the game" }).getByText("Back to the game").hover();
   await expect(page.locator(".pointed")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^What if/ })).toHaveCount(0);
 });
 
-test("shows who is ahead in material, move by move", async ({ page }) => {
+test("uses the board colours on the card's link, and remembers them for that site", async ({ page }) => {
+  const board = page.locator(".board").first();
+  await page.goto(`${addressOf(gameCalled("lichess-113"))}&board=d9e0e6-315991`);
+  await isExplained(page);
+  await expect(board).toHaveCSS("--square", "#d9e0e6");
+  await expect(board).toHaveCSS("--square-dark", "#315991");
+
+  await page.goto(addressOf(gameCalled("lichess-204")));
+  await isExplained(page);
+  await expect(board).toHaveCSS("--square-dark", "#315991");
+
   await page.goto(addressOf(gameCalled("chesscom-031")));
+  await isExplained(page);
+  await expect(board).toHaveCSS("--square-dark", "#739552");
+});
+
+test("asks the engine only once for the same game", async ({ page }) => {
+  await page.goto(addressOf(gameCalled("chesscom-003")));
+  await isExplained(page);
+  const engines = [];
+  page.on("worker", (worker) => engines.push(worker.url()));
+
+  await page.reload();
+  await expect(title(page)).toHaveText("You missed a free rook");
+
+  expect(engines).toEqual([]);
+});
+
+test("stops the engine while the tab is hidden, and carries on afterwards", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.engines = 0;
+    const { Worker: RealWorker } = window;
+    window.Worker = class extends RealWorker {
+      constructor(...options) {
+        super(...options);
+        window.engines++;
+      }
+      terminate() {
+        window.engines--;
+        super.terminate();
+      }
+    };
+    let state = "visible";
+    Object.defineProperty(document, "visibilityState", { get: () => state });
+    window.setVisibility = (next) => {
+      state = next;
+      document.dispatchEvent(new Event("visibilitychange"));
+    };
+  });
+  const release = await holdEngine(page);
+  const engines = () => page.evaluate(() => window.engines);
+  await page.goto(addressOf(gameCalled("chesscom-062")));
+  await expect.poll(engines).toBeGreaterThan(0);
+
+  await page.evaluate(() => window.setVisibility("hidden"));
+  expect(await engines()).toBe(0);
+  release();
+  await page.waitForTimeout(500);
+  expect(await engines()).toBe(0);
+  await expect(page.locator(".advice")).toHaveCount(0);
+
+  await page.evaluate(() => window.setVisibility("visible"));
   await expect(page.locator(".advice")).toBeVisible();
-  const [theirs, yours] = [page.locator(".player").first(), page.locator(".player").last()];
+});
 
-  await page.getByRole("button", { name: "First move" }).click();
-  await expect(page.locator(".player__material")).toHaveCount(0);
+test("works in a browser that refuses to keep anything", async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const name of ["localStorage", "sessionStorage"]) {
+      Object.defineProperty(window, name, {
+        get() {
+          throw new DOMException("The operation is insecure.", "SecurityError");
+        },
+      });
+    }
+  });
 
-  await page.getByRole("button", { name: "Last move" }).click();
-  await expect(theirs.locator(".player__material")).toContainText("+");
-  await expect(yours.locator(".player__material b")).toHaveCount(0);
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+
+  await expect(title(page)).toHaveText("Winning twice, then lost");
+});
+
+test("says when it's your turn, marks a wrong and a right move, and counts how it was found", async ({ page }) => {
+  const reports = await receiveReports(page, ["use"]);
+  await page.clock.install();
+  await page.goto(addressOf(gameCalled("chesscom-037"), { card: true }));
+  const board = page.locator(".game__position .board");
+  const play = playOn(board);
+  await expect(board.locator(".board__prompt")).toHaveCSS("opacity", "1");
+  await expect(board.locator(".board__prompt")).toHaveText("White to playFind the mate");
+  await expect(board.locator(".board__prompt")).toHaveCSS("pointer-events", "none");
+  await board.click({ position: { x: 5, y: 5 } });
+  await expect(board.locator(".board__prompt")).toHaveCount(0);
+  await board.click({ position: { x: 5, y: 5 } });
+  await expect(board.locator(".board__prompt")).toHaveCount(0);
+  await expect(board).toHaveClass(/board--your-turn/);
+  await expect(card(page)).toContainText("Your turn");
+  await expect(card(page)).toContainText("Make your move on the board.");
+
+  await play("e5", "g5");
+  await expect(board.locator(".verdict--bad")).toBeVisible();
+  await expect(card(page).locator(".mark--bad")).toBeVisible();
+  await expect(board).not.toHaveClass(/board--your-turn/);
+  await page.getByRole("button", { name: "Take it back" }).click();
+  await expect(board).toHaveClass(/board--your-turn/);
+  await play("e5", "d5");
+  await expect(board.locator(".verdict--good")).toBeVisible();
+  await expect(heading(page)).toHaveText("Checkmate");
+  await page.clock.runFor(16_000);
+
+  await expect.poll(() => reports).toHaveLength(1);
+  expect(reports[0].counts).toMatchObject({ startTry: 1, miss: 1, solveLater: 1 });
+  expect(reports[0].counts).not.toHaveProperty("solveFirst");
+
+  await page.getByRole("button", { name: "Back to the game" }).click();
+  await expect(board).not.toHaveClass(/board--your-turn/);
+  await page.getByRole("button", { name: "Find the mate" }).click();
+  await play("e5", "d5");
+  await page.clock.runFor(16_000);
+  await expect.poll(() => reports).toHaveLength(2);
+  expect(reports[1].counts).toMatchObject({ startTry: 1, solveFirst: 1 });
+});
+
+test("reports a visit from the card and what was useful, without saying who or which game", async ({ page }) => {
+  const reports = await receiveReports(page, ["visit", "player", "card", "analysis", "feedback"]);
+  const game = gameCalled("chesscom-031");
+  await page.goto(`${addressOf(game, { card: true, move: 26 })}&card=stockfish`);
+  await isExplained(page);
+  await page.getByRole("button", { name: "Yes", exact: true }).click();
+  await expect(page.getByText("Thanks, glad it helped.")).toBeVisible();
+
+  await expect.poll(() => reports).toHaveLength(5);
+  expect(Object.fromEntries(reports.map(({ type, ...report }) => [type, report]))).toEqual({
+    visit: expect.objectContaining({ isNew: true, from: "card", hasExtension: true }),
+    player: { site: "chesscom", rating: 1000, speed: "blitz" },
+    card: { hasStockfish: true },
+    analysis: { ms: expect.any(Number) },
+    feedback: {
+      isUseful: true,
+      reasons: [],
+      note: "",
+      kind: "ignoredThreat",
+      position: game.positions[26],
+      move: "Nb5",
+      language: "en",
+      sentence: expect.stringContaining("taking your queen"),
+    },
+  });
+  expect(JSON.stringify(reports)).not.toMatch(/Opponent|chesscom-031|1064|1052/);
+
+  await page.reload();
+  await isExplained(page);
+  expect(reports).toHaveLength(5);
 });

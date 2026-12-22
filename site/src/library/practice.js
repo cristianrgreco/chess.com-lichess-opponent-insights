@@ -1,0 +1,49 @@
+import { turnOf } from "@/game/moments.js";
+import { quizOf } from "@/game/quiz.js";
+import { countPatterns, patternOf } from "@/library/patterns.js";
+
+export const SET_SIZE = 5;
+export const RESULTS = { first: "first", later: "later", shown: "shown" };
+
+const DAY = 86_400_000;
+const DAYS_UNTIL_AGAIN = { [RESULTS.first]: 14, [RESULTS.later]: 1, [RESULTS.shown]: 1 };
+
+const keyOf = ({ site, id, side }, ply) => [site, id, side, ply].join("/");
+export const dayOf = (date = new Date()) => Math.floor((date.getTime() - date.getTimezoneOffset() * 60_000) / DAY);
+
+function puzzleOf(game, storyOf, pattern) {
+  const analysis = game.result === "won" ? null : storyOf(game);
+  const moment = analysis && turnOf(analysis);
+  if (!moment?.mine || (pattern && patternOf(analysis) !== pattern)) return null;
+  const quiz = quizOf(game, analysis, moment);
+  return quiz?.answer ? { key: keyOf(game, moment.ply), game, analysis, moment, quiz } : null;
+}
+
+export const findPuzzles = (games, storyOf, pattern = null) =>
+  games.map((game) => puzzleOf(game, storyOf, pattern)).filter(Boolean);
+export const hasPuzzles = (games, storyOf) => games.some((game) => puzzleOf(game, storyOf));
+
+const isDue = (entry, today) => today - entry.day >= DAYS_UNTIL_AGAIN[entry.result];
+
+export function orderPuzzles(puzzles, practised, today = dayOf()) {
+  const seen = puzzles.filter(({ key }) => practised[key]?.day !== undefined);
+  const entryOf = ({ key }) => practised[key];
+  const oldestFirst = (a, b) => entryOf(a).day - entryOf(b).day;
+  const due = seen.filter((puzzle) => isDue(entryOf(puzzle), today)).toSorted(oldestFirst);
+  return [
+    ...due.filter((puzzle) => entryOf(puzzle).result !== RESULTS.first),
+    ...puzzles.filter((puzzle) => !seen.includes(puzzle)),
+    ...due.filter((puzzle) => entryOf(puzzle).result === RESULTS.first),
+  ];
+}
+
+export const countDue = (puzzles, practised, today = dayOf()) =>
+  puzzles.filter(({ key }) => {
+    const entry = practised[key];
+    return entry?.day !== undefined && entry.result !== RESULTS.first && isDue(entry, today);
+  }).length;
+
+export function lessonOf(puzzles) {
+  const [most] = countPatterns(puzzles.map(({ analysis }) => analysis));
+  return most ?? null;
+}

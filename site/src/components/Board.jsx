@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
-import { columnOf, followPieces, readPieces, rowOf, squareName } from "@/components/pieces.js";
-import { ARROWS, drawArrow, inkOn } from "@/board-colours.js";
+import { columnOf, followPieces, readPieces, rowOf, squareName } from "@/board/pieces.js";
+import { ARROWS, drawArrow, inkOn } from "@/board/colours.js";
 import { useBoardColours } from "@/hooks/useBoards.js";
 import { useText } from "@/hooks/useText.js";
+import "./Board.css";
 
 const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const FILES = [..."abcdefgh"];
@@ -237,9 +238,8 @@ function PlayableSquares({ squares, pieces, marks, onPick, canDrag }) {
   function describe(name) {
     const code = codes.get(name);
     if (!code) return name;
-    const forms = language.pieces[code.toLowerCase()];
     const side = t(code === code.toUpperCase() ? "white" : "black");
-    return t("square", { square: name, piece: forms.name ?? forms.nom, side });
+    return t("square", { square: name, piece: language.pieces[code.toLowerCase()].name, side });
   }
 
   return (

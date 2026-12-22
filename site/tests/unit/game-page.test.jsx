@@ -1,0 +1,99 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { encodeGame } from "@insights/handoff.js";
+import { App } from "@/App.jsx";
+import { sendReport } from "@/usage/reports.js";
+import { readBoards, readHasExtension, readPlayers } from "@/storage/saved.js";
+import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
+import { LINK_FROM_1_9_1 } from "../../../insights/tests/support/released-links.js";
+
+vi.mock("@/usage/reports.js", () => ({ sendReport: vi.fn() }));
+
+const title = (name) => screen.findByRole("heading", { level: 1, name });
+
+function open(address) {
+  window.history.replaceState(null, "", address);
+  render(<App />);
+}
+function openCarried(id) {
+  const game = recordedGame(id);
+  open(`/${game.site}/${id}?lang=en#${encodeGame(game)}`);
+}
+
+afterEach(() => vi.unstubAllGlobals());
+
+test("says when a game is too short", async () => {
+  openCarried("lichess-193");
+
+  expect(await title("Too short to learn from")).toBeVisible();
+});
+
+test("opens a link from version 1.9.1 of the extension on its move, in the player's colours", async () => {
+  vi.stubGlobal(
+    "Worker",
+    class {
+      postMessage() {}
+      terminate() {}
+    },
+  );
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response("")),
+  );
+  open(LINK_FROM_1_9_1);
+
+  expect(await screen.findByText("Some_body-1")).toBeVisible();
+  const board = screen.getByRole("img", { name: "Chess board" }).closest(".board");
+  expect(board.style.getPropertyValue("--square")).toEqual("#f0d9b5");
+  expect(board.style.getPropertyValue("--square-dark")).toEqual("#b58863");
+  const [pieces] = recordedGame("lichess-149").positions[58].split(" ");
+  expect(board.querySelectorAll(".piece")).toHaveLength(pieces.replace(/[^a-z]/gi, "").length);
+  expect(sendReport).toHaveBeenCalledWith({ type: "card", hasStockfish: true });
+  expect(readBoards()).toEqual({ lichess: "f0d9b5-b58863" });
+  expect(readPlayers()).toEqual({ lichess: "Some_body-1" });
+  expect(readHasExtension()).toBe(true);
+});
+
+test("says when the engine can't start, and counts it", async () => {
+  class BlockedWorker {
+    postMessage() {
+      queueMicrotask(() => this.onerror({ message: "blocked" }));
+    }
+    terminate() {}
+  }
+  vi.stubGlobal("Worker", BlockedWorker);
+
+  openCarried("chesscom-031");
+
+  expect(await title("The engine couldn’t start")).toBeVisible();
+  expect(sendReport).toHaveBeenCalledWith({ type: "analysis", ms: null });
+});
+
+const STARTED = {
+  id: "abcd1234",
+  variant: "standard",
+  status: "started",
+  players: { white: {}, black: {} },
+  moves: "",
+};
+const FINISHED = {
+  ...STARTED,
+  status: "resign",
+  winner: "white",
+  speed: "blitz",
+  players: { white: { user: { name: "Somebody" } }, black: { user: { name: "Opponent" } } },
+  moves: "e4 e5 Nf3",
+};
+
+test("says why a game can't be read, and reads it when asked again", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn().mockImplementation(async () => Response.json(STARTED)),
+  );
+  open("/lichess/abcd1234?as=somebody&lang=en");
+  expect(await title("This game isn’t over yet")).toBeVisible();
+
+  fetch.mockImplementation(async () => Response.json(FINISHED));
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+  expect(await title("Too short to learn from")).toBeVisible();
+});

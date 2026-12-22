@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { dayOf, orderPuzzles, RESULTS, SET_SIZE } from "@/game/practice.js";
-import { readPractised, savePractised } from "@/games/saved.js";
-import { passing } from "@/games/storage.js";
+import { dayOf, orderPuzzles, RESULTS, SET_SIZE } from "@/library/practice.js";
+import { readPractised, savePractised } from "@/storage/saved.js";
+import { passing } from "@/storage/browser-storage.js";
 
 const SESSION = "practice-session";
 const start = (pattern) => ({ pattern, done: [], current: null });

@@ -1,4 +1,4 @@
-import { findWorthALook } from "@/game/worth-a-look.js";
+import { findWorthALook } from "@/library/worth-a-look.js";
 
 const turnAt = (before, after) => ({
   story: { turn: 20 },
