@@ -18,6 +18,7 @@ import { PracticePage } from "@/pages/PracticePage.jsx";
 import { PrivacyPage } from "@/pages/PrivacyPage.jsx";
 import { countUse } from "@/usage/usage.js";
 import { createText, detectLanguage, isLanguage, LANGUAGES, otherLanguages } from "@/text/index.js";
+import "./App.css";
 
 const GAME_PATH = /^\/(chesscom|lichess)\/([\w-]+)\/?$/;
 const PAGES = {

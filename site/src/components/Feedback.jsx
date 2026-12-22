@@ -3,6 +3,7 @@ import { readVerdicts, saveVerdicts } from "@/storage/saved.js";
 import { useText } from "@/hooks/useText.js";
 import { LONGEST_NOTE, REASONS } from "@/usage/contract.js";
 import { sendReport } from "@/usage/reports.js";
+import "./Feedback.css";
 
 export function Feedback({ game, ply, kind, sentence }) {
   const { t, code } = useText();

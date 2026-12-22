@@ -23,6 +23,7 @@ import { prefersStillness } from "@/motion.js";
 import { describePracticeCard, describePracticeLine, describePrompt } from "@/text/describe-card.js";
 import { describeAdvice, describeHeadline, describeOpponent, describeReason } from "@/text/describe.js";
 import { localeOf } from "@/text/index.js";
+import "./PracticePage.css";
 
 const EMPTY_BOARD = "8/8/8/8/8/8/8/8 w - - 0 1";
 const THEIR_MOVE_MS = 500;

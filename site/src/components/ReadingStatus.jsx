@@ -1,4 +1,5 @@
 import { useText } from "@/hooks/useText.js";
+import "./ReadingStatus.css";
 
 export function ReadingStatus({ library }) {
   const { t } = useText();

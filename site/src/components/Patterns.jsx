@@ -1,6 +1,7 @@
 import { Link } from "@/components/Link.jsx";
 import { useSeen } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
+import "./Patterns.css";
 
 const ADVICE = {
   clock: "next_clock",

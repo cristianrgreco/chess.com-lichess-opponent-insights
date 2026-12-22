@@ -1,4 +1,5 @@
 import { useId } from "react";
+import "./Choices.css";
 
 export function Choices({ label, all, options, value, onChoose }) {
   return (

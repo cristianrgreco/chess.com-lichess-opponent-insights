@@ -1,0 +1,50 @@
+.player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  font-size: var(--font-size-detail);
+  font-weight: 600;
+}
+
+.player__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player__material {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  margin-right: auto;
+  color: var(--text);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.player__material i {
+  width: 20px;
+  height: 20px;
+  background: currentcolor;
+  mask-size: contain;
+}
+
+.player__material i + i {
+  margin-left: -6px;
+}
+
+.player__material b {
+  margin-left: 4px;
+}
+
+.player__clock {
+  border-radius: 5px;
+  padding: 2px 10px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: var(--font-size-lead);
+  font-variant-numeric: tabular-nums;
+}

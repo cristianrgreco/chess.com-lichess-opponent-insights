@@ -3,6 +3,7 @@ import { columnOf, followPieces, readPieces, rowOf, squareName } from "@/board/p
 import { ARROWS, drawArrow, inkOn } from "@/board/colours.js";
 import { useBoardColours } from "@/hooks/useBoards.js";
 import { useText } from "@/hooks/useText.js";
+import "./Board.css";
 
 const STEPS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const FILES = [..."abcdefgh"];

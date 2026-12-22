@@ -5,6 +5,7 @@ import { forgetEverything } from "@/storage/saved.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { forgetUsage, readIsUncounted, saveIsUncounted } from "@/usage/usage.js";
 import { useText } from "@/hooks/useText.js";
+import "./AboutPage.css";
 
 const SECTIONS = ["reads", "keeps", "receives", "host"];
 
