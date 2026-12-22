@@ -1,20 +1,16 @@
-import { analyseGame } from "@insights/analysis.js";
 import { LONGEST_NOTE, REASONS } from "@/usage/contract.js";
 import { describeCard } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { receiveReport } from "../../server/receive-report.js";
-import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
-import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
+import { analyseRecorded, readableGames } from "../../../insights/tests/support/recorded-analysis.js";
 
 test("the server accepts feedback about every explanation the website can give", async () => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(process.stdout, "write").mockReturnValue(true);
-  const answers = readAnswers();
   const refused = [];
 
-  for (const data of readGames().filter(({ recorded, moves }) => recorded && moves.split(" ").length >= 10)) {
-    const game = toGame(data);
-    const analysis = await analyseGame(game, createRecordedEngine(game, answers[data.id]));
+  for (const { id } of readableGames()) {
+    const { game, analysis } = await analyseRecorded(id);
     for (const moment of [null, ...analysis.moments]) {
       for (const language of Object.keys(LANGUAGES)) {
         const ply = moment?.ply ?? analysis.story.turn;

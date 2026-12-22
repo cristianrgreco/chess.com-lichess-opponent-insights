@@ -1,21 +1,12 @@
 import { Chess } from "chess.js";
-import { analyseGame } from "@insights/analysis.js";
 import { bestLineOf, replyLineOf } from "@/game/lines.js";
 import { arrowOf, openingMoment, turnOf } from "@/game/moments.js";
 import { expectedMove, isPlayedOut, judge, judgeOnLine, movesFrom, playAnswer } from "@/game/puzzle.js";
 import { isAllLearned, mateQuiz, nextInsight, quizOf } from "@/game/quiz.js";
-import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
-import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
-
-const answers = readAnswers();
-
-async function analyse(id, options) {
-  const game = toGame(readGames().find((data) => data.id === id));
-  return { game, analysis: await analyseGame(game, createRecordedEngine(game, answers[id]), options) };
-}
+import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
 
 test("offers the lost game's turning move again", async () => {
-  const { game, analysis } = await analyse("chesscom-031");
+  const { game, analysis } = await analyseRecorded("chesscom-031");
   const turn = turnOf(analysis);
 
   expect(quizOf(game, analysis, turn)).toMatchObject({ ply: 26, played: "Nb5" });
@@ -25,11 +16,11 @@ test("offers the lost game's turning move again", async () => {
 });
 
 test("offers the winning answer to their mistake, unless the player found it", async () => {
-  const missed = await analyse("chesscom-014");
+  const missed = await analyseRecorded("chesscom-014");
   const chance = missed.analysis.moments.find(({ ply }) => ply === 28);
   expect(quizOf(missed.game, missed.analysis, chance)).toMatchObject({ ply: 29, isReply: true, answer: "Nc6" });
 
-  const found = await analyse("chesscom-037");
+  const found = await analyseRecorded("chesscom-037");
   const turn = turnOf(found.analysis);
   expect(turn.mine).toBe(false);
   expect(quizOf(found.game, found.analysis, turn)).toBeNull();
@@ -37,19 +28,19 @@ test("offers the winning answer to their mistake, unless the player found it", a
 });
 
 test("offers a safe move after losing on time", async () => {
-  const { game, analysis } = await analyse("chesscom-047");
+  const { game, analysis } = await analyseRecorded("chesscom-047");
 
   expect(quizOf(game, analysis, null)).toMatchObject({ ply: game.positions.length - 1, isSafeMove: true });
 });
 
 test("opens on the move that the card was about", async () => {
-  const { analysis } = await analyse("lichess-113", { startsWithHook: true });
+  const { analysis } = await analyseRecorded("lichess-113", { startsWithHook: true });
 
   expect(openingMoment(analysis)).toMatchObject({ ply: analysis.hook.ply, isOnCard: true });
 });
 
 test("doesn't ask for a better move than a fair one", async () => {
-  const { game, analysis } = await analyse("chesscom-031");
+  const { game, analysis } = await analyseRecorded("chesscom-031");
   const fair = { ...turnOf(analysis), reason: { kind: "notAMistake" } };
 
   expect(quizOf(game, analysis, fair)).toBeNull();
@@ -57,7 +48,7 @@ test("doesn't ask for a better move than a fair one", async () => {
 
 test("every line and quiz can be played on the board", async () => {
   for (const id of ["chesscom-003", "chesscom-010", "chesscom-062", "lichess-106", "lichess-204"]) {
-    const { game, analysis } = await analyse(id);
+    const { game, analysis } = await analyseRecorded(id);
     for (const moment of analysis.moments) {
       const quiz = quizOf(game, analysis, moment);
       const lines = [bestLineOf(game, analysis, moment), replyLineOf(game, analysis, moment)].filter(Boolean);
@@ -69,7 +60,7 @@ test("every line and quiz can be played on the board", async () => {
 });
 
 test("only a mate solves a mate puzzle", async () => {
-  const { game, analysis } = await analyse("chesscom-037");
+  const { game, analysis } = await analyseRecorded("chesscom-037");
   const quiz = mateQuiz(game, analysis.hook.ply);
 
   expect(quiz.answer).toMatch(/#$/);
@@ -93,7 +84,7 @@ test("promotes to a queen", () => {
 });
 
 const linesOf = async (id) => {
-  const { game, analysis } = await analyse(id);
+  const { game, analysis } = await analyseRecorded(id);
   return new Map(
     analysis.moments.map((moment) => [moment.ply, quizOf(game, analysis, moment)?.line.join(" ") ?? null]),
   );
@@ -110,7 +101,7 @@ test.each([
 });
 
 test("asks for every move of a win, with their best answers in between", async () => {
-  const { game, analysis } = await analyse("chesscom-014");
+  const { game, analysis } = await analyseRecorded("chesscom-014");
   let view = { step: 0, quiz: quizOf(game, analysis, turnOf(analysis)) };
   view = { ...view, fen: view.quiz.fen };
   const play = (san) => {
@@ -132,7 +123,7 @@ test("asks for every move of a win, with their best answers in between", async (
 });
 
 test("shows a better move until what it wins is on the board", async () => {
-  const { game, analysis } = await analyse("lichess-205");
+  const { game, analysis } = await analyseRecorded("lichess-205");
   const moment = analysis.moments.find(({ ply }) => ply === 37);
 
   expect(bestLineOf(game, analysis, moment).moves.length).toBeGreaterThanOrEqual(moment.reason.within);
@@ -142,7 +133,7 @@ test.each([
   ["chesscom-028", ["Re8", "O-O", "Rxe5"]],
   ["lichess-204", ["Nxe5", "Bxd1", "Bb5+", "Qd7", "Bxd7+"]],
 ])("plays %s on when a better move only pays off later, and names what it won", async (id, line) => {
-  const { game, analysis } = await analyse(id);
+  const { game, analysis } = await analyseRecorded(id);
   const moment = analysis.moments.find(({ mine, reason }) => mine && reason.best === line[0]);
 
   const quiz = quizOf(game, analysis, moment);
@@ -152,13 +143,13 @@ test.each([
 });
 
 test("stops at one move when nothing is won by playing on", async () => {
-  const { game, analysis } = await analyse("chesscom-031");
+  const { game, analysis } = await analyseRecorded("chesscom-031");
 
   expect(quizOf(game, analysis, turnOf(analysis))).toMatchObject({ line: [], won: null });
 });
 
 test("goes through a game's insights once each, the biggest swing first", async () => {
-  const { game, analysis } = await analyse("chesscom-031");
+  const { game, analysis } = await analyseRecorded("chesscom-031");
   const learned = new Set([turnOf(analysis).ply]);
   const visited = [];
 

@@ -1,9 +1,7 @@
-import { analyseGame } from "@insights/analysis.js";
 import { applyFilters, choicesOf } from "@/library/filters.js";
 import { costOf, countPatterns, patternOf } from "@/library/patterns.js";
 import { createText, LANGUAGES } from "@/text/index.js";
-import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
-import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
+import { analyseRecorded, readableGames } from "../../../insights/tests/support/recorded-analysis.js";
 
 const minutes = (count) => ({ initial: count * 60, increment: 0 });
 const GAMES = [
@@ -72,16 +70,9 @@ test("lists the most frequent pattern first, and what has no pattern last", () =
 });
 
 test("names a pattern for every recorded loss, in every language", async () => {
-  const answers = readAnswers();
-  const lost = readGames()
-    .filter(({ recorded }) => recorded)
-    .map((data) => ({ id: data.id, game: toGame(data) }))
-    .filter(({ game }) => game.result === "lost" && game.moves.length >= 10);
-  const patterns = await Promise.all(
-    lost.map(async ({ id, game }) =>
-      patternOf(await analyseGame(game, createRecordedEngine(game, answers[id]), { onlyTheStory: true })),
-    ),
-  );
+  const lost = readableGames().filter(({ result }) => result === "lost");
+  const analysed = await Promise.all(lost.map(({ id }) => analyseRecorded(id, { onlyTheStory: true })));
+  const patterns = analysed.map(({ analysis }) => patternOf(analysis));
 
   for (const code of Object.keys(LANGUAGES)) {
     for (const pattern of patterns) expect(createText(code).has(`pattern_${pattern}`)).toBe(true);

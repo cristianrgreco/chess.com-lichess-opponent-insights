@@ -1,4 +1,3 @@
-import { analyseGame } from "@insights/analysis.js";
 import { bestLineOf } from "@/game/lines.js";
 import { turnOf } from "@/game/moments.js";
 import { quizOf } from "@/game/quiz.js";
@@ -13,19 +12,11 @@ import {
   showMoment,
   showQuiz,
 } from "@/game/view.js";
-import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
-import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
-
-const answers = readAnswers();
-
-async function analyse(id, options) {
-  const game = toGame(readGames().find((data) => data.id === id));
-  return { game, analysis: await analyseGame(game, createRecordedEngine(game, answers[id]), options) };
-}
+import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
 
 describe("the view that a game opens on", () => {
   test("is the turning point, with nothing selected", async () => {
-    const { game, analysis } = await analyse("chesscom-031");
+    const { game, analysis } = await analyseRecorded("chesscom-031");
 
     expect(openingView(game, analysis, { isFromCard: false, focus: null })).toEqual({
       mode: "game",
@@ -35,13 +26,13 @@ describe("the view that a game opens on", () => {
   });
 
   test("is the end of a game without a turning point", async () => {
-    const { game, analysis } = await analyse("chesscom-047");
+    const { game, analysis } = await analyseRecorded("chesscom-047");
 
     expect(showMain(game, analysis).position).toEqual(game.positions.length - 1);
   });
 
   test("is the move that the link names, when it's one of the moments", async () => {
-    const { game, analysis } = await analyse("chesscom-031");
+    const { game, analysis } = await analyseRecorded("chesscom-031");
     const other = analysis.moments.find(({ isTurn }) => !isTurn);
 
     expect(openingView(game, analysis, { isFromCard: false, focus: other.ply })).toEqual({
@@ -53,13 +44,13 @@ describe("the view that a game opens on", () => {
   });
 
   test("is the move that the extension's card was about", async () => {
-    const { game, analysis } = await analyse("lichess-113", { startsWithHook: true });
+    const { game, analysis } = await analyseRecorded("lichess-113", { startsWithHook: true });
 
     expect(openingView(game, analysis, { isFromCard: true, focus: null }).position).toEqual(analysis.hook.ply + 1);
   });
 
   test("is the puzzle, when the card was about a missed mate", async () => {
-    const { game, analysis } = await analyse("chesscom-031");
+    const { game, analysis } = await analyseRecorded("chesscom-031");
     const turn = turnOf(analysis);
     const hook = { kind: "missedMate", ply: turn.ply };
 
@@ -72,7 +63,7 @@ describe("the view that a game opens on", () => {
 });
 
 test("shows the position, the chances and the board of the game, a puzzle and a line", async () => {
-  const { game, analysis } = await analyse("chesscom-031");
+  const { game, analysis } = await analyseRecorded("chesscom-031");
   const { chances } = analysis;
   const turn = turnOf(analysis);
   const onGame = showMoment(turn);
@@ -93,7 +84,7 @@ test("shows the position, the chances and the board of the game, a puzzle and a 
 });
 
 test("keeps the answer off the board until the player asks for it", async () => {
-  const { game, analysis } = await analyse("chesscom-014");
+  const { game, analysis } = await analyseRecorded("chesscom-014");
   const chance = analysis.moments.find(({ ply }) => ply === 28);
   const arrowsWhen = (isRevealed) => describeBoard(game, showMoment(chance), chance, isRevealed).arrows;
 
@@ -102,7 +93,7 @@ test("keeps the answer off the board until the player asks for it", async () => 
 });
 
 test("starts a puzzle without the line that was shown before it", async () => {
-  const { game, analysis } = await analyse("chesscom-031");
+  const { game, analysis } = await analyseRecorded("chesscom-031");
   const turn = turnOf(analysis);
   const onLine = showLine(showMoment(turn), { line: bestLineOf(game, analysis, turn), step: 2 });
 
