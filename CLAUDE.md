@@ -198,6 +198,7 @@ Metrics, the dashboard and costs (`api/DEPLOYING.md` has the prices and allowanc
 - Our metrics never have dimensions, because each combination of values is billed as another metric. Every metric is in `METRICS` in `api/src/core/metrics.js`, and a test fails at the eleventh. Anything with many values, such as usernames or versions, belongs in the logs.
 - `api/dashboard.js` draws the dashboard, and a deploy replaces what was changed in the console. Links to it in the docs are fine, because they need a sign-in and have no account ID. Never share it publicly, and never paste a console address that starts with the account ID.
 - Metrics must not name players, and what the API keeps has to match `PRIVACY.md`.
+- An alarm emails the user when a site's lookups, or the website's visits, stop (`github-deploy.yml`). They watch how often `ChesscomLookupTime`, `LichessLookupTime` and `Visitors` are recorded, so a change that stops recording one of them, such as fetching a site's games in the browser, takes its alarm away too. Until December 2026 the Chess.com panel could disappear without anyone noticing, and most of the store's bad reviews are about that.
 
 API Gateway ends a request after 29 seconds with a 504 that the extension can't read. `timeouts.deadlineMs` in `api/src/core/upstream.js` stays below that, and each upstream timeout below the deadline.
 
