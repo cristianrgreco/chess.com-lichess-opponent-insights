@@ -1,0 +1,19 @@
+---
+paths:
+  - ".github/**"
+  - "extensions/chrome/scripts/release/**"
+---
+
+# Workflows and releases
+
+- The ruleset on `main` requires the jobs `Test`, `Unit tests`, `E2E tests`, `Website tests` and `Insights tests`. Don't rename them, and don't limit which pull requests run their workflows: a required check from a workflow that never runs stays pending for ever.
+- `Website browser tests` isn't required, so GitHub lets a pull request merge while it's red. The `merge` skill checks it.
+- On `main`, each workflow only runs when a merge changes one of its `on.push.paths`. `CLAUDE.md` files are left out of them, so that changing the guidance deploys nothing.
+- Prefer an established action, such as Release Drafter or Dependabot, to custom workflow code or crons.
+- Every job runs on the same pinned runner image. Keep runner and action versions the same everywhere, and when changing one, move them all to the latest stable version.
+- Jobs that need write permission stay separate from the rest.
+- Workflow steps run in the package's folder by default, which doesn't exist before `actions/checkout`, so a step before it needs `working-directory: .`.
+- Release Drafter only counts pull requests that touch the `pre-include` paths in `release-drafter.yml`. A file or folder that ships in the extension or changes the store listing has to be there, or its pull requests won't reach the draft release. That includes files in `insights/` and `site/` that the extension uses.
+- To try a job that only runs on `main`, push a temporary branch that removes the job's `if`, using its dry-run mode where it has one. Run it with `gh workflow run <workflow> --ref <branch>`, then delete the branch.
+- The release jobs only run against the store, so read a new step's first run closely.
+- The extension is opted in to the store's verified CRX uploads, so the store rejects anything not signed with the `CWS_SIGNING_KEY` secret. The release jobs sign `dist` with the runner image's Google Chrome (`--pack-extension`) and upload `dist.crx`, never a zip.

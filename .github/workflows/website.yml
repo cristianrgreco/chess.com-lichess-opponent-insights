@@ -11,6 +11,7 @@ on:
       - "extensions/chrome/readme/chesscom-*.png"
       - ".github/workflows/website.yml"
       - ".nvmrc"
+      - "!**/CLAUDE.md"
   workflow_dispatch:
 
 concurrency:

@@ -1,0 +1,47 @@
+# Website
+
+Chess Game Insights, at chessgameinsights.com: it finds the turning point of the player's own finished games, and explains it. `README.md` says how each part works, so read what it says about the part you're changing. `DEPLOYING.md` says how it's hosted.
+
+- The user decided on 21 December 2026 that nothing is gated: a change is live as soon as it's merged, because everything can be tested locally first. So test it locally before asking to merge.
+- When the extension needs something new from the website, the website goes live first. The other way round, cards from older extensions keep linking here for days: see `insights/CLAUDE.md`.
+- The extension keeps its own name, because it's about opponents and the website is about the player's own games. The website's name leaves out Chess.com and Lichess, but its title and description say that it works with them, because that's what people search for.
+
+## Code that the extension ships too
+
+The extension's card uses the website's text, board and engine: `src/text/describe.js`, `index.js`, `en.js` and `ru.js`, `src/game/moments.js` and `material.js`, `src/components/pieces.js`, `src/board-colours.js` and `src/engine/browser-engine.js`.
+
+- Import by relative path or `@insights/` in those files, never `@/`. In the extension's build `@` means the extension's own `src`, so the website's lint, tests and build pass and the extension's build fails.
+- After changing one, run the extension's `npm test` and `npm run build` too, and its `longest-phrases.spec.js` if the card's text got longer. A test there also compares `tests/e2e/data/headlines.json` with the `headline_` texts.
+
+## What it says
+
+- When the player found the best answer to a slip, say so ("You took your chance") rather than sending them to look for it.
+- Every text is in `src/text/en.js` and `ru.js`: change both. The snapshots show every sentence for 60 real games, so read the changed lines.
+- **Another language** needs `src/text/<language>.js`, `LANGUAGES` and `detectLanguage` in `src/text/index.js`, `LANGUAGE_NAMES` in `App.jsx`, the font in `:root:lang()`, the `headline` and `why` of each example in `src/pages/examples.json`, a `chesscom-<language>.png` in the extension's `readme/`, and `scripts/store-pictures.js`.
+
+## Reading in the background
+
+The user found it scary to watch it analyse each game (21 December 2026), then asked for patterns without a click. So it reads in the background, showing its progress in a small card at the bottom of the page and on each row still to come ("Analysing…", "Waiting"), with no pause, since it stops when the tab is hidden.
+
+- Don't use shimmering placeholders: the user found that they made a minute's reading feel slow, and asked for the card and the row states instead.
+- A row only dims, with an eye on its board, once the player has opened that game. The eye becomes a check when the game has nothing left to teach (`isAllLearned`). That's enough: don't add counts such as "2 of 5", or a filter, because they would make the list look like homework.
+
+## The board and its buttons
+
+- When the board takes moves, it says so: a teal frame, "Your turn" on the card, and words on the board that fade after two seconds. A move is marked with a check or a cross as well as a colour.
+- Surfaces are neutral greys. Teal is only for what to press, good moves and where you are: the user found it tiring when everything was tinted.
+- Arrows are each site's own, in colour and shape (`ARROWS` in `src/board-colours.js`), because players are used to them. They were read from Chess.com's board and Lichess's chessground on 21 December 2026. The user didn't like an outline or a shadow around them.
+- Don't copy either site's pieces: Chess.com's aren't free to use, and many of Lichess's forbid commercial use.
+- "Show a better move" is the main button, and "Try it yourself" comes second: the user pointed out that players who knew the better move would have played it.
+- Links that go somewhere else say where ("Back to 13.Qa4"), and there's only ever one. A key move's card has no link back to the turning point, because the user found "See the turning point" confusing: the game opens on it, and its row in the list goes back to it.
+- Move names in buttons light up their square on hover, like those in sentences.
+- A better move has to stand up to the obvious objection. The site shows its line until the captures are over, so it never stops in the middle of an exchange or before a sacrifice pays off, and offers "What if" for the most tempting capture against it (`findObjection`). The user asked for both.
+
+## Counting what's used
+
+The website counts visits, ratings in bands of 200, which parts get used, cards opened, analysis times, errors, and answers to "Was this useful?", through `receiveReport` in `server/`. The user decided not to release without this.
+
+- There's no ID in any of it, on purpose.
+- All 10 free metrics are taken, so anything new belongs in the logs.
+- When what's counted changes, change the `review-usage` skill too, which turns it into what works and what to change, and the privacy texts that the root `CLAUDE.md` names.
+- The extension itself reports nothing, so nobody sees a card that never appeared. The card's link says whether Stockfish had read the game (`&card=`), which shows how often it falls back to facts.
