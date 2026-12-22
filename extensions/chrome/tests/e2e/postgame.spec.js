@@ -30,6 +30,7 @@ const analytics = {
 const postgameTab = (page) => page.getByRole("tab", { name: "Review" });
 const chesscomTab = (page) => page.locator(".ca_chesscom__postgame-tab");
 const card = (page) => page.locator(".ca_postgame");
+const backgroundOf = (element) => getComputedStyle(element).backgroundColor;
 const heightOf = async (locator) => (await locator.boundingBox()).height;
 const bottomOf = async (locator) => {
   const { y, height } = await locator.boundingBox();
@@ -319,6 +320,17 @@ test.describe("on Chess.com", () => {
     const clock = panel.locator(".ca_clock").last();
     await clock.scrollIntoViewIfNeeded();
     expect(await bottomOf(clock)).toBeLessThanOrEqual(720);
+  });
+
+  test("leaves the button blank while it reads the game", async ({ page, serviceWorker }) => {
+    await serviceWorker.evaluate(() => void (chrome.runtime.sendMessage = () => new Promise(() => {})));
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(loadedPanel(page, "chesscom")).toBeVisible();
+
+    await finishChesscomGame(page, finishedGame("theyMissedPiece"));
+
+    const blankColour = await card(page).locator(".ca_position--blank").evaluate(backgroundOf);
+    await expect(card(page).locator(".ca_button--blank")).toHaveCSS("background-color", blankColour);
   });
 
   test("scrolls up to the card, when the panel was scrolled down", async ({ page }) => {
