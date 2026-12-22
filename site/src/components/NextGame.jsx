@@ -1,12 +1,13 @@
-import { addressOf, GameRow } from "@/components/GameRow.jsx";
+import { GameRow } from "@/components/GameRow.jsx";
 import { Link } from "@/components/Link.jsx";
-import { applyFilters, readChosen } from "@/game/filters.js";
-import { findPuzzles } from "@/game/practice.js";
-import { findMarks, keyOf } from "@/games/saved.js";
+import { applyFilters, readChosen } from "@/library/filters.js";
+import { hasPuzzles } from "@/library/practice.js";
+import { findMarks, keyOf } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
-import { gamesAddress } from "@/hooks/useLocation.js";
-import { countUse } from "@/usage.js";
+import { addressOf, gamesAddress } from "@/hooks/useLocation.js";
+import { countUse } from "@/usage/usage.js";
 import { useText } from "@/hooks/useText.js";
+import "./NextGame.css";
 
 function findNext(games, game, chosen, storyOf) {
   const listed = applyFilters(games, chosen, storyOf);
@@ -44,7 +45,7 @@ export function NextGame({ next }) {
         </>
       )}
       <div className="buttons">
-        {findPuzzles(games, storyOf).length > 0 && (
+        {hasPuzzles(games, storyOf) && (
           <Link className="button" href="/practice">
             {t("practice")}
           </Link>

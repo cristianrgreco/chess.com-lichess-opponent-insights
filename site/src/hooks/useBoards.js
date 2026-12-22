@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo } from "react";
-import { readFlag, toFlag, USUAL_COLOURS } from "@/board-colours.js";
-import { readBoards, saveBoards } from "@/games/saved.js";
+import { readFlag, toFlag, USUAL_COLOURS } from "@/board/colours.js";
+import { readBoards, saveBoards } from "@/storage/saved.js";
 
 export const BoardsContext = createContext(USUAL_COLOURS);
 export const useBoardColours = (site) => useContext(BoardsContext)[site] ?? USUAL_COLOURS.chesscom;

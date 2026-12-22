@@ -1,5 +1,5 @@
-import { ARROWS, drawArrow } from "@site/board-colours.js";
-import { columnOf, readPieces, rowOf } from "@site/components/pieces.js";
+import { ARROWS, drawArrow } from "@site/board/colours.js";
+import { columnOf, readPieces, rowOf } from "@site/board/pieces.js";
 import { t } from "@/shared/i18n.js";
 
 const PIECES = import.meta.glob("@pieces/*.svg", { eager: true, query: "?url", import: "default" });

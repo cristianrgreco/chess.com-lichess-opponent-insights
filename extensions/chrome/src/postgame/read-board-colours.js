@@ -1,4 +1,4 @@
-import { readFlag, toFlag } from "@site/board-colours.js";
+import { readFlag, toFlag } from "@site/board/colours.js";
 
 const BOARDS = {
   chesscom: { selector: "wc-chess-board", layer: undefined },

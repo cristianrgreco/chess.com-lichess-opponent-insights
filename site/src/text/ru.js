@@ -1,10 +1,10 @@
 const pieces = {
-  p: { nom: "пешка", acc: "пешку", gen: "пешки", dat: "пешке", ins: "пешкой", two: "две пешки", many: "пешек" },
-  n: { nom: "конь", acc: "коня", gen: "коня", dat: "коню", ins: "конём", two: "двух коней", many: "коней" },
-  b: { nom: "слон", acc: "слона", gen: "слона", dat: "слону", ins: "слоном", two: "двух слонов", many: "слонов" },
-  r: { nom: "ладья", acc: "ладью", gen: "ладьи", dat: "ладье", ins: "ладьёй", two: "две ладьи", many: "ладей" },
-  q: { nom: "ферзь", acc: "ферзя", gen: "ферзя", dat: "ферзю", ins: "ферзём", two: "двух ферзей", many: "ферзей" },
-  k: { nom: "король", acc: "короля", gen: "короля", dat: "королю", ins: "королём", two: "", many: "" },
+  p: { name: "пешка", acc: "пешку", gen: "пешки", dat: "пешке", ins: "пешкой", two: "две пешки", many: "пешек" },
+  n: { name: "конь", acc: "коня", gen: "коня", dat: "коню", ins: "конём", two: "двух коней", many: "коней" },
+  b: { name: "слон", acc: "слона", gen: "слона", dat: "слону", ins: "слоном", two: "двух слонов", many: "слонов" },
+  r: { name: "ладья", acc: "ладью", gen: "ладьи", dat: "ладье", ins: "ладьёй", two: "две ладьи", many: "ладей" },
+  q: { name: "ферзь", acc: "ферзя", gen: "ферзя", dat: "ферзю", ins: "ферзём", two: "двух ферзей", many: "ферзей" },
+  k: { name: "король", acc: "короля", gen: "короля", dat: "королю", ins: "королём", two: "", many: "" },
 };
 const DATIVE_PLURALS = { p: "пешкам", n: "коням", b: "слонам", r: "ладьям", q: "ферзям" };
 const SMALL_COUNTS = { 3: "три", 4: "четыре" };
@@ -46,6 +46,7 @@ const MOVES = { one: "ход", few: "хода", many: "ходов" };
 const countMoves = (count) => `${count} ${MOVES[moveForms.select(count)]}`;
 
 export default {
+  name: "Русский",
   locale: "ru",
   pieces: withPossessives,
   trade,
@@ -406,6 +407,7 @@ export default {
     takingNoBetterForThem: "Брать {piece:yourAcc} сопернику было не лучше.",
 
     tease_missesMate: "Здесь у вас был мат за {movesCount}. Вы сыграли {move}.",
+    tease_missesMate_now: "Здесь вы могли сразу поставить мат. Вы сыграли {move}.",
     tease_missesPiece: "Здесь можно было выиграть {piece:acc}. Вы сыграли {move}.",
     tease_missesPromotion: "Можно было провести пешку {within}. Вы сыграли {move}.",
     tease_missesSacrifice: "Можно было отдать фигуру и выиграть {piece:acc} {within}. Вы сыграли {move}.",
@@ -423,6 +425,7 @@ export default {
     teaseTheir_allowsMate: "{move} даёт вам мат за {movesCount}.",
     teaseTheir_allowsMate_now: "{move} даёт вам сразу поставить мат.",
     teaseTheir_losesMaterial: "{move} позволяет вам выиграть {trade} {within}.",
+    teaseTheir_promotion: "{move} позволяет вам провести пешку {within}.",
     teaseTheir_allowsSacrifice: "{move} позволяет вам отдать фигуру и выиграть {piece:acc} {within}.",
     teaseTheir_trapped: "После {move} {piece:dat} соперника на {square} некуда отступить.",
     teaseTheir_kingAttack: "{move} открывает вам дорогу к королю соперника.",

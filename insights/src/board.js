@@ -9,6 +9,11 @@ export const toMove = (uci) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4), pr
 export const toUci = ({ from, to, promotion = "" }) => `${from}${to}${promotion}`;
 export const notation = (ply, san) => `${moveNumber(ply)}${ply % 2 === 0 ? "." : "…"}${san}`;
 
+export function passTurn(fen) {
+  const [pieces, turn, castling, , halfmoves, fullmoves] = fen.split(" ");
+  return [pieces, opposite(turn), castling, "-", halfmoves, fullmoves].join(" ");
+}
+
 export function materialBalance(fen, colour) {
   let balance = 0;
   for (const letter of fen.split(" ")[0]) {

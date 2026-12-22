@@ -1,5 +1,5 @@
 import { PIECE_VALUES } from "@insights/board.js";
-import { readPieces } from "../components/pieces.js";
+import { readPieces } from "../board/pieces.js";
 
 const SHOWN = ["q", "r", "b", "n", "p"];
 

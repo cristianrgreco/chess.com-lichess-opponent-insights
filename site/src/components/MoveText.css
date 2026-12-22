@@ -1,0 +1,7 @@
+.move-text {
+  white-space: nowrap;
+  text-decoration: underline dotted;
+  text-decoration-color: color-mix(in srgb, currentcolor 45%, transparent);
+  text-underline-offset: 3px;
+  cursor: help;
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Mark } from "@/components/Board.jsx";
 import { MoveText } from "@/components/MoveText.jsx";
 import { useText } from "@/hooks/useText.js";
+import "./Card.css";
 
 export function Card({
   isAboutChances = false,

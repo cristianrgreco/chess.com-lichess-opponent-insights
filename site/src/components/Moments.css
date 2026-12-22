@@ -1,0 +1,104 @@
+.moments {
+  --moment-name-width: 80px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.moments h2 {
+  margin-bottom: 6px;
+}
+
+.fact,
+.moment {
+  display: grid;
+  grid-template-columns: var(--moment-name-width) minmax(0, 1fr);
+  gap: 2px 12px;
+  padding: 8px 14px;
+  font-size: var(--font-size-detail);
+  line-height: 1.4;
+}
+
+.moment {
+  position: relative;
+  align-items: start;
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 9px 36px 9px 13px;
+  background: var(--card);
+  text-align: left;
+}
+
+.moment:hover {
+  background: var(--field);
+}
+
+.moment--selected,
+.moment--selected:hover {
+  border-color: var(--good);
+  background: var(--chosen);
+  color: var(--ink);
+}
+
+.moment__arrow {
+  position: absolute;
+  top: calc(50% - 9px);
+  right: 10px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--faint);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.moment:hover .moment__arrow,
+.moment--selected .moment__arrow {
+  stroke: var(--ink);
+}
+
+.moment--turn .moment__text {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.moment__move {
+  grid-row: span 2;
+  display: flex;
+  flex-direction: column;
+}
+
+.moment__swing {
+  grid-column: 2;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.moments__more,
+.moments__note {
+  margin-left: calc(14px + var(--moment-name-width) + 12px);
+  font-size: var(--font-size-detail);
+}
+
+@media (width >= 1150px) {
+  .moments {
+    --moment-name-width: 92px;
+  }
+
+  .fact,
+  .moment {
+    grid-template-columns: var(--moment-name-width) minmax(0, 1fr) auto;
+  }
+
+  .moment__swing {
+    grid-column: 3;
+    min-width: 88px;
+    text-align: right;
+  }
+}
