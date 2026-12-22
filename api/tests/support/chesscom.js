@@ -1,7 +1,34 @@
+import nock from "nock";
 import { flipColour } from "@/core/chesscom/utils.js";
+import { readJsonFixture } from "./fixtures.js";
 
-export const TEST_TIMESTAMP = 1704067200;
-export const TEST_OPENING = "Queens-Pawn-Opening-Mikenas-Defense-2.d5-Ne5";
+export const CHESSCOM_PLAYER = "leanbeansteenmachine";
+const PLAYER_URL = `https://api.chess.com/pub/player/${CHESSCOM_PLAYER}`;
+
+export function mockChesscomPlayer({ hasStats = true, missingMonths = [] } = {}) {
+  const chesscom = nock(PLAYER_URL);
+  if (hasStats) {
+    chesscom.get("/stats").reply(200, readJsonFixture("chesscom/stats.json"));
+  }
+  const { archives } = readJsonFixture("chesscom/archives.json");
+  chesscom.get("/games/archives").reply(200, { archives });
+  for (const month of archives.map((archive) => archive.split("/games/")[1])) {
+    if (missingMonths.includes(month)) {
+      chesscom.get(`/games/${month}`).reply(404, { code: 0, message: "An internal error has occurred." });
+    } else {
+      chesscom.get(`/games/${month}`).reply(200, readJsonFixture(`chesscom/games-${month.replace("/", "-")}.json`));
+    }
+  }
+  return chesscom;
+}
+
+export function mockChesscomGames(games, stats = {}) {
+  const chesscom = nock(PLAYER_URL);
+  chesscom.get("/stats").reply(200, stats);
+  chesscom.get("/games/archives").reply(200, { archives: [`${PLAYER_URL}/games/2026/01`] });
+  chesscom.get("/games/2026/01").reply(200, { games });
+  return chesscom;
+}
 
 const RIVAL_RESULTS = {
   win: "resigned",
@@ -16,8 +43,8 @@ export function createGame({
   rivalResult = RIVAL_RESULTS[result] ?? result,
   gameType = "blitz",
   colour = "white",
-  endTime = TEST_TIMESTAMP,
-  opening = TEST_OPENING,
+  endTime = 1704067200,
+  opening = "Queens-Pawn-Opening-Mikenas-Defense-2.d5-Ne5",
   rules = "chess",
   timeControl = "300",
   username = "opponent",

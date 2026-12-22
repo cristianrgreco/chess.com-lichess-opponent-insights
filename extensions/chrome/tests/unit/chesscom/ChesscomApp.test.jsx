@@ -1,8 +1,8 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import ChesscomApp from "@/chesscom/ChesscomApp.jsx";
-import { api } from "@/shared";
-import { createAnalytics, createAnalyticsWithoutGames, createOpening } from "../analytics.js";
+import * as api from "@/shared/api.js";
+import { createAnalytics, createAnalyticsWithoutGames, createOpening } from "../../analytics.js";
 import { createStorageArea } from "../chrome-storage.js";
 
 vi.mock("@/shared/api", () => ({
@@ -10,6 +10,8 @@ vi.mock("@/shared/api", () => ({
 }));
 
 const gameInfo = { user: "me", opponent: "opponent", opponentColour: "white", gameType: "blitz" };
+const NO_RATINGS = { lowestRating: null, highestRating: null, highestRatingDateTime: null, currentRating: null };
+const NO_STREAK = { currentLosingStreak: null, currentWinningStreak: null, tilt: false };
 const { i18n } = chrome;
 let storage;
 
@@ -145,6 +147,19 @@ describe("insights", () => {
     await renderApp();
 
     expect(screen.queryByText(/last \d/)).not.toBeInTheDocument();
+  });
+
+  test.each([
+    ["ratings", { performance: NO_RATINGS, puzzles: null }],
+    ["streak", { performance: NO_STREAK }],
+    ["ratings and streak", { performance: { ...NO_RATINGS, ...NO_STREAK }, puzzles: null }],
+    ["ratings, streak and move times", { performance: { ...NO_RATINGS, ...NO_STREAK }, puzzles: null, moveTimes: [] }],
+  ])("never shows a missing value as a word, without the %s", async (_, parts) => {
+    api.fetchUserAnalytics.mockResolvedValue(createAnalytics(parts));
+    await renderApp();
+
+    expect(panel()).toHaveTextContent("Last 60 blitz games as White");
+    expect(panel()).not.toHaveTextContent(/null|undefined|NaN/);
   });
 
   test("points out when the opponent is on tilt", async () => {

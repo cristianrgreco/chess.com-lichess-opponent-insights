@@ -1,6 +1,6 @@
 import { findInsights } from "@/shared/insights.js";
 import { summarise } from "@/shared/summary.js";
-import { createAnalytics, createMoves, createOpening } from "../analytics.js";
+import { createAnalytics, createMoves, createOpening } from "../../analytics.js";
 
 const insightsFor = (analytics, gameType = "blitz") => findInsights(summarise(createAnalytics(analytics)), gameType);
 

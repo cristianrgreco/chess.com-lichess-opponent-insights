@@ -1,0 +1,32 @@
+import { valuesForColour } from "../analytics.js";
+
+export const ENDING_CODES = { mate: "mate", resign: "resign", outOfTime: "outoftime" };
+
+export function parseGame(game, colour) {
+  return {
+    result: parseResult(game, colour),
+    ending: game.status,
+    opening: parseOpeningName(game.opening.name),
+    accuracy: game.players[colour]?.analysis?.accuracy,
+    clocks: valuesForColour(game.clocks ?? [], colour).map((centiseconds) => centiseconds / 100),
+    increment: game.clock?.increment ?? 0,
+  };
+}
+
+function parseResult({ winner }, colour) {
+  if (!winner) {
+    return "draw";
+  }
+  return winner === colour ? "win" : "lose";
+}
+
+function parseOpeningName(openingName) {
+  const separatorIndex = openingName.indexOf(": ");
+  if (separatorIndex === -1) {
+    return { name: openingName };
+  }
+  return {
+    name: openingName.slice(0, separatorIndex),
+    variationName: openingName.slice(separatorIndex + 2),
+  };
+}

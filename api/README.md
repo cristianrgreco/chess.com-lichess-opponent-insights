@@ -76,7 +76,7 @@ Lichess only shares a player's games with signed-in users, so Lichess requests a
 | `games.results`                                                | `win`, `draw` or `lose` for each game, newest first.                                                                                                                                                         |
 | `games.openings`                                               | Their openings, most played first, with the result and the site's own name for how each game ended. On Lichess, each opening also has its `variations`, and an `accuracy` if any of its games were analysed. |
 | `games.moveTimes`                                              | One list for each game, with `[seconds left, seconds taken]` for each of their moves. The increment is added back.                                                                                           |
-| `latestPuzzleRating`                                           | Their puzzle rating and its date, or `null` if they don't have one.                                                                                                                                          |
+| `latestPuzzleRating`                                           | Their puzzle rating and its date, or `null` if they don't have one or it can't be fetched.                                                                                                                   |
 
 Any rating is `null` if the site doesn't have it or, on Chess.com, if the ratings can't be fetched. Lichess hides the ratings of players it has marked for breaking its rules, so theirs are `null` too, and both counts next to them are 0.
 
@@ -99,10 +99,11 @@ Errors have a body of `{ "message": "..." }`.
 
 One AWS Lambda function (Node.js 26) behind API Gateway, deployed with [osls](https://github.com/oss-serverless/serverless), a maintained fork of Serverless Framework v3.
 
-| Folder                                                                           | What's in it                                                                                                                      |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| [`src/handlers`](src/handlers)                                                   | The endpoint: checks the request and turns failures into errors                                                                   |
-| [`src/core/chesscom`](src/core/chesscom), [`src/core/lichess`](src/core/lichess) | A folder for each site. `fetch-*.js` modules call the site's API, and pure `parse-*.js` modules turn the responses into analytics |
+| Folder                                                                           | What's in it                                                                                                                           |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| [`src/handlers`](src/handlers)                                                   | The endpoint: checks the request and turns failures into errors                                                                        |
+| [`src/core`](src/core)                                                           | What both sites share, such as `analyse-games.js`, which turns their games into analytics                                              |
+| [`src/core/chesscom`](src/core/chesscom), [`src/core/lichess`](src/core/lichess) | A folder for each site. `fetch-*.js` modules call the site's API, and pure `parse-*.js` modules turn the responses into the same shape |
 
 ## Development
 
@@ -124,7 +125,7 @@ There are two suites:
 
 The unit suite is deterministic: any network request that isn't mocked fails.
 
-The live suite checks properties that hold for any player (rates between 0 and 1, totals add up, and so on) rather than exact values, so it keeps passing as players play more games. Some of it needs environment variables, and is skipped without them:
+The live suite checks properties that hold for any player (rates between 0 and 1, totals add up, and so on) rather than exact values, so it keeps passing as players play more games. The unit tests check the same properties (`tests/support/expect-valid-analytics.js`), because pull requests don't run the live suite. Some of the live suite needs environment variables, and is skipped without them:
 
 - `LICHESS_PAT`: a [Lichess personal access token](https://lichess.org/account/oauth/token) (no scopes needed). Lichess only allows exporting a player's games with authentication, so the Lichess analytics tests need it.
 - `API_URL`: the deployed API, e.g. `https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod`, to smoke test a deployment.

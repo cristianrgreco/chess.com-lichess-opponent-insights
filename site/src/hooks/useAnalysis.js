@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { analyseGame } from "@insights/analysis.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { createRememberingEngine } from "@/engine/remembering-engine.js";
-import { holdReading } from "@/games/library.js";
-import { readAnalysis, readAnswers, saveAnalysis } from "@/games/saved.js";
-import { countUse, sendCount } from "@/usage.js";
+import { holdReading } from "@/library/background-reading.js";
+import { readAnalysis, readAnswers, saveAnalysis } from "@/storage/saved.js";
+import { countUse, sendCount } from "@/usage/usage.js";
 
 const isShowing = () => document.visibilityState === "visible";
 function subscribeToShowing(onChange) {

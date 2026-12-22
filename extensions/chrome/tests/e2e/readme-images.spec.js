@@ -1,4 +1,5 @@
 import path from "node:path";
+import { LANGUAGES } from "../chrome-messages.js";
 import {
   CHESSCOM_GAME_URL,
   expect,
@@ -28,7 +29,7 @@ async function openLichessPanel(page, api, serviceWorker) {
   await expect(loadedPanel(page, "lichess")).toBeVisible();
 }
 
-for (const language of ["en", "ru"]) {
+for (const language of LANGUAGES) {
   test.describe(`a whole Chess.com page in ${language}`, () => {
     test.use({ extensionLanguage: language, viewport: { width: 1280, height: 800 } });
 

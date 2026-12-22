@@ -1,9 +1,11 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { loadEnv } from "vite";
 import { CONTENT_SECURITY_POLICY } from "../../vite.config.js";
 
-const STACK = readFileSync(path.resolve(import.meta.dirname, "../../serverless.yml"), "utf8");
+const SITE = path.resolve(import.meta.dirname, "../..");
+const STACK = readFileSync(path.join(SITE, "serverless.yml"), "utf8");
 
 test("the tests run under the same security policy as the hosted site", () => {
   const [, hosted] = STACK.match(/ContentSecurityPolicy: "([^"]+)"/);
@@ -49,4 +51,19 @@ test("every other address leads to the same page on the website's own", () => {
     301,
     "https://chessgameinsights.com/games?lang=ru",
   ]);
+});
+
+test("has what search engines and link previews need", () => {
+  const { VITE_SITE_URL } = loadEnv("production", SITE);
+  const page = readFileSync(path.join(SITE, "index.html"), "utf8").replaceAll("%VITE_SITE_URL%", VITE_SITE_URL);
+  const contentOf = (name) => page.match(new RegExp(`(?:name|property)="${name}"\\s+content="([^"]+)"`))?.[1];
+
+  for (const name of ["description", "og:title", "og:description", "og:image:alt"]) {
+    expect(contentOf(name)?.length, name).toBeGreaterThan(20);
+  }
+  expect(contentOf("description").length).toBeLessThanOrEqual(160);
+  const { origin, pathname } = new URL(contentOf("og:image"));
+  expect(origin).toEqual("https://chessgameinsights.com");
+  const picture = readFileSync(path.join(SITE, "public", pathname));
+  expect(picture.toString("latin1", 1, 4)).toEqual("PNG");
 });

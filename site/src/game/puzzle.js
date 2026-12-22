@@ -1,5 +1,11 @@
 import { Chess } from "chess.js";
-import { expectedMove, movesFrom } from "@/game/moments.js";
+import { evaluatePosition, NODES } from "@insights/analysis.js";
+import { toMove, toUci } from "@insights/board.js";
+import { winningChance } from "@insights/chances.js";
+import { replay } from "./lines.js";
+
+const GOOD_ENOUGH = 75;
+const CLOSE_ENOUGH = 10;
 
 export const startPuzzle = (quiz) => ({
   quiz,
@@ -10,6 +16,49 @@ export const startPuzzle = (quiz) => ({
   attempt: null,
   isShown: false,
 });
+
+export const isYourPiece = (fen, square) => new Chess(fen).get(square)?.color === fen.split(" ")[1];
+
+export function movesFrom(fen, square) {
+  return new Chess(fen)
+    .moves({ square, verbose: true })
+    .filter(({ promotion }) => !promotion || promotion === "q")
+    .map((move) => ({ to: move.to, san: move.san, uci: toUci(move), fen: move.after }));
+}
+
+export const expectedMove = ({ quiz, step }) => quiz.line[step * 2] ?? quiz.answer ?? null;
+export const isPlayedOut = ({ quiz, step }) => step * 2 + 1 >= quiz.line.length;
+export const isSolved = (view) => Boolean(view.attempt?.isGood) && (!view.attempt.isOnLine || isPlayedOut(view));
+
+export const canContinueFrom = ({ attempt, quiz }) =>
+  Boolean(attempt?.isGood) &&
+  !quiz.isMate &&
+  !attempt.move.san.endsWith("#") &&
+  (!attempt.isOnLine || quiz.line.length === 1);
+
+export function judgeOnLine({ quiz, step }, { san }) {
+  if (san !== quiz.line[step * 2]) return null;
+  return { isGood: true, isOnLine: true, chance: quiz.top, reply: quiz.line[step * 2 + 1] ?? null };
+}
+
+export async function judge(engine, game, quiz, { san, fen }) {
+  if (quiz.isMate) return { isGood: san.endsWith("#"), chance: null, reply: null };
+  const top = quiz.top ?? winningChance(await evaluatePosition(engine, game.positions[quiz.ply], NODES.recheck));
+  const evaluation = await evaluatePosition(engine, fen, NODES.recheck);
+  const chance = 100 - winningChance(evaluation);
+  const [replyUci = null] = evaluation.pv;
+  return {
+    isGood: chance >= top - CLOSE_ENOUGH || chance >= GOOD_ENOUGH,
+    chance,
+    reply: replyUci && new Chess(fen).move(toMove(replyUci)).san,
+    replyUci,
+  };
+}
+
+export function playAnswer(view) {
+  const [answer] = replay(view.attempt.move.fen, [view.attempt.reply]);
+  return { ...view, step: view.step + 1, fen: answer.fen, answer, picked: null, attempt: null, isShown: false };
+}
 
 export const markMove = (uci, tone) => ({ [uci.slice(0, 2)]: tone, [uci.slice(2, 4)]: tone });
 

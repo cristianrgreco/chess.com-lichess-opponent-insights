@@ -78,20 +78,6 @@
   margin-top: 0;
 }
 
-.ca_panel.ca_lichess--slim .ca_postgame h2 {
-  font-size: 14px;
-}
-
-.ca_panel.ca_lichess--slim .ca_postgame .ca_button {
-  justify-content: center;
-  padding: 0 8px;
-  font-size: 13px;
-}
-
-.ca_lichess--slim .ca_postgame .ca_button svg {
-  display: none;
-}
-
 .ca_rating {
   grid-column: 1 / -1;
   display: flex;

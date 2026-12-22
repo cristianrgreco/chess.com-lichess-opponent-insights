@@ -64,8 +64,14 @@ To count something new, add its name to `src/usage/contract.js` and call `countU
 
 ## Tests
 
-- `npm test`: text in both languages, reading games, puzzles and the engine's workers.
-- `npm run test:e2e`: the built site in a real browser, with the real engine, from 320px wide to 1280px.
+- `npm test`: text in both languages, reading games, puzzles, usage counts and the engine's workers.
+- `npm run test:e2e`: the built site in a real browser, under the hosted site's security policy, from 320px wide to 1280px. Anything that the policy blocks fails the test, and so does any uncaught error.
+
+Stockfish is slow, so the browser tests replay its answers: `tests/e2e/recorded-engine-worker.js` stands in for the engine's worker, with the answers that `../insights` recorded for 60 real games. It starts the real engine for a position that isn't among them. Only `engine.spec.js` always uses the real engine, in a Playwright project of its own with longer timeouts. To run just those tests, build first, then run `npx playwright test --project "real engine"`.
+
+- Use one of the recorded games in a new test, or it'll be slow. They have `"recorded": true` in `../insights/tests/fixtures/games.json`.
+- The recorded engine answers at once. To see the page while it's still reading, hold the engine back with `holdEngine`.
+- Add a browser test for what only a browser can show: layout, dragging, saved data, and a journey through the pages. Text, counts and rules are quicker to test in `tests/unit`.
 
 ## Stockfish
 

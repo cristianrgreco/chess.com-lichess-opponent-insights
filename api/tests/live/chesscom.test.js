@@ -1,5 +1,6 @@
 import { fetchUserAnalytics } from "@/handlers/fetch-user-analytics.js";
-import { expectValidAnalytics, unlikelyUsername } from "./invariants.js";
+import { expectValidAnalytics } from "../support/expect-valid-analytics.js";
+import { unlikelyUsername } from "./unlikely-username.js";
 
 async function analytics(username, gameType, colour) {
   const response = await fetchUserAnalytics({

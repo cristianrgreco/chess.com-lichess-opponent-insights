@@ -1,4 +1,4 @@
-import { groupByTime, recordOf } from "@/game/time-groups.js";
+import { groupByTime, recordOf } from "@/library/time-groups.js";
 
 const NOW = new Date(2026, 11, 23, 15);
 const at = (...parts) => ({ playedAt: new Date(...parts).getTime() });

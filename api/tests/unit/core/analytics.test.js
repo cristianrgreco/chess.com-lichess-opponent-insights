@@ -1,4 +1,4 @@
-import { calculateMoveTimeDurations, calculateResultRates, valuesForColour } from "@/core/analytics.js";
+import { calculateMoveTimeDurations, calculateResultRates, describeStreak, valuesForColour } from "@/core/analytics.js";
 
 const CODES = { mate: "mate", resign: "resign", outOfTime: "outoftime" };
 
@@ -49,5 +49,38 @@ describe("valuesForColour", () => {
   test("should return white's and black's values from per-move values", () => {
     expect(valuesForColour([1, 2, 3, 4, 5], "white")).toEqual([1, 3, 5]);
     expect(valuesForColour([1, 2, 3, 4, 5], "black")).toEqual([2, 4]);
+  });
+});
+
+describe("describeStreak", () => {
+  const streak = (currentWinningStreak, currentLosingStreak, tilt = false) => ({
+    currentWinningStreak,
+    currentLosingStreak,
+    tilt,
+  });
+
+  test.each([
+    [[], streak(0, 0)],
+    [["win"], streak(1, 0)],
+    [["win", "win", "lose", "win"], streak(2, 0)],
+    [["lose", "lose", "win", "lose"], streak(0, 2)],
+    [["lose", "lose", "lose", "draw"], streak(0, 3, true)],
+    [["lose", "draw", "lose", "lose"], streak(0, 1)],
+    [["draw", "win"], streak(0, 0)],
+  ])("should count how many of the newest results are the same: %j", (results, expected) => {
+    expect(describeStreak(results)).toEqual(expected);
+  });
+
+  test.each([
+    ["the newest games are missing", ["win", "lose"], 0],
+    ["a winning streak reaches the gap", ["win", "win", "lose"], 2],
+    ["a losing streak reaches the gap", ["lose", "lose", "lose"], 1],
+    ["there are no games", [], 0],
+  ])("should not know the streak when %s", (_, results, gamesBeforeGap) => {
+    expect(describeStreak(results, gamesBeforeGap)).toEqual(streak(null, null));
+  });
+
+  test("should know the streak when it ended before the gap", () => {
+    expect(describeStreak(["lose", "lose", "lose", "win", "win"], 4)).toEqual(streak(0, 3, true));
   });
 });

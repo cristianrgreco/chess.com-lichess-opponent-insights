@@ -1,7 +1,7 @@
 import "@/postgame/postgame.css";
 import Position from "@/postgame/components/Position.jsx";
 import RatingRequest from "@/postgame/components/RatingRequest.jsx";
-import useAnalysisProgress from "@/postgame/useAnalysisProgress.js";
+import useAnalysisProgress from "@/postgame/hooks/useAnalysisProgress.js";
 import { t } from "@/shared/i18n.js";
 import { describeCard } from "@/postgame/describe-hook.js";
 

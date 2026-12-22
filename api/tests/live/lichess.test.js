@@ -7,8 +7,8 @@ import {
   expectValidAnalytics,
   expectValidPerformance,
   expectValidPuzzleRating,
-  unlikelyUsername,
-} from "./invariants.js";
+} from "../support/expect-valid-analytics.js";
+import { unlikelyUsername } from "./unlikely-username.js";
 
 const authorisation = process.env.LICHESS_PAT ? `Bearer ${process.env.LICHESS_PAT}` : undefined;
 

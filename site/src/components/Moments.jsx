@@ -1,15 +1,9 @@
 import { useState } from "react";
 import { MoveText } from "@/components/MoveText.jsx";
-import { isFair, isMissedMate, isPlain, isRepeatedByYourMiss, isSmall, toneOf } from "@/game/moments.js";
+import { isFair, isMissedMate, isPlain, isRepeatedByYourMiss, isSmall, losingMove, toneOf } from "@/game/moments.js";
 import { useText } from "@/hooks/useText.js";
-import {
-  describeClock,
-  describeMoment,
-  describeOpening,
-  describeSwing,
-  losingMove,
-  moveName,
-} from "@/text/describe.js";
+import { describeClock, describeMoment, describeOpening, describeSwing, moveName } from "@/text/describe.js";
+import "./Moments.css";
 
 const LOSING_TEXTS = { decided: "decidedIt", letGo: "letItGo", lostLead: "lostTheLead" };
 

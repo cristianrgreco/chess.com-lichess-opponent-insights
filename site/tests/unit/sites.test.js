@@ -37,7 +37,7 @@ let PROBLEMS, readGame, readGames;
 
 beforeEach(async () => {
   vi.resetModules();
-  ({ PROBLEMS, readGame, readGames } = await import("@/games/sites.js"));
+  ({ PROBLEMS, readGame, readGames } = await import("@/library/sites.js"));
   pages = {};
   vi.stubGlobal(
     "fetch",

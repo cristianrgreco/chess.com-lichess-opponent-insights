@@ -2,22 +2,23 @@ import { opposite } from "../../src/board.js";
 
 const LINE_LENGTH = 16;
 
+function passTurn(fen) {
+  const [pieces, turn, castling, , halfmoves, fullmoves] = fen.split(" ");
+  return [pieces, opposite(turn), castling, "-", halfmoves, fullmoves].join(" ");
+}
+
 export function nameOf(game, fen) {
   const ply = game.positions.indexOf(fen);
   if (ply >= 0) return String(ply);
-  const [pieces, turn, castling, , halfmoves, fullmoves] = fen.split(" ");
-  const isPassed = (position) => {
-    const parts = position.split(" ");
-    return (
-      parts[0] === pieces &&
-      parts[1] === opposite(turn) &&
-      parts[2] === castling &&
-      parts[4] === halfmoves &&
-      parts[5] === fullmoves
-    );
-  };
-  const passed = game.positions.findIndex(isPassed);
+  const passed = game.positions.findIndex((position) => passTurn(position) === fen);
   return passed >= 0 ? `${passed} passed` : fen;
+}
+
+export function positionCalled(game, name) {
+  if (name.includes("/")) return name;
+  const [ply, isPassed] = name.split(" ");
+  const fen = game.positions[ply];
+  return isPassed ? passTurn(fen) : fen;
 }
 
 export const pack = ({ cp, mate, pv }) =>
