@@ -1,11 +1,12 @@
-import { useMemo, useSyncExternalStore } from "react";
-import { getLibrary, horizonOf, isReadable, shownGames, subscribe } from "@/games/library.js";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { getLibrary, hasOlder, isReadable, shownGames, subscribe } from "@/games/library.js";
 import { keyOf } from "@/games/saved.js";
 
 export function useLibrary() {
   const library = useSyncExternalStore(subscribe, getLibrary);
   const { lists, stories, players, isChecking } = library;
   const games = useMemo(() => shownGames(lists), [lists]);
+  const storyOf = useCallback((game) => stories.get(keyOf(game)), [stories]);
   const readable = useMemo(() => games.filter(isReadable), [games]);
   const problems = players.map(([site]) => ({ site, problem: lists[site]?.problem })).filter(({ problem }) => problem);
 
@@ -13,10 +14,10 @@ export function useLibrary() {
     ...library,
     games,
     problems,
-    hasOlder: horizonOf(lists) > -Infinity,
+    hasOlder: hasOlder(lists),
     isFirstTime: games.length === 0 && isChecking,
     read: readable.filter((game) => stories.has(keyOf(game))).length,
     readable: readable.length,
-    storyOf: (game) => stories.get(keyOf(game)),
+    storyOf,
   };
 }
