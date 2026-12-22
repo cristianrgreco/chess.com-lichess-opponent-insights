@@ -56,11 +56,12 @@ Everything here is public, including pull requests, CI logs and CI artifacts. Ne
 
 ## Setup done by hand
 
-Anything that has to be done by hand outside the repo, even once, goes in the package's setup docs in the same pull request: a command, a dashboard setting, a secret, an email to confirm. Otherwise nobody can set the project up again, or tell what was done.
+Anything that has to be done by hand outside the repo, even once, goes in the setup docs in the same pull request: a command, a dashboard setting, a secret, an email to confirm. Otherwise nobody can set the project up again, or tell what was done.
 
-- Put it in its place among the setup steps, even if the feature is explained elsewhere: "Setting up AWS from scratch" in `api/DEPLOYING.md`, "First-time setup" in `site/DEPLOYING.md`, or "Recreating it" in `extensions/chrome/RELEASING.md`. Someone following only those steps has to end up with everything working.
+- Put it in its place among the setup steps, even if the feature is explained elsewhere: "Setting up AWS from scratch" in `api/DEPLOYING.md`, "First-time setup" in `site/DEPLOYING.md`, or "Recreating it" in `extensions/chrome/RELEASING.md`. Settings for the whole GitHub repository go in `.github/SETUP.md`. Someone following only those steps has to end up with everything working.
 - Say what shows that it worked.
-- Before giving the user a command to run or a setting to change, check that it's in those docs.
+- Before giving the user a command to run or a setting to change, look for it in those docs. If it isn't there, it was missed, so add it.
+- Don't leave the user a job that a command can do, such as a GitHub setting that `gh api` can change. Offer to run it.
 
 ## Before making a claim or a proposal
 

@@ -17,15 +17,8 @@ On `main`, each workflow only runs when the merge changes one of its `on.push.pa
 
 ## 2. Check that it's ready
 
-1. **Every check passed on the latest commit:** `gh pr checks <number>`. Look at the whole list, because GitHub only requires some of them: it would let you merge while `Website browser tests` is red.
-2. **`main` hasn't moved since they ran.** Compare the oldest start with the newest commit on `main`:
-
-   ```bash
-   gh pr checks <number> --json startedAt --jq '[.[].startedAt | select(. > "2000")] | min'
-   git fetch origin && TZ=UTC git log -1 --date=format-local:%Y-%m-%dT%H:%M:%SZ --format=%cd origin/main
-   ```
-
-   If `main` is newer, merge it into the branch, push, and wait for the checks again. Two pull requests can each pass and still break `main` together, such as when one adds a screenshot of something that the other changes.
+1. **Every check passed on the latest commit:** `gh pr checks <number>`. Look at the whole list, because GitHub only requires the ones in `.github/main-ruleset.json`.
+2. **The branch is up to date with `main`.** If `gh pr view <number> --json mergeStateStatus` says `BEHIND`, run `gh pr update-branch <number>` and wait for the checks again. Don't get around it with `--admin`: two pull requests can each pass and still break `main` together, such as when one adds a screenshot of something that the other changes.
 3. **Nothing is waiting for something else**, such as a pull request marked to merge once the new extension version is live in the store.
 
 A red pull request from Dependabot may only need new pictures: see `.claude/rules/dependencies.md`.
