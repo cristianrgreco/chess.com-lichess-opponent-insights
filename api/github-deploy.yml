@@ -47,11 +47,11 @@ Resources:
               Address:
                 Ref: budgetEmail
 
-  quietAlerts:
+  alerts:
     Type: AWS::SNS::Topic
     Condition: hasBudgetEmail
     Properties:
-      TopicName: chess-analytics-quiet
+      TopicName: chess-analytics-alerts
       Subscription:
         - Protocol: email
           Endpoint:
@@ -62,19 +62,19 @@ Resources:
     Condition: hasBudgetEmail
     Properties:
       AlarmName: chess-analytics-chesscom-quiet
-      AlarmDescription: Nobody's opponent has been looked up on Chess.com for 6 hours. The extension may no longer recognise the page, or lookups may be failing.
+      AlarmDescription: Nobody's opponent has been looked up on Chess.com for 24 hours. The extension may no longer recognise the page, or lookups may be failing.
       Namespace: chess-analytics-prod
       MetricName: ChesscomLookupTime
       Statistic: SampleCount
       Period: 3600
-      EvaluationPeriods: 6
+      EvaluationPeriods: 24
       Threshold: 1
       ComparisonOperator: LessThanThreshold
       TreatMissingData: breaching
       AlarmActions:
-        - Ref: quietAlerts
+        - Ref: alerts
       OKActions:
-        - Ref: quietAlerts
+        - Ref: alerts
 
   lichessIsQuiet:
     Type: AWS::CloudWatch::Alarm
@@ -91,9 +91,9 @@ Resources:
       ComparisonOperator: LessThanThreshold
       TreatMissingData: breaching
       AlarmActions:
-        - Ref: quietAlerts
+        - Ref: alerts
       OKActions:
-        - Ref: quietAlerts
+        - Ref: alerts
 
   websiteIsQuiet:
     Type: AWS::CloudWatch::Alarm
@@ -110,9 +110,47 @@ Resources:
       ComparisonOperator: LessThanThreshold
       TreatMissingData: breaching
       AlarmActions:
-        - Ref: quietAlerts
+        - Ref: alerts
       OKActions:
-        - Ref: quietAlerts
+        - Ref: alerts
+
+  chesscomIsFailing:
+    Type: AWS::CloudWatch::Alarm
+    Condition: hasBudgetEmail
+    Properties:
+      AlarmName: chess-analytics-chesscom-failing
+      AlarmDescription: At least half of the lookups on Chess.com have failed for 3 hours. Chess.com may be down, limiting our requests, or answering in a new way.
+      Namespace: chess-analytics-prod
+      MetricName: ChesscomFailures
+      Statistic: Average
+      Period: 10800
+      EvaluationPeriods: 1
+      Threshold: 0.5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - Ref: alerts
+      OKActions:
+        - Ref: alerts
+
+  lichessIsFailing:
+    Type: AWS::CloudWatch::Alarm
+    Condition: hasBudgetEmail
+    Properties:
+      AlarmName: chess-analytics-lichess-failing
+      AlarmDescription: At least half of the lookups on Lichess have failed for 3 hours. Lichess may be down, limiting our requests, or answering in a new way.
+      Namespace: chess-analytics-prod
+      MetricName: LichessFailures
+      Statistic: Average
+      Period: 10800
+      EvaluationPeriods: 1
+      Threshold: 0.5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - Ref: alerts
+      OKActions:
+        - Ref: alerts
 
   gitHubOidcProvider:
     Type: AWS::IAM::OIDCProvider
