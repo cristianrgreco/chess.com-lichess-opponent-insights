@@ -1,6 +1,8 @@
+export const SHORTEST_GAME = 10;
 export const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
 export const opposite = (colour) => (colour === "w" ? "b" : "w");
+export const otherSide = (side) => (side === "white" ? "black" : "white");
 export const colourToMove = (ply) => (ply % 2 === 0 ? "w" : "b");
 export const moveNumber = (ply) => Math.floor(ply / 2) + 1;
 export const toMove = (uci) => ({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });

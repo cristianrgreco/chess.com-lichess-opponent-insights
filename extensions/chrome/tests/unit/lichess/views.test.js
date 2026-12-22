@@ -1,15 +1,9 @@
-import {
-  layOutClock,
-  layOutEndings,
-  layOutOpenings,
-  layOutPreview,
-  layOutResults,
-  outlineClock,
-  outlineEndings,
-  outlineOpenings,
-  outlineResults,
-  VIEW_HEIGHT,
-} from "@/lichess/tile-layouts.js";
+import { layOutPreview } from "@/lichess/preview-layout.js";
+import { VIEW_HEIGHT } from "@/lichess/tiles.js";
+import clock from "@/lichess/views/clock.jsx";
+import endings from "@/lichess/views/endings.jsx";
+import openings from "@/lichess/views/openings.jsx";
+import results from "@/lichess/views/results.jsx";
 import { summarise } from "@/shared/summary.js";
 import { createAnalytics, createOpening } from "../analytics.js";
 
@@ -66,9 +60,9 @@ function expectTidy(layout, width, height = VIEW_HEIGHT) {
 
 describe.each(WIDTHS)("at %ipx wide", (width) => {
   test.each([
-    ["results", layOutResults],
-    ["openings", layOutOpenings],
-    ["endings", layOutEndings],
+    ["results", results.layOut],
+    ["openings", openings.layOut],
+    ["endings", endings.layOut],
   ])("places every game once in the %s", (_, layOut) => {
     const layout = layOut(variedGames, width);
 
@@ -77,7 +71,7 @@ describe.each(WIDTHS)("at %ipx wide", (width) => {
   });
 
   test("fits a full board of games with the same opening and ending", () => {
-    for (const layOut of [layOutOpenings, layOutEndings]) {
+    for (const layOut of [openings.layOut, endings.layOut]) {
       const layout = layOut(oneOpeningOnly, width);
 
       expectTidy(layout, width);
@@ -86,13 +80,13 @@ describe.each(WIDTHS)("at %ipx wide", (width) => {
   });
 
   test("fits the clock and the preview", () => {
-    expectTidy(layOutClock(variedGames, width), width);
+    expectTidy(clock.layOut(variedGames, width), width);
     expectTidy(layOutPreview(width, 100), width, 180);
   });
 });
 
 test("collects openings beyond the fourth in one row", () => {
-  const { rows } = layOutOpenings(variedGames, 319);
+  const { rows } = openings.layOut(variedGames, 319);
 
   expect(rows.map(({ label, games }) => [label, games])).toEqual([
     ["Italian Game", 14],
@@ -104,7 +98,7 @@ test("collects openings beyond the fourth in one row", () => {
 });
 
 test.each(WIDTHS)("draws every opening as a bar of the same width at %ipx wide", (width) => {
-  const layout = layOutOpenings(variedGames, width);
+  const layout = openings.layOut(variedGames, width);
 
   for (const { top } of layout.rows) {
     const bars = shown(layout).filter(({ y }) => y === top + 18);
@@ -118,7 +112,7 @@ test("splits an opening's bar by its share of wins, draws and losses", () => {
     createAnalytics({ openings: [createOpening("Italian Game", { win: 5, draw: 3, lose: 2 })] }),
   );
 
-  expect(shown(layOutOpenings(summary, 204))).toEqual([
+  expect(shown(openings.layOut(summary, 204))).toEqual([
     expect.objectContaining({ tone: "win", x: 0, width: 100 }),
     expect.objectContaining({ tone: "draw", x: 102, width: 60 }),
     expect.objectContaining({ tone: "lose", x: 164, width: 40 }),
@@ -126,7 +120,7 @@ test("splits an opening's bar by its share of wins, draws and losses", () => {
 });
 
 test.each(WIDTHS)("draws endings as long as their share of the wins or losses at %ipx wide", (width) => {
-  const layout = layOutEndings(variedGames, width);
+  const layout = endings.layOut(variedGames, width);
   const trackWidth = layout.tracks[0].width;
   const lengths = (tone) =>
     shown(layout)
@@ -140,7 +134,7 @@ test.each(WIDTHS)("draws endings as long as their share of the wins or losses at
 });
 
 test.each(WIDTHS)("draws a column for each part of the clock, all standing on one line, at %ipx wide", (width) => {
-  const layout = layOutClock(variedGames, width);
+  const layout = clock.layOut(variedGames, width);
   const columns = shown(layout);
 
   expect(columns).toHaveLength(10);
@@ -150,7 +144,7 @@ test.each(WIDTHS)("draws a column for each part of the clock, all standing on on
 });
 
 test("leaves out other endings when there are none", () => {
-  expect(layOutEndings(oneOpeningOnly, 319).endings.map(({ label }) => label)).toEqual([
+  expect(endings.layOut(oneOpeningOnly, 319).endings.map(({ label }) => label)).toEqual([
     "Checkmate",
     "Resignation",
     "On time",
@@ -158,7 +152,7 @@ test("leaves out other endings when there are none", () => {
 });
 
 test("fills the board from the top left corner with wins, then draws, then losses", () => {
-  const { board, tiles } = layOutResults(variedGames, 319);
+  const { board, tiles } = results.layOut(variedGames, 319);
 
   expect(tiles[0]).toMatchObject({ x: 0, y: board.top, tone: "win" });
   expect(tiles[31]).toMatchObject({ x: 7 * board.square, y: board.top + 3 * board.square, tone: "win" });
@@ -170,10 +164,10 @@ describe.each(WIDTHS)("the outline at %ipx wide", (width) => {
   const shapesOf = ({ tracks = [], blanks = [] }) => [...tracks, ...blanks];
 
   test.each([
-    ["results", outlineResults, 0],
-    ["openings", outlineOpenings, 15],
-    ["endings", outlineEndings, width < 280 ? 14 : 18],
-    ["clock", outlineClock, 11],
+    ["results", results.outline, 0],
+    ["openings", openings.outline, 15],
+    ["endings", endings.outline, width < 280 ? 14 : 18],
+    ["clock", clock.outline, 11],
   ])("fits the %s without any game", (_, outline, shapes) => {
     const layout = outline(width);
 
@@ -188,28 +182,28 @@ describe.each(WIDTHS)("the outline at %ipx wide", (width) => {
   });
 
   test("has the board where the games go", () => {
-    expect(outlineResults(width).board).toEqual(layOutResults(variedGames, width).board);
+    expect(results.outline(width).board).toEqual(results.layOut(variedGames, width).board);
   });
 
   test("has a track where every opening's bar goes", () => {
-    const bars = shown(layOutOpenings(variedGames, width));
+    const bars = shown(openings.layOut(variedGames, width));
 
-    expect(outlineOpenings(width).tracks.map(({ y, height }) => [y, height])).toEqual(
+    expect(openings.outline(width).tracks.map(({ y, height }) => [y, height])).toEqual(
       Array.from(new Set(bars.map(({ y }) => y)), (y) => [y, bars[0].height]),
     );
   });
 
   test("has the same endings and tracks as the insights", () => {
-    const { tracks, endings, labelLeft, labelWidth } = layOutEndings(variedGames, width);
-    const outline = outlineEndings(width);
+    const { tracks, endings: rows, labelLeft, labelWidth } = endings.layOut(variedGames, width);
+    const outline = endings.outline(width);
 
     expect(outline).toMatchObject({ tracks, labelLeft, labelWidth });
-    expect(outline.endings).toEqual(endings.map(({ key, label, top, barTop }) => ({ key, label, top, barTop })));
+    expect(outline.endings).toEqual(rows.map(({ key, label, top, barTop }) => ({ key, label, top, barTop })));
   });
 
   test("has a column for each part of the clock, all equally tall", () => {
-    const columns = shown(layOutClock(variedGames, width));
-    const { tracks } = outlineClock(width);
+    const columns = shown(clock.layOut(variedGames, width));
+    const { tracks } = clock.outline(width);
 
     expect(tracks.map((track) => [track.x, track.width, track.y + track.height])).toEqual(
       columns.map((column) => [column.x, column.width, column.y + column.height]),

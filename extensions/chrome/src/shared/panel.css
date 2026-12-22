@@ -1,14 +1,6 @@
 .ca_panel {
-  --ca-win: #81b64c;
-  --ca-lose: #ec7764;
-  --ca-draw: #5c5b58;
-  --ca-surface: #262421;
-  --ca-ink: #fff;
-  --ca-text: #c2c1c0;
-  --ca-line: #3c3a37;
-  --ca-field: #3c3a37;
-  --ca-field-soft: #312f2c;
-  --ca-button: var(--ca-win);
+  --ca-win-dark: color-mix(in srgb, var(--ca-win) 84%, #000);
+  --ca-lose-dark: color-mix(in srgb, var(--ca-lose) 84%, #000);
   --ca-button-hover: color-mix(in oklab, var(--ca-button), #fff 10%);
   --ca-button-text: #262421;
   --ca-focus: var(--ca-ink);
@@ -61,6 +53,21 @@
 
 .ca_panel .ca_square--blank {
   background: var(--ca-field);
+}
+
+.ca_board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  overflow: hidden;
+  border-radius: 4px;
+}
+
+.ca_board > .ca_light {
+  background: var(--ca-field);
+}
+
+.ca_board > .ca_dark {
+  background: var(--ca-field-soft);
 }
 
 .ca_score__rate {

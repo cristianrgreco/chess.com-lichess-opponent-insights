@@ -1,5 +1,10 @@
-import ResultsBoard from "@/chesscom/components/presentational/ResultsBoard.jsx";
-import { Blank, CLOCK_COLUMNS, ENDING_NAMES, Facts, LookingUp, ScoreOutline, t } from "@/shared";
+import ResultsBoard from "@/chesscom/components/ResultsBoard.jsx";
+import Blank from "@/shared/components/Blank.jsx";
+import Facts from "@/shared/components/Facts.jsx";
+import LookingUp from "@/shared/components/LookingUp.jsx";
+import ScoreOutline from "@/shared/components/ScoreOutline.jsx";
+import { t } from "@/shared/i18n.js";
+import { CLOCK_COLUMNS, ENDING_NAMES } from "@/shared/summary.js";
 
 const INSIGHT_WIDTHS = [
   { text: 128, detail: 70 },

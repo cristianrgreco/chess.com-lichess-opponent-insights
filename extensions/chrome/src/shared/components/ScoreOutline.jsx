@@ -1,4 +1,4 @@
-import Blank from "@/shared/components/presentational/Blank.jsx";
+import Blank from "@/shared/components/Blank.jsx";
 import { t, tSide } from "@/shared/i18n.js";
 
 const RESULT_WIDTHS = [52, 58, 48];
