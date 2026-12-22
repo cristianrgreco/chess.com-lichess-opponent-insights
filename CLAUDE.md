@@ -173,7 +173,7 @@ Pull requests don't run the live tests. To run them with CI's Lichess token, pus
 
 A Lichess token allows only one game export at a time. The live tests in CI share one token across jobs that run in parallel, so they can make each other slow. Compare timings across runs before blaming a change. Lichess also slows exports from IP addresses it takes for proxies, which some Lambda containers get: see the `check-production` skill.
 
-Every request to the sites names the app and our website in its `User-Agent` (`upstream.js`). Lichess's API docs require one, and Chess.com uses the contact details in it to get in touch before blocking an app (both read on 22 December 2026). Leave out words such as "bot", "crawler" and "curl", because Lichess turns crawlers away from game exports.
+Every request to the sites names the app and our website in its `User-Agent` (`upstream.js`). Lichess's API docs require one, and Chess.com uses the contact details in it to get in touch before blocking an app (both read on 22 December 2026).
 
 The e2e tests can't show how the panels look on the live sites. After changing styles, layout or page scraping, use the `check-real-sites` skill. To open a build in the user's Brave for them to try, use the `try-in-brave` skill.
 
