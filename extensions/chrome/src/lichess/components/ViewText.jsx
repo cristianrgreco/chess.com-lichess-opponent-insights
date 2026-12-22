@@ -1,6 +1,6 @@
 import { clockTime, percent, secondsPerMove } from "@/shared/format.js";
 import { t, tCount } from "@/shared/i18n.js";
-import { CLOCK_AXIS_TOP, DRAWS_SQUARE, isSlim } from "@/lichess/tile-layouts.js";
+import { CLOCK_AXIS_TOP, DRAWS_SQUARE, isSlim } from "@/lichess/tiles.js";
 
 const SLOWEST_TOP = 19;
 const SLOWEST_WIDTH = 44;

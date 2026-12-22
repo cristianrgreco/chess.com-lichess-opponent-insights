@@ -4,7 +4,7 @@ import "./LichessApp.css";
 import SignIn from "@/lichess/components/SignIn.jsx";
 import Tabs from "@/lichess/components/Tabs.jsx";
 import TileBoard from "@/lichess/components/TileBoard.jsx";
-import { ClockLabels, ClockNames, EndingLabels, EndingNames, OpeningLabels } from "@/lichess/components/ViewLabels.jsx";
+import { ClockLabels, ClockNames, EndingLabels, EndingNames, OpeningLabels } from "@/lichess/components/ViewText.jsx";
 import useLichessAuth, { CONNECTION } from "@/lichess/hooks/useLichessAuth.js";
 import usePostgameCard from "@/lichess/hooks/usePostgameCard.js";
 import useSavedTab from "@/lichess/hooks/useSavedTab.js";
@@ -22,7 +22,7 @@ import {
   outlineOpenings,
   outlineResults,
   VIEW_HEIGHT,
-} from "@/lichess/tile-layouts.js";
+} from "@/lichess/tiles.js";
 import PostgameCard from "@/postgame/components/PostgameCard.jsx";
 import Blank from "@/shared/components/Blank.jsx";
 import Facts from "@/shared/components/Facts.jsx";

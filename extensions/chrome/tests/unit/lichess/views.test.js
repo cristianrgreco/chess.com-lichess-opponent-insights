@@ -9,7 +9,7 @@ import {
   outlineOpenings,
   outlineResults,
   VIEW_HEIGHT,
-} from "@/lichess/tile-layouts.js";
+} from "@/lichess/tiles.js";
 import { summarise } from "@/shared/summary.js";
 import { createAnalytics, createOpening } from "../analytics.js";
 

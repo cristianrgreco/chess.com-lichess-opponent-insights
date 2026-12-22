@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { t } from "@/shared/i18n.js";
-import { boardFrame, squareOnBoard, TILES } from "@/lichess/tile-layouts.js";
+import { boardFrame, squareOnBoard, TILES } from "@/lichess/tiles.js";
 
 const TILE_SIZE = 24;
 const COLLAPSED_SIZE = 0.5;
