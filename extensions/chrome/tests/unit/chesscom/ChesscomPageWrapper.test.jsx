@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import ChesscomPageWrapper from "@/chesscom/ChesscomPageWrapper.jsx";
-import { api } from "@/shared";
+import * as api from "@/shared/api.js";
 import { createAnalytics } from "../analytics.js";
 import { createStorageArea } from "../chrome-storage.js";
 import { loadPage } from "../page-fixtures.js";

@@ -1,5 +1,4 @@
-import { CHESSCOM_GAME_TYPES } from "@/shared/constants.js";
-
+const GAME_TYPES = new Set(["bullet", "blitz", "rapid"]);
 const GUEST_PATTERN = /^Guest\d+$/;
 const GAME_PATH = /^\/(?:live\/|daily\/)?game\//;
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]+$/;
@@ -20,7 +19,7 @@ export function getChesscomGameInfo(document) {
   const opponentClock = document.querySelector(".player-top .clock-top");
   const gameType = getGameType(document);
 
-  if (!opponent || !user || !opponentClock || !CHESSCOM_GAME_TYPES.has(gameType)) {
+  if (!opponent || !user || !opponentClock || !GAME_TYPES.has(gameType)) {
     return null;
   }
 
@@ -49,7 +48,7 @@ function getGameType(document) {
   }
 
   const icon = document.querySelector("[data-tab='game'] .icon-font-chess");
-  return icon ? Array.from(icon.classList).find((aClass) => CHESSCOM_GAME_TYPES.has(aClass)) : undefined;
+  return icon ? Array.from(icon.classList).find((aClass) => GAME_TYPES.has(aClass)) : undefined;
 }
 
 export function isSameGameInfo(a, b) {

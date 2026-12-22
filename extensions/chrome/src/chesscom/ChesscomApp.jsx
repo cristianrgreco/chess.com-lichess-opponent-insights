@@ -12,18 +12,13 @@ import usePanelOpen from "@/chesscom/hooks/usePanelOpen.js";
 import usePostgameCard from "@/chesscom/hooks/usePostgameCard.js";
 import PostgameCard from "@/postgame/components/PostgameCard.jsx";
 import { describeCard } from "@/postgame/describe-hook.js";
-import {
-  Facts,
-  findInsights,
-  LoadError,
-  locale,
-  Score,
-  summarise,
-  t,
-  tCount,
-  tSide,
-  useUserAnalyticsData,
-} from "@/shared";
+import Facts from "@/shared/components/Facts.jsx";
+import LoadError from "@/shared/components/LoadError.jsx";
+import Score from "@/shared/components/Score.jsx";
+import useUserAnalyticsData from "@/shared/hooks/useUserAnalyticsData.js";
+import { locale, t, tCount, tSide } from "@/shared/i18n.js";
+import { findInsights } from "@/shared/insights.js";
+import { summarise } from "@/shared/summary.js";
 
 export default function ChesscomApp({ gameInfo }) {
   const { userAnalytics, failed, retry } = useUserAnalyticsData({ platform: "chesscom", gameInfo });

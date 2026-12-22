@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import ChesscomApp from "@/chesscom/ChesscomApp.jsx";
-import { api } from "@/shared";
+import * as api from "@/shared/api.js";
 import { createAnalytics, createAnalyticsWithoutGames, createOpening } from "../analytics.js";
 import { createStorageArea } from "../chrome-storage.js";
 

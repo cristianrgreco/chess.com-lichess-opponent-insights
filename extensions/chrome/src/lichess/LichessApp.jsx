@@ -24,21 +24,17 @@ import {
   VIEW_HEIGHT,
 } from "@/lichess/tile-layouts.js";
 import PostgameCard from "@/postgame/components/PostgameCard.jsx";
-import {
-  Blank,
-  Facts,
-  findInsights,
-  Insight,
-  LoadError,
-  locale,
-  LookingUp,
-  Score,
-  ScoreOutline,
-  summarise,
-  t,
-  tCount,
-  useUserAnalyticsData,
-} from "@/shared";
+import Blank from "@/shared/components/Blank.jsx";
+import Facts from "@/shared/components/Facts.jsx";
+import Insight from "@/shared/components/Insight.jsx";
+import LoadError from "@/shared/components/LoadError.jsx";
+import LookingUp from "@/shared/components/LookingUp.jsx";
+import Score from "@/shared/components/Score.jsx";
+import ScoreOutline from "@/shared/components/ScoreOutline.jsx";
+import useUserAnalyticsData from "@/shared/hooks/useUserAnalyticsData.js";
+import { locale, t, tCount } from "@/shared/i18n.js";
+import { findInsights } from "@/shared/insights.js";
+import { summarise } from "@/shared/summary.js";
 
 const PANEL_LABEL = t("panelLabel");
 const TABS = [
