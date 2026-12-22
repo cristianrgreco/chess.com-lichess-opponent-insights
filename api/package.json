@@ -20,12 +20,12 @@
   "license": "UNLICENSED",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.16.0",
+    "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.2.0",
     "globals": "^17.15.0",
     "nock": "^15.0.7",
-    "osls": "^4.10.0",
-    "prettier": "^3.10.1",
+    "osls": "^4.11.0",
+    "prettier": "^3.10.3",
     "vitest": "^5.1.2"
   }
 }
