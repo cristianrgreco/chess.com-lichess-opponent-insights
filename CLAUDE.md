@@ -30,6 +30,8 @@ Playwright traces record request headers. Any test that uses the real `LICHESS_P
 
 Before telling the user that a service such as the Chrome Web Store, GitHub, AWS, Chess.com or Lichess can't do something, or how it behaves, check its current docs, try it where that's safe, and look at how others do it. Say what you checked and when, and say so when the docs don't cover it.
 
+Before proposing to remove or replace something that players use, find out why it's there: look in this file, the READMEs, and the pull request that added it (`git log -S'<name>'`). If the reason isn't written down, ask the user, then write it here. On 22 December 2026 Claude proposed dropping the Lichess sign-in without saying that it's there for Lichess's limits, and the user had to point it out.
+
 ## Chrome extension
 
 The panels are ordinary elements in the Chess.com and Lichess pages, so the sites' own styles apply to them:
@@ -133,6 +135,13 @@ Both ship as soon as they're merged and released: the user decided on 21 Decembe
 
 How we know that it works: the website counts visits, ratings in bands of 200, which parts get used, cards opened, analysis times, errors, and answers to "Was this useful?", through `receiveReport` in `site/server`. The `review-usage` skill turns that into what works and what to change. There's no ID in any of it, on purpose. All 10 free metrics are taken, so anything new belongs in the logs. The user decided on 21 December 2026 not to release without this. The extension itself reports nothing, because the store requires opt-in consent for that, so nobody sees a card that never appeared. The card's link says whether Stockfish had read the game (`&card=`), which shows how often it falls back to facts.
 
+**"Rate us" and "Report a problem"** show under every card after a player's first five games, until they click the cross (`rating-request.js`). The user asked for as little friction as possible, and for nothing cleverer than that (22 December 2026): no dialog, no stars of our own, no waiting for a win, and no hiding the line when a link is clicked or after some time.
+
+- Both links are always there together, with the same words for everyone. Don't send happy players to the reviews and unhappy ones elsewhere, and don't offer anything for a rating: the store's policies forbid manipulating ratings.
+- It's in `chrome.storage.sync`, so closing it on one computer closes it on the others. Nothing is sent, so nobody knows how many clicked: compare the store's ratings instead.
+- "Report a problem" opens the store's support page, not GitHub, where players would need an account. The user turned on the store's support hub on 22 December 2026 (**Settings**, **Item support**, in the dashboard). The page still sends players on to GitHub's issues until a release goes out with the listing's support URL removed.
+- To see it, run `chrome.storage.sync.set({ ratingRequest: { games: 5 } })` in the extension's service worker, then finish a game.
+
 Rules that shape it:
 
 - **The engine only ever reads finished games**, even unseen or on a server. Chess.com's fair play policy says "Do not perform any automated analysis or 'blunder checking' of your games in progress", and that it can detect such tools, so players could lose their accounts. The background script opens `src/offscreen` only for a finished game, and closes it once no card is being read. Each tab looks after its own game: its analysis stops (`STOP_POSTGAME_ANALYSIS`) when the next game starts in that tab, or when the page goes away, and the card then shows only facts, from `findFact`. Tabs don't affect each other. They did until 22 December 2026: a game in any tab kept the engine off, and closing one tab took Stockfish away from every other card, so the user had that removed. The policy also bans tools "that analyze positions during play" without saying whether that covers a finished game while another is on, and the user was told so. `postgame.spec.js` checks this.
@@ -171,7 +180,12 @@ Check any change to what the API asks Lichess or Chess.com for against the real 
 
 Pull requests don't run the live tests. To run them with CI's Lichess token, push the branch and run `gh workflow run live.yml --ref <branch>`, then find the run with `gh run list --workflow live.yml --branch <branch> --limit 1`. The API job tests the branch's own code against the real sites. The deployed-API test and the extension's live tests call the deployed API, so they fail on anything that isn't deployed yet. Locally, a password manager's CLI waits for the user to approve reading the token and gives up after about a minute, so warn them before running it.
 
-A Lichess token allows only one game export at a time. The live tests in CI share one token across jobs that run in parallel, so they can make each other slow. Compare timings across runs before blaming a change. Lichess also slows exports from IP addresses it takes for proxies, which some Lambda containers get: see the `check-production` skill.
+Both sites limit how much we can ask for, and all our players share the API's addresses. Read the limits again before changing who sends a request, how many go at once, or whether a token goes with it. On 22 December 2026 they were:
+
+- **Lichess** counts game exports by account when a token is sent, 3 at once, and by IP address when it isn't, 2 at once (`download` in `Limiters.scala`, in `lichess-org/lila`). So the sign-in gives each player their own limit. That's new: the code changed on 22 December 2026 (commit `199482d8`), and until then an address could only have 2 at once whether or not a token was sent. We only read the code, so we don't know when it reached lichess.org. It sends 30 games a second with a token and 25 without. Its API docs ask for one request at a time, and for a minute's wait after a 429.
+- **Chess.com** needs no sign-in, and has no token to send. Requests sent one after another are unlimited, but any sent in parallel may get a 429, and unusual activity can get the app blocked ("Rate Limiting" in its [API docs](https://www.chess.com/news/view/published-data-api)).
+
+The live tests in CI share one Lichess token across jobs that run in parallel, so they can make each other slow. Compare timings across runs before blaming a change. Lichess also slows exports from IP addresses it takes for proxies, which some Lambda containers get: see the `check-production` skill.
 
 Every request to the sites names the app and our website in its `User-Agent` (`upstream.js`). Lichess's API docs require one, and Chess.com uses the contact details in it to get in touch before blocking an app (both read on 22 December 2026).
 
@@ -198,6 +212,7 @@ Metrics, the dashboard and costs (`api/DEPLOYING.md` has the prices and allowanc
 - Our metrics never have dimensions, because each combination of values is billed as another metric. Every metric is in `METRICS` in `api/src/core/metrics.js`, and a test fails at the eleventh. Anything with many values, such as usernames or versions, belongs in the logs.
 - `api/dashboard.js` draws the dashboard, and a deploy replaces what was changed in the console. Links to it in the docs are fine, because they need a sign-in and have no account ID. Never share it publicly, and never paste a console address that starts with the account ID.
 - Metrics must not name players, and what the API keeps has to match `PRIVACY.md`.
+- Alarms email the user when a site's lookups or the website's visits stop for 24 hours, and when at least half of a site's lookups fail for 3 hours (`github-deploy.yml`, explained in `api/DEPLOYING.md`). They read `ChesscomLookupTime`, `LichessLookupTime`, `Visitors`, `ChesscomFailures` and `LichessFailures`, so a change that stops recording one of those, such as fetching a site's games in the browser, takes its alarm away too. Until December 2026 the Chess.com panel could disappear without anyone noticing, and most of the store's bad reviews are about that.
 
 API Gateway ends a request after 29 seconds with a 504 that the extension can't read. `timeouts.deadlineMs` in `api/src/core/upstream.js` stays below that, and each upstream timeout below the deadline.
 

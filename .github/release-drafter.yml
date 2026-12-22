@@ -19,6 +19,7 @@ categories:
         - "site/public/pieces/**"
         - "site/src/board-colours.js"
         - "site/src/components/pieces.js"
+        - "site/src/config.js"
         - "site/src/engine/**"
         - "site/src/game/**"
         - "site/src/text/**"
