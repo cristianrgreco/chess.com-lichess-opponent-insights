@@ -1,22 +1,9 @@
 import { Chess } from "chess.js";
 import { analyseGame } from "@insights/analysis.js";
-import {
-  arrowOf,
-  bestLineOf,
-  expectedMove,
-  isAllLearned,
-  isPlayedOut,
-  judge,
-  judgeOnLine,
-  mateQuiz,
-  movesFrom,
-  nextInsight,
-  openingMoment,
-  playAnswer,
-  quizOf,
-  replyLineOf,
-  turnOf,
-} from "@/game/moments.js";
+import { bestLineOf, replyLineOf } from "@/game/lines.js";
+import { arrowOf, openingMoment, turnOf } from "@/game/moments.js";
+import { expectedMove, isPlayedOut, judge, judgeOnLine, movesFrom, playAnswer } from "@/game/puzzle.js";
+import { isAllLearned, mateQuiz, nextInsight, quizOf } from "@/game/quiz.js";
 import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
 import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
 

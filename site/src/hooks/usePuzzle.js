@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
-import { isPlayedOut, isYourPiece, judge, judgeOnLine, movesFrom, playAnswer } from "@/game/moments.js";
-import { startPuzzle } from "@/game/puzzle.js";
+import { isPlayedOut, isYourPiece, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
 import { countUse } from "@/usage/usage.js";
 
 const ANSWER_MS = 1000;

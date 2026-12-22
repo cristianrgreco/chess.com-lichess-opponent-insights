@@ -1,4 +1,5 @@
-import { quizOf, turnOf } from "@/game/moments.js";
+import { turnOf } from "@/game/moments.js";
+import { quizOf } from "@/game/quiz.js";
 import { countPatterns, patternOf } from "@/library/patterns.js";
 
 export const SET_SIZE = 5;

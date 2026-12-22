@@ -1,30 +1,10 @@
 import { turnOf } from "@/game/moments.js";
+import { REASONS, STORIES } from "@/game/reasons.js";
 
 const FEWEST_TO_BE_A_PATTERN = 2;
-const BY_STORY = { outOfTimeAhead: "clock", resignedEven: "resign", outplayed: "slide" };
-const BY_REASON = {
-  pieceMovedIntoDanger: "danger",
-  pieceLeft: "danger",
-  ignoredThreat: "threat",
-  ignoredMaterialThreat: "threat",
-  ignoredMateThreat: "threat",
-  losesMaterial: "tactic",
-  fork: "tactic",
-  trapped: "tactic",
-  promotion: "tactic",
-  allowsSacrifice: "tactic",
-  allowsMate: "mate",
-  kingAttack: "king",
-  perpetualCheck: "king",
-  missesPiece: "chance",
-  missesMaterial: "chance",
-  missesPromotion: "chance",
-  missesSacrifice: "chance",
-  missesMate: "chance",
-};
 
 export function patternOf(analysis) {
-  return BY_STORY[analysis.story.kind] ?? BY_REASON[turnOf(analysis)?.reason.kind] ?? "betterMove";
+  return STORIES[analysis.story.kind]?.pattern ?? REASONS[turnOf(analysis)?.reason.kind]?.pattern ?? "betterMove";
 }
 
 export function costOf(analysis) {
