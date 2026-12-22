@@ -1,29 +1,16 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Chess } from "chess.js";
-import { analyseGame } from "@insights/analysis.js";
 import { LANGUAGES } from "@site/text/index.js";
 import { chooseCard } from "@/offscreen/choose-card.js";
 import { listHeadlines } from "../../headlines.js";
-import { readAnswers, readGames, toGame } from "../../../../../insights/tests/support/games.js";
-import { createRecordedEngine } from "../../../../../insights/tests/support/recorded-engine.js";
+import { analyseRecorded, readableGames } from "../../../../../insights/tests/support/recorded-analysis.js";
 
 const CLEARLY_BETTER = 15;
-const answers = readAnswers();
 let analysed;
 
 beforeAll(async () => {
-  analysed = await Promise.all(
-    readGames()
-      .filter(({ recorded, moves }) => recorded && moves.split(" ").length >= 10)
-      .map(async (data) => {
-        const game = toGame(data);
-        return {
-          game,
-          analysis: await analyseGame(game, createRecordedEngine(game, answers[data.id]), { onlyTheStory: true }),
-        };
-      }),
-  );
+  analysed = await Promise.all(readableGames().map(({ id }) => analyseRecorded(id, { onlyTheStory: true })));
 }, 60_000);
 
 const describeHookCard = ({ kind }) => `(${kind})`;

@@ -1,29 +1,15 @@
-import { analyseGame } from "../src/analysis.js";
 import { isConcrete } from "../src/explain.js";
 import { notation } from "../src/board.js";
 import { findHook } from "../src/hook.js";
-import { readAnswers, readGames, toGame } from "./support/games.js";
-import { createRecordedEngine } from "./support/recorded-engine.js";
+import { analyseRecorded, recordedGames } from "./support/recorded-analysis.js";
 import { checkHeadline, checkReason } from "./support/truth.js";
 
-const answers = readAnswers();
-const recorded = readGames().filter(({ recorded: isRecorded }) => isRecorded);
+const analyseAll = () => Promise.all(recordedGames().map(({ id }) => analyseRecorded(id)));
 
-const analyses = new Map();
-function analyse(data) {
-  if (!analyses.has(data.id)) {
-    const game = toGame(data);
-    analyses.set(data.id, analyseGame(game, createRecordedEngine(game, answers[data.id])));
-  }
-  return analyses.get(data.id);
-}
-
-describe.each(recorded.map((data) => [data.id, data]))("%s", (_, data) => {
-  const game = toGame(data);
-  let analysis;
-
+describe.each(recordedGames().map(({ id }) => id))("%s", (id) => {
+  let game, analysis;
   beforeAll(async () => {
-    analysis = await analyse(data);
+    ({ game, analysis } = await analyseRecorded(id));
   });
 
   test("tells the expected story", () => {
@@ -45,22 +31,16 @@ describe.each(recorded.map((data) => [data.id, data]))("%s", (_, data) => {
 });
 
 test("never recommends the move that was played", async () => {
-  for (const data of recorded) {
-    const game = toGame(data);
-    const { moments } = await analyse(data);
-    for (const { ply, reason } of moments) {
+  for (const { game, analysis } of await analyseAll()) {
+    for (const { ply, reason } of analysis.moments) {
       if (reason.kind !== "notAMistake") expect(reason.bestUci).not.toEqual(game.moves[ply].uci);
     }
   }
 });
 
 test("gives most turning moves a concrete reason", async () => {
-  const turns = [];
-  for (const data of recorded) {
-    const { moments } = await analyse(data);
-    turns.push(...moments.filter(({ isTurn }) => isTurn));
-  }
-
+  const analysed = await analyseAll();
+  const turns = analysed.flatMap(({ analysis }) => analysis.moments.filter(({ isTurn }) => isTurn));
   const explained = turns.filter(({ reason }) => isConcrete(reason));
 
   expect(turns.length).toBeGreaterThan(30);

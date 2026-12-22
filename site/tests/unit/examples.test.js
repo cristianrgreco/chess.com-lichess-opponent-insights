@@ -1,19 +1,15 @@
-import { analyseGame } from "@insights/analysis.js";
 import { arrowOf, turnOf } from "@/game/moments.js";
 import EXAMPLES from "@/pages/examples.json";
 import { describeHeadline, describeReason, moveName } from "@/text/describe.js";
 import { createText, LANGUAGES } from "@/text/index.js";
-import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
-import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
+import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
 
-const answers = readAnswers();
 const idOf = ({ address }) => address.match(/^\/\w+\/([\w-]+)/)[1];
 
 test.each(EXAMPLES.map((example) => [idOf(example), example]))(
   "the home page says what the site says about %s",
   async (id, { headline, why, arrow, outcome, move, before, after, fen }) => {
-    const game = toGame(readGames().find((data) => data.id === id));
-    const analysis = await analyseGame(game, createRecordedEngine(game, answers[id]));
+    const { game, analysis } = await analyseRecorded(id);
     const turn = turnOf(analysis);
 
     for (const code of Object.keys(LANGUAGES)) {
