@@ -175,6 +175,24 @@ export async function answerLichessSignIn(serviceWorker, { approve }) {
   }, approve);
 }
 
+export async function stopBackgroundWorker(page) {
+  const session = await page.context().newCDPSession(page);
+  const stopped = new Promise((resolve) =>
+    session.on("ServiceWorker.workerVersionUpdated", ({ versions }) => {
+      if (versions.some(({ runningStatus }) => runningStatus === "stopped")) resolve();
+    }),
+  );
+  await session.send("ServiceWorker.enable");
+  await session.send("ServiceWorker.stopAllWorkers");
+  await stopped;
+  return session;
+}
+
+export async function restartBackgroundWorker(page, serviceWorker) {
+  const session = await stopBackgroundWorker(page);
+  await session.send("ServiceWorker.startWorker", { scopeURL: new URL("/", serviceWorker.url()).href });
+}
+
 export const loadedPanel = (page, site) => page.locator(`.ca_${site}:has(.ca_facts dd:not(:empty))`);
 
 export const fact = (panel, label) => panel.locator(".ca_facts__fact", { hasText: label }).locator("dd");

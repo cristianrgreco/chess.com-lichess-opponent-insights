@@ -1,11 +1,11 @@
 // @vitest-environment-options { "url": "https://lichess.org/game/abcd1234" }
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
+import { createStorageArea } from "./chrome-storage.js";
 import { loadPage } from "./page-fixtures.js";
 
-const { i18n } = chrome;
 const GAME_SETUP = '3+2 • Rated • <span title="Fast games: 3 to 8 minutes">Blitz</span>';
-const connect = vi.fn(() => ({ postMessage() {}, onMessage: { addListener() {}, removeListener() {} } }));
+const askBackground = vi.fn(async () => ({}));
 const panel = () => document.querySelector(".ca_panel");
 
 async function open(modify) {
@@ -18,7 +18,11 @@ async function open(modify) {
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  vi.stubGlobal("chrome", { i18n, runtime: { id: "extension", connect, getURL: (path) => path } });
+  vi.stubGlobal("chrome", {
+    ...chrome,
+    runtime: { ...chrome.runtime, sendMessage: askBackground },
+    storage: { sync: createStorageArea() },
+  });
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -55,6 +59,6 @@ describe("on Lichess", () => {
     await open(modify);
 
     expect(panel()).not.toBeInTheDocument();
-    expect(connect).not.toHaveBeenCalled();
+    expect(askBackground).not.toHaveBeenCalled();
   });
 });
