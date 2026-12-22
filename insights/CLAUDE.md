@@ -8,7 +8,7 @@ Explains a finished game, for the website and for the extension's card. `README.
 - Without an engine, never judge a position. `findFact` only states what the rules of chess, the moves and the clocks prove. Facts about material or a missed piece were misleading in 39 of 303 real games, mostly "Holding on until move N", so those were removed or now need the engine.
 - The turning point never changes once it's shown. `analyseGame` checks the closest rival move too before naming one, in the same way for the card, the games list and the game's page, so they always agree. Don't retell the story later.
 - `src/board.js` must not import chess.js. The extension's script on every page of both sites uses `board.js`, and only reading a finished game needs chess.js.
-- Merging deploys the website with the new code at once, while installed extensions keep the old copy for days. So the website has to keep reading every link that an older card can make: the game (`handoff.js`), and the `card`, `from`, `move` and `board` that the extension adds after it. When the format changes, leave `tests/support/released-links.js` as it is, because it holds a link that installed extensions still make.
+- Merging deploys the website with the new code at once, while installed extensions keep the old copy for days. So the website has to keep reading every link that an older card can make: the game (`handoff.js`), and the `card`, `from`, `move`, `version`, `why` and `board` that the extension adds after it. When the format changes, leave `tests/support/released-links.js` as it is, because it holds a link that installed extensions still make.
 
 ## Adding a reason to a finished game
 

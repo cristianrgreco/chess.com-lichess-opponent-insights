@@ -79,7 +79,7 @@ export const test = base.extend({
     fs.rmSync(copy, { recursive: true });
   },
 
-  context: async ({ viewport, deviceScaleFactor, locale, timezoneId, extensionPath }, use) => {
+  context: async ({ viewport, deviceScaleFactor, locale, timezoneId, extensionPath, api }, use) => {
     const context = await chromium.launchPersistentContext("", {
       channel: "chromium",
       args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
@@ -88,6 +88,9 @@ export const test = base.extend({
       locale,
       timezoneId,
     });
+    if (api) {
+      await context.route(`${API_URL}/**`, (route) => api.handle(route));
+    }
     await use(context);
     await context.close();
   },
@@ -101,10 +104,7 @@ export const test = base.extend({
     await use(mockApi ? new MockApi() : undefined);
   },
 
-  page: async ({ context, api }, use) => {
-    if (api) {
-      await context.route(`${API_URL}/**`, (route) => api.handle(route));
-    }
+  page: async ({ context }, use) => {
     await context.route("https://lichess.org/**", (route) =>
       route.fulfill({ path: fixture("pages", "lichess-game.html"), contentType: "text/html" }),
     );

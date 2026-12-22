@@ -1,5 +1,13 @@
 import { recordMetrics } from "../../api/src/core/metrics.js";
-import { LONGEST_MESSAGE, LONGEST_NOTE, RATING_BAND, REASONS, USES } from "../src/usage/contract.js";
+import {
+  EXTENSION_VERSION,
+  LONGEST_MESSAGE,
+  LONGEST_NOTE,
+  RATING_BAND,
+  REASONS,
+  USES,
+  WITHOUT_STOCKFISH,
+} from "../src/usage/contract.js";
 
 const LONGEST_REPORT = 2_048;
 const LONGEST_ANALYSIS_MS = 600_000;
@@ -29,11 +37,18 @@ const toNumbers = (values) =>
   Object.fromEntries(Object.entries(values).map(([name, value]) => [name, isBoolean(value) ? Number(value) : value]));
 const log = (event, values) => process.stdout.write(`${JSON.stringify({ event, ...toNumbers(values) })}\n`);
 const orNull = (value, isValid) => value === null || isValid(value);
+const isTimeOrNull = (value) => orNull(value, (ms) => isCount(ms, LONGEST_ANALYSIS_MS));
 
 const REPORTS = {
   card: {
-    isValid: ({ hasStockfish }) => isBoolean(hasStockfish),
-    record: ({ hasStockfish }) => recordMetrics({ CardsWithStockfish: hasStockfish ? 1 : 0 }),
+    isValid: ({ hasStockfish, version = null, why = null }) =>
+      isBoolean(hasStockfish) &&
+      orNull(version, () => isMatch(version, EXTENSION_VERSION)) &&
+      orNull(why, () => WITHOUT_STOCKFISH.includes(why)),
+    record: ({ hasStockfish, version = null, why = null }) => {
+      log("card", { hasStockfish, version: version ?? "unknown", why: why ?? "none" });
+      recordMetrics({ CardsWithStockfish: hasStockfish ? 1 : 0 });
+    },
   },
   visit: {
     isValid: ({ isNew, isFirstThisWeek, isFirstThisMonth, weeks, from, language, isPhone, hasExtension, build }) =>
@@ -75,8 +90,11 @@ const REPORTS = {
     record: ({ message, where, build }) => log("error", { message, where, build }),
   },
   analysis: {
-    isValid: ({ ms }) => orNull(ms, () => Number.isInteger(ms) && ms >= 0 && ms <= LONGEST_ANALYSIS_MS),
-    record: ({ ms }) => recordMetrics(ms === null ? { AnalysisFailures: 1 } : { AnalysisTime: ms }),
+    isValid: ({ ms, storyMs = null }) => isTimeOrNull(ms) && isTimeOrNull(storyMs),
+    record: ({ ms, storyMs = null }) => {
+      log("analysis", { ms, storyMs });
+      recordMetrics(ms === null ? { AnalysisFailures: 1 } : { AnalysisTime: ms });
+    },
   },
   feedback: {
     isValid: ({ isUseful, reasons, note, kind, position, move, language, sentence }) =>
