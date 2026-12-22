@@ -9,6 +9,7 @@
   --ca-field: #3c3a37;
   --ca-field-soft: #312f2c;
   --ca-button: var(--ca-win);
+  --ca-button-hover: color-mix(in oklab, var(--ca-button), #fff 10%);
   --ca-button-text: #262421;
   --ca-focus: var(--ca-ink);
   --ca-heading-font: inherit;
@@ -207,7 +208,7 @@
 }
 
 .ca_panel .ca_button:hover {
-  background: color-mix(in oklab, var(--ca-button), #fff 10%);
+  background: var(--ca-button-hover);
 }
 
 .ca_panel .ca_button:disabled {

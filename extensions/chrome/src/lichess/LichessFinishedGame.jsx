@@ -6,8 +6,8 @@ import PostgameCard from "@/postgame/components/PostgameCard.jsx";
 import useRatingRequest from "@/postgame/useRatingRequest.js";
 import { locale, t } from "@/shared";
 
-export default function LichessFinishedGame({ port, user, opponentColour }) {
-  const { connection } = useLichessAuth({ port, user });
+export default function LichessFinishedGame({ user, opponentColour }) {
+  const { connection } = useLichessAuth({ user });
   const isSignedOut = connection !== CONNECTION.connected;
   const card = usePostgameCard({ opponentColour, isSignedOut, hasFinished: true });
   const { asksForRating, closeRatingRequest } = useRatingRequest(card);

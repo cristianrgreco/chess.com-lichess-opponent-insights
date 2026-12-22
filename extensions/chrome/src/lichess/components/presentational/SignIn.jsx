@@ -2,6 +2,8 @@ import logo from "@/logo_128x128.png";
 import { CONNECTION } from "@/lichess/hooks/useLichessAuth.js";
 import { t } from "@/shared/i18n.js";
 
+const LOGO_URL = chrome.runtime.getURL(logo);
+const NO_PERMISSIONS = t("noPermissions");
 const MESSAGES = {
   [CONNECTION.connect]: {
     title: t("connectTitle"),
@@ -31,11 +33,7 @@ export default function SignIn({ connection, onConnect, preview }) {
   return (
     <div className="ca_sign_in">
       <div className="ca_sign_in__intro" role={connection === CONNECTION.refused ? "alert" : undefined}>
-        <img
-          className={`ca_sign_in__logo ${waiting ? "ca_sign_in__logo--waiting" : ""}`}
-          src={chrome.runtime.getURL(logo)}
-          alt=""
-        />
+        <img className={`ca_sign_in__logo ${waiting ? "ca_sign_in__logo--waiting" : ""}`} src={LOGO_URL} alt="" />
         <div>
           <h2>{title}</h2>
           <p>{text}</p>
@@ -50,7 +48,7 @@ export default function SignIn({ connection, onConnect, preview }) {
         <button type="button" className="ca_button" onClick={onConnect} disabled={waiting}>
           {button}
         </button>
-        <small>{t("noPermissions")}</small>
+        <small>{NO_PERMISSIONS}</small>
       </div>
     </div>
   );
