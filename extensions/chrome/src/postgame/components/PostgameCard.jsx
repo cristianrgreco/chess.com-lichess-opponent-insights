@@ -7,7 +7,7 @@ import { describeCard } from "@/postgame/describe-hook.js";
 
 const LONGEST_BESIDE_THE_BOARD = 85;
 
-export default function PostgameCard({ card, site, stacks = "never", ratingRequest = null }) {
+export default function PostgameCard({ card, site, stacks = "never", onCloseRating = null }) {
   if (card.isReading) return <PostgameOutline isStacked={stacks === "always"} />;
   const { position, side, arrow, address, colours, isLink } = card;
   const { title, text, button } = describeCard(card);
@@ -30,7 +30,7 @@ export default function PostgameCard({ card, site, stacks = "never", ratingReque
           />
         </svg>
       </a>
-      {ratingRequest && <RatingRequest isShort={stacks === "always"} {...ratingRequest} />}
+      {onCloseRating && <RatingRequest isShort={stacks === "always"} onClose={onCloseRating} />}
     </div>
   );
 }

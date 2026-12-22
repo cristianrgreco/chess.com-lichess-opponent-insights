@@ -1,5 +1,5 @@
 import { toFlag, USUAL_COLOURS } from "@site/board-colours.js";
-import { isTimeToAskForRating } from "@/postgame/rating-request.js";
+import { shouldAskForRating } from "@/postgame/rating-request.js";
 import { readBoardColours } from "@/postgame/read-board-colours.js";
 import { locale } from "@/shared/i18n.js";
 
@@ -15,7 +15,7 @@ export async function requestCard(game) {
       readBoardColours(game.site),
     ]);
     if (!card) return null;
-    const asksForRating = await isTimeToAskForRating(card);
+    const asksForRating = await shouldAskForRating();
     return colours
       ? { ...card, asksForRating, colours, address: `${card.address}&board=${toFlag(colours)}` }
       : { ...card, asksForRating, colours: USUAL_COLOURS[game.site] };

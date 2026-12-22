@@ -40,9 +40,9 @@ Chrome's extension storage keeps:
 - your Lichess access token, so you don't have to connect every time
 - your Chess.com username, once you've finished a game, so that it knows your games when you open them again. We never receive it
 - how you left our panel, so it looks the same next time: whether it was open, and which of its own views was showing, such as Results or Openings. This is never about your browser's tabs or the pages you visit
-- whether it has asked you to rate it, so that it only asks once. Until then, it counts your first five finished games. We never receive either, or know whether you clicked
+- how many games you've finished, up to five, after which it shows a link to rate it, and whether you've closed that. We never receive either, or know whether you clicked
 
-If you have Chrome sync turned on, Chrome may copy the token, the panel's last view and whether you've been asked for a rating to your other devices through your Google account. Removing the extension clears its storage in your browser.
+If you have Chrome sync turned on, Chrome may copy the token, the panel's last view and what it keeps for the rating link to your other devices through your Google account. Removing the extension clears its storage in your browser.
 
 Connecting your account happens on Lichess's own page. The extension tells Lichess your username there, asks for no access beyond your public data, and never sees your password. You can withdraw its access in your Lichess account's security settings.
 

@@ -133,14 +133,12 @@ Both ship as soon as they're merged and released: the user decided on 21 Decembe
 
 How we know that it works: the website counts visits, ratings in bands of 200, which parts get used, cards opened, analysis times, errors, and answers to "Was this useful?", through `receiveReport` in `site/server`. The `review-usage` skill turns that into what works and what to change. There's no ID in any of it, on purpose. All 10 free metrics are taken, so anything new belongs in the logs. The user decided on 21 December 2026 not to release without this. The extension itself reports nothing, because the store requires opt-in consent for that, so nobody sees a card that never appeared. The card's link says whether Stockfish had read the game (`&card=`), which shows how often it falls back to facts.
 
-**"Rate us" and "Report a problem"** show under the card once, on the first win after five games (`rating-request.js`). The user asked for as little friction as possible (22 December 2026), so there's no dialog, no question first and no stars of our own.
+**"Rate us" and "Report a problem"** show under every card after a player's first five games, until they click the cross (`rating-request.js`). The user asked for as little friction as possible, and for nothing cleverer than that (22 December 2026): no dialog, no stars of our own, no waiting for a win, and no hiding the line when a link is clicked or after some time.
 
 - Both links are always there together, with the same words for everyone. Don't send happy players to the reviews and unhappy ones elsewhere, and don't offer anything for a rating: the store's policies forbid manipulating ratings.
-- Clicking a link leaves the line where it is, so a player can rate and report a problem too. Only the cross takes it away. Either way, it's gone in the next game and never comes back.
-- It only counts as asked after five seconds on the screen, or a click, because bullet players start the next game at once. Until then it shows again after the next win. On Chess.com, a closed panel doesn't count.
-- It's in `chrome.storage.sync`, so a player with two computers is asked once. Nothing is sent, so nobody knows how many saw it or clicked: compare the store's ratings instead.
+- It's in `chrome.storage.sync`, so closing it on one computer closes it on the others. Nothing is sent, so nobody knows how many clicked: compare the store's ratings instead.
 - "Report a problem" opens the store's support page, not GitHub, where players would need an account. Until the user turns on the support hub in the dashboard, that page sends them on to GitHub's issues.
-- To see it, run `chrome.storage.sync.set({ ratingRequest: { games: 5 } })` in the extension's service worker, then win a game.
+- To see it, run `chrome.storage.sync.set({ ratingRequest: { games: 5 } })` in the extension's service worker, then finish a game.
 
 Rules that shape it:
 

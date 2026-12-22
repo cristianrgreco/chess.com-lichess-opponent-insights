@@ -90,7 +90,7 @@ export default function LichessApp({ port, gameInfo }) {
 
   const signedOut = SIGNED_OUT.has(connection);
   const card = usePostgameCard({ opponentColour: gameInfo.opponentColour, isSignedOut: signedOut });
-  const ratingRequest = useRatingRequest(card);
+  const { asksForRating, closeRatingRequest } = useRatingRequest(card);
   const showsPostgame = card !== null && !leftPostgame;
   const isRoomy = width >= ROOMY_WIDTH;
   const tabs = card ? [...TABS, isRoomy ? POSTGAME : { ...POSTGAME, icon: <Flag /> }] : TABS;
@@ -181,7 +181,7 @@ export default function LichessApp({ port, gameInfo }) {
             card={card}
             site="lichess"
             stacks={isRoomy ? "when-long" : "always"}
-            ratingRequest={ratingRequest}
+            onCloseRating={asksForRating ? closeRatingRequest : null}
           />
         </div>
       )}

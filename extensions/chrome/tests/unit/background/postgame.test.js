@@ -3,7 +3,6 @@ import { answerCardRequests, findCard } from "@/background/postgame.js";
 import { finishedGame, toLichessExport } from "../../finished-games.js";
 
 const ENGINE_CARD = { words: { title: "Level until move 52" } };
-const CARD_FOR_A_WIN = { ...ENGINE_CARD, isWon: true };
 const toPayload = (game) => ({
   game: { site: "lichess", side: game.side, export: toLichessExport(game) },
   language: "en",
@@ -27,7 +26,7 @@ beforeEach(() => {
 });
 
 test("opens the engine's page for one finished game, then closes it", async () => {
-  expect(await findCard(payload)).toEqual(CARD_FOR_A_WIN);
+  expect(await findCard(payload)).toEqual(ENGINE_CARD);
 
   expect(sendMessage).toHaveBeenCalledExactlyOnceWith({
     action: "ANALYSE_FINISHED_GAME",
@@ -35,14 +34,6 @@ test("opens the engine's page for one finished game, then closes it", async () =
   });
   expect(offscreen.createDocument).toHaveBeenCalledTimes(1);
   expect(await offscreen.hasDocument()).toBe(false);
-});
-
-test.each([
-  ["won", true],
-  ["lost", false],
-  ["drew", false],
-])("says whether the player won a game that they %s", async (result, isWon) => {
-  expect(await findCard(toPayload({ ...finishedGame("missedMate"), result }))).toMatchObject({ isWon });
 });
 
 test("keeps the page open until every game is done", async () => {
@@ -79,7 +70,7 @@ test("stops only the analysis of the page that asks", async () => {
   expect((await closed).hook.kind).toEqual("missedMate");
   expect(await offscreen.hasDocument()).toBe(true);
   answer.resolve(ENGINE_CARD);
-  expect(await open).toEqual(CARD_FOR_A_WIN);
+  expect(await open).toEqual(ENGINE_CARD);
   expect(await offscreen.hasDocument()).toBe(false);
 });
 
@@ -132,5 +123,5 @@ test("answers the page, even when the game can't be read", async () => {
   expect(listener({ action: "SOMETHING_ELSE" }, {}, () => {})).toBeUndefined();
   expect(listener({ action: "STOP_POSTGAME_ANALYSIS" }, {}, () => {})).toBeUndefined();
   expect(await ask({ action: "FIND_POSTGAME_CARD", payload: { game: { site: "lichess" } } })).toBeNull();
-  expect(await ask({ action: "FIND_POSTGAME_CARD", payload })).toEqual(CARD_FOR_A_WIN);
+  expect(await ask({ action: "FIND_POSTGAME_CARD", payload })).toEqual(ENGINE_CARD);
 });

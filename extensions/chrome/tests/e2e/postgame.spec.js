@@ -11,7 +11,6 @@ import {
   openFinishedLichessGame,
   openLichessGame,
   readJson,
-  readRatingRequest,
   reopenLichessGame,
   routeModifiedPage,
   setLichessAccessToken,
@@ -23,7 +22,6 @@ import {
 const LICHESS_WAIT_MS = 2500;
 const ENGINE_TIMEOUT_MS = 90_000;
 const TOP_OF_CHESSCOMS_AD = 249;
-const TIME_TO_NOTICE_MS = 5000;
 const ACCESSIBLE_CONTRAST = 4.5;
 
 const analytics = {
@@ -422,53 +420,42 @@ test.describe("on Chess.com", () => {
 });
 
 test.describe("asking for a rating", () => {
-  const WIN = finishedGame("theyMissedPiece");
-  const LOSS = finishedGame("whereTurned");
+  const game = finishedGame("theyMissedPiece");
   const STORE_PAGES = [
     ["Rate us", "reviews"],
     ["Report a problem", "support"],
   ];
+  const PLAY = {
+    lichess: async (page) => {
+      await openLichessGame(page, game);
+      await expect(loadedPanel(page, "lichess")).toBeVisible();
+      await finishLichessGame(page, game);
+    },
+    chesscom: async (page) => {
+      await page.goto(CHESSCOM_GAME_URL);
+      await expect(loadedPanel(page, "chesscom")).toBeVisible();
+      await finishChesscomGame(page, game);
+    },
+  };
   const ratingLine = (page) => page.locator(".ca_rating");
 
   test.use({ viewport: { width: 1280, height: 720 } });
 
-  test.beforeEach(async ({ page, serviceWorker }) => {
-    await setLichessAccessToken(serviceWorker);
-    await setRatingRequest(serviceWorker, { games: 5 });
-    await answerAnalysisWith(serviceWorker, WIN.engineCard);
-    await page.emulateMedia({ reducedMotion: "reduce" });
-  });
-
-  const SITES = {
-    lichess: {
-      play: async (page, game) => {
-        await openLichessGame(page, game);
-        await expect(loadedPanel(page, "lichess")).toBeVisible();
-        await finishLichessGame(page, game);
-        await expect(card(page).getByRole("link").first()).toBeVisible();
-      },
-    },
-    chesscom: {
-      play: async (page, game) => {
-        await page.goto(CHESSCOM_GAME_URL);
-        await expect(loadedPanel(page, "chesscom")).toBeVisible();
-        await finishChesscomGame(page, game);
-        await expect(card(page).getByRole("link").first()).toBeVisible();
-      },
-    },
-  };
-
-  for (const [site, { play }] of Object.entries(SITES)) {
+  for (const [site, play] of Object.entries(PLAY)) {
     test.describe(`on ${site}`, () => {
-      test.beforeEach(({ api }) => {
+      test.beforeEach(async ({ page, api, serviceWorker }) => {
         api.userAnalytics = { status: 200, body: analytics[site] };
+        await setLichessAccessToken(serviceWorker);
+        await answerAnalysisWith(serviceWorker, game.engineCard);
+        await page.emulateMedia({ reducedMotion: "reduce" });
       });
 
-      test("waits for a win, and keeps both links until the next game", async ({ page, serviceWorker }) => {
-        await play(page, LOSS);
-        await expect(ratingLine(page)).toHaveCount(0);
+      test("starts after five games, and only stops when it's closed", async ({ page, serviceWorker }) => {
+        await setRatingRequest(serviceWorker, { games: 4 });
+        await play(page);
+        await expect(card(page).getByRole("link")).toHaveCount(1);
 
-        await play(page, WIN);
+        await play(page);
         await page.evaluate(() => document.addEventListener("click", (event) => event.preventDefault()));
         for (const [name, storePage] of STORE_PAGES) {
           const link = ratingLine(page).getByRole("link", { name });
@@ -477,36 +464,17 @@ test.describe("asking for a rating", () => {
           await expect(link).toBeVisible();
         }
 
-        await expect.poll(() => readRatingRequest(serviceWorker)).toEqual({ hasAsked: true });
-        await play(page, WIN);
-        await expect(ratingLine(page)).toHaveCount(0);
-      });
-
-      test("goes away for good when it's closed", async ({ page, serviceWorker }) => {
-        await play(page, WIN);
-
+        await play(page);
         await ratingLine(page).getByRole("button", { name: "Don’t ask again" }).click();
+        await expect(ratingLine(page)).toHaveCount(0);
 
-        await expect(ratingLine(page)).toHaveCount(0);
-        await expect(card(page)).toBeVisible();
-        await expect.poll(() => readRatingRequest(serviceWorker)).toEqual({ hasAsked: true });
-        await play(page, WIN);
-        await expect(ratingLine(page)).toHaveCount(0);
+        await play(page);
+        await expect(card(page).getByRole("link")).toHaveCount(1);
       });
 
-      test("only counts as asked once there was time to notice it", async ({ page, serviceWorker }) => {
-        await play(page, WIN);
-        await expect(ratingLine(page)).toBeInViewport();
-        expect(await readRatingRequest(serviceWorker)).toEqual({ games: 5 });
-
-        await expect
-          .poll(() => readRatingRequest(serviceWorker), { timeout: 2 * TIME_TO_NOTICE_MS })
-          .toEqual({ hasAsked: true });
-        await expect(ratingLine(page)).toBeVisible();
-      });
-
-      test("fits under the card", async ({ page }) => {
-        await play(page, WIN);
+      test("fits under the card", async ({ page, serviceWorker }) => {
+        await setRatingRequest(serviceWorker, { games: 5 });
+        await play(page);
 
         await expect(ratingLine(page)).toBeVisible();
         expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
@@ -515,9 +483,12 @@ test.describe("asking for a rating", () => {
     });
   }
 
-  test("stays closed on Lichess after looking at another tab", async ({ page, api }) => {
+  test("stays closed on Lichess after looking at another tab", async ({ page, api, serviceWorker }) => {
     api.userAnalytics = { status: 200, body: analytics.lichess };
-    await SITES.lichess.play(page, WIN);
+    await setLichessAccessToken(serviceWorker);
+    await answerAnalysisWith(serviceWorker, game.engineCard);
+    await setRatingRequest(serviceWorker, { games: 5 });
+    await PLAY.lichess(page);
     await ratingLine(page).getByRole("button").click();
 
     await page.getByRole("tab", { name: "Results" }).click();
@@ -525,26 +496,6 @@ test.describe("asking for a rating", () => {
 
     await expect(card(page)).toBeVisible();
     await expect(ratingLine(page)).toHaveCount(0);
-  });
-
-  test("doesn't count as asked while the panel on Chess.com is closed", async ({ page, api, serviceWorker }) => {
-    api.userAnalytics = { status: 200, body: analytics.chesscom };
-    await page.goto(CHESSCOM_GAME_URL);
-    const panel = loadedPanel(page, "chesscom");
-    await panel.locator(".ca_chesscom__handle").click();
-    await expect(panel).toHaveAttribute("data-open", "false");
-    await finishChesscomGame(page, WIN);
-    await expect(chesscomTab(page)).toBeVisible();
-    await expect(ratingLine(page)).toBeAttached();
-
-    await page.waitForTimeout(TIME_TO_NOTICE_MS + 1000);
-    expect(await readRatingRequest(serviceWorker)).toEqual({ games: 5 });
-
-    await chesscomTab(page).click();
-    await expect(ratingLine(page)).toBeInViewport();
-    await expect
-      .poll(() => readRatingRequest(serviceWorker), { timeout: 2 * TIME_TO_NOTICE_MS })
-      .toEqual({ hasAsked: true });
   });
 });
 

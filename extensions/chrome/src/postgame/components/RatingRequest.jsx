@@ -1,33 +1,14 @@
-import { useEffect, useEffectEvent, useRef } from "react";
 import { REVIEWS_URL, SUPPORT_URL } from "@site/config.js";
 import { t } from "@/shared/i18n.js";
 
-const LONG_ENOUGH_TO_NOTICE_MS = 5000;
-
-export default function RatingRequest({ isShort, onAsked, onClose }) {
-  const line = useRef(null);
-  const onNoticed = useEffectEvent(onAsked);
-
-  useEffect(() => {
-    let timer = null;
-    const observer = new IntersectionObserver((entries) => {
-      clearTimeout(timer);
-      if (entries.at(-1).isIntersecting) timer = setTimeout(() => onNoticed(), LONG_ENOUGH_TO_NOTICE_MS);
-    });
-    observer.observe(line.current);
-    return () => {
-      observer.disconnect();
-      clearTimeout(timer);
-    };
-  }, []);
-
+export default function RatingRequest({ isShort, onClose }) {
   return (
-    <div ref={line} className="ca_rating">
-      <a href={REVIEWS_URL} target="_blank" rel="noopener" onClick={onAsked}>
+    <div className="ca_rating">
+      <a href={REVIEWS_URL} target="_blank" rel="noopener">
         {!isShort && <Star />}
         <span>{t("rateUs")}</span>
       </a>
-      <a href={SUPPORT_URL} target="_blank" rel="noopener" onClick={onAsked}>
+      <a href={SUPPORT_URL} target="_blank" rel="noopener">
         <span>{t(isShort ? "reportProblemShort" : "reportProblem")}</span>
       </a>
       <button type="button" aria-label={t("dontAskAgain")} title={t("dontAskAgain")} onClick={onClose}>

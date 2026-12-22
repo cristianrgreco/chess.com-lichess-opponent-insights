@@ -31,7 +31,7 @@ export default function ChesscomApp({ gameInfo }) {
   const summary = useMemo(() => userAnalytics && summarise(userAnalytics), [userAnalytics]);
   const { open, openWhileLoading, togglePanel } = usePanelOpen({ hasInsights: summary !== null });
   const card = usePostgameCard();
-  const ratingRequest = useRatingRequest(card);
+  const { asksForRating, closeRatingRequest } = useRatingRequest(card);
   const content = useRef(null);
   const hasCard = card !== null;
 
@@ -51,7 +51,7 @@ export default function ChesscomApp({ gameInfo }) {
       <div ref={content} className="ca_chesscom__content" inert={!open}>
         {card && (
           <section className="ca_chesscom__postgame" aria-label={t("postgame")}>
-            <PostgameCard card={card} site="chesscom" ratingRequest={ratingRequest} />
+            <PostgameCard card={card} site="chesscom" onCloseRating={asksForRating ? closeRatingRequest : null} />
           </section>
         )}
         <header>
