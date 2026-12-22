@@ -167,7 +167,6 @@ For who uses the website and what they use in it, see the `review-usage` skill.
 - CI's live jobs share one Lichess token, which allows one game export at a time, so they can slow each other. Real players each use their own token.
 - Lichess slows game exports from IP addresses that its proxy database lists as VPNs or proxies, to between a third and a fifth of the usual 30 games a second (`IpTrust.throttle` in `lichess-org/lila`). Now and then a Lambda container gets such an address and keeps it for as long as it lives. Every Lichess request it handles then takes about 11 s or times out, while its Chess.com requests stay fast, and CI's timing test fails when it lands there. When Lichess times look split in two, run the query by container.
 - Extensions older than 1.7.0 still ask for opponent notes on every game page. The route is gone, so API Gateway answers 403 `Missing Authentication Token`: these 4XXs come from neither the tests nor a function, and appear in no logs. Those players see "Failed to fetch opponent notes." above a panel that otherwise works.
-- The usage plan in `serverless.yml` limits nothing, because no method requires an API key.
 
 ## Report
 

@@ -15,7 +15,7 @@ Where new code goes:
 
 - What's true about a finished game: `insights/src`. How it's said: `site/src/text`, for the website and the extension's card alike. Only the card's facts without Stockfish are in the extension's `_locales`.
 - What the panels say about an opponent: `extensions/chrome/src/shared`. What only one site's page needs: `chesscom/` or `lichess/` beside it.
-- Fetching or reading an opponent's games: `api/src/core/<site>`.
+- Fetching or reading an opponent's games: `api/src/core/<site>`. What's worked out from them, for both sites: `api/src/core/analyse-games.js`.
 
 ## Starting
 
@@ -54,7 +54,7 @@ Everything here is public, including pull requests, CI logs and CI artifacts. Ne
 - Everything in AWS stays in the free tier. Check the current prices before adding a service, and tell the user what it costs.
 - Everything is in English and Russian. Change both together.
 
-## Other services
+## Before making a claim or a proposal
 
 Before telling the user that a service such as the Chrome Web Store, GitHub, AWS, Chess.com or Lichess can't do something, or how it behaves, check its current docs, try it where that's safe, and look at how others do it. Say what you checked and when, and say so when the docs don't cover it.
 

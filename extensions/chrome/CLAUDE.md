@@ -2,10 +2,10 @@
 
 The panels beside a game, and the card after it. `README.md` has the commands. Read `tests/e2e/CLAUDE.md` before writing or running an e2e test.
 
-- `src/chesscom` and `src/lichess` read each site's page and lay out its panel.
+- `src/chesscom` and `src/lichess` read each site's page and lay out its panel. Each Lichess tab is one file in `src/lichess/views`, listed in `index.js` there.
 - `src/shared` is what both panels say: `summary.js` works out the numbers, and `insights.js` picks the sentences.
 - `src/postgame` is the card after a game. `src/background` and `src/offscreen` run Stockfish for it.
-- `@insights` and `@site` are the source of `insights/` and `site/`. The extension ships what it imports from them, so when it starts to use another file there, add the file to the `pre-include` paths in `.github/release-drafter.yml`. Such a file in `site/src` can't import with `@/`, which means this package's own `src` here.
+- `@insights` and `@site` are the source of `insights/` and `site/`. The extension ships what it imports from them, so when it starts to use another file there, check that the `pre-include` paths in `.github/release-drafter.yml` cover it.
 
 ## In the sites' pages
 
@@ -14,22 +14,27 @@ The panels are ordinary elements in the Chess.com and Lichess pages, so the site
 - Chess.com sets sizes on bare elements such as `p`, `ul` and `h2`. The reset at the top of `src/shared/panel.css` undoes this, so add any new element type to it.
 - Both sites use wider fonts than the e2e pages do, most of all in Russian, and the Lichess side column can be as narrow as 212px. Leave room around text.
 - Colours come from the sites' CSS variables, so every theme works: light and dark on Chess.com, and light, dark and transparent on Lichess. Keep text contrast accessible.
+- `main.jsx` has to import Lichess's mount first, because the order of the imports is the order of the CSS.
 
 Both sites are translated into many languages, including their placeholders, page titles and game types. Recognise pages and read data from what isn't translated, such as URLs, classes, `data-` attributes and the clock, never from words or lists of words. When changing page scraping, add a unit test with the page in another language.
 
-The background script and the offscreen page serve every tab. Key what they keep by tab, and test with two tabs open.
+## Chrome's traps
 
-If Chrome updates the extension while a game page is open, that page can't reach the background script any more, so everything the card asks for has to fail quietly (`canRequestCards`).
+- **One background script and one offscreen page serve every tab.** Key what they keep by tab, and test with two tabs open.
+- **Chrome stops the background script after about 30 seconds with nothing to do**, and starts it again for the next message. So ask it with one-off `sendMessage` calls, never a long-lived port, and keep nothing in its memory that a later message needs. Playwright keeps it running, which hid a sign-in that hung for players: use `stopBackgroundWorker` or `restartBackgroundWorker` from `tests/e2e/fixtures.js` to test this.
+- **An update can come while a game page is open.** That page can't reach the background script any more, so everything the card asks for has to fail quietly (`canRequestCards`), and `chrome.i18n.getMessage` and `chrome.runtime.getURL` throw. Read what a later render needs once, when the script loads, as the sign-in screen's logo and the panel's label are.
 
 ## Which opponents are looked up
 
 Not every opponent is a player whose games can be looked up. Looking up the wrong name is worse than showing nothing, because the panel then shows someone else's games as if they were the opponent's:
 
-- **Chess.com bots** look like players: the page shows the bot's display name, such as "Grook" or "Gotham Chess", where the username goes, with a country flag. Many one-word bot names are also real accounts. Only the path tells them apart: bot games are at `/game/computer/<id>`, and the panel does nothing there.
+- **Chess.com bots** look like players: the page shows the bot's display name, such as "Grook" or "Gotham Chess", where the username goes, with a country flag. Many one-word bot names are also real accounts. Only the path tells them apart: bot games are at `/game/computer/<id>` or `/play/computer`, and the panel does nothing there.
 - **Chess.com guests** are `Guest` and digits, with no flag. The panel does nothing for them.
 - **Chess.com's placeholder** shows while it looks for an opponent: "Opponent" in the page's language, with no flag. The panel waits for the real name.
 - **Anything else on Chess.com** that can't be a username (letters, digits, `_` and `-`) isn't looked up either.
 - **Lichess** gives the username in the profile link's `href`, so the panel never reads a display name. Lichess bots are accounts with the BOT title and real games, so they're looked up like players. An opponent without a profile link isn't looked up.
+
+On Chess.com, `getChesscomGameInfo` alone decides this. It only reads names once the address is a game's, because the address is what tells a bot from a player.
 
 Keep the unit and e2e tests for each of these passing when changing how the panels find the opponent, and add one for any new kind. `test:e2e:sites` only opens a game between players, so check bot games as the `check-real-sites` skill describes. In production, a real player's 400 or 404 for a name that isn't a username usually means a new kind of opponent has got through.
 
@@ -51,7 +56,7 @@ What they say is for a glance, by players of any level, so it has to be about ri
 
 How the data is drawn:
 
-- **Results** are a board of 64 squares, one for each game, so the API looks up 64 games (`NUMBER_OF_GAMES`, once for each site). Change them together. The board groups the games by result, wins first, then draws, then losses, like the list beside it. Don't go back to the order they were played: it looked like noise at a glance.
+- **Results** are a board of 64 squares, one for each game, so the API looks up 64 games (`NUMBER_OF_GAMES` in `api/src/core/analytics.js`). Change them together. The board groups the games by result, wins first, then draws, then losses, like the list beside it. Don't go back to the order they were played: it looked like noise at a glance.
 - **Openings and endings** are proportions, drawn as bars. Every opening's bar has the same width, split into wins, draws and losses, and an ending's bar is as long as its percentage. Don't go back to a square for each game: the squares shrank when there were many, so their size looked as if it meant something.
 - **The clock** has ten columns, one for each tenth of the clock, as tall as the typical (median) time per move there. The slowest is highlighted and labelled, and is the one that the insight names, so both take it from `isSlowest`. Columns with few moves are faint and can't be the slowest, unless all of them have few.
 - On Lichess, the 64 squares turn into the bars and columns when the tab changes. Every game's square moves to its bar, and then all but one of each bar fade out (`merged`). See-through colours, such as the greys, look lighter while stacked, so those squares fade as they move. Don't make the greys opaque instead: the bars would lose contrast in the transparent theme.
@@ -59,7 +64,7 @@ How the data is drawn:
 While the games load, each tab and section shows its own outline: the text that's already known, and pale shapes where the rest will go. "Looking up their games" takes the place of the insight.
 
 - Nothing moves when the games arrive, unless the opponent has fewer rows than the outline, such as three openings. Then, on Chess.com, what's below slides up from where the outline had it (`ca_settle`), but only if the panel was already open while they loaded (`openWhileLoading`): for the first opponent on a page it opens when the games arrive.
-- When changing a view, change its outline too: the `outline…` functions on Lichess, and `InsightsOutline.jsx` and `--ca-outline-height`, which has to match its rows, on Chess.com. The tests named "nothing moves" compare the two.
+- When changing a view, change its outline too: `outline`, beside `layOut` in the tab's file, on Lichess, and `InsightsOutline.jsx` and `--ca-outline-height`, which has to match its rows, on Chess.com. The tests named "nothing moves" compare the two.
 - The outline has the usual number of rows, checked on real players in December 2026: six openings on Chess.com, as most players have at least that many, and four ways to end a game, as most have some under "Other".
 - The shapes are grey and the clock's columns are equally tall, so they can't be read as data.
 
@@ -70,7 +75,7 @@ Text has to fit at its longest, not only with the test data:
 - Phrases and labels stay on one line in every column width. Only the sign-in, error and card texts may wrap, and not the card's button.
 - Opening names can be any length, so they end in an ellipsis, with the full name in `title`.
 - `tests/e2e/longest-phrases.spec.js` checks every text in the panels, in both languages and every column width, for opponents that bring out the longest phrases. When adding a phrase, make sure one of its `OPPONENTS` shows the longest form.
-- Choose shorter wording before changing the layout. Where Russian still needs more room, give it some with `RESULTS_TEXT_WIDTHS` on Lichess and `:lang(ru)` in the CSS on Chess.com.
+- Choose shorter wording before changing the layout. Where Russian still needs more room, give it some with `RESULTS_TEXT_WIDTHS` (`tiles.js`) on Lichess and `:lang(ru)` in the CSS on Chess.com.
 
 The panels' text is in `_locales/<language>/messages.json`, read with `t` and `tCount` from `src/shared/i18n.js`. So are the cards about a single fact, such as a missed mate or the clock (`hook…`). A card about the turning point takes its text from `site/src/text`, which the website uses too.
 
@@ -88,7 +93,7 @@ When a change adds, removes or renames a feature, update in the same pull reques
 
 ## Adding things
 
-**An insight in the panels:** add it to `insights.js`, `insights.test.js` and both languages, and give `OPPONENTS` an opponent with its longest form. A new kind also needs a place in `StandsOut.jsx` on Chess.com, a tab on Lichess, and their outlines. If it needs a new field from the API, it has to cope with a response that doesn't have the field yet: see `api/CLAUDE.md`.
+**An insight in the panels:** add it to `insights.js`, `insights.test.js` and both languages, and give `OPPONENTS` an opponent with its longest form. A new kind also needs a place in `StandsOut.jsx` on Chess.com, a tab that names it as its `insight` on Lichess, and their outlines. If it needs a new field from the API, it has to cope with a response that doesn't have the field yet: see `api/CLAUDE.md`.
 
 **A language:** start with the website's text (`site/CLAUDE.md`), because the card uses it: in a language that `site/src/text` doesn't have, every card silently falls back to a single fact. Then `_locales`, `opening-name.js`, `RESULTS_TEXT_WIDTHS` (the Lichess panel breaks without an entry), `:lang()` in `ChesscomApp.css`, `store/`, `tests/e2e/store-texts.js`, `tests/headlines.js`, and every test that lists `"en", "ru"`. The release needs `release-with-store-listing`.
 

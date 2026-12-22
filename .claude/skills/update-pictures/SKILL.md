@@ -21,7 +21,7 @@ Open every image that changed, and those that didn't but should have.
 
 Check each one:
 
-- the small pictures on the Lichess sign-in screen (`PREVIEW_PICTURES` in the extension's `src/lichess`)
+- the small pictures on the Lichess sign-in screen (`PREVIEW_PICTURES` in the extension's `src/lichess/preview-layout.js`)
 - the small results board on the website's home page (`OpponentPicture` in `HomePage.jsx`)
 - the promo tile's page (`tests/e2e/pages/promo-tile.html`)
 - the README's text and the `alt` of its images

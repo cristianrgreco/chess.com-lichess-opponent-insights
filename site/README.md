@@ -17,11 +17,11 @@ Then open http://localhost:5180 and type a username.
 - Everything runs in the browser. Games come from the sites' public APIs, or from the link when the extension opens the page, and Stockfish analyses them in up to four web workers.
 - `../insights` works out what happened. This folder turns that into text, boards and puzzles.
 - A link carries the whole game after the `#`, which browsers never send to a server: `/lichess/<id>#side=…&moves=…`. The card's links end in `&from=card`, so the page opens on the move that the card was about.
-- Results are kept in the browser. When a change to the analysis should replace them, raise `ANALYSIS_VERSION` in `src/games/saved.js`.
+- Results are kept in the browser. When a change to the analysis should replace them, raise `ANALYSIS_VERSION` in `src/storage/saved.js`.
 - It only reads finished games, and asks Lichess for one thing at a time.
-- `src/games/library.js` holds the player's games from both sites, 30 from each at a time, and what was read from them. It's all kept in IndexedDB, so the next visit shows it at once and only checks for new games. "Show older games" gets the next 30, and never shows a stretch of time that only one site has been read for.
+- `src/library/library.js` holds the player's games from both sites, 30 from each at a time, and what was read from them. It's all kept in IndexedDB, so the next visit shows it at once and only checks for new games. "Show older games" gets the next 30, and never shows a stretch of time that only one site has been read for.
 - It learns a player's name from the form, or from a card's link when it doesn't have one for that site yet. The games page shows both names, and offers to add the one that's missing.
-- It reads those games quietly in the background, lost ones first, so that patterns, headlines and comparisons need no click. It reads up to three games at once with up to six Stockfish workers, always leaving two of the device's processors free and using two workers on devices with 4 GB of memory or less (`readingCapacity`); measured on a 10-core laptop, that's about 48 games a minute instead of 21 with two workers. It shows its progress in a small card at the bottom of the page, and each row still to come says "Analysing…" or "Waiting". It stops while a game is being opened or the tab is hidden, runs in one tab at a time, and has no pause: it only takes about a minute, and each game is read once. Once a game is read, its row says what mattered in it and draws the player's chances.
+- It reads those games quietly in the background (`src/library/background-reading.js`), lost ones first, so that patterns, headlines and comparisons need no click. It reads up to three games at once with up to six Stockfish workers, always leaving two of the device's processors free and using two workers on devices with 4 GB of memory or less (`readingCapacity`); measured on a 10-core laptop, that's about 48 games a minute instead of 21 with two workers. It shows its progress in a small card at the bottom of the page, and each row still to come says "Analysing…" or "Waiting". It stops while a game is being opened or the tab is hidden, runs in one tab at a time, and has no pause: it only takes about a minute, and each game is read once. Once a game is read, its row says what mattered in it and draws the player's chances.
 - The browser asks Chess.com and Lichess directly, never through our API, so their limits apply to each player on their own. Requests to a site wait for each other, as both sites ask, and a site that answers "too many requests" is left alone for a minute.
 - When a move wins something within three moves, the puzzle plays the whole line, with the opponent's best answers in between, and says what was won. Otherwise it stops at the one move, and "See what comes next" plays the engine's line.
 - After each moment, the main button goes to the next one in the same game that the player hasn't seen, the biggest swing first (`nextInsight`). "Next game" only comes when nothing is left.
@@ -31,7 +31,7 @@ Then open http://localhost:5180 and type a username.
 - For the opponent's mistakes, the text says what the player could do about them, not what the opponent should have played.
 - Moves in the text show their square on the board, but only for the insight that the board is showing.
 - The language comes from the browser. The other language is only offered when the browser lists it, or as the way back.
-- The board has the player's own colours. The extension reads them from the board on the page and puts them in the card's link (`&board=<light>-<dark>`), and the site remembers them. Without a link, it's Chess.com's green and Lichess's brown, the sites' defaults (`src/board-colours.js`).
+- The board has the player's own colours. The extension reads them from the board on the page and puts them in the card's link (`&board=<light>-<dark>`), and the site remembers them. Without a link, it's Chess.com's green and Lichess's brown, the sites' defaults (`src/board/colours.js`).
 
 ## Home page and link previews
 
@@ -57,10 +57,10 @@ All of it is in `src/text/en.js` and `src/text/ru.js`. Numbers are there as fact
 
 Only the released build sends anything, to `receiveReport` in `server/`:
 
-- **Counts**, from `src/usage.js`: a visit once a day, the player's rating to within 200 points, which parts get used (`src/uses.js`) and how often that browser had already used them that day, cards opened, how long an analysis took, and errors. They have no ID, so they can't be tied together. A browser can opt out on the privacy page, or by sending Global Privacy Control.
+- **Counts**, from `src/usage/usage.js`: a visit once a day, the player's rating to within 200 points, which parts get used (`src/usage/contract.js`) and how often that browser had already used them that day, cards opened, how long an analysis took, and errors. They have no ID, so they can't be tied together. A browser can opt out on the privacy page, or by sending Global Privacy Control.
 - **Answers to "Was this useful?"**, from `src/components/Feedback.jsx`.
 
-To count something new, add its name to `src/uses.js` and call `countUse`. When what's sent changes, change `PRIVACY.md`, the website's privacy page and the `review-usage` skill too, which explains how to read it all. A unit test checks that the server accepts feedback about every explanation the site can give.
+To count something new, add its name to `src/usage/contract.js` and call `countUse`. When what's sent changes, change `PRIVACY.md`, the website's privacy page and the `review-usage` skill too, which explains how to read it all. A unit test checks that the server accepts feedback about every explanation the site can give.
 
 ## Tests
 

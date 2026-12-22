@@ -8,16 +8,16 @@ Chess Game Insights, at chessgameinsights.com: it finds the turning point of the
 
 ## Code that the extension ships too
 
-The extension's card uses the website's text, board and engine: `src/text/describe.js`, `index.js`, `en.js` and `ru.js`, `src/game/moments.js` and `material.js`, `src/components/pieces.js`, `src/board-colours.js` and `src/engine/browser-engine.js`.
+The extension's card uses files from `src/board`, `src/engine`, `src/game` and `src/text`.
 
-- Import by relative path or `@insights/` in those files, never `@/`. In the extension's build `@` means the extension's own `src`, so the website's lint, tests and build pass and the extension's build fails.
-- After changing one, run the extension's `npm test` and `npm run build` too, and its `longest-phrases.spec.js` if the card's text got longer. A test there also compares `tests/e2e/data/headlines.json` with the `headline_` texts.
+- Import by relative path or `@insights/` there, and only from those four folders. In the extension's build, `@/` means the extension's own `src`. ESLint rejects the rest.
+- After changing one of those files, run the extension's `npm test` and `npm run build` too, and its `longest-phrases.spec.js` if the card's text got longer. A test there also compares `tests/e2e/data/headlines.json` with the `headline_` texts.
 
 ## What it says
 
 - When the player found the best answer to a slip, say so ("You took your chance") rather than sending them to look for it.
 - Every text is in `src/text/en.js` and `ru.js`: change both. The snapshots show every sentence for 60 real games, so read the changed lines.
-- **Another language** needs `src/text/<language>.js`, `LANGUAGES` and `detectLanguage` in `src/text/index.js`, `LANGUAGE_NAMES` in `App.jsx`, the font in `:root:lang()`, the `headline` and `why` of each example in `src/pages/examples.json`, a `chesscom-<language>.png` in the extension's `readme/`, and `scripts/store-pictures.js`.
+- **Another language** needs `src/text/<language>.js`, its place in `LANGUAGES` (`src/text/index.js`), a font in `src/styles/tokens.css` if Archivo doesn't have its letters, the `headline` and `why` of each example in `src/pages/examples.json`, a `chesscom-<language>.png` in the extension's `readme/`, and `scripts/store-pictures.js`.
 
 ## Reading in the background
 
@@ -30,12 +30,25 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 
 - When the board takes moves, it says so: a teal frame, "Your turn" on the card, and words on the board that fade after two seconds. A move is marked with a check or a cross as well as a colour.
 - Surfaces are neutral greys. Teal is only for what to press, good moves and where you are: the user found it tiring when everything was tinted.
-- Arrows are each site's own, in colour and shape (`ARROWS` in `src/board-colours.js`), because players are used to them. They were read from Chess.com's board and Lichess's chessground on 21 December 2026. The user didn't like an outline or a shadow around them.
+- Arrows are each site's own, in colour and shape (`ARROWS` in `src/board/colours.js`), because players are used to them. They were read from Chess.com's board and Lichess's chessground on 21 December 2026. The user didn't like an outline or a shadow around them.
 - Don't copy either site's pieces: Chess.com's aren't free to use, and many of Lichess's forbid commercial use.
 - "Show a better move" is the main button, and "Try it yourself" comes second: the user pointed out that players who knew the better move would have played it.
 - Links that go somewhere else say where ("Back to 13.Qa4"), and there's only ever one. A key move's card has no link back to the turning point, because the user found "See the turning point" confusing: the game opens on it, and its row in the list goes back to it.
 - Move names in buttons light up their square on hover, like those in sentences.
 - A better move has to stand up to the obvious objection. The site shows its line until the captures are over, so it never stops in the middle of an exchange or before a sacrifice pays off, and offers "What if" for the most tempting capture against it (`findObjection`). The user asked for both.
+
+## Styles
+
+- A component's styles sit beside it, and it imports them last. Shared ones are in `src/styles`.
+- They must not depend on the order in which files load. To override something, use a more specific selector.
+- Some classes are used outside their own component, such as `.game-row` in `PracticePage` and `.pattern` in `HomePage`. Search for them before deleting or renaming one.
+
+## Browser tests
+
+`README.md` says how they replay Stockfish's answers.
+
+- While a game is being read, the page has a board and an `h2` of its own. Wait with `isExplained` before measuring or reading those.
+- CI tries a failed test once more, so a green `Website browser tests` can hide a flaky one. Look for `flaky` in its log.
 
 ## Counting what's used
 
