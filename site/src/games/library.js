@@ -95,6 +95,7 @@ export async function openLibrary(usernames) {
     update({ ...EMPTY, players });
   }
   if (state.isChecking || players.length === 0) return;
+  const { players: checked } = state;
   update({ isChecking: true });
   await Promise.all(
     players.map(async (player) => {
@@ -102,6 +103,7 @@ export async function openLibrary(usernames) {
       if (isStill(player)) await readSavedStories();
     }),
   );
+  if (state.players !== checked) return;
   update({ isChecking: false });
   readInBackground();
 }
@@ -148,18 +150,22 @@ export const shownGames = (lists) => {
     .toSorted((a, b) => b.playedAt - a.playedAt);
 };
 
+export const hasOlder = (lists) => Object.values(lists).some(({ next }) => next);
+
+const readUpTo = ({ games, next }) => games.at(-1)?.playedAt ?? next;
+const leastReadPlayer = () =>
+  state.players
+    .filter(([site]) => state.lists[site]?.next)
+    .toSorted(([a], [b]) => readUpTo(state.lists[b]) - readUpTo(state.lists[a]))[0];
+
 export async function loadOlder() {
   countUse("loadOlder");
   if (state.isLoadingOlder) return;
   update({ isLoadingOlder: true, olderProblem: null });
   const wanted = shownGames(state.lists).length + PAGE / 2;
   try {
-    while (horizonOf(state.lists) > -Infinity && shownGames(state.lists).length < wanted) {
-      const horizon = horizonOf(state.lists);
-      const player = state.players.find(([site]) => {
-        const { games, next } = state.lists[site] ?? {};
-        return next && games.at(-1).playedAt === horizon;
-      });
+    while (hasOlder(state.lists) && shownGames(state.lists).length < wanted) {
+      const player = leastReadPlayer();
       const [site, username] = player;
       const { games, next } = state.lists[site];
       const older = await readGames({ site, username, most: PAGE, before: next });

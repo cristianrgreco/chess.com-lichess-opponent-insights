@@ -406,6 +406,7 @@ export default {
     takingNoBetterForThem: "Брать {piece:yourAcc} сопернику было не лучше.",
 
     tease_missesMate: "Здесь у вас был мат за {movesCount}. Вы сыграли {move}.",
+    tease_missesMate_now: "Здесь вы могли сразу поставить мат. Вы сыграли {move}.",
     tease_missesPiece: "Здесь можно было выиграть {piece:acc}. Вы сыграли {move}.",
     tease_missesPromotion: "Можно было провести пешку {within}. Вы сыграли {move}.",
     tease_missesSacrifice: "Можно было отдать фигуру и выиграть {piece:acc} {within}. Вы сыграли {move}.",
@@ -423,6 +424,7 @@ export default {
     teaseTheir_allowsMate: "{move} даёт вам мат за {movesCount}.",
     teaseTheir_allowsMate_now: "{move} даёт вам сразу поставить мат.",
     teaseTheir_losesMaterial: "{move} позволяет вам выиграть {trade} {within}.",
+    teaseTheir_promotion: "{move} позволяет вам провести пешку {within}.",
     teaseTheir_allowsSacrifice: "{move} позволяет вам отдать фигуру и выиграть {piece:acc} {within}.",
     teaseTheir_trapped: "После {move} {piece:dat} соперника на {square} некуда отступить.",
     teaseTheir_kingAttack: "{move} открывает вам дорогу к королю соперника.",

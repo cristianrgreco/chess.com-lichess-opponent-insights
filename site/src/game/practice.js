@@ -10,15 +10,17 @@ const DAYS_UNTIL_AGAIN = { [RESULTS.first]: 14, [RESULTS.later]: 1, [RESULTS.sho
 const keyOf = ({ site, id, side }, ply) => [site, id, side, ply].join("/");
 export const dayOf = (date = new Date()) => Math.floor((date.getTime() - date.getTimezoneOffset() * 60_000) / DAY);
 
-export function findPuzzles(games, storyOf, pattern = null) {
-  return games.flatMap((game) => {
-    const analysis = game.result === "won" ? null : storyOf(game);
-    const moment = analysis && turnOf(analysis);
-    if (!moment?.mine || (pattern && patternOf(analysis) !== pattern)) return [];
-    const quiz = quizOf(game, analysis, moment);
-    return quiz?.answer ? [{ key: keyOf(game, moment.ply), game, analysis, moment, quiz }] : [];
-  });
+function puzzleOf(game, storyOf, pattern) {
+  const analysis = game.result === "won" ? null : storyOf(game);
+  const moment = analysis && turnOf(analysis);
+  if (!moment?.mine || (pattern && patternOf(analysis) !== pattern)) return null;
+  const quiz = quizOf(game, analysis, moment);
+  return quiz?.answer ? { key: keyOf(game, moment.ply), game, analysis, moment, quiz } : null;
 }
+
+export const findPuzzles = (games, storyOf, pattern = null) =>
+  games.map((game) => puzzleOf(game, storyOf, pattern)).filter(Boolean);
+export const hasPuzzles = (games, storyOf) => games.some((game) => puzzleOf(game, storyOf));
 
 const isDue = (entry, today) => today - entry.day >= DAYS_UNTIL_AGAIN[entry.result];
 

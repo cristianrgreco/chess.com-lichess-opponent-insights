@@ -181,6 +181,7 @@ test("lists the moves that mattered, and shows each one on the board", async ({ 
 test("keeps the card's promise to find the mate", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-037"), { card: true }));
   await expect(heading(page)).toHaveText("Find the mate");
+  await expect(page.locator(".board__prompt")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Show me" }).click();
 
