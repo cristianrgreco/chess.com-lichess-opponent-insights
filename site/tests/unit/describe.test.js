@@ -1,4 +1,3 @@
-import { analyseGame } from "@insights/analysis.js";
 import { LEVELS } from "@insights/story.js";
 import {
   describeAdvice,
@@ -16,8 +15,7 @@ import {
 } from "@/text/describe.js";
 import { isRepeatedByYourMiss, quizOf } from "@/game/moments.js";
 import { createText, LANGUAGES } from "@/text/index.js";
-import { readAnswers, readGames, toGame } from "../../../insights/tests/support/games.js";
-import { createRecordedEngine } from "../../../insights/tests/support/recorded-engine.js";
+import { analyseRecorded, recordedGames } from "../../../insights/tests/support/recorded-analysis.js";
 
 const GAMES_BY_STORY = {
   thrownAway: "chesscom-031",
@@ -45,21 +43,14 @@ const GAMES_BY_CARD = {
   longThink: "chesscom-082",
 };
 
-const answers = readAnswers();
 const PLURAL_FORM = /_(?:one|few|many|other)$/;
 const PLACEHOLDERS = /\{(\w+)(?::\w+)?\}/g;
+const SAME_DETAIL = { movesCount: "moves" };
 const LONGEST_HEADLINE = 50;
 
 let analysed;
 beforeAll(async () => {
-  analysed = await Promise.all(
-    readGames()
-      .filter(({ recorded }) => recorded)
-      .map(async (data) => {
-        const game = toGame(data);
-        return { game, analysis: await analyseGame(game, createRecordedEngine(game, answers[data.id])) };
-      }),
-  );
+  analysed = await Promise.all(recordedGames().map(({ id }) => analyseRecorded(id)));
 }, 60_000);
 
 const describeEverything = (text, game, analysis) => {
@@ -114,17 +105,17 @@ test("the recorded games tell every story, and every kind of card", () => {
 });
 
 test("both languages have the same messages, with the same details", () => {
-  const read = ({ messages }) =>
-    new Map(
-      Object.entries(messages).map(([key, message]) => [
-        key.replace(PLURAL_FORM, ""),
-        Array.from(new Set(Array.from(message.matchAll(PLACEHOLDERS), ([, name]) => name))).toSorted(),
-      ]),
-    );
-  const english = read(LANGUAGES.en);
-  const russian = read(LANGUAGES.ru);
+  const detailsOf = ({ messages }) => {
+    const details = {};
+    for (const [key, message] of Object.entries(messages)) {
+      const names = Array.from(message.matchAll(PLACEHOLDERS), ([, name]) => SAME_DETAIL[name] ?? name);
+      const name = key.replace(PLURAL_FORM, "");
+      details[name] = new Set([...(details[name] ?? []), ...names]);
+    }
+    return details;
+  };
 
-  expect([...russian.keys()].toSorted()).toEqual([...english.keys()].toSorted());
+  expect(detailsOf(LANGUAGES.ru)).toEqual(detailsOf(LANGUAGES.en));
 });
 
 test.each(Object.entries(LANGUAGES))("%s has every plural form that it uses", (code, { messages }) => {

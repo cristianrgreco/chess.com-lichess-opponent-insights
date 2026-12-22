@@ -1,4 +1,5 @@
-import { detectLanguage, otherLanguages } from "@/text/index.js";
+import { PROBLEMS } from "@/games/sites.js";
+import { createText, detectLanguage, LANGUAGES, otherLanguages } from "@/text/index.js";
 
 test.each([
   [["en-GB", "en"], "en", []],
@@ -14,4 +15,12 @@ test.each([
 
 test("offers the way back from a language that the browser didn't ask for", () => {
   expect(otherLanguages("ru", ["en-GB"])).toEqual(["en"]);
+});
+
+test.each(Object.keys(LANGUAGES))("says in %s what went wrong, and why", (code) => {
+  const { t } = createText(code);
+
+  for (const problem of [...Object.keys(PROBLEMS), "unknown", "engine"]) {
+    for (const message of [t(`problem_${problem}`), t(`problem_${problem}Why`)]) expect(message).not.toEqual("");
+  }
 });
