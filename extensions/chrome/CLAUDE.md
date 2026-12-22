@@ -23,6 +23,7 @@ Both sites are translated into many languages, including their placeholders, pag
 - **One background script and one offscreen page serve every tab.** Key what they keep by tab, and test with two tabs open.
 - **Chrome stops the background script after about 30 seconds with nothing to do**, and starts it again for the next message. So ask it with one-off `sendMessage` calls, never a long-lived port, and keep nothing in its memory that a later message needs. Playwright keeps it running, which hid a sign-in that hung for players: use `stopBackgroundWorker` or `restartBackgroundWorker` from `tests/e2e/fixtures.js` to test this.
 - **An update can come while a game page is open.** That page can't reach the background script any more, so everything the card asks for has to fail quietly (`canRequestCards`), and `chrome.i18n.getMessage` and `chrome.runtime.getURL` throw. Read what a later render needs once, when the script loads, as the sign-in screen's logo and the panel's label are.
+- **`readStored` gives its fallback both when nothing is saved and when Chrome couldn't read it.** Don't use it where a failed read would lead to overwriting what's saved, as in `rating-request.js`.
 
 ## Which opponents are looked up
 
@@ -36,7 +37,7 @@ Not every opponent is a player whose games can be looked up. Looking up the wron
 
 On Chess.com, `getChesscomGameInfo` alone decides this. It only reads names once the address is a game's, because the address is what tells a bot from a player.
 
-Keep the unit and e2e tests for each of these passing when changing how the panels find the opponent, and add one for any new kind. `test:e2e:sites` only opens a game between players, so check bot games as the `check-real-sites` skill describes. In production, a real player's 400 or 404 for a name that isn't a username usually means a new kind of opponent has got through.
+Keep the unit and e2e tests for each of these passing when changing how the panels find the opponent, and add any new kind to `NOT_LOOKED_UP` in `chesscom.spec.js` or `lichess.spec.js`, and to the unit tests. `test:e2e:sites` only opens a game between players, so check bot games as the `check-real-sites` skill describes. In production, a real player's 400 or 404 for a name that isn't a username usually means a new kind of opponent has got through.
 
 ## The panels during a game
 
@@ -108,7 +109,7 @@ It shows the one thing most worth knowing about the game, from Stockfish, and li
 - To be ready in about 2 seconds, the card only works out the game's story (`onlyTheStory`), and `choose-card.js` picks what it says. Its link names the move it talked about (`&move=`), so the website opens there even when its fuller analysis tells the story differently. The link also says whether Stockfish had read the game (`&card=`). The outline shows the engine's progress while it reads.
 - If the engine can't start or takes over 30 seconds, the card falls back to `findFact`: a missed mate in one, the clocks, or a plain "What decided it?". Without Stockfish, a card must not judge a position. Cards about material or a missed piece were misleading in 39 of 303 real games.
 - The Lichess tab is called "Review", or «Разбор»: five tabs leave little room, so don't lengthen it. Once it's there, it stays. If Lichess is busy or the game can't be read, the card links to the website instead of going away.
-- The card has to fit its longest text in both languages: `longest-phrases.spec.js` checks every kind of card, with the real games in `tests/e2e/data/finished-games.json`. When adding a kind, add a game for it there.
+- The card has to fit its longest text in both languages: `longest-phrases.spec.js` checks every kind of card, with the real games in `tests/e2e/data/finished-games.json`. When adding a kind, add a game for it there. Then, and after changing a card's words, run `npx vitest run card-texts -u`: it writes the texts that the browser tests measure, in `tests/e2e/data/card-texts`.
 - The card and the website draw the board in the player's own colours (`read-board-colours.js`). Neither site gives the theme a name that both share: Chess.com's image addresses hold random IDs. So the extension samples a light and a dark square from the board's own image, and falls back to the site's default, which is green on Chess.com and brown on Lichess. Don't copy the player's pieces: Chess.com's aren't free to use, and many of Lichess's forbid commercial use.
 
 ### "Rate us" and "Report a problem"
