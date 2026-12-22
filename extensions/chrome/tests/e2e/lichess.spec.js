@@ -9,10 +9,12 @@ import {
   lowestTextContrast,
   readJson,
   readPage,
+  restartBackgroundWorker,
   routeModifiedPage,
   runningAnimations,
   setLichessAccessToken,
   setPreferences,
+  stopBackgroundWorker,
   test,
   textPositions,
 } from "./fixtures.js";
@@ -99,6 +101,34 @@ test.describe("signing in", () => {
     await answerLichessSignIn(serviceWorker, { approve: true });
     await panel.getByRole("button", { name: "Try again" }).click();
     await expect(panel.getByText("Last 60 games")).toBeVisible();
+  });
+
+  test("connects after Chrome has stopped the idle background worker", async ({ page, serviceWorker }) => {
+    await page.goto(LICHESS_GAME_URL);
+    const panel = page.locator(".ca_lichess");
+    await expect(panel.getByRole("button", { name: "Connect with Lichess" })).toBeVisible();
+    await restartBackgroundWorker(page, serviceWorker);
+    await answerLichessSignIn(serviceWorker, { approve: true });
+
+    await panel.getByRole("button", { name: "Connect with Lichess" }).click();
+
+    await expect(panel.getByText("Last 60 games")).toBeVisible();
+  });
+
+  test("offers to try again when Chrome stops the background worker during the sign-in", async ({
+    page,
+    serviceWorker,
+  }) => {
+    await serviceWorker.evaluate(() => void (chrome.identity.launchWebAuthFlow = () => new Promise(() => {})));
+    await page.goto(LICHESS_GAME_URL);
+    const panel = page.locator(".ca_lichess");
+    await panel.getByRole("button", { name: "Connect with Lichess" }).click();
+    await expect(panel.getByRole("button", { name: "Waiting…" })).toBeDisabled();
+
+    await stopBackgroundWorker(page);
+
+    await expect(panel.getByRole("alert")).toContainText("That didn’t connect");
+    await expect(panel.getByRole("button", { name: "Try again" })).toBeEnabled();
   });
 
   test("asks to reconnect when the access token has expired", async ({ page, api, serviceWorker }) => {
@@ -342,8 +372,10 @@ test.describe("when connected", () => {
     await expect(page.getByRole("tab", { name: "Clock", selected: true })).toBeFocused();
   });
 
-  test("remembers the selected tab", async ({ page }) => {
+  test("remembers the selected tab, even after Chrome has stopped the idle background worker", async ({ page }) => {
     await page.goto(LICHESS_GAME_URL);
+    await expect(page.locator(".ca_lichess").getByText("Last 60 games")).toBeVisible();
+    await stopBackgroundWorker(page);
     await openTab(page, "Endings");
     await expect(page.getByRole("tab", { name: "Endings", selected: true })).toBeVisible();
 
@@ -501,7 +533,11 @@ test.describe("when connected", () => {
 
   test("asks to reconnect when Lichess rejects the access token", async ({ page, api, serviceWorker }) => {
     api.userAnalytics = { status: 401, body: { message: "Unauthorised" } };
+    const release = api.hold();
     await page.goto(LICHESS_GAME_URL);
+    await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
+    await stopBackgroundWorker(page);
+    release();
 
     const panel = page.locator(".ca_lichess");
     await expect(panel.getByRole("button", { name: "Reconnect with Lichess" })).toBeVisible();

@@ -256,6 +256,24 @@ export async function answerLichessSignIn(serviceWorker, { approve }) {
   }, approve);
 }
 
+export async function stopBackgroundWorker(page) {
+  const session = await page.context().newCDPSession(page);
+  const stopped = new Promise((resolve) =>
+    session.on("ServiceWorker.workerVersionUpdated", ({ versions }) => {
+      if (versions.some(({ runningStatus }) => runningStatus === "stopped")) resolve();
+    }),
+  );
+  await session.send("ServiceWorker.enable");
+  await session.send("ServiceWorker.stopAllWorkers");
+  await stopped;
+  return session;
+}
+
+export async function restartBackgroundWorker(page, serviceWorker) {
+  const session = await stopBackgroundWorker(page);
+  await session.send("ServiceWorker.startWorker", { scopeURL: new URL("/", serviceWorker.url()).href });
+}
+
 export async function lowestTextContrast(page, selector) {
   const texts = await page.evaluate((root) => {
     const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
