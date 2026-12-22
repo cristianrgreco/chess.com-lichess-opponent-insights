@@ -1,11 +1,8 @@
-import { calculateStreak } from "../analytics.js";
-import { parseResults } from "./parse-results.js";
+import { describeStreak } from "../analytics.js";
 import { chesscomDateToString } from "./utils.js";
 
-export function parsePerformance(statsResponse, games, gameType, colour, gamesBeforeGap = Infinity) {
-  const performance = statsResponse[`chess_${gameType}`];
-  const currentStreak = calculateStreak(parseResults(games, colour));
-  const streakReachesGap = Math.abs(currentStreak) >= gamesBeforeGap;
+export function parsePerformance(performance, games, gamesBeforeGap) {
+  const results = games.map(({ result }) => result);
 
   return {
     lowestRating: performance?.last ? performance.last.rating - performance.last.rd : null,
@@ -13,10 +10,8 @@ export function parsePerformance(statsResponse, games, gameType, colour, gamesBe
     ...calculateHighestRating(performance),
     currentRating: performance?.last ? performance.last.rating : null,
     totalNumberOfGames: games.length,
-    totalNumberOfDisconnects: games.filter((game) => game[colour].result === "abandoned").length,
-    currentLosingStreak: streakReachesGap ? null : Math.max(0, -currentStreak),
-    currentWinningStreak: streakReachesGap ? null : Math.max(0, currentStreak),
-    tilt: !streakReachesGap && currentStreak <= -3,
+    totalNumberOfDisconnects: games.filter(({ result, ending }) => result !== "win" && ending === "abandoned").length,
+    ...describeStreak(results, gamesBeforeGap),
   };
 }
 

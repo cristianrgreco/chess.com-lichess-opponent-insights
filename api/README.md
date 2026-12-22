@@ -99,10 +99,11 @@ Errors have a body of `{ "message": "..." }`.
 
 One AWS Lambda function (Node.js 26) behind API Gateway, deployed with [osls](https://github.com/oss-serverless/serverless), a maintained fork of Serverless Framework v3.
 
-| Folder                                                                           | What's in it                                                                                                                      |
-| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| [`src/handlers`](src/handlers)                                                   | The endpoint: checks the request and turns failures into errors                                                                   |
-| [`src/core/chesscom`](src/core/chesscom), [`src/core/lichess`](src/core/lichess) | A folder for each site. `fetch-*.js` modules call the site's API, and pure `parse-*.js` modules turn the responses into analytics |
+| Folder                                                                           | What's in it                                                                                                                           |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| [`src/handlers`](src/handlers)                                                   | The endpoint: checks the request and turns failures into errors                                                                        |
+| [`src/core`](src/core)                                                           | What both sites share, such as `analyse-games.js`, which turns their games into analytics                                              |
+| [`src/core/chesscom`](src/core/chesscom), [`src/core/lichess`](src/core/lichess) | A folder for each site. `fetch-*.js` modules call the site's API, and pure `parse-*.js` modules turn the responses into the same shape |
 
 ## Development
 
@@ -124,7 +125,7 @@ There are two suites:
 
 The unit suite is deterministic: any network request that isn't mocked fails.
 
-The live suite checks properties that hold for any player (rates between 0 and 1, totals add up, and so on) rather than exact values, so it keeps passing as players play more games. Some of it needs environment variables, and is skipped without them:
+The live suite checks properties that hold for any player (rates between 0 and 1, totals add up, and so on) rather than exact values, so it keeps passing as players play more games. The unit tests check the same properties (`tests/support/expect-valid-analytics.js`), because pull requests don't run the live suite. Some of the live suite needs environment variables, and is skipped without them:
 
 - `LICHESS_PAT`: a [Lichess personal access token](https://lichess.org/account/oauth/token) (no scopes needed). Lichess only allows exporting a player's games with authentication, so the Lichess analytics tests need it.
 - `API_URL`: the deployed API, e.g. `https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod`, to smoke test a deployment.
@@ -158,11 +159,12 @@ Its numbers are metrics that the API writes to its log in CloudWatch's [embedded
 | `ChesscomLookupTime`, `LichessLookupTime` | How long each lookup that worked took. Their sample count is the number of lookups                                                                                                                         |
 | `ChesscomFailures`, `LichessFailures`     | 1 for a lookup that ended in any other error, such as a timeout or a rate limit, and 0 for one that worked, so the average is the share that failed                                                        |
 | `RejectedLookups`                         | Lookups that ended in 400 or 404: not a player, or a game type that the API doesn't support                                                                                                                |
+| `Visitors`                                | Visits to the website, once a day for each browser: 1 for a new visitor, 0 for one who came back. The sample count is the number of visits                                                                 |
 | `CardsWithStockfish`                      | Visits to the website from the extension's card: 1 when Stockfish had read the game, 0 when the card only had facts. The sample count is the number of visits, and the average is the share with Stockfish |
 | `AnalysisTime`, `AnalysisFailures`        | How long the website took to analyse a game, and how many times it couldn't                                                                                                                                |
 | `UsefulExplanations`                      | Answers to "Was this useful?": 1 for yes, 0 for no. The average is the share of yes                                                                                                                        |
 
-The last four come from the website, which posts to `/report` ([`receive-report.js`](../site/server/receive-report.js)). Each answer to "Was this useful?" is also logged for a year, with its reasons, note, move and position, and without a name.
+The last five come from the website, which posts to `/report` ([`receive-report.js`](../site/server/receive-report.js)). Each answer to "Was this useful?" is also logged for a year, with its reasons, note, move and position, and without a name.
 
 A Lichess lookup with a missing or refused access token (401) isn't counted. Before adding a metric, read [what it costs](DEPLOYING.md#what-it-costs).
 
