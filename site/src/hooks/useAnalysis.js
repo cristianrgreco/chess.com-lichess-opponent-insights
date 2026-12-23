@@ -25,6 +25,7 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
     const engine = createBrowserEngine();
     const release = holdReading();
     let isCurrent = true;
+    let countLeaving = () => {};
     const update = (next) => isCurrent && setState((shown) => (hasStory(shown) && !hasStory(next) ? shown : next));
     function finish(last) {
       isFinished.current = true;
@@ -45,9 +46,12 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
         if (hasStory(next)) storyMs ??= elapsed();
         update(next);
       }
+      if (!known) {
+        countLeaving = () => sendCount({ type: "analysis", ms: null, storyMs, leftMs: elapsed() });
+      }
       const analysis = await analyseGame(game, remembering, { onUpdate, startsWithHook, focus });
       if (!isCurrent) return;
-      if (!known) sendCount({ type: "analysis", ms: elapsed(), storyMs });
+      if (!known) sendCount({ type: "analysis", ms: elapsed(), storyMs, leftMs: null });
       finish(analysis);
       await saveAnalysis(game, analysis);
     }
@@ -55,7 +59,7 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
       .catch((err) => {
         if (!isCurrent) return;
         console.error("Couldn't analyse the game", err);
-        sendCount({ type: "analysis", ms: null, storyMs: null });
+        sendCount({ type: "analysis", ms: null, storyMs: null, leftMs: null });
         countUse("problem_engine");
         finish({ phase: "failed" });
       })
@@ -65,6 +69,7 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
       });
 
     return () => {
+      if (!isFinished.current) countLeaving();
       isCurrent = false;
       engine.stop();
       release();

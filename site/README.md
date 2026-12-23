@@ -57,7 +57,7 @@ All of it is in `src/text/en.js` and `src/text/ru.js`. Numbers are there as fact
 
 Only the released build sends anything, to `receiveReport` in `server/`:
 
-- **Counts**, from `src/usage/usage.js`: a visit once a day, the player's rating to within 200 points, which parts get used (`src/usage/contract.js`) and how often that browser had already used them that day, cards opened (with the extension's version, and why Stockfish hadn't read the game if it hadn't), how long an analysis took, in all and until the story showed, and errors. They have no ID, so they can't be tied together. A browser can opt out on the privacy page, or by sending Global Privacy Control.
+- **Counts**, from `src/usage/usage.js`: a visit once a day, the player's rating to within 200 points, which parts get used (`src/usage/contract.js`) and how often that browser had already used them that day, cards opened (with the extension's version, and why Stockfish hadn't read the game if it hadn't), how long an analysis took, in all and until the story showed, or how long the player stayed if they left before its end, and errors. They have no ID, so they can't be tied together. A browser can opt out on the privacy page, or by sending Global Privacy Control.
 - **Answers to "Was this useful?"**, from `src/components/Feedback.jsx`.
 
 To count something new, add its name to `src/usage/contract.js` and call `countUse`. When what's sent changes, change `PRIVACY.md`, the website's privacy page and the `review-usage` skill too, which explains how to read it all. A unit test checks that the server accepts feedback about every explanation the site can give.

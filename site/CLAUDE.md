@@ -55,6 +55,7 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 The website counts visits, ratings in bands of 200, which parts get used, cards opened, analysis times, errors, and answers to "Was this useful?", through `receiveReport` in `server/`. The user decided not to release without this.
 
 - There's no ID in any of it, on purpose.
+- An analysis sends one report, when it ends or when the player leaves. Reports sent as the page goes away do arrive, but Playwright's `route` never sees them. To check one, serve `dist` from a small server that takes `/report` itself.
 - All 10 free metrics are taken, so anything new belongs in the logs.
 - When what's counted changes, change the `review-usage` skill too, which turns it into what works and what to change, and the privacy texts that the root `CLAUDE.md` names.
 - The extension itself reports nothing, so nobody sees a card that never appeared. The card's link says whether Stockfish had read the game (`&card=`), the extension's version (`&version=`) and, if it fell back to facts, why (`&why=`). The website counts these when a player opens the link. They're in the logs. Links from older releases have only `&card=`.

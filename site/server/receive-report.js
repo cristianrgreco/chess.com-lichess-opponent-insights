@@ -90,10 +90,11 @@ const REPORTS = {
     record: ({ message, where, build }) => log("error", { message, where, build }),
   },
   analysis: {
-    isValid: ({ ms, storyMs = null }) => isTimeOrNull(ms) && isTimeOrNull(storyMs),
-    record: ({ ms, storyMs = null }) => {
-      log("analysis", { ms, storyMs });
-      recordMetrics(ms === null ? { AnalysisFailures: 1 } : { AnalysisTime: ms });
+    isValid: ({ ms, storyMs = null, leftMs = null }) => [ms, storyMs, leftMs].every(isTimeOrNull),
+    record: ({ ms, storyMs = null, leftMs = null }) => {
+      log("analysis", { ms, storyMs, leftMs });
+      if (ms !== null) recordMetrics({ AnalysisTime: ms });
+      else if (leftMs === null) recordMetrics({ AnalysisFailures: 1 });
     },
   },
   feedback: {
