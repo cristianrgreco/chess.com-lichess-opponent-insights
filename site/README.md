@@ -71,7 +71,7 @@ Stockfish is slow, so the browser tests replay its answers: `tests/e2e/recorded-
 
 - Use one of the recorded games in a new test, or it'll be slow. They have `"recorded": true` in `../insights/tests/fixtures/games.json`.
 - The recorded engine answers at once. To see the page while it's still reading, hold the engine back with `holdEngine`.
-- Add a browser test for what only a browser can show: layout, dragging, saved data, and a journey through the pages. Text, counts and rules are quicker to test in `tests/unit`.
+- Add a browser test for what only a browser can show: layout, dragging, saved data, and a journey through the pages. It also has to be worth one: see "Checks" in the root `CLAUDE.md`. Text, counts and rules are quicker to test in `tests/unit`.
 
 ## Stockfish
 

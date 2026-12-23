@@ -251,7 +251,7 @@ main:has(> .home) + .footer {
 }
 
 .step__habits .pattern:hover {
-  background: none;
+  background: var(--card);
 }
 
 .home__extension {
