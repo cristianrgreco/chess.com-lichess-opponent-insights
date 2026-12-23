@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Last updated: 22 December 2026*
+*Last updated: 23 December 2026*
 
 This policy covers the [Chess.com/Lichess Opponent Insights](https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg) Chrome extension, the API behind it, and our website, [Chess Game Insights](https://chessgameinsights.com).
 
@@ -56,7 +56,7 @@ It sends our website's server:
 - once a day for each site, your rating to within 200 points and your game's speed
 - how often parts of the website are used, such as "Show a better move", and how often that browser had already used them that day
 - a count when you open it from the card, with the extension's version and whether Stockfish had read that game. If it hadn't, also why: it was stopped, took too long or failed
-- how long analysing a game took, and how long until its main explanation showed, or that it failed, and errors in our own code
+- how long analysing a game took and how long until its main explanation showed, how long it had run if you left or switched tabs first, or that it failed, and errors in our own code
 - if you answer "Was this useful?": your answer, the reasons you pick, your note, the explanation and its language, and the move and position it's about
 
 These have no ID, so we can't tell which of them came from the same person. They never include your username, your opponent's username or the game's address. A position from a public game could in theory be looked up, so an answer isn't completely anonymous. They're kept for a year, and totals for 15 months. To keep a browser out of the counts, press "Don't count my visits" on the website's [privacy page](https://chessgameinsights.com/privacy), or turn on Global Privacy Control in your browser.

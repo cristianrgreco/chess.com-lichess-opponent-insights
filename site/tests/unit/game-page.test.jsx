@@ -76,7 +76,7 @@ test("says when the engine can't start, and counts it", async () => {
   openCarried("chesscom-031");
 
   expect(await title("The engine couldn’t start")).toBeVisible();
-  expect(sendReport).toHaveBeenCalledWith({ type: "analysis", ms: null, storyMs: null });
+  expect(sendReport).toHaveBeenCalledWith({ type: "analysis", ms: null, storyMs: null, leftMs: null });
 });
 
 const STARTED = {
