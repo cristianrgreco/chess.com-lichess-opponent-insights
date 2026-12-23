@@ -35,7 +35,9 @@ Fix lint violations the way the rule intends, following current best practice. F
 
 Never silence a rule without the user's confirmation. That includes `eslint-disable` comments, turning a rule off or loosening its options, and ignoring files. Raise it with the user first, explaining why the best-practice fix doesn't apply.
 
-Unit test anything that can be computed or read from a page's DOM: page scraping, thresholds, texts, layouts as numbers, and messages between the page and the background script. Write a browser test only for what jsdom can't show: the sites' styles on our panels, text that has to fit, animation, Chrome's own APIs, and one journey for each feature. Before adding a screenshot, check that no existing one would change in the same way. Check that a regression test fails without the fix.
+Unit test anything that can be computed or read from a page's DOM: page scraping, thresholds, texts, layouts as numbers, and messages between the page and the background script. Write a browser test only for what jsdom can't show: the sites' styles on our panels, text that has to fit, animation, Chrome's own APIs, and one journey for each feature. Before adding a screenshot, check that no existing one would change in the same way.
+
+Something that jsdom can't show isn't always worth a browser test, because each one slows down every pull request and can turn flaky. The failure also has to be likely to come back, and to matter to a player: text that's cut off, a control that doesn't work, a panel that breaks the site's page. A small cosmetic fix, such as a hover colour, needs no test: look at it once in a browser, and say so in the pull request. When you do write a regression test, check that it fails without the fix.
 
 ## Public repo
 
