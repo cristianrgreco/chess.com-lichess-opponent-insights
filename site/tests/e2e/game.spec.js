@@ -370,7 +370,7 @@ test("reports a visit from the card and what was useful, without saying who or w
     visit: expect.objectContaining({ isNew: true, from: "card", hasExtension: true }),
     player: { site: "chesscom", rating: 1000, speed: "blitz" },
     card: { hasStockfish: true, version: "1.10.0", why: null },
-    analysis: { ms: expect.any(Number), storyMs: expect.any(Number) },
+    analysis: { ms: expect.any(Number), storyMs: expect.any(Number), leftMs: null },
     feedback: {
       isUseful: true,
       reasons: [],

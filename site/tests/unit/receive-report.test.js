@@ -88,8 +88,15 @@ test("keeps which extension made a card, why it had no Stockfish, and how long t
 
   expect(logged()).toEqual([
     { event: "card", hasStockfish: 0, version: "1.10.0", why: "slow" },
-    { event: "analysis", ms: 9000, storyMs: 3000 },
+    { event: "analysis", ms: 9000, storyMs: 3000, leftMs: null },
   ]);
+});
+
+test("keeps how long a player stayed who left before the end, without calling it a failure", async () => {
+  await send({ type: "analysis", ms: null, storyMs: 3000, leftMs: 4000 });
+
+  expect(logged()).toEqual([{ event: "analysis", ms: null, storyMs: 3000, leftMs: 4000 }]);
+  expect(recorded()).toEqual([]);
 });
 
 test("still counts reports from pages that were open before the versions and the story's time", async () => {
@@ -98,7 +105,7 @@ test("still counts reports from pages that were open before the versions and the
 
   expect(logged()).toEqual([
     { event: "card", hasStockfish: 1, version: "unknown", why: "none" },
-    { event: "analysis", ms: 9000, storyMs: null },
+    { event: "analysis", ms: 9000, storyMs: null, leftMs: null },
   ]);
 });
 
@@ -117,6 +124,7 @@ test.each([
   ["a time that isn't a number", { body: JSON.stringify({ type: "analysis", ms: "fast" }) }],
   ["a time of a week", { body: JSON.stringify({ type: "analysis", ms: 604_800_000 }) }],
   ["a story that took a week", { body: JSON.stringify({ type: "analysis", ms: 10, storyMs: 604_800_000 }) }],
+  ["leaving after a week", { body: JSON.stringify({ type: "analysis", ms: null, leftMs: 604_800_000 }) }],
   ["a version that isn't one", { body: JSON.stringify({ type: "card", hasStockfish: true, version: "somebody" }) }],
   ["a made-up why", { body: JSON.stringify({ type: "card", hasStockfish: false, why: "somebody lost" }) }],
   ["a note that's too long", { body: JSON.stringify({ ...FEEDBACK, note: "a".repeat(281) }) }],
