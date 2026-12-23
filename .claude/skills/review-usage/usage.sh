@@ -34,8 +34,10 @@ show "What went wrong for them" "problem, visitors, times" \
   'filter event = "use" and name like /^problem_/ | stats sum(isFirstToday) as n, sum(times) by name | sort n desc'
 show "Cards opened" "extension, with Stockfish, why not, cards" \
   'filter event = "card" | stats count(*) as n by version, hasStockfish, why | sort n desc'
-show "How long analysing takes" "analyses, ms until the story: typical, slowest 10%, ms in all: typical, slowest 10%" \
-  'filter event = "analysis" and ms >= 0 | stats count(*), pct(storyMs, 50), pct(storyMs, 90), pct(ms, 50), pct(ms, 90)'
+show "How long analysing takes" "stories shown, ms until then: typical, slowest 10%, analyses finished, ms in all: typical, slowest 10%" \
+  'filter event = "analysis" | stats sum(storyMs >= 0), pct(storyMs, 50), pct(storyMs, 90), sum(ms >= 0), pct(ms, 50), pct(ms, 90)'
+show "Who left before the analysis ended" "whether they saw the story, players, ms until they left: typical, slowest 10%" \
+  'filter event = "analysis" and leftMs >= 0 | stats count(*) as n, pct(leftMs, 50), pct(leftMs, 90) by storyMs >= 0 as sawStory | sort n desc'
 show "Errors in our code" "message, page, times, latest build, last seen" \
   'filter event = "error" | stats count(*) as n, latest(build), latest(@timestamp) by message, where | sort n desc | limit 20'
 show "Explanations, by kind" "kind, answers, useful" \
