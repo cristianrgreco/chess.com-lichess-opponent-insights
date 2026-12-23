@@ -140,3 +140,15 @@ test("draws the home page's boards with equal squares", async ({ page }) => {
 
   expect(uneven).toHaveLength(0);
 });
+
+test("keeps the home page's picture of habits the same under the pointer", async ({ page }) => {
+  await page.goto("/?lang=en");
+  const habit = page.locator(".step__habits .pattern").first();
+  const backgroundOf = () => habit.evaluate((row) => getComputedStyle(row).backgroundColor);
+  const background = await backgroundOf();
+
+  await habit.hover();
+
+  expect(await habit.evaluate((row) => row.matches(":hover"))).toBe(true);
+  expect(await backgroundOf()).toEqual(background);
+});
