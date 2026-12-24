@@ -65,6 +65,19 @@ test("counts a visit once a day, and where it came from", async () => {
   });
 });
 
+test.each([
+  ["another app, by the name it gives", "?side=white&ref=your-app", "your-app"],
+  ["nobody, for a name that could be a person's address", "?ref=somebody@example.com", "direct"],
+  ["nobody, for a name that looks like a website", "?ref=www.google.com", "direct"],
+  ["nobody, for the extension's card", "?ref=card", "direct"],
+])("says that a visit came from %s", (_, query, from) => {
+  vi.spyOn(document, "referrer", "get").mockReturnValue("");
+  window.history.replaceState(null, "", `/lichess/abcd1234${query}`);
+  usage.startCounting();
+
+  expect(sent("visit")).toMatchObject([{ from, hasExtension: false }]);
+});
+
 test("counts a visit in browsers without URL.canParse", async () => {
   vi.spyOn(URL, "canParse", "get").mockReturnValue(undefined);
   const referrer = vi.spyOn(document, "referrer", "get").mockReturnValue("");

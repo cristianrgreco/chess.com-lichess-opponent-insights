@@ -1,7 +1,7 @@
 import { speedOf } from "@insights/clocks.js";
 import { readHasExtension, readLanguage } from "@/storage/saved.js";
 import { lasting } from "@/storage/browser-storage.js";
-import { LONGEST_MESSAGE, RATING_BAND } from "@/usage/contract.js";
+import { APP_NAME, LONGEST_MESSAGE, RATING_BAND } from "@/usage/contract.js";
 import { readDevice } from "@/usage/device.js";
 import { sendReport } from "@/usage/reports.js";
 import { detectLanguage } from "@/text/index.js";
@@ -37,6 +37,8 @@ const saveUsage = (changes) => lasting.saveJson(USAGE, { ...readUsage(), ...chan
 function findSource() {
   const flags = new URLSearchParams(window.location.hash.slice(1));
   if (flags.has("card") || flags.get("from") === "card") return "card";
+  const app = new URLSearchParams(window.location.search).get("ref") ?? "";
+  if (APP_NAME.test(app)) return app;
   if (!document.referrer) return "direct";
   const { hostname } = new URL(document.referrer);
   return hostname === window.location.hostname ? "direct" : hostname;

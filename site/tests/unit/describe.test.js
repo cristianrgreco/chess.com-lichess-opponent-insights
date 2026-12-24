@@ -103,6 +103,36 @@ test("the recorded games tell every story, and every kind of card", () => {
   expect(new Set(Object.keys(GAMES_BY_STORY))).toEqual(told);
 });
 
+test.each([
+  ["won", "steadyWin", "wonLevel", "Level at the end, but you won", /^Nothing to fix/],
+  [
+    "lost",
+    "lostUnexplained",
+    "lostAhead",
+    "Ahead at the end, but you lost",
+    /^This position wasn’t lost\. If you resigned/,
+  ],
+])("doesn't say why a game was %s when nobody knows", (result, kind, headline, title, advice) => {
+  const text = createText("en");
+  const [{ game: recorded, analysis: read }] = analysed;
+  const game = { ...recorded, site: "lichess", result, ending: "unknown" };
+  const analysis = {
+    ...read,
+    chances: [50, 55],
+    moments: [],
+    story: { kind, turn: null, headline: { kind: headline } },
+  };
+  const move = Math.ceil(game.moves.length / 2);
+
+  expect(describeHeadline(text, game, analysis)).toEqual(title);
+  expect(describeDecision(text, game, analysis).sentences).toEqual([
+    `You had a 55% chance when the game ended on move ${move}.`,
+    "Lichess has no record of how it ended.",
+  ]);
+  expect(describeDecision(text, { ...game, ending: "other" }, analysis).sentences).toHaveLength(1);
+  expect(describeAdvice(text, game, analysis)).toMatch(advice);
+});
+
 test("both languages have the same messages, with the same details", () => {
   const detailsOf = ({ messages }) => {
     const details = {};

@@ -16,6 +16,7 @@ export function checkHeadline(game, { story, chances }) {
   const isLost = game.result === "lost";
   const isDrawn = game.result === "drew";
   const isOnTime = game.ending === "time";
+  const isUnexplained = ["other", "unknown"].includes(game.ending);
   const claims = {
     aheadThenLost:
       isLost && story.isFinal && before >= 70 && untilTurn.filter((chance) => chance >= 70).length >= headline.moves,
@@ -40,6 +41,10 @@ export function checkHeadline(game, { story, chances }) {
     theyResignedEven: isWon && game.ending === "resignation" && end > 30 && end < 65,
     resignedEven: isLost && game.ending === "resignation" && end >= 40 && end < 65,
     resignedAhead: isLost && game.ending === "resignation" && end >= 65,
+    wonBehind: isWon && isUnexplained && end <= 30,
+    wonLevel: isWon && isUnexplained && end > 30 && end < 65,
+    lostAhead: isLost && isUnexplained && end >= 65,
+    lostLevel: isLost && isUnexplained && end >= 40 && end < 65,
     outplayed: isLost && chances.slice(1).every((chance, ply) => !isMine(game, ply) || chances[ply] - chance < 15),
     evenDraw: isDrawn && peak <= 60 && low >= 40,
     closeDraw: isDrawn && peak <= 70 && low >= 30,
