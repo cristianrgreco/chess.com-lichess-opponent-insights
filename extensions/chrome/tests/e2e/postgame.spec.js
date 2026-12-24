@@ -14,6 +14,7 @@ import {
   finishChesscomGame,
   finishLichessGame,
   LICHESS_EXPORT_URL,
+  LICHESS_WIDEST_COLUMN,
   openFinishedLichessGame,
   openLichessGame,
   reopenLichessGame,
@@ -49,7 +50,7 @@ test.describe("on Lichess", () => {
 
   test("shows nothing during the game, then opens a last tab, even after other tabs were used", async ({ page }) => {
     const game = finishedGame("missedMate");
-    await openLichessGame(page, game);
+    await openLichessGame(page, { ...game, width: LICHESS_WIDEST_COLUMN });
     const panel = loadedPanel(page, "lichess");
     await expect(panel.getByRole("tab")).toHaveText(["Results", "Openings", "Endings", "Clock"]);
     await panel.getByRole("tab", { name: "Openings" }).click();
@@ -168,10 +169,14 @@ test.describe("on Lichess", () => {
 
   test("shows the card on the analysis page of a finished game", async ({ page }) => {
     const game = finishedGame("missedMate");
-    await openFinishedLichessGame(page, game);
+    await openFinishedLichessGame(page, { ...game, width: LICHESS_WIDEST_COLUMN });
 
     await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
-    await expect(page.locator(".game__meta + div .ca_lichess--finished")).toHaveScreenshot("lichess-finished.png");
+    const panel = page.locator(".game__meta + div .ca_lichess--finished");
+    const { y: top } = await panel.boundingBox();
+    const { y: topOfChat } = await page.locator(".mchat").boundingBox();
+    expect(topOfChat - (await bottomOf(panel))).toEqual(top - (await bottomOf(page.locator(".game__meta"))));
+    await expect(panel).toHaveScreenshot("lichess-finished.png");
   });
 });
 
@@ -335,13 +340,14 @@ test.describe("on Chess.com", () => {
 
 test.describe("asking for a rating", () => {
   const game = finishedGame("theyMissedPiece");
+  const COLUMN_ON_A_LAPTOP = 326;
   const STORE_PAGES = [
     ["Rate us", "reviews"],
     ["Report a problem", "support"],
   ];
   const PLAY = {
     lichess: async (page) => {
-      await openLichessGame(page, game);
+      await openLichessGame(page, { ...game, width: COLUMN_ON_A_LAPTOP });
       await expect(loadedPanel(page, "lichess")).toBeVisible();
       await finishLichessGame(page, game);
     },
@@ -372,6 +378,23 @@ test.describe("asking for a rating", () => {
       await expect(loadedPanel(page, site)).toHaveScreenshot(`${site}-rating.png`);
     });
   }
+
+  test("is halfway between the button and the panel's edge where the title is above the board", async ({
+    page,
+    api,
+    serviceWorker,
+  }) => {
+    api.userAnalytics = { status: 200, body: analytics.lichess };
+    await setRatingRequest(serviceWorker, { games: 5 });
+    await PLAY.lichess(page);
+    await expect(ratingLine(page)).toBeVisible();
+
+    const link = await ratingLine(page).getByRole("link", { name: "Rate us" }).locator("span").boundingBox();
+    const above = link.y - (await bottomOf(card(page).locator(".ca_button")));
+    const below = (await bottomOf(loadedPanel(page, "lichess"))) - link.y - link.height;
+
+    expect(Math.abs(above - below)).toBeLessThanOrEqual(1);
+  });
 
   test("starts after five games, and only stops when it's closed", async ({ page, api, serviceWorker }) => {
     api.userAnalytics = { status: 200, body: analytics.chesscom };

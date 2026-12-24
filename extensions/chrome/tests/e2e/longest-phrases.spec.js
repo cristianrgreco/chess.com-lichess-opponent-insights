@@ -1,4 +1,5 @@
 import { createAnalytics, createOpening } from "../analytics.js";
+import { fitsBesideTheBoard } from "../../src/postgame/fits-beside-the-board.js";
 import { LANGUAGES, readMessages } from "../chrome-messages.js";
 import { FINISHED_GAMES } from "../finished-games.js";
 import {
@@ -12,12 +13,19 @@ import {
   setRatingRequest,
   test,
 } from "./fixtures.js";
-import { answerAnalysisWith, finishChesscomGame, finishLichessGame, openLichessGame } from "./games.js";
+import {
+  answerAnalysisWith,
+  finishChesscomGame,
+  finishLichessGame,
+  openFinishedLichessGame,
+  openLichessGame,
+} from "./games.js";
 import { findMisplacedText } from "./measure.js";
 
 const LONG_OPENING_NAME = "Nimzo Indian Defense Reshevsky Variation";
 const LONG_OPENING_LABELS = { en: "Nimzo Indian", ru: "Защита Нимцовича" };
-const LICHESS_COLUMN_WIDTHS = [212, 218, 274, 307, 340];
+const LICHESS_WIDE_COLUMNS = [345, 350];
+const LICHESS_COLUMN_WIDTHS = [212, 218, 274, 307, 340, ...LICHESS_WIDE_COLUMNS];
 const EXTRA_WIDTH_OF_THE_SITES_FONTS = { lichess: "0.4px", chesscom: "0.6px" };
 
 const createAccurateOpening = (name, results) => createOpening(name, { ...results, accuracy: 100 });
@@ -90,7 +98,7 @@ const widenText = (page, site) =>
     content: `.ca_panel * { letter-spacing: ${EXTRA_WIDTH_OF_THE_SITES_FONTS[site]} !important }`,
   });
 const setColumnWidthAndSettle = (page, width) =>
-  page.locator(".round__side").evaluate(async (column, pixels) => {
+  page.locator(".round__side, .analyse__side").evaluate(async (column, pixels) => {
     column.style.width = `${pixels}px`;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   }, width);
@@ -108,6 +116,7 @@ const HEADLINES = readJson("data", "headlines.json");
 const findOverflow = (card, words, lowest) =>
   card.evaluate(
     (root, { title, text, button, lowestEnd }) => {
+      const ROUNDING = 1;
       const linesOf = (element) => Math.round(element.offsetHeight / parseFloat(getComputedStyle(element).lineHeight));
       const topOf = (element) => element.getBoundingClientRect().top;
       const bottomOf = (element) => element.getBoundingClientRect().bottom;
@@ -125,7 +134,7 @@ const findOverflow = (card, words, lowest) =>
         bottomOf(paragraph) > topOf(link) && "the text reaches the button",
         bottomOf(heading) > topOf(paragraph) && "the title reaches the text",
         topOf(heading) < topOf(root.parentElement) && "the title sticks out at the top",
-        bottomOf(rating ?? link) > bottomOf(root.parentElement) && "the card sticks out at the bottom",
+        bottomOf(rating ?? link) > bottomOf(root.parentElement) + ROUNDING && "the card sticks out at the bottom",
         bottomOf(rating ?? link) >= lowestEnd && "the card is behind the ad",
         rating &&
           rightOf(rating.querySelector("a + a")) > leftOf(rating.querySelector("button")) &&
@@ -193,6 +202,24 @@ for (const extensionLanguage of LANGUAGES) {
       }
     });
 
+    test("fit on Lichess's analysis page", async ({ page, serviceWorker }) => {
+      await setLichessAccessToken(serviceWorker);
+      for (const alike of Map.groupBy(cards, ({ stacked }) => stacked).values()) {
+        await setRatingRequest(serviceWorker, { games: 5 });
+        await answerAnalysisWith(serviceWorker, { ...ENGINE_CARDS[0], words: alike[0] });
+        await openFinishedLichessGame(page, ANY_GAME);
+        await widenText(page, "lichess");
+        const panel = page.locator(".ca_lichess--finished");
+        await expect(panel.getByRole("heading")).toHaveText(alike[0].title);
+        await withAndWithoutRating(panel, async (variant) => {
+          for (const width of LICHESS_COLUMN_WIDTHS) {
+            await setColumnWidthAndSettle(page, width);
+            expect.soft(await findCardProblems(panel, alike), `${variant} at ${width}px`).toEqual([]);
+          }
+        });
+      }
+    });
+
     test("fit the narrowest Lichess column with any headline", async ({ page, serviceWorker }) => {
       const longest = cards.reduce((a, b) => (b.text.length > a.text.length ? b : a));
       const panel = await showLichessCard({ page, serviceWorker }, longest);
@@ -202,6 +229,23 @@ for (const extensionLanguage of LANGUAGES) {
       await withAndWithoutRating(panel, async (variant) =>
         expect.soft(await findCardProblems(panel, withHeadlines), variant).toEqual([]),
       );
+    });
+
+    test("fit beside the board in a wide Lichess column with any headline", async ({ page, serviceWorker }) => {
+      const byLength = cards.toSorted((a, b) => b.text.length - a.text.length);
+      const withHeadlines = HEADLINES[extensionLanguage].map((title) => {
+        const { text, button } = byLength.find((words) => fitsBesideTheBoard({ ...words, title }, extensionLanguage));
+        return { title, text, button };
+      });
+      const panel = await showLichessCard({ page, serviceWorker }, withHeadlines[0]);
+
+      await withAndWithoutRating(panel, async (variant) => {
+        for (const width of LICHESS_WIDE_COLUMNS) {
+          await setColumnWidthAndSettle(page, width);
+          await expect(panel.locator(".ca_postgame--stacked")).toHaveCount(0);
+          expect.soft(await findCardProblems(panel, withHeadlines), `${variant} at ${width}px`).toEqual([]);
+        }
+      });
     });
 
     test("fit on Chess.com, above its ad", async ({ page, serviceWorker }) => {

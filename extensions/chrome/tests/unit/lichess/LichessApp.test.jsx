@@ -18,6 +18,7 @@ const gameInfo = { user: "me", opponent: "opponent", opponentColour: "black", ga
 let background;
 let storage;
 let width;
+let resizeTo;
 
 vi.stubGlobal(
   "ResizeObserver",
@@ -26,6 +27,7 @@ vi.stubGlobal(
       this.callback = callback;
     }
     observe() {
+      resizeTo = (newWidth) => act(async () => this.callback([{ contentRect: { width: newWidth } }]));
       this.callback([{ contentRect: { width } }]);
     }
     disconnect() {}
@@ -392,6 +394,18 @@ describe("after a game", () => {
       expect.stringMatching(/\/game\/export\/abcd1234\?/),
       expect.objectContaining({ headers: { Accept: "application/json" } }),
     );
+  });
+
+  test.each([
+    [249, ""],
+    [250, "Review"],
+  ])("names its tab only where five names fit: %ipx", async (panelWidth, name) => {
+    await signIn();
+    await finish();
+    await waitForLichess();
+    await resizeTo(panelWidth);
+
+    expect(tab("Review").textContent).toEqual(name);
   });
 
   test("links to the website when Lichess is busy, without asking again or starting the engine", async () => {

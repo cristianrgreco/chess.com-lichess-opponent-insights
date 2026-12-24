@@ -20,7 +20,7 @@ To check a change yourself, use the `check-real-sites` skill instead. This windo
 
    It builds the extension and opens Chess.com and Lichess. To open other pages, name them: `npm run try:brave -- https://lichess.org/tv`.
 
-3. Tell the user that the window is open, which change to look for and where. The first time, also tell them to sign in to the sites, and to the extension on Lichess.
+3. Tell the user that the window is open, which change to look for and where. The first time, also tell them to sign in to the sites, and to the extension on Lichess. Later, ask them to check that they're still signed in: signed out, Lichess shows nothing of the extension on their games, and Chess.com shows the panel without the card. For the card, give them a game with moves, because an aborted one never has it.
 
 The command runs until Brave quits. On a Mac, closing the window isn't enough: the user quits it with Cmd+Q while it's in front.
 

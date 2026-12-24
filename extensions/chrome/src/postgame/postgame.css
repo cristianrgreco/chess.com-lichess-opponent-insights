@@ -4,6 +4,10 @@
   gap: 0 16px;
 }
 
+.ca_postgame__body {
+  display: contents;
+}
+
 .ca_position {
   display: block;
   grid-area: board;
@@ -58,24 +62,39 @@
 }
 
 .ca_postgame--stacked {
-  grid-template: "board title" auto "text text" 1fr "button button" auto / var(--ca-position-size) minmax(0, 1fr);
-  gap: 0 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
 }
 
 .ca_panel .ca_postgame--stacked h2 {
-  align-self: center;
-  margin: 0;
-  font-size: 15px;
+  align-self: stretch;
+  margin: 0 0 9px;
+  font-size: 16.5px;
+  line-height: 1.2;
 }
 
-.ca_panel .ca_postgame--stacked p {
-  margin-top: 9px;
-  font-size: 12.5px;
-  line-height: 1.35;
+.ca_postgame--stacked .ca_postgame__body {
+  display: flex;
+  flex: 1;
+  align-items: start;
+  gap: 14px;
+  min-height: 0;
+  container-type: size;
+}
+
+.ca_postgame--stacked .ca_position {
+  flex: none;
+  width: min(100cqh, 54cqw);
+}
+
+.ca_postgame--stacked p {
+  flex: 1;
+  min-width: 0;
 }
 
 .ca_panel .ca_postgame--stacked .ca_button {
-  margin-top: 0;
+  margin-top: 10px;
 }
 
 .ca_rating {
@@ -128,8 +147,8 @@
 }
 
 .ca_postgame--stacked .ca_rating {
-  gap: 10px;
-  font-size: 12px;
+  height: 40px;
+  margin-top: 0;
 }
 
 .ca_position--blank {

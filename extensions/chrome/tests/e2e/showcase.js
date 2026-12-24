@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import { finishedGame, toLichessExport } from "../finished-games.js";
 import { CHESSCOM_GAME_URL, fixture, LICHESS_GAME_URL, readJson } from "./fixtures.js";
-import { answerAnalysisWith, LICHESS_EXPORT_URL } from "./games.js";
+import { answerAnalysisWith, LICHESS_EXPORT_URL, LICHESS_WIDEST_COLUMN } from "./games.js";
 
 const FULL_BOARD = 64;
 
@@ -61,6 +61,7 @@ export async function routeFinishedShowcase(page, serviceWorker, language = "en"
   const html = replaceAll(
     translatedPage(file, language),
     [
+      ["grid-template-columns: 340px", `grid-template-columns: ${LICHESS_WIDEST_COLUMN}px`],
       ["rnbqkb1r/ppp2ppp/4pn2/3p4/3P1B2/4PN2/PPP2PPP/RN1QKB1R", finalPosition.split(" ")[0]],
       ["<span>1</span><span>d4</span><span>d5</span>", "<span>15</span><span>Bg5+</span><span>Nf6</span>"],
       ["<span>2</span><span>Bf4</span><span>Nf6</span>", "<span>16</span><span>Bxf6+</span><span>Kd7</span>"],
