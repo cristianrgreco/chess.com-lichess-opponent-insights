@@ -1,0 +1,67 @@
+import { screen } from "@testing-library/react";
+import { Reading } from "@/pages/game/Reading.jsx";
+import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
+import { renderInEnglish } from "./support/render-in-english.jsx";
+
+const GAME = recordedGame("chesscom-031");
+const CHANCES = GAME.positions.map(() => 50);
+const CHECK = { step: "check", movesAhead: 7, checking: [3, 8, 12], looked: 1_770_000, done: 0.1 };
+const DIG = { step: "dig", movesAhead: 10, checking: [12, 8], checked: [3], looked: 10_124_000, done: 0.5 };
+
+const show = (chances, props) => renderInEnglish(<Reading game={GAME} chances={chances} {...props} />);
+const marks = ({ container }, kind) => container.querySelectorAll(`.checked-moves__${kind}`).length;
+const piecesOn = ({ container }) => container.querySelector(".board").innerHTML;
+const done = () => screen.getByRole("progressbar").value;
+
+test("counts the moves during the first read", () => {
+  const page = show(CHANCES.slice(0, 5), { deeper: { looked: 50_000 } });
+
+  expect(screen.getByText(/^Move 2 of/)).toBeVisible();
+  expect(screen.getByText("0.05M positions")).toBeVisible();
+  expect([marks(page, "now"), marks(page, "done")]).toEqual([0, 0]);
+});
+
+test("marks the biggest swings while it checks them", () => {
+  const page = show(CHANCES, { deeper: CHECK });
+
+  expect(screen.getByText("Looking 7 moves ahead")).toBeVisible();
+  expect(screen.getByText("1.77M positions")).toBeVisible();
+  expect([marks(page, "now"), marks(page, "done")]).toEqual([3, 0]);
+});
+
+test("names the move it's checking, and shows its position on the board", () => {
+  const page = show(CHANCES, { deeper: DIG });
+  const checked = piecesOn(page);
+
+  expect(screen.getByText("Move 7: looking 10 moves ahead")).toBeVisible();
+  expect(screen.getByText("10.12M positions")).toBeVisible();
+  expect([marks(page, "now"), marks(page, "done")]).toEqual([2, 1]);
+  page.unmount();
+  expect(checked).toEqual(piecesOn(show(CHANCES, { focus: 12 })));
+});
+
+test("keeps the board on the move that the player came for", () => {
+  const page = show(CHANCES, { deeper: DIG, focus: 3 });
+  const shown = piecesOn(page);
+  page.unmount();
+
+  expect(shown).toEqual(piecesOn(show(CHANCES, { focus: 3 })));
+});
+
+test("fills the bar with the engine's progress, after the share of the first read", () => {
+  const values = [{ chances: CHANCES.slice(0, 5) }, { deeper: CHECK }, { deeper: DIG }].map(({ chances, ...props }) => {
+    const { unmount } = show(chances ?? CHANCES, props);
+    const value = done();
+    unmount();
+    return value;
+  });
+
+  expect(values[0]).toBeLessThan(0.7);
+  expect(values.slice(1)).toEqual([expect.closeTo(0.73), expect.closeTo(0.85)]);
+});
+
+test("counts nothing until the engine has started", () => {
+  show([]);
+
+  expect(screen.queryByText(/positions/)).toBeNull();
+});

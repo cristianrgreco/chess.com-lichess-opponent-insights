@@ -228,11 +228,10 @@ export default {
     reading: "Читаем партию",
     gettingGame: "Получаем партию с {site}",
     readingMove: "Ход {move} из {total}",
-    standsOut: "Пока выделяется один ход",
-    standsOutText:
-      "После {move} ваши шансы изменились с {before}% до {after}%. Причина появится, когда партия будет прочитана.",
-    nothingYet: "Пока без резких перемен.",
     explaining: "Выясняем причину…",
+    movesAhead: "Считаем на {movesAhead} ходов вперёд",
+    moveAhead: "Ход {move}: считаем на {movesAhead} ходов вперёд",
+    lookedAt: "{looked} млн позиций",
 
     headline_aheadThenLost: "Впереди {movesCount}, поражение на {number}-м ходу",
     headline_aheadThenLevel: "Впереди {movesCount}, равная игра после {number}-го хода",

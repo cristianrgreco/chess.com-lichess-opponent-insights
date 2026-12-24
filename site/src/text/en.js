@@ -200,10 +200,10 @@ export default {
     reading: "Reading your game",
     gettingGame: "Getting the game from {site}",
     readingMove: "Move {move} of {total}",
-    standsOut: "So far, one move stands out",
-    standsOutText: "{move} took you from {before}% to {after}%. The reason comes once the whole game is read.",
-    nothingYet: "Nothing has swung much so far.",
     explaining: "Working out why…",
+    movesAhead: "Looking {movesAhead} moves ahead",
+    moveAhead: "Move {move}: looking {movesAhead} moves ahead",
+    lookedAt: "{looked}M positions",
 
     headline_aheadThenLost: "Ahead for {movesCount}, lost on move {number}",
     headline_aheadThenLevel: "Ahead for {movesCount}, level after move {number}",

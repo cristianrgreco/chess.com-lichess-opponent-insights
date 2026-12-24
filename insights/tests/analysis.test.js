@@ -1,0 +1,98 @@
+import { analyseGame, NODES } from "../src/analysis.js";
+import { countPositions } from "../src/progress.js";
+import { readAnswers } from "./support/games.js";
+import { readableGames } from "./support/recorded-analysis.js";
+import { createRecordedEngine } from "./support/recorded-engine.js";
+
+const STEPS = ["check", "explain", "dig"];
+const ANSWERS = readAnswers();
+
+function createReportingEngine(game) {
+  const recorded = createRecordedEngine(game, ANSWERS[game.id]);
+  return {
+    evaluate(fen, nodes, onLooked = () => {}) {
+      for (const share of [0.001, 0.25, 0.75, 1.1]) onLooked(nodes * share);
+      return recorded.evaluate(fen, nodes);
+    },
+  };
+}
+
+async function followAnalysis(game) {
+  const updates = [];
+  await analyseGame(game, createReportingEngine(game), { onUpdate: (update) => updates.push(update) });
+  const told = updates.findIndex(({ phase }) => phase !== "reading");
+  return { steps: updates.slice(0, told).filter(({ step }) => step), later: updates.slice(told) };
+}
+
+const GAMES = readableGames().slice(0, 25);
+const total = (numbers) => numbers.reduce((sum, number) => sum + number, 0);
+const isSorted = (numbers) => numbers.every((number, i) => i === 0 || number >= numbers[i - 1]);
+
+test("only ever moves forward after the first read, and isn't done before the story", async () => {
+  const seen = new Set();
+  for (const game of GAMES) {
+    const { steps, later } = await followAnalysis(game);
+    const done = steps.map((step) => step.done);
+    steps.forEach(({ step }) => seen.add(step));
+
+    expect(isSorted(done)).toBe(true);
+    expect(done.every((share) => share >= 0 && share < 1)).toBe(true);
+    for (const { chances, read, total } of steps)
+      expect([chances.length, read, total]).toEqual(Array(3).fill(game.positions.length));
+    expect(later.filter(({ step }) => step)).toEqual([]);
+  }
+  expect([...seen].toSorted()).toEqual(STEPS.toSorted());
+});
+
+test("counts every position the engine has looked at, and only ever goes up", async () => {
+  for (const game of GAMES) {
+    const updates = [];
+    const engine = createReportingEngine(game);
+    const asked = [];
+    const counting = {
+      evaluate(fen, nodes, onLooked) {
+        asked.push(nodes);
+        return engine.evaluate(fen, nodes, onLooked);
+      },
+    };
+    await analyseGame(game, counting, { onUpdate: (update) => updates.push({ ...update, asked: total(asked) }) });
+    const reading = updates.filter(({ phase }) => phase === "reading");
+
+    expect(isSorted(reading.map(({ looked }) => looked))).toBe(true);
+    expect(reading.every(({ looked, asked: most }) => looked > 0 && looked <= most)).toBe(true);
+    expect(reading.at(-1).looked).toBeGreaterThan(game.positions.length * NODES.read);
+  }
+});
+
+test("counts what the engine reports, and all it was asked for when it reports nothing", async () => {
+  const answer = { cp: 0, mate: null, pv: [] };
+  const endingEarly = countPositions({
+    async evaluate(fen, nodes, onLooked) {
+      [300, 200, 900].forEach(onLooked);
+      return answer;
+    },
+  });
+  const silent = countPositions({ evaluate: async () => answer });
+
+  expect(await endingEarly.evaluate("fen", 10_000)).toEqual(answer);
+  await silent.evaluate("fen", 10_000);
+
+  expect([endingEarly.looked(), silent.looked()]).toEqual([900, 10_000]);
+});
+
+test("says which moves it's checking, and which it has finished with", async () => {
+  let mostChecked = 0;
+  for (const game of GAMES) {
+    const { steps } = await followAnalysis(game);
+
+    for (const { step, checking, checked } of steps) {
+      const plies = [...checked, ...checking];
+      expect(checking.length).toBeGreaterThan(0);
+      expect(new Set(plies).size).toEqual(plies.length);
+      expect(plies.every((ply) => ply in game.moves)).toBe(true);
+      if (step === "check") expect(checked).toEqual([]);
+      mostChecked = Math.max(mostChecked, checked.length);
+    }
+  }
+  expect(mostChecked).toBeGreaterThan(0);
+});

@@ -183,7 +183,7 @@ function AnalysedGame({ game, line, isFromCard, focus }) {
 
   if (analysis.phase === "failed") return <Message title={t("problem_engine")}>{t("problem_engineWhy")}</Message>;
   if (analysis.phase === "reading") {
-    return <Reading game={game} line={line} chances={analysis.chances} focus={focus} />;
+    return <Reading game={game} line={line} chances={analysis.chances} focus={focus} deeper={analysis} />;
   }
   return <GameView game={game} analysis={analysis} line={line} isFromCard={isFromCard} focus={focus} />;
 }

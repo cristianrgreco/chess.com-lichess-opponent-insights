@@ -34,6 +34,16 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 - Don't use shimmering placeholders: the user found that they made a minute's reading feel slow, and asked for the card and the row states instead.
 - A row only dims, with an eye on its board, once the player has opened that game. The eye becomes a check when the game has nothing left to teach (`isAllLearned`). That's enough: don't add counts such as "2 of 5", or a filter, because they would make the list look like homework.
 
+## While a game is read
+
+The first read takes about a second, and checking the key moves takes up to five more, longest in close games. The user saw the bar full and wondered what was still going on (24 December 2026), so the bar only fills when the story is ready.
+
+- One plain line says what it's doing: "Move 26: looking 10 moves ahead". The user found sentences about why it was doing it too long and corny.
+- What moves is Stockfish's own progress: the counter ("10.12M positions") and the bar follow the `nodes` that it reports, and the board shows the move being checked. Don't add a decorative animation, because it would keep going if the engine were stuck. `useGliding` only smooths the way to the last number reported. The counter is one running total, because the user preferred it to one that started again at each step.
+- There can't be a "move 2 of 4": whether another move needs checking is only known once the last one is done. So each round takes half of what's left of the bar (`insights/src/progress.js`).
+- The marks under the chart are the moves being checked, in teal, and those it has finished with, in grey. They're what it's working on, not findings: don't say that one of them stands out, because deeper searches can change that several times before the story.
+- `MOVES_AHEAD` in `insights/src/progress.js` is half the depth that Stockfish typically reached with each number of `NODES`, in 72 positions from recorded games. Measure it again when `NODES` or the engine changes.
+
 ## The board and its buttons
 
 - When the board takes moves, it says so: "Your turn" on the card, and words on the board that fade after two seconds. It has no frame, because the user didn't like a teal one. A move is marked with a check or a cross as well as a colour.

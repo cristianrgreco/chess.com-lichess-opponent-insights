@@ -1,0 +1,8 @@
+.reading__step {
+  min-height: 3rem;
+}
+
+.reading__positions {
+  font-size: var(--font-size-detail);
+  font-variant-numeric: tabular-nums;
+}
