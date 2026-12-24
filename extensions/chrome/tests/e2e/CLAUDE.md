@@ -7,6 +7,7 @@ The pages in `pages` copy the sites' base styles. If a site changes, update the 
 - Never start two Playwright runs in the same folder at once: the second one empties `test-results`, and the first fails for no real reason.
 - Run a new test with `--repeat-each 2` to catch flakiness. Before removing one, break the code that it protects, and see another test fail.
 - The panels animate when data arrives and when the tab changes. A test that measures positions or sizes must call `page.emulateMedia({ reducedMotion: "reduce" })` first; screenshot assertions already stop animations.
+- The Lichess page here has a 340px column, which is too narrow for the card's title to go beside the board. Pass `width: LICHESS_WIDEST_COLUMN` to test that layout.
 - An outline has the same headings, labels and classes as the insights, so a test can't wait for those. Wait for `loadedPanel`, which looks for the ratings.
 - Signed out, the Lichess panel sends no requests at all, so a test that expects no request must sign in first with `setLichessAccessToken`.
 - Each test loads a copy of the build with only one language in it, set with `test.use({ extensionLanguage: "ru" })`, because Chromium on macOS ignores language flags.

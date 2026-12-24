@@ -37,12 +37,15 @@ export async function reopenLichessGame(page, game) {
   await finishLichessGame(page, game);
 }
 
+export const LICHESS_WIDEST_COLUMN = 350;
+
 export async function openFinishedLichessGame(page, game) {
   await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill({ json: toLichessExport(game) }));
   await openLichessGame(page, game, (html) =>
     html
       .replace('class="playing fixed-scroll"', "")
       .replace(".round__side {", ".analyse__side {")
+      .replace("margin-top: var(---block-gap);", "margin-top: 0;")
       .replace('<main class="round">', '<main class="analyse">')
       .replace('<aside class="round__side">', '<aside class="analyse__side">')
       .replace(/<\/section>/, '<section class="status">Checkmate • White is victorious</section></section>'),

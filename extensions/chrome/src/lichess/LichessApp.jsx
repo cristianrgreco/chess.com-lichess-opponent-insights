@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from "react";
 import "@/shared/panel.css";
 import "./LichessApp.css";
+import { fitCard } from "@/lichess/card-fit.js";
 import SignIn from "@/lichess/components/SignIn.jsx";
 import Tabs from "@/lichess/components/Tabs.jsx";
 import TileBoard from "@/lichess/components/TileBoard.jsx";
@@ -24,7 +25,7 @@ import { summarise } from "@/shared/summary.js";
 
 const PANEL_LABEL = t("panelLabel");
 const POSTGAME = { key: "POSTGAME", label: t("postgame") };
-const ROOMY_WIDTH = 310;
+const ROOM_FOR_FIVE_NAMES = 250;
 const SIGN_IN_HEIGHT = 284;
 const SLIM_SIGN_IN_HEIGHT = 300;
 const PREVIEW_TOP = 106;
@@ -49,8 +50,8 @@ export default function LichessApp({ gameInfo }) {
   const card = usePostgameCard({ opponentColour: gameInfo.opponentColour, isSignedOut: signedOut });
   const { asksForRating, closeRatingRequest } = useRatingRequest(card);
   const showsPostgame = card !== null && !leftPostgame;
-  const isRoomy = width >= ROOMY_WIDTH;
-  const tabs = card ? [...VIEWS, isRoomy ? POSTGAME : { ...POSTGAME, icon: <Flag /> }] : VIEWS;
+  const postgameTab = width < ROOM_FOR_FIVE_NAMES ? { ...POSTGAME, icon: <Flag /> } : POSTGAME;
+  const tabs = card ? [...VIEWS, postgameTab] : VIEWS;
 
   const view = VIEWS.find(({ key }) => key === chosenTab) ?? VIEWS[0];
   const currentTab = showsPostgame ? POSTGAME.key : view.key;
@@ -122,7 +123,7 @@ export default function LichessApp({ gameInfo }) {
           <PostgameCard
             card={card}
             site="lichess"
-            stacks={isRoomy ? "when-long" : "always"}
+            {...fitCard(width)}
             onCloseRating={asksForRating ? closeRatingRequest : null}
           />
         </div>

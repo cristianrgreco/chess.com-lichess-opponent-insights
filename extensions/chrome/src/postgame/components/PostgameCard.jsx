@@ -7,16 +7,18 @@ import { describeCard } from "@/postgame/describe-hook.js";
 
 const LONGEST_BESIDE_THE_BOARD = 85;
 
-export default function PostgameCard({ card, site, stacks = "never", onCloseRating = null }) {
+export default function PostgameCard({ card, site, stacks = "never", isShort = false, onCloseRating = null }) {
   if (card.isReading) return <PostgameOutline isStacked={stacks === "always"} />;
   const { position, side, arrow, address, colours, isLink } = card;
   const { title, text, button } = describeCard(card);
   const isStacked = stacks === "always" || (stacks === "when-long" && text.length > LONGEST_BESIDE_THE_BOARD);
   return (
     <div className={`ca_postgame ${isLink ? "ca_postgame--link" : isStacked ? "ca_postgame--stacked" : ""}`}>
-      {!isLink && <Position fen={position} side={side} site={site} colours={colours} arrow={arrow} />}
       <h2>{title}</h2>
-      <p>{text}</p>
+      <div className="ca_postgame__body">
+        {!isLink && <Position fen={position} side={side} site={site} colours={colours} arrow={arrow} />}
+        <p>{text}</p>
+      </div>
       <a className="ca_button" href={address} target="_blank" rel="noopener">
         <span>{button}</span>
         <svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true">
@@ -30,7 +32,7 @@ export default function PostgameCard({ card, site, stacks = "never", onCloseRati
           />
         </svg>
       </a>
-      {onCloseRating && <RatingRequest isShort={stacks === "always"} onClose={onCloseRating} />}
+      {onCloseRating && <RatingRequest isShort={isShort} onClose={onCloseRating} />}
     </div>
   );
 }
@@ -40,14 +42,16 @@ function PostgameOutline({ isStacked }) {
   const share = progress?.isExplaining ? 1 : progress ? progress.read / progress.total : 0;
   return (
     <div className={`ca_postgame ca_postgame--outline ${isStacked ? "ca_postgame--stacked" : ""}`} role="status">
-      <span className="ca_position ca_position--blank ca_sweep" />
       <h2>{t("postgameReading")}</h2>
-      <p>
-        <span className="ca_postgame__step">{describeProgress(progress)}</span>
-        <span className="ca_postgame__progress" aria-hidden="true">
-          <span style={{ width: `${Math.round(share * 100)}%` }} />
-        </span>
-      </p>
+      <div className="ca_postgame__body">
+        <span className="ca_position ca_position--blank ca_sweep" />
+        <p>
+          <span className="ca_postgame__step">{describeProgress(progress)}</span>
+          <span className="ca_postgame__progress" aria-hidden="true">
+            <span style={{ width: `${Math.round(share * 100)}%` }} />
+          </span>
+        </p>
+      </div>
       <span className="ca_button ca_button--blank ca_sweep" />
     </div>
   );

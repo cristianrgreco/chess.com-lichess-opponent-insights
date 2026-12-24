@@ -12,12 +12,18 @@ import {
   setRatingRequest,
   test,
 } from "./fixtures.js";
-import { answerAnalysisWith, finishChesscomGame, finishLichessGame, openLichessGame } from "./games.js";
+import {
+  answerAnalysisWith,
+  finishChesscomGame,
+  finishLichessGame,
+  openFinishedLichessGame,
+  openLichessGame,
+} from "./games.js";
 import { findMisplacedText } from "./measure.js";
 
 const LONG_OPENING_NAME = "Nimzo Indian Defense Reshevsky Variation";
 const LONG_OPENING_LABELS = { en: "Nimzo Indian", ru: "Защита Нимцовича" };
-const LICHESS_COLUMN_WIDTHS = [212, 218, 274, 307, 340];
+const LICHESS_COLUMN_WIDTHS = [212, 218, 274, 307, 340, 345, 350];
 const EXTRA_WIDTH_OF_THE_SITES_FONTS = { lichess: "0.4px", chesscom: "0.6px" };
 
 const createAccurateOpening = (name, results) => createOpening(name, { ...results, accuracy: 100 });
@@ -90,7 +96,7 @@ const widenText = (page, site) =>
     content: `.ca_panel * { letter-spacing: ${EXTRA_WIDTH_OF_THE_SITES_FONTS[site]} !important }`,
   });
 const setColumnWidthAndSettle = (page, width) =>
-  page.locator(".round__side").evaluate(async (column, pixels) => {
+  page.locator(".round__side, .analyse__side").evaluate(async (column, pixels) => {
     column.style.width = `${pixels}px`;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   }, width);
@@ -184,6 +190,24 @@ for (const extensionLanguage of LANGUAGES) {
     test("fit on Lichess", async ({ page, serviceWorker }) => {
       for (const alike of Map.groupBy(cards, ({ stacked }) => stacked).values()) {
         const panel = await showLichessCard({ page, serviceWorker }, alike[0]);
+        await withAndWithoutRating(panel, async (variant) => {
+          for (const width of LICHESS_COLUMN_WIDTHS) {
+            await setColumnWidthAndSettle(page, width);
+            expect.soft(await findCardProblems(panel, alike), `${variant} at ${width}px`).toEqual([]);
+          }
+        });
+      }
+    });
+
+    test("fit on Lichess's analysis page", async ({ page, serviceWorker }) => {
+      await setLichessAccessToken(serviceWorker);
+      for (const alike of Map.groupBy(cards, ({ stacked }) => stacked).values()) {
+        await setRatingRequest(serviceWorker, { games: 5 });
+        await answerAnalysisWith(serviceWorker, { ...ENGINE_CARDS[0], words: alike[0] });
+        await openFinishedLichessGame(page, ANY_GAME);
+        await widenText(page, "lichess");
+        const panel = page.locator(".ca_lichess--finished");
+        await expect(panel.getByRole("heading")).toHaveText(alike[0].title);
         await withAndWithoutRating(panel, async (variant) => {
           for (const width of LICHESS_COLUMN_WIDTHS) {
             await setColumnWidthAndSettle(page, width);
