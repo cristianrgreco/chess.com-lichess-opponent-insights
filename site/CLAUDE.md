@@ -46,6 +46,10 @@ The website is meant to work from Chrome 109, the last one for Windows 7 and 8, 
 - A component's styles sit beside it, and it imports them last. Shared ones are in `src/styles`.
 - They must not depend on the order in which files load. To override something, use a more specific selector.
 - Some classes are used outside their own component, such as `.game-row` in `PracticePage` and `.pattern` in `HomePage`. Search for them before deleting or renaming one.
+- Look at every change in light and dark mode, because most mistakes only show in one of the two. `contrast.spec.js` measures the text in both, but not shapes, such as a white bar on a white page.
+- `b`, headings and links take `--ink` from `base.css`, not their parent's colour. On something that's dark in both modes, such as the words on the board, set theirs too, or they're black on black in light mode.
+- `--track` and `--area` are the two players' parts of the chances, so in light mode `--track` is nearly black. For an empty bar, use `--field`.
+- To give a filled shape an edge, use `outline` with a negative offset: what's inside covers an inset `box-shadow`.
 
 ## Browser tests
 
@@ -54,6 +58,8 @@ The website is meant to work from Chrome 109, the last one for Windows 7 and 8, 
 - While a game is being read, the page has a board and an `h2` of its own. Wait with `isExplained` before measuring or reading those.
 - CI tries a failed test once more, so a green `Website browser tests` can hide a flaky one. Look for `flaky` in its log.
 - To look up real players, use the installed Chrome with a window (`channel: "chrome"`, `headless: false`), and block `**/report` on the live website. Lichess answers 404 to headless browsers and plain `curl` when they ask for a player's games, as if the player didn't exist, and Chess.com refuses headless browsers.
+
+- When you add a page, or a state with colours of its own, call `isReadable` on it in `contrast.spec.js`. It also fails for text that axe-core can't measure: fix the test so that it can, or add to `UNMEASURABLE` only placeholders, the player's own board colours and see-through cards. A check that skips text in silence missed black words on a black background.
 
 ## Counting what's used
 

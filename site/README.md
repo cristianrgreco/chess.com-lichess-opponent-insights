@@ -65,7 +65,7 @@ To count something new, add its name to `src/usage/contract.js` and call `countU
 ## Tests
 
 - `npm test`: text in both languages, reading games, puzzles, usage counts and the engine's workers.
-- `npm run test:e2e`: the built site in a real browser, under the hosted site's security policy, from 320px wide to 1280px. Anything that the policy blocks fails the test, and so does any uncaught error.
+- `npm run test:e2e`: the built site in a real browser, under the hosted site's security policy, from 320px wide to 1280px. `contrast.spec.js` measures every text's contrast in light and dark mode with [axe-core](https://github.com/dequelabs/axe-core): run just that with `npm run test:contrast`. Anything that the policy blocks fails the test, and so does any uncaught error.
 
 Stockfish is slow, so the browser tests replay its answers: `tests/e2e/recorded-engine-worker.js` stands in for the engine's worker, with the answers that `../insights` recorded for 60 real games. It starts the real engine for a position that isn't among them. Only `engine.spec.js` always uses the real engine, in a Playwright project of its own with longer timeouts. To run just those tests, build first, then run `npx playwright test --project "real engine"`.
 

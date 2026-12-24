@@ -219,6 +219,7 @@
 
 .board__prompt b {
   display: block;
+  color: inherit;
   font-size: clamp(1.5rem, 1.2rem + 1.3vw, 2.25rem);
   font-weight: 800;
 }

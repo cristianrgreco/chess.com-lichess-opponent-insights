@@ -47,6 +47,8 @@
 
 .chart {
   height: var(--chart-height);
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
   border-radius: 5px;
   background: var(--track);
 }

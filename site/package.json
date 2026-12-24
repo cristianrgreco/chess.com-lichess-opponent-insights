@@ -16,6 +16,7 @@
     "store-pictures": "vite build && node scripts/store-pictures.js",
     "test": "vitest run",
     "test:e2e": "vite build && playwright test",
+    "test:contrast": "vite build && playwright test contrast.spec.js",
     "format": "prettier --write src server tests scripts index.html *.js README.md DEPLOYING.md serverless.yml certificate.yml",
     "format:check": "prettier --check src server tests scripts index.html *.js README.md DEPLOYING.md serverless.yml certificate.yml",
     "lint": "eslint --max-warnings 0 ."
@@ -29,6 +30,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.66.1",
     "@testing-library/jest-dom": "^8.0.0",

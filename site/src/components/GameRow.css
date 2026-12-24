@@ -127,7 +127,7 @@
 }
 
 .game-row__status--waiting {
-  opacity: 0.65;
+  color: var(--faint);
 }
 
 .game-row__status-icon {
