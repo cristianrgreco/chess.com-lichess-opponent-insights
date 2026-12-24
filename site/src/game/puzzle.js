@@ -78,7 +78,6 @@ export function describePuzzleBoard(view) {
       marks: { ...(last && markMove(last, "on")), ...(picked && { [picked]: "on" }) },
       targets,
       arrows: shown ? [{ uci: shown, tone: "good" }] : [],
-      isYourTurn: true,
     };
   }
   const { move, status, isGood, replyUci } = attempt;

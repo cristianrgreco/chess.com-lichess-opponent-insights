@@ -28,7 +28,7 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 
 ## The board and its buttons
 
-- When the board takes moves, it says so: a teal frame, "Your turn" on the card, and words on the board that fade after two seconds. A move is marked with a check or a cross as well as a colour.
+- When the board takes moves, it says so: "Your turn" on the card, and words on the board that fade after two seconds. It has no frame, because the user didn't like a teal one. A move is marked with a check or a cross as well as a colour.
 - Surfaces are neutral greys. Teal is only for what to press, good moves and where you are: the user found it tiring when everything was tinted.
 - Arrows are each site's own, in colour and shape (`ARROWS` in `src/board/colours.js`), because players are used to them. They were read from Chess.com's board and Lichess's chessground on 21 December 2026. The user didn't like an outline or a shadow around them.
 - Don't copy either site's pieces: Chess.com's aren't free to use, and many of Lichess's forbid commercial use.
