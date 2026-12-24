@@ -143,6 +143,25 @@ test("reports a few errors in our own code, without the address that they happen
     type: "error",
     message: "TypeError: Can't read … of undefined",
     where: "home",
+    browser: "unknown",
     build: "local",
   });
+});
+
+test.each([
+  ["Mozilla/5.0 (Windows NT 6.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36", "Chrome 109"],
+  [
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/118.0.0.0 Safari/537.36",
+    "HeadlessChrome 118",
+  ],
+  ["Mozilla/5.0 (Windows NT 6.1; rv:109.0) Gecko/20100101 Firefox/115.0", "Firefox 115"],
+  [
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15",
+    "Safari 17.2",
+  ],
+])("says which browser an error happened in, and nothing else about the device: %s", (userAgent, browser) => {
+  vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
+  usage.reportError(new Error("Broken"));
+
+  expect(sent("error")).toEqual([{ type: "error", message: "Error: Broken", where: "home", browser, build: "local" }]);
 });

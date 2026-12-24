@@ -19,6 +19,7 @@ const LANGUAGE = /^[a-z]{2}$/;
 const HOST = /^[a-z0-9.-]{1,80}$/;
 const BUILD = /^[a-z0-9]{1,12}$/;
 const PAGE = /^[a-z]{1,20}$/;
+const BROWSER = /^[A-Za-z]{1,20}(?: \d{1,4}(?:\.\d{1,3})?)?$/;
 const SPEEDS = ["ultraBullet", "bullet", "blitz", "rapid", "classical", "daily"];
 const SITES = ["chesscom", "lichess"];
 const HIGHEST_RATING = 4_000;
@@ -85,9 +86,13 @@ const REPORTS = {
     },
   },
   error: {
-    isValid: ({ message, where, build }) =>
-      isText(message, LONGEST_MESSAGE) && isMatch(where, PAGE) && isMatch(build, BUILD),
-    record: ({ message, where, build }) => log("error", { message, where, build }),
+    isValid: ({ message, where, browser = null, build }) =>
+      isText(message, LONGEST_MESSAGE) &&
+      isMatch(where, PAGE) &&
+      orNull(browser, () => isMatch(browser, BROWSER)) &&
+      isMatch(build, BUILD),
+    record: ({ message, where, browser = null, build }) =>
+      log("error", { message, where, browser: browser ?? "unknown", build }),
   },
   analysis: {
     isValid: ({ ms, storyMs = null, leftMs = null }) => [ms, storyMs, leftMs].every(isTimeOrNull),

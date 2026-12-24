@@ -82,6 +82,15 @@ test("keeps visits, ratings and errors without anything that says who", async ()
   expect(JSON.stringify(lines())).not.toContain("somebody");
 });
 
+test("keeps which browser an error happened in, when the page says so", async () => {
+  const error = { type: "error", message: "TypeError: x is undefined", where: "games", build: "a7865d5" };
+  await send({ ...error, browser: "Safari 17.2" });
+  await send(error);
+
+  expect(logged().map(({ browser }) => browser)).toEqual(["Safari 17.2", "unknown"]);
+  expect(await send({ ...error, browser: "Mozilla/5.0 (Windows NT 6.1)" })).toMatchObject({ statusCode: 400 });
+});
+
 test("keeps which extension made a card, why it had no Stockfish, and how long the story took", async () => {
   await send({ type: "card", hasStockfish: false, version: "1.10.0", why: "slow", username: "somebody" });
   await send({ type: "analysis", ms: 9000, storyMs: 3000 });
