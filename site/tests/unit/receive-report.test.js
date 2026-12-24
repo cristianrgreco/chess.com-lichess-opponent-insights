@@ -15,6 +15,26 @@ const FEEDBACK = {
 };
 const send = (report) => receiveReport({ body: JSON.stringify(report) });
 
+const OLD_PAGE = {
+  browser: "unknown",
+  system: "unknown",
+  cores: null,
+  memory: null,
+  isPhone: null,
+  isAutomated: null,
+  build: "unknown",
+};
+const DEVICE = {
+  browser: "Safari 17.2",
+  system: "Macintosh",
+  cores: 2,
+  memory: 0.5,
+  isPhone: false,
+  isAutomated: false,
+  build: "a7865d5",
+};
+const KEPT_DEVICE = { ...DEVICE, isPhone: 0, isAutomated: 0 };
+
 const VISIT = {
   type: "visit",
   isNew: true,
@@ -82,20 +102,58 @@ test("keeps visits, ratings and errors without anything that says who", async ()
   expect(JSON.stringify(lines())).not.toContain("somebody");
 });
 
+test("keeps what's needed to find an error, and takes the shorter report of an older page", async () => {
+  const error = { type: "error", message: "TypeError: x is undefined", where: "games" };
+  await send({ ...error, at: "26:4382 23:338", isBlank: true, language: "ru", ...DEVICE });
+  await send({ ...error, build: "a7865d5" });
+
+  const { type, ...kept } = error;
+  expect(logged()).toEqual([
+    { event: type, ...kept, at: "26:4382 23:338", isBlank: 1, language: "ru", ...KEPT_DEVICE },
+    { event: type, ...kept, at: null, isBlank: null, language: "unknown", ...OLD_PAGE, build: "a7865d5" },
+  ]);
+});
+
+test("keeps which site gave no games, and what it answered", async () => {
+  await send({
+    type: "problem",
+    problem: "noAnswer",
+    site: "chesscom",
+    answer: "403",
+    ...DEVICE,
+    username: "somebody",
+  });
+  await send({ type: "problem", problem: "offline", site: "lichess", answer: null, ...DEVICE });
+
+  expect(logged()).toEqual([
+    { event: "problem", problem: "noAnswer", site: "chesscom", answer: "403", ...KEPT_DEVICE },
+    { event: "problem", problem: "offline", site: "lichess", answer: "none", ...KEPT_DEVICE },
+  ]);
+});
+
+test.each([
+  ["its whole user agent", { browser: "Mozilla/5.0 (Windows NT 6.1)" }],
+  ["a system we don't know", { system: "somebody's laptop" }],
+  ["its exact number of cores", { cores: 24 }],
+  ["its exact memory", { memory: 64 }],
+])("turns away a report with %s", async (_, detail) => {
+  expect(await send({ type: "analysis", ms: 9000, ...DEVICE, ...detail })).toEqual({ statusCode: 400 });
+});
+
 test("keeps which extension made a card, why it had no Stockfish, and how long the story took", async () => {
   await send({ type: "card", hasStockfish: false, version: "1.10.0", why: "slow", username: "somebody" });
-  await send({ type: "analysis", ms: 9000, storyMs: 3000 });
+  await send({ type: "analysis", moves: 81, ms: 9000, storyMs: 3000, ...DEVICE });
 
   expect(logged()).toEqual([
     { event: "card", hasStockfish: 0, version: "1.10.0", why: "slow" },
-    { event: "analysis", ms: 9000, storyMs: 3000, leftMs: null },
+    { event: "analysis", moves: 81, ms: 9000, storyMs: 3000, leftMs: null, ...KEPT_DEVICE },
   ]);
 });
 
 test("keeps how long a player stayed who left before the end, without calling it a failure", async () => {
   await send({ type: "analysis", ms: null, storyMs: 3000, leftMs: 4000 });
 
-  expect(logged()).toEqual([{ event: "analysis", ms: null, storyMs: 3000, leftMs: 4000 }]);
+  expect(logged()).toEqual([{ event: "analysis", moves: null, ms: null, storyMs: 3000, leftMs: 4000, ...OLD_PAGE }]);
   expect(recorded()).toEqual([]);
 });
 
@@ -105,7 +163,7 @@ test("still counts reports from pages that were open before the versions and the
 
   expect(logged()).toEqual([
     { event: "card", hasStockfish: 1, version: "unknown", why: "none" },
-    { event: "analysis", ms: 9000, storyMs: null, leftMs: null },
+    { event: "analysis", moves: null, ms: 9000, storyMs: null, leftMs: null, ...OLD_PAGE },
   ]);
 });
 

@@ -52,21 +52,25 @@ Connecting your account happens on Lichess's own page. The extension tells Liche
 
 It sends our website's server:
 
-- once a day, that a browser visited: whether it's new or how many weeks ago it first came, whether it's the first visit that week or month, the website that linked to ours, its language, whether it's a phone, and whether the extension opened our website before
+- once a day, that a browser visited: whether it's new or how many weeks ago it first came, whether it's the first visit that week or month, the website that linked to ours, its language, and whether the extension opened our website before
 - once a day for each site, your rating to within 200 points and your game's speed
 - how often parts of the website are used, such as "Show a better move", and how often that browser had already used them that day
 - a count when you open it from the card, with the extension's version and whether Stockfish had read that game. If it hadn't, also why: it was stopped, took too long or failed
-- how long analysing a game took and how long until its main explanation showed, how long it had run if you left or switched tabs first, or that it failed, and errors in our own code
+- how long analysing a game took and how long until its main explanation showed, how long it had run if you left or switched tabs first, or that it failed, and how many moves the game had
+- errors in our own code: the message, where in the code it happened, the kind of page, its language, and whether it left the page blank
+- when we can't get your games: which site it was, and its answer, such as "403"
 - if you answer "Was this useful?": your answer, the reasons you pick, your note, the explanation and its language, and the move and position it's about
 
-These have no ID, so we can't tell which of them came from the same person. They never include your username, your opponent's username or the game's address. A position from a public game could in theory be looked up, so an answer isn't completely anonymous. They're kept for a year, and totals for 15 months. To keep a browser out of the counts, press "Don't count my visits" on the website's [privacy page](https://chessgameinsights.com/privacy), or turn on Global Privacy Control in your browser.
+The visits, times, errors and failed lookups come with a rough description of your device, so that we can find what's broken or slow on devices like it: the browser's name and version, the system, such as Windows, the processor's cores and the memory in GB, each up to 8, whether it's a phone, and whether a program controls the browser. We never send it with your rating or your answers.
+
+Nothing we receive has an ID that says which of it came from the same person. It never includes your username, your opponent's username or the game's address. A position from a public game could in theory be looked up, so an answer isn't completely anonymous. It's kept for a year, and totals for 15 months. To keep a browser out of the counts, press "Don't count my visits" on the website's [privacy page](https://chessgameinsights.com/privacy), or turn on Global Privacy Control in your browser.
 
 Your usernames, results, which games and moves you've looked at, and the dates of your first and last visit stay in your browser's storage. The website has no cookies and no third-party trackers.
 
 ## Who else receives data
 
 - **Chess.com and Lichess** receive the lookups described above, under their own privacy policies.
-- **Amazon Web Services** hosts our API, our website and their logs in London, and delivers the website from servers in North America, Europe and nearby. It receives your IP address, browser version and the address of each page, including a game's number. We don't log them. For 60 days it shows us totals for the website, such as the most requested addresses, countries and browsers.
+- **Amazon Web Services** hosts our API, our website and their logs in London, and delivers the website from servers in North America, Europe and nearby. It receives your IP address, browser version and the address of each page, including a game's number. We don't log these requests. For 60 days it shows us totals for the website, such as the most requested addresses, countries and browsers.
 - **Google** runs the Chrome Web Store, and gives us statistics about the extension's users and its store page, such as countries, languages and screen sizes. They're totals that don't identify anyone.
 
 Nobody else receives data from us, unless the law requires it.
