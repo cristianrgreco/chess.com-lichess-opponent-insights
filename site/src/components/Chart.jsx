@@ -33,6 +33,14 @@ export function ChancesArea({ chances, plies, children, label, ...handlers }) {
   );
 }
 
+export const CheckedMoves = ({ checking, plies }) => (
+  <svg className="checked-moves" viewBox={`0 0 ${WIDTH} 1`} preserveAspectRatio="none" aria-hidden="true">
+    {checking.map((ply) => (
+      <path key={ply} d={`M${(((ply + 1) / plies) * WIDTH).toFixed(1)} 0V1`} />
+    ))}
+  </svg>
+);
+
 function followPointer(plies, onMove) {
   const point = (event) => {
     const { left, width } = event.currentTarget.getBoundingClientRect();

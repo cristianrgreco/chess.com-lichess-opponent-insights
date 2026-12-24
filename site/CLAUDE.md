@@ -36,10 +36,11 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 
 ## While a game is read
 
-The first read takes under a second, and checking the key moves takes up to five more, longest in close games. The user saw the bar full and wondered what was still going on (24 December 2026), so the bar only fills when the story is ready, and the page says which step it's at, how much deeper Stockfish looks, and why. The steps come from `analyseGame`, so the page never claims work that isn't happening.
+The first read takes about a second, and checking the key moves takes up to five more, longest in close games. The user saw the bar full and wondered what was still going on (24 December 2026), so the bar only fills when the story is ready.
 
-- The move that stands out is only named during the first read, because deeper searches can change it several times before the story.
-- Keep both lines about digging the same height on a phone, or the page jumps each time they swap.
+- One plain line changes only its number: "Looking 9 moves ahead". The user found sentences about what Stockfish was doing, and why, too long and corny, and counts such as "400k positions" hard to understand.
+- The marks under the chart are the moves being checked. They come from `analyseGame`, so the page never shows work that isn't happening. Don't name those moves: deeper searches can change them several times before the story.
+- `MOVES_AHEAD` in `insights/src/analysis.js` is half the depth that Stockfish typically reached with each number of `NODES`, in 72 positions from recorded games. Measure it again when `NODES` or the engine changes.
 
 ## The board and its buttons
 

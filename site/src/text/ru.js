@@ -228,20 +228,8 @@ export default {
     reading: "Читаем партию",
     gettingGame: "Получаем партию с {site}",
     readingMove: "Ход {move} из {total}",
-    standsOut: "Пока выделяется один ход",
-    standsOutText:
-      "После {move} ваши шансы изменились с {before}% до {after}%. Причина появится, когда партия будет прочитана.",
-    nothingYet: "Пока без резких перемен.",
     explaining: "Выясняем причину…",
-    step_check: "Перепроверяем резкие перемены…",
-    stepWhy_check:
-      "Первое чтение было быстрым. Теперь Stockfish изучает в {times} раз больше позиций для каждой перемены.",
-    step_explain: "Выясняем, что было важно…",
-    stepWhy_explain: "Stockfish изучает в {times} раз больше позиций для ключевых ходов, чтобы найти причину.",
-    step_dig: "Ответ пока неясен, смотрим глубже…",
-    step_digClose: "Партия была упорной, смотрим глубже…",
-    stepWhy_dig: "Stockfish изучает в {times} раз больше позиций, чем сначала.",
-    stepWhy_digAgree: "Мы называем причину, только когда на ней сходятся два расчёта.",
+    movesAhead: "Считаем на {movesAhead} ходов вперёд",
 
     headline_aheadThenLost: "Впереди {movesCount}, поражение на {number}-м ходу",
     headline_aheadThenLevel: "Впереди {movesCount}, равная игра после {number}-го хода",

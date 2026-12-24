@@ -57,6 +57,19 @@
   height: 46px;
 }
 
+.checked-moves {
+  display: block;
+  width: 100%;
+  height: 8px;
+  overflow: visible;
+  stroke: var(--good);
+  stroke-width: 3;
+}
+
+.checked-moves path {
+  vector-effect: non-scaling-stroke;
+}
+
 .chart__area {
   fill: var(--area);
 }
