@@ -14,7 +14,7 @@ Then open http://localhost:5180 and type a username.
 
 ## How it works
 
-- Everything runs in the browser. Games come from the sites' public APIs, or from the link when the extension opens the page, and Stockfish analyses them in up to four web workers.
+- Everything runs in the browser. Games come from the sites' public APIs, or from the link when the extension opens the page, and Stockfish analyses them in two to four web workers: one for every two processors, and never fewer than two, because on two processors the second worker saves about 40% of the time.
 - `../insights` works out what happened. This folder turns that into text, boards and puzzles.
 - A link carries the whole game after the `#`, which browsers never send to a server: `/lichess/<id>#side=…&moves=…`. The card's links end in `&from=card`, so the page opens on the move that the card was about.
 - Results are kept in the browser. When a change to the analysis should replace them, raise `ANALYSIS_VERSION` in `src/storage/saved.js`.

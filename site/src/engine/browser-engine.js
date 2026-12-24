@@ -1,5 +1,6 @@
 const ENGINE_URL = "/engine/stockfish-19-lite-single.js";
 const START_TIMEOUT_MS = 30_000;
+const FEWEST_WORKERS = 2;
 const MOST_WORKERS = 4;
 
 const FREE_PROCESSORS = 2;
@@ -8,7 +9,8 @@ const LITTLE_MEMORY_GB = 4;
 const WORKERS_WITH_LITTLE_MEMORY = 2;
 const MOST_GAMES_AT_ONCE = 3;
 
-const workersFor = (processors = 2) => Math.max(1, Math.min(MOST_WORKERS, Math.floor(processors / 2)));
+const workersFor = (processors = 2) =>
+  processors === 1 ? 1 : Math.max(FEWEST_WORKERS, Math.min(MOST_WORKERS, Math.floor(processors / 2)));
 
 export function readingCapacity({ hardwareConcurrency = 2, deviceMemory } = navigator) {
   const memoryLimit = deviceMemory <= LITTLE_MEMORY_GB ? WORKERS_WITH_LITTLE_MEMORY : MOST_READING_WORKERS;
