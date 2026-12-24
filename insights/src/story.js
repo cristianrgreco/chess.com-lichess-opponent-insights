@@ -79,6 +79,7 @@ function findKind({ result, ending, plies }, { yours, peak, low, end, decisive, 
   if (result === "lost") {
     if (ending === "time" && end >= 50) return "outOfTimeAhead";
     if (ending === "resignation" && end >= 40) return "resignedEven";
+    if (ending === "other" && !yours.length && end >= LEVEL.low) return "lostUnexplained";
     if (peak >= WINNING) return "thrownAway";
     if (missed.length) return "missedChance";
     if (!decisive && !yours.length) return "outplayed";
@@ -115,6 +116,7 @@ function findTurn(kind, { yours, theirs, decisive, missed, chances }) {
     case "outOfTimeAhead":
     case "savedByClock":
     case "resignedEven":
+    case "lostUnexplained":
     case "outplayed":
       return undefined;
     case "lostEarly":
@@ -134,6 +136,8 @@ function findHeadline(kind, turn, game, chances, { low, peak, end }) {
       return { kind: end <= CLEARLY_BEHIND ? "losingButTheyRanOut" : "theyRanOutFirst" };
     case "resignedEven":
       return { kind: end >= AHEAD ? "resignedAhead" : "resignedEven" };
+    case "lostUnexplained":
+      return { kind: end >= AHEAD ? "lostAhead" : "lostLevel" };
     case "outplayed":
       return { kind: "outplayed" };
     case "evenDraw":
@@ -143,6 +147,9 @@ function findHeadline(kind, turn, game, chances, { low, peak, end }) {
   }
   if (game.result === "won" && game.ending === "resignation" && end < AHEAD) {
     return { kind: end <= CLEARLY_BEHIND ? "theyGaveUp" : "theyResignedEven" };
+  }
+  if (game.result === "won" && game.ending === "other" && end < AHEAD) {
+    return { kind: end <= CLEARLY_BEHIND ? "wonBehind" : "wonLevel" };
   }
   if (!turn) return { kind: findHeadlineWithoutTurn(game, chances, end) };
   if (kind === "comeback") return { kind: "comeback", low };

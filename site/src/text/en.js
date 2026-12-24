@@ -225,6 +225,10 @@ export default {
     headline_theyGaveUp: "Losing, but they gave up",
     headline_theyResignedEven: "They resigned an even game",
     headline_resignedAhead: "You resigned a winning position",
+    headline_wonBehind: "Behind at the end, but you won",
+    headline_wonLevel: "Level at the end, but you won",
+    headline_lostAhead: "Ahead at the end, but you lost",
+    headline_lostLevel: "Level at the end, but you lost",
     headline_outOfTimeLevel: "Level, but out of time",
     headline_winningDraw: "Winning to the end, but only a draw",
     headline_drawEitherWay: "A draw that could have gone either way",
@@ -281,6 +285,7 @@ export default {
     resignedAt: "You had a {chance}% chance when you resigned.",
     resignedAtClock: "You had a {chance}% chance when you resigned, with {left} on your clock.",
     gaveUpAt: "You had a {chance}% chance when they gave up on move {number}.",
+    endedAt: "You had a {chance}% chance when the game ended on move {number}.",
     drawnAt: "You had a {chance}% chance when the game ended in a draw on move {number}.",
     slipped: "It slipped a little at a time",
     slippedText:

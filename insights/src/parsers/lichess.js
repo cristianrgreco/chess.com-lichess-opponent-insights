@@ -1,6 +1,7 @@
 import { createGame } from "../game.js";
 
-const UNFINISHED = new Set(["created", "started", "aborted", "noStart", "unknownFinish"]);
+const UNFINISHED = new Set(["created", "started", "aborted", "noStart"]);
+const UNKNOWN_ENDING = "unknownFinish";
 const ENDINGS = {
   mate: "checkmate",
   resign: "resignation",
@@ -8,7 +9,9 @@ const ENDINGS = {
   stalemate: "stalemate",
 };
 
-const isFinishedOnLichess = (json) => !UNFINISHED.has(json.status);
+const isFinishedOnLichess = ({ status, winner }) =>
+  !UNFINISHED.has(status) && (status !== UNKNOWN_ENDING || Boolean(winner));
+const endsInMate = ({ moves }) => Boolean(moves.at(-1)?.san.endsWith("#"));
 
 export function fromLichess(json, { username, side: knownSide }) {
   if (json.variant !== "standard" || json.initialFen || !isFinishedOnLichess(json)) return null;
@@ -17,7 +20,7 @@ export function fromLichess(json, { username, side: knownSide }) {
   const moves = json.moves ? json.moves.split(" ") : [];
   const clocks = (json.clocks ?? []).map((centiseconds) => centiseconds / 100);
 
-  return createGame({
+  const game = createGame({
     site: "lichess",
     id: json.id,
     side,
@@ -32,7 +35,12 @@ export function fromLichess(json, { username, side: knownSide }) {
     clocks: clocks.slice(0, moves.length),
     finalClock: clocks[moves.length] ?? null,
   });
+  const isUnseenMate = json.status === UNKNOWN_ENDING && game && endsInMate(game);
+  return isUnseenMate ? { ...game, ending: "checkmate" } : game;
 }
 
 const isPlayer = ({ user }, username) => user?.name.toLowerCase() === username?.toLowerCase();
-const toPlayer = ({ user, rating = null, aiLevel }) => ({ name: user?.name ?? (aiLevel ? "Stockfish" : null), rating });
+const toPlayer = ({ user, name = null, rating = null, aiLevel }) => ({
+  name: user?.name ?? name ?? (aiLevel ? "Stockfish" : null),
+  rating,
+});

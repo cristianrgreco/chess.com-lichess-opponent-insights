@@ -31,5 +31,6 @@ export const STORIES = {
   outOfTimeAhead: { pattern: "clock", advice: "clock" },
   savedByClock: { advice: "theirClock" },
   resignedEven: { pattern: "resign", advice: "resign" },
+  lostUnexplained: { advice: "nothing" },
   outplayed: { pattern: "slide", advice: "outplayed" },
 };
