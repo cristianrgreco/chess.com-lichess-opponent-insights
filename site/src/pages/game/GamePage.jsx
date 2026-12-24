@@ -9,7 +9,7 @@ import { useAnalysis } from "@/hooks/useAnalysis.js";
 import { dropFlags, useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
 import { EXTENSION_VERSION, WITHOUT_STOCKFISH } from "@/usage/contract.js";
-import { countUse, reportPlayer, sendCount } from "@/usage/usage.js";
+import { countUse, reportPlayer, reportProblem, sendCount } from "@/usage/usage.js";
 import { GameView } from "@/pages/game/GameView.jsx";
 import { Reading } from "@/pages/game/Reading.jsx";
 import { describeOutcome, formatTimeControl, siteName } from "@/text/describe.js";
@@ -91,7 +91,7 @@ function FetchedGame({ site, id, username, side }) {
         console.error("Couldn't read the game", err);
         const found = problemOf(err, PROBLEMS.offline);
         if (!isCurrent) return;
-        countUse(`problem_${found}`);
+        reportProblem(found, { site, err });
         setState({ problem: found });
       });
     return () => {

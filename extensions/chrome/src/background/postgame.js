@@ -3,7 +3,7 @@ import { createFactCard } from "@/postgame/create-card.js";
 import { readGame } from "@/postgame/read-game.js";
 
 const ANALYSIS_PAGE = "src/offscreen/index.html";
-const LONGEST_ANALYSIS_MS = 30_000;
+const LONGEST_ANALYSIS_MS = 240_000;
 const [STOPPED, SLOW, FAILED] = ["stopped", "slow", "failed"].map((why) => ({ card: null, why }));
 
 const requests = new Set();

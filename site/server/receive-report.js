@@ -3,8 +3,11 @@ import {
   EXTENSION_VERSION,
   LONGEST_MESSAGE,
   LONGEST_NOTE,
+  MOST_CORES,
+  MOST_MEMORY_GB,
   RATING_BAND,
   REASONS,
+  SYSTEMS,
   USES,
   WITHOUT_STOCKFISH,
 } from "../src/usage/contract.js";
@@ -19,11 +22,17 @@ const LANGUAGE = /^[a-z]{2}$/;
 const HOST = /^[a-z0-9.-]{1,80}$/;
 const BUILD = /^[a-z0-9]{1,12}$/;
 const PAGE = /^[a-z]{1,20}$/;
+const POSITIONS = /^\d{1,5}:\d{1,7}(?: \d{1,5}:\d{1,7}){0,2}$/;
+const ANSWER = /^[A-Za-z0-9]{1,30}$/;
+const BROWSER = /^[A-Za-z]{1,20}(?: \d{1,4}(?:\.\d{1,3})?)?$/;
 const SPEEDS = ["ultraBullet", "bullet", "blitz", "rapid", "classical", "daily"];
 const SITES = ["chesscom", "lichess"];
 const HIGHEST_RATING = 4_000;
 const MOST_WEEKS = 520;
 const MOST_TIMES = 9_999;
+const MOST_MOVES = 1_200;
+const UNKNOWN = "unknown";
+const PROBLEM = "problem_";
 
 const isBoolean = (value) => typeof value === "boolean";
 const isCount = (value, most) => Number.isInteger(value) && value >= 0 && value <= most;
@@ -37,6 +46,23 @@ const toNumbers = (values) =>
   Object.fromEntries(Object.entries(values).map(([name, value]) => [name, isBoolean(value) ? Number(value) : value]));
 const log = (event, values) => process.stdout.write(`${JSON.stringify({ event, ...toNumbers(values) })}\n`);
 const orNull = (value, isValid) => value === null || isValid(value);
+const isMissingOr = (value, isValid) => value === undefined || orNull(value, isValid);
+const isDevice = ({ browser, system, cores, memory, isPhone, isAutomated, build }) =>
+  isMissingOr(browser, () => isMatch(browser, BROWSER)) &&
+  isMissingOr(system, () => system === UNKNOWN || SYSTEMS.includes(system)) &&
+  isMissingOr(cores, () => isCount(cores, MOST_CORES)) &&
+  isMissingOr(memory, () => typeof memory === "number" && memory > 0 && memory <= MOST_MEMORY_GB) &&
+  [isPhone, isAutomated].every((value) => isMissingOr(value, isBoolean)) &&
+  isMissingOr(build, () => isMatch(build, BUILD));
+const deviceOf = ({ browser, system, cores, memory, isPhone, isAutomated, build }) => ({
+  browser: browser ?? UNKNOWN,
+  system: system ?? UNKNOWN,
+  cores: cores ?? null,
+  memory: memory ?? null,
+  isPhone: isPhone ?? null,
+  isAutomated: isAutomated ?? null,
+  build: build ?? UNKNOWN,
+});
 const isTimeOrNull = (value) => orNull(value, (ms) => isCount(ms, LONGEST_ANALYSIS_MS));
 
 const REPORTS = {
@@ -51,14 +77,15 @@ const REPORTS = {
     },
   },
   visit: {
-    isValid: ({ isNew, isFirstThisWeek, isFirstThisMonth, weeks, from, language, isPhone, hasExtension, build }) =>
-      [isNew, isFirstThisWeek, isFirstThisMonth, isPhone, hasExtension].every(isBoolean) &&
+    isValid: ({ isNew, isFirstThisWeek, isFirstThisMonth, weeks, from, language, hasExtension, ...device }) =>
+      [isNew, isFirstThisWeek, isFirstThisMonth, hasExtension].every(isBoolean) &&
       isCount(weeks, MOST_WEEKS) &&
       isMatch(from, HOST) &&
       isMatch(language, LANGUAGE) &&
-      isMatch(build, BUILD),
-    record: ({ isNew, isFirstThisWeek, isFirstThisMonth, weeks, from, language, isPhone, hasExtension, build }) => {
-      log("visit", { isNew, isFirstThisWeek, isFirstThisMonth, weeks, from, language, isPhone, hasExtension, build });
+      isDevice(device),
+    record: ({ isNew, isFirstThisWeek, isFirstThisMonth, weeks, from, language, hasExtension, ...device }) => {
+      const visit = { isNew, isFirstThisWeek, isFirstThisMonth, weeks, from, language, hasExtension };
+      log("visit", { ...visit, ...deviceOf(device) });
       recordMetrics({ Visitors: isNew ? 1 : 0 });
     },
   },
@@ -85,14 +112,32 @@ const REPORTS = {
     },
   },
   error: {
-    isValid: ({ message, where, build }) =>
-      isText(message, LONGEST_MESSAGE) && isMatch(where, PAGE) && isMatch(build, BUILD),
-    record: ({ message, where, build }) => log("error", { message, where, build }),
+    isValid: ({ message, where, at, isBlank, language, ...device }) =>
+      isText(message, LONGEST_MESSAGE) &&
+      isMatch(where, PAGE) &&
+      isMissingOr(at, () => isMatch(at, POSITIONS)) &&
+      isMissingOr(isBlank, isBoolean) &&
+      isMissingOr(language, () => isMatch(language, LANGUAGE)) &&
+      isDevice(device),
+    record: ({ message, where, at = null, isBlank = null, language = UNKNOWN, ...device }) =>
+      log("error", { message, where, at, isBlank, language, ...deviceOf(device) }),
+  },
+  problem: {
+    isValid: ({ problem, site, answer, ...device }) =>
+      USES.includes(`${PROBLEM}${problem}`) &&
+      SITES.includes(site) &&
+      orNull(answer, () => isMatch(answer, ANSWER)) &&
+      isDevice(device),
+    record: ({ problem, site, answer, ...device }) =>
+      log("problem", { problem, site, answer: answer ?? "none", ...deviceOf(device) }),
   },
   analysis: {
-    isValid: ({ ms, storyMs = null, leftMs = null }) => [ms, storyMs, leftMs].every(isTimeOrNull),
-    record: ({ ms, storyMs = null, leftMs = null }) => {
-      log("analysis", { ms, storyMs, leftMs });
+    isValid: ({ ms, storyMs = null, leftMs = null, moves, ...device }) =>
+      [ms, storyMs, leftMs].every(isTimeOrNull) &&
+      isMissingOr(moves, () => isCount(moves, MOST_MOVES)) &&
+      isDevice(device),
+    record: ({ ms, storyMs = null, leftMs = null, moves = null, ...device }) => {
+      log("analysis", { ms, storyMs, leftMs, moves, ...deviceOf(device) });
       if (ms !== null) recordMetrics({ AnalysisTime: ms });
       else if (leftMs === null) recordMetrics({ AnalysisFailures: 1 });
     },

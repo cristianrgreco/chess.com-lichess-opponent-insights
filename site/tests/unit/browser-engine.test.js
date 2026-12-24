@@ -28,6 +28,9 @@ const start = (size) => createBrowserEngine({ size, createWorker: () => new Fake
 beforeEach(() => {
   FakeWorker.all = [];
 });
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 test("asks one worker for one position at a time", async () => {
   const engine = start(1);
@@ -99,6 +102,22 @@ test("starts nothing new after it's stopped", async () => {
 
   await expect(second).rejects.toThrow("stopped");
   expect(FakeWorker.all).toHaveLength(1);
+});
+
+test.each([
+  [1, 1],
+  [2, 2],
+  [3, 2],
+  [4, 2],
+  [6, 3],
+  [16, 4],
+])("on %i processors, reads a game with %i workers", async (processors, workers) => {
+  vi.spyOn(navigator, "hardwareConcurrency", "get").mockReturnValue(processors);
+  const engine = createBrowserEngine({ createWorker: () => new FakeWorker() });
+  Array.from({ length: 10 }, (_, i) => engine.evaluate(`position ${i}`, 10));
+  await settle();
+
+  expect(FakeWorker.all).toHaveLength(workers);
 });
 
 test.each([
