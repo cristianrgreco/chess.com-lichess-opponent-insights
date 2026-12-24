@@ -115,7 +115,7 @@ test.each([
 ])("doesn't say why a game was %s when nobody knows", (result, kind, headline, title, advice) => {
   const text = createText("en");
   const [{ game: recorded, analysis: read }] = analysed;
-  const game = { ...recorded, result, ending: "other" };
+  const game = { ...recorded, site: "lichess", result, ending: "unknown" };
   const analysis = {
     ...read,
     chances: [50, 55],
@@ -127,7 +127,9 @@ test.each([
   expect(describeHeadline(text, game, analysis)).toEqual(title);
   expect(describeDecision(text, game, analysis).sentences).toEqual([
     `You had a 55% chance when the game ended on move ${move}.`,
+    "Lichess has no record of how it ended.",
   ]);
+  expect(describeDecision(text, { ...game, ending: "other" }, analysis).sentences).toHaveLength(1);
   expect(describeAdvice(text, game, analysis)).toMatch(advice);
 });
 

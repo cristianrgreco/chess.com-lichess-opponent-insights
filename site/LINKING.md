@@ -66,7 +66,7 @@ Clocks and `TimeControl` aren't used for imported games.
 1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# 1-0
 ```
 
-**Without `Termination`**, the page still explains the whole game, because Stockfish only needs the moves. It recognises checkmate from the board. For any other ending it says who won, and that Lichess has no record of how: a resignation and a loss on time leave the same moves behind, so the page doesn't guess.
+**Without `Termination`**, the page still explains the whole game, because Stockfish only needs the moves. It recognises checkmate from the board. For any other ending it says who won but not how: a resignation and a loss on time leave the same moves behind, so the page doesn't guess. When the final position doesn't explain the result, such as a loss from a winning position, it says that Lichess has no record of how the game ended.
 
 ## What you can rely on
 

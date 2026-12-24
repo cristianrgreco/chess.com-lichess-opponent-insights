@@ -72,12 +72,8 @@ test("the guide has examples for both sites, with every field", () => {
 });
 
 test.each([
-  ["a game imported to Lichess", WHITE, "Lichess. You won as White. Lichess has no record of how it ended."],
-  [
-    "the other side of it, in Russian",
-    BLACK_IN_RUSSIAN,
-    "Lichess. Вы проиграли, играя за чёрных. На Lichess не записано, как закончилась партия.",
-  ],
+  ["a game imported to Lichess", WHITE, "Lichess. You won as White."],
+  ["the other side of it, in Russian", BLACK_IN_RUSSIAN, "Lichess. Вы проиграли, играя за чёрных."],
   ["a Chess.com game", CHESSCOM, "Chess.com, 3+0. You resigned as Black."],
 ])("the guide's example opens %s", async (_, address, line) => {
   open(address);
