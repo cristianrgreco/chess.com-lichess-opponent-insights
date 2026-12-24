@@ -48,6 +48,21 @@ test("asks one worker for one position at a time", async () => {
   expect((await second).cp).toEqual(-10);
 });
 
+test("says how many positions it has looked at while it searches", async () => {
+  const engine = start(1);
+  const looked = [];
+  const answer = engine.evaluate("first", 1000, (nodes) => looked.push(nodes));
+  await settle();
+  const [worker] = FakeWorker.all;
+
+  worker.say("info depth 5 score cp 10 nodes 300 nps 9000 pv e2e4");
+  worker.say("info string nodes are counted");
+  worker.finish(40);
+  await answer;
+
+  expect(looked).toEqual([300, 10]);
+});
+
 test("shares positions between workers", async () => {
   const engine = start(2);
   engine.evaluate("first", 10);

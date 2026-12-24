@@ -24,9 +24,9 @@ export function createBrowserEngine({
 } = {}) {
   const lanes = Array.from({ length: size }, () => createLane(createWorker));
   return {
-    evaluate(fen, nodes) {
+    evaluate(fen, nodes, onLooked) {
       const quietest = lanes.reduce((best, lane) => (lane.waiting() < best.waiting() ? lane : best));
-      return quietest.evaluate(fen, nodes);
+      return quietest.evaluate(fen, nodes, onLooked);
     },
     stop: () => lanes.forEach((lane) => lane.stop()),
   };
@@ -49,7 +49,7 @@ function createLane(createWorker) {
       commands.forEach((command) => worker.postMessage(command));
     });
 
-  async function search(fen, nodes, asked) {
+  async function search(fen, nodes, asked, onLooked) {
     if (asked !== generation) throw new Error("The engine was stopped");
     if (!worker) {
       worker = createWorker();
@@ -58,17 +58,19 @@ function createLane(createWorker) {
     let latest = { cp: 0, mate: null, pv: [] };
     await ask(["ucinewgame", `position fen ${fen}`, `go nodes ${nodes}`], "bestmove", (line) => {
       latest = parseScore(line) ?? latest;
+      const looked = parseNodes(line);
+      if (looked !== null) onLooked(looked);
     });
     return latest;
   }
 
   return {
     waiting: () => waiting,
-    evaluate(fen, nodes) {
+    evaluate(fen, nodes, onLooked = () => {}) {
       waiting++;
       const asked = generation;
       const answer = queue
-        .then(() => search(fen, nodes, asked))
+        .then(() => search(fen, nodes, asked, onLooked))
         .finally(() => {
           if (asked === generation) waiting--;
         });
@@ -87,6 +89,11 @@ function createLane(createWorker) {
 
 const failAfter = (ms) =>
   new Promise((_, reject) => setTimeout(() => reject(new Error("The engine took too long to start")), ms));
+
+function parseNodes(line) {
+  const [, nodes] = line.match(/^info .*\bnodes (\d+)/) ?? [];
+  return nodes ? Number(nodes) : null;
+}
 
 export function parseScore(line) {
   const [, unit, value] = line.match(/ score (cp|mate) (-?\d+)/) ?? [];

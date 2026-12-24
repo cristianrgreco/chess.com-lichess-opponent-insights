@@ -33,13 +33,19 @@ export function ChancesArea({ chances, plies, children, label, ...handlers }) {
   );
 }
 
-export const CheckedMoves = ({ checking, plies }) => (
-  <svg className="checked-moves" viewBox={`0 0 ${WIDTH} 1`} preserveAspectRatio="none" aria-hidden="true">
-    {checking.map((ply) => (
-      <path key={ply} d={`M${(((ply + 1) / plies) * WIDTH).toFixed(1)} 0V1`} />
-    ))}
-  </svg>
-);
+export function CheckedMoves({ checking, checked, plies }) {
+  const mark = (ply) => `M${(((ply + 1) / plies) * WIDTH).toFixed(1)} 0V1`;
+  return (
+    <svg className="checked-moves" viewBox={`0 0 ${WIDTH} 1`} preserveAspectRatio="none" aria-hidden="true">
+      {checked.map((ply) => (
+        <path key={ply} className="checked-moves__done" d={mark(ply)} />
+      ))}
+      {checking.map((ply) => (
+        <path key={ply} className="checked-moves__now" d={mark(ply)} />
+      ))}
+    </svg>
+  );
+}
 
 function followPointer(plies, onMove) {
   const point = (event) => {

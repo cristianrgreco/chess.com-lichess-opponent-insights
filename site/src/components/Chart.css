@@ -62,12 +62,19 @@
   width: 100%;
   height: 8px;
   overflow: visible;
-  stroke: var(--good);
   stroke-width: 3;
 }
 
 .checked-moves path {
   vector-effect: non-scaling-stroke;
+}
+
+.checked-moves__done {
+  stroke: var(--mute);
+}
+
+.checked-moves__now {
+  stroke: var(--good);
 }
 
 .chart__area {

@@ -14,6 +14,7 @@ It returns facts, not sentences, so each language can be written properly. For e
 | `story.js`             | Tells the **story**: what kind of game it was, and its **turn**, the move that decided it. Also picks the **moments**: the other moves worth a look. |
 | `explain.js`           | Gives a move its **reason**, such as a fork or a missed mate.                                                                                        |
 | `analysis.js`          | Asks the engine, and puts all of this together (`analyseGame`).                                                                                      |
+| `progress.js`          | Says how far the engine has got with that, for the website to show while it reads a game.                                                            |
 | `handoff.js`           | Packs a whole game into a link, the **handoff** from the extension's card to the website.                                                            |
 
 ## Two kinds of insight
@@ -21,7 +22,7 @@ It returns facts, not sentences, so each language can be written properly. For e
 - **With an engine** (`analyseGame`): the whole story, for the website and the extension's card. It reads every position quickly, looks again at the biggest swings, then explains the moves that mattered. A reason is only given when a quick search and one four times deeper agree, or when a third search, deeper still, backs one of them.
 - **Without an engine** (`findFact`): one thing that needs no judgement, from the rules of chess, the moves and the clocks, such as a missed mate in one. The card uses it when the engine can't run. `findHook` also spots pieces that could be taken, which `analyseGame` checks with the engine.
 
-An engine is anything with `evaluate(fen, nodes)` that resolves to `{ cp, mate, pv }`, from the side to move.
+An engine is anything with `evaluate(fen, nodes, onLooked)` that resolves to `{ cp, mate, pv }`, from the side to move. While it searches, it can call `onLooked` with the number of positions that it has looked at so far.
 
 ## Tests
 

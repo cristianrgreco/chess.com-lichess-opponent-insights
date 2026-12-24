@@ -38,9 +38,11 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 
 The first read takes about a second, and checking the key moves takes up to five more, longest in close games. The user saw the bar full and wondered what was still going on (24 December 2026), so the bar only fills when the story is ready.
 
-- One plain line changes only its number: "Looking 9 moves ahead". The user found sentences about what Stockfish was doing, and why, too long and corny, and counts such as "400k positions" hard to understand.
-- The marks under the chart are the moves being checked. They come from `analyseGame`, so the page never shows work that isn't happening. Don't name those moves: deeper searches can change them several times before the story.
-- `MOVES_AHEAD` in `insights/src/analysis.js` is half the depth that Stockfish typically reached with each number of `NODES`, in 72 positions from recorded games. Measure it again when `NODES` or the engine changes.
+- One plain line says what it's doing: "Move 26: looking 10 moves ahead". The user found sentences about why it was doing it too long and corny.
+- What moves is Stockfish's own progress: the counter ("1.24M of 2M positions") and the bar follow the `nodes` that it reports, and the board shows the move being checked. Don't add a decorative animation, because it would keep going if the engine were stuck. `useGliding` only smooths the way to the last number reported.
+- There can't be a "move 2 of 4": whether another move needs checking is only known once the last one is done. So each round takes half of what's left of the bar (`insights/src/progress.js`).
+- The marks under the chart are the moves being checked, in teal, and those it has finished with, in grey. They're what it's working on, not findings: don't say that one of them stands out, because deeper searches can change that several times before the story.
+- `MOVES_AHEAD` in `insights/src/progress.js` is half the depth that Stockfish typically reached with each number of `NODES`, in 72 positions from recorded games. Measure it again when `NODES` or the engine changes.
 
 ## The board and its buttons
 

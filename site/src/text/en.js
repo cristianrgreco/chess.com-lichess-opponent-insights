@@ -202,6 +202,8 @@ export default {
     readingMove: "Move {move} of {total}",
     explaining: "Working out why…",
     movesAhead: "Looking {movesAhead} moves ahead",
+    moveAhead: "Move {move}: looking {movesAhead} moves ahead",
+    lookedAt: "{looked}M of {toLook}M positions",
 
     headline_aheadThenLost: "Ahead for {movesCount}, lost on move {number}",
     headline_aheadThenLevel: "Ahead for {movesCount}, level after move {number}",
