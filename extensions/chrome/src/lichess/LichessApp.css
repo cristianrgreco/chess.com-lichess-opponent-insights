@@ -109,20 +109,30 @@
   --ca-position-size: 152px;
 }
 
-.ca_lichess__postgame .ca_postgame--stacked {
-  --ca-position-size: 104px;
-}
-
-.ca_lichess__postgame .ca_postgame--stacked:has(.ca_rating) {
-  --ca-position-size: 84px;
-}
-
-.ca_lichess--slim .ca_lichess__postgame .ca_postgame--stacked {
-  --ca-position-size: min(84px, 100% - 116px);
+.ca_lichess__postgame:has(.ca_postgame--stacked .ca_rating) {
+  bottom: 0;
 }
 
 .ca_panel.ca_lichess--slim .ca_postgame h2 {
   font-size: 14px;
+}
+
+.ca_panel.ca_lichess--slim .ca_postgame p {
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.ca_panel.ca_lichess--slim .ca_postgame__body {
+  gap: 10px;
+}
+
+.ca_panel.ca_lichess--slim .ca_position {
+  width: min(100cqh, 50cqw, 100cqw - 106px);
+}
+
+.ca_lichess--slim .ca_rating {
+  gap: 10px;
+  font-size: 12px;
 }
 
 .ca_panel.ca_lichess--slim .ca_postgame .ca_button {
@@ -136,14 +146,28 @@
 }
 
 .ca_lichess--finished {
-  margin-top: var(---block-gap, 15px);
-  padding-top: 12px;
+  margin-bottom: var(---block-gap, 15px);
+  padding-block: 12px;
+}
+
+.ca_lichess--finished:has(.ca_rating) {
+  padding-bottom: 0;
 }
 
 .ca_lichess--finished .ca_postgame {
-  --ca-position-size: 104px;
+  --ca-position-size: 176px;
 
-  row-gap: 10px;
+  grid-template-rows: auto;
+}
+
+.ca_panel.ca_lichess--finished .ca_postgame__body {
+  flex: none;
+  container-type: inline-size;
+}
+
+.ca_lichess--finished .ca_rating {
+  height: 40px;
+  margin-top: 0;
 }
 
 .ca_view {
