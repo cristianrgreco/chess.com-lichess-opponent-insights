@@ -3,7 +3,26 @@ const STEPS = Object.keys(MOVES_AHEAD);
 const CHECKED = 0.2;
 const SMALLEST_REPORT = 0.01;
 
-const sum = (searches, key) => searches.reduce((total, search) => total + search[key], 0);
+export function countPositions(engine) {
+  let total = 0;
+  return {
+    looked: () => total,
+    async evaluate(fen, nodes, onLooked = () => {}) {
+      let counted = 0;
+      function count(looked) {
+        const reached = Math.min(nodes, Math.max(counted, looked));
+        total += reached - counted;
+        counted = reached;
+      }
+      const answer = await engine.evaluate(fen, nodes, (looked) => {
+        count(looked);
+        onLooked(looked);
+      });
+      if (counted === 0) count(nodes);
+      return answer;
+    },
+  };
+}
 
 export function followProgress(onProgress) {
   let round = null;
@@ -14,15 +33,13 @@ export function followProgress(onProgress) {
     const step = STEPS.findLast((name) => round.searches.some((search) => search.step === name));
     if (isOver || !step) return;
     const { checking, checked, searches, start, end, most } = round;
-    const current = searches.filter((search) => search.step === step);
+    const looked = searches.reduce((total, search) => total + search.looked, 0);
     onProgress({
       step,
       movesAhead: MOVES_AHEAD[step],
       checking,
       checked,
-      looked: sum(current, "looked"),
-      toLook: sum(current, "nodes"),
-      done: start + ((end - start) * sum(searches, "looked")) / most,
+      done: start + ((end - start) * looked) / most,
     });
   }
 

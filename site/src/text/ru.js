@@ -231,7 +231,7 @@ export default {
     explaining: "Выясняем причину…",
     movesAhead: "Считаем на {movesAhead} ходов вперёд",
     moveAhead: "Ход {move}: считаем на {movesAhead} ходов вперёд",
-    lookedAt: "{looked} млн из {toLook} млн позиций",
+    lookedAt: "{looked} млн позиций",
 
     headline_aheadThenLost: "Впереди {movesCount}, поражение на {number}-м ходу",
     headline_aheadThenLevel: "Впереди {movesCount}, равная игра после {number}-го хода",

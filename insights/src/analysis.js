@@ -4,7 +4,7 @@ import { accuracyOf, winningChance } from "./chances.js";
 import { agreeOn, explainMove, isConcrete } from "./explain.js";
 import { isMine } from "./game.js";
 import { findHook, isAboutOneMove, isMissedPiece } from "./hook.js";
-import { followProgress } from "./progress.js";
+import { countPositions, followProgress } from "./progress.js";
 import { findMoments, findRivals, findSwings, levelOf, tellStory } from "./story.js";
 
 export const NODES = { read: 10_000, recheck: 100_000, reason: 400_000, settle: 1_000_000, threat: 100_000 };
@@ -46,11 +46,13 @@ export async function analyseGame(
   askedEngine,
   { onUpdate = () => {}, startsWithHook = false, focus = null, onlyTheStory = false } = {},
 ) {
-  const engine = rememberAnswers(askedEngine);
-  const evaluations = await readPositions(game, engine, (progress) => onUpdate({ phase: "reading", ...progress }));
+  const counted = countPositions(askedEngine);
+  const engine = rememberAnswers(counted);
+  const tellReading = (progress) => onUpdate({ phase: "reading", looked: counted.looked(), ...progress });
+  const evaluations = await readPositions(game, engine, tellReading);
   const total = evaluations.length;
   const progress = followProgress((step) =>
-    onUpdate({ phase: "reading", read: total, total, chances: chancesOf(game, evaluations), ...step }),
+    tellReading({ read: total, total, chances: chancesOf(game, evaluations), ...step }),
   );
   await recheckSwings(game, engine, evaluations, progress);
 

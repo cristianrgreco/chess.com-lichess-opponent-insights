@@ -4,8 +4,8 @@ import { prefersStillness } from "@/motion.js";
 const GLIDE_MS = 400;
 const EACH_FRAME = 0.15;
 
-export function useGliding(target, start = target) {
-  const [shown, setShown] = useState(start);
+export function useGliding(target) {
+  const [shown, setShown] = useState(target);
   useEffect(() => {
     const end = performance.now() + (prefersStillness() ? 0 : GLIDE_MS);
     let frame = requestAnimationFrame(function glide() {

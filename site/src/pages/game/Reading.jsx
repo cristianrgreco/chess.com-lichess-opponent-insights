@@ -15,7 +15,7 @@ export function Reading({
   line = <BlankLine />,
   chances = [],
   focus = null,
-  deeper: { step, movesAhead, checking = [], checked = [], looked, toLook, done } = {},
+  deeper: { step, movesAhead, checking = [], checked = [], looked, done } = {},
 }) {
   const { t } = useText();
   const plies = game.moves.length;
@@ -43,7 +43,7 @@ export function Reading({
             />
             <div className="reading__step">
               <p>{describeStep()}</p>
-              {step && <LookedAt key={`${step} ${checking[0]}`} looked={looked} toLook={toLook} />}
+              {looked > 0 && <LookedAt looked={looked} />}
             </div>
           </section>
         </>
@@ -69,16 +69,11 @@ export function Reading({
 
 const Progress = ({ value, label }) => <progress max={1} value={useGliding(value)} aria-label={label} />;
 
-function LookedAt({ looked, toLook }) {
+function LookedAt({ looked }) {
   const { t, language } = useText();
-  const inMillions = (positions, digits) =>
-    new Intl.NumberFormat(language.locale, { minimumFractionDigits: digits, maximumFractionDigits: 2 }).format(
-      positions / MILLION,
-    );
+  const inMillions = new Intl.NumberFormat(language.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return (
-    <p className="reading__positions">
-      {t("lookedAt", { looked: inMillions(useGliding(looked, 0), 2), toLook: inMillions(toLook, 0) })}
-    </p>
+    <p className="reading__positions">{t("lookedAt", { looked: inMillions.format(useGliding(looked) / MILLION) })}</p>
   );
 }
 

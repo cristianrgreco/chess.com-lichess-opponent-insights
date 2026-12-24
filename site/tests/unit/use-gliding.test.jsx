@@ -12,9 +12,9 @@ const wait = (ms) => act(() => vi.advanceTimersByTime(ms));
 
 test("glides to the engine's last number, and never past it", () => {
   preferStillness(false);
-  const { result, rerender } = renderHook(({ target }) => useGliding(target, 0), { initialProps: { target: 100 } });
-  expect(result.current).toEqual(0);
+  const { result, rerender } = renderHook(({ target }) => useGliding(target), { initialProps: { target: 0 } });
 
+  rerender({ target: 100 });
   wait(100);
   expect(result.current).toBeGreaterThan(0);
   expect(result.current).toBeLessThan(100);
@@ -29,8 +29,9 @@ test("glides to the engine's last number, and never past it", () => {
 
 test("goes straight there for players who prefer less motion", () => {
   preferStillness(true);
-  const { result } = renderHook(() => useGliding(100, 0));
+  const { result, rerender } = renderHook(({ target }) => useGliding(target), { initialProps: { target: 0 } });
 
+  rerender({ target: 100 });
   wait(20);
   expect(result.current).toEqual(100);
 });
