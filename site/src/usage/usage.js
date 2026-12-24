@@ -2,13 +2,14 @@ import { speedOf } from "@insights/clocks.js";
 import { readHasExtension, readLanguage } from "@/storage/saved.js";
 import { lasting } from "@/storage/browser-storage.js";
 import { LONGEST_MESSAGE, RATING_BAND } from "@/usage/contract.js";
+import { readDevice } from "@/usage/device.js";
 import { sendReport } from "@/usage/reports.js";
 import { detectLanguage } from "@/text/index.js";
 
 const DAY_MS = 86_400_000;
 const FLUSH_MS = 15_000;
 const MOST_ERRORS = 3;
-const PHONE_WIDTH = 640;
+const MOST_POSITIONS = 3;
 const USAGE = "usage";
 const UNCOUNTED = "uncounted";
 const BUILD = (import.meta.env.VITE_BUILD ?? "local").slice(0, 7);
@@ -27,6 +28,8 @@ let isForgotten = false;
 const isCounted = () => !isForgotten && !navigator.globalPrivacyControl && !readIsUncounted();
 
 export const sendCount = (report) => isCounted() && sendReport(report);
+const sendWithDevice = (report) => sendCount({ ...report, ...readDevice(), build: BUILD });
+const languageShown = () => readLanguage() ?? detectLanguage();
 
 const readUsage = () => lasting.readJson(USAGE, {});
 const saveUsage = (changes) => lasting.saveJson(USAGE, { ...readUsage(), ...changes });
@@ -46,17 +49,15 @@ function reportVisit() {
   saveUsage({ first: first ?? day, last: day });
   if (readUsage().last !== day) return;
   const from = findSource();
-  sendCount({
+  sendWithDevice({
     type: "visit",
     isNew: first === undefined,
     isFirstThisWeek: last === undefined || weekOf(last) !== weekOf(day),
     isFirstThisMonth: last === undefined || monthOf(last) !== monthOf(day),
     weeks: Math.floor((day - (first ?? day)) / 7),
     from,
-    language: readLanguage() ?? detectLanguage(),
-    isPhone: window.innerWidth < PHONE_WIDTH,
+    language: languageShown(),
     hasExtension: from === "card" || readHasExtension(),
-    build: BUILD,
   });
 }
 
@@ -105,14 +106,14 @@ export function countUse(name) {
 
 const withoutAddresses = (message) => message.replace(/\S*[/@#?=]\S*/g, "…").slice(0, LONGEST_MESSAGE);
 
-function readBrowser() {
-  const { userAgent } = navigator;
-  const [, name, version] =
-    userAgent.match(/(HeadlessChrome|Chrome|CriOS|Firefox|FxiOS)\/(\d+)/) ??
-    userAgent.match(/(Version)\/(\d+\.\d+)/) ??
-    [];
-  return name ? `${name === "Version" ? "Safari" : name} ${version}` : "unknown";
-}
+export const reportAnalysis = ({ moves, ms = null, storyMs = null, leftMs = null }) =>
+  sendWithDevice({ type: "analysis", moves, ms, storyMs, leftMs });
+
+const positionsIn = ({ stack = "" }) =>
+  Array.from(String(stack).matchAll(/:(\d+:\d+)\)?$/gm), ([, position]) => position)
+    .slice(0, MOST_POSITIONS)
+    .join(" ");
+const isPageBlank = () => !document.getElementById("root")?.hasChildNodes();
 
 let errors = 0;
 export function reportError(error) {
@@ -120,7 +121,20 @@ export function reportError(error) {
   errors++;
   const [where] = window.location.pathname.split("/").filter(Boolean);
   const message = withoutAddresses(`${error?.name ?? "Error"}: ${error?.message ?? error}`);
-  sendCount({ type: "error", message, where: where ?? "home", browser: readBrowser(), build: BUILD });
+  sendWithDevice({
+    type: "error",
+    message,
+    where: where ?? "home",
+    at: positionsIn(error ?? {}) || null,
+    isBlank: isPageBlank(),
+    language: languageShown(),
+  });
+}
+
+export function reportProblem(problem, { site, err }) {
+  countUse(`problem_${problem}`);
+  sendWithDevice({ type: "problem", problem, site, answer: err.answer ?? null });
+  if (err.answer === undefined) reportError(err);
 }
 
 export function startCounting() {

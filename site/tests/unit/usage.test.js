@@ -4,6 +4,7 @@ vi.mock("@/usage/reports.js", () => ({ sendReport: vi.fn() }));
 
 const DAY_MS = 86_400_000;
 const FLUSH_MS = 15_000;
+const DEVICE = { browser: "unknown", system: "unknown", cores: 4, memory: null, isPhone: false, isAutomated: false };
 let usage;
 let sendReport;
 
@@ -15,6 +16,7 @@ async function openInNewTab() {
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: new Date("2026-12-21T12:00:00Z") });
+  vi.spyOn(navigator, "hardwareConcurrency", "get").mockReturnValue(4);
   localStorage.clear();
   window.history.replaceState(null, "", "/");
   await openInNewTab();
@@ -38,8 +40,8 @@ test("counts a visit once a day, and where it came from", async () => {
       weeks: 0,
       from: "card",
       language: "en",
-      isPhone: false,
       hasExtension: true,
+      ...DEVICE,
       build: "local",
     },
   ]);
@@ -86,6 +88,29 @@ test("counts a player's rating to within 200 points, once a day for each site, a
     { type: "player", site: "chesscom", rating: 1000, speed: "blitz" },
     { type: "player", site: "lichess", rating: expect.any(Number), speed: expect.any(String) },
   ]);
+});
+
+test("says how long an analysis took on what kind of device, without its exact hardware", () => {
+  vi.spyOn(navigator, "hardwareConcurrency", "get").mockReturnValue(24);
+  usage.reportAnalysis({ moves: 81, ms: 9000, storyMs: 3000 });
+
+  expect(sent("analysis")).toEqual([
+    { type: "analysis", moves: 81, ms: 9000, storyMs: 3000, leftMs: null, ...DEVICE, cores: 8, build: "local" },
+  ]);
+});
+
+test("says which site gave no games and what it answered, and reports the error when it's ours", () => {
+  usage.reportProblem("noAnswer", { site: "chesscom", err: { answer: "403" } });
+  usage.reportProblem("offline", { site: "lichess", err: { answer: null } });
+  expect(sent("error")).toEqual([]);
+  usage.reportProblem("unknown", { site: "lichess", err: new TypeError("x is undefined") });
+
+  expect(sent("problem")).toMatchObject([
+    { problem: "noAnswer", site: "chesscom", answer: "403" },
+    { problem: "offline", site: "lichess", answer: null },
+    { problem: "unknown", site: "lichess", answer: null },
+  ]);
+  expect(sent("error")).toMatchObject([{ message: "TypeError: x is undefined" }]);
 });
 
 test("adds up what's used, and says how often this browser had used it that day", () => {
@@ -149,6 +174,13 @@ test("reports a few errors in our own code, without the address that they happen
   usage.startCounting();
   const [, onError] = listen.mock.calls.find(([event]) => event === "error");
   const error = new TypeError("Can't read https://chessgameinsights.com/lichess/abcd1234#you=Somebody of undefined");
+  error.stack = [
+    "TypeError: Can't read it",
+    "    at rp (https://chessgameinsights.com/assets/index-a1.js:26:4382)",
+    "    at https://chessgameinsights.com/assets/index-a1.js:23:338",
+    "App@https://chessgameinsights.com/assets/index-a1.js:7:1",
+    "App@https://chessgameinsights.com/assets/index-a1.js:8:1",
+  ].join("\n");
   for (let i = 0; i < 5; i++) onError({ error });
 
   expect(sent("error")).toHaveLength(3);
@@ -156,25 +188,35 @@ test("reports a few errors in our own code, without the address that they happen
     type: "error",
     message: "TypeError: Can't read … of undefined",
     where: "home",
-    browser: "unknown",
+    at: "26:4382 23:338 7:1",
+    isBlank: true,
+    language: "en",
+    ...DEVICE,
     build: "local",
   });
 });
 
+const [WINDOWS, LINUX] = ["Windows NT 6.1; Win64; x64", "X11; Linux x86_64"];
+const WEBKIT = "AppleWebKit/537.36 (KHTML, like Gecko)";
 test.each([
-  ["Mozilla/5.0 (Windows NT 6.1) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/109.0.0.0 Safari/537.36", "Chrome 109"],
+  [`Mozilla/5.0 (${WINDOWS}) ${WEBKIT} Chrome/109.0.0.0 Safari/537.36`, "Chrome 109", "Windows"],
+  [`Mozilla/5.0 (${LINUX}) ${WEBKIT} HeadlessChrome/118.0.0.0 Safari/537.36`, "HeadlessChrome 118", "Linux"],
+  [`Mozilla/5.0 (Linux; Android 14) ${WEBKIT} Chrome/130.0.0.0 Mobile Safari/537.36`, "Chrome 130", "Android"],
+  [`Mozilla/5.0 (Windows NT 6.1; rv:109.0) Gecko/20100101 Firefox/115.0`, "Firefox 115", "Windows"],
   [
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/118.0.0.0 Safari/537.36",
-    "HeadlessChrome 118",
-  ],
-  ["Mozilla/5.0 (Windows NT 6.1; rv:109.0) Gecko/20100101 Firefox/115.0", "Firefox 115"],
-  [
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Safari/605.1.15",
+    `Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) ${WEBKIT} Version/17.2 Safari/605.1.15`,
     "Safari 17.2",
+    "Macintosh",
   ],
-])("says which browser an error happened in, and nothing else about the device: %s", (userAgent, browser) => {
+  [
+    `Mozilla/5.0 (iPhone; CPU iPhone OS 16_4 like Mac OS X) ${WEBKIT} Version/16.4 Safari/604.1`,
+    "Safari 16.4",
+    "iPhone",
+  ],
+])("names the browser and the system, and leaves out the rest: %s", (userAgent, browser, system) => {
   vi.spyOn(navigator, "userAgent", "get").mockReturnValue(userAgent);
   usage.reportError(new Error("Broken"));
 
-  expect(sent("error")).toEqual([{ type: "error", message: "Error: Broken", where: "home", browser, build: "local" }]);
+  expect(sent("error")).toMatchObject([{ message: "Error: Broken", ...DEVICE, browser, system }]);
+  expect(JSON.stringify(sent("error"))).not.toContain("Mozilla");
 });

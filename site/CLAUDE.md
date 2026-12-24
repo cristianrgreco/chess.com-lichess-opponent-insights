@@ -58,7 +58,8 @@ The website is meant to work from Chrome 109, the last one for Windows 7 and 8, 
 
 The website counts visits, ratings in bands of 200, which parts get used, cards opened, analysis times, errors, and answers to "Was this useful?", through `receiveReport` in `server/`. The user decided not to release without this.
 
-- There's no ID in any of it, on purpose.
+- There's no ID in any of it, on purpose. `readDevice` describes the device roughly, for debugging: it goes with visits, analyses, errors and problems, and never with ratings or feedback, which say something about the player. Keep it rough, such as cores up to 8, and never send the whole user agent.
+- When something goes wrong for a player, send what's needed to find out why. `reportProblem` is for a site that gave no games, and `reportError` for our own code.
 - Counting starts before the page renders, so an error in `startCounting` leaves the page blank.
 - An analysis sends one report, when it ends or when the player leaves. Reports sent as the page goes away do arrive, but Playwright's `route` never sees them. To check one, serve `dist` from a small server that takes `/report` itself.
 - All 10 free metrics are taken, so anything new belongs in the logs.

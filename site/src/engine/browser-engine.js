@@ -1,5 +1,5 @@
 const ENGINE_URL = "/engine/stockfish-19-lite-single.js";
-const START_TIMEOUT_MS = 30_000;
+const START_TIMEOUT_MS = 120_000;
 const FEWEST_WORKERS = 2;
 const MOST_WORKERS = 4;
 

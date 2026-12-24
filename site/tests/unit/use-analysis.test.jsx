@@ -37,7 +37,7 @@ const show = (state) =>
     vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
     document.dispatchEvent(new Event("visibilitychange"));
   });
-const reports = () => sendReport.mock.calls.map(([report]) => report);
+const reports = () => sendReport.mock.calls.map(([{ type, ms, storyMs, leftMs }]) => ({ type, ms, storyMs, leftMs }));
 
 test("counts a player who leaves before the story, and how long they stayed", async () => {
   const page = await start();
