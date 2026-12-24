@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Last updated: 23 December 2026*
+*Last updated: 24 December 2026*
 
 This policy covers the [Chess.com/Lichess Opponent Insights](https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg) Chrome extension, the API behind it, and our website, [Chess Game Insights](https://chessgameinsights.com).
 
@@ -52,7 +52,7 @@ Connecting your account happens on Lichess's own page. The extension tells Liche
 
 It sends our website's server:
 
-- once a day, that a browser visited: whether it's new or how many weeks ago it first came, whether it's the first visit that week or month, the website that linked to ours, its language, and whether the extension opened our website before
+- once a day, that a browser visited: whether it's new or how many weeks ago it first came, whether it's the first visit that week or month, the website or app that linked to ours, its language, and whether the extension opened our website before
 - once a day for each site, your rating to within 200 points and your game's speed
 - how often parts of the website are used, such as "Show a better move", and how often that browser had already used them that day
 - a count when you open it from the card, with the extension's version and whether Stockfish had read that game. If it hadn't, also why: it was stopped, took too long or failed
@@ -70,7 +70,7 @@ Your usernames, results, which games and moves you've looked at, and the dates o
 ## Who else receives data
 
 - **Chess.com and Lichess** receive the lookups described above, under their own privacy policies.
-- **Amazon Web Services** hosts our API, our website and their logs in London, and delivers the website from servers in North America, Europe and nearby. It receives your IP address, browser version and the address of each page, including a game's number. We don't log these requests. For 60 days it shows us totals for the website, such as the most requested addresses, countries and browsers.
+- **Amazon Web Services** hosts our API, our website and their logs in London, and delivers the website from servers in North America, Europe and nearby. It receives your IP address, browser version and the address of each page, including a game's number, and your Chess.com username if another app's link has it. We don't log these requests. For 60 days it shows us totals for the website, such as the most requested addresses, countries and browsers.
 - **Google** runs the Chrome Web Store, and gives us statistics about the extension's users and its store page, such as countries, languages and screen sizes. They're totals that don't identify anyone.
 
 Nobody else receives data from us, unless the law requires it.

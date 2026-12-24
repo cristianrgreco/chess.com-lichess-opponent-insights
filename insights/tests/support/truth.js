@@ -16,7 +16,7 @@ export function checkHeadline(game, { story, chances }) {
   const isLost = game.result === "lost";
   const isDrawn = game.result === "drew";
   const isOnTime = game.ending === "time";
-  const isUnexplained = game.ending === "other";
+  const isUnexplained = ["other", "unknown"].includes(game.ending);
   const claims = {
     aheadThenLost:
       isLost && story.isFinal && before >= 70 && untilTurn.filter((chance) => chance >= 70).length >= headline.moves,

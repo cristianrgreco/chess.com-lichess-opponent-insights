@@ -17,6 +17,8 @@ const CLOSE_CALL = 15;
 const NEARLY_BIG = 10;
 const MOST_RIVALS = 1;
 
+const UNEXPLAINED = ["other", "unknown"];
+
 export const LEVELS = { plain: "plain", middle: "middle", strong: "strong" };
 const MOMENTS = {
   plain: { swing: 18, most: 2 },
@@ -79,7 +81,7 @@ function findKind({ result, ending, plies }, { yours, peak, low, end, decisive, 
   if (result === "lost") {
     if (ending === "time" && end >= 50) return "outOfTimeAhead";
     if (ending === "resignation" && end >= 40) return "resignedEven";
-    if (ending === "other" && !yours.length && end >= LEVEL.low) return "lostUnexplained";
+    if (UNEXPLAINED.includes(ending) && end >= LEVEL.low) return "lostUnexplained";
     if (peak >= WINNING) return "thrownAway";
     if (missed.length) return "missedChance";
     if (!decisive && !yours.length) return "outplayed";
@@ -148,7 +150,7 @@ function findHeadline(kind, turn, game, chances, { low, peak, end }) {
   if (game.result === "won" && game.ending === "resignation" && end < AHEAD) {
     return { kind: end <= CLEARLY_BEHIND ? "theyGaveUp" : "theyResignedEven" };
   }
-  if (game.result === "won" && game.ending === "other" && end < AHEAD) {
+  if (game.result === "won" && UNEXPLAINED.includes(game.ending) && end < AHEAD) {
     return { kind: end <= CLEARLY_BEHIND ? "wonBehind" : "wonLevel" };
   }
   if (!turn) return { kind: findHeadlineWithoutTurn(game, chances, end) };

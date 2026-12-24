@@ -15,6 +15,7 @@ import { Reading } from "@/pages/game/Reading.jsx";
 import { describeOutcome, formatTimeControl, siteName } from "@/text/describe.js";
 
 const ARRIVAL_FLAGS = ["from", "card", "move", "version", "why"];
+const SIDES = ["white", "black"];
 const NOT_FETCHED = {
   players: { you: {}, opponent: {} },
   side: "white",
@@ -74,7 +75,12 @@ export function GamePage({ site, id }) {
   return carried ? (
     <ReadyGame game={carried} isFromCard={isFromCard} focus={focus} isExample={isExample} />
   ) : (
-    <FetchedGame site={site} id={id} username={username} side={query.get("side") ?? side ?? undefined} />
+    <FetchedGame
+      site={site}
+      id={id}
+      username={username}
+      side={[query.get("side"), side].find((asked) => SIDES.includes(asked))}
+    />
   );
 }
 

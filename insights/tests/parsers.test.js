@@ -84,6 +84,12 @@ test.each([["started"], ["aborted"], ["noStart"]])("leaves out a Lichess game th
   expect(fromLichess({ ...LICHESS_GAME, status }, { username: "player" })).toBeNull();
 });
 
+test("leaves out an aborted Chess.com game, which nobody lost", () => {
+  const [white, black] = [CHESSCOM_GAME.white, CHESSCOM_GAME.black].map((player) => ({ ...player, result: "aborted" }));
+
+  expect(fromChesscom({ ...CHESSCOM_GAME, white, black }, "player")).toBeNull();
+});
+
 const IMPORTED_GAME = {
   id: "abcd1234",
   rated: false,
@@ -99,7 +105,7 @@ const IMPORTED_GAME = {
 test("reads an imported game that Lichess doesn't know the ending of", () => {
   expect(fromLichess(IMPORTED_GAME, { side: "white" })).toMatchObject({
     result: "won",
-    ending: "other",
+    ending: "unknown",
     timeControl: null,
     players: { you: { name: "Somebody" }, opponent: { name: "Stockfish" } },
   });

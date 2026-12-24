@@ -32,7 +32,8 @@ const NAMED_ENDINGS = ["checkmate", "resignation", "time"];
 export function describeOutcome({ t }, game) {
   const key = `outcome_${game.result}_${game.ending}`;
   const known = NAMED_ENDINGS.includes(game.ending) && game.result !== "drew";
-  return t(known ? key : `outcome_${game.result}_any`, { as: t(`as_${game.side}`) });
+  const outcome = t(known ? key : `outcome_${game.result}_any`, { as: t(`as_${game.side}`) });
+  return game.ending === "unknown" ? `${outcome} ${t("endingNotRecorded", { site: siteName(game.site) })}` : outcome;
 }
 
 export const describeResult = ({ t }, { result, ending }) =>

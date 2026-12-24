@@ -1,16 +1,16 @@
 import { createGame } from "../game.js";
 
 const UNFINISHED = new Set(["created", "started", "aborted", "noStart"]);
-const UNKNOWN_ENDING = "unknownFinish";
+const UNKNOWN = "unknownFinish";
 const ENDINGS = {
   mate: "checkmate",
   resign: "resignation",
   outoftime: "time",
   stalemate: "stalemate",
+  [UNKNOWN]: "unknown",
 };
 
-const isFinishedOnLichess = ({ status, winner }) =>
-  !UNFINISHED.has(status) && (status !== UNKNOWN_ENDING || Boolean(winner));
+const isFinishedOnLichess = ({ status, winner }) => !UNFINISHED.has(status) && (status !== UNKNOWN || Boolean(winner));
 const endsInMate = ({ moves }) => Boolean(moves.at(-1)?.san.endsWith("#"));
 
 export function fromLichess(json, { username, side: knownSide }) {
@@ -35,7 +35,7 @@ export function fromLichess(json, { username, side: knownSide }) {
     clocks: clocks.slice(0, moves.length),
     finalClock: clocks[moves.length] ?? null,
   });
-  const isUnseenMate = json.status === UNKNOWN_ENDING && game && endsInMate(game);
+  const isUnseenMate = game?.ending === "unknown" && endsInMate(game);
   return isUnseenMate ? { ...game, ending: "checkmate" } : game;
 }
 

@@ -59,14 +59,16 @@ test.each([
   ["lost", "level", {}, "lostLevel"],
   ["lost", "ahead", { 11: 75, 13: 92 }, "lostAhead"],
 ])("doesn't guess why a game was %s when it ended %s", (result, _, swings, headline) => {
-  const { story, lies } = tell(swings, { result, ending: "other" });
+  for (const ending of ["other", "unknown"]) {
+    const { story, lies } = tell(swings, { result, ending });
 
-  expect(story.headline).toEqual({ kind: headline });
-  expect(lies).toEqual([]);
+    expect(story.headline).toEqual({ kind: headline });
+    expect(lies).toEqual([]);
+  }
 });
 
 test("still names the move that lost a game with an unknown ending", () => {
-  const { story, lies } = tell({ 9: 88, 14: 25, 30: 8 }, { ending: "other" });
+  const { story, lies } = tell({ 9: 88, 14: 25, 30: 8 }, { ending: "unknown" });
 
   expect(story).toMatchObject({ kind: "thrownAway", turn: 14 });
   expect(lies).toEqual([]);

@@ -84,7 +84,7 @@ export default {
       "Your usernames, your games, which of them and of their moves you looked at, what Stockfish found in them, the mistakes you replayed, your answers to “Was this useful?”, whether you came from the extension, when you first and last came, your language and your board’s colours. We only see the answers you send, and the counts below.",
     privacy_receivesTitle: "What we receive",
     privacy_receivesText:
-      "Counts, without a name or an ID. Once a day: that a browser visited, whether it’s new or how many weeks ago it first came, which website linked here, its language, and whether the extension opened it before. Once a day for each site: your rating to within 200 points, and your game’s speed. Then which parts of the website get used and how often in a day, visits from the extension’s card, with the extension’s version and whether Stockfish had read the game or why not, how long reading a game takes, or had taken when you left or switched tabs, with the number of moves, errors in our code, and which site didn’t give us your games and what it answered. Visits, times, errors and failed lookups come with a rough description of your device: the browser’s name and version, the system, such as Windows, the processor’s cores and the memory in GB, each up to 8, whether it’s a phone, and whether a program controls the browser. We never send it with your rating or your answers. If you answer “Was this useful?”, we also get your answer, the reasons you pick, your note, your language, the explanation, and the move and position it was about, but not your name or a link to the game. A position from a public game could in theory be looked up. We keep these for a year, and totals for 15 months.",
+      "Counts, without a name or an ID. Once a day: that a browser visited, whether it’s new or how many weeks ago it first came, which website or app linked here, its language, and whether the extension opened it before. Once a day for each site: your rating to within 200 points, and your game’s speed. Then which parts of the website get used and how often in a day, visits from the extension’s card, with the extension’s version and whether Stockfish had read the game or why not, how long reading a game takes, or had taken when you left or switched tabs, with the number of moves, errors in our code, and which site didn’t give us your games and what it answered. Visits, times, errors and failed lookups come with a rough description of your device: the browser’s name and version, the system, such as Windows, the processor’s cores and the memory in GB, each up to 8, whether it’s a phone, and whether a program controls the browser. We never send it with your rating or your answers. If you answer “Was this useful?”, we also get your answer, the reasons you pick, your note, your language, the explanation, and the move and position it was about, but not your name or a link to the game. A position from a public game could in theory be looked up. We keep these for a year, and totals for 15 months.",
     dontCount: "Don’t count my visits",
     countAgain: "Count my visits again",
     notCounted: "This browser isn’t counted.",
@@ -192,6 +192,7 @@ export default {
     outcome_lost_time: "You lost on time as {as}.",
     outcome_lost_any: "You lost as {as}.",
     outcome_drew_any: "You drew as {as}.",
+    endingNotRecorded: "{site} has no record of how it ended.",
     won: "Won",
     lost: "Lost",
     drew: "Drew",
@@ -479,6 +480,8 @@ export default {
     next_compare: "Try the move again, and compare the two on the board.",
     next_clock: "With a won position and little time, play the simplest safe move you see.",
     next_theirClock: "Your clock won this one, not the position. Look at where it went wrong as well.",
+    next_unexplained:
+      "This position wasn’t lost. If you resigned or left, look for one more move first. If your time ran out, play simple moves sooner.",
     next_resign: "Before you resign, look for one move that keeps you in the game.",
     next_outplayed: "No single move lost this one. Find where your chances start to drop, and compare your move there.",
     next_comeback: "You kept playing from a losing position. It paid off here.",

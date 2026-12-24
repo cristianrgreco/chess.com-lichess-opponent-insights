@@ -41,6 +41,7 @@ export const USES = [
 export const REASONS = ["wrong", "unclear", "obvious", "notTheReason", "somethingElse"];
 export const WITHOUT_STOCKFISH = ["stopped", "slow", "failed"];
 export const EXTENSION_VERSION = /^\d{1,5}(?:\.\d{1,5}){1,3}$/;
+export const APP_NAME = /^(?!(?:card|direct)$)[a-z0-9-]{2,40}$/;
 export const LONGEST_NOTE = 280;
 export const LONGEST_MESSAGE = 200;
 export const RATING_BAND = 200;
