@@ -37,6 +37,14 @@ Run the commands from the root of the repository. They need the [GitHub CLI](htt
 
 5. **Add the picture that links to the repository show**: under **Settings → General → Social preview**, upload [`hero.png`](../extensions/chrome/readme/hero.png). GitHub has no command for it.
 
+6. **Turn on the Sponsor button**, which reads [`FUNDING.yml`](FUNDING.yml) from `main`:
+
+   ```bash
+   gh api graphql -F id="$(gh repo view --json id --jq .id)" -f query='mutation($id: ID!) { updateRepository(input: { repositoryId: $id, hasSponsorshipsEnabled: true }) { repository { hasSponsorshipsEnabled } } }'
+   ```
+
+   It worked if **Sponsor** shows at the top of the repository's page.
+
 ## The rules on `main`
 
 Changes need a pull request, the checks listed in the file have to pass, and the branch has to be up to date with `main`, because two pull requests can each pass and still break each other. Nobody can delete `main` or force-push to it. Admins can bypass the rules, but only when merging a pull request.
