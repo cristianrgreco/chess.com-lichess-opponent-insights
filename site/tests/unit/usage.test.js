@@ -63,6 +63,19 @@ test("counts a visit once a day, and where it came from", async () => {
   });
 });
 
+test("counts a visit in browsers without URL.canParse", async () => {
+  vi.spyOn(URL, "canParse", "get").mockReturnValue(undefined);
+  const referrer = vi.spyOn(document, "referrer", "get").mockReturnValue("");
+  usage.startCounting();
+  expect(sent("visit")).toMatchObject([{ from: "direct" }]);
+
+  vi.advanceTimersByTime(DAY_MS);
+  referrer.mockReturnValue("https://www.google.com/");
+  await openInNewTab();
+  usage.startCounting();
+  expect(sent("visit")[1]).toMatchObject({ from: "www.google.com" });
+});
+
 test("counts a player's rating to within 200 points, once a day for each site, and never who they are", () => {
   const game = recordedGame("chesscom-031");
   usage.reportPlayer(game);

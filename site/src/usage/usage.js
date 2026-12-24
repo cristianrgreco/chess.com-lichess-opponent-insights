@@ -34,7 +34,7 @@ const saveUsage = (changes) => lasting.saveJson(USAGE, { ...readUsage(), ...chan
 function findSource() {
   const flags = new URLSearchParams(window.location.hash.slice(1));
   if (flags.has("card") || flags.get("from") === "card") return "card";
-  if (!URL.canParse(document.referrer)) return "direct";
+  if (!document.referrer) return "direct";
   const { hostname } = new URL(document.referrer);
   return hostname === window.location.hostname ? "direct" : hostname;
 }
