@@ -24,6 +24,7 @@
   "dependencies": {
     "@fontsource-variable/archivo": "^5.2.8",
     "chess.js": "^1.4.0",
+    "core-js": "^3.52.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

@@ -37,6 +37,10 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 - Move names in buttons light up their square on hover, like those in sentences.
 - A better move has to stand up to the obvious objection. The site shows its line until the captures are over, so it never stops in the middle of an exchange or before a sacrifice pays off, and offers "What if" for the most tempting capture against it (`findObjection`). The user asked for both.
 
+## Older browsers
+
+The website is meant to work from Chrome 109, the last one for Windows 7 and 8, Firefox 115 and Safari 16.4. The build only translates syntax, so an API that those lack leaves the page blank or broken. Check the support of a newer API before using it. If it's missing there, use something older or import it from core-js in `src/polyfills.js`, one module at a time: detecting them automatically (`@vitejs/plugin-legacy`) added 49 KB, against 6 KB for the three we need.
+
 ## Styles
 
 - A component's styles sit beside it, and it imports them last. Shared ones are in `src/styles`.
@@ -55,7 +59,7 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 The website counts visits, ratings in bands of 200, which parts get used, cards opened, analysis times, errors, and answers to "Was this useful?", through `receiveReport` in `server/`. The user decided not to release without this.
 
 - There's no ID in any of it, on purpose.
-- Counting starts before the page renders, so an error in `startCounting` leaves the page blank. The build doesn't add APIs that older browsers lack, such as `URL.canParse`, so check how old a browser an API works in before using it.
+- Counting starts before the page renders, so an error in `startCounting` leaves the page blank.
 - An analysis sends one report, when it ends or when the player leaves. Reports sent as the page goes away do arrive, but Playwright's `route` never sees them. To check one, serve `dist` from a small server that takes `/report` itself.
 - All 10 free metrics are taken, so anything new belongs in the logs.
 - When what's counted changes, change the `review-usage` skill too, which turns it into what works and what to change, and the privacy texts that the root `CLAUDE.md` names.
