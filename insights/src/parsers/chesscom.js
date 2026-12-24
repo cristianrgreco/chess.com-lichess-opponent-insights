@@ -1,6 +1,7 @@
 import { createGame } from "../game.js";
 
 const DRAWS = new Set(["agreed", "repetition", "stalemate", "insufficient", "50move", "timevsinsufficient"]);
+const ABORTED = "aborted";
 const ENDINGS = {
   checkmated: "checkmate",
   resigned: "resignation",
@@ -12,7 +13,7 @@ const ENDINGS = {
 const CLOCKS = /\[%clk (\d+):(\d+):([\d.]+)\]/g;
 
 export function fromChesscom(json, username) {
-  if (json.rules !== "chess") return null;
+  if (json.rules !== "chess" || json.white.result === ABORTED) return null;
   const side = json.white.username.toLowerCase() === username.toLowerCase() ? "white" : "black";
   const [you, opponent] = side === "white" ? [json.white, json.black] : [json.black, json.white];
   const result = you.result === "win" ? "won" : DRAWS.has(you.result) ? "drew" : "lost";

@@ -151,6 +151,9 @@ const SPECIAL_DECISIONS = {
   evenDraw: describeEvenDraw,
   theyGaveUp: describeGift,
   theyResignedEven: describeGift,
+  wonBehind: describeUnexplained,
+  wonLevel: describeUnexplained,
+  lostUnexplained: describeUnexplained,
   winningDraw: describeWinningDraw,
 };
 
@@ -200,7 +203,7 @@ function describeYourAnswer({ t, tCount }, game, moment) {
   const { ply, reason } = moment;
   if (missesSomething(moment) || isFair(moment) || !reason.reply) return [];
   const answer = game.moves[ply + 1];
-  if (!answer) return game.result === "won" ? [t("theyResigned")] : [];
+  if (!answer) return game.result === "won" && game.ending === "resignation" ? [t("theyResigned")] : [];
   if (answer.uci !== reason.replyUci) return [t("youPlayed", { move: answer.san })];
   const found = kindToTell(moment) === "better" ? [] : [t("foundItUntimed")];
   return answer.spent === null ? found : [...found, tCount("foundIt", Math.max(1, round(answer.spent)))];
@@ -280,6 +283,20 @@ function describeGift({ t }, game, { chances }) {
     swing: `${chance}%`,
     isGood: false,
     sentences: [t("gaveUpAt", { chance, number })],
+  };
+}
+
+function describeUnexplained({ t }, game, { chances }) {
+  const number = moveNumber(game.moves.length);
+  const chance = round(chances.at(-1));
+  return {
+    heading: t("positionOnMove", { number }),
+    swing: `${chance}%`,
+    isGood: game.result === "won",
+    sentences: [
+      t("endedAt", { chance, number }),
+      ...(game.ending === "unknown" ? [t("endingNotRecorded", { site: siteName(game.site) })] : []),
+    ],
   };
 }
 

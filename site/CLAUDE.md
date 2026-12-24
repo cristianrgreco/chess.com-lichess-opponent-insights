@@ -6,6 +6,14 @@ Chess Game Insights, at chessgameinsights.com: it finds the turning point of the
 - When the extension needs something new from the website, the website goes live first. The other way round, cards from older extensions keep linking here for days: see `insights/CLAUDE.md`.
 - The extension keeps its own name, because it's about opponents and the website is about the player's own games. The website's name leaves out Chess.com and Lichess, but its title and description say that it works with them, because that's what people search for.
 
+## Links from other apps
+
+`LINKING.md` is a public contract (24 December 2026): other apps link to games in the way that it says, so those links have to keep working. `linking.test.jsx` opens every example in it, and checks its fields and messages against the code. It's in the repo rather than on the website because only developers read it (the user agreed, 24 December 2026). Leave out what comes after a `#`, because that format has to stay free to change with the extension.
+
+- It covers games that Chess.com or Lichess have, because Lichess already imports any PGN. A link that carries a PGN itself was discussed on 24 December 2026 and left open: ask the user before adding one, because a pasted game can't show that it's over.
+- Lichess gives an imported game the status `unknownFinish` when its PGN has a winner but no `Termination`. It's finished, and its `ending` is `unknown`. The page never guesses how, because a resignation and a loss on time leave the same moves behind. When the final position doesn't explain the result, the story is `lostUnexplained`, or a headline such as `wonLevel`, and the card says that Lichess has no record of how it ended. Don't say that in the line above the headline: the user found it cramped there, and the ending rarely matters.
+- To try the website with real imports, open `/lichess/9gFZXLl5?side=white` (no `Termination`) and `/lichess/MXt2gLLs?side=white` (`Normal`). They're the same famous game, so only the first line should differ.
+
 ## Code that the extension ships too
 
 The extension's card uses files from `src/board`, `src/engine`, `src/game` and `src/text`, and the store's addresses in `src/config.js`.

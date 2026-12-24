@@ -53,6 +53,7 @@ Everything here is public, including pull requests, CI logs and CI artifacts. Ne
 - A wrong insight, or someone else's games shown as the opponent's, is worse than showing nothing.
 - The extension reports nothing about its use, because the store requires opt-in consent for that.
 - Older versions of the extension call the API and link to the website for days after a release, so change both only in ways that they can cope with.
+- Other apps link to the website as `site/LINKING.md` says, and we can't update them, so only ever add optional fields to it. If `site/tests/unit/linking.test.jsx` fails, the change would break those apps: fix the change, not the guide or the test.
 - Everything in AWS stays in the free tier. Check the current prices before adding a service, and tell the user what it costs.
 - Everything is in English and Russian. Change both together.
 

@@ -84,6 +84,43 @@ test.each([["started"], ["aborted"], ["noStart"]])("leaves out a Lichess game th
   expect(fromLichess({ ...LICHESS_GAME, status }, { username: "player" })).toBeNull();
 });
 
+test("leaves out an aborted Chess.com game, which nobody lost", () => {
+  const [white, black] = [CHESSCOM_GAME.white, CHESSCOM_GAME.black].map((player) => ({ ...player, result: "aborted" }));
+
+  expect(fromChesscom({ ...CHESSCOM_GAME, white, black }, "player")).toBeNull();
+});
+
+const IMPORTED_GAME = {
+  id: "abcd1234",
+  rated: false,
+  variant: "standard",
+  speed: "correspondence",
+  source: "import",
+  status: "unknownFinish",
+  winner: "white",
+  players: { white: { name: "Somebody" }, black: { name: "Stockfish" } },
+  moves: "e4 f6 d4",
+};
+
+test("reads an imported game that Lichess doesn't know the ending of", () => {
+  expect(fromLichess(IMPORTED_GAME, { side: "white" })).toMatchObject({
+    result: "won",
+    ending: "unknown",
+    timeControl: null,
+    players: { you: { name: "Somebody" }, opponent: { name: "Stockfish" } },
+  });
+});
+
+test("sees the checkmate on the board when Lichess doesn't know the ending", () => {
+  const mated = { ...IMPORTED_GAME, moves: "e4 f6 d4 g5 Qh5" };
+
+  expect(fromLichess(mated, { side: "black" })).toMatchObject({ result: "lost", ending: "checkmate" });
+});
+
+test("leaves out an imported game that nobody has won yet", () => {
+  expect(fromLichess({ ...IMPORTED_GAME, winner: undefined }, { side: "white" })).toBeNull();
+});
+
 test.each([
   ["a variant", { variant: "chess960" }],
   ["a custom position", { initialFen: "8/8/8/8/8/8/8/K6k w - - 0 1" }],

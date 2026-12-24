@@ -1,6 +1,7 @@
 import { isConcrete } from "../src/explain.js";
 import { notation } from "../src/board.js";
 import { findHook } from "../src/hook.js";
+import { tellStory } from "../src/story.js";
 import { analyseRecorded, recordedGames } from "./support/recorded-analysis.js";
 import { checkHeadline, checkReason } from "./support/truth.js";
 
@@ -28,6 +29,15 @@ describe.each(recordedGames().map(({ id }) => id))("%s", (id) => {
       expect(after).toBeLessThanOrEqual(100);
     }
   });
+});
+
+test("tells every game truthfully when nobody knows how it ended", async () => {
+  for (const { game, analysis } of await analyseAll()) {
+    const imported = { ...game, ending: "unknown" };
+    const story = tellStory(imported, analysis.chances);
+
+    expect(checkHeadline(imported, { ...analysis, story }), game.id).toEqual([]);
+  }
 });
 
 test("never recommends the move that was played", async () => {
