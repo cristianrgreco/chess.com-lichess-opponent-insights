@@ -97,12 +97,14 @@ test.each([
   expect(whyWithoutStockfish(card)).toEqual(FAILED);
 });
 
-test("doesn't wait for ever", async () => {
+test("waits four minutes for a slow computer, but not for ever", async () => {
   vi.useFakeTimers();
   sendMessage.mockReturnValue(new Promise(() => {}));
 
   const card = findCard(payload);
-  await vi.advanceTimersByTimeAsync(30_000);
+  await vi.advanceTimersByTimeAsync(239_000);
+  expect(offscreen.closeDocument).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1_000);
 
   expect((await card).hook.kind).toEqual("missedMate");
   expect(whyWithoutStockfish(await card)).toEqual(SLOW);

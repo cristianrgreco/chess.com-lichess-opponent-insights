@@ -4,7 +4,7 @@ import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { createRememberingEngine } from "@/engine/remembering-engine.js";
 import { holdReading } from "@/library/background-reading.js";
 import { readAnalysis, readAnswers, saveAnalysis } from "@/storage/saved.js";
-import { countUse, sendCount } from "@/usage/usage.js";
+import { countUse, reportAnalysis, reportError } from "@/usage/usage.js";
 
 const isShowing = () => document.visibilityState === "visible";
 function subscribeToShowing(onChange) {
@@ -23,6 +23,7 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
   useEffect(() => {
     if (!isVisible || isFinished.current) return undefined;
     const engine = createBrowserEngine();
+    const moves = game.moves.length;
     const release = holdReading();
     let isCurrent = true;
     let countLeaving = () => {};
@@ -47,11 +48,11 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
         update(next);
       }
       if (!known) {
-        countLeaving = () => sendCount({ type: "analysis", ms: null, storyMs, leftMs: elapsed() });
+        countLeaving = () => reportAnalysis({ moves, storyMs, leftMs: elapsed() });
       }
       const analysis = await analyseGame(game, remembering, { onUpdate, startsWithHook, focus });
       if (!isCurrent) return;
-      if (!known) sendCount({ type: "analysis", ms: elapsed(), storyMs, leftMs: null });
+      if (!known) reportAnalysis({ moves, ms: elapsed(), storyMs });
       finish(analysis);
       await saveAnalysis(game, analysis);
     }
@@ -59,7 +60,8 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
       .catch((err) => {
         if (!isCurrent) return;
         console.error("Couldn't analyse the game", err);
-        sendCount({ type: "analysis", ms: null, storyMs: null, leftMs: null });
+        reportAnalysis({ moves });
+        reportError(err);
         countUse("problem_engine");
         finish({ phase: "failed" });
       })

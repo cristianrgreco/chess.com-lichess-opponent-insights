@@ -3,7 +3,7 @@ import { allGames, hasOlder, joinLists, leastReadPlayer, shownGames } from "@/li
 import { problemOf, readGames } from "@/library/sites.js";
 import { emptyLibrary, getLibrary, updateLibrary } from "@/library/store.js";
 import { keyOf, readList, readStory, saveList } from "@/storage/saved.js";
-import { countUse, reportPlayer } from "@/usage/usage.js";
+import { countUse, reportPlayer, reportProblem } from "@/usage/usage.js";
 
 const PAGE = 30;
 const MOST_SAVED = 300;
@@ -59,7 +59,7 @@ async function check(player) {
   } catch (err) {
     console.log(`Couldn't read the games from ${site}`, err);
     const problem = problemOf(err);
-    countUse(`problem_${problem}`);
+    reportProblem(problem, { site, err });
     if (isStill(player)) setList(site, { problem });
   }
 }
@@ -116,18 +116,21 @@ export async function loadOlder() {
   const countShown = () => shownGames(getLibrary().lists).length;
   updateLibrary({ isLoadingOlder: true, olderProblem: null });
   const wanted = countShown() + PAGE / 2;
+  let asked = null;
   try {
     while (hasOlder(getLibrary().lists) && countShown() < wanted) {
       const { lists } = getLibrary();
       const player = leastReadPlayer(players, lists);
       const [site, username] = player;
       const { games, next } = lists[site];
+      asked = site;
       const older = await readGames({ site, username, most: PAGE, before: next });
       if (!isStillOpen()) return;
       await changeList(player, { games: [...games, ...older.games], next: older.next });
     }
   } catch (err) {
     console.log("Couldn't read older games", err);
+    if (asked) reportProblem(problemOf(err), { site: asked, err });
     if (isStillOpen()) updateLibrary({ olderProblem: problemOf(err, null) });
   } finally {
     if (isStillOpen()) updateLibrary({ isLoadingOlder: false });

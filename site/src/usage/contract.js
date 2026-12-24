@@ -44,3 +44,6 @@ export const EXTENSION_VERSION = /^\d{1,5}(?:\.\d{1,5}){1,3}$/;
 export const LONGEST_NOTE = 280;
 export const LONGEST_MESSAGE = 200;
 export const RATING_BAND = 200;
+export const SYSTEMS = ["Windows", "Android", "iPhone", "iPad", "CrOS", "Macintosh", "Linux"];
+export const MOST_CORES = 8;
+export const MOST_MEMORY_GB = 8;

@@ -20,9 +20,10 @@ export const PROBLEMS = {
 };
 
 export class SiteError extends Error {
-  constructor(problem) {
+  constructor(problem, answer = null) {
     super(`Couldn't read the games: ${problem}`);
     this.problem = problem;
+    this.answer = answer === null ? null : String(answer);
   }
 }
 
@@ -48,13 +49,13 @@ const request = (url, accept) =>
       const response = await fetch(url, { headers: { Accept: accept }, signal: AbortSignal.timeout(LONGEST_WAIT_MS) });
       if (response.ok) return await response.text();
       if (response.status !== 429) {
-        throw new SiteError(response.status === 404 ? PROBLEMS.notFound : PROBLEMS.noAnswer);
+        throw new SiteError(response.status === 404 ? PROBLEMS.notFound : PROBLEMS.noAnswer, response.status);
       }
       busyUntil.set(host, Date.now() + BUSY_MS);
-      throw new SiteError(PROBLEMS.busy);
+      throw new SiteError(PROBLEMS.busy, response.status);
     } catch (err) {
       if (err instanceof SiteError) throw err;
-      throw new SiteError(navigator.onLine ? PROBLEMS.noAnswer : PROBLEMS.offline);
+      throw new SiteError(navigator.onLine ? PROBLEMS.noAnswer : PROBLEMS.offline, err.name);
     }
   });
 
