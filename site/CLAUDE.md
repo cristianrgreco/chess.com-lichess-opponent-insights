@@ -34,6 +34,13 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 - Don't use shimmering placeholders: the user found that they made a minute's reading feel slow, and asked for the card and the row states instead.
 - A row only dims, with an eye on its board, once the player has opened that game. The eye becomes a check when the game has nothing left to teach (`isAllLearned`). That's enough: don't add counts such as "2 of 5", or a filter, because they would make the list look like homework.
 
+## While a game is read
+
+The first read takes under a second, and checking the key moves takes up to five more, longest in close games. The user saw the bar full and wondered what was still going on (24 December 2026), so the bar only fills when the story is ready, and the page says which step it's at, how much deeper Stockfish looks, and why. The steps come from `analyseGame`, so the page never claims work that isn't happening.
+
+- The move that stands out is only named during the first read, because deeper searches can change it several times before the story.
+- Keep both lines about digging the same height on a phone, or the page jumps each time they swap.
+
 ## The board and its buttons
 
 - When the board takes moves, it says so: "Your turn" on the card, and words on the board that fade after two seconds. It has no frame, because the user didn't like a teal one. A move is marked with a check or a cross as well as a colour.

@@ -11,6 +11,7 @@ const CLEARLY_BEHIND = 30;
 const EVEN = { low: 42, high: 58 };
 const NEVER_WORSE = 48;
 const LEVEL = { low: 40, high: 60 };
+const CLOSE = { low: 30, high: 70, share: 2 / 3 };
 const YOUR_MOVES_BEFORE = [2, 4];
 const UNEXPLAINED_GAP = 25;
 const CLOSE_CALL = 15;
@@ -30,6 +31,9 @@ export function levelOf(rating) {
   if (rating !== null && rating < 1000) return LEVELS.plain;
   return rating !== null && rating >= 1800 ? LEVELS.strong : LEVELS.middle;
 }
+
+export const wasClose = (chances) =>
+  chances.filter((chance) => chance >= CLOSE.low && chance <= CLOSE.high).length >= chances.length * CLOSE.share;
 
 export function findSwings(chances) {
   return chances.slice(1).map((after, ply) => ({ ply, before: chances[ply], after, change: after - chances[ply] }));

@@ -7,6 +7,7 @@ import { findHook, isAboutOneMove, isMissedPiece } from "./hook.js";
 import { findMoments, findRivals, findSwings, levelOf, tellStory } from "./story.js";
 
 export const NODES = { read: 10_000, recheck: 100_000, reason: 400_000, settle: 1_000_000, threat: 100_000 };
+const STEPS = { check: NODES.recheck, explain: NODES.reason, dig: NODES.settle };
 const RECHECKED_SWING = 8;
 const MOST_RECHECKED = 6;
 const MOST_RETELLINGS = 3;
@@ -28,6 +29,18 @@ async function readPositions(game, engine, onPosition) {
   return evaluations;
 }
 
+function followSteps(onStep) {
+  const ahead = Object.keys(STEPS);
+  return {
+    reach(step) {
+      if (!ahead.includes(step)) return;
+      ahead.splice(0, ahead.indexOf(step) + 1);
+      onStep({ step, times: STEPS[step] / NODES.read });
+    },
+    end: () => ahead.splice(0),
+  };
+}
+
 function rememberAnswers(engine) {
   const answers = new Map();
   return {
@@ -46,11 +59,15 @@ export async function analyseGame(
 ) {
   const engine = rememberAnswers(askedEngine);
   const evaluations = await readPositions(game, engine, (progress) => onUpdate({ phase: "reading", ...progress }));
-  await recheckSwings(game, engine, evaluations);
+  const total = evaluations.length;
+  const steps = followSteps((step) =>
+    onUpdate({ phase: "reading", read: total, total, chances: chancesOf(game, evaluations), ...step }),
+  );
+  await recheckSwings(game, engine, evaluations, steps);
 
   const explanations = new Map();
   const explain = async (ply) => {
-    if (!explanations.has(ply)) explanations.set(ply, await explainPly(game, engine, evaluations, ply));
+    if (!explanations.has(ply)) explanations.set(ply, await explainPly(game, engine, evaluations, ply, steps));
     return explanations.get(ply);
   };
 
@@ -78,6 +95,7 @@ export async function analyseGame(
     };
   };
   if ((startsWithHook || focus !== null) && shown !== null) await explain(shown);
+  steps.end();
   onUpdate(describe(false));
 
   const isStoryOnly = onlyTheStory || story.kind === "tooShort";
@@ -121,12 +139,13 @@ function accuracyOfBoth(game, evaluations) {
   };
 }
 
-async function recheckSwings(game, engine, evaluations) {
+async function recheckSwings(game, engine, evaluations, steps) {
   const plies = findSwings(chancesOf(game, evaluations))
     .filter(({ change }) => Math.abs(change) >= RECHECKED_SWING)
     .toSorted((a, b) => Math.abs(b.change) - Math.abs(a.change))
     .slice(0, MOST_RECHECKED)
     .flatMap(({ ply }) => [ply, ply + 1]);
+  if (plies.length > 0) steps.reach("check");
   await Promise.all(
     Array.from(new Set(plies), async (ply) => {
       evaluations[ply] = await evaluatePosition(engine, game.positions[ply], NODES.recheck);
@@ -134,7 +153,8 @@ async function recheckSwings(game, engine, evaluations) {
   );
 }
 
-async function explainPly(game, engine, evaluations, ply) {
+async function explainPly(game, engine, evaluations, ply, steps) {
+  steps.reach("explain");
   const [fen, next] = [game.positions[ply], game.positions[ply + 1]];
   const { san } = game.moves[ply];
   const evaluate = (position, nodes) => evaluatePosition(engine, position, nodes);
@@ -154,6 +174,7 @@ async function explainPly(game, engine, evaluations, ply) {
   const agreed = agreeOn(quick, careful);
   if (isConcrete(agreed)) return agreed;
 
+  steps.reach("dig");
   const [settledBefore, settledAfter] = await Promise.all([evaluate(fen, NODES.settle), evaluate(next, NODES.settle)]);
   evaluations[ply] = settledBefore;
   evaluations[ply + 1] = settledAfter;
