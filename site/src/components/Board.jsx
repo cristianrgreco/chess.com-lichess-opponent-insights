@@ -35,7 +35,6 @@ export function Board({
   label,
   onPick = null,
   canDrag = () => false,
-  isYourTurn = false,
   verdict = null,
   prompt = null,
 }) {
@@ -90,12 +89,7 @@ export function Board({
   return (
     <div
       ref={board}
-      className={[
-        "board",
-        onPick && "board--playable",
-        isYourTurn && "board--your-turn",
-        dragging?.isMoving && "board--dragging",
-      ]
+      className={["board", onPick && "board--playable", dragging?.isMoving && "board--dragging"]
         .filter(Boolean)
         .join(" ")}
       style={{ "--square": light, "--square-dark": dark, "--ink-on-light": inkOn(light), "--ink-on-dark": inkOn(dark) }}

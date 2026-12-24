@@ -329,16 +329,15 @@ test("says when it's your turn, marks a wrong and a right move, and counts how i
   await expect(board.locator(".board__prompt")).toHaveCount(0);
   await board.click({ position: { x: 5, y: 5 } });
   await expect(board.locator(".board__prompt")).toHaveCount(0);
-  await expect(board).toHaveClass(/board--your-turn/);
   await expect(card(page)).toContainText("Your turn");
   await expect(card(page)).toContainText("Make your move on the board.");
 
   await play("e5", "g5");
   await expect(board.locator(".verdict--bad")).toBeVisible();
   await expect(card(page).locator(".mark--bad")).toBeVisible();
-  await expect(board).not.toHaveClass(/board--your-turn/);
+  await expect(card(page)).not.toContainText("Your turn");
   await page.getByRole("button", { name: "Take it back" }).click();
-  await expect(board).toHaveClass(/board--your-turn/);
+  await expect(card(page)).toContainText("Your turn");
   await play("e5", "d5");
   await expect(board.locator(".verdict--good")).toBeVisible();
   await expect(heading(page)).toHaveText("Checkmate");
@@ -349,7 +348,7 @@ test("says when it's your turn, marks a wrong and a right move, and counts how i
   expect(reports[0].counts).not.toHaveProperty("solveFirst");
 
   await page.getByRole("button", { name: "Back to the game" }).click();
-  await expect(board).not.toHaveClass(/board--your-turn/);
+  await expect(card(page)).not.toContainText("Your turn");
   await page.getByRole("button", { name: "Find the mate" }).click();
   await play("e5", "d5");
   await page.clock.runFor(16_000);
