@@ -2,16 +2,15 @@ import "@/postgame/postgame.css";
 import Position from "@/postgame/components/Position.jsx";
 import RatingRequest from "@/postgame/components/RatingRequest.jsx";
 import useAnalysisProgress from "@/postgame/hooks/useAnalysisProgress.js";
-import { t } from "@/shared/i18n.js";
+import { locale, t } from "@/shared/i18n.js";
 import { describeCard } from "@/postgame/describe-hook.js";
-
-const LONGEST_BESIDE_THE_BOARD = 85;
+import { fitsBesideTheBoard } from "@/postgame/fits-beside-the-board.js";
 
 export default function PostgameCard({ card, site, stacks = "never", isShort = false, onCloseRating = null }) {
   if (card.isReading) return <PostgameOutline isStacked={stacks === "always"} />;
   const { position, side, arrow, address, colours, isLink } = card;
   const { title, text, button } = describeCard(card);
-  const isStacked = stacks === "always" || (stacks === "when-long" && text.length > LONGEST_BESIDE_THE_BOARD);
+  const isStacked = stacks === "always" || (stacks === "when-long" && !fitsBesideTheBoard({ title, text }, locale));
   return (
     <div className={`ca_postgame ${isLink ? "ca_postgame--link" : isStacked ? "ca_postgame--stacked" : ""}`}>
       <h2>{title}</h2>
