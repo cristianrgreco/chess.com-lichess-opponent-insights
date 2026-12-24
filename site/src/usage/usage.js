@@ -105,13 +105,22 @@ export function countUse(name) {
 
 const withoutAddresses = (message) => message.replace(/\S*[/@#?=]\S*/g, "…").slice(0, LONGEST_MESSAGE);
 
+function readBrowser() {
+  const { userAgent } = navigator;
+  const [, name, version] =
+    userAgent.match(/(HeadlessChrome|Chrome|CriOS|Firefox|FxiOS)\/(\d+)/) ??
+    userAgent.match(/(Version)\/(\d+\.\d+)/) ??
+    [];
+  return name ? `${name === "Version" ? "Safari" : name} ${version}` : "unknown";
+}
+
 let errors = 0;
 export function reportError(error) {
   if (!isCounted() || errors >= MOST_ERRORS) return;
   errors++;
   const [where] = window.location.pathname.split("/").filter(Boolean);
   const message = withoutAddresses(`${error?.name ?? "Error"}: ${error?.message ?? error}`);
-  sendCount({ type: "error", message, where: where ?? "home", build: BUILD });
+  sendCount({ type: "error", message, where: where ?? "home", browser: readBrowser(), build: BUILD });
 }
 
 export function startCounting() {
