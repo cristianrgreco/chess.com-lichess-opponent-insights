@@ -27,13 +27,13 @@ export const isRepeatedByYourMiss = ({ ply, mine, isTurn, isOnCard, reason }, mo
   !isOnCard &&
   moments.some((next) => next.ply === ply + 1 && missesSomething(next) && next.reason.best === reason.reply);
 
-export function arrowOf(game, moment) {
+export function arrowOf(game, moment, position = moment.ply + 1) {
   const { ply, mine, reason } = moment;
   const isMissed = missesSomething(moment);
   const uci = isMissed ? reason.bestUci : reason.replyUci;
   if (!uci || isFair(moment)) return null;
   const mover = colourToMove(ply);
-  const piece = new Chess(game.positions[ply + 1]).get(uci.slice(0, 2));
+  const piece = new Chess(game.positions[position]).get(uci.slice(0, 2));
   if (piece?.color !== (isMissed ? mover : opposite(mover))) return null;
   return { uci, tone: isMissed === mine ? "good" : "bad" };
 }

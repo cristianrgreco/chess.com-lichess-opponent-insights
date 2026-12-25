@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { Chess } from "chess.js";
+import { missesSomething, turnOf } from "@site/game/moments.js";
 import { LANGUAGES } from "@site/text/index.js";
 import { chooseCard } from "@/offscreen/choose-card.js";
 import { listHeadlines } from "../../headlines.js";
@@ -41,6 +42,20 @@ test("points at a piece that's really there", () => {
   for (const { game, analysis } of analysed) {
     const { position, arrow } = chooseCard(game, analysis, "en");
     if (arrow) expect(new Chess(position).get(arrow.uci.slice(0, 2))).toBeTruthy();
+  }
+});
+
+test("points at a missed chance on the board as it was before the move", () => {
+  const missed = analysed
+    .map(({ game, analysis }) => ({ game, turn: turnOf(analysis), card: chooseCard(game, analysis, "en") }))
+    .filter(({ turn, card }) => !card.hook && turn && missesSomething(turn));
+
+  expect(
+    missed.some(({ game, turn }) => game.moves[turn.ply].uci.slice(0, 2) === turn.reason.bestUci.slice(0, 2)),
+  ).toBe(true);
+  for (const { game, turn, card } of missed) {
+    expect(card.position).toEqual(game.positions[turn.ply]);
+    expect(card.arrow).toEqual({ uci: turn.reason.bestUci, tone: turn.mine ? "good" : "bad" });
   }
 });
 
