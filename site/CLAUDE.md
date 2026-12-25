@@ -55,6 +55,12 @@ The first read takes about a second, and checking the key moves takes up to five
 - Move names in buttons light up their square on hover, like those in sentences.
 - A better move has to stand up to the obvious objection. The site shows its line until the captures are over, so it never stops in the middle of an exchange or before a sacrifice pays off, and offers "What if" for the most tempting capture against it (`findObjection`). The user asked for both.
 
+## Text that changes
+
+Browser translators and some extensions swap the page's text nodes for their own elements. React then fails when it removes such a text, or puts something before it, and the whole page becomes "Something went wrong". When it changes the text instead, the player keeps seeing the old one.
+
+So give text an element of its own when it changes, comes or goes, or when something can appear before it, unless it's the only thing in its parent. A `Fragment` isn't an element. `translated-page.test.jsx` swaps the text with `translatePage` and then uses the page: add to it when you build a new part that updates.
+
 ## Older browsers
 
 The website is meant to work from Chrome 109, the last one for Windows 7 and 8, Firefox 115 and Safari 16.4. The build only translates syntax, so an API that those lack leaves the page blank or broken. Check the support of a newer API before using it. If it's missing there, use something older or import it from core-js in `src/polyfills.js`, one module at a time: detecting them automatically (`@vitejs/plugin-legacy`) added 49 KB, against 6 KB for the three we need.

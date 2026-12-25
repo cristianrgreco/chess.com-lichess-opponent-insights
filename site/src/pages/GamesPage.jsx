@@ -247,7 +247,7 @@ function ListedGame({ game, story, mark, status, isToday }) {
         {status && (
           <span className={`game-row__status game-row__status--${status}`}>
             <span className="game-row__status-icon" aria-hidden="true" />
-            {t(status === "reading" ? "rowReading" : "rowWaiting")}
+            <span>{t(status === "reading" ? "rowReading" : "rowWaiting")}</span>
           </span>
         )}
       </span>

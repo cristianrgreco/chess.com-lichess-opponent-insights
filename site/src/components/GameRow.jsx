@@ -27,7 +27,7 @@ export function GameRow({ game, story, mark = null, className = "", children }) 
         <b>{story ? describeHeadline(text, game, story) : outcome}</b>
         <span>
           {story && <b className={`game-row__result ${RESULT_TONES[game.result]}`}>{outcome} </b>}
-          {describeOpponent(text, game)}
+          <span>{describeOpponent(text, game)}</span>
         </span>
       </span>
       {children}
