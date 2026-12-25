@@ -92,6 +92,20 @@ test("keeps the answer off the board until the player asks for it", async () => 
   expect(arrowsWhen(false)).toHaveLength(0);
 });
 
+test("shows the better move even when it was with the piece that moved away", async () => {
+  const { game, analysis } = await analyseRecorded("chesscom-054");
+  const turn = turnOf(analysis);
+  const boardWhen = (isRevealed) => describeBoard(game, showMoment(turn), turn, isRevealed);
+
+  expect(game.moves[turn.ply].uci).toEqual("c5c6");
+  expect(boardWhen(false).arrows).toEqual([]);
+  expect(boardWhen(true)).toMatchObject({
+    fen: game.positions[turn.ply + 1],
+    marks: { c5: "bad", c6: "bad" },
+    arrows: [{ uci: "c5b6", tone: "good" }],
+  });
+});
+
 test("starts a puzzle without the line that was shown before it", async () => {
   const { game, analysis } = await analyseRecorded("chesscom-031");
   const turn = turnOf(analysis);

@@ -233,7 +233,11 @@
         "by": "q",
         "arrow": "f3g4"
       },
-      "position": "rn3rk1/pp2q1pp/2p2pn1/3p4/3P1Pb1/2NB1Q2/PPP1NPPP/R3R1K1 w - - 6 13",
+      "position": "rn3rk1/pp2q1pp/2p2pn1/3p4/3P1Pb1/2NB2Q1/PPP1NPPP/R3R1K1 b - - 7 13",
+      "played": {
+        "uci": "f3g3",
+        "tone": "bad"
+      },
       "arrow": {
         "uci": "f3g4",
         "tone": "good"
@@ -311,7 +315,11 @@
         "by": "p",
         "arrow": "d5c6"
       },
-      "position": "r5k1/ppp3pp/1bqp4/3P4/3p1r2/3P1P1B/PPP4P/2K1R1R1 w - - 8 19",
+      "position": "r5k1/ppp3pp/1bqpB3/3P4/3p1r2/3P1P2/PPP4P/2K1R1R1 b - - 9 19",
+      "played": {
+        "uci": "h3e6",
+        "tone": "good"
+      },
       "arrow": {
         "uci": "d5c6",
         "tone": "bad"

@@ -1,5 +1,3 @@
-import { Chess } from "chess.js";
-import { colourToMove, opposite } from "@insights/board.js";
 import { LEVELS } from "@insights/story.js";
 import { STORIES } from "./reasons.js";
 
@@ -14,6 +12,7 @@ export const isFound = (game, { ply, mine, reason }) => !mine && game.moves[ply 
 export const isFair = ({ reason }) => reason.kind === "notAMistake";
 export const missesSomething = ({ reason }) => reason.kind.startsWith("misses");
 export const toneOf = ({ before, after }) => (after >= before ? "good" : "bad");
+export const toneOfMark = (moment) => (isFair(moment) ? "on" : toneOf(moment));
 export const isSmall = ({ isTurn, isOnCard, reason }) => !isTurn && !isOnCard && reason.kind === "better";
 
 export function isMissedMate({ ply, reason }, { hook }) {
@@ -27,15 +26,11 @@ export const isRepeatedByYourMiss = ({ ply, mine, isTurn, isOnCard, reason }, mo
   !isOnCard &&
   moments.some((next) => next.ply === ply + 1 && missesSomething(next) && next.reason.best === reason.reply);
 
-export function arrowOf(game, moment) {
-  const { ply, mine, reason } = moment;
+export function arrowOf(moment) {
   const isMissed = missesSomething(moment);
-  const uci = isMissed ? reason.bestUci : reason.replyUci;
+  const uci = isMissed ? moment.reason.bestUci : moment.reason.replyUci;
   if (!uci || isFair(moment)) return null;
-  const mover = colourToMove(ply);
-  const piece = new Chess(game.positions[ply + 1]).get(uci.slice(0, 2));
-  if (piece?.color !== (isMissed ? mover : opposite(mover))) return null;
-  return { uci, tone: isMissed === mine ? "good" : "bad" };
+  return { uci, tone: isMissed === moment.mine ? "good" : "bad" };
 }
 
 export function losingMove({ isFinal }, { before }) {

@@ -124,7 +124,7 @@ function describeOwn(text, game, analysis) {
     isFlipped: game.side === "black",
     move: moveName(game, moment.ply),
     uci: game.moves[moment.ply].uci,
-    arrow: arrowOf(game, moment),
+    arrow: arrowOf(moment),
     isGood: toneOf(moment) === "good",
     headline: describeHeadline(text, game, analysis),
     why: describeReason(text, game, moment, analysis.level),

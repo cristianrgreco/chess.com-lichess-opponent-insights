@@ -1,5 +1,5 @@
 import { encodeGame } from "@insights/handoff.js";
-import { findFact, isAboutOneMove } from "@insights/hook.js";
+import { findFact, isAboutOneMove, isMissedPiece } from "@insights/hook.js";
 
 const STOCKFISH = "stockfish";
 const RULES = "rules";
@@ -8,11 +8,25 @@ const linkTo = (game, reader) =>
   `${import.meta.env.VITE_SITE_URL}/${game.site}/${game.id}#${encodeGame(game)}&card=${reader}`;
 const linkToMove = (game, reader, move) => `${linkTo(game, reader)}&from=card&move=${move}`;
 
+function showBoard(game, ply, tone) {
+  const last = game.moves[ply - 1];
+  return { position: game.positions[ply], played: last ? { uci: last.uci, tone } : null };
+}
+
+function showMissedPiece(game, { kind, ply, arrow }) {
+  const isYours = kind === "missedPiece";
+  return {
+    ...showBoard(game, ply + 1, isYours ? "bad" : "good"),
+    arrow: { uci: arrow, tone: isYours ? "good" : "bad" },
+  };
+}
+
 export function createHookCard(game, hook) {
   return {
     hook,
-    position: game.positions[Math.min(hook.ply, game.positions.length - 1)],
-    arrow: hook.arrow ? { uci: hook.arrow, tone: hook.kind === "missedPiece" ? "good" : "bad" } : null,
+    ...(isMissedPiece(hook)
+      ? showMissedPiece(game, hook)
+      : { ...showBoard(game, Math.min(hook.ply, game.positions.length - 1), "on"), arrow: null }),
     side: game.side,
     address: `${linkTo(game, STOCKFISH)}&from=card`,
   };
@@ -25,7 +39,7 @@ export function createFactCard(game) {
   return { ...createHookCard(game, fact), address };
 }
 
-export function createStoryCard(game, { words, ply, move, arrow }) {
+export function createStoryCard(game, { words, ply, tone, move, arrow }) {
   const address = move === null ? linkTo(game, STOCKFISH) : linkToMove(game, STOCKFISH, move);
-  return { words, position: game.positions[ply], arrow, side: game.side, address };
+  return { words, ...showBoard(game, ply, tone), arrow, side: game.side, address };
 }

@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { Chess } from "chess.js";
+import { isMissedPiece } from "@insights/hook.js";
+import { turnOf } from "@site/game/moments.js";
+import { markMove } from "@site/game/puzzle.js";
+import { describeBoard, showMoment } from "@site/game/view.js";
 import { LANGUAGES } from "@site/text/index.js";
 import { chooseCard } from "@/offscreen/choose-card.js";
 import { listHeadlines } from "../../headlines.js";
@@ -37,10 +40,34 @@ test("only says that a piece was missed when the engine agrees", () => {
   }
 });
 
-test("points at a piece that's really there", () => {
-  for (const { game, analysis } of analysed) {
-    const { position, arrow } = chooseCard(game, analysis, "en");
-    if (arrow) expect(new Chess(position).get(arrow.uci.slice(0, 2))).toBeTruthy();
+test("draws the same board as the website does once the answer is known", () => {
+  const stories = analysed
+    .map(({ game, analysis }) => ({ game, turn: turnOf(analysis), card: chooseCard(game, analysis, "en") }))
+    .filter(({ turn, card }) => !card.hook && turn);
+
+  expect(stories.length).toBeGreaterThan(20);
+  for (const { game, turn, card } of stories) {
+    const { fen, marks, arrows } = describeBoard(game, showMoment(turn), turn, true);
+    expect(card.position).toEqual(fen);
+    expect(markMove(card.played.uci, card.played.tone)).toEqual(marks);
+    expect([card.arrow].filter(Boolean)).toEqual(arrows);
+  }
+});
+
+test("marks the move that missed a piece, and points at the one that took it", () => {
+  const missed = analysed
+    .map(({ game, analysis }) => ({ game, card: chooseCard(game, analysis, "en") }))
+    .filter(({ card }) => isMissedPiece(card.hook));
+
+  expect(new Set(missed.map(({ card }) => card.hook.kind)).size).toBe(2);
+  for (const { game, card } of missed) {
+    const { ply, arrow, kind } = card.hook;
+    const [playedTone, arrowTone] = kind === "missedPiece" ? ["bad", "good"] : ["good", "bad"];
+    expect(card).toMatchObject({
+      position: game.positions[ply + 1],
+      played: { uci: game.moves[ply].uci, tone: playedTone },
+      arrow: { uci: arrow, tone: arrowTone },
+    });
   }
 });
 

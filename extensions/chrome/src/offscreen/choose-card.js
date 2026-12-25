@@ -1,5 +1,5 @@
 import { moveNumber } from "@insights/board.js";
-import { arrowOf, isFound, turnOf } from "@site/game/moments.js";
+import { arrowOf, isFound, toneOfMark, turnOf } from "@site/game/moments.js";
 import { describeDecision, describeHeadline } from "@site/text/describe.js";
 import { createText } from "@site/text/index.js";
 import { createHookCard, createStoryCard } from "@/postgame/create-card.js";
@@ -38,7 +38,8 @@ export function chooseCard(game, analysis, language) {
       button: turn && !isFound(game, turn) ? text.t("seeMove", { number: moveNumber(turn.ply) }) : text.t("seeGame"),
     },
     ply: turn ? turn.ply + 1 : game.positions.length - 1,
+    tone: turn ? toneOfMark(turn) : "on",
     move: turn?.ply ?? null,
-    arrow: (turn && arrowOf(game, turn)) || null,
+    arrow: turn && arrowOf(turn),
   });
 }
