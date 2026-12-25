@@ -30,6 +30,12 @@ const contrastOf = (a, b) => {
 
 export const inkOn = (colour) => (contrastOf(DARK_INK, colour) >= contrastOf(LIGHT_INK, colour) ? DARK_INK : LIGHT_INK);
 
+export const MARKS = {
+  on: ["#f3dd8a", "#c6ae4e"],
+  good: ["#97d8ca", "#4c9f8f"],
+  bad: ["#f19a84", "#cd6c55"],
+};
+
 export const ARROWS = {
   chesscom: {
     colours: { good: "#9fcf3f", bad: "#f8553f" },

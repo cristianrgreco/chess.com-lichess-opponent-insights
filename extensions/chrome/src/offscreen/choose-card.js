@@ -1,5 +1,5 @@
 import { moveNumber } from "@insights/board.js";
-import { arrowOf, isFound, missesSomething, turnOf } from "@site/game/moments.js";
+import { arrowOf, isFound, toneOfMark, turnOf } from "@site/game/moments.js";
 import { describeDecision, describeHeadline } from "@site/text/describe.js";
 import { createText } from "@site/text/index.js";
 import { createHookCard, createStoryCard } from "@/postgame/create-card.js";
@@ -26,8 +26,6 @@ function isBigEnough(gain, ply, analysis) {
   return gain >= CLEARLY_BETTER && isTheStory;
 }
 
-const positionToShow = (turn) => (missesSomething(turn) ? turn.ply : turn.ply + 1);
-
 export function chooseCard(game, analysis, language) {
   if (isHookWorthShowing(game, analysis)) return createHookCard(game, analysis.hook);
   const text = createText(language);
@@ -39,7 +37,8 @@ export function chooseCard(game, analysis, language) {
       text: reason,
       button: turn && !isFound(game, turn) ? text.t("seeMove", { number: moveNumber(turn.ply) }) : text.t("seeGame"),
     },
-    ply: turn ? positionToShow(turn) : game.positions.length - 1,
+    ply: turn ? turn.ply + 1 : game.positions.length - 1,
+    tone: turn ? toneOfMark(turn) : "on",
     move: turn?.ply ?? null,
     arrow: turn && arrowOf(turn),
   });

@@ -8,6 +8,10 @@
         "button": "See move 14"
       },
       "position": "r1bq1bB1/ppp1k3/2np4/4p2n/1P2P2p/PN1P3P/2P2RP1/RNB3K1 w - - 0 15",
+      "played": {
+        "uci": "d7d6",
+        "tone": "bad"
+      },
       "arrow": {
         "uci": "c1g5",
         "tone": "bad"
@@ -22,6 +26,10 @@
         "button": "Показать ход 14"
       },
       "position": "r1bq1bB1/ppp1k3/2np4/4p2n/1P2P2p/PN1P3P/2P2RP1/RNB3K1 w - - 0 15",
+      "played": {
+        "uci": "d7d6",
+        "tone": "bad"
+      },
       "arrow": {
         "uci": "c1g5",
         "tone": "bad"

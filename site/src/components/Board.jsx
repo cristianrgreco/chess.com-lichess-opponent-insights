@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { columnOf, followPieces, readPieces, rowOf, squareName } from "@/board/pieces.js";
-import { ARROWS, drawArrow, inkOn } from "@/board/colours.js";
+import { ARROWS, drawArrow, inkOn, MARKS } from "@/board/colours.js";
 import { useBoardColours } from "@/hooks/useBoards.js";
 import { useText } from "@/hooks/useText.js";
 import "./Board.css";
@@ -12,6 +12,13 @@ const SQUARES = Array.from({ length: 64 }, (_, i) => ({
   name: squareName(i % 8, Math.floor(i / 8)),
   isDark: (Math.floor(i / 8) + i) % 2 === 1,
 }));
+
+const MARK_COLOURS = Object.fromEntries(
+  Object.entries(MARKS).flatMap(([tone, [light, dark]]) => [
+    [`--mark-${tone}`, light],
+    [`--mark-${tone}-dark`, dark],
+  ]),
+);
 
 const pictureOf = (code) => `/pieces/${code === code.toUpperCase() ? "w" : "b"}${code.toUpperCase()}.svg`;
 
@@ -92,7 +99,13 @@ export function Board({
       className={["board", onPick && "board--playable", dragging?.isMoving && "board--dragging"]
         .filter(Boolean)
         .join(" ")}
-      style={{ "--square": light, "--square-dark": dark, "--ink-on-light": inkOn(light), "--ink-on-dark": inkOn(dark) }}
+      style={{
+        "--square": light,
+        "--square-dark": dark,
+        "--ink-on-light": inkOn(light),
+        "--ink-on-dark": inkOn(dark),
+        ...MARK_COLOURS,
+      }}
       onPointerDown={(event) => {
         if (prompt) setReadPrompt(prompt.key);
         startDrag(event);

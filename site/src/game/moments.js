@@ -12,6 +12,7 @@ export const isFound = (game, { ply, mine, reason }) => !mine && game.moves[ply 
 export const isFair = ({ reason }) => reason.kind === "notAMistake";
 export const missesSomething = ({ reason }) => reason.kind.startsWith("misses");
 export const toneOf = ({ before, after }) => (after >= before ? "good" : "bad");
+export const toneOfMark = (moment) => (isFair(moment) ? "on" : toneOf(moment));
 export const isSmall = ({ isTurn, isOnCard, reason }) => !isTurn && !isOnCard && reason.kind === "better";
 
 export function isMissedMate({ ply, reason }, { hook }) {

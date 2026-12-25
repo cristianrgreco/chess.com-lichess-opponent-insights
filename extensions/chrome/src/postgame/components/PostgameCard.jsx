@@ -8,14 +8,14 @@ import { fitsBesideTheBoard } from "@/postgame/fits-beside-the-board.js";
 
 export default function PostgameCard({ card, site, stacks = "never", isShort = false, onCloseRating = null }) {
   if (card.isReading) return <PostgameOutline isStacked={stacks === "always"} />;
-  const { position, side, arrow, address, colours, isLink } = card;
+  const { position, side, played, arrow, address, colours, isLink } = card;
   const { title, text, button } = describeCard(card);
   const isStacked = stacks === "always" || (stacks === "when-long" && !fitsBesideTheBoard({ title, text }, locale));
   return (
     <div className={`ca_postgame ${isLink ? "ca_postgame--link" : isStacked ? "ca_postgame--stacked" : ""}`}>
       <h2>{title}</h2>
       <div className="ca_postgame__body">
-        {!isLink && <Position fen={position} side={side} site={site} colours={colours} arrow={arrow} />}
+        {!isLink && <Position fen={position} side={side} site={site} colours={colours} played={played} arrow={arrow} />}
         <p>{text}</p>
       </div>
       <a className="ca_button" href={address} target="_blank" rel="noopener">

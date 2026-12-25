@@ -37,27 +37,27 @@
 }
 
 .square--on {
-  background: #f3dd8a;
+  background: var(--mark-on);
 }
 
 .square--on.square--dark {
-  background: #c6ae4e;
+  background: var(--mark-on-dark);
 }
 
 .square--bad {
-  background: #f19a84;
+  background: var(--mark-bad);
 }
 
 .square--bad.square--dark {
-  background: #cd6c55;
+  background: var(--mark-bad-dark);
 }
 
 .square--good {
-  background: #97d8ca;
+  background: var(--mark-good);
 }
 
 .square--good.square--dark {
-  background: #4c9f8f;
+  background: var(--mark-good-dark);
 }
 
 .square:focus-visible {

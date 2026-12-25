@@ -1,6 +1,6 @@
 import { isMine } from "@insights/game.js";
 import { findObjection } from "./lines.js";
-import { arrowOf, isFair, missesSomething, openingMoment, toneOf } from "./moments.js";
+import { arrowOf, missesSomething, openingMoment, toneOfMark } from "./moments.js";
 import { canContinueFrom, describeLineBoard, describePuzzleBoard, markMove, startPuzzle } from "./puzzle.js";
 import { mateQuiz } from "./quiz.js";
 
@@ -41,7 +41,7 @@ export function describeBoard(game, view, moment, isRevealed) {
   const { position } = view;
   const last = game.moves[position - 1];
   const isMoment = moment?.ply === position - 1;
-  const tone = isMoment && !isFair(moment) ? toneOf(moment) : "on";
+  const tone = isMoment ? toneOfMark(moment) : "on";
   const isAnswer = moment && !moment.mine !== missesSomething(moment);
   const arrow = isMoment && (isRevealed || !isAnswer) && arrowOf(moment);
   return {
