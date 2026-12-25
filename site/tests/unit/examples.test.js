@@ -19,7 +19,7 @@ test.each(EXAMPLES.map((example) => [idOf(example), example]))(
       expect(text.has(outcome)).toBe(true);
     }
     expect(outcome).toEqual(game.result === "drew" ? "drew" : `row_${game.result}_${game.ending}`);
-    expect(arrow).toEqual(arrowOf(game, turn));
+    expect(arrow).toEqual(arrowOf(turn));
     expect({ move, before, after, fen }).toEqual({
       move: moveName(game, turn.ply),
       before: Math.round(turn.before),

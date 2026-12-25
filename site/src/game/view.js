@@ -43,7 +43,7 @@ export function describeBoard(game, view, moment, isRevealed) {
   const isMoment = moment?.ply === position - 1;
   const tone = isMoment && !isFair(moment) ? toneOf(moment) : "on";
   const isAnswer = moment && !moment.mine !== missesSomething(moment);
-  const arrow = isMoment && (isRevealed || !isAnswer) && arrowOf(game, moment);
+  const arrow = isMoment && (isRevealed || !isAnswer) && arrowOf(moment);
   return {
     fen: game.positions[position],
     marks: last ? markMove(last.uci, tone) : {},

@@ -10,7 +10,7 @@ test("offers the lost game's turning move again", async () => {
   const turn = turnOf(analysis);
 
   expect(quizOf(game, analysis, turn)).toMatchObject({ ply: 26, played: "Nb5" });
-  expect(arrowOf(game, turn)).toEqual({ uci: "c2a4", tone: "bad" });
+  expect(arrowOf(turn)).toEqual({ uci: "c2a4", tone: "bad" });
   expect(bestLineOf(game, analysis, turn)).toMatchObject({ start: 26, tone: "good" });
   expect(replyLineOf(game, analysis, turn)).toMatchObject({ start: 27, tone: "bad" });
 });

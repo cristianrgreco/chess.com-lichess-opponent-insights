@@ -32,7 +32,6 @@ export function chooseCard(game, analysis, language) {
   if (isHookWorthShowing(game, analysis)) return createHookCard(game, analysis.hook);
   const text = createText(language);
   const turn = turnOf(analysis);
-  const position = turn ? positionToShow(turn) : game.positions.length - 1;
   const [reason] = describeDecision(text, game, analysis).sentences;
   return createStoryCard(game, {
     words: {
@@ -40,8 +39,8 @@ export function chooseCard(game, analysis, language) {
       text: reason,
       button: turn && !isFound(game, turn) ? text.t("seeMove", { number: moveNumber(turn.ply) }) : text.t("seeGame"),
     },
-    ply: position,
+    ply: turn ? positionToShow(turn) : game.positions.length - 1,
     move: turn?.ply ?? null,
-    arrow: turn && arrowOf(game, turn, position),
+    arrow: turn && arrowOf(turn),
   });
 }
