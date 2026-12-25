@@ -1,4 +1,4 @@
-import { Fragment, useEffect } from "react";
+import { useEffect } from "react";
 import { usePointer } from "@/hooks/usePointer.js";
 import { findMoves } from "@/text/find-moves.js";
 import "./MoveText.css";
@@ -8,7 +8,7 @@ export function MoveText({ children }) {
 
   useEffect(() => () => point?.(null), [point, children]);
 
-  if (!point) return children;
+  if (!point) return <span>{children}</span>;
   return findMoves(children).map(({ text, square }, i) =>
     square ? (
       <span
@@ -21,7 +21,7 @@ export function MoveText({ children }) {
         {text}
       </span>
     ) : (
-      <Fragment key={i}>{text}</Fragment>
+      <span key={i}>{text}</span>
     ),
   );
 }
