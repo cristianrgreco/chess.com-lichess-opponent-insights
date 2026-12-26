@@ -12,6 +12,12 @@
   },
   "content_scripts": [
     {
+      "js": ["src/chesscom/page-user.iife.js"],
+      "matches": ["https://www.chess.com/*"],
+      "run_at": "document_end",
+      "world": "MAIN"
+    },
+    {
       "js": ["src/main.jsx"],
       "matches": ["https://lichess.org/*", "https://www.chess.com/*"]
     }

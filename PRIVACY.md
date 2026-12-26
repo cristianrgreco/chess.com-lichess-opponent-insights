@@ -15,7 +15,7 @@ When you start a game, open a game between players on Chess.com, or open one of 
 - the game's speed, such as blitz
 - on Lichess, the access token you get by connecting your account
 
-It doesn't send your moves or the position on the board, or your own username once it knows it. On Chess.com it learns your username when you finish a game. Until then, if you're the player at the top of the board, yours is the username it sends.
+It doesn't send your own username, your moves or the position on the board. It reads your username from the Chess.com or Lichess page you're signed in to, only to tell you from your opponent and your games from other people's.
 
 ## After your game
 
@@ -38,7 +38,6 @@ The Lichess token is passed on to Lichess and never logged or stored by the API.
 Chrome's extension storage keeps:
 
 - your Lichess access token, so you don't have to connect every time
-- your Chess.com username, once you've finished a game, so that it can tell you from your opponent, whichever way the board is turned, and knows your games when you open them again. We never receive this saved copy
 - how you left our panel, so it looks the same next time: whether it was open, and which of its own views was showing, such as Results or Openings. This is never about your browser's tabs or the pages you visit
 - how many games you've finished, up to five, after which it shows a link to rate it, and whether you've closed that. We never receive either, or know whether you clicked
 

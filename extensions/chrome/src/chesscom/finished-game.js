@@ -1,5 +1,5 @@
 import { otherSide } from "@insights/board.js";
-import { findPlaces, readName } from "@/chesscom/read-name.js";
+import { readPlayers } from "@/chesscom/players.js";
 
 const PLAYER_CONTROLS = ".resign-button-component, .draw-button-component";
 const MAIN_LINE = /^0-\d+$/;
@@ -24,14 +24,14 @@ function findWinner(document) {
   return /^(?:½|1\/2)/.test(result ?? "") ? "nobody" : null;
 }
 
-export function readFinishedChesscomGame(document, location, { wasPlaying, username = null }) {
+export function readFinishedChesscomGame(document, location) {
   const winner = findWinner(document);
-  const places = findPlaces(document, username);
-  const side = readSide(document, places.you);
+  const players = readPlayers(document);
   const id = getChesscomGameId(location);
-  if (!winner || !side || id === null || !isOwnGame(document, { winner, side, wasPlaying, isYourName: places.isKnown }))
-    return null;
+  if (!winner || !players?.isYourGame || id === null) return null;
 
+  const { you, opponent } = players;
+  const { side } = you;
   const moves = readMoves(document);
   const result = winner === "nobody" ? "drew" : winner === side ? "won" : "lost";
   return {
@@ -40,25 +40,11 @@ export function readFinishedChesscomGame(document, location, { wasPlaying, usern
     side,
     result,
     ending: readEnding(document, { result, side, lastMove: moves.at(-1) ?? "" }),
-    players: { you: readPlayer(document, places.you), opponent: readPlayer(document, places.opponent) },
+    players: { you: withRating(you), opponent: withRating(opponent) },
     moves,
     spent: readTimes(document),
     finalClocks: ["white", "black"].map((colour) => readClock(document, colour)),
   };
-}
-
-function readSide(document, place) {
-  const clock = document.querySelector(`.clock-${place}`);
-  if (clock?.classList.contains("clock-white")) return "white";
-  return clock?.classList.contains("clock-black") ? "black" : null;
-}
-
-function isOwnGame(document, { winner, side, wasPlaying, isYourName }) {
-  if (document.documentElement.classList.contains("user-logged-out")) return false;
-  const header = document.querySelector(".game-over-modal-header-component");
-  const hasWon = header && !header.matches(".game-over-modal-header-whiteWon, .game-over-modal-header-blackWon");
-  if (wasPlaying) return !header || winner === "nobody" || hasWon === (winner === side);
-  return isYourName || (Boolean(hasWon) && winner === side);
 }
 
 function readMoves(document) {
@@ -82,15 +68,11 @@ function readClock(document, colour) {
   return parts ? parts.split(":").reduce((total, part) => total * 60 + Number(part), 0) : NaN;
 }
 
-function readPlayer(document, place) {
-  const player = document.querySelector(`.player-${place}`);
-  const rating = player
-    ?.querySelector(".rating-score-rating, [class*='cc-user-rating']")
+function withRating({ element, name }) {
+  const rating = element
+    .querySelector(".rating-score-rating, [class*='cc-user-rating']")
     ?.textContent.match(/\d+/)?.[0];
-  return {
-    name: readName(document, place),
-    rating: rating ? Number(rating) : null,
-  };
+  return { name, rating: rating ? Number(rating) : null };
 }
 
 function readEnding(document, { result, side, lastMove }) {

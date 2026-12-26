@@ -1,9 +1,8 @@
 import { isChesscomGameOver, isPlayingOnChesscom, readFinishedChesscomGame } from "@/chesscom/finished-game.js";
 import { finishedGame, readChesscomEnd, writeChesscomModal, writeChesscomMoves } from "../../finished-games.js";
-import { loadPage } from "../page-fixtures.js";
+import { loadPage, signIn, turnChesscomBoard } from "../page-fixtures.js";
 
 const LOCATION = { pathname: "/game/live/123456789" };
-const OPPOSITE_PLACES = { top: "bottom", bottom: "top" };
 
 function loadFinishedPage(game, { modal = true, language = "en", change = (end) => end } = {}) {
   const end = change(readChesscomEnd(game));
@@ -19,10 +18,11 @@ function loadFinishedPage(game, { modal = true, language = "en", change = (end) 
   page
     .querySelector(".player-bottom .cc-user-block-component")
     .insertAdjacentHTML("beforeend", `<span class="rating-score-rating">${game.ratings.you}</span>`);
+  signIn(page);
   return page;
 }
 
-const read = (page, wasPlaying = true) => readFinishedChesscomGame(page, LOCATION, { wasPlaying });
+const read = (page) => readFinishedChesscomGame(page, LOCATION);
 
 test("knows when a game is being played, and when it's over", () => {
   const playing = loadPage("chesscom-game.html");
@@ -92,64 +92,47 @@ test("ignores moves from a variation", () => {
 });
 
 describe("whose game it was", () => {
-  const won = finishedGame("missedMate").result === "won" ? "missedMate" : "whatWon";
+  const finishedPage = () => loadFinishedPage(finishedGame("heldUntil"));
 
-  test("is yours when you could resign", () => {
-    expect(read(loadFinishedPage(finishedGame("heldUntil")))).not.toBeNull();
+  test("is yours when either player has your name, in any case", () => {
+    const page = finishedPage();
+    const game = read(page);
+    signIn(page, "myuser");
+
+    expect(read(page)).toEqual(game);
   });
 
-  test("is yours when Chess.com says that you won", () => {
-    expect(read(loadFinishedPage(finishedGame(won)), false)).not.toBeNull();
+  test("reads the same when the board is turned", () => {
+    const page = finishedPage();
+    const game = read(page);
+
+    turnChesscomBoard(page);
+
+    expect(game.players.you.name).toEqual("MyUser");
+    expect(read(page)).toEqual(game);
   });
 
-  test("isn't yours when Chess.com names the colour that won", () => {
-    const page = loadFinishedPage(finishedGame(won), {
-      change: (end) => ({ ...end, headerClass: "game-over-modal-header-whiteWon" }),
-    });
-
-    expect(read(page, false)).toBeNull();
-  });
-
-  test("isn't known when you only watched it being lost", () => {
-    expect(read(loadFinishedPage(finishedGame("heldUntil")), false)).toBeNull();
-  });
-
-  test("is yours after a reload when the name is yours, in any case", () => {
-    const page = loadFinishedPage(finishedGame("heldUntil"));
-
-    expect(readFinishedChesscomGame(page, LOCATION, { wasPlaying: false, username: "myuser" })).not.toBeNull();
-    expect(readFinishedChesscomGame(page, LOCATION, { wasPlaying: false, username: "Stranger" })).toBeNull();
-  });
-
-  test.each([true, false])("reads your side of the board when it's turned round (playing: %s)", (wasPlaying) => {
-    const readAsMyUser = (page) => readFinishedChesscomGame(page, LOCATION, { wasPlaying, username: "MyUser" });
-    const page = loadFinishedPage(finishedGame("heldUntil"));
-    const expected = readAsMyUser(page);
-
-    for (const element of page.querySelectorAll(".player-component, .clock-component")) {
-      element.className = element.className.replace(/(?<=-)(?:top|bottom)/, (place) => OPPOSITE_PLACES[place]);
-    }
-
-    expect(expected.players.you.name).toEqual("MyUser");
-    expect(readAsMyUser(page)).toEqual(expected);
-  });
-
-  test("isn't read at all without the game's number", () => {
-    expect(
-      readFinishedChesscomGame(loadFinishedPage(finishedGame(won)), { pathname: "/play/online" }, { wasPlaying: true }),
-    ).toBeNull();
-  });
-
-  test("isn't read when it can't tell which side was yours", () => {
-    const page = loadFinishedPage(finishedGame(won));
-    page.querySelector(".clock-bottom").classList.remove("clock-white", "clock-black");
+  test("isn't yours when neither player has your name", () => {
+    const page = finishedPage();
+    signIn(page, "Stranger");
 
     expect(read(page)).toBeNull();
   });
 
   test("isn't yours when you're signed out", () => {
-    const page = loadFinishedPage(finishedGame(won));
-    page.documentElement.classList.add("user-logged-out");
+    const page = finishedPage();
+    delete page.documentElement.dataset.caUsername;
+
+    expect(read(page)).toBeNull();
+  });
+
+  test("isn't read at all without the game's number", () => {
+    expect(readFinishedChesscomGame(finishedPage(), { pathname: "/play/online" })).toBeNull();
+  });
+
+  test("isn't read when it can't tell which side was yours", () => {
+    const page = finishedPage();
+    page.querySelector(".clock-bottom").classList.remove("clock-white", "clock-black");
 
     expect(read(page)).toBeNull();
   });

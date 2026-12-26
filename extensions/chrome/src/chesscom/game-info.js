@@ -1,44 +1,35 @@
-import { findPlaces, readName } from "@/chesscom/read-name.js";
+import { readPlayers } from "@/chesscom/players.js";
 
 const GAME_TYPES = new Set(["bullet", "blitz", "rapid"]);
 const GUEST_PATTERN = /^Guest\d+$/;
 const GAME_PATH = /^\/(?:live\/|daily\/)?game\//;
 const BOT_PATH = /^\/(?:game|play)\/computer(?:\/|$)/;
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]+$/;
-const OUTGOING_PLAYER = ".player-playerContent.v-leave-active";
 
 export function isChesscomGamePage(location) {
   return GAME_PATH.test(location.pathname);
 }
 
-export function getChesscomGameInfo(document, location, ownUsername = null) {
+export function getChesscomGameInfo(document, location) {
   const isAgainstBot = BOT_PATH.test(location.pathname);
   if (!isAgainstBot && !isChesscomGamePage(location)) {
     return null;
   }
 
-  if (document.querySelector(OUTGOING_PLAYER)) {
-    return null;
-  }
-
-  const places = findPlaces(document, ownUsername);
-  const opponent = readName(document, places.opponent);
-  const user = readName(document, places.you);
-  const opponentClock = document.querySelector(`.player-${places.opponent} .clock-${places.opponent}`);
+  const opponent = readPlayers(document)?.opponent;
   const gameType = getGameType(document);
 
-  if (!opponent || !user || !opponentClock || !GAME_TYPES.has(gameType)) {
+  if (!opponent || !GAME_TYPES.has(gameType)) {
     return null;
   }
 
-  const opponentIsGuest = GUEST_PATTERN.test(opponent);
-  if (!opponentIsGuest && !hasCountryFlag(document.querySelector(`.player-${places.opponent}`))) {
+  const opponentIsGuest = GUEST_PATTERN.test(opponent.name);
+  if (!opponentIsGuest && !hasCountryFlag(opponent.element)) {
     return null;
   }
 
-  const opponentColour = opponentClock.classList.contains("clock-white") ? "white" : "black";
-  const canLookUpOpponent = !isAgainstBot && !opponentIsGuest && USERNAME_PATTERN.test(opponent);
-  return { user, opponent, opponentColour, gameType, canLookUpOpponent };
+  const canLookUpOpponent = !isAgainstBot && !opponentIsGuest && USERNAME_PATTERN.test(opponent.name);
+  return { opponent: opponent.name, opponentColour: opponent.side, gameType, canLookUpOpponent };
 }
 
 function hasCountryFlag(player) {
