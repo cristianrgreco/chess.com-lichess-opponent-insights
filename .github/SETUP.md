@@ -35,9 +35,20 @@ Run the commands from the root of the repository. They need the [GitHub CLI](htt
 
    See [the rules on `main`](#the-rules-on-main) for what they do and how to check them.
 
-5. **Add the picture that links to the repository show**: under **Settings → General → Social preview**, upload [`hero.png`](../extensions/chrome/readme/hero.png). GitHub has no command for it.
+5. **Describe the repository**, with a link to the website, whose home page introduces the extension too:
 
-6. **Turn on the Sponsor button**, which reads [`FUNDING.yml`](FUNDING.yml) from `main`:
+   ```bash
+   gh repo edit \
+     --description "Know your opponent before a Chess.com or Lichess game, and find its turning point after. A Chrome extension and a free website." \
+     --homepage "https://chessgameinsights.com" \
+     --add-topic chess,lichess,chess-com,chess-analysis,stockfish,chrome-extension
+   ```
+
+   It worked if **About**, on the repository's page, shows all three.
+
+6. **Add the picture that links to the repository show**: under **Settings → General → Social preview**, upload [`hero.png`](../extensions/chrome/readme/hero.png). GitHub has no command for it.
+
+7. **Turn on the Sponsor button**, which reads [`FUNDING.yml`](FUNDING.yml) from `main`:
 
    ```bash
    gh api graphql -F id="$(gh repo view --json id --jq .id)" -f query='mutation($id: ID!) { updateRepository(input: { repositoryId: $id, hasSponsorshipsEnabled: true }) { repository { hasSponsorshipsEnabled } } }'
