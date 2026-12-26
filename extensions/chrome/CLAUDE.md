@@ -39,7 +39,9 @@ Not every opponent is a player whose games can be looked up. Looking up the wron
 
 - `findPlaces` finds the user by name, for the panel and the card alike. The name is saved when they finish a game (`own-username.js`), because nothing on the page says who the user is, at least when signed out (December 2026). Don't take it from the bottom of the board when a game starts: that's often the opponent.
 - Until a name is saved, and in games between others, the opponent is whoever is at the top, as `PRIVACY.md` says.
-- `watchChesscomGame` waits for the page to stop changing (`SETTLING_MS`) before it looks up anyone else. Turning the board changes the clocks first and the names a moment later, so in between the page pairs a name with the wrong colour. Someone who held the key down also sent several lookups a second.
+- When the players change places, the clocks and their colours change at once, but the names only after a transition. It waits for animation frames, which stop in a background tab, so an old name can stay next to a new colour for minutes. `getChesscomGameInfo` reads nothing while the old names are marked as leaving (`v-leave-active`). Don't replace that with a delay.
+- `watchChesscomGame` then waits until the board stops turning (`SETTLING_MS`) before it looks up anyone else. That only saves lookups: in somebody else's game, holding `x` down sent several a second.
+- Nothing better pairs the name with the colour (checked in December 2026). The page's title says "White vs Black", but by Chess.com's own code not while a live game is on, and it's translated.
 
 On Chess.com, `getChesscomGameInfo` alone decides who can be looked up. It only reads names once the address is a game's, because the address is what tells a bot from a player.
 

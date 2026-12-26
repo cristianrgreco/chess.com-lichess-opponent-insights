@@ -5,6 +5,7 @@ const GUEST_PATTERN = /^Guest\d+$/;
 const GAME_PATH = /^\/(?:live\/|daily\/)?game\//;
 const BOT_PATH = /^\/(?:game|play)\/computer(?:\/|$)/;
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]+$/;
+const OUTGOING_PLAYER = ".player-playerContent.v-leave-active";
 
 export function isChesscomGamePage(location) {
   return GAME_PATH.test(location.pathname);
@@ -13,6 +14,10 @@ export function isChesscomGamePage(location) {
 export function getChesscomGameInfo(document, location, ownUsername = null) {
   const isAgainstBot = BOT_PATH.test(location.pathname);
   if (!isAgainstBot && !isChesscomGamePage(location)) {
+    return null;
+  }
+
+  if (document.querySelector(OUTGOING_PLAYER)) {
     return null;
   }
 

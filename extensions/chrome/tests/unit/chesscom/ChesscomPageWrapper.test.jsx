@@ -38,9 +38,21 @@ function swapClocks() {
   }
 }
 
+const contentAt = (place) => page.querySelector(`.player-${place} .player-playerContent`);
+
+function startTurningBoard() {
+  swapClocks();
+  for (const place of ["top", "bottom"]) contentAt(place).classList.add("v-leave-from", "v-leave-active");
+}
+
+function replaceName(place, name) {
+  nameAt(place).textContent = name;
+  contentAt(place).classList.remove("v-leave-from", "v-leave-active");
+}
+
 async function turnBoard() {
   const [top, bottom] = [nameAt("top").textContent, nameAt("bottom").textContent];
-  const stages = [swapClocks, () => (nameAt("top").textContent = bottom), () => (nameAt("bottom").textContent = top)];
+  const stages = [startTurningBoard, () => replaceName("top", bottom), () => replaceName("bottom", top)];
   for (const stage of stages) {
     await act(async () => {
       stage();
@@ -246,6 +258,13 @@ describe("when the board is turned round", () => {
 
     expect(opponents()).toEqual([["OpponentName", "white"]]);
     expect(screen.getByRole("heading", { name: "OpponentName" })).toBeInTheDocument();
+  });
+
+  test("waits for the names, however long the tab stays in the background", async () => {
+    await act(async () => startTurningBoard());
+    await settle();
+
+    expect(opponents()).toEqual([["OpponentName", "white"]]);
   });
 
   test("never looks up the player while the page loads with the board the other way round", async () => {

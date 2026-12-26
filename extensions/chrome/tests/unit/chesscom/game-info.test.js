@@ -123,6 +123,10 @@ test.each([
   ["the game type is unsupported", (html) => html.replace("game-time-blitz", "game-time-daily")],
   ["the game type is missing", (html) => html.replace(' data-glyph="game-time-blitz"', "")],
   ["the opponent is missing", (html) => html.replace(">OpponentName</span>", "></span>")],
+  [
+    "the names are about to be replaced",
+    (html) => html.replace("player-playerContent", "player-playerContent v-leave-from v-leave-active"),
+  ],
   ["the clock is missing", (html) => html.replace('<div class="clock-component clock-top clock-white">5:00</div>', "")],
 ])("returns null when %s", (_, modify) => {
   expect(getChesscomGameInfo(loadPage("chesscom-game.html", modify), GAME_ADDRESS)).toBeNull();
