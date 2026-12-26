@@ -63,6 +63,15 @@ test("the dashboard shows every metric, and only ones that exist", () => {
   expect(body).not.toMatch(/\d{12}/);
 });
 
+test("no column in the dashboard's tables is named after the field it's worked out from", () => {
+  const columns = widgets.flatMap(({ properties }) =>
+    Array.from((properties.query ?? "").matchAll(/\((\w+)\) as (\w+)/g), ([, field, name]) => ({ field, name })),
+  );
+
+  expect(columns).not.toEqual([]);
+  expect(columns.filter(({ field, name }) => field === name)).toEqual([]);
+});
+
 test("the alarms watch metrics that exist, and stay within the free allowance", () => {
   const alarms = readConfig("github-deploy.yml")
     .split(/^ {2}(?=\w+:$)/m)

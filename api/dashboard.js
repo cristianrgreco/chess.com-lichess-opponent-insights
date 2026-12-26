@@ -109,7 +109,7 @@ export const widgets = [
   table({
     title: "What gets used, by how many visitors a day in total",
     query:
-      'filter event = "use" | stats sum(isFirstToday) as visitors, sum(times) as times by name | sort visitors desc',
+      'filter event = "use" | stats sum(isFirstToday) as visitors, sum(times) as timesUsed by name | sort visitors desc',
   }),
   table({
     title: "Visitors' ratings",
@@ -125,7 +125,7 @@ export const widgets = [
     title: "Errors",
     width: THIRD,
     query:
-      'filter event = "error" | stats count(*) as times, latest(build) as build by message, where | sort times desc',
+      'filter event = "error" | stats count(*) as times, latest(build) as latestBuild by message, where | sort times desc',
   }),
   graph({
     title: "Cards opened, per day",
