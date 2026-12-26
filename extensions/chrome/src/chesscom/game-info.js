@@ -1,4 +1,4 @@
-import { readName } from "@/chesscom/read-name.js";
+import { findPlaces, readName } from "@/chesscom/read-name.js";
 
 const GAME_TYPES = new Set(["bullet", "blitz", "rapid"]);
 const GUEST_PATTERN = /^Guest\d+$/;
@@ -10,15 +10,16 @@ export function isChesscomGamePage(location) {
   return GAME_PATH.test(location.pathname);
 }
 
-export function getChesscomGameInfo(document, location) {
+export function getChesscomGameInfo(document, location, ownUsername = null) {
   const isAgainstBot = BOT_PATH.test(location.pathname);
   if (!isAgainstBot && !isChesscomGamePage(location)) {
     return null;
   }
 
-  const opponent = readName(document, "top");
-  const user = readName(document, "bottom");
-  const opponentClock = document.querySelector(".player-top .clock-top");
+  const places = findPlaces(document, ownUsername);
+  const opponent = readName(document, places.opponent);
+  const user = readName(document, places.you);
+  const opponentClock = document.querySelector(`.player-${places.opponent} .clock-${places.opponent}`);
   const gameType = getGameType(document);
 
   if (!opponent || !user || !opponentClock || !GAME_TYPES.has(gameType)) {
@@ -26,7 +27,7 @@ export function getChesscomGameInfo(document, location) {
   }
 
   const opponentIsGuest = GUEST_PATTERN.test(opponent);
-  if (!opponentIsGuest && !hasCountryFlag(document.querySelector(".player-top"))) {
+  if (!opponentIsGuest && !hasCountryFlag(document.querySelector(`.player-${places.opponent}`))) {
     return null;
   }
 
@@ -55,7 +56,7 @@ function getGameType(document) {
 
 export function hasGameInfoChanged(current, latest) {
   if (current === null) return true;
-  const isAnotherGame = ["user", "opponent", "opponentColour", "gameType"].some((key) => current[key] !== latest[key]);
+  const isAnotherGame = ["opponent", "opponentColour", "gameType"].some((key) => current[key] !== latest[key]);
   const isBotAfterAll = current.canLookUpOpponent && !latest.canLookUpOpponent;
   return isAnotherGame || isBotAfterAll;
 }

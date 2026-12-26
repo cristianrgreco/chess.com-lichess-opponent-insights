@@ -35,7 +35,13 @@ Not every opponent is a player whose games can be looked up. Looking up the wron
 - **Anything else on Chess.com** that can't be a username (letters, digits, `_` and `-`) isn't looked up either.
 - **Lichess** gives the username in the profile link's `href`, so the panel never reads a display name. Lichess bots are accounts with the BOT title and real games, so they're looked up like players. An opponent without a profile link isn't looked up.
 
-On Chess.com, `getChesscomGameInfo` alone decides this. It only reads names once the address is a game's, because the address is what tells a bot from a player.
+**The player at the bottom isn't always the user.** Players turn the board round in the middle of a game (the `x` key), and Chess.com first draws the board with White at the bottom, then turns it for a player with Black, up to a second or two later. Taking the top player as the opponent showed players their own statistics, and sent us their name. So on Chess.com:
+
+- `findPlaces` finds the user by name, for the panel and the card alike. The name is saved when they finish a game (`own-username.js`), because nothing on the page says who the user is, at least when signed out (December 2026). Don't take it from the bottom of the board when a game starts: that's often the opponent.
+- Until a name is saved, and in games between others, the opponent is whoever is at the top, as `PRIVACY.md` says.
+- `watchChesscomGame` waits for the page to stop changing (`SETTLING_MS`) before it looks up anyone else. Turning the board changes the clocks first and the names a moment later, so in between the page pairs a name with the wrong colour. Someone who held the key down also sent several lookups a second.
+
+On Chess.com, `getChesscomGameInfo` alone decides who can be looked up. It only reads names once the address is a game's, because the address is what tells a bot from a player.
 
 Keep the unit and e2e tests for each of these passing when changing how the panels find the opponent, and add any new kind to `NOT_LOOKED_UP` in `chesscom.spec.js` or `lichess.spec.js`, and to the unit tests. `test:e2e:sites` only opens a game between players, so check bot games as the `check-real-sites` skill describes. In production, a real player's 400 or 404 for a name that isn't a username usually means a new kind of opponent has got through.
 

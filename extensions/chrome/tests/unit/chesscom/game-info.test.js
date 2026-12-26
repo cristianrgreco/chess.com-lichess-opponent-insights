@@ -48,6 +48,32 @@ test("reads the opponent's colour from their clock", () => {
   expect(getChesscomGameInfo(page, GAME_ADDRESS).opponentColour).toEqual("black");
 });
 
+const turnedBoard = () =>
+  loadPage("chesscom-game.html", (html) =>
+    html
+      .replace("clock-top clock-white", "clock-top clock-black")
+      .replace("clock-bottom clock-black", "clock-bottom clock-white")
+      .replace(">OpponentName<", ">SwappedName<")
+      .replace(">MyUser<", ">OpponentName<")
+      .replace(">SwappedName<", ">MyUser<"),
+  );
+
+test.each(["MyUser", "myuser"])(
+  "finds the opponent by the player's name when the board is turned round (%s)",
+  (name) => {
+    expect(getChesscomGameInfo(turnedBoard(), GAME_ADDRESS, name)).toEqual(
+      getChesscomGameInfo(loadPage("chesscom-game.html"), GAME_ADDRESS, name),
+    );
+  },
+);
+
+test.each([null, "Stranger"])("takes the player at the top in a game between others (%s)", (name) => {
+  expect(getChesscomGameInfo(turnedBoard(), GAME_ADDRESS, name)).toMatchObject({
+    opponent: "MyUser",
+    opponentColour: "black",
+  });
+});
+
 test.each(["bullet", "rapid"])("supports %s games", (gameType) => {
   const page = loadPage("chesscom-game.html", (html) => html.replace("game-time-blitz", `game-time-${gameType}`));
 
@@ -115,6 +141,10 @@ describe("noticing that the game has changed", () => {
     expect(hasGameInfoChanged(gameInfo, { ...gameInfo })).toBe(false);
     expect(hasGameInfoChanged(gameInfo, { ...gameInfo, opponent: "c" })).toBe(true);
     expect(hasGameInfoChanged(null, gameInfo)).toBe(true);
+  });
+
+  test("ignores the player's own name, which can arrive after the opponent's", () => {
+    expect(hasGameInfoChanged(gameInfo, { ...gameInfo, user: "c" })).toBe(false);
   });
 
   test("lets an opponent turn out to be a bot, but not the other way round", () => {

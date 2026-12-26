@@ -1,5 +1,5 @@
 import { otherSide } from "@insights/board.js";
-import { readName } from "@/chesscom/read-name.js";
+import { findPlaces, readName } from "@/chesscom/read-name.js";
 
 const PLAYER_CONTROLS = ".resign-button-component, .draw-button-component";
 const MAIN_LINE = /^0-\d+$/;
@@ -26,9 +26,11 @@ function findWinner(document) {
 
 export function readFinishedChesscomGame(document, location, { wasPlaying, username = null }) {
   const winner = findWinner(document);
-  const side = readSide(document);
+  const places = findPlaces(document, username);
+  const side = readSide(document, places.you);
   const id = getChesscomGameId(location);
-  if (!winner || !side || id === null || !isOwnGame(document, { winner, side, wasPlaying, username })) return null;
+  if (!winner || !side || id === null || !isOwnGame(document, { winner, side, wasPlaying, isYourName: places.isKnown }))
+    return null;
 
   const moves = readMoves(document);
   const result = winner === "nobody" ? "drew" : winner === side ? "won" : "lost";
@@ -38,25 +40,24 @@ export function readFinishedChesscomGame(document, location, { wasPlaying, usern
     side,
     result,
     ending: readEnding(document, { result, side, lastMove: moves.at(-1) ?? "" }),
-    players: { you: readPlayer(document, "bottom"), opponent: readPlayer(document, "top") },
+    players: { you: readPlayer(document, places.you), opponent: readPlayer(document, places.opponent) },
     moves,
     spent: readTimes(document),
     finalClocks: ["white", "black"].map((colour) => readClock(document, colour)),
   };
 }
 
-function readSide(document) {
-  const clock = document.querySelector(".clock-bottom");
+function readSide(document, place) {
+  const clock = document.querySelector(`.clock-${place}`);
   if (clock?.classList.contains("clock-white")) return "white";
   return clock?.classList.contains("clock-black") ? "black" : null;
 }
 
-function isOwnGame(document, { winner, side, wasPlaying, username }) {
+function isOwnGame(document, { winner, side, wasPlaying, isYourName }) {
   if (document.documentElement.classList.contains("user-logged-out")) return false;
   const header = document.querySelector(".game-over-modal-header-component");
   const hasWon = header && !header.matches(".game-over-modal-header-whiteWon, .game-over-modal-header-blackWon");
   if (wasPlaying) return !header || winner === "nobody" || hasWon === (winner === side);
-  const isYourName = username !== null && readName(document, "bottom")?.toLowerCase() === username.toLowerCase();
   return isYourName || (Boolean(hasWon) && winner === side);
 }
 

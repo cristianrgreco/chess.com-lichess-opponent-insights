@@ -11,16 +11,53 @@ vi.mock("@/shared/api", () => ({
   fetchUserAnalytics: vi.fn(),
 }));
 
+const LONG_ENOUGH_TO_SETTLE_MS = 300;
+const BETWEEN_STAGES_MS = 60;
+const SIDES = { "clock-white": "clock-black", "clock-black": "clock-white" };
+
 const { i18n } = chrome;
 const page = document.createElement("div");
 const opponents = () => api.fetchUserAnalytics.mock.calls.map(([, name, colour]) => [name, colour]);
 const isOpen = () => document.querySelector(".ca_chesscom").dataset.open === "true";
 const clickHandle = () => act(async () => document.querySelector(".ca_chesscom__handle").click());
 
+const nameAt = (place) => page.querySelector(`.player-${place} [data-test-element='user-tagline-username']`);
+const settle = () => act(async () => vi.advanceTimersByTimeAsync(LONG_ENOUGH_TO_SETTLE_MS));
+
 async function meet(opponent) {
   await act(async () => {
-    page.querySelector(".player-top [data-test-element='user-tagline-username']").textContent = opponent;
+    nameAt("top").textContent = opponent;
   });
+  await settle();
+}
+
+function swapClocks() {
+  for (const clock of page.querySelectorAll(".clock-component")) {
+    clock.className = clock.className.replace(/clock-(?:white|black)/, (side) => SIDES[side]);
+    clock.textContent = `${clock.textContent} `;
+  }
+}
+
+async function turnBoard() {
+  const [top, bottom] = [nameAt("top").textContent, nameAt("bottom").textContent];
+  const stages = [swapClocks, () => (nameAt("top").textContent = bottom), () => (nameAt("bottom").textContent = top)];
+  for (const stage of stages) {
+    await act(async () => {
+      stage();
+      await vi.advanceTimersByTimeAsync(BETWEEN_STAGES_MS);
+    });
+  }
+}
+
+async function open({ ownUsername, change = () => {} } = {}) {
+  cleanup();
+  api.fetchUserAnalytics.mockClear();
+  const items = ownUsername ? { chesscomUsername: ownUsername } : {};
+  vi.stubGlobal("chrome", { ...chrome, storage: { local: createStorageArea(items) } });
+  page.innerHTML = loadPage("chesscom-game.html").body.innerHTML;
+  await change();
+  render(<ChesscomPageWrapper />);
+  await act(async () => {});
 }
 
 async function moveTo(path) {
@@ -28,20 +65,21 @@ async function moveTo(path) {
     window.history.pushState(null, "", path);
     navigation.dispatchEvent(new Event("currententrychange"));
   });
+  await settle();
 }
 
 beforeEach(async () => {
+  vi.useFakeTimers();
   window.history.replaceState(null, "", "/game/live/123");
   vi.stubGlobal("navigation", new EventTarget());
-  vi.stubGlobal("chrome", { i18n, storage: { local: createStorageArea() } });
+  vi.stubGlobal("chrome", { i18n });
   api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
-  page.innerHTML = loadPage("chesscom-game.html").body.innerHTML;
   document.body.append(page);
-  render(<ChesscomPageWrapper />);
-  await act(async () => {});
+  await open();
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   window.history.replaceState(null, "", "/");
 });
 
@@ -167,6 +205,7 @@ test("looks up the next opponent when Chess.com replaces the player's elements",
     next.querySelector(".clock-top").classList.replace("clock-white", "clock-black");
     player.replaceWith(next);
   });
+  await settle();
 
   expect(opponents()).toEqual([
     ["OpponentName", "white"],
@@ -189,8 +228,73 @@ test("waits for the flag while Chess.com is looking for an opponent, in any lang
   ]);
 });
 
+test("looks up the opponent once, even if the player's own name arrives later", async () => {
+  await open({ change: () => (nameAt("bottom").textContent = "Player") });
+
+  await act(async () => (nameAt("bottom").textContent = "MyUser"));
+  await settle();
+
+  expect(opponents()).toEqual([["OpponentName", "white"]]);
+});
+
+describe("when the board is turned round", () => {
+  test("keeps showing the opponent of a player it knows", async () => {
+    await open({ ownUsername: "myuser" });
+
+    await turnBoard();
+    await settle();
+
+    expect(opponents()).toEqual([["OpponentName", "white"]]);
+    expect(screen.getByRole("heading", { name: "OpponentName" })).toBeInTheDocument();
+  });
+
+  test("never looks up the player while the page loads with the board the other way round", async () => {
+    await open({ ownUsername: "MyUser", change: turnBoard });
+    expect(opponents()).toEqual([["OpponentName", "white"]]);
+
+    await turnBoard();
+    await settle();
+
+    expect(opponents()).toEqual([["OpponentName", "white"]]);
+  });
+
+  test("recognises the player from the next game on, once their name is saved", async () => {
+    await chrome.storage.local.set({ chesscomUsername: "MyUser" });
+    await moveTo("/game/live/456");
+
+    await turnBoard();
+    await settle();
+
+    expect(opponents()).toEqual([["OpponentName", "white"]]);
+  });
+
+  test("looks up the player at the top of somebody else's game, but only when the board stops turning", async () => {
+    for (let turn = 0; turn < 5; turn++) await turnBoard();
+    expect(opponents()).toEqual([["OpponentName", "white"]]);
+
+    await settle();
+
+    expect(opponents()).toEqual([
+      ["OpponentName", "white"],
+      ["MyUser", "black"],
+    ]);
+  });
+
+  test("still looks up the same opponent for a rematch with the other colour", async () => {
+    await open({ ownUsername: "MyUser" });
+
+    await act(async () => swapClocks());
+    await moveTo("/game/live/456");
+
+    expect(opponents()).toEqual([
+      ["OpponentName", "white"],
+      ["OpponentName", "black"],
+    ]);
+  });
+});
+
 describe("after a game", () => {
-  const LONG_ENOUGH_TO_SETTLE_MS = 1000;
+  const LONG_ENOUGH_FOR_THE_CARD_MS = 1000;
   const card = {
     words: { title: "It came down to move 6", text: "They took your knight.", button: "See move 6" },
     position: "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
@@ -200,7 +304,7 @@ describe("after a game", () => {
   const review = () => screen.queryByRole("region", { name: "Review" });
   let sendMessage;
 
-  async function open({ isPlaying }) {
+  async function openGame({ isPlaying }) {
     cleanup();
     page.innerHTML = loadPage("chesscom-game.html").body.innerHTML;
     if (!isPlaying) page.querySelector(".resign-button-component").remove();
@@ -214,19 +318,16 @@ describe("after a game", () => {
       page.querySelector(".resign-button-component")?.remove();
       page.insertAdjacentHTML("beforeend", writeChesscomMoves(end) + writeChesscomModal(end));
     });
-    await act(async () => vi.advanceTimersByTimeAsync(LONG_ENOUGH_TO_SETTLE_MS));
+    await act(async () => vi.advanceTimersByTimeAsync(LONG_ENOUGH_FOR_THE_CARD_MS));
   }
 
   beforeEach(async () => {
-    vi.useFakeTimers();
     window.history.replaceState(null, "", "/game/live/1");
     sendMessage = vi.fn(async ({ action }) => (action === "FIND_POSTGAME_CARD" ? card : undefined));
     const onMessage = { addListener() {}, removeListener() {} };
     vi.stubGlobal("chrome", { ...chrome, runtime: { id: "extension", onMessage, sendMessage } });
-    await open({ isPlaying: true });
+    await openGame({ isPlaying: true });
   });
-
-  afterEach(() => vi.useRealTimers());
 
   test("shows the card until the next game starts", async () => {
     await finish();
@@ -242,7 +343,7 @@ describe("after a game", () => {
 
   test("shows the card again after a reload, once it knows the player's name", async () => {
     await finish();
-    await open({ isPlaying: false });
+    await openGame({ isPlaying: false });
     expect(review()).not.toBeInTheDocument();
 
     await finish();
@@ -251,7 +352,7 @@ describe("after a game", () => {
   });
 
   test("shows no card for somebody else's game", async () => {
-    await open({ isPlaying: false });
+    await openGame({ isPlaying: false });
     await finish();
 
     expect(review()).not.toBeInTheDocument();

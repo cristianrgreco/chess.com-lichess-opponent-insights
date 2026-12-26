@@ -3,6 +3,7 @@ import { finishedGame, readChesscomEnd, writeChesscomModal, writeChesscomMoves }
 import { loadPage } from "../page-fixtures.js";
 
 const LOCATION = { pathname: "/game/live/123456789" };
+const OPPOSITE_PLACES = { top: "bottom", bottom: "top" };
 
 function loadFinishedPage(game, { modal = true, language = "en", change = (end) => end } = {}) {
   const end = change(readChesscomEnd(game));
@@ -118,6 +119,19 @@ describe("whose game it was", () => {
 
     expect(readFinishedChesscomGame(page, LOCATION, { wasPlaying: false, username: "myuser" })).not.toBeNull();
     expect(readFinishedChesscomGame(page, LOCATION, { wasPlaying: false, username: "Stranger" })).toBeNull();
+  });
+
+  test.each([true, false])("reads your side of the board when it's turned round (playing: %s)", (wasPlaying) => {
+    const readAsMyUser = (page) => readFinishedChesscomGame(page, LOCATION, { wasPlaying, username: "MyUser" });
+    const page = loadFinishedPage(finishedGame("heldUntil"));
+    const expected = readAsMyUser(page);
+
+    for (const element of page.querySelectorAll(".player-component, .clock-component")) {
+      element.className = element.className.replace(/(?<=-)(?:top|bottom)/, (place) => OPPOSITE_PLACES[place]);
+    }
+
+    expect(expected.players.you.name).toEqual("MyUser");
+    expect(readAsMyUser(page)).toEqual(expected);
   });
 
   test("isn't read at all without the game's number", () => {
