@@ -24,6 +24,8 @@ The extension's card uses files from `src/board`, `src/engine`, `src/game` and `
 ## What it says
 
 - When the player found the best answer to a slip, say so ("You took your chance") rather than sending them to look for it.
+- If they played something else, the turning point's heading is "Move 20 was the turning point", never "was your chance": their answer can be nearly as good as the best one, so it may not have been a missed chance.
+- Only the turning point has a heading in words. Every other key move's card is headed by its name ("5...Nf6"), so the move that decided the game stands out and the heading doesn't repeat the sentence below it (the user agreed, 26 December 2026).
 - Every text is in `src/text/en.js` and `ru.js`: change both. The snapshots show every sentence for 60 real games, so read the changed lines.
 - **Another language** needs `src/text/<language>.js`, its place in `LANGUAGES` (`src/text/index.js`), a font in `src/styles/tokens.css` if Archivo doesn't have its letters, the `headline` and `why` of each example in `src/pages/examples.json`, a `chesscom-<language>.png` in the extension's `readme/`, and `scripts/store-pictures.js`.
 

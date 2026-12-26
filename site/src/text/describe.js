@@ -170,11 +170,9 @@ function describeTurn(text, game, analysis, isRevealed) {
         : "turned"
       : !isGood
         ? losingMove(story, moment)
-        : story.kind === "comeback"
-          ? "turned"
-          : isFound(game, moment)
-            ? "chanceTaken"
-            : "yourChance";
+        : story.kind !== "comeback" && isFound(game, moment)
+          ? "chanceTaken"
+          : "turned";
   return {
     heading: t(heading, { number }),
     swing: describeSwing(text, moment, level),

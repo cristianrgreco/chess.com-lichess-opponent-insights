@@ -248,7 +248,6 @@ export default {
     decided: "Move {number} decided it",
     lostLead: "Move {number} gave up your lead",
     turned: "Move {number} was the turning point",
-    yourChance: "Move {number} was your chance",
     chanceTaken: "You took your chance on move {number}",
     letGo: "Move {number} let the win go",
     swing: "{before}% to {after}%",

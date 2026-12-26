@@ -276,7 +276,6 @@ export default {
     decided: "Всё решил {number}-й ход",
     lostLead: "Перевес упущен на {number}-м ходу",
     turned: "Перелом на {number}-м ходу",
-    yourChance: "Ваш шанс на {number}-м ходу",
     chanceTaken: "Вы использовали шанс на {number}-м ходу",
     letGo: "Выигрыш упущен на {number}-м ходу",
     swing: "{before}% → {after}%",
