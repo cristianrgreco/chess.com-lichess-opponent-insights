@@ -11,7 +11,8 @@ When a change alters how something looks, update everything that shows it in the
 
 1. If the website's game page or games list changed, run `npm run store-pictures` in `site/`. It builds the website, and remakes the pieces of it that the store screenshots use (`extensions/chrome/tests/e2e/pages/website`). Nothing else remakes those. It needs `npm ci` in `insights/` too.
 2. In `extensions/chrome`, with Docker running, run `npm run test:e2e:update-snapshots`. It remakes the baselines, the store screenshots, the promo tile, the README images, and the website's home page picture, which is one of those. After changing colours, run `npm run test:e2e -- --update-snapshots=all` instead, because Playwright forgives small differences and would leave the old picture.
-3. If the website's first example or its headline changed, run `npm run social-image` in `site/`, which remakes the website's link preview.
+3. If step 1 changed anything, or the website's name, logo, first example or game page did, run `npm run readme-pictures` in `site/`. It remakes the website's pictures in the README, `site/readme`.
+4. If the website's first example or its headline changed, run `npm run social-image` in `site/`, which remakes the website's link preview.
 
 ## 2. Look
 
@@ -54,6 +55,8 @@ The five screenshots are scenes made of the real interface, enlarged and set fla
 
 ## The README's pictures
 
-They're in `extensions/chrome/readme`, not in `store`, because any change there marks the next release as having a store listing to upload. `tests/e2e/readme-images.spec.js` makes them at twice the size, so that they're sharp on GitHub, and three whole pages, of which the website's home page uses the Chess.com one in the visitor's language.
+The extension's are in `extensions/chrome/readme`, not in `store`, because any change there marks the next release as having a store listing to upload. `tests/e2e/readme-images.spec.js` makes them at twice the size, so that they're sharp on GitHub, and three whole pages, of which the website's home page uses the Chess.com one in the visitor's language.
+
+The website's are in `site/readme`. `website-badge.png` has the size of the store's badge, because the two stand side by side.
 
 `chrome-web-store-badge.png` is Google's: its [rules](https://developer.chrome.com/docs/webstore/branding) allow only resizing it, and it must link to the store page.

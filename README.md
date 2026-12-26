@@ -4,24 +4,25 @@
 
 # Chess.com/Lichess Opponent Insights
 
-**Know your opponent before the first move.**
+**Know your opponent before the first move. Find the turning point after the last.**
 
-A Chrome extension that shows how your opponent plays, next to the board, when a game starts.
+A Chrome extension that shows how your opponent plays when a game starts, and a free website, [Chess Game Insights](https://chessgameinsights.com), that finds the move that decided it.
 
 <a href="https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg"><img src="extensions/chrome/readme/chrome-web-store-badge.png" alt="Available in the Chrome Web Store" height="58"></a>
+<a href="https://chessgameinsights.com"><img src="site/readme/website-badge.png" alt="Open the website, Chess Game Insights" height="58"></a>
 
 [![Version in the Chrome Web Store](https://img.shields.io/chrome-web-store/v/ldopalelffalhfdpfnljnepkglbocdgg?label=version&color=81b64c)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/releases)
 [![Chrome extension workflow](https://img.shields.io/github/actions/workflow/status/cristianrgreco/chess.com-lichess-opponent-insights/chrome-extension.yml?branch=main&label=extension)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/actions/workflows/chrome-extension.yml)
 [![API workflow](https://img.shields.io/github/actions/workflow/status/cristianrgreco/chess.com-lichess-opponent-insights/api.yml?branch=main&label=API)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/actions/workflows/api.yml)
 [![Daily live tests](https://img.shields.io/github/actions/workflow/status/cristianrgreco/chess.com-lichess-opponent-insights/live.yml?branch=main&label=daily%20live%20tests)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/actions/workflows/live.yml)
 
-[Features](#features) · [Getting started](#getting-started) · [Privacy and fair play](#privacy-and-fair-play) · [How it works](#how-it-works) · [Development](#development)
+[The extension](#the-extension) · [The website](#the-website) · [Getting started](#getting-started) · [Privacy and fair play](#privacy-and-fair-play) · [How it works](#how-it-works) · [Development](#development)
 
 </div>
 
 ![The extension's panels on Lichess and Chess.com, with an opponent's results, openings and clock habits](extensions/chrome/readme/hero.png)
 
-## Features
+## The extension
 
 <table>
   <tr>
@@ -62,7 +63,7 @@ A Chrome extension that shows how your opponent plays, next to the board, when a
   <tr>
     <td>
       <h3>The turning point of your game</h3>
-      <p>When it's over, a card shows the move that mattered most, and why. Stockfish finds it on your computer in a couple of seconds. One click opens the whole game on <a href="https://chessgameinsights.com">Chess Game Insights</a>, to try the move again and see your most common mistakes.</p>
+      <p>When it's over, a card shows the move that mattered most, and why. Stockfish finds it on your computer in a couple of seconds. One click opens the whole game on <a href="#the-website">the website</a>.</p>
     </td>
     <td><img src="extensions/chrome/readme/postgame.png" alt="You were winning until move 14: they were already threatening Bg5+, which wins a queen"></td>
   </tr>
@@ -83,14 +84,41 @@ The panel follows each site's theme, light or dark, and appears in English or Ru
   </tr>
 </table>
 
+## The website
+
+[Chess Game Insights](https://chessgameinsights.com) explains your finished games from Chess.com and Lichess. It works with or without the extension: type your username, with nothing to install and no account.
+
+<a href="https://chessgameinsights.com"><img src="site/readme/game.png" alt="A lost game on Chess Game Insights: move 14 decided it, and took the player's chances from 92% to 4%"></a>
+
+<table>
+  <tr>
+    <td width="50%">
+      <h3>Play it again, better</h3>
+      <p>See the move that decided the game, why it mattered and a better one, or find it yourself on the board.</p>
+    </td>
+    <td width="50%"><img src="site/readme/play-again.png" alt="Nf4 works: Bg5+ can't win your queen any more, and you're at 71%"></td>
+  </tr>
+  <tr>
+    <td>
+      <h3>What keeps costing you games</h3>
+      <p>The habits behind your losses, from your recent games on both sites. Then replay those positions until you find the right move.</p>
+    </td>
+    <td><img src="site/readme/habits.png" alt="Missed their threat in 5 games, and left a piece in danger in 3"></td>
+  </tr>
+</table>
+
 ## Getting started
+
+**The website:** open [chessgameinsights.com](https://chessgameinsights.com) and type your Chess.com or Lichess username.
+
+**The extension:**
 
 1. [Add the extension to Chrome](https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg).
 2. Start a game against another player.
    - **Chess.com**: the panel slides in from the right. There's nothing to set up.
    - **Lichess**: connect your Lichess account from the panel the first time, because Lichess only shares a player's games with signed-in users.
 
-It covers standard chess played on a clock: bullet, blitz and rapid on both sites, and also UltraBullet and classical on Lichess. It stays out of the way in games against Chess.com's bots and guests.
+The extension covers standard chess played on a clock: bullet, blitz and rapid on both sites, and also UltraBullet and classical on Lichess. It stays out of the way in games against Chess.com's bots and guests.
 
 ## Privacy and fair play
 
@@ -164,7 +192,7 @@ Then open `chrome://extensions`, turn on **Developer mode**, press **Load unpack
 
 ## Feedback
 
-Found a bug, or want to see something else about your opponent? [Open an issue](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/issues).
+Found a bug, or want to see something else about your opponent or your games? [Open an issue](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/issues).
 
 ---
 
