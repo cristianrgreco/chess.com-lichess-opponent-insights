@@ -1,6 +1,6 @@
 .ca_postgame {
   display: grid;
-  grid-template: "board title" 1fr "board text" 1fr "button button" auto / var(--ca-position-size) minmax(0, 1fr);
+  grid-template: "board title" "board text" ". ." 1fr "button button" / var(--ca-position-size) minmax(0, 1fr);
   gap: 0 16px;
 }
 
@@ -98,6 +98,7 @@
 }
 
 .ca_rating {
+  grid-row-start: button-end;
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
