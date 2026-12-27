@@ -1,10 +1,12 @@
 import { useEffect, useMemo } from "react";
 import { ChancesArea } from "@/components/Chart.jsx";
 import { ChoiceMenu, Choices } from "@/components/Choices.jsx";
+import { ExampleGames } from "@/components/ExampleGames.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { GamesOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
 import { Patterns } from "@/components/Patterns.jsx";
+import { PlayerForm } from "@/components/PlayerForm.jsx";
 import { PlayerPills } from "@/components/PlayerPills.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, choicesOf, FILTERS, readChosen } from "@/library/filters.js";
@@ -13,7 +15,7 @@ import { countDue, findPuzzles } from "@/library/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
 import { loadOlder, retry } from "@/library/library.js";
 import { isReadable } from "@/library/lists.js";
-import { findMarks, keyOf, readPractised } from "@/storage/saved.js";
+import { findMarks, hasPlayers, keyOf, readPractised } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { rememberGamesQuery, replaceQuery, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
@@ -34,6 +36,8 @@ export function GamesPage() {
   const usernames = Object.fromEntries(players);
 
   useEffect(rememberGamesQuery, [query]);
+
+  if (games.length === 0 && players.length === 0 && !hasPlayers()) return <Start />;
 
   return (
     <div className="games">
@@ -61,8 +65,27 @@ export function GamesPage() {
         </div>
       ))}
       {isFirstTime && <GamesOutline />}
-      {!isChecking && games.length === 0 && problems.length === 0 && <p>{t("noGames")}</p>}
+      {!isChecking && games.length === 0 && problems.length === 0 && (
+        <>
+          <p>{t("noGames")}</p>
+          <ExampleGames />
+        </>
+      )}
       {games.length > 0 && <GameList library={library} />}
+    </div>
+  );
+}
+
+function Start() {
+  const { t } = useText();
+  return (
+    <div className="games">
+      <h1>{t("yourGames")}</h1>
+      <div className="games__start">
+        <PlayerForm />
+        <p className="small">{t("homeNote")}</p>
+      </div>
+      <ExampleGames />
     </div>
   );
 }

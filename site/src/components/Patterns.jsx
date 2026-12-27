@@ -16,6 +16,8 @@ const ADVICE = {
   betterMove: "next_betterMove",
 };
 const MOST_SHOWN = 4;
+const ARROW = "m9 5 7 7-7 7";
+const CROSS = "m6 6 12 12M18 6 6 18";
 
 export function Patterns({ patterns, lost, chosen, practice, due, onChoose }) {
   const { t, tCount } = useText();
@@ -24,7 +26,9 @@ export function Patterns({ patterns, lost, chosen, practice, due, onChoose }) {
   return (
     <section className="patterns" ref={seen}>
       <div className="patterns__heading">
-        <h2>{t("patterns")}</h2>
+        <h2>
+          <span>{t("patterns")}</span> <small>{tCount("patternsFrom", lost)}</small>
+        </h2>
         {practice && (
           <span className="patterns__practice">
             {due > 0 && <span>{tCount("practiceDue", due)}</span>}
@@ -45,6 +49,9 @@ export function Patterns({ patterns, lost, chosen, practice, due, onChoose }) {
             >
               <b>{t(`pattern_${pattern}`)}</b>
               <span className="pattern__count">{tCount("patternGames", count)}</span>
+              <svg className="pattern__sign" viewBox="0 0 24 24" aria-hidden="true">
+                <path d={chosen === pattern ? CROSS : ARROW} />
+              </svg>
               <span className="pattern__bar" aria-hidden="true">
                 <span style={{ width: `${(count / lost) * 100}%` }} />
               </span>

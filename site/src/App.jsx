@@ -5,7 +5,7 @@ import { Message } from "@/components/Message.jsx";
 import { CopyFeedback } from "@/components/Feedback.jsx";
 import { IS_LOCAL, STORE_URL } from "@/config.js";
 import { openLibrary, showSavedGames } from "@/library/library.js";
-import { readLanguage, readPlayers, saveLanguage } from "@/storage/saved.js";
+import { hasPlayers, readLanguage, readPlayers, saveLanguage } from "@/storage/saved.js";
 import { BoardsContext, useBoards } from "@/hooks/useBoards.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { gamesAddress, useLocation } from "@/hooks/useLocation.js";
@@ -42,7 +42,7 @@ export function App() {
   const text = useMemo(() => createText(code), [code]);
   const { t } = text;
   const { players } = useLibrary();
-  const hasPlayers = players.length > 0 || Object.values(readPlayers()).some(Boolean);
+  const isPlayerKnown = players.length > 0 || hasPlayers();
 
   useEffect(() => {
     if (path === "/") showSavedGames(readPlayers());
@@ -68,7 +68,7 @@ export function App() {
               <img src="/logo.png" alt="" width="32" height="32" />
               {t("name")}
             </Link>
-            <nav>{hasPlayers && <Link href={gamesAddress()}>{t("yourGames")}</Link>}</nav>
+            <nav>{isPlayerKnown && path !== "/games" && <Link href={gamesAddress()}>{t("yourGames")}</Link>}</nav>
           </header>
           <main>
             <ErrorBoundary key={path} fallback={<Failure />}>

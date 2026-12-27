@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { openLibrary } from "@/library/library.js";
 import { readPlayers, savePlayers } from "@/storage/saved.js";
 import { toUsername } from "@/library/username.js";
 import { navigate } from "@/hooks/useLocation.js";
@@ -21,6 +22,7 @@ export function PlayerForm() {
     countUse("giveName");
     savePlayers(Object.fromEntries(Object.entries(players).map(([site, name]) => [site, toUsername(name)])));
     navigate("/games");
+    openLibrary(readPlayers());
   }
 
   return (

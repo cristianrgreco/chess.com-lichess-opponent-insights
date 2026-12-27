@@ -7,16 +7,25 @@ import "./GameRow.css";
 
 const RESULT_TONES = { won: "good", lost: "bad", drew: "" };
 
-export function GameRow({ game, story, mark = null, className = "", children }) {
+export function GameRow({
+  game,
+  story = null,
+  headline = null,
+  href = addressOf(game),
+  mark = null,
+  className = "",
+  children,
+}) {
   const text = useText();
   const outcome = describeResult(text, game);
+  const title = headline ?? (story && describeHeadline(text, game, story));
 
   return (
     <Link
       className={["game-row", `game-row--${RESULT_TONES[game.result] || "even"}`, mark && "game-row--viewed", className]
         .filter(Boolean)
         .join(" ")}
-      href={addressOf(game)}
+      href={href}
     >
       <span className="game-row__board">
         <Board fen={game.positions.at(-1)} isFlipped={game.side === "black"} label="" site={game.site} />
@@ -24,9 +33,9 @@ export function GameRow({ game, story, mark = null, className = "", children }) 
         {mark === "finished" && <Check label={text.t("finished")} />}
       </span>
       <span className="game-row__text">
-        <b>{story ? describeHeadline(text, game, story) : outcome}</b>
+        <b>{title ?? outcome}</b>
         <span>
-          {story && <b className={`game-row__result ${RESULT_TONES[game.result]}`}>{outcome} </b>}
+          {title && <b className={`game-row__result ${RESULT_TONES[game.result]}`}>{outcome} </b>}
           <span>{describeOpponent(text, game)}</span>
         </span>
       </span>

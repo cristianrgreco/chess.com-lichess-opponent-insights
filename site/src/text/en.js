@@ -164,6 +164,8 @@ export default {
     moveCount_one: "{count} move",
     moveCount_other: "{count} moves",
     patterns: "Your most common mistakes",
+    patternsFrom_one: "in {count} loss",
+    patternsFrom_other: "in {count} losses",
     patternGames_one: "{count} game",
     patternGames_other: "{count} games",
     pattern_clock: "Lost on the clock, not on the board",
