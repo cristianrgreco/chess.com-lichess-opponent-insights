@@ -24,7 +24,7 @@ export async function fetchAnalytics(authorisation, username, gameType, colour) 
 
   return {
     games: { ...games, accuracy: summariseAccuracy(Array.from(accuracies.values())) },
-    performance: parsePerformance(performance, games.results),
+    performance: parsePerformance(performance),
     latestPuzzleRating: parsePuzzleRating(ratingHistory),
   };
 }

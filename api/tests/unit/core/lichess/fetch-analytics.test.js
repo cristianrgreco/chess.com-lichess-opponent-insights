@@ -13,7 +13,12 @@ test("should return analytics for the player's games", async () => {
   const analytics = await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
 
   expectValidAnalytics(analytics);
-  expect(analytics.performance).toEqual(expect.objectContaining({ currentRating: 1469.51, totalNumberOfGames: 9439 }));
+  expect(analytics.performance).toMatchObject({
+    currentRating: 1469.51,
+    totalNumberOfGames: 9439,
+    currentLosingStreak: 2,
+    currentWinningStreak: 0,
+  });
   expect(analytics.latestPuzzleRating).toEqual({ date: "2026-11-24T00:00:00.000Z", value: 1876 });
   expect(analytics.games.stats).toEqual({
     numberOfGames: 20,
@@ -43,8 +48,8 @@ test("should return analytics without ratings when Lichess hides them, as it doe
     currentRating: null,
     totalNumberOfGames: 0,
     totalNumberOfDisconnects: 0,
-    currentLosingStreak: 1,
-    currentWinningStreak: 0,
+    currentLosingStreak: null,
+    currentWinningStreak: null,
     tilt: false,
   });
   expect(analytics.latestPuzzleRating).toBeNull();

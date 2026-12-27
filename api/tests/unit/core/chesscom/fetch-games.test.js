@@ -82,23 +82,23 @@ test("should not return chess variants", async () => {
   expect(await gamesFrom(3, "opponent", "blitz", "white")).toEqual([games[1]]);
 });
 
-test("should return the player's own accuracy in every game of the game type, whatever their colour", async () => {
-  const accuracies = { white: 80, black: 60 };
+test("should also return every game of the game type in the months read, whatever the colour, newest first", async () => {
   chesscom.get(ARCHIVES).reply(200, { archives: [archive(10), archive(11), archive(12)] });
   chesscom.get("/pub/player/opponent/games/2024/12").reply(200, {
     games: [
-      game(5, { accuracies }),
-      game(6, { accuracies, colour: "black" }),
+      game(5),
+      game(6, { colour: "black" }),
       game(7),
-      game(8, { accuracies, gameType: "rapid" }),
-      game(9, { accuracies, rules: "chess960" }),
+      game(8, { gameType: "rapid" }),
+      game(9, { rules: "chess960" }),
     ],
   });
-  chesscom.get("/pub/player/opponent/games/2024/11").reply(200, { games: [game(3, { accuracies: { white: 90 } })] });
+  chesscom.get("/pub/player/opponent/games/2024/11").reply(200, { games: [game(2), game(3, { colour: "black" })] });
 
-  const { accuracies: found } = await fetchGames(3, "opponent", "blitz", "white");
+  const { games, gamesInBothColours } = await fetchGames(3, "opponent", "blitz", "white");
 
-  expect(found.filter((accuracy) => accuracy !== undefined)).toEqual([80, 60, 90]);
+  expect(gamesInBothColours.map((aGame) => aGame.end_time)).toEqual([7, 6, 5, 3, 2]);
+  expect(games.map((aGame) => aGame.end_time)).toEqual([7, 5, 2]);
 });
 
 test("should handle a player with no archives", async () => {
@@ -142,14 +142,14 @@ describe("when archives cannot be fetched", () => {
   });
 
   test.each([404, 410, 500, 503])("should skip an archive that responds with a %i", async (status) => {
-    chesscom.get(archivePath(12)).reply(200, { games: [game(5), game(6)] });
+    chesscom.get(archivePath(12)).reply(200, { games: [game(5), game(6), game(7, { colour: "black" })] });
     chesscom.get(archivePath(11)).reply(status, { code: 0, message: "An internal error has occurred." });
     chesscom.get(archivePath(10)).reply(200, { games: [game(1)] });
 
     const { games, gamesBeforeGap } = await fetchGames(60, "opponent", "blitz", "white");
 
     expect(games.map((aGame) => aGame.end_time)).toEqual([6, 5, 1]);
-    expect(gamesBeforeGap).toEqual(2);
+    expect(gamesBeforeGap).toEqual(3);
   });
 
   test("should skip an archive that is not JSON", async () => {

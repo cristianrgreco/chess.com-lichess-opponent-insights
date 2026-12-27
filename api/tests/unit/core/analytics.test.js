@@ -3,6 +3,7 @@ import {
   calculateResultRates,
   describeStreak,
   summariseAccuracy,
+  UNKNOWN_STREAK,
   valuesForColour,
 } from "@/core/analytics.js";
 
@@ -69,35 +70,9 @@ describe("valuesForColour", () => {
   });
 });
 
-describe("describeStreak", () => {
-  const streak = (currentWinningStreak, currentLosingStreak, tilt = false) => ({
-    currentWinningStreak,
-    currentLosingStreak,
-    tilt,
-  });
-
-  test.each([
-    [[], streak(0, 0)],
-    [["win"], streak(1, 0)],
-    [["win", "win", "lose", "win"], streak(2, 0)],
-    [["lose", "lose", "win", "lose"], streak(0, 2)],
-    [["lose", "lose", "lose", "draw"], streak(0, 3, true)],
-    [["lose", "draw", "lose", "lose"], streak(0, 1)],
-    [["draw", "win"], streak(0, 0)],
-  ])("should count how many of the newest results are the same: %j", (results, expected) => {
-    expect(describeStreak(results)).toEqual(expected);
-  });
-
-  test.each([
-    ["the newest games are missing", ["win", "lose"], 0],
-    ["a winning streak reaches the gap", ["win", "win", "lose"], 2],
-    ["a losing streak reaches the gap", ["lose", "lose", "lose"], 1],
-    ["there are no games", [], 0],
-  ])("should not know the streak when %s", (_, results, gamesBeforeGap) => {
-    expect(describeStreak(results, gamesBeforeGap)).toEqual(streak(null, null));
-  });
-
-  test("should know the streak when it ended before the gap", () => {
-    expect(describeStreak(["lose", "lose", "lose", "win", "win"], 4)).toEqual(streak(0, 3, true));
-  });
+test("should call three losses in a row or more a tilt", () => {
+  expect(describeStreak(0, 2)).toEqual({ currentWinningStreak: 0, currentLosingStreak: 2, tilt: false });
+  expect(describeStreak(0, 3)).toEqual({ currentWinningStreak: 0, currentLosingStreak: 3, tilt: true });
+  expect(describeStreak(3, 0)).toEqual({ currentWinningStreak: 3, currentLosingStreak: 0, tilt: false });
+  expect(UNKNOWN_STREAK).toEqual({ currentWinningStreak: null, currentLosingStreak: null, tilt: false });
 });

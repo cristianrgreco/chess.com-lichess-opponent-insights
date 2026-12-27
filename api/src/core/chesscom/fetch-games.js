@@ -1,6 +1,5 @@
 import { fetchFromUpstream, isTimeout, timeouts, UpstreamError } from "../upstream.js";
-import { parseAccuracy } from "./parse-game.js";
-import { PLATFORM, playerUrl } from "./utils.js";
+import { PLATFORM, playerColour, playerUrl } from "./utils.js";
 
 export const MAX_ARCHIVES = 12;
 
@@ -8,8 +7,8 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
   const { archives = [] } = await (await fetchFromUpstream(PLATFORM, `${playerUrl(username)}/games/archives`)).json();
   const signal = AbortSignal.timeout(timeouts.chesscomGamesMs);
 
-  const games = [];
-  const accuracies = [];
+  const isOfColour = (game) => playerColour(game, username) === colour;
+  const gamesInBothColours = [];
   let gamesBeforeGap = Infinity;
   let hasLoadedArchive = false;
   let lastError = null;
@@ -21,7 +20,7 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
       hasLoadedArchive = true;
     } catch (err) {
       console.log(`Continuing without ${archive}: ${err.message}`);
-      gamesBeforeGap = Math.min(gamesBeforeGap, games.length);
+      gamesBeforeGap = Math.min(gamesBeforeGap, gamesInBothColours.length);
       lastError = err;
       if (shouldStopFetching(err)) {
         break;
@@ -29,11 +28,8 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
       continue;
     }
 
-    const gamesOfType = archiveGames.filter((game) => game.rules === "chess" && game.time_class === gameType);
-    accuracies.push(...gamesOfType.map((game) => parseAccuracy(game, playerColour(game, username))));
-    const matchingGames = gamesOfType.filter((game) => playerColour(game, username) === colour);
-    games.push(...matchingGames.slice(-(numberOfGames - games.length)));
-    if (games.length === numberOfGames) {
+    gamesInBothColours.push(...archiveGames.filter((game) => game.rules === "chess" && game.time_class === gameType));
+    if (gamesInBothColours.filter(isOfColour).length >= numberOfGames) {
       break;
     }
   }
@@ -44,7 +40,12 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
       : lastError;
   }
 
-  return { games: games.sort((a, b) => b.end_time - a.end_time), accuracies, gamesBeforeGap };
+  gamesInBothColours.sort((a, b) => b.end_time - a.end_time);
+  return {
+    games: gamesInBothColours.filter(isOfColour).slice(0, numberOfGames),
+    gamesInBothColours,
+    gamesBeforeGap,
+  };
 }
 
 async function fetchArchive(url, signal) {
@@ -58,8 +59,4 @@ function shouldStopFetching(err) {
 
 function isNotFound(err) {
   return err instanceof UpstreamError && [404, 410].includes(err.status);
-}
-
-function playerColour(game, username) {
-  return game.white.username.toLowerCase() === username.toLowerCase() ? "white" : "black";
 }

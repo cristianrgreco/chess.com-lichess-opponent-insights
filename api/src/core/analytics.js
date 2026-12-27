@@ -1,5 +1,9 @@
 export const NUMBER_OF_GAMES = 64;
 
+const GAMES_LOST_ON_TILT = 3;
+
+export const UNKNOWN_STREAK = describeStreak(null, null);
+
 export function calculateResultRates(reasons, codes) {
   const rate = (code) =>
     reasons.length === 0 ? null : reasons.filter((reason) => reason === code).length / reasons.length;
@@ -33,26 +37,8 @@ export function valuesForColour(values, colour) {
   return values.filter((_, i) => i % 2 === (colour === "white" ? 0 : 1));
 }
 
-export function describeStreak(results, gamesBeforeGap = Infinity) {
-  const streak = calculateStreak(results);
-  if (Math.abs(streak) >= gamesBeforeGap) {
-    return { currentLosingStreak: null, currentWinningStreak: null, tilt: false };
-  }
-  return {
-    currentLosingStreak: Math.max(0, -streak),
-    currentWinningStreak: Math.max(0, streak),
-    tilt: streak <= -3,
-  };
-}
-
-function calculateStreak(results) {
-  const [latest] = results;
-  if (latest !== "win" && latest !== "lose") {
-    return 0;
-  }
-  const length = results.findIndex((result) => result !== latest);
-  const streak = length === -1 ? results.length : length;
-  return latest === "win" ? streak : -streak;
+export function describeStreak(won, lost) {
+  return { currentWinningStreak: won, currentLosingStreak: lost, tilt: lost >= GAMES_LOST_ON_TILT };
 }
 
 function roundToHundredths(value) {

@@ -1,8 +1,6 @@
-import { describeStreak } from "../analytics.js";
 import { chesscomDateToString } from "./utils.js";
 
-export function parsePerformance(performance, games, gamesBeforeGap) {
-  const results = games.map(({ result }) => result);
+export function parsePerformance(performance, games) {
   const best = performance?.last?.rating > performance?.best?.rating ? null : performance?.best;
 
   return {
@@ -13,6 +11,5 @@ export function parsePerformance(performance, games, gamesBeforeGap) {
     currentRating: performance?.last ? performance.last.rating : null,
     totalNumberOfGames: games.length,
     totalNumberOfDisconnects: games.filter(({ result, ending }) => result !== "win" && ending === "abandoned").length,
-    ...describeStreak(results, gamesBeforeGap),
   };
 }

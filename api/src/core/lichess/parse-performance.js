@@ -1,6 +1,6 @@
-import { describeStreak } from "../analytics.js";
+import { describeStreak, UNKNOWN_STREAK } from "../analytics.js";
 
-export function parsePerformance({ perf, stat } = {}, results = []) {
+export function parsePerformance({ perf, stat } = {}) {
   return {
     lowestRating: stat?.lowest?.int ?? null,
     lowestRatingDateTime: stat?.lowest?.at ?? null,
@@ -9,6 +9,13 @@ export function parsePerformance({ perf, stat } = {}, results = []) {
     currentRating: perf?.glicko?.rating ?? null,
     totalNumberOfGames: stat?.count?.all ?? 0,
     totalNumberOfDisconnects: stat?.count?.disconnects ?? 0,
-    ...describeStreak(results),
+    ...parseStreak(stat),
   };
+}
+
+function parseStreak({ count, resultStreak } = {}) {
+  if (!count?.all || !resultStreak) {
+    return UNKNOWN_STREAK;
+  }
+  return describeStreak(resultStreak.win.cur.v, resultStreak.loss.cur.v);
 }

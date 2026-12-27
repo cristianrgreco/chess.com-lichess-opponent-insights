@@ -19,6 +19,7 @@ describe("performance and rating history (no authentication needed)", () => {
     expectValidPerformance(performance);
     expect(performance.currentRating).not.toBeNull();
     expect(performance.totalNumberOfGames).toBeGreaterThan(0);
+    expect(performance.currentWinningStreak).not.toBeNull();
   });
 
   test("should parse an UltraBullet performance", async () => {
