@@ -87,6 +87,20 @@ test("should look at the player's 64 newest games", async () => {
   );
 });
 
+test("should average the player's accuracy over their games in both colours", async () => {
+  mockChesscomGames([
+    createGame({ username: CHESSCOM_PLAYER, accuracies: { white: 90, black: 10 } }),
+    createGame({ username: CHESSCOM_PLAYER, accuracies: { white: 10, black: 70 }, colour: "black" }),
+    createGame({ username: CHESSCOM_PLAYER }),
+  ]);
+
+  const analytics = await fetchAnalytics(CHESSCOM_PLAYER, "blitz", "white");
+
+  expectValidAnalytics(analytics);
+  expect(analytics.games.accuracy).toEqual({ average: 80, numberOfGames: 2 });
+  expect(analytics.games.stats.numberOfGames).toEqual(2);
+});
+
 describe("without stats", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockImplementation(() => {});

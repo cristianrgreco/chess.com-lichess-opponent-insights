@@ -21,6 +21,14 @@ export function calculateMoveTimeDurations(clocks, increment = 0) {
   return durations;
 }
 
+export function summariseAccuracy(accuracies) {
+  const known = accuracies.filter((accuracy) => accuracy !== undefined);
+  if (known.length === 0) {
+    return null;
+  }
+  return { average: known.reduce((a, b) => a + b, 0) / known.length, numberOfGames: known.length };
+}
+
 export function valuesForColour(values, colour) {
   return values.filter((_, i) => i % 2 === (colour === "white" ? 0 : 1));
 }

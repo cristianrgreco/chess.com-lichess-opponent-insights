@@ -7,10 +7,14 @@ export function parseGame(game, colour) {
     result: parseResult(game, colour),
     ending: game.status,
     opening: parseOpeningName(game.opening.name),
-    accuracy: game.players[colour]?.analysis?.accuracy,
+    accuracy: parseAccuracy(game, colour),
     clocks: valuesForColour(game.clocks ?? [], colour).map((centiseconds) => centiseconds / 100),
     increment: game.clock?.increment ?? 0,
   };
+}
+
+export function parseAccuracy(game, colour) {
+  return game.players[colour]?.analysis?.accuracy;
 }
 
 function parseResult({ winner }, colour) {

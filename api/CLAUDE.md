@@ -21,6 +21,7 @@ Both sites limit how much we can ask for, and all our players share the API's ad
 ## Reading what they answer
 
 - **Only the games are essential.** When something else can't be fetched, such as ratings, a puzzle rating or a month of games, carry on: log `Continuing without …` and return `null` for it, and the panel shows "–". Lichess's `/perf` is stricter: only a 404 is passed over, because that's how Lichess hides the ratings of players who broke its rules.
+- Few games are analysed: about 14% on Chess.com and 9% on Lichess (December 2026). So the accuracy counts both colours: every game of that type in the months that the API reads anyway on Chess.com, and one more export on Lichess, of up to 20 analysed games from the last six months. That export takes about a second. It goes last and gets three seconds, because the panel can do without it. From an address that Lichess slows, that makes a lookup of 11 seconds take 14.
 - Let the games decide whether a player exists. The other endpoints also answer 404 for players who do.
 - Lichess gives players a default rating, usually 1500, at speeds they've never played. Check the number of games before counting it as a rating.
 - When parsing data from the sites, such as opening names, try it on a few thousand real games from the public API as well as the recorded ones.
@@ -40,6 +41,6 @@ Merging an API change deploys it at once, but a new extension version reaches pl
 Pull requests don't run them. To run them with CI's Lichess token, push the branch and run `gh workflow run live.yml --ref <branch>`, then find the run with `gh run list --workflow live.yml --branch <branch> --limit 1`.
 
 - The API job tests the branch's own code against the real sites. The deployed-API test and the extension's live tests call the deployed API, so they fail on anything that isn't deployed yet.
-- The jobs in CI share one token and run in parallel, so they can make each other slow. Compare timings across runs before blaming a change.
+- The jobs in CI share one token and run in parallel, so they can make each other slow. Compare timings across runs before blaming a change. A runner can also have an address that Lichess slows, and then every lookup in that run takes 11 seconds or more.
 - Locally, a password manager's CLI waits for the user to approve reading the token and gives up after about a minute, so warn them before running it.
 - A new test player has to be added to `TEST_PLAYERS` in `src/handlers/lookup-metrics.js` and to the queries in the `check-production` skill, or the tests count as real lookups.

@@ -8,7 +8,6 @@ const FAMILY_PATTERN = new RegExp(
 const CATCH_ALL_FAMILY_PATTERN = /^(?:Queens|Kings) Pawn (?:Opening|Game)$/;
 const NAMED_LINE_PATTERN = new RegExp(`(?:${FAMILY_WORDS}|Accepted|Declined)$`);
 const MOVES_PATTERN = /(?: with)?(?: \d|\.\.\.).*$/;
-const GENERIC_ENDING = / (?:Defense|Opening|Game|защита|партия|начало)$/;
 const UNNAMED = new Set(["", "Undefined"]);
 
 export const familyKey = (family) =>
@@ -24,8 +23,8 @@ const translatedFamilies = new Map(
   ]),
 );
 
-export function shortenOpeningName({ family, line }) {
-  return line ? `${family.replace(GENERIC_ENDING, "")}, ${line}` : family;
+export function shortenVariationName(name) {
+  return name.split(", ")[0].replace(/ Variations?$/, "");
 }
 
 export function parseOpeningName(name) {

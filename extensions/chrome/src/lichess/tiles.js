@@ -45,7 +45,12 @@ export function squareOnBoard({ square, top }, i) {
 
 export function assignSpots(summary, spots) {
   const next = { win: 0, draw: 0, lose: 0 };
-  return toTiles(summary.results.map((tone) => ({ ...spots[tone][next[tone]++], tone })));
+  return toTiles(
+    summary.results.map((tone) => {
+      const spot = spots[tone][next[tone]++];
+      return spot ? { ...spot, tone } : null;
+    }),
+  );
 }
 
 export const blankText = (x, top, width) => ({ x, y: top + BLANK_INSET, width, height: BLANK_HEIGHT });

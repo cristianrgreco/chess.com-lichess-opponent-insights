@@ -5,8 +5,10 @@ import { createI18n } from "./chrome-messages.js";
 
 vi.stubGlobal("chrome", { i18n: createI18n("en"), runtime: { getURL: (path) => path } });
 
+vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+
+vi.stubGlobal("navigation", new EventTarget());
+
 afterEach(() => {
   cleanup();
 });
-
-globalThis.navigation = new EventTarget();

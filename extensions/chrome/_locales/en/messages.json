@@ -256,6 +256,25 @@
   "puzzles": {
     "message": "Puzzles"
   },
+  "accuracy": {
+    "message": "Accuracy"
+  },
+  "averageOfAnalysedGames_one": {
+    "message": "Average of $COUNT$ analysed game",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "averageOfAnalysedGames_other": {
+    "message": "Average of $COUNT$ analysed games",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
   "disconnects": {
     "message": "Disconnects"
   },
@@ -485,14 +504,6 @@
   },
   "unknownOpening": {
     "message": "Unknown opening"
-  },
-  "accuracy": {
-    "message": "$ACCURACY$% accuracy",
-    "placeholders": {
-      "accuracy": {
-        "content": "$1"
-      }
-    }
   },
   "howGamesEnd": {
     "message": "How games end"

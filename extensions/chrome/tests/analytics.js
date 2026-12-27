@@ -1,11 +1,14 @@
 const DEFAULT_RATES = { mateRate: 0.5, resignRate: 0.5, outOfTimeRate: 0 };
 const NO_RATES = { mateRate: null, resignRate: null, outOfTimeRate: null };
 
-export function createOpening(name, { win = 0, draw = 0, lose = 0, accuracy } = {}) {
+export function createOpening(name, { win = 0, draw = 0, lose = 0, variations = {} } = {}) {
   return {
     name,
-    insights: { numberOfGames: win + draw + lose, totals: { win, draw, lose }, results: {}, accuracy },
-    variations: [],
+    insights: { numberOfGames: win + draw + lose, totals: { win, draw, lose }, results: {} },
+    variations: Object.entries(variations).map(([variation, numberOfGames]) => ({
+      name: variation,
+      insights: { numberOfGames },
+    })),
   };
 }
 
@@ -16,6 +19,7 @@ export function createAnalytics({
   lose,
   performance,
   puzzles,
+  accuracy = { average: 76.4, numberOfGames: 20 },
 } = {}) {
   return {
     games: {
@@ -24,6 +28,7 @@ export function createAnalytics({
         Object.entries(insights.totals).flatMap(([result, count]) => Array(count).fill(result)),
       ),
       openings,
+      accuracy,
       moveTimes: moveTimes ?? Array(2).fill(createMoves({ start: 300, taken: 3, moves: 30 })),
     },
     performance: {
@@ -48,6 +53,7 @@ export function createAnalyticsWithoutGames() {
     moveTimes: [],
     win: NO_RATES,
     lose: NO_RATES,
+    accuracy: null,
     performance: { totalNumberOfGames: 0, totalNumberOfDisconnects: 0, currentWinningStreak: 0 },
   });
 }

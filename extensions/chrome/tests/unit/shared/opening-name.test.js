@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { familyKey, parseOpeningName, shortenOpeningName } from "@/shared/opening-name.js";
+import { familyKey, parseOpeningName, shortenVariationName } from "@/shared/opening-name.js";
 import russianFamilies from "@/shared/opening-families/ru.json";
 import { createI18n } from "../../chrome-messages.js";
 
@@ -29,13 +29,14 @@ test.each([
 });
 
 test.each([
-  [{ family: "Sicilian Defense", line: null }, "Sicilian Defense"],
-  [{ family: "Sicilian Defense", line: "Kan Modern" }, "Sicilian, Kan Modern"],
-  [{ family: "Italian Game", line: "Two Knights" }, "Italian, Two Knights"],
-  [{ family: "Queens Gambit Accepted", line: "Central" }, "Queens Gambit Accepted, Central"],
-  [{ family: "Kings Indian Attack", line: "Double Fianchetto" }, "Kings Indian Attack, Double Fianchetto"],
-])("shortens %j to %s", (opening, name) => {
-  expect(shortenOpeningName(opening)).toEqual(name);
+  ["Alapin Variation", "Alapin"],
+  ["Accelerated London System", "Accelerated London System"],
+  ["Giuoco Pianissimo, Normal", "Giuoco Pianissimo"],
+  ["Delayed Alapin Variation, with e6", "Delayed Alapin"],
+  ["Najdorf Variation, English Attack", "Najdorf"],
+  ["Mikenas Defense", "Mikenas Defense"],
+])("shortens the variation %s to %s", (name, short) => {
+  expect(shortenVariationName(name)).toEqual(short);
 });
 
 test("names unnamed Chess.com openings as unknown", () => {
@@ -77,15 +78,6 @@ describe("in Russian", () => {
     ["Undefined", "Неизвестный дебют", null],
   ])("names %s as %s and %s", (name, family, line) => {
     expect(openingName.parseOpeningName(name)).toEqual({ family, line });
-  });
-
-  test.each([
-    [{ family: "Сицилианская защита", line: "Najdorf" }, "Сицилианская, Najdorf"],
-    [{ family: "Английское начало", line: "Kings English" }, "Английское, Kings English"],
-    [{ family: "Защита Каро-Канн", line: "Advance" }, "Защита Каро-Канн, Advance"],
-    [{ family: "Ферзевый гамбит", line: "Chigorin" }, "Ферзевый гамбит, Chigorin"],
-  ])("shortens %j to %s", (opening, name) => {
-    expect(openingName.shortenOpeningName(opening)).toEqual(name);
   });
 });
 

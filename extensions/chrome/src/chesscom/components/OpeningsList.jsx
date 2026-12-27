@@ -1,28 +1,27 @@
+import FittedOpenings from "@/chesscom/components/FittedOpenings.jsx";
 import ResultsBar from "@/chesscom/components/ResultsBar.jsx";
+import Variations from "@/shared/components/Variations.jsx";
 import { t, tCount } from "@/shared/i18n.js";
 import { regularOpenings } from "@/shared/summary.js";
-
-const MAX_OPENINGS = 6;
 
 export default function OpeningsList({ summary }) {
   return (
     <section>
       <h2>{t("openings")}</h2>
-      <ul className="ca_openings">
-        {regularOpenings(summary)
-          .slice(0, MAX_OPENINGS)
-          .map((opening) => (
-            <li key={opening.label} className="ca_openings__opening">
-              <span className="ca_openings__name" title={opening.label}>
-                {opening.name}
-              </span>
-              <ResultsBar counts={opening} />
-              <em aria-label={tCount("wonOf", opening.win, opening.games)}>
-                {opening.win}/{opening.games}
-              </em>
-            </li>
-          ))}
-      </ul>
+      <FittedOpenings openings={regularOpenings(summary)}>
+        {({ name, variations, ...counts }) => (
+          <li key={name} className="ca_openings__opening">
+            <span className="ca_openings__name" title={name}>
+              {name}
+            </span>
+            <ResultsBar counts={counts} />
+            <em aria-label={tCount("wonOf", counts.win, counts.games)}>
+              {counts.win}/{counts.games}
+            </em>
+            {variations.length > 0 && <Variations variations={variations} />}
+          </li>
+        )}
+      </FittedOpenings>
     </section>
   );
 }

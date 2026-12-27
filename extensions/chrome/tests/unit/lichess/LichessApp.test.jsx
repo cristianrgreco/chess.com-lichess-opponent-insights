@@ -3,7 +3,7 @@ import { vi } from "vitest";
 import LichessApp from "@/lichess/LichessApp.jsx";
 import * as api from "@/shared/api.js";
 import { ApiError } from "@/shared/api.js";
-import { createAnalytics, createAnalyticsWithoutGames } from "../../analytics.js";
+import { createAnalytics, createAnalyticsWithoutGames, createOpening } from "../../analytics.js";
 import { finishedGame, toLichessExport } from "../../finished-games.js";
 import { createStorageArea } from "../chrome-storage.js";
 
@@ -161,6 +161,23 @@ describe("tabs", () => {
     }
   });
 
+  test("lists the variations of each opening, with how often they were played", async () => {
+    const variations = { "Classical Variation": 3, "Giuoco Piano": 5, "Two Knights Defense": 1 };
+    api.fetchUserAnalytics.mockResolvedValue(
+      createAnalytics({
+        openings: [
+          createOpening("Italian Game", { win: 6, lose: 4, variations }),
+          createOpening("Scotch Game", { win: 4 }),
+        ],
+      }),
+    );
+    await signIn();
+    await openTab("Openings");
+
+    const openings = Array.from(document.querySelectorAll(".ca_row_label"), ({ textContent }) => textContent);
+    expect(openings).toEqual(["Italian Game6/10Giuoco Piano×5Classical×3", "Scotch Game4/4"]);
+  });
+
   test("merges the squares into bars, and takes them apart again on the board", async () => {
     await signIn();
     expect(visibleTiles()).toHaveLength(60);
@@ -310,12 +327,13 @@ describe("without insights", () => {
       createAnalytics({
         performance: { currentRating: null, highestRating: null, totalNumberOfGames: 0, totalNumberOfDisconnects: 0 },
         puzzles: null,
+        accuracy: null,
       }),
     );
     await signIn();
 
     const facts = Array.from(document.querySelectorAll(".ca_facts__fact"), ({ textContent }) => textContent);
-    expect(facts).toEqual(["Rating–", "Peak–", "Puzzles–", "Disconnects–"]);
+    expect(facts).toEqual(["Rating–", "Peak–", "Puzzles–", "Accuracy–", "Disconnects–"]);
     expect(screen.getByText("Last 60 games")).toBeInTheDocument();
     expect(screen.getByText("Won last 2")).toBeInTheDocument();
     for (const name of ["Openings", "Endings", "Clock"]) {
