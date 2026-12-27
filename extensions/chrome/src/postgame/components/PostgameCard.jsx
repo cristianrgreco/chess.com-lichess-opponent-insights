@@ -2,9 +2,13 @@ import "@/postgame/postgame.css";
 import Position from "@/postgame/components/Position.jsx";
 import RatingRequest from "@/postgame/components/RatingRequest.jsx";
 import useAnalysisProgress from "@/postgame/hooks/useAnalysisProgress.js";
+import { useGliding } from "@site/hooks/useGliding.js";
 import { locale, t } from "@/shared/i18n.js";
 import { describeCard } from "@/postgame/describe-hook.js";
 import { fitsBesideTheBoard } from "@/postgame/fits-beside-the-board.js";
+
+const MILLION = 1_000_000;
+const inMillions = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function PostgameCard({ card, site, stacks = "never", isShort = false, onCloseRating = null }) {
   if (card.isReading) return <PostgameOutline isStacked={stacks === "always"} />;
@@ -38,27 +42,31 @@ export default function PostgameCard({ card, site, stacks = "never", isShort = f
 
 function PostgameOutline({ isStacked }) {
   const progress = useAnalysisProgress();
-  const share = progress?.isExplaining ? 1 : progress ? progress.read / progress.total : 0;
   return (
     <div className={`ca_postgame ca_postgame--outline ${isStacked ? "ca_postgame--stacked" : ""}`} role="status">
-      <h2>{t("postgameReading")}</h2>
+      <h2>{progress?.move ? t("postgameCheckingMove", progress.move) : t("postgameReading")}</h2>
       <div className="ca_postgame__body">
-        <span className="ca_position ca_position--blank ca_sweep" />
+        <span className="ca_position ca_position--blank ca_shine" />
         <p>
-          <span className="ca_postgame__step">{describeProgress(progress)}</span>
           <span className="ca_postgame__progress" aria-hidden="true">
-            <span style={{ width: `${Math.round(share * 100)}%` }} />
+            <span style={{ width: `${Math.round((progress?.share ?? 0) * 100)}%` }} />
+          </span>
+          <span className="ca_postgame__step">{describeProgress(progress)}</span>
+          <span className="ca_postgame__looked" aria-hidden="true">
+            {progress?.looked > 0 && <LookedAt looked={progress.looked} />}
           </span>
         </p>
       </div>
-      <span className="ca_button ca_button--blank ca_sweep" />
+      <span className="ca_postgame__blank-button ca_shine" />
     </div>
   );
 }
 
+const LookedAt = ({ looked }) => t("postgameLookedAt", inMillions.format(useGliding(looked) / MILLION));
+
 function describeProgress(progress) {
   if (!progress) return t("postgameStarting");
-  if (progress.isExplaining) return t("postgameExplaining");
-  const move = Math.max(1, Math.ceil(progress.read / 2));
-  return t("postgameReadingMove", move, Math.ceil(progress.total / 2));
+  if (progress.movesAhead) return t("postgameMovesAhead", progress.movesAhead);
+  const [read, plies] = [progress.read - 1, progress.total - 1];
+  return t("postgameReadingMove", Math.max(1, Math.ceil(read / 2)), Math.ceil(plies / 2));
 }

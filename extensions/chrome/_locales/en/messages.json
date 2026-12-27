@@ -587,6 +587,14 @@
   "postgameReading": {
     "message": "Reading your game"
   },
+  "postgameCheckingMove": {
+    "message": "Reading move $MOVE$",
+    "placeholders": {
+      "move": {
+        "content": "$1"
+      }
+    }
+  },
   "postgameStarting": {
     "message": "Starting Stockfish"
   },
@@ -601,8 +609,21 @@
       }
     }
   },
-  "postgameExplaining": {
-    "message": "Working out why"
+  "postgameMovesAhead": {
+    "message": "$AHEAD$ moves ahead",
+    "placeholders": {
+      "ahead": {
+        "content": "$1"
+      }
+    }
+  },
+  "postgameLookedAt": {
+    "message": "$MILLIONS$M positions",
+    "placeholders": {
+      "millions": {
+        "content": "$1"
+      }
+    }
   },
   "postgameLinkText": {
     "message": "We couldn’t read this game here, but our website can."

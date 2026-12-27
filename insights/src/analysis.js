@@ -8,7 +8,7 @@ import { countPositions, followProgress } from "./progress.js";
 import { findMoments, findRivals, findSwings, levelOf, tellStory } from "./story.js";
 
 export const NODES = { read: 10_000, recheck: 100_000, reason: 400_000, settle: 1_000_000, threat: 100_000 };
-const MOST_TO_EXPLAIN = 2 * (NODES.reason + NODES.settle);
+const mostToExplain = (moves) => ({ explain: 2 * moves * NODES.reason, dig: 2 * moves * NODES.settle });
 const RECHECKED_SWING = 8;
 const MOST_RECHECKED = 6;
 const MOST_RETELLINGS = 3;
@@ -67,7 +67,7 @@ export async function analyseGame(
     const contenders = [story.turn, ...findRivals(game, chancesOf(game, evaluations), story)];
     const unchecked = contenders.filter((ply) => ply !== null && !explanations.has(ply));
     if (unchecked.length === 0) break;
-    progress.startExplaining(unchecked, unchecked.length * MOST_TO_EXPLAIN);
+    progress.startExplaining(unchecked, mostToExplain(unchecked.length));
     await Promise.all(unchecked.map(explain));
     story = tellStory(game, chancesOf(game, evaluations));
   }
@@ -87,7 +87,7 @@ export async function analyseGame(
     };
   };
   if (shown !== null && !explanations.has(shown)) {
-    progress.startExplaining([shown], MOST_TO_EXPLAIN);
+    progress.startExplaining([shown], mostToExplain(1));
     await explain(shown);
   }
   progress.end();
@@ -141,7 +141,7 @@ async function recheckSwings(game, engine, evaluations, progress) {
     .slice(0, MOST_RECHECKED)
     .map(({ ply }) => ply);
   const positions = new Set(plies.flatMap((ply) => [ply, ply + 1]));
-  progress.startChecking(plies, positions.size * NODES.recheck);
+  progress.startChecking(plies, { check: positions.size * NODES.recheck });
   await Promise.all(
     Array.from(positions, async (ply) => {
       evaluations[ply] = await progress.watch("check", NODES.recheck, (onLooked) =>

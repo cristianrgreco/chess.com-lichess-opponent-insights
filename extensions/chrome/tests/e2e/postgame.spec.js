@@ -20,7 +20,7 @@ import {
   openLichessGame,
   reopenLichessGame,
 } from "./games.js";
-import { lowestTextContrast } from "./measure.js";
+import { lowestTextContrast, runningAnimations } from "./measure.js";
 
 const ENGINE_TIMEOUT_MS = 90_000;
 const TOP_OF_CHESSCOMS_AD = 249;
@@ -95,7 +95,13 @@ test.describe("on Lichess", () => {
   test("shows that it's reading the game straight away", async ({ page, serviceWorker }) => {
     await serviceWorker.evaluate(() => {
       chrome.runtime.sendMessage = ({ payload }) => {
-        chrome.tabs.sendMessage(payload.tabId, { action: "POSTGAME_PROGRESS", read: 23, total: 76 });
+        chrome.tabs.sendMessage(payload.tabId, {
+          action: "POSTGAME_PROGRESS",
+          read: 24,
+          total: 76,
+          share: 0.06,
+          looked: 230_000,
+        });
         return new Promise((resolve) => (self.answerAnalysis = resolve));
       };
     });
@@ -276,7 +282,11 @@ test.describe("on Chess.com", () => {
     expect(await bottomOf(clock)).toBeLessThanOrEqual(720);
   });
 
-  test("leaves the button blank while it reads the game", async ({ page, serviceWorker }) => {
+  test("leaves the board and the button blank, and shining, while it reads the game", async ({
+    page,
+    serviceWorker,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await serviceWorker.evaluate(() => void (chrome.runtime.sendMessage = () => new Promise(() => {})));
     await page.goto(CHESSCOM_GAME_URL);
     await expect(loadedPanel(page, "chesscom")).toBeVisible();
@@ -284,7 +294,8 @@ test.describe("on Chess.com", () => {
     await finishChesscomGame(page, finishedGame("theyMissedPiece"));
 
     const blankColour = await card(page).locator(".ca_position--blank").evaluate(backgroundOf);
-    await expect(card(page).locator(".ca_button--blank")).toHaveCSS("background-color", blankColour);
+    await expect(card(page).locator(".ca_postgame__blank-button")).toHaveCSS("background-color", blankColour);
+    expect(await runningAnimations(page, "ca_shine")).toEqual(2);
   });
 
   test("scrolls up to the card, when the panel was scrolled down", async ({ page }) => {
