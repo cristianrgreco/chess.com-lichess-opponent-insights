@@ -1,0 +1,118 @@
+import { act, render, screen } from "@testing-library/react";
+import { vi } from "vitest";
+import ChesscomApp from "@/chesscom/ChesscomApp.jsx";
+import usePostgameCard from "@/chesscom/hooks/usePostgameCard.js";
+import * as api from "@/shared/api.js";
+import { createAnalytics } from "../../analytics.js";
+import { createStorageArea } from "../chrome-storage.js";
+
+vi.mock("@/shared/api", () => ({ fetchUserAnalytics: vi.fn() }));
+vi.mock("@/chesscom/hooks/usePostgameCard.js", () => ({ default: vi.fn() }));
+
+const GAME = { opponent: "opponent", opponentColour: "white", gameType: "blitz" };
+const { i18n } = chrome;
+let storage;
+let view;
+
+const createCard = (title) => ({
+  words: { title, text: "Why", button: "See move 14" },
+  position: "4k3/8/8/8/8/8/8/4K3 w - - 0 1",
+  side: "white",
+  played: null,
+  arrow: null,
+  colours: ["#fff", "#000"],
+  address: "https://chessgameinsights.com/chesscom/1",
+});
+
+beforeEach(() => {
+  storage = createStorageArea();
+  vi.stubGlobal("chrome", {
+    i18n,
+    runtime: { onMessage: { addListener: vi.fn(), removeListener: vi.fn() } },
+    storage: { local: storage, sync: createStorageArea() },
+  });
+  api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
+});
+
+async function show(card) {
+  usePostgameCard.mockReturnValue(card);
+  const app = <ChesscomApp gameInfo={GAME} />;
+  if (view) view.rerender(app);
+  else view = render(app);
+  await act(async () => {});
+}
+
+async function playWith({ panelOpen, cardOpen }, card) {
+  view = null;
+  await storage.set({
+    chesscomPanelOpen: panelOpen,
+    ...(cardOpen === undefined ? {} : { chesscomCardOpen: cardOpen }),
+  });
+  await show(null);
+  await show(card);
+}
+
+const floating = () => document.querySelector(".ca_chesscom__floating-card");
+const tab = () => document.querySelector(".ca_chesscom__postgame-tab");
+const press = (element) => act(async () => element.click());
+const shown = () => (floating() ? "card" : tab() ? "tab" : "nothing");
+
+test("shows the whole card beside a closed panel", async () => {
+  await playWith({ panelOpen: false }, createCard("Level until move 14"));
+
+  expect(shown()).toEqual("card");
+  expect(floating()).toHaveTextContent("Level until move 14");
+  expect(document.querySelector(".ca_chesscom").dataset.open).toEqual("false");
+});
+
+test("shows nothing beside an open panel, while the game is on or while it's being read", async () => {
+  await playWith({ panelOpen: true }, createCard("Level until move 14"));
+  expect(shown()).toEqual("nothing");
+
+  await playWith({ panelOpen: false }, null);
+  expect(shown()).toEqual("nothing");
+
+  await show({ isReading: true });
+  expect(shown()).toEqual("nothing");
+});
+
+test("waits for a panel that's about to open", async () => {
+  api.fetchUserAnalytics.mockReturnValue(new Promise(() => {}));
+  await playWith({ panelOpen: true }, createCard("Level until move 14"));
+
+  expect(shown()).toEqual("nothing");
+});
+
+test("turns into a tab when it's closed, and stays one in later games until the tab is clicked", async () => {
+  await playWith({ panelOpen: false }, createCard("Level until move 14"));
+
+  await press(screen.getByRole("button", { name: "Close" }));
+  expect(shown()).toEqual("tab");
+  expect(await storage.get("chesscomCardOpen")).toEqual({ chesscomCardOpen: false });
+
+  await show(null);
+  await show(createCard("You missed checkmate"));
+  expect(shown()).toEqual("tab");
+  expect(tab()).toHaveTextContent("You missed checkmate");
+
+  await press(tab());
+  expect(shown()).toEqual("card");
+  expect(await storage.get("chesscomCardOpen")).toEqual({ chesscomCardOpen: true });
+});
+
+test("remembers a closed card on the next page", async () => {
+  await playWith({ panelOpen: false, cardOpen: false }, createCard("Level until move 14"));
+
+  expect(shown()).toEqual("tab");
+});
+
+test("doesn't show a card again that was in the panel when it closed, but shows the next one", async () => {
+  await playWith({ panelOpen: true }, createCard("Level until move 14"));
+
+  await press(document.querySelector(".ca_chesscom__handle"));
+  expect(shown()).toEqual("tab");
+
+  await show(null);
+  await show(createCard("You missed checkmate"));
+  expect(shown()).toEqual("card");
+});

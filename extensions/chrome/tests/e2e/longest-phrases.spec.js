@@ -169,6 +169,23 @@ async function findCardProblems(panel, cards, { lowest = Infinity } = {}) {
   return problems;
 }
 
+const findTitlesUnderTheCross = (floating, cards) =>
+  floating.evaluate(
+    (card, titles) => {
+      const heading = card.querySelector("h2");
+      const cross = card.querySelector(".ca_chesscom__card-close svg").getBoundingClientRect();
+      return titles.filter((title) => {
+        heading.textContent = title;
+        const range = document.createRange();
+        range.selectNodeContents(heading);
+        return Array.from(range.getClientRects()).some(
+          ({ right, top }) => right > cross.left - 4 && top < cross.bottom,
+        );
+      });
+    },
+    cards.map(({ title }) => title),
+  );
+
 async function withAndWithoutRating(panel, check) {
   const rating = panel.locator(".ca_rating");
   await expect(rating).toBeVisible();
@@ -277,6 +294,25 @@ for (const extensionLanguage of LANGUAGES) {
       await withAndWithoutRating(review, async (variant) =>
         expect.soft(await findCardProblems(review, cards, { lowest: TOP_OF_CHESSCOMS_AD }), variant).toEqual([]),
       );
+    });
+
+    test("fit beside a closed panel on Chess.com, clear of the cross", async ({ page, serviceWorker }) => {
+      await serviceWorker.evaluate(() => chrome.storage.local.set({ chesscomPanelOpen: false }));
+      await answerAnalysisWith(serviceWorker, { ...ENGINE_CARDS[0], words: cards[0] });
+      await page.goto(CHESSCOM_GAME_URL);
+      await widenText(page, "chesscom");
+      await setRatingRequest(serviceWorker, { games: 5 });
+      await finishChesscomGame(page, ANY_GAME);
+      const floating = page.locator(".ca_chesscom__floating-card");
+      await expect(floating.getByRole("heading")).toHaveText(cards[0].title);
+
+      await withAndWithoutRating(floating, async (variant) => {
+        for (const width of [1440, 1280]) {
+          await page.setViewportSize({ width, height: 650 });
+          expect.soft(await findCardProblems(floating, cards), `${variant} at ${width}px`).toEqual([]);
+          expect.soft(await findTitlesUnderTheCross(floating, cards), `${variant} at ${width}px`).toEqual([]);
+        }
+      });
     });
 
     test("fit on Chess.com while Stockfish reads the game, without moving the button", async ({
