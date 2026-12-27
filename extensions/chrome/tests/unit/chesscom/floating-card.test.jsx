@@ -80,6 +80,13 @@ test("shows nothing beside an open panel, while the game is on or while it's bei
   expect(floating()).toBeNull();
 });
 
+test("shows the card when the opponent's games can't be loaded, because the panel doesn't open then", async () => {
+  api.fetchUserAnalytics.mockRejectedValue(new Error("Unavailable"));
+  await playWith({ panelOpen: true }, createCard("Level until move 14"));
+
+  expect(floating()).toHaveTextContent("Level until move 14");
+});
+
 test("waits for a panel that's about to open", async () => {
   api.fetchUserAnalytics.mockReturnValue(new Promise(() => {}));
   await playWith({ panelOpen: true }, createCard("Level until move 14"));
