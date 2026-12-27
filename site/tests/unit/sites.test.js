@@ -186,3 +186,83 @@ test("finds one Chess.com game, and says when it isn't there yet", async () => {
     problem: PROBLEMS.notPublished,
   });
 });
+
+const NOVEMBER_ENDED = Date.UTC(2026, 11, 1);
+const DAY_MS = 24 * 60 * 60_000;
+const look = () => readGame({ site: "chesscom", id: "1", username: "somebody" });
+
+function listMonths(...numbers) {
+  pages[ARCHIVES] = answer({ archives: numbers.map(month) });
+  numbers.forEach((number) => (pages[month(number)] = answer({ games: [chesscomGame(`10${number}`)] })));
+}
+
+test("looks for a Chess.com game in every month, whatever the IDs around it", async () => {
+  listMonths("09", "10", "11", "12");
+  pages[month("10")] = answer({ games: [chesscomGame(1)] });
+
+  await expect(look()).resolves.toMatchObject({ id: "1" });
+
+  expect(requested()).toEqual([ARCHIVES, month("12"), month("11"), month("10")]);
+});
+
+test("asked again for a Chess.com game, only looks where it can have appeared since", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: NOVEMBER_ENDED + 26 * DAY_MS });
+  listMonths("10", "11", "12");
+  await expect(look()).rejects.toMatchObject({ problem: PROBLEMS.notPublished });
+  expect(requested()).toEqual([ARCHIVES, month("12"), month("11"), month("10")]);
+
+  fetch.mockClear();
+  await expect(look()).rejects.toMatchObject({ problem: PROBLEMS.notPublished });
+  expect(requested()).toEqual([ARCHIVES, month("12")]);
+
+  pages[month("12")] = answer({ games: [chesscomGame(1)] });
+  await expect(look()).resolves.toMatchObject({ id: "1" });
+  vi.useRealTimers();
+});
+
+test("asked again just after the month changed, still looks in the one before", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: NOVEMBER_ENDED + DAY_MS });
+  listMonths("11", "12");
+  await expect(look()).rejects.toMatchObject({ problem: PROBLEMS.notPublished });
+  pages[month("11")] = answer({ games: [chesscomGame(1)] });
+
+  await expect(look()).resolves.toMatchObject({ id: "1" });
+  vi.useRealTimers();
+});
+
+test("asks Chess.com once for what a linked game and the list of games both need", async () => {
+  listMonths("09", "10", "11", "12");
+  pages[month("10")] = answer({ games: [chesscomGame(1)] });
+  const list = () => readGames({ site: "chesscom", username: "Somebody", most: 30 });
+
+  const [game, { games }] = await Promise.all([look(), list()]);
+  expect(game).toMatchObject({ id: "1" });
+  expect(games.map(({ id }) => id)).toEqual(["1012", "1011", "1", "1009"]);
+  expect(requested()).toEqual([ARCHIVES, month("12"), month("11"), month("10"), month("09")]);
+
+  fetch.mockClear();
+  await list();
+  expect(requested()).toEqual([]);
+});
+
+test("asks Chess.com again for a linked game that the list of games was read without", async () => {
+  listMonths("12");
+  await readGames({ site: "chesscom", username: "somebody", most: 30 });
+  pages[month("12")] = answer({ games: [chesscomGame(1)] });
+
+  await expect(look()).resolves.toMatchObject({ id: "1" });
+});
+
+test("asks Chess.com for the list of games again after a minute, or after a failure", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  const list = () => readGames({ site: "chesscom", username: "somebody", most: 30 });
+  await expect(list()).rejects.toMatchObject({ problem: PROBLEMS.notFound });
+  listMonths("12");
+  await expect(list()).resolves.toMatchObject({ games: [{ id: "1012" }] });
+
+  pages[month("12")] = answer({ games: [chesscomGame(1), chesscomGame(2)] });
+  await expect(list()).resolves.toMatchObject({ games: [{ id: "1012" }] });
+  vi.advanceTimersByTime(60_000);
+  await expect(list()).resolves.toMatchObject({ games: [{ id: "1" }, { id: "2" }] });
+  vi.useRealTimers();
+});

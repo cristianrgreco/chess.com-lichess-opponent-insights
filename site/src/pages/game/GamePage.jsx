@@ -19,7 +19,6 @@ const ARRIVAL_FLAGS = ["from", "card", "move", "version", "why"];
 const SIDES = ["white", "black"];
 const NOT_FETCHED = {
   players: { you: {}, opponent: {} },
-  side: "white",
   moves: [],
   positions: ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"],
 };
@@ -80,7 +79,7 @@ export function GamePage({ site, id }) {
       site={site}
       id={id}
       username={username}
-      side={[query.get("side"), side].find((asked) => SIDES.includes(asked))}
+      side={[site === "lichess" && query.get("side"), side].find((asked) => SIDES.includes(asked))}
     />
   );
 }
@@ -112,7 +111,7 @@ function FetchedGame({ site, id, username, side }) {
   }
 
   if (game) return <ReadyGame game={game} />;
-  if (!problem) return <Reading game={{ ...NOT_FETCHED, site }} />;
+  if (!problem) return <Reading game={{ ...NOT_FETCHED, site, side: side ?? "white" }} />;
   return (
     <Message
       title={t(`problem_${problem}`)}

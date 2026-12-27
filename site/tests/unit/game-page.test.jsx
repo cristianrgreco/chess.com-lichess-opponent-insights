@@ -98,6 +98,22 @@ const FINISHED = {
   moves: "e4 e5 Nf3",
 };
 
+test.each([
+  ["/lichess/abcd1234?side=black", "h"],
+  ["/lichess/abcd1234?side=white", "a"],
+  ["/lichess/abcd1234", "a"],
+  ["/chesscom/123?as=somebody&side=black", "a"],
+])("while the site is asked for the game, %s has the %s-file on the left", (address, file) => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response("", { status: 404 })),
+  );
+  open(address);
+
+  const board = screen.getByRole("img", { name: "Chess board" }).closest(".board");
+  expect(board.querySelector(".board__files").firstChild).toHaveTextContent(file);
+});
+
 test("says why a game can't be read, and reads it when asked again", async () => {
   vi.stubGlobal(
     "fetch",
