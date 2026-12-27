@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import { WITHOUT_STOCKFISH } from "@site/usage/contract.js";
 import { answerCardRequests, findCard } from "@/background/postgame.js";
 import { finishedGame, toLichessExport } from "../../finished-games.js";
+import { createStorageArea } from "../chrome-storage.js";
 
 const ENGINE_CARD = { words: { title: "Level until move 52" }, address: "https://example.com/1#card=stockfish" };
 const SHOWN_CARD = { ...ENGINE_CARD, address: `${ENGINE_CARD.address}&version=1.10.0` };
@@ -11,7 +12,8 @@ const toPayload = (game) => ({
   game: { site: "lichess", side: game.side, export: toLichessExport(game) },
   language: "en",
 });
-const payload = toPayload(finishedGame("missedMate"));
+const payload = toPayload(finishedGame("closeWin"));
+const tellsTab = () => tabs.sendMessage.mock.calls.map(([tabId, { action }]) => [tabId, action]);
 let offscreen;
 let sendMessage;
 let tabs;
@@ -29,6 +31,7 @@ beforeEach(() => {
   vi.stubGlobal("chrome", {
     offscreen,
     tabs,
+    storage: { session: createStorageArea() },
     runtime: { sendMessage, getManifest, onMessage: { addListener: vi.fn() } },
   });
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -43,6 +46,54 @@ test("opens the engine's page for one finished game, then closes it", async () =
   });
   expect(offscreen.createDocument).toHaveBeenCalledTimes(1);
   expect(await offscreen.hasDocument()).toBe(false);
+});
+
+test("says that it's reading the game only when it opens the engine's page", async () => {
+  await findCard(payload, 7);
+  expect(tellsTab()).toEqual([[7, "POSTGAME_READING"]]);
+
+  await findCard(payload, 7);
+  await findCard(toPayload(finishedGame("missedMate")), 7);
+  expect(tellsTab()).toHaveLength(1);
+});
+
+test("shows a missed checkmate at once, with the link of a card from Stockfish", async () => {
+  const card = await findCard(toPayload(finishedGame("missedMate")));
+
+  expect(card.hook.kind).toEqual("missedMate");
+  expect(card.address).toMatch(/&card=stockfish&from=card&version=1\.10\.0$/);
+  expect(offscreen.createDocument).not.toHaveBeenCalled();
+  expect(sendMessage).not.toHaveBeenCalled();
+});
+
+test("reads the same game only once", async () => {
+  expect(await findCard(payload)).toEqual(SHOWN_CARD);
+  expect(await findCard(payload)).toEqual(SHOWN_CARD);
+
+  expect(sendMessage).toHaveBeenCalledTimes(1);
+  expect(offscreen.createDocument).toHaveBeenCalledTimes(1);
+});
+
+test("reads a game again when Stockfish couldn't finish it", async () => {
+  sendMessage.mockResolvedValueOnce(null);
+  expect(whyWithoutStockfish(await findCard(payload))).toEqual(FAILED);
+
+  expect(await findCard(payload)).toEqual(SHOWN_CARD);
+});
+
+test("never starts the engine when the next game starts while it looks for a kept card", async () => {
+  answerCardRequests();
+  const [[listener]] = chrome.runtime.onMessage.addListener.mock.calls;
+  const kept = Promise.withResolvers();
+  chrome.storage.session.get = () => kept.promise;
+  const card = findCard(payload, 1);
+
+  listener({ action: "STOP_POSTGAME_ANALYSIS" }, { tab: { id: 1 } }, () => {});
+  kept.resolve({});
+
+  expect(whyWithoutStockfish(await card)).toEqual(STOPPED);
+  expect(offscreen.createDocument).not.toHaveBeenCalled();
+  expect(tellsTab()).toEqual([]);
 });
 
 test("keeps the page open until every game is done", async () => {
@@ -76,7 +127,7 @@ test("stops only the analysis of the page that asks", async () => {
 
   listener({ action: "STOP_POSTGAME_ANALYSIS" }, { tab: { id: 1 } }, () => {});
 
-  expect((await closed).hook.kind).toEqual("missedMate");
+  expect((await closed).hook.kind).toEqual("closeWin");
   expect(whyWithoutStockfish(await closed)).toEqual(STOPPED);
   expect(await offscreen.hasDocument()).toBe(true);
   answer.resolve(ENGINE_CARD);
@@ -91,7 +142,7 @@ test.each([
   arrange();
   const card = await findCard(payload);
 
-  expect(card.hook.kind).toEqual("missedMate");
+  expect(card.hook.kind).toEqual("closeWin");
   expect(card.address).toContain("&card=rules");
   expect(card.address).toContain("&version=1.10.0");
   expect(whyWithoutStockfish(card)).toEqual(FAILED);
@@ -106,7 +157,7 @@ test("waits four minutes for a slow computer, but not for ever", async () => {
   expect(offscreen.closeDocument).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1_000);
 
-  expect((await card).hook.kind).toEqual("missedMate");
+  expect((await card).hook.kind).toEqual("closeWin");
   expect(whyWithoutStockfish(await card)).toEqual(SLOW);
   expect(offscreen.closeDocument).toHaveBeenCalledTimes(1);
   vi.useRealTimers();
@@ -117,8 +168,9 @@ test("never opens the engine for a game that isn't finished, or is very short", 
   const short = { ...payload.game.export, moves: "e4 e5 Nf3" };
 
   for (const game of [unfinished, short]) {
-    expect(await findCard({ ...payload, game: { ...payload.game, export: game } })).toBeNull();
+    expect(await findCard({ ...payload, game: { ...payload.game, export: game } }, 7)).toBeNull();
   }
+  expect(tellsTab()).toEqual([]);
   expect(offscreen.createDocument).not.toHaveBeenCalled();
 });
 

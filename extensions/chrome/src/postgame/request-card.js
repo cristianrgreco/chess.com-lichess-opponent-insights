@@ -23,15 +23,25 @@ async function askBackground(message) {
   }
 }
 
-export async function requestCard(game) {
+async function askForCard(game, onReading) {
+  const { onMessage } = chrome.runtime;
+  const listener = ({ action }) => {
+    if (action === "POSTGAME_READING") onReading();
+  };
+  onMessage.addListener(listener);
+  try {
+    return await askBackground({ action: "FIND_POSTGAME_CARD", payload: { game, language: locale } });
+  } finally {
+    onMessage.removeListener(listener);
+  }
+}
+
+export async function requestCard(game, onReading) {
   requested++;
   try {
-    const [card, colours] = await Promise.all([
-      askBackground({ action: "FIND_POSTGAME_CARD", payload: { game, language: locale } }),
-      readBoardColours(game.site),
-    ]);
+    const [card, colours] = await Promise.all([askForCard(game, onReading), readBoardColours(game.site)]);
     if (!card) return null;
-    const asksForRating = await shouldAskForRating();
+    const asksForRating = await shouldAskForRating(new URL(card.address).pathname);
     return colours
       ? { ...card, asksForRating, colours, address: `${card.address}&board=${toFlag(colours)}` }
       : { ...card, asksForRating, colours: USUAL_COLOURS[game.site] };

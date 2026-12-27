@@ -17,8 +17,7 @@ async function findCard({ location, opponentColour }, { signal, onReading }) {
     const game = await fetchFinishedLichessGame({ location, opponentColour }, signal);
     if (!game) return link();
     if (isTooShort(game)) return null;
-    onReading();
-    return (await requestCard(game)) ?? link();
+    return (await requestCard(game, onReading)) ?? link();
   } catch (err) {
     console.log("Couldn't read the finished game", err);
     return link();

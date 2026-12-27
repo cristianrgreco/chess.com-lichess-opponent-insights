@@ -6,6 +6,7 @@ import * as api from "@/shared/api.js";
 import { createAnalytics } from "../../analytics.js";
 import { setBoard, TEN_MINUTES } from "../../e2e/chesscom-board.js";
 import { finishedGame, toChesscomBoard } from "../../finished-games.js";
+import { createEvent } from "../chrome-event.js";
 import { createStorageArea } from "../chrome-storage.js";
 
 vi.mock("@/shared/api", () => ({
@@ -161,6 +162,7 @@ describe("after a game", () => {
   const gamesRead = () => sendMessage.mock.calls.flatMap(([{ payload }]) => payload?.game ?? []);
   const wasStopped = () => sendMessage.mock.calls.some(([{ action }]) => action === "STOP_POSTGAME_ANALYSIS");
   let sendMessage;
+  let onMessage;
 
   async function finish(board) {
     await showBoard({ ...toChesscomBoard(game), ...board });
@@ -172,7 +174,7 @@ describe("after a game", () => {
     cleanup();
     api.fetchUserAnalytics.mockClear();
     sendMessage = vi.fn(async ({ action }) => (action === "FIND_POSTGAME_CARD" ? card : undefined));
-    const onMessage = { addListener() {}, removeListener() {} };
+    onMessage = createEvent();
     vi.stubGlobal("chrome", { ...chrome, runtime: { id: "extension", onMessage, sendMessage } });
     await open();
   });
@@ -215,7 +217,9 @@ describe("after a game", () => {
     const analysis = Promise.withResolvers();
     sendMessage.mockReturnValue(analysis.promise);
     await finish();
-    expect(review()).toBeInTheDocument();
+    expect(review()).not.toBeInTheDocument();
+    await act(async () => onMessage.tell({ action: "POSTGAME_READING" }));
+    expect(review()).toHaveTextContent("Reading your game");
     expect(wasStopped()).toBe(false);
 
     await meet("AnotherOpponent");
@@ -235,14 +239,6 @@ describe("after a game", () => {
 
     expect(gamesRead()).toEqual([]);
     expect(review()).not.toBeInTheDocument();
-  });
-
-  test("shows nothing for a game that's too short to say something about", async () => {
-    sendMessage.mockReturnValue(new Promise(() => {}));
-    await finish({ line: toChesscomBoard(game).line.slice(0, 7) });
-
-    expect(review()).not.toBeInTheDocument();
-    expect(gamesRead()).toEqual([]);
   });
 
   test("shows no card for somebody else's game", async () => {

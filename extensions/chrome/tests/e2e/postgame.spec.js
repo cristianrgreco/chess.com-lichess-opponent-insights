@@ -66,7 +66,7 @@ test.describe("on Lichess", () => {
     const link = card(page).getByRole("link", { name: "Find the mate" });
     await expect(link).toHaveAttribute(
       "href",
-      /^https:\/\/chessgameinsights\.com\/lichess\/abcd1234#side=.*&from=card&move=\d+&version=[\d.]+&why=failed$/,
+      /^https:\/\/chessgameinsights\.com\/lichess\/abcd1234#side=.*&card=stockfish&from=card&version=[\d.]+$/,
     );
     await expect(link).toHaveAttribute("target", "_blank");
     expect(await heightOf(panel)).toEqual(height);
@@ -91,20 +91,12 @@ test.describe("on Lichess", () => {
     await expect(panel).toHaveScreenshot("lichess-narrow.png");
   });
 
-  test("shows that it's reading the game straight away", async ({ page, serviceWorker }) => {
+  test("says how far Stockfish has got while it reads the game", async ({ page, serviceWorker }) => {
     await serviceWorker.evaluate(() => {
-      chrome.runtime.sendMessage = ({ payload }) => {
-        chrome.tabs.sendMessage(payload.tabId, {
-          action: "POSTGAME_PROGRESS",
-          read: 24,
-          total: 76,
-          share: 0.06,
-          looked: 230_000,
-        });
-        return new Promise((resolve) => (self.answerAnalysis = resolve));
-      };
+      chrome.runtime.sendMessage = ({ payload }) =>
+        new Promise((resolve) => Object.assign(self, { readingTab: payload.tabId, answerAnalysis: resolve }));
     });
-    const game = finishedGame("missedMate");
+    const game = finishedGame("whatWon");
     await openLichessGame(page, game);
     const panel = loadedPanel(page, "lichess");
     const height = await heightOf(panel);
@@ -112,13 +104,19 @@ test.describe("on Lichess", () => {
     await finishLichessGame(page, game);
 
     await expect(postgameTab(page)).toHaveAttribute("aria-selected", "true");
-    await expect(page.locator(".ca_postgame[role='status']")).toContainText("Reading your game");
-    await expect(page.locator(".ca_postgame[role='status']")).toContainText("Move 12 of 38");
+    const outline = page.locator(".ca_postgame[role='status']");
+    await expect(outline).toContainText("Starting Stockfish");
+    await expect.poll(() => serviceWorker.evaluate(() => typeof self.answerAnalysis)).toEqual("function");
+    await serviceWorker.evaluate(() => {
+      const progress = { read: 24, total: 76, share: 0.06, looked: 230_000 };
+      chrome.tabs.sendMessage(self.readingTab, { action: "POSTGAME_PROGRESS", ...progress });
+    });
+    await expect(outline).toContainText("Reading your game");
+    await expect(outline).toContainText("Move 12 of 38");
     expect(await heightOf(panel)).toEqual(height);
     await expect(panel).toHaveScreenshot("lichess-reading.png");
-    await expect.poll(() => serviceWorker.evaluate(() => typeof self.answerAnalysis)).toEqual("function");
     await serviceWorker.evaluate(() => self.answerAnalysis(null));
-    await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
+    await expect(card(page).getByRole("heading")).toHaveText("What won it for you?");
   });
 
   test("links to the website when Lichess is busy, and keeps the tab", async ({ page }) => {
@@ -455,6 +453,12 @@ test.describe("with the engine", () => {
       /&from=card&move=29&version=[\d.]+$/,
     );
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
+
+    await answerAnalysisWith(serviceWorker, null);
+    await openFinishedLichessGame(page, game);
+
+    await expect(page.locator(".ca_lichess--finished").getByRole("heading")).toHaveText("Losing, and you still won");
+    await expect(card(page).getByRole("link")).toHaveAttribute("href", /&card=stockfish&/);
   });
 
   test("only starts it once a Chess.com game is over, then stops it", async ({ page, api, serviceWorker }) => {

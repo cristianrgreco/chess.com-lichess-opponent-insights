@@ -1,5 +1,6 @@
 import { SHORTEST_GAME } from "@insights/game.js";
-import { createFactCard } from "@/postgame/create-card.js";
+import { findKeptCard, keepCard } from "@/background/kept-cards.js";
+import { createFactCard, createSettledCard } from "@/postgame/create-card.js";
 import { readGame } from "@/postgame/read-game.js";
 
 const ANALYSIS_PAGE = "src/offscreen/index.html";
@@ -37,9 +38,15 @@ async function askEngine(payload) {
   return card ? { card } : FAILED;
 }
 
+function tellTab(tabId, message) {
+  if (tabId !== null) chrome.tabs.sendMessage(tabId, message).catch(() => {});
+}
+
 async function analyse(payload, { tabId, signal }) {
+  if (signal.aborted) return STOPPED;
   analyses++;
   try {
+    tellTab(tabId, { action: "POSTGAME_READING" });
     await openAnalysisPage();
     if (signal.aborted) return STOPPED;
     return await Promise.race([
@@ -62,6 +69,12 @@ function addOrigin(card, why) {
   return { ...card, address: `${card.address}&${origin}` };
 }
 
+async function readWithStockfish(game, payload, request) {
+  const { card, why } = await analyse(payload, request);
+  if (card) await keepCard(game, payload.language, card);
+  return addOrigin(card ?? createFactCard(game), why);
+}
+
 export async function findCard(payload, tabId = null) {
   const game = readGame(payload.game);
   if (!game || game.moves.length < SHORTEST_GAME) return null;
@@ -70,8 +83,8 @@ export async function findCard(payload, tabId = null) {
   const request = { tabId, stop: () => controller.abort() };
   requests.add(request);
   try {
-    const { card, why } = await analyse(payload, { tabId, signal });
-    return addOrigin(card ?? createFactCard(game), why);
+    const ready = (await findKeptCard(game, payload.language)) ?? createSettledCard(game);
+    return ready ? addOrigin(ready) : await readWithStockfish(game, payload, { tabId, signal });
   } finally {
     requests.delete(request);
   }
@@ -90,7 +103,7 @@ export function answerCardRequests() {
     }
     if (message.action === "POSTGAME_PROGRESS") {
       const { tabId, ...progress } = message;
-      if (tabId !== null) chrome.tabs.sendMessage(tabId, progress).catch(() => {});
+      tellTab(tabId, progress);
       return undefined;
     }
     if (message.action !== "FIND_POSTGAME_CARD") return undefined;

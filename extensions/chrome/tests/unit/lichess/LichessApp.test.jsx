@@ -5,6 +5,7 @@ import * as api from "@/shared/api.js";
 import { ApiError } from "@/shared/api.js";
 import { createAnalytics, createAnalyticsWithoutGames, createOpening } from "../../analytics.js";
 import { finishedGame, toLichessExport } from "../../finished-games.js";
+import { createEvent } from "../chrome-event.js";
 import { createStorageArea } from "../chrome-storage.js";
 
 vi.mock("@/shared/api", async (importOriginal) => ({
@@ -372,6 +373,7 @@ describe("after a game", () => {
     address: "https://chessgameinsights.com/lichess/abcd1234#side=white",
   };
   let sendMessage;
+  let onMessage;
 
   const finish = () =>
     act(async () => {
@@ -385,7 +387,7 @@ describe("after a game", () => {
     vi.useFakeTimers();
     window.history.replaceState(null, "", "/game/abcd1234");
     sendMessage = vi.fn(async () => card);
-    const onMessage = { addListener() {}, removeListener() {} };
+    onMessage = createEvent();
     vi.stubGlobal("chrome", { ...chrome, runtime: { ...chrome.runtime, id: "extension", onMessage, sendMessage } });
     vi.stubGlobal(
       "fetch",
@@ -415,7 +417,7 @@ describe("after a game", () => {
     );
   });
 
-  test("opens its tab once Lichess has given the game, and says that it's reading it", async () => {
+  test("opens its tab once Stockfish starts, and says that it's reading the game", async () => {
     const answers = [Promise.withResolvers(), Promise.withResolvers()];
     fetch.mockReturnValue(answers[0].promise);
     sendMessage.mockReturnValue(answers[1].promise);
@@ -426,6 +428,9 @@ describe("after a game", () => {
     expect(sendMessage).not.toHaveBeenCalled();
 
     await act(async () => answers[0].resolve(Response.json(toLichessExport(game))));
+    expect(screen.queryByRole("tab", { name: "Review" })).not.toBeInTheDocument();
+
+    await act(async () => onMessage.tell({ action: "POSTGAME_READING" }));
     expect(selectedTab()).toEqual("Review");
     expect(screen.getByRole("status")).toHaveTextContent("Reading your game");
 

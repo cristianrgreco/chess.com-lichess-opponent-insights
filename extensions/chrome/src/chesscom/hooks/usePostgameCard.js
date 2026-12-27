@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { SHORTEST_GAME } from "@insights/board.js";
 import { watchBoard } from "@/chesscom/board.js";
 import { getChesscomGameId, isChesscomGameOver, readFinishedChesscomGame } from "@/chesscom/finished-game.js";
 import { canRequestCards, requestCard, stopAnalysis } from "@/postgame/request-card.js";
@@ -28,10 +27,8 @@ export default function usePostgameCard() {
         console.log("No postgame card, because this doesn't look like a game of yours");
         return;
       }
-      if (game.moves.length < SHORTEST_GAME) return;
-      setCard(READING);
-      const found = await requestCard(game);
-      if (finishedId === id) setCard(found ?? null);
+      const show = (latest) => finishedId === id && setCard(latest);
+      show(await requestCard(game, () => show(READING)));
     }
 
     function check() {

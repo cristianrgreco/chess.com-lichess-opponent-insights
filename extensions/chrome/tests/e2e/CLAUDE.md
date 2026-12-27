@@ -6,6 +6,7 @@ The pages in `pages` copy the sites' base styles. If a site changes, update the 
 - The mock API answers in every tab of the browser. The copies of the sites' pages come with the `page` fixture, so a test that only takes `context` opens the real sites.
 - It answers with an empty player until the test sets `api.userAnalytics`, for example to `createAnalytics()`. Without that, the panel shows no insights.
 - Never start two Playwright runs in the same folder at once: the second one empties `test-results`, and the first fails for no real reason.
+- Every test game has the same number, so finishing the same moves twice in one test shows the card that was kept from the first time, without Stockfish.
 - Run a new test with `--repeat-each 2` to catch flakiness. Before removing one, break the code that it protects, and see another test fail.
 - The panels animate when data arrives and when the tab changes. A test that measures positions or sizes must call `page.emulateMedia({ reducedMotion: "reduce" })` first; screenshot assertions already stop animations.
 - The Lichess page here has a 340px column, which is too narrow for the card's title to go beside the board. Pass `width: LICHESS_WIDEST_COLUMN` to test that layout.
