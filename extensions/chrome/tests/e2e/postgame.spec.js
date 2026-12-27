@@ -276,15 +276,6 @@ test.describe("on Chess.com", () => {
     expect(await bottomOf(clock)).toBeLessThanOrEqual(720);
   });
 
-  test("reads the game from the page's board in Focus mode, which hides the moves", async ({ page }) => {
-    await page.goto(CHESSCOM_GAME_URL);
-    await expect(loadedPanel(page, "chesscom")).toBeVisible();
-
-    await finishChesscomGameInFocusMode(page, finishedGame("missedMate"));
-
-    await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
-  });
-
   test("leaves the button blank while it reads the game", async ({ page, serviceWorker }) => {
     await serviceWorker.evaluate(() => void (chrome.runtime.sendMessage = () => new Promise(() => {})));
     await page.goto(CHESSCOM_GAME_URL);
@@ -308,6 +299,15 @@ test.describe("on Chess.com", () => {
 
     await expect(card(page).getByRole("link")).toBeInViewport();
     expect(await content.evaluate(({ scrollTop }) => scrollTop)).toEqual(0);
+  });
+
+  test("reads the game from the page's board in Focus mode, which hides the moves", async ({ page }) => {
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(loadedPanel(page, "chesscom")).toBeVisible();
+
+    await finishChesscomGameInFocusMode(page, finishedGame("missedMate"));
+
+    await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
   });
 
   test("leaves a closed panel closed, with a tab that opens it", async ({ page }) => {
