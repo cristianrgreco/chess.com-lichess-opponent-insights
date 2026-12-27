@@ -273,8 +273,8 @@ test.describe("while loading", () => {
     };
 
     for (const { height, distances } of [
-      { height: 720, distances: [0, 40, 82, 101] },
-      { height: 1000, distances: [0, 50, 154, 178] },
+      { height: 720, distances: [0, 40, 72, 91] },
+      { height: 1000, distances: [0, 50, 143, 167] },
     ]) {
       test(`slides the sections up from where the outline was in a window ${height}px tall`, async ({ page }) => {
         await page.setViewportSize({ width: 1280, height });
@@ -328,7 +328,7 @@ test.describe("while loading", () => {
       await expect(panel).toHaveScreenshot("panel-loading-720.png", SEES_FAINT_COLOURS);
       const insights = panel.locator(".ca_chesscom__insights");
       const outline = await textPositions(insights);
-      expect(Object.keys(outline)).toHaveLength(14);
+      expect(Object.keys(outline)).toHaveLength(15);
 
       release();
       await expect(panelWithInsights(page)).toBeVisible();

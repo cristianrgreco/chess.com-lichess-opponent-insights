@@ -28,7 +28,7 @@ A Chrome extension that shows how your opponent plays when a game starts, and a 
   <tr>
     <td width="50%">
       <h3>Results at a glance</h3>
-      <p>Their last 64 games at this speed, with the colour they have now, one square each. Beside it, their current streak, rating against their best, puzzle rating and how often they disconnect.</p>
+      <p>Their last 64 games at this speed, with the colour they have now, one square each. Beside it, their current streak, rating against their best, puzzle rating, accuracy and how often they disconnect.</p>
     </td>
     <td width="50%"><img src="extensions/chrome/readme/results.png" alt="A board of 64 squares coloured by result: 36 won, 4 drawn and 24 lost, or 56% won as White"></td>
   </tr>
@@ -42,9 +42,9 @@ A Chrome extension that shows how your opponent plays when a game starts, and a 
   <tr>
     <td>
       <h3>Openings</h3>
-      <p>The openings they play most, and how they score with each.</p>
+      <p>The openings they play most, the variations they choose, and how they score with each opening.</p>
     </td>
-    <td><img src="extensions/chrome/readme/openings.png" alt="Four openings with a bar for the share of games won, drawn and lost, such as 15 won of 16 in the Accelerated London System"></td>
+    <td><img src="extensions/chrome/readme/openings.png" alt="Five openings, two of them with their variations, and a bar for the share of games won, drawn and lost, such as 15 won of 16 in the Accelerated London System"></td>
   </tr>
   <tr>
     <td>

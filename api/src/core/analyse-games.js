@@ -1,4 +1,4 @@
-import { calculateMoveTimeDurations, calculateResultRates } from "./analytics.js";
+import { calculateMoveTimeDurations, calculateResultRates, summariseAccuracy } from "./analytics.js";
 
 export function analyseGames(games, endingCodes) {
   return {
@@ -44,10 +44,6 @@ function calculateInsights(games) {
     results[result][ending] = (results[result][ending] ?? 0) + 1;
   }
 
-  return { numberOfGames: games.length, results, totals, accuracy: averageAccuracy(games) };
-}
-
-function averageAccuracy(games) {
-  const accuracies = games.map(({ accuracy }) => accuracy).filter((accuracy) => accuracy !== undefined);
-  return accuracies.length === 0 ? undefined : accuracies.reduce((a, b) => a + b, 0) / accuracies.length;
+  const accuracy = summariseAccuracy(games.map((game) => game.accuracy))?.average;
+  return { numberOfGames: games.length, results, totals, accuracy };
 }

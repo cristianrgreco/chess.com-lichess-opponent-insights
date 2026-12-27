@@ -466,6 +466,7 @@
         "variations": []
       }
     ],
+    "accuracy": { "average": 78.3, "numberOfGames": 22 },
     "moveTimes": [
       [
         [290.2, 1.2],

@@ -159,6 +159,33 @@
   line-height: 15px;
 }
 
+.ca_variations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  overflow: hidden;
+  font-size: 11px;
+}
+
+.ca_variations__variation {
+  display: flex;
+  gap: 4px;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+.ca_variations__variation span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ca_variations__variation b {
+  flex: none;
+  color: var(--ca-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .ca_insight {
   display: grid;
   grid-template-columns: 13px minmax(0, 1fr) auto;

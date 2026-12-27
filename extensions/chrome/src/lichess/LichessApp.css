@@ -336,8 +336,8 @@
   position: absolute;
   inset-inline: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(38px, auto);
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 8px;
   line-height: 15px;
 }
 
@@ -348,8 +348,10 @@
   white-space: nowrap;
 }
 
-.ca_row_label span {
-  font-size: 11px;
+.ca_row_label .ca_variations {
+  grid-column: 1 / -1;
+  height: 13px;
+  line-height: 13px;
 }
 
 .ca_row_label em {
@@ -469,14 +471,6 @@
   position: absolute;
   top: 128px;
   left: calc(-1 * var(--ca-text-left));
-}
-
-.ca_lichess--slim .ca_row_label {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-
-.ca_lichess--slim .ca_row_label span {
-  display: none;
 }
 
 .ca_lichess--slim .ca_tab_insight {

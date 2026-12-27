@@ -1,4 +1,10 @@
-import { calculateMoveTimeDurations, calculateResultRates, describeStreak, valuesForColour } from "@/core/analytics.js";
+import {
+  calculateMoveTimeDurations,
+  calculateResultRates,
+  describeStreak,
+  summariseAccuracy,
+  valuesForColour,
+} from "@/core/analytics.js";
 
 const CODES = { mate: "mate", resign: "resign", outOfTime: "outoftime" };
 
@@ -13,6 +19,17 @@ describe("calculateResultRates", () => {
 
   test("should return null rates when there are no games", () => {
     expect(calculateResultRates([], CODES)).toEqual({ mateRate: null, resignRate: null, outOfTimeRate: null });
+  });
+});
+
+describe("summariseAccuracy", () => {
+  test("should average the games that have an accuracy, and count them", () => {
+    expect(summariseAccuracy([80, undefined, 91, 0])).toEqual({ average: 57, numberOfGames: 3 });
+  });
+
+  test("should be null when no game has one", () => {
+    expect(summariseAccuracy([undefined])).toBeNull();
+    expect(summariseAccuracy([])).toBeNull();
   });
 });
 

@@ -48,6 +48,7 @@ export function createGame({
   rules = "chess",
   timeControl = "300",
   username = "opponent",
+  accuracies,
 } = {}) {
   return {
     time_class: gameType,
@@ -64,6 +65,7 @@ export function createGame({
       username,
     },
     end_time: endTime,
+    accuracies,
     eco: `https://www.chess.com/openings/${opening}`,
     pgn: PGN,
   };

@@ -297,10 +297,37 @@
     "message": "Рейтинг"
   },
   "peak": {
-    "message": "Максимум"
+    "message": "Пик"
   },
   "puzzles": {
     "message": "Задачи"
+  },
+  "accuracy": {
+    "message": "Точность"
+  },
+  "averageOfAnalysedGames_one": {
+    "message": "В среднем за $COUNT$ проанализированную партию",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "averageOfAnalysedGames_few": {
+    "message": "В среднем за $COUNT$ проанализированные партии",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "averageOfAnalysedGames_many": {
+    "message": "В среднем за $COUNT$ проанализированных партий",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "disconnects": {
     "message": "Отключения"
@@ -588,14 +615,6 @@
   },
   "unknownOpening": {
     "message": "Неизвестный дебют"
-  },
-  "accuracy": {
-    "message": "точность $ACCURACY$%",
-    "placeholders": {
-      "accuracy": {
-        "content": "$1"
-      }
-    }
   },
   "howGamesEnd": {
     "message": "Как заканчиваются партии"

@@ -29,6 +29,10 @@ const NARROWEST_COMMON_COLUMN = 250;
 const LICHESS_COLUMN_WIDTHS = [212, 218, NARROWEST_COMMON_COLUMN, 274, 307, 340, ...LICHESS_WIDE_COLUMNS];
 const EXTRA_WIDTH_OF_THE_SITES_FONTS = { lichess: "0.4px", chesscom: "0.6px" };
 
+const LONG_VARIATIONS = { "Accelerated Fianchetto Counterattack": 5, "Two Knights Defense": 4, "Neo-Classical": 3 };
+
+const createVariedOpening = (name, results) => createOpening(name, { ...results, variations: LONG_VARIATIONS });
+
 const READING_STEPS = [
   { read: 151, total: 153, looked: 1_520_000 },
   { movesAhead: 10, looked: 5_430_000 },
@@ -38,16 +42,15 @@ const READING_STEPS = [
 
 const hundredthsOfAMillion = (count) => (count / 1_000_000).toFixed(2).split(".")[1];
 
-const createAccurateOpening = (name, results) => createOpening(name, { ...results, accuracy: 100 });
 const otherOpenings = (length, totals) =>
-  Array.from({ length }, (_, i) => createAccurateOpening(`Opening ${String.fromCharCode(65 + i)}`, totals));
+  Array.from({ length }, (_, i) => createOpening(`Opening ${String.fromCharCode(65 + i)}`, totals));
 const ends = (way) => ({ mateRate: 0, resignRate: 0, outOfTimeRate: 0, ...way });
 const thinks = (start, taken) => Array(3).fill(Array.from({ length: 64 }, (_, i) => [start * (1 - i / 64), taken]));
 
 const OPPONENTS = {
   "far below their peak and on tilt": {
     openings: [
-      createAccurateOpening(LONG_OPENING_NAME, { win: 10, draw: 2, lose: 2 }),
+      createVariedOpening(LONG_OPENING_NAME, { win: 10, draw: 2, lose: 2 }),
       ...otherOpenings(15, { lose: 2 }),
     ],
     lose: ends({ outOfTimeRate: 1 }),
@@ -55,14 +58,14 @@ const OPPONENTS = {
     performance: { currentRating: 1843, highestRating: 3187, currentLosingStreak: 58, tilt: true },
   },
   "close to their peak and winning": {
-    openings: [createAccurateOpening(LONG_OPENING_NAME, { draw: 4, lose: 20 }), ...otherOpenings(22, { win: 1 })],
+    openings: [createVariedOpening(LONG_OPENING_NAME, { draw: 4, lose: 20 }), ...otherOpenings(22, { win: 1 })],
     lose: ends({ resignRate: 1 }),
     moveTimes: thinks(600, 8.8),
     performance: { currentRating: 2888, highestRating: 2987, currentWinningStreak: 64 },
   },
   "at their peak after losing once": {
     openings: [
-      createAccurateOpening(LONG_OPENING_NAME, { win: 11, draw: 8, lose: 11 }),
+      createVariedOpening(LONG_OPENING_NAME, { win: 11, draw: 8, lose: 11 }),
       ...otherOpenings(15, { win: 1, lose: 1 }),
     ],
     lose: ends({ mateRate: 1 }),
@@ -71,7 +74,7 @@ const OPPONENTS = {
   },
   "without a rating after winning once": {
     openings: [
-      createAccurateOpening(LONG_OPENING_NAME, { draw: 20, lose: 14 }),
+      createVariedOpening(LONG_OPENING_NAME, { draw: 20, lose: 14 }),
       ...otherOpenings(15, { win: 1, lose: 1 }),
     ],
     lose: ends(),
@@ -80,7 +83,7 @@ const OPPONENTS = {
   },
   "without a rating after losing twice": {
     openings: [
-      createAccurateOpening(LONG_OPENING_NAME, { win: 32, draw: 1, lose: 1 }),
+      createVariedOpening(LONG_OPENING_NAME, { win: 32, draw: 1, lose: 1 }),
       ...otherOpenings(15, { lose: 1 }),
     ],
     lose: ends(),
@@ -101,6 +104,7 @@ const describeOpponent = ({ lose, performance, ...games }) =>
       ...performance,
     },
     puzzles: { value: 3187 },
+    accuracy: { average: 100, numberOfGames: 20 },
   });
 
 const widenText = (page, site) =>

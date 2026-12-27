@@ -82,6 +82,25 @@ test("should not return chess variants", async () => {
   expect(await gamesFrom(3, "opponent", "blitz", "white")).toEqual([games[1]]);
 });
 
+test("should return the player's own accuracy in every game of the game type, whatever their colour", async () => {
+  const accuracies = { white: 80, black: 60 };
+  chesscom.get(ARCHIVES).reply(200, { archives: [archive(10), archive(11), archive(12)] });
+  chesscom.get("/pub/player/opponent/games/2024/12").reply(200, {
+    games: [
+      game(5, { accuracies }),
+      game(6, { accuracies, colour: "black" }),
+      game(7),
+      game(8, { accuracies, gameType: "rapid" }),
+      game(9, { accuracies, rules: "chess960" }),
+    ],
+  });
+  chesscom.get("/pub/player/opponent/games/2024/11").reply(200, { games: [game(3, { accuracies: { white: 90 } })] });
+
+  const { accuracies: found } = await fetchGames(3, "opponent", "blitz", "white");
+
+  expect(found.filter((accuracy) => accuracy !== undefined)).toEqual([80, 60, 90]);
+});
+
 test("should handle a player with no archives", async () => {
   chesscom.get(ARCHIVES).reply(200, { archives: [] });
 

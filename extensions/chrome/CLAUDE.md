@@ -61,20 +61,23 @@ They sit next to a game in progress:
 What they say is for a glance, by players of any level, so it has to be about right rather than proven:
 
 - Naming the opponent's strong or weak opening is a hint, kept on purpose. It says little about their next games (3 points on average, for a gap of 26), but stricter rules only made it rare.
+- Never show moves or a board for openings, only names and numbers. Chess.com's fair play policy allows opening books and explorers in Daily games only (read on 27 December 2026).
+- The accuracy is one number beside the ratings, averaged over the opponent's recent analysed games in both colours, with the number of games in its tooltip, and "–" for fewer than three. The user chose this on 27 December 2026 over a range and over one for each opening: only about half of an opponent's main openings had an analysed game at all, and half of those had just one, while a single game is easily 15 points off the player's average.
 - It also has to say something about this opponent. Half of all bullet losses on Lichess are on time, so a share that's remarkable in rapid is normal in bullet. "Can be beaten on time" has a threshold for each game type (`NOTABLE_SHARE_OF_LOSSES_ON_TIME`), set so that it shows for about a third of players or fewer.
 
 How the data is drawn:
 
 - **Results** are a board of 64 squares, one for each game, so the API looks up 64 games (`NUMBER_OF_GAMES` in `api/src/core/analytics.js`). Change them together. The board groups the games by result, wins first, then draws, then losses, like the list beside it. Don't go back to the order they were played: it looked like noise at a glance.
 - **Openings and endings** are proportions, drawn as bars. Every opening's bar has the same width, split into wins, draws and losses, and an ending's bar is as long as its percentage. Don't go back to a square for each game: the squares shrank when there were many, so their size looked as if it meant something.
+- **Variations** are a line of names under their opening, each with its number of games ("Alapin ×5"), when they were played at least three times. The ones that don't fit on the line are hidden whole, by wrapping, and are in the tooltip. Both sites group openings by their main name (`summariseOpenings`): Chess.com's names have the variation at the end, and Lichess's come apart from the API. Players mostly repeat their variation: 35 to 42% of their later games in an opening had the same one, against 15% for other players. When there isn't room for everything, Lichess leaves out its row for the other openings, and Chess.com the last variations and openings (`fit-openings.js`, whose heights go with the window height in `useTallWindow.js`, the same as in `ChesscomApp.css`).
 - **The clock** has ten columns, one for each tenth of the clock, as tall as the typical (median) time per move there. The slowest is highlighted and labelled, and is the one that the insight names, so both take it from `isSlowest`. Columns with few moves are faint and can't be the slowest, unless all of them have few.
 - On Lichess, the 64 squares turn into the bars and columns when the tab changes. Every game's square moves to its bar, and then all but one of each bar fade out (`merged`). See-through colours, such as the greys, look lighter while stacked, so those squares fade as they move. Don't make the greys opaque instead: the bars would lose contrast in the transparent theme.
 
 While the games load, each tab and section shows its own outline: the text that's already known, and pale shapes where the rest will go. "Looking up their games" takes the place of the insight.
 
 - Nothing moves when the games arrive, unless the opponent has fewer rows than the outline, such as three openings. Then, on Chess.com, what's below slides up from where the outline had it (`ca_settle`), but only if the panel was already open while they loaded (`openWhileLoading`): for the first opponent on a page it opens when the games arrive.
-- When changing a view, change its outline too: `outline`, beside `layOut` in the tab's file, on Lichess, and `InsightsOutline.jsx` and `--ca-outline-height`, which has to match its rows, on Chess.com. The tests named "nothing moves" compare the two.
-- The outline has the usual number of rows, checked on real players in December 2026: six openings on Chess.com, as most players have at least that many, and four ways to end a game, as most have some under "Other".
+- When changing a view, change its outline too: `outline`, beside `layOut` in the tab's file, on Lichess, and `InsightsOutline.jsx` and `--ca-outline-height`, which has to match its rows, on Chess.com. The tests named "nothing moves" compare the two. The openings on Chess.com take the same height for everyone with enough of them (`isFull`), whichever have variations, so that nothing below them moves.
+- The outline has the usual rows, checked on real players in December 2026: on Chess.com, four openings in a tall window, three of them with variations, and three in a short one, two of them with variations. On Lichess, two openings with variations, two without, and the others. And four ways to end a game, as most have some under "Other".
 - The shapes are grey and the clock's columns are equally tall, so they can't be read as data.
 - Every shape has `ca_shine`, the light band that Chess.com's own loading blocks have: the user noticed a single one without it, and that ours didn't match (26 December 2026). Its colour, speed and width come from `cc-skeleton-grid-item` in Chess.com's styles. Lichess has no such blocks, so it gets the same band, stronger in its light themes, where the shapes are paler.
 - Put `ca_shine` on each shape, not on a group, or the band also lights the gaps. Don't build a shape on `ca_button`: its `all: unset` beats a single class, which is how the card's blank button lost its effect.
@@ -84,7 +87,8 @@ While the games load, each tab and section shows its own outline: the text that'
 Text has to fit at its longest, not only with the test data:
 
 - Phrases and labels stay on one line in every column width. Only the sign-in, error and card texts may wrap, and not the card's button.
-- Opening names can be any length, so they end in an ellipsis, with the full name in `title`.
+- Names of openings and variations can be any length, so they end in an ellipsis, with the full name in `title`.
+- Lichess's narrowest column has room for four facts, and in Russian only just: that's why "Peak" is «Пик» there.
 - `tests/e2e/longest-phrases.spec.js` checks every text in the panels, in both languages and every column width, for opponents that bring out the longest phrases. When adding a phrase, make sure one of its `OPPONENTS` shows the longest form.
 - Choose shorter wording before changing the layout. Where Russian still needs more room, give it some with `RESULTS_TEXT_WIDTHS` (`tiles.js`) on Lichess and `:lang(ru)` in the CSS on Chess.com.
 

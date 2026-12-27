@@ -1,4 +1,5 @@
 import { fetchFromUpstream, isTimeout, timeouts, UpstreamError } from "../upstream.js";
+import { parseAccuracy } from "./parse-game.js";
 import { PLATFORM, playerUrl } from "./utils.js";
 
 export const MAX_ARCHIVES = 12;
@@ -8,6 +9,7 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
   const signal = AbortSignal.timeout(timeouts.chesscomGamesMs);
 
   const games = [];
+  const accuracies = [];
   let gamesBeforeGap = Infinity;
   let hasLoadedArchive = false;
   let lastError = null;
@@ -27,9 +29,9 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
       continue;
     }
 
-    const matchingGames = archiveGames.filter(
-      (game) => game.rules === "chess" && game.time_class === gameType && playerColour(game, username) === colour,
-    );
+    const gamesOfType = archiveGames.filter((game) => game.rules === "chess" && game.time_class === gameType);
+    accuracies.push(...gamesOfType.map((game) => parseAccuracy(game, playerColour(game, username))));
+    const matchingGames = gamesOfType.filter((game) => playerColour(game, username) === colour);
     games.push(...matchingGames.slice(-(numberOfGames - games.length)));
     if (games.length === numberOfGames) {
       break;
@@ -42,7 +44,7 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
       : lastError;
   }
 
-  return { games: games.sort((a, b) => b.end_time - a.end_time), gamesBeforeGap };
+  return { games: games.sort((a, b) => b.end_time - a.end_time), accuracies, gamesBeforeGap };
 }
 
 async function fetchArchive(url, signal) {
