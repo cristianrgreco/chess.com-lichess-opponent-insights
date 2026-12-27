@@ -25,7 +25,6 @@ export function Reading({
 
   function describeStep() {
     if (!plies) return t("gettingGame", { site: siteName(game.site) });
-    if (checkedMove !== null) return t("moveAhead", { move: moveNumber(checkedMove), movesAhead });
     if (step) return t("movesAhead", { movesAhead });
     return t("readingMove", { move: moveNumber(Math.max(0, read - 1)), total: Math.ceil(plies / 2) });
   }
@@ -35,7 +34,7 @@ export function Reading({
       story={
         <>
           {line}
-          <h1>{t("reading")}</h1>
+          <h1>{checkedMove === null ? t("reading") : t("checkingMove", { move: moveNumber(checkedMove) })}</h1>
           <section className="card">
             <Progress label={t("reading")} value={isRead ? 1 : shareRead({ read, total: plies || 1, step, done })} />
             <div className="reading__step">
@@ -69,9 +68,7 @@ const Progress = ({ value, label }) => <progress max={1} value={useGliding(value
 function LookedAt({ looked }) {
   const { t, language } = useText();
   const inMillions = new Intl.NumberFormat(language.locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return (
-    <p className="reading__positions">{t("lookedAt", { looked: inMillions.format(useGliding(looked) / MILLION) })}</p>
-  );
+  return <p>{t("lookedAt", { looked: inMillions.format(useGliding(looked) / MILLION) })}</p>;
 }
 
 const BlankLine = () => (

@@ -63,6 +63,7 @@ test.each(LANGUAGES)("says how far Stockfish has got, in the website's words, in
     [titles.move, `9 ${ahead}`, "65%"],
     [titles.move, `10 ${ahead}`, "80%"],
   ]);
-  expect(website("moveAhead", { move: 20, movesAhead: 10 })).toContain(`10 ${ahead}`);
+  expect(website("checkingMove", { move: 20 })).toEqual(titles.move);
+  expect(website("movesAhead", { movesAhead: 10 })).toContain(`10 ${ahead}`);
   expect(counted()).toEqual(website("lookedAt", { looked: COUNTS[language] }));
 });
