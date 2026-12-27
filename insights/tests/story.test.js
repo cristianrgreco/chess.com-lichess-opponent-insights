@@ -73,3 +73,40 @@ test("still names the move that lost a game with an unknown ending", () => {
   expect(story).toMatchObject({ kind: "thrownAway", turn: 14 });
   expect(lies).toEqual([]);
 });
+
+test("turns a comeback on the move that got the player out for good, not on an earlier swing", () => {
+  const { story, lies } = tell({ 8: 37, 9: 88, 14: 45, 20: 2, 21: 47, 25: 80 }, { result: "won", ending: "checkmate" });
+
+  expect(story).toMatchObject({ kind: "comeback", turn: 21, headline: { kind: "comeback", low: 2 } });
+  expect(lies).toEqual([]);
+});
+
+test("turns a saved draw on the move that got the player out for good", () => {
+  const { story, lies } = tell({ 8: 24, 9: 75, 14: 45, 20: 5, 25: 50 }, { result: "drew", ending: "agreement" });
+
+  expect(story).toMatchObject({ kind: "savedDraw", turn: 25 });
+  expect(lies).toEqual([]);
+});
+
+const BIT_BY_BIT = { 20: 5, 23: 15, 25: 27, 27: 38, 29: 49, 31: 60, 33: 72 };
+
+test.each([
+  ["comeback", BIT_BY_BIT, { result: "won", ending: "checkmate" }],
+  ["savedDraw", { ...BIT_BY_BIT, 31: 50, 33: 50 }, { result: "drew", ending: "agreement" }],
+])("names no turning point when a %s came bit by bit after an earlier swing", (kind, swings, details) => {
+  const { story, lies } = tell({ 9: 75, 14: 45, ...swings }, details);
+
+  expect(story).toMatchObject({ kind, turn: null, headline: { kind, low: 5 } });
+  expect(lies).toEqual([]);
+});
+
+test.each([
+  ["better", {}, "drawYouWereBetter"],
+  ["better, then worse", { 34: 40, 36: 28, 37: 38, 39: 50 }, "drawEitherWay"],
+])("doesn't call a draw even when the player was %s and lost it bit by bit", (_, later, headline) => {
+  const lead = { 5: 60, 9: 70, 13: 80, 17: 88, 20: 78, 24: 68, 28: 58, 32: 50 };
+  const { story, lies } = tell({ ...lead, ...later }, { result: "drew", ending: "agreement" });
+
+  expect(story).toMatchObject({ turn: null, headline: { kind: headline } });
+  expect(lies).toEqual([]);
+});

@@ -7,24 +7,11 @@ export function parsePerformance(performance, games, gamesBeforeGap) {
   return {
     lowestRating: performance?.last ? performance.last.rating - performance.last.rd : null,
     lowestRatingDateTime: null,
-    ...calculateHighestRating(performance),
+    highestRating: performance?.best?.rating ?? null,
+    highestRatingDateTime: performance?.best ? chesscomDateToString(performance.best.date) : null,
     currentRating: performance?.last ? performance.last.rating : null,
     totalNumberOfGames: games.length,
     totalNumberOfDisconnects: games.filter(({ result, ending }) => result !== "win" && ending === "abandoned").length,
     ...describeStreak(results, gamesBeforeGap),
   };
-}
-
-function calculateHighestRating(performance) {
-  if (performance?.best) {
-    return {
-      highestRating: performance.best.rating,
-      highestRatingDateTime: chesscomDateToString(performance.best.date),
-    };
-  } else {
-    return {
-      highestRating: performance?.last ? performance.last.rating + performance.last.rd : null,
-      highestRatingDateTime: performance?.last ? chesscomDateToString(performance.last.date) : null,
-    };
-  }
 }

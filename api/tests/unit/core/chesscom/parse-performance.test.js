@@ -30,11 +30,11 @@ describe("ratings", () => {
     });
   });
 
-  test("should set highest rating to current rating + rating deviation if there is no best rating", () => {
+  test("should have no highest rating when Chess.com has no best rating", () => {
     expect(parsePerformance({ ...blitz, best: undefined }, [])).toMatchObject({
       lowestRating: 1186,
-      highestRating: 1382,
-      highestRatingDateTime: "2024-09-17T18:51:08.000Z",
+      highestRating: null,
+      highestRatingDateTime: null,
       currentRating: 1284,
     });
   });

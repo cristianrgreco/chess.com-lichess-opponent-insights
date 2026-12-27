@@ -109,11 +109,12 @@ function findTurn(kind, { yours, theirs, decisive, missed, chances }) {
       return biggest(forGood) ?? biggest(wins) ?? decisive ?? biggest(yours);
     }
     case "comeback":
-      return biggest(theirs.filter(({ before }) => before <= 50)) ?? decisive ?? biggest(theirs);
+    case "savedDraw": {
+      const forGood = theirs.filter(({ ply }) => chances.slice(ply + 1).every((chance) => chance > LOSING));
+      return biggest(forGood.filter(({ before }) => before <= 50)) ?? biggest(forGood);
+    }
     case "missedChance":
       return decisive ?? biggest(missed);
-    case "savedDraw":
-      return biggest(theirs);
     case "evenDraw":
     case "outOfTimeAhead":
     case "savedByClock":
@@ -153,8 +154,8 @@ function findHeadline(kind, turn, game, chances, { low, peak, end }) {
   if (game.result === "won" && UNEXPLAINED.includes(game.ending) && end < AHEAD) {
     return { kind: end <= CLEARLY_BEHIND ? "wonBehind" : "wonLevel" };
   }
-  if (!turn) return { kind: findHeadlineWithoutTurn(game, chances, end) };
   if (kind === "comeback") return { kind: "comeback", low };
+  if (!turn) return { kind: findHeadlineWithoutTurn(game, chances, { peak, low, end }) };
   if (game.result === "won") return headlineOfWin(turn, number, chances);
   return headlineOfLoss(turn, number, game, chances);
 }
@@ -166,8 +167,8 @@ function findDrawHeadline(peak, low) {
   return peak <= LEVEL.high && low >= LEVEL.low ? "evenDraw" : "closeDraw";
 }
 
-function findHeadlineWithoutTurn({ result, ending }, chances, end) {
-  if (result === "drew") return end >= AHEAD ? "winningDraw" : "evenDraw";
+function findHeadlineWithoutTurn({ result, ending }, chances, { peak, low, end }) {
+  if (result === "drew") return end >= AHEAD ? "winningDraw" : findDrawHeadline(peak, low);
   if (result === "lost") return "outplayed";
   if (ending === "time" && end < AHEAD) return "theyRanOutFirst";
   return chances.every((chance) => chance >= NEVER_WORSE) ? "betterThroughout" : "pulledAhead";

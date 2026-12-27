@@ -97,11 +97,10 @@ exports[`chesscom-010 > tells the expected story 1`] = `
 "won by checkmate: comeback, plain
 headline: comeback 9
 card: theyMissedPiece
-accuracy: 50 and 45
-* they 11.Nxc6 21>81 gainsTime
+accuracy: 51 and 45
+  they 11.Nxc6 21>81 gainsTime
   you 12…Rxd8 81>20 better
-  they 23.Bxb5 11>52 betterDefence
-  they 24.Rc1 50>98 pieceMovedIntoDanger"
+* they 23.Bxb5 11>52 betterDefence"
 `;
 
 exports[`chesscom-011 > tells the expected story 1`] = `
@@ -309,11 +308,11 @@ card: couldWin
 accuracy: 72 and 72
   you 11.Bg5 60>17 better
   they 11…Nxe4 17>33 better
-* they 16…O-O-O 28>72 betterDefence
+  they 16…O-O-O 28>72 betterDefence
   you 17.Bd5 72>37 better
   you 18.c4 45>29 better
   you 22.b4 41>15 better
-  they 29…Qxc2 11>50 perpetualCheck"
+* they 29…Qxc2 11>50 perpetualCheck"
 `;
 
 exports[`chesscom-053 > tells the expected story 1`] = `
