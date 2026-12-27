@@ -572,7 +572,7 @@ chesscom-080
   You drew as White.
   A win until move 77, then a draw
   Move 77 let the win go
-  100% to 50%
+  98% to 50%
   77.Bd3 is a draw at once.
   Your move took 1 second.
   When you’re far ahead, check that they still have a legal move.
@@ -803,7 +803,7 @@ lichess-149
   You drew as Black.
   A win until move 52, then a draw
   Move 52 let the win go
-  100% to 50%
+  98% to 50%
   52…⁠f3 is a draw at once.
   Your move took 1 second.
   When you’re far ahead, check that they still have a legal move.
@@ -816,7 +816,7 @@ lichess-193
   You won by checkmate as White.
   Too short to learn from
   No single moment
-  You played at 52% accuracy, and they played at 8%.
+  You played at 54% accuracy, and they played at 8%.
   Nothing to fix from this one.
   You spent 0:02 on your moves, and they spent 0:03.
 
@@ -1429,7 +1429,7 @@ chesscom-080
   Ничья, вы играли за белых.
   Выигрыш до 77-го хода, потом ничья
   Выигрыш упущен на 77-м ходу
-  100% → 50%
+  98% → 50%
   77.Bd3 сразу ведёт к ничьей.
   Ваш ход занял 1 секунду.
   При большом перевесе проверяйте, есть ли у соперника ход.
@@ -1660,7 +1660,7 @@ lichess-149
   Ничья, вы играли за чёрных.
   Выигрыш до 52-го хода, потом ничья
   Выигрыш упущен на 52-м ходу
-  100% → 50%
+  98% → 50%
   52…⁠f3 сразу ведёт к ничьей.
   Ваш ход занял 1 секунду.
   При большом перевесе проверяйте, есть ли у соперника ход.
@@ -1673,7 +1673,7 @@ lichess-193
   Вы поставили мат, играя за белых.
   Партия слишком короткая
   Без одного решающего момента
-  Ваша точность 52%, точность соперника 8%.
+  Ваша точность 54%, точность соперника 8%.
   Здесь нечего исправлять.
   Вы потратили на ходы 0:02, соперник 0:03.
 
