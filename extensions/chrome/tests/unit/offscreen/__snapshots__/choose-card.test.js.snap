@@ -2,7 +2,7 @@
 
 exports[`finds something to say about every game in en 1`] = `
 "chesscom-000 Level until move 14
-  They were already threatening cxd6, which wins a pawn. 14…⁠O-O didn’t stop it.
+  They were already threatening cxd6, which wins a pawn. 14…⁠O-⁠O didn’t stop it.
   [See move 14]
 chesscom-001 (closeWin)
 chesscom-002 In control from move 10
@@ -157,7 +157,7 @@ lichess-205 (missedMate)"
 
 exports[`finds something to say about every game in ru 1`] = `
 "chesscom-000 Равная игра до 14-го хода
-  Соперник уже грозил ходом cxd6, выигрывая пешку. 14…⁠O-O этому не мешает.
+  Соперник уже грозил ходом cxd6, выигрывая пешку. 14…⁠O-⁠O этому не мешает.
   [Показать ход 14]
 chesscom-001 (closeWin)
 chesscom-002 Всё под контролем с 10-го хода
