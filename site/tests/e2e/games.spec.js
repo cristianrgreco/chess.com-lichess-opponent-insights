@@ -212,9 +212,22 @@ test("filters the games, and keeps the filters on the way back", async ({ page }
   await expect(rows(page)).toHaveCount(2);
 });
 
+function countSavedLists() {
+  return new Promise((resolve, reject) => {
+    const opening = indexedDB.open("games");
+    opening.onerror = () => reject(opening.error);
+    opening.onsuccess = () => {
+      const store = opening.result.transaction("analyses").objectStore("analyses");
+      const counting = store.count(IDBKeyRange.bound("games/", "games0"));
+      counting.onsuccess = () => resolve(counting.result);
+      opening.result.close();
+    };
+  });
+}
+
 test("keeps showing the saved games when a site can't be reached", async ({ page }) => {
   await showGames(page, LISTED);
-  await expect(rows(page)).toHaveCount(LISTED.length);
+  await expect.poll(() => page.evaluate(countSavedLists)).toBeGreaterThan(0);
   await page.route("https://api.chess.com/**", (route) => route.abort());
 
   await page.reload();
