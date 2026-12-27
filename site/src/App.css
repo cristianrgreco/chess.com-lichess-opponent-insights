@@ -38,6 +38,10 @@ main {
   padding-top: 14px;
 }
 
+.header nav {
+  min-height: 42px;
+}
+
 .header nav a,
 .footer a,
 .footer button {

@@ -1,9 +1,9 @@
 const MOVE =
-  /(?<![\p{L}\d-])(?:\d+(?<side>[.…])\u2060?)?(?:(?<castling>O-O(?:-O)?)|[KQRBN]?[a-h]?[1-8]?x?(?<square>[a-h][1-8])(?:=[QRBN])?)[+#]?(?![\p{L}\d-])/gu;
+  /(?<![\p{L}\d-])(?:\d+(?<side>[.…])\u2060?)?(?:(?<castling>O-\u2060?O(?<long>-\u2060?O)?)|[KQRBN]?[a-h]?[1-8]?x?(?<square>[a-h][1-8])(?:=[QRBN])?)[+#]?(?![\p{L}\d-])/gu;
 
-function squareOf({ side, castling, square }) {
+function squareOf({ side, castling, long, square }) {
   if (!castling) return square;
-  return `${castling === "O-O" ? "g" : "c"}${side === "." ? 1 : 8}`;
+  return `${long ? "c" : "g"}${side === "." ? 1 : 8}`;
 }
 
 export function findMoves(sentence) {

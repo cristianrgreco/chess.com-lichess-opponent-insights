@@ -13,18 +13,10 @@
   color: var(--ink);
 }
 
-.next-link {
-  display: inline-flex;
-  align-items: center;
+.button.next-link {
   gap: 2px;
-  font-size: var(--font-size-detail);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.next-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  margin-block: -6px;
+  padding-inline: 12px 4px;
 }
 
 .next-arrow {

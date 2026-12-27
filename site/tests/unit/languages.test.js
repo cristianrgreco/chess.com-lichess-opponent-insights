@@ -27,6 +27,15 @@ test("names every piece in every language", () => {
   expect(names.filter(Boolean)).toHaveLength(Object.keys(LANGUAGES).length * 6);
 });
 
+test.each(Object.keys(LANGUAGES))("never lets a move split across two lines in %s", (code) => {
+  const { t } = createText(code);
+
+  expect(t("youPlayed", { move: "O-O" })).toContain("O-\u2060O.");
+  expect(t("youPlayed", { move: "9…O-O-O" })).toContain("9…\u2060O-\u2060O-\u2060O.");
+  expect(t("youPlayed", { move: "9…\u2060Bxc2" })).toContain("9…\u2060Bxc2.");
+  expect(t("rowReading")).toMatch(/…$/);
+});
+
 test.each(Object.keys(LANGUAGES))("says in %s what went wrong, and why", (code) => {
   const { t } = createText(code);
 

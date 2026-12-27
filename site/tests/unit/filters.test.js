@@ -1,4 +1,4 @@
-import { applyFilters, choicesOf } from "@/library/filters.js";
+import { applyFilters, changesOf, choicesOf, FILTERS } from "@/library/filters.js";
 import { costOf, countPatterns, patternOf } from "@/library/patterns.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, readableGames } from "../../../insights/tests/support/recorded-analysis.js";
@@ -26,12 +26,12 @@ test.each([
 });
 
 test("counts each choice with the other filters on", () => {
-  expect(choicesOf(GAMES, { result: "lost", site: "chesscom" }, "result")).toEqual([
+  expect(choicesOf(GAMES, { result: "lost", site: "chesscom" }, "result", noStory)).toEqual([
     { value: "lost", count: 2 },
     { value: "won", count: 0 },
     { value: "drew", count: 0 },
   ]);
-  expect(choicesOf(GAMES, { result: "lost" }, "ending")).toEqual([
+  expect(choicesOf(GAMES, { result: "lost" }, "ending", noStory)).toEqual([
     { value: "resignation", count: 1 },
     { value: "time", count: 1 },
     { value: "another", count: 0 },
@@ -51,6 +51,25 @@ test("sorts by how much the deciding move cost, and filters by pattern", () => {
   expect(idsOf(applyFilters(GAMES, { result: "lost", sort: "lessons" }, storyOf))).toEqual("ba");
   expect(idsOf(applyFilters(GAMES, { pattern: "threat" }, storyOf))).toEqual("b");
   expect(costOf(story("outOfTimeAhead", null))).toEqual(71);
+});
+
+test("counts the games that each choice would list, with a pattern chosen too", () => {
+  const stories = { a: story("lostEarly", "fork"), b: story("thrownAway", "ignoredThreat") };
+  const storyOf = ({ id }) => stories[id];
+  const chosen = { result: "lost", ending: null, pattern: "threat" };
+
+  for (const filter of FILTERS) {
+    for (const { value, count } of choicesOf(GAMES, chosen, filter, storyOf)) {
+      const next = value === chosen[filter] ? chosen : { ...chosen, ...changesOf(filter, value) };
+      expect({ filter, value, count }).toEqual({ filter, value, count: applyFilters(GAMES, next, storyOf).length });
+    }
+  }
+  expect(choicesOf(GAMES, chosen, "result", storyOf)).toEqual([
+    { value: "lost", count: 1 },
+    { value: "won", count: 1 },
+    { value: "drew", count: 1 },
+  ]);
+  expect(choicesOf(GAMES, chosen, "ending", storyOf)).toContainEqual({ value: "time", count: 0 });
 });
 
 test("lists the most frequent pattern first, and what has no pattern last", () => {

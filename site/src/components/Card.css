@@ -7,14 +7,13 @@
   border-radius: 10px;
   padding: var(--card-padding);
   background: var(--card);
-  box-shadow: 0 1px 0 var(--line);
+  box-shadow: var(--edge);
 }
 
 .card__text {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  min-height: 116px;
   font-size: var(--font-size-lead);
 }
 
@@ -61,18 +60,41 @@
   font-size: var(--font-size-lead);
 }
 
+.card p {
+  text-wrap: pretty;
+}
+
+.card .buttons .button {
+  position: relative;
+}
+
+.card .buttons .button--main::before {
+  position: absolute;
+  inset: -10px 0;
+  content: "";
+}
+
 .card .advice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 14px;
   border-top: 1px solid var(--line);
   margin: 0 calc(-1 * var(--card-padding));
   padding: 14px var(--card-padding) 0;
 }
 
+.card .advice p {
+  grid-column: 1 / -1;
+}
+
+.card .advice .button {
+  grid-area: 1 / 2;
+  margin: -4px 0 2px;
+}
+
 @media (width >= 900px) {
   .card {
     --card-padding: 22px;
-  }
-
-  .card__text {
-    min-height: 88px;
   }
 }

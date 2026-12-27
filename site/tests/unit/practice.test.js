@@ -77,7 +77,10 @@ test("asks each question without giving the answer away, in every language", () 
         isDone: false,
         isLast: false,
       });
-      const words = card.sentences.join(" ").split(/[\s…\u2060:,.]+/);
+      const words = card.sentences
+        .join(" ")
+        .replaceAll("\u2060", "")
+        .split(/[\s…:,.]+/);
       if (analysis.level !== "plain") expect(words, `${game.id} ${code}`).not.toContain(quiz.answer);
       expect(card.buttons.map(({ action }) => action)).toEqual(["showAnswer", "skip"]);
     }

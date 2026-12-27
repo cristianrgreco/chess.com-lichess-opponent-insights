@@ -42,7 +42,7 @@ export function Feedback({ game, ply, kind, sentence }) {
     return (
       <div className="feedback" role="status">
         <span>{t(saved.isUseful ? "feedbackThanks" : "feedbackThanksNo")}</span>
-        <button type="button" className="link-button" onClick={() => setSaved(null)}>
+        <button type="button" className="button button--small button--quiet" onClick={() => setSaved(null)}>
           {t("feedbackChange")}
         </button>
       </div>
@@ -53,10 +53,18 @@ export function Feedback({ game, ply, kind, sentence }) {
     return (
       <div className="feedback" role="group" aria-label={t("feedbackQuestion")}>
         <span>{t("feedbackQuestion")}</span>
-        <button type="button" className="feedback__option" onClick={() => save({ isUseful: true, reasons: [] })}>
+        <button
+          type="button"
+          className="button button--small button--quiet"
+          onClick={() => save({ isUseful: true, reasons: [] })}
+        >
           {t("feedbackYes")}
         </button>
-        <button type="button" className="feedback__option" onClick={() => setDraft({ reasons: [], note: "" })}>
+        <button
+          type="button"
+          className="button button--small button--quiet"
+          onClick={() => setDraft({ reasons: [], note: "" })}
+        >
           {t("feedbackNo")}
         </button>
         {hasFailed && <span role="alert">{t("feedbackFailed")}</span>}
@@ -97,7 +105,7 @@ export function Feedback({ game, ply, kind, sentence }) {
       {hasFailed && <p role="alert">{t("feedbackFailed")}</p>}
       <div className="feedback__actions">
         <small>{t("feedbackLength", { length: draft.note.length, longest: LONGEST_NOTE })}</small>
-        <button type="button" className="link-button" onClick={cancel}>
+        <button type="button" className="button button--quiet" onClick={cancel}>
           {t("feedbackCancel")}
         </button>
         <button

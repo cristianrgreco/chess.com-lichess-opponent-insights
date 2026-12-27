@@ -4,6 +4,8 @@ import ru from "./ru.js";
 export const LANGUAGES = { en, ru };
 const DEFAULT_LANGUAGE = "en";
 const PLACEHOLDER = /\{(\w+)(?::(\w+))?\}/g;
+const BREAKS_IN_MOVES = /…(?=[A-Za-z])|O-(?=O)/g;
+const WORD_JOINER = "\u2060";
 
 const codeOf = (language) => language.toLowerCase().split("-")[0];
 
@@ -22,6 +24,8 @@ export const otherLanguages = (current, languages = navigator.languages) =>
     (code) => code !== current && (code === detectLanguage(languages) || languages.map(codeOf).includes(code)),
   );
 
+export const keepMovesWhole = (text) => text.replace(BREAKS_IN_MOVES, `$&${WORD_JOINER}`);
+
 export function createText(code) {
   const language = LANGUAGES[code];
   const plurals = new Intl.PluralRules(language.locale);
@@ -29,11 +33,12 @@ export function createText(code) {
   const has = (key) => key in language.messages;
   function t(key, params = {}) {
     if (!has(key)) throw new Error(`No ${code} message called ${key}`);
-    return language.messages[key].replace(PLACEHOLDER, (_, name, form) => {
+    const message = language.messages[key].replace(PLACEHOLDER, (_, name, form) => {
       const value = form ? language.pieces[params[name]]?.[form] : params[name];
       if (value === undefined || value === null) throw new Error(`${key} needs ${name}${form ? `:${form}` : ""}`);
       return String(value);
     });
+    return keepMovesWhole(message);
   }
   const tCount = (key, count, params = {}) => t(`${key}_${plurals.select(count)}`, { count, ...params });
 

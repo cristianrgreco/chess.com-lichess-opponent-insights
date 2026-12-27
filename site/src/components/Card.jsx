@@ -68,7 +68,7 @@ export function Card({
             </button>
           ))}
           {link && (
-            <button type="button" className="link-button" onClick={actions[link.action]}>
+            <button type="button" className="button button--quiet" onClick={actions[link.action]}>
               <MoveText>{link.label}</MoveText>
             </button>
           )}

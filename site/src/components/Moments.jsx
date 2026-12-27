@@ -59,7 +59,7 @@ export function Moments({ game, analysis, selected, revealed, onSelect }) {
       })}
       {phase === "explaining" && <p className="moments__note">{t("explaining")}</p>}
       {small > 0 && (
-        <button type="button" className="link-button moments__more" onClick={() => setShowsAll(!showsAll)}>
+        <button type="button" className="button button--small moments__more" onClick={() => setShowsAll(!showsAll)}>
           {showsAll ? t("showFewer") : tCount("smallerSlips", small)}
         </button>
       )}

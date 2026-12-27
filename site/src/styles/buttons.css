@@ -28,6 +28,11 @@
   background: var(--field);
 }
 
+.button.button--small {
+  min-height: 36px;
+  padding: 4px 14px;
+}
+
 .button:hover {
   background: color-mix(in srgb, var(--field), var(--ink) 8%);
 }
@@ -40,6 +45,16 @@
 
 .button.button--main:hover {
   background: color-mix(in srgb, var(--good), var(--ink) 14%);
+}
+
+.button.button--quiet {
+  border-color: var(--line);
+  background: none;
+  font-weight: 400;
+}
+
+.button.button--quiet:hover {
+  background: var(--field);
 }
 
 .button:disabled {
@@ -57,10 +72,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-
-.buttons:has(> .link-button) {
-  column-gap: 14px;
 }
 
 a.button {

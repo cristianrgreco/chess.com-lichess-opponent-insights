@@ -7,7 +7,7 @@ import { Link } from "@/components/Link.jsx";
 import { Patterns } from "@/components/Patterns.jsx";
 import { PlayerPills } from "@/components/PlayerPills.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
-import { applyFilters, choicesOf, FILTERS, readChosen } from "@/library/filters.js";
+import { applyFilters, changesOf, choicesOf, FILTERS, readChosen } from "@/library/filters.js";
 import { countPatterns, ENOUGH_LOST, FEWEST_LOST } from "@/library/patterns.js";
 import { countDue, findPuzzles } from "@/library/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
@@ -61,7 +61,7 @@ export function GamesPage() {
         </div>
       ))}
       {isFirstTime && <GamesOutline />}
-      {!isChecking && games.length === 0 && problems.length === 0 && <p>{t("noGames")}</p>}
+      {players.length > 0 && !isChecking && games.length === 0 && problems.length === 0 && <p>{t("noGames")}</p>}
       {games.length > 0 && <GameList library={library} />}
     </div>
   );
@@ -94,7 +94,9 @@ function GameList({ library }) {
   };
   const visible = FILTERS.map((filter) => ({
     filter,
-    options: choicesOf(games, chosen, filter).filter(({ value, count }) => count > 0 || value === chosen[filter]),
+    options: choicesOf(games, chosen, filter, storyOf).filter(
+      ({ value, count }) => count > 0 || value === chosen[filter],
+    ),
   })).filter(
     ({ filter, options }) =>
       (options.length > 1 || chosen[filter]) && (filter !== "ending" || ["lost", "won"].includes(chosen.result)),
@@ -135,7 +137,7 @@ function GameList({ library }) {
               value={chosen[filter]}
               onChoose={(value) => {
                 countUse("chooseFilter");
-                replaceQuery({ [filter]: value, ...(filter === "result" && { ending: null, pattern: null }) });
+                replaceQuery(changesOf(filter, value));
               }}
             />
           );

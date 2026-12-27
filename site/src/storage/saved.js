@@ -62,6 +62,7 @@ export const readList = (site, username) => get(listKeyOf(site, username));
 
 const PLAYERS = "players";
 export const readPlayers = () => lasting.readJson(PLAYERS, {});
+export const hasPlayers = () => Object.values(readPlayers()).some(Boolean);
 export const savePlayers = (players) => lasting.saveJson(PLAYERS, players);
 
 const PRACTISED = "practised";

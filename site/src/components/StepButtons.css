@@ -8,7 +8,7 @@
   display: grid;
   place-items: center;
   height: 40px;
-  border: 0;
+  border: 1px solid var(--line);
   border-radius: 6px;
   padding: 0;
   background: var(--card);

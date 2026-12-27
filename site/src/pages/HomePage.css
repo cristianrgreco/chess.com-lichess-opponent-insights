@@ -160,6 +160,7 @@ main:has(> .home) + .footer {
   border-radius: 10px;
   padding: 18px;
   background: var(--card);
+  box-shadow: var(--edge);
 }
 
 .home__steps {

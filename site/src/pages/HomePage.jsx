@@ -6,7 +6,7 @@ import { REVIEWS_URL, SOURCE_URL, STORE_URL } from "@/config.js";
 import { arrowOf, isPlain, toneOf, turnOf } from "@/game/moments.js";
 import { markMove } from "@/game/puzzle.js";
 import { findWorthALook } from "@/library/worth-a-look.js";
-import { keyOf, readHasExtension, readPlayers } from "@/storage/saved.js";
+import { hasPlayers, keyOf, readHasExtension } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { addressOf, useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
@@ -33,7 +33,7 @@ const pictureOf = (code) => Object.entries(PICTURES).find(([path]) => path.endsW
 
 export function HomePage() {
   const { t } = useText();
-  const [isKnown] = useState(() => Object.values(readPlayers()).some(Boolean));
+  const [isKnown] = useState(hasPlayers);
   const [hasExtension] = useState(readHasExtension);
   const { query } = useLocation();
   const [isChanging, setIsChanging] = useState(() => query.has("change"));
