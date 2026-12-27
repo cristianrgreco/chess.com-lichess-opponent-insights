@@ -83,6 +83,10 @@ The first read takes about a second, and checking the key moves takes up to five
 
 The card is as tall as its text. It used to keep room for two lines, so that its main button stayed in place from one key move to the next, but the user found the empty line wasteful on every card (27 December 2026). Instead, the main button also takes clicks up to 10px above and below itself (`.button--main::before` in `Card.css`), because it moves by one line at most in nearly every step. In the recorded games, a mouse that stays still then hits it every time, and without it misses in two of three steps.
 
+## Phones
+
+The board is above the card, and both rarely fit. Whatever changes the board from the card or the list of key moves calls `showBoard`, which scrolls no further than it takes to see the whole board. Showing the card instead, as on a computer, scrolled the board away, and the better move was then played where nobody saw it. From 360x640 up, that leaves room for all of the text and at least the top of the main button, in both languages. Buttons that stay at the bottom of the screen were tried and covered the text.
+
 ## The board and its buttons
 
 - When the board takes moves, it says so: "Your turn" on the card, and words on the board that fade after two seconds. It has no frame, because the user didn't like a teal one. A move is marked with a check or a cross as well as a colour.
