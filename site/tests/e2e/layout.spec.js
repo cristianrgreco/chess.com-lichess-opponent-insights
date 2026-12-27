@@ -1,4 +1,5 @@
-import { addressOf, card, expect, gameCalled, heading, isExplained, test } from "./fixtures.js";
+import { createText } from "../../src/text/index.js";
+import { addressOf, card, expect, gameCalled, heading, holdEngine, isExplained, test } from "./fixtures.js";
 import { LISTED, rememberPlayer, rows, showChesscomGames, showGames } from "./player-games.js";
 
 const overflowing = (page) =>
@@ -25,6 +26,36 @@ for (const id of ["chesscom-031", "chesscom-047", "chesscom-062", "lichess-113"]
     }
   });
 }
+
+test("keeps what Stockfish is doing on one row while it reads a game, on phones too", async ({ page }) => {
+  await holdEngine(page);
+
+  for (const [lang, looked] of [
+    ["en", "12.34"],
+    ["ru", "12,34"],
+  ]) {
+    const { t } = createText(lang);
+    await page.goto(addressOf(gameCalled("chesscom-031"), { lang }));
+    const step = page.locator(".reading__step");
+    await expect(step).toBeVisible();
+    await step.evaluate(
+      (row, [ahead, count]) => {
+        row.firstElementChild.textContent = ahead;
+        row.insertAdjacentHTML("beforeend", `<p>${count}</p>`);
+      },
+      [t("movesAhead", { movesAhead: 10 }), t("lookedAt", { looked })],
+    );
+
+    for (const width of [360, 390, 430, 768, 900, 1000, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const tops = await step
+        .locator("p")
+        .evaluateAll((texts) => texts.map((text) => text.getBoundingClientRect().top));
+      expect(new Set(tops).size, `${lang} at ${width}`).toEqual(1);
+      expect(await overflowing(page), `${lang} at ${width}`).toEqual([]);
+    }
+  }
+});
 
 test("keeps every move on one line in the list", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-062")));
