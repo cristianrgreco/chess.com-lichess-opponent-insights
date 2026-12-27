@@ -1,4 +1,6 @@
+import { prepareStockfish } from "@/engine/stockfish-files.js";
 import { readInBackground, startBatch, stopReading } from "@/library/background-reading.js";
+import { isConnectionFast } from "@/library/connection.js";
 import { hasOlder, joinLists, leastReadPlayer, shownGames } from "@/library/lists.js";
 import { problemOf, readGames } from "@/library/sites.js";
 import { emptyLibrary, getLibrary, updateLibrary } from "@/library/store.js";
@@ -97,6 +99,7 @@ export async function openLibrary(usernames) {
   await showSaved(players);
   if (!isOpen(players)) return;
   readInBackground();
+  if (players.some(isMissing) && isConnectionFast()) prepareStockfish();
   const asked = players.filter((player) => !isFresh(player));
   setAsking(asked.map(([site]) => site));
   await Promise.all(

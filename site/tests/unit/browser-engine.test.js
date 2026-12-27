@@ -13,6 +13,9 @@ class FakeWorker {
   say(line) {
     queueMicrotask(() => this.onmessage({ data: line }));
   }
+  fail(message) {
+    queueMicrotask(() => this.onerror({ message }));
+  }
   finish(cp) {
     this.say(`info depth 9 score cp ${cp} nodes 10 pv e2e4 e7e5`);
     this.say("bestmove e2e4");
@@ -22,11 +25,15 @@ class FakeWorker {
   }
 }
 
+const FILES = { script: "stockfish.js", wasm: new Blob() };
+const download = vi.fn();
+
 const settle = () => new Promise((resolve) => setTimeout(resolve));
-const start = (size) => createBrowserEngine({ size, createWorker: () => new FakeWorker() });
+const start = (size) => createBrowserEngine({ size, download, createWorker: () => new FakeWorker() });
 
 beforeEach(() => {
   FakeWorker.all = [];
+  download.mockResolvedValue(FILES);
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -38,7 +45,7 @@ test("asks one worker for one position at a time", async () => {
   const second = engine.evaluate("second", 10);
   await settle();
   const [worker] = FakeWorker.all;
-  expect(worker.commands).toEqual(["uci", "ucinewgame", "position fen first", "go nodes 10"]);
+  expect(worker.commands).toEqual([FILES, "uci", "ucinewgame", "position fen first", "go nodes 10"]);
 
   worker.finish(40);
   expect(await first).toEqual({ cp: 40, mate: null, pv: ["e2e4", "e7e5"] });
@@ -84,17 +91,50 @@ test("stops its workers, and can start again", async () => {
   expect(FakeWorker.all.map(({ isStopped = false }) => isStopped)).toEqual([true, false]);
 });
 
-test("fails when a worker can't start", async () => {
-  const engine = createBrowserEngine({
-    size: 1,
-    createWorker: () => ({
-      postMessage() {
-        queueMicrotask(() => this.onerror({ message: "blocked" }));
-      },
-    }),
-  });
+test("fails when a worker can't start, even while the files are on their way", async () => {
+  const files = Promise.withResolvers();
+  download.mockReturnValue(files.promise);
+  const engine = start(2);
+  const answers = [engine.evaluate("first", 10), engine.evaluate("second", 10)];
+  await settle();
+  const [early, late] = FakeWorker.all;
+  late.postMessage = () => late.fail("out of memory");
 
-  await expect(engine.evaluate("first", 10)).rejects.toThrow("blocked");
+  early.fail("blocked");
+  await expect(answers[0]).rejects.toThrow("blocked");
+  files.resolve(FILES);
+  await expect(answers[1]).rejects.toThrow("out of memory");
+});
+
+test("fails at once when Stockfish can't be downloaded, and downloads it when asked again", async () => {
+  download.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  const engine = start(1);
+  const first = engine.evaluate("first", 10);
+  const queued = engine.evaluate("queued", 10);
+  await expect(first).rejects.toThrow("Failed to fetch");
+  await expect(queued).rejects.toThrow("stopped");
+  expect(download).toHaveBeenCalledTimes(1);
+
+  engine.evaluate("second", 10);
+  await settle();
+
+  const [failed, worker] = FakeWorker.all;
+  expect(failed).toMatchObject({ isStopped: true, commands: [] });
+  expect(worker.commands).toContain("position fen second");
+});
+
+test("starts nothing when it's stopped before the files arrive", async () => {
+  const files = Promise.withResolvers();
+  download.mockReturnValue(files.promise);
+  const engine = start(1);
+  const answer = engine.evaluate("first", 10);
+  await settle();
+
+  engine.stop();
+  files.resolve(FILES);
+
+  await expect(answer).rejects.toThrow("stopped");
+  expect(FakeWorker.all).toMatchObject([{ isStopped: true, commands: [] }]);
 });
 
 test.each([
@@ -128,7 +168,7 @@ test.each([
   [16, 4],
 ])("on %i processors, reads a game with %i workers", async (processors, workers) => {
   vi.spyOn(navigator, "hardwareConcurrency", "get").mockReturnValue(processors);
-  const engine = createBrowserEngine({ createWorker: () => new FakeWorker() });
+  const engine = start();
   Array.from({ length: 10 }, (_, i) => engine.evaluate(`position ${i}`, 10));
   await settle();
 
