@@ -9,19 +9,6 @@
   font-size: var(--font-size-detail);
 }
 
-.feedback__option {
-  min-height: 36px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 4px 16px;
-  background: none;
-  color: var(--ink);
-}
-
-.feedback__option:hover {
-  background: var(--field);
-}
-
 .feedback--details {
   flex-direction: column;
   align-items: stretch;

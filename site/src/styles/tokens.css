@@ -7,6 +7,7 @@
   --ink: #ffffff;
   --text: #c3c6ca;
   --line: rgb(255 255 255 / 12%);
+  --edge: 0 1px 0 var(--line);
   --good: #52bfae;
   --on-good: #0c1a1a;
   --bad: #f3846a;

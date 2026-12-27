@@ -30,6 +30,7 @@
   border-radius: 8px;
   padding: 9px 36px 9px 13px;
   background: var(--card);
+  box-shadow: var(--edge);
   text-align: left;
 }
 

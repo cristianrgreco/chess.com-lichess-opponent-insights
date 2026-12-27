@@ -7,6 +7,7 @@
   border-radius: 8px;
   padding: 8px 14px 8px 8px;
   background: var(--card);
+  box-shadow: var(--edge);
   color: var(--text);
   text-decoration: none;
 }

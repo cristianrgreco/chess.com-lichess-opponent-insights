@@ -61,7 +61,7 @@ export function NextGame({ next }) {
 export function NextGameLink({ next }) {
   const { t } = useText();
   return (
-    <Link className="next-link" href={next.address} onClick={() => countUse("nextGame")}>
+    <Link className="button button--small next-link" href={next.address} onClick={() => countUse("nextGame")}>
       {t("nextGame")}
       <Arrow />
     </Link>

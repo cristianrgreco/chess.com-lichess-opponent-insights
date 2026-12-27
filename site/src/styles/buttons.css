@@ -47,6 +47,16 @@
   background: color-mix(in srgb, var(--good), var(--ink) 14%);
 }
 
+.button.button--quiet {
+  border-color: var(--line);
+  background: none;
+  font-weight: 400;
+}
+
+.button.button--quiet:hover {
+  background: var(--field);
+}
+
 .button:disabled {
   color: var(--text);
   cursor: not-allowed;
@@ -62,10 +72,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-
-.buttons:has(> .link-button) {
-  column-gap: 14px;
 }
 
 a.button {

@@ -57,6 +57,7 @@
   border-radius: 8px;
   padding: 12px 14px;
   background: var(--card);
+  box-shadow: var(--edge);
   color: var(--ink);
   text-align: left;
   cursor: pointer;
