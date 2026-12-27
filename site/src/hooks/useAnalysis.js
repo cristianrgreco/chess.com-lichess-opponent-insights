@@ -4,7 +4,7 @@ import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { engineProblemOf } from "@/engine/download.js";
 import { createRememberingEngine } from "@/engine/remembering-engine.js";
 import { openingMoment } from "@/game/moments.js";
-import { analyse, analysisOf, hasStory, recall } from "@/library/analyses.js";
+import { analyse, analysisOf, hasStory, recall, saysLess } from "@/library/analyses.js";
 import { holdReading } from "@/library/background-reading.js";
 import { readExampleAnswers } from "@/library/example-answers.js";
 import { isListed } from "@/library/lists.js";
@@ -33,14 +33,23 @@ function findOpening(game, card) {
 }
 
 function follow(shown, next) {
-  if (next.phase === "failed" && hasStory(shown)) return { ...shown, phase: "interrupted" };
   if (next === READING) return shown.phase === "recalling" ? next : shown;
-  return hasStory(shown) && !hasStory(next) ? shown : next;
+  if (!hasStory(shown)) return next;
+  return hasStory(next) && !saysLess(next, shown) ? next : shown;
 }
+
+function giveUp(shown, known, problem) {
+  const story = hasStory(shown) ? shown : known;
+  if (!story) return { phase: "failed", problem };
+  return story.phase === "complete" ? story : { ...story, phase: "interrupted", problem };
+}
+
+const startAgain = (shown) => (hasStory(shown) ? { ...shown, phase: "explaining" } : READING);
 
 export function useAnalysis(game, { startsWithHook, focus = null, isExample = false }) {
   const [state, setState] = useState(() => findOpening(game, { startsWithHook, focus }));
   const [needsStockfish, setNeedsStockfish] = useState(!isExample);
+  const [attempt, setAttempt] = useState(0);
   const isVisible = useSyncExternalStore(subscribeToShowing, isShowing);
   const answers = useRef(null);
   const isFinished = useRef(state.phase === "complete");
@@ -97,7 +106,10 @@ export function useAnalysis(game, { startsWithHook, focus = null, isExample = fa
         reportError(err);
         const problem = engineProblemOf(err);
         if (problem === "engine") countUse("problem_engine");
-        finish({ phase: "failed", problem });
+        const known = analysisOf(game);
+        countLeaving = () => {};
+        isFinished.current = true;
+        setState((shown) => giveUp(shown, known, problem));
       })
       .finally(() => {
         engine.stop();
@@ -110,7 +122,13 @@ export function useAnalysis(game, { startsWithHook, focus = null, isExample = fa
       engine.stop();
       release();
     };
-  }, [game, startsWithHook, focus, isExample, isVisible]);
+  }, [game, startsWithHook, focus, isExample, isVisible, attempt]);
 
-  return { analysis: state, needsStockfish };
+  function tryAgain() {
+    isFinished.current = false;
+    setState(startAgain);
+    setAttempt(attempt + 1);
+  }
+
+  return { analysis: state, needsStockfish, tryAgain };
 }

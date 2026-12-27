@@ -25,6 +25,7 @@ vi.mock("@/storage/saved.js", async (original) => ({
 const GAME = recordedGame("chesscom-031");
 const TURN = { ply: 26, isTurn: true };
 const STORY = { phase: "explaining", hook: null, moments: [TURN] };
+const MORE = { ...STORY, moments: [{ ply: 24 }, TURN] };
 const ENDED = { ...STORY, phase: "complete" };
 const READING = { phase: "reading", read: 0, chances: [] };
 const RECALLING = { phase: "recalling" };
@@ -56,7 +57,11 @@ const known = () => getLibrary().stories.get(keyOf(GAME));
 
 function open(card = {}) {
   const states = [];
-  const page = renderHook(() => states.push(useAnalysis(GAME, { startsWithHook: false, ...card }).analysis));
+  const page = renderHook(() => {
+    const reading = useAnalysis(GAME, { startsWithHook: false, ...card });
+    states.push(reading.analysis);
+    return reading;
+  });
   return { ...page, states, latest: () => states.at(-1) };
 }
 const isAnalysing = () => act(() => vi.waitFor(() => expect(analyseGame).toHaveBeenCalledOnce()));
@@ -118,6 +123,18 @@ test("doesn't count leaving once the analysis has failed", async () => {
   ]);
 });
 
+test("counts a game once when the player tries again after a failure", async () => {
+  vi.spyOn(console, "error").mockReturnValue();
+  const { result } = await start();
+  await act(async () => analysis.fail(new DownloadError("dropped")));
+
+  act(() => result.current.tryAgain());
+  await act(() => vi.waitFor(() => expect(analyseGame).toHaveBeenCalledTimes(2)));
+  await act(async () => analysis.finish());
+
+  expect(reports().filter(({ type }) => type === "analysis")).toHaveLength(1);
+});
+
 test.each([
   ["the engine can't start", new Error("blocked"), { phase: "failed", problem: "engine" }, [["problem_engine"]]],
   ["Stockfish can't be downloaded", new DownloadError("dropped"), { phase: "failed", problem: "download" }, []],
@@ -162,17 +179,45 @@ describe("a game that was read before", () => {
     expect(analyseGame).not.toHaveBeenCalled();
   });
 
+  test("keeps all of its key moves while they are explained again, and shows the next one", async () => {
+    const evenMore = { ...STORY, moments: [{ ply: 20 }, ...MORE.moments] };
+    know(MORE);
+    const { states, latest } = await start();
+
+    act(() => analysis.showStory());
+    act(() => analysis.report({ ...STORY, moments: [{ ply: 20 }, TURN] }));
+    expect(states.every((state) => state === MORE)).toBe(true);
+    act(() => analysis.report(evenMore));
+
+    expect(latest()).toBe(evenMore);
+  });
+
   test.each([
-    ["the engine fails", new Error("blocked")],
-    ["Stockfish can't be downloaded", new DownloadError("Failed to fetch")],
-  ])("keeps its story when %s, without saying that everything is explained", async (_, err) => {
+    ["the engine fails", new Error("blocked"), "engine"],
+    ["Stockfish can't be downloaded", new DownloadError("Failed to fetch"), "download"],
+  ])("keeps its story when %s, without saying that everything is explained", async (_, err, problem) => {
     vi.spyOn(console, "error").mockReturnValue();
     know(STORY);
     const { latest } = await start();
 
     await act(async () => analysis.fail(err));
 
-    expect(latest()).toEqual({ ...STORY, phase: "interrupted" });
+    expect(latest()).toEqual({ ...STORY, phase: "interrupted", problem });
+  });
+
+  test("keeps its story on the page when the player tries the download again", async () => {
+    vi.spyOn(console, "error").mockReturnValue();
+    know(STORY);
+    const { states, latest, result } = await start();
+    await act(async () => analysis.fail(new DownloadError("Failed to fetch")));
+
+    act(() => result.current.tryAgain());
+    expect(latest()).toMatchObject(STORY);
+    await act(() => vi.waitFor(() => expect(analyseGame).toHaveBeenCalledTimes(2)));
+    await act(async () => analysis.finish());
+
+    expect(latest()).toEqual(ENDED);
+    expect(states.every(({ moments }) => moments.length > 0)).toBe(true);
   });
 });
 
@@ -210,6 +255,20 @@ describe("a card's link", () => {
     expect(states).toEqual([RECALLING, READING]);
     expect(analyseGame).toHaveBeenCalledWith(GAME, expect.anything(), expect.objectContaining(card));
   });
+
+  test.each([
+    ["the whole analysis", ENDED, ENDED],
+    ["the story", MORE, { ...MORE, phase: "interrupted", problem: "download" }],
+  ])("shows %s that's kept when its own move can't be read", async (_, story, expected) => {
+    vi.spyOn(console, "error").mockReturnValue();
+    know(story);
+    const { latest } = await start({ focus: 30 });
+    expect(latest()).toEqual(READING);
+
+    await act(async () => analysis.fail(new DownloadError("Failed to fetch")));
+
+    expect(latest()).toEqual(expected);
+  });
 });
 
 describe("leaving a game", () => {
@@ -224,15 +283,28 @@ describe("leaving a game", () => {
   });
 
   test("keeps the moves explained since the story", async () => {
-    const more = { ...STORY, moments: [{ ply: 24 }, TURN] };
     const page = await start();
     act(() => analysis.showStory());
-    act(() => analysis.report(more));
+    act(() => analysis.report(MORE));
 
     page.unmount();
 
-    expect(known()).toBe(more);
-    expect(saveAnalysis).toHaveBeenLastCalledWith(GAME, more);
+    expect(known()).toBe(MORE);
+    expect(saveAnalysis).toHaveBeenLastCalledWith(GAME, MORE);
+  });
+
+  test.each([
+    ["a story with more key moves", {}, MORE],
+    ["the whole analysis", { focus: 24 }, ENDED],
+  ])("doesn't put less in the place of %s", async (_, card, kept) => {
+    know(kept);
+    const page = await start(card);
+    act(() => analysis.showStory());
+
+    page.unmount();
+
+    expect(known()).toBe(kept);
+    expect(saveAnalysis).not.toHaveBeenCalled();
   });
 
   test("before its story keeps only the engine's answers", async () => {

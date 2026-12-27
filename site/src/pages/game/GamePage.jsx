@@ -150,7 +150,6 @@ function GameLine({ game, isExample }) {
 
 function ReadyGame({ game, isFromCard = false, focus = null, isExample = false, meanwhile = null }) {
   const { t, tCount } = useText();
-  const [attempt, setAttempt] = useState(0);
   const line = <GameLine game={game} isExample={isExample} />;
 
   useEffect(() => {
@@ -171,24 +170,27 @@ function ReadyGame({ game, isFromCard = false, focus = null, isExample = false, 
   }
   return (
     <AnalysedGame
-      key={[game.site, game.id, game.side, attempt].join("/")}
+      key={[game.site, game.id, game.side].join("/")}
       game={game}
       line={line}
       isFromCard={isFromCard}
       focus={focus}
       isExample={isExample}
-      meanwhile={attempt > 0 ? <Reading game={game} line={line} focus={focus} needsStockfish /> : meanwhile}
-      onTryAgain={() => setAttempt(attempt + 1)}
+      meanwhile={meanwhile}
     />
   );
 }
 
-function AnalysedGame({ game, line, isFromCard, focus, isExample, meanwhile, onTryAgain }) {
-  const { analysis: latest, needsStockfish } = useAnalysis(game, { startsWithHook: isFromCard, focus, isExample });
+function AnalysedGame({ game, line, isFromCard, focus, isExample, meanwhile }) {
+  const {
+    analysis: latest,
+    needsStockfish,
+    tryAgain,
+  } = useAnalysis(game, { startsWithHook: isFromCard, focus, isExample });
   const analysis = useFillingBar(latest);
 
   if (analysis.phase === "recalling") return meanwhile;
-  if (analysis.phase === "failed") return <EngineProblem name={analysis.problem} onTryAgain={onTryAgain} />;
+  if (analysis.phase === "failed") return <EngineProblem name={analysis.problem} onTryAgain={tryAgain} />;
   if (analysis.phase === "reading") {
     return (
       <Reading
@@ -201,5 +203,7 @@ function AnalysedGame({ game, line, isFromCard, focus, isExample, meanwhile, onT
       />
     );
   }
-  return <GameView game={game} analysis={analysis} line={line} isFromCard={isFromCard} focus={focus} />;
+  return (
+    <GameView game={game} analysis={analysis} line={line} isFromCard={isFromCard} focus={focus} onTryAgain={tryAgain} />
+  );
 }

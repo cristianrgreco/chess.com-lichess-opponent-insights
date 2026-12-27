@@ -47,8 +47,10 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 
 - A story that isn't the whole analysis has the phase `explaining`, never `complete`: "Next game", the check in the list and the end of "Working out why…" all go by it. `analyseGame` says `complete` even for `onlyTheStory`, and older versions saved stories like that, so `analyse` and `readAnalysis` put it right.
 - The game's page shows what the library has from the first frame. When the library doesn't list the game, the browser's storage is asked first, and until it answers, a few milliseconds later, the page stays empty or keeps saying that it's getting the game. "Reading your game" used to flash there, and the page jumped.
-- A card's link has to open on its move, so a kept analysis without that move isn't shown first (`hasCardsMove`).
-- If the engine fails once there's a story, the story stays (`interrupted`), without "Working out why…".
+- A story never takes the place of one that says more, on the page or in the library (`saysLess`). A game that's read again starts from one key move, so the others disappeared, and the page broke if the player had chosen one of them.
+- A chosen key move can still go: the move that a card was about is in the list, but the whole analysis leaves it out if it isn't a key move. `GameView` then goes back to the story (`isStillThere`).
+- A card's link has to open on its move, so a kept analysis without that move isn't shown first (`hasCardsMove`). If the move can't be read, the kept analysis is shown after all.
+- If the engine fails once there's a story, the story stays (`interrupted`), without "Working out why…". After a failed download, "Couldn't download Stockfish" and "Try again" stand there instead, because two of six key moves looked like all of them. After any other failure nothing does: the only words for it say that the engine couldn't start, and it did.
 - Every change in the library renders `GameView` again, and there are several as a page opens. So anything in it that plays out moves needs `useMemo`, as in `useNextInsight`: without it, a game that's already read took half a second to open on a slow phone.
 - A closed tab keeps its story but not what was explained after it, nor the answers of a game without a story: it's gone before the browser's storage has opened.
 
@@ -60,16 +62,17 @@ Stockfish is 1.15 MB, by far the largest file on the website. The page downloads
 - `stockfish-worker.js` answers Stockfish.js's own `fetch` with that file, because Stockfish.js has no other way in that works here. It would also take a `blob:` address after a `#`, but that needs `blob:` in the policy's `connect-src`. A worker obeys the policy that came with its own file, not the page's, and browsers keep that policy as long as they keep the file: a day. So the engine would have stopped for everyone who had been here the day before. If a worker ever does need a change to the policy, give its file a new address in the same change.
 - Stockfish's address is only in `stockfish-address.js`. The worker gets it when the website and the extension are built (`define` in both `vite.config.js` files). It can't import it, because Vite's dev server gives a classic worker its imports as they are, and Stockfish.js needs a classic worker. Don't send it in a message either: CodeQL reports a script address that comes from one.
 - The script comes first and the large file after it, both with a low `priority`. When the large file was asked for with the page, a slow line showed the pieces up to seven seconds late, and the font too in Firefox.
-- It starts as soon as it's certain to be needed: with a game that a site is asked for, and with a player's first games, but then only if the page itself arrived quickly (`isConnectionFast`). On a slow line it would hold back the list.
+- It starts as soon as it's certain to be needed: with a game that a site is asked for, and with a player's first games, but then only if the page itself arrived quickly (`isConnectionFast`). On a slow line it would hold back the list. One site without a saved list doesn't make them the first games: with a mistyped name for one site, visits downloaded it with nothing to read.
 - A failed download is forgotten, so that whatever asks next tries again.
+- When one game in the background fails, the others have to be stopped too (`controller.abort`). A stopped worker never answers, so their rows would say "Analysing…" until the page was loaded again.
 
 What the player sees of it (the user chose this on 27 December 2026):
 
 - "Downloading Stockfish" and the megabytes so far take the place of "Move 1 of 20", and of the count in the list's card, until it has arrived. The bar counts the whole wait, with the download as much as reading one game: half of it on the game's page, one part of 31 for a list of 30 games. So a percentage beside it would disagree with it, and a bar for the download alone would start again from nothing when the reading begins (`useWholeWait`).
 - The megabytes are of the unpacked file, and so is `WASM_BYTES`, because that's all the browser tells the page.
 - The first 0.3 seconds aren't mentioned (`SHOWN_AFTER_MS`), or it would flash on every visit that has the file already. The row stays empty until then, because no move is being read.
-- Only a page that waits for it mentions it (`needsStockfish`). An example doesn't, although the list may be downloading it at that moment. A kept story stays as it is while Stockfish downloads, and when the download fails.
-- A failed download is a `DownloadError`, and offers "Try again", also after a move that it should have judged. Anything else is `problem_engine`, "This browser may be too old", without a button. The list goes on by itself once another page has downloaded it.
+- Only a page that waits for it mentions it (`needsStockfish`). An example doesn't, although the list may be downloading it at that moment. A kept story stays as it is while Stockfish downloads.
+- A failed download is a `DownloadError`, and offers "Try again" wherever the player waited for it: instead of a game, under the key moves so far, after a move that it should have judged, and after a button such as "What if" (`useAsking`). Anything else is `problem_engine`, "This browser may be too old", without a button. The list goes on by itself once another page has downloaded it.
 - Only `isReady` may render the list, and not each number, as with `sharesRead`. A screen reader hears that it's downloading, and not the numbers.
 
 ## While a game is read
@@ -94,7 +97,7 @@ The card is as tall as its text. It used to keep room for two lines, so that its
 
 ## Phones
 
-The board is above the card, and both rarely fit. Whatever changes the board from the card or the list of key moves calls `showBoard`, which scrolls no further than it takes to see the whole board. Showing the card instead, as on a computer, scrolled the board away, and the better move was then played where nobody saw it. From 360x640 up, that leaves room for all of the text and at least the top of the main button, in both languages. Buttons that stay at the bottom of the screen were tried and covered the text.
+The board is above the card, and both rarely fit. Whatever changes the board from the card or the list of key moves calls `showBoard`, which scrolls no further than it takes to see the whole board. Showing the card instead, as on a computer, scrolled the board away, and the better move was then played where nobody saw it. From 360x640 up, that leaves room for all of the text and at least the top of the main button, in both languages. On a phone held sideways the board is taller than the screen, so there the card is shown, as on a computer (`fitsAboveCard`): showing the end of the board pushed the text off the screen after every button. Buttons that stay at the bottom of the screen were tried and covered the text.
 
 ## The board and its buttons
 

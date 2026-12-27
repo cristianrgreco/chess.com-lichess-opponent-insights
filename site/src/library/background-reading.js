@@ -42,6 +42,7 @@ export async function readInBackground() {
     if (!signal.aborted) {
       console.error("Couldn't read the games", err);
       updateLibrary({ engineProblem: engineProblemOf(err) });
+      controller.abort();
     }
   } finally {
     forget(current);

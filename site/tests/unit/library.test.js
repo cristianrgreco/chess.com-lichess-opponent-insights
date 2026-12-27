@@ -126,6 +126,14 @@ describe("reading a player's games", () => {
     expect(prepareStockfish).not.toHaveBeenCalled();
   });
 
+  test("leaves Stockfish until it's needed when only one of the sites never gave a list", async () => {
+    readList.mockResolvedValueOnce({ games: [game("a", 1)], next: null }).mockResolvedValueOnce(undefined);
+    readGames.mockRejectedValue(new SiteError(PROBLEMS.notFound));
+    await openLibrary({ chesscom: "somebody", lichess: "nobody" });
+
+    expect(prepareStockfish).not.toHaveBeenCalled();
+  });
+
   test("shows saved games without asking the sites", async () => {
     readList.mockResolvedValueOnce({ games: [game("a", 1)], next: null });
     await showSavedGames({ chesscom: "somebody", lichess: "" });

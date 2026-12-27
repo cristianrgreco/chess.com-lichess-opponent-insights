@@ -1,0 +1,107 @@
+import { act, fireEvent, screen } from "@testing-library/react";
+import { createBrowserEngine } from "@/engine/browser-engine.js";
+import { DownloadError } from "@/engine/download.js";
+import { GameView } from "@/pages/game/GameView.jsx";
+import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
+import { renderInEnglish } from "./support/render-in-english.jsx";
+import { sayItIsLosing } from "./support/say-it-is-losing.js";
+
+vi.mock("@/engine/browser-engine.js", () => ({ createBrowserEngine: vi.fn() }));
+
+const onTryAgain = vi.fn();
+const heading = () => document.querySelector(".card h2");
+const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+
+async function open(id, { evaluate = vi.fn(), ...changes } = {}) {
+  createBrowserEngine.mockReturnValue({ evaluate, stop: vi.fn() });
+  const { game, analysis } = await analyseRecorded(id);
+  const view = (more) => (
+    <GameView game={game} analysis={{ ...analysis, ...more }} line={null} onTryAgain={onTryAgain} />
+  );
+  const { rerender } = renderInEnglish(view(changes));
+  return { game, analysis, update: (more) => rerender(view(more)) };
+}
+
+test("goes back to the story when the key move that it shows is gone", async () => {
+  const { analysis, update } = await open("chesscom-031");
+  await press(/^13\.Qa4/);
+  expect(heading()).toHaveTextContent("13.Qa4");
+
+  update({ moments: analysis.moments.filter(({ isTurn }) => isTurn) });
+
+  expect(heading()).toHaveTextContent("Move 14 decided it");
+});
+
+describe("when only a part of the game was explained", () => {
+  const note = () => document.querySelector(".moments__note");
+
+  test("says that Stockfish couldn't be downloaded, and offers another try", async () => {
+    await open("chesscom-031", { phase: "interrupted", problem: "download" });
+    expect(heading()).toHaveTextContent("Move 14 decided it");
+    expect(note()).toHaveTextContent("Couldn’t download Stockfish");
+
+    await press("Try again");
+
+    expect(onTryAgain).toHaveBeenCalledOnce();
+  });
+
+  test("offers nothing when this browser can't go on", async () => {
+    await open("chesscom-031", { phase: "interrupted", problem: "engine" });
+
+    expect(note()).toBeNull();
+  });
+});
+
+describe("when Stockfish can't be downloaded for the move that the player asks about", () => {
+  async function failAfter(button, { id, first = [] }) {
+    vi.spyOn(console, "error").mockReturnValue();
+    const evaluate = vi.fn(sayItIsLosing);
+    await open(id, { evaluate });
+    for (const name of first) await press(name);
+    const before = heading().textContent;
+    evaluate.mockRejectedValueOnce(new DownloadError("Failed to fetch"));
+    await press(button);
+    expect(heading()).toHaveTextContent("Couldn’t download Stockfish");
+    return before;
+  }
+
+  test.each([
+    ["Show a better move", { id: "chesscom-047" }, "40.Rf8+"],
+    ["See what comes next", { id: "chesscom-031", first: ["Try it yourself", /^a4\b/, /^c2\b/] }, "14.Qxc2"],
+    [/^What if/, { id: "chesscom-054", first: ["Show a better move"] }, /^What if 52…/],
+  ])("says so after %s, and asks again", async (button, steps, expected) => {
+    await failAfter(button, steps);
+
+    await press("Try again");
+
+    expect(heading()).toHaveTextContent(expected);
+  });
+
+  test.each([
+    ["fails", () => Promise.reject(new DownloadError("Failed to fetch")), "Couldn’t download Stockfish"],
+    ["arrives", sayItIsLosing, /^What if 52…/],
+  ])("answers a question about a line that plays on while the download %s", async (_, answer, expected) => {
+    vi.spyOn(console, "error").mockReturnValue();
+    const evaluate = vi.fn(async (fen) => {
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      return answer(fen);
+    });
+    await open("chesscom-054", { evaluate });
+    vi.useFakeTimers();
+    await press("Show a better move");
+
+    await press(/^What if/);
+    await act(() => vi.advanceTimersByTimeAsync(1600));
+
+    expect(heading()).toHaveTextContent(expected);
+    vi.useRealTimers();
+  });
+
+  test("goes back to the game when the player prefers that", async () => {
+    const before = await failAfter("Show a better move", { id: "chesscom-047" });
+
+    await press("Back to the game");
+
+    expect(heading()).toHaveTextContent(before);
+  });
+});

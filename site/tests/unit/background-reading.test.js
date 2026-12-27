@@ -152,6 +152,23 @@ describe("when Stockfish can't be downloaded", () => {
     await isDone(unread);
   });
 
+  test("reads every game when the player tries again, also one that was still waiting for an answer", async () => {
+    const [stuck, failing] = [game("s", 3), game("f", 2)];
+    stopReading();
+    updateLibrary({ engineProblem: null });
+    readingCapacity.mockReturnValue({ workers: 2, games: 2 });
+    openWith(stuck, failing);
+    analyseGame
+      .mockReturnValueOnce(new Promise(() => {}))
+      .mockRejectedValueOnce(new DownloadError("The worker didn't arrive"));
+    await readInBackground();
+    await vi.waitFor(() => expect(getLibrary()).toMatchObject({ engineProblem: "download", beingRead: new Set() }));
+
+    readAgain();
+
+    await isDone(stuck, failing);
+  });
+
   test("reads them by itself once another page has it", async () => {
     download.set({ share: 0.5, isReady: false });
     expect(getLibrary().engineProblem).toEqual("download");

@@ -98,7 +98,7 @@ export async function openLibrary(usernames) {
   await showSaved(players);
   if (!isOpen(players)) return;
   readInBackground();
-  if (players.some(isMissing) && isConnectionFast()) prepareStockfish();
+  if (players.every(isMissing) && isConnectionFast()) prepareStockfish();
   const asked = players.filter((player) => !isFresh(player));
   setAsking(asked.map(([site]) => site));
   await Promise.all(

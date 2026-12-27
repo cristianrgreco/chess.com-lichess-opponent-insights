@@ -46,6 +46,19 @@ test("steps through a game and shows a better move after a translator has replac
   expect(heading()).toHaveTextContent("14.Qxc2");
 });
 
+test("goes from explaining a game to a failed download after a translator has replaced the page's text", async () => {
+  const { game, analysis } = await analyseRecorded(ID);
+  const view = (more) => <GameView game={game} analysis={{ ...analysis, ...more }} line={null} />;
+  const { rerender } = renderInEnglish(view({ phase: "explaining" }));
+  const note = () => document.querySelector(".moments__note");
+  expect(note()).toHaveTextContent("Working out why…");
+  translatePage();
+
+  rerender(view({ phase: "interrupted", problem: "download" }));
+
+  expect(note()).toHaveTextContent("Couldn’t download Stockfish");
+});
+
 test("adds the result to a game's row after a translator has replaced the page's text", async () => {
   const { game, analysis } = await analyseRecorded(ID, { onlyTheStory: true });
   const { rerender } = renderInEnglish(<GameRow game={game} story={null} />);

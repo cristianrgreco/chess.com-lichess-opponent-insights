@@ -12,6 +12,7 @@ import { continueFrom } from "@/game/lines.js";
 import { readAgain } from "@/library/background-reading.js";
 import { findPuzzles, lessonOf, RESULTS, SET_SIZE } from "@/library/practice.js";
 import { canContinueFrom, describeLineBoard, describePuzzleBoard, isSolved, startPuzzle } from "@/game/puzzle.js";
+import { useAsking } from "@/hooks/useAsking.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
 import { addressOf, gamesAddress, useLocation } from "@/hooks/useLocation.js";
@@ -110,6 +111,7 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
   const [pointed, setPointed] = useState(null);
   const [isTheirMove, setIsTheirMove] = useState(() => moment.ply > 0 && !prefersStillness());
   const [shownLine, setShownLine] = useState(null);
+  const { ask, failure } = useAsking(view);
 
   useLinePlayback(shownLine, setShownLine);
 
@@ -139,15 +141,16 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
         isDone,
         isLast,
         canContinue: isSolved(view) && canContinueFrom(view),
+        failure,
       });
 
-  async function showNext() {
+  function showNext() {
     countUse("showNext");
-    try {
-      setShownLine(startLine(await continueFrom(engine, view), 1));
-    } catch (err) {
-      console.error("Couldn't go on from that move", err);
-    }
+    ask(
+      "showNext",
+      () => continueFrom(engine, view),
+      (line) => setShownLine(startLine(line, 1)),
+    );
   }
 
   const date = new Date(game.playedAt).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" });

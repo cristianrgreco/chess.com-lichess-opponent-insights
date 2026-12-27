@@ -57,7 +57,7 @@ test("keeps what Stockfish is doing on one row while it reads a game, on phones 
   }
 });
 
-test("keeps the board in view on a phone, from one key move to the next and while a better move is played", async ({
+test("on a phone, keeps the board in view as the card changes it, or the text when the phone is held sideways", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 640 });
@@ -79,6 +79,12 @@ test("keeps the board in view on a phone, from one key move to the next and whil
 
   await page.locator("button.moment").last().click();
   await expect(board).toBeInViewport({ ratio: 1 });
+
+  await page.setViewportSize({ width: 740, height: 330 });
+  await page.locator("button.moment").nth(1).click();
+  await expect(heading(page)).toBeInViewport({ ratio: 1 });
+  await card(page).locator(".button--main").click();
+  await expect(heading(page)).toBeInViewport({ ratio: 1 });
 });
 
 test("keeps every move on one line in the list", async ({ page }) => {

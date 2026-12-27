@@ -6,6 +6,10 @@ import { keyOf, readAnalysis, saveAnalysis, saveAnswers } from "@/storage/saved.
 const STORY_PHASES = ["explaining", "complete", "interrupted"];
 export const hasStory = ({ phase }) => STORY_PHASES.includes(phase);
 
+export const saysLess = (next, known) =>
+  next.phase === "explaining" &&
+  (known.phase === "complete" || known.moments.some(({ ply }) => !next.moments.some((moment) => moment.ply === ply)));
+
 export const analysisOf = (game) => getLibrary().stories.get(keyOf(game));
 
 function show(game, analysis) {
@@ -43,9 +47,10 @@ export async function analyse(game, engine, { signal, onUpdate, onlyTheStory = f
     onlyTheStory,
     onUpdate(progress) {
       onUpdate(progress);
-      if (progress.phase !== "explaining") return;
+      const known = analysisOf(game);
+      if (progress.phase !== "explaining" || (known && saysLess(progress, known))) return;
       latest = progress;
-      if (!analysisOf(game)) save();
+      if (!known) save();
     },
   });
   signal.removeEventListener("abort", save);

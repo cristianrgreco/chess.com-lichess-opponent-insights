@@ -16,7 +16,8 @@ import {
 
 export function describeCard(text, game, analysis, options) {
   const { view, moment, quiz, reply, isRevealed, objection = null, canContinue = false } = options;
-  const { isElsewhere = false, onward = null } = options;
+  const { isElsewhere = false, onward = null, failure = null } = options;
+  if (failure) return describeFailure(text, failure);
   const whatIf = objection && {
     action: "showWhatIf",
     label: text.t("whatIf", { move: nameMove(objection.start + 1, objection.tempting.san) }),
@@ -149,6 +150,13 @@ export function describePrompt({ t }, { quiz }) {
   return { key: quiz.ply, title: t("sideToPlay", { side }), text: t(quiz.isMate ? "findMate" : "findBest") };
 }
 
+const describeFailure = ({ t }, { action, problem }) => ({
+  heading: t(`problem_${problem}`),
+  sentences: [t(`problem_${problem}Why`)],
+  buttons: problem === "download" ? [{ action, label: t("tryRequestAgain"), isMain: true }] : [],
+  link: backToGame(t),
+});
+
 function describeQuiz(text, game, analysis, view) {
   const { t } = text;
   const { quiz, step, attempt, isShown } = view;
@@ -167,14 +175,7 @@ function describeQuiz(text, game, analysis, view) {
   const { move, status, problem } = attempt;
   if (status === "checking")
     return { heading: t("thinking", { move: move.san }), sentences: [], buttons: [], link: back };
-  if (status === "failed") {
-    return {
-      heading: t(`problem_${problem}`),
-      sentences: [t(`problem_${problem}Why`)],
-      buttons: problem === "download" ? [{ action: "checkAgain", label: t("tryRequestAgain"), isMain: true }] : [],
-      link: back,
-    };
-  }
+  if (status === "failed") return describeFailure(text, { action: "checkAgain", problem });
   if (attempt.isOnLine && !isPlayedOut(view)) {
     return {
       heading: t("works", { move: move.san }),
@@ -212,12 +213,14 @@ const nextPuzzle = (t, isLast) => ({
 });
 
 export function describePracticeCard(text, game, analysis, options) {
-  const { view, moment, isDone, isLast, canContinue = false } = options;
+  const { view, moment, isDone, isLast, canContinue = false, failure = null } = options;
   const { t } = text;
-  const card = withoutTakingBack(describeQuiz(text, game, analysis, view), view);
+  const card = failure
+    ? describeFailure(text, failure)
+    : withoutTakingBack(describeQuiz(text, game, analysis, view), view);
   const isStart = !view.attempt && !view.isShown && view.step === 0;
   const others = card.buttons.map((button) => (isDone ? { ...button, isMain: false } : button));
-  const next = canContinue && { action: "showNext", label: t("showNext") };
+  const next = canContinue && !failure && { action: "showNext", label: t("showNext") };
   return {
     ...card,
     link: null,
