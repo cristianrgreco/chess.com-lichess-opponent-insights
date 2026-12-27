@@ -211,6 +211,12 @@ export async function restartBackgroundWorker(page, serviceWorker) {
   await session.send("ServiceWorker.startWorker", { scopeURL: new URL("/", serviceWorker.url()).href });
 }
 
+export async function updateExtension(serviceWorker) {
+  const stopped = serviceWorker.waitForEvent("close");
+  await serviceWorker.evaluate(() => void setTimeout(() => chrome.runtime.reload()));
+  await stopped;
+}
+
 export const loadedPanel = (page, site) => page.locator(`.ca_${site}:has(.ca_facts dd:not(:empty))`);
 
 export const fact = (panel, label) => panel.locator(".ca_facts__fact", { hasText: label }).locator("dd");

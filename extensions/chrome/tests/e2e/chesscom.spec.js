@@ -1,6 +1,15 @@
 import { createAnalytics, createOpening } from "../analytics.js";
 import { setBoard } from "./chesscom-board.js";
-import { CHESSCOM_GAME_URL, expect, fact, loadedPanel, readJson, routeModifiedPage, test } from "./fixtures.js";
+import {
+  CHESSCOM_GAME_URL,
+  expect,
+  fact,
+  loadedPanel,
+  readJson,
+  routeModifiedPage,
+  test,
+  updateExtension,
+} from "./fixtures.js";
 import {
   expectNothingMoved,
   lowestTextContrast,
@@ -360,6 +369,19 @@ test("follows one opponent after another, and only looks up players", async ({ p
   await expect
     .poll(() => api.requestsTo("/user-analytics").map(({ params }) => params.username))
     .toEqual(["OpponentName", "AnotherOpponent"]);
+});
+
+test("still opens and follows the opponents after the extension is updated", async ({ page, serviceWorker }) => {
+  const panel = panelWithInsights(page);
+  await page.goto(CHESSCOM_GAME_URL);
+  await expect(panel).toHaveAttribute("data-open", "true");
+
+  await updateExtension(serviceWorker);
+
+  await panel.locator(".ca_chesscom__handle").click();
+  await expect(panel).toHaveAttribute("data-open", "false");
+  await meet(page, "AnotherOpponent");
+  await expect(panel.locator("h1")).toHaveText("AnotherOpponent");
 });
 
 test("keeps the bars of lopsided openings and endings inside their columns", async ({ page, api }) => {

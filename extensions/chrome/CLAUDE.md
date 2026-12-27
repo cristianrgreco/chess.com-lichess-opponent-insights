@@ -34,7 +34,7 @@ Then move everything that needs the same facts to the new source, and remove the
 
 - **One background script and one offscreen page serve every tab.** Key what they keep by tab, and test with two tabs open.
 - **Chrome stops the background script after about 30 seconds with nothing to do**, and starts it again for the next message. So ask it with one-off `sendMessage` calls, never a long-lived port, and keep nothing in its memory that a later message needs. Playwright keeps it running, which hid a sign-in that hung for players: use `stopBackgroundWorker` or `restartBackgroundWorker` from `tests/e2e/fixtures.js` to test this.
-- **An update can come while a game page is open.** That page can't reach the background script any more, so everything the card asks for has to fail quietly (`canRequestCards`), and `chrome.i18n.getMessage` and `chrome.runtime.getURL` throw. Read what a later render needs once, when the script loads, as the sign-in screen's logo and the panel's label are.
+- **An update can come while a game page is open.** Our script stays on that page, on Chess.com for every later game until the player reloads it, but every Chrome API that it calls throws. The panel has to carry on without them: one error in a render or an effect makes React remove the whole panel. So never call Chrome in a render. Read what it needs once, when the script loads, as `i18n.js` does with the language and `SignIn.jsx` with its logo. Everything else has to fail quietly: `storage.js` catches errors, and no card is started (`canRequestCards`), because even reading `chrome.runtime.onMessage` throws. Removing or turning off the extension looks the same to the page, so the panel stays there too until a reload. `CHROME_AFTER_AN_UPDATE` in the unit tests and `updateExtension` in the e2e tests bring this about.
 - **`readStored` gives its fallback both when nothing is saved and when Chrome couldn't read it.** Don't use it where a failed read would lead to overwriting what's saved, as in `rating-request.js`.
 
 ## Which opponents are looked up
@@ -114,6 +114,7 @@ Text has to fit at its longest, not only with the test data:
 
 The panels' text is in `_locales/<language>/messages.json`, read with `t` and `tCount` from `src/shared/i18n.js`. So are the cards about a single fact, such as a missed mate or the clock (`hook…`). A card about the turning point takes its text from `site/src/text`, which the website uses too.
 
+- Chrome only says which language to use. The page's script carries the texts of every language, about 15 KB each, because Chrome stops giving them once the extension is updated.
 - Add every message to both languages, with each plural form that the language uses. A unit test checks both.
 - `_one` isn't only for 1: in Russian it also covers 21, 31 and so on. Use a separate message for text about exactly one game.
 - Chrome picks the language of the browser, not of the site. Browsers in any other language get English.

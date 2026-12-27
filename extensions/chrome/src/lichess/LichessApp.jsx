@@ -23,7 +23,6 @@ import { locale, t } from "@/shared/i18n.js";
 import { findInsights } from "@/shared/insights.js";
 import { summarise } from "@/shared/summary.js";
 
-const PANEL_LABEL = t("panelLabel");
 const POSTGAME = { key: "POSTGAME", label: t("postgame") };
 const ROOM_FOR_FIVE_NAMES = 250;
 const SIGN_IN_HEIGHT = 284;
@@ -75,7 +74,7 @@ export default function LichessApp({ gameInfo }) {
   return (
     <section
       className={classOf({ slim: isSlim(width), postgame: showsPostgame })}
-      aria-label={PANEL_LABEL}
+      aria-label={t("panelLabel")}
       lang={locale}
     >
       {!signedOut && <Tabs tabs={tabs} currentTab={currentTab} onChange={changeTab} panelId={panelId} />}

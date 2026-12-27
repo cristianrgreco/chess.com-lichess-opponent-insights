@@ -3,7 +3,6 @@ import { CONNECTION } from "@/lichess/hooks/useLichessAuth.js";
 import { t } from "@/shared/i18n.js";
 
 const LOGO_URL = chrome.runtime.getURL(logo);
-const NO_PERMISSIONS = t("noPermissions");
 const MESSAGES = {
   [CONNECTION.connect]: {
     title: t("connectTitle"),
@@ -48,7 +47,7 @@ export default function SignIn({ connection, onConnect, preview }) {
         <button type="button" className="ca_button" onClick={onConnect} disabled={waiting}>
           {button}
         </button>
-        <small>{NO_PERMISSIONS}</small>
+        <small>{t("noPermissions")}</small>
       </div>
     </div>
   );
