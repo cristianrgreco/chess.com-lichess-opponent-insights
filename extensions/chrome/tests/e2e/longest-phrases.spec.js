@@ -159,10 +159,24 @@ const findOverflow = (card, words, lowest) =>
     { ...words, lowestEnd: lowest },
   );
 
+const isOffCentre = (card) =>
+  card.evaluate((root) => {
+    const ROUNDING = 1;
+    if (root.matches(".ca_postgame--stacked")) return false;
+    const [board, title, text] = [".ca_position", "h2", "p"].map((selector) =>
+      root.querySelector(selector).getBoundingClientRect(),
+    );
+    const [above, below] = [title.top - board.top, board.bottom - text.bottom];
+    const isTallerThanTheBoard = above + below < 0;
+    return !isTallerThanTheBoard && Math.abs(above - below) > ROUNDING;
+  });
+
 async function findCardProblems(panel, cards, { lowest = Infinity } = {}) {
+  const card = panel.locator(".ca_postgame");
   const problems = [];
   for (const words of cards) {
-    const overflow = await findOverflow(panel.locator(".ca_postgame"), words, lowest);
+    const overflow = await findOverflow(card, words, lowest);
+    if (await isOffCentre(card)) overflow.push("the title and text aren't centred beside the board");
     const misplaced = await findMisplacedText(panel, { mayWrap: true });
     problems.push(...[...overflow, ...misplaced].map((problem) => `${words.title} | ${words.text}: ${problem}`));
   }
@@ -332,6 +346,7 @@ for (const extensionLanguage of LANGUAGES) {
         await tellProgress(progress);
         await expect(panel.locator(".ca_postgame__looked")).toContainText(hundredthsOfAMillion(progress.looked));
         expect([await button.boundingBox(), await bar.boundingBox()]).toEqual(before);
+        expect(await isOffCentre(panel.locator(".ca_postgame"))).toBe(false);
         await expectTextToFit(panel.locator(".ca_postgame"));
       }
     });
@@ -355,6 +370,7 @@ for (const extensionLanguage of LANGUAGES) {
           await setColumnWidthAndSettle(page, width);
           await test.step(`${JSON.stringify(progress)} at ${width}px`, async () => {
             await expectTextToFit(panel, { mayWrap: true });
+            expect(await isOffCentre(outline)).toBe(false);
             if (width >= NARROWEST_COMMON_COLUMN) await expectTextToFit(outline.locator("p"));
             const { y } = await outline.locator(".ca_postgame__progress").boundingBox();
             expect(y).toEqual((barTops[width] ??= y));

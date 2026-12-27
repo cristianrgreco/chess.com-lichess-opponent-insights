@@ -13,6 +13,7 @@ The pages in `pages` copy the sites' base styles. If a site changes, update the 
 - Signed out, the Lichess panel sends no requests at all, so a test that expects no request must sign in first with `setLichessAccessToken`.
 - Each test loads a copy of the build with only one language in it, set with `test.use({ extensionLanguage: "ru" })`, because Chromium on macOS ignores language flags.
 - `longest-phrases.spec.js` widens the text to match the sites' fonts, which are wider than the ones here.
+- Judge `longest-phrases.spec.js` by its run in Docker: with macOS's fonts, the Russian number of positions wraps on Lichess while the game is read. Its longest tests take half of their 30 seconds even on a free computer, so if they time out, add `--workers 4`.
 
 Screenshots:
 

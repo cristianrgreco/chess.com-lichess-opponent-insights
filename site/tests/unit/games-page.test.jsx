@@ -14,8 +14,8 @@ const LIBRARY = {
   storyOf: () => undefined,
   beingRead: new Set(),
   isChecking: false,
-  read: 0,
-  readable: 0,
+  asking: new Set(),
+  batch: { id: 0, toRead: [], read: 0, total: 0, isNew: false },
 };
 const LISTED = ["chesscom-031", "chesscom-014", "chesscom-047", "chesscom-061", "chesscom-000", "chesscom-037"];
 
@@ -37,13 +37,31 @@ test("says that a player has no finished games, only once it has looked", () => 
   expect(screen.getByText("No finished games found.")).toBeVisible();
 });
 
+test("turns the board of each site that it's asking, and covers no games", async () => {
+  const { game } = await analyseRecorded(LISTED[0], { onlyTheStory: true });
+  show({
+    games: [{ ...game, playedAt: 1_797_000_000_000 }],
+    players: [
+      ["chesscom", "somebody"],
+      ["lichess", "somebody"],
+    ],
+    isChecking: true,
+    asking: new Set(["lichess"]),
+  });
+
+  const boards = [...document.querySelectorAll(".player-pill__squares")];
+  expect(boards.map(({ classList }) => classList.contains("player-pill__squares--turning"))).toEqual([false, true]);
+  expect(screen.getByRole("status")).toHaveTextContent("Checking for new games…");
+  expect(screen.getByRole("status")).toHaveClass("visually-hidden");
+});
+
 test("counts only the games it lists when a common mistake is chosen", async () => {
   const analysed = await Promise.all(LISTED.map((id) => analyseRecorded(id, { onlyTheStory: true })));
   const stories = new Map(analysed.map(({ game, analysis }) => [game, analysis]));
   const games = [...stories.keys()].map((game, i) => ({ ...game, playedAt: 1_797_000_000_000 - i }));
   const storyOf = ({ id }) => [...stories].find(([game]) => game.id === id)[1];
   const lost = games.filter(({ result }) => result === "lost").length;
-  show({ games, storyOf, players: [["chesscom", "somebody"]], read: games.length, readable: games.length });
+  show({ games, storyOf, players: [["chesscom", "somebody"]] });
   const lostButton = () => within(screen.getByRole("group", { name: "Result" })).getByRole("button", { name: /^Lost/ });
   expect(lostButton()).toHaveTextContent(`Lost${lost}`);
   expect(screen.getByRole("heading", { name: `Your most common mistakes in ${lost} losses` })).toBeVisible();

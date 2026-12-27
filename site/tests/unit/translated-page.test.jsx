@@ -17,8 +17,8 @@ const LIBRARY = {
   problems: [],
   storyOf: () => undefined,
   beingRead: new Set(),
-  read: 0,
-  readable: 1,
+  asking: new Set(),
+  batch: { id: 0, toRead: ["a"], read: 0, total: 1, isNew: false },
 };
 beforeEach(() => useLibrary.mockReturnValue(LIBRARY));
 

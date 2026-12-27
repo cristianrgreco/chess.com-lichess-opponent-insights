@@ -29,7 +29,7 @@ export function GamesPage() {
   const { t } = useText();
   usePageTitle(t("yourGames"));
   const library = useLibrary();
-  const { games, problems, isChecking, isFirstTime, players } = library;
+  const { games, problems, isChecking, asking, isFirstTime, players } = library;
   const { query } = useLocation();
   const usernames = Object.fromEntries(players);
 
@@ -39,8 +39,13 @@ export function GamesPage() {
     <div className="games">
       <div className="games__heading">
         <h1>{t("yourGames")}</h1>
-        <PlayerPills usernames={usernames} />
+        <PlayerPills usernames={usernames} asking={asking} />
       </div>
+      {asking.size > 0 && !isFirstTime && (
+        <p className="visually-hidden" role="status">
+          {t("checkingGames")}
+        </p>
+      )}
       {problems.map(({ site, problem }) => (
         <div key={site} className="notice">
           <p>
