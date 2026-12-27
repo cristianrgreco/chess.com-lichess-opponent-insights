@@ -75,6 +75,13 @@ test("asks again when Back brings the page back, because Chrome drops the answer
   expect(sendMessage.mock.calls[1]).toEqual(sendMessage.mock.calls[0]);
 });
 
+test("still shows a card when it can't tell which game to count", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  connect(async () => ({ address: "not an address" }));
+
+  expect(await requestCard({ site: "lichess" })).toMatchObject({ asksForRating: false });
+});
+
 test("gives the card the site's usual colours when the board's picture can't be loaded", async () => {
   const usualGreen = ["#ebecd0", "#739552"];
   const card = { address: "https://chessgameinsights.com/chesscom/1#side=white" };

@@ -1,6 +1,7 @@
 import { saveRatingRequestClosed, shouldAskForRating } from "@/postgame/rating-request.js";
 import { createStorageArea } from "../chrome-storage.js";
 
+const cardOf = (id) => ({ address: `https://chessgameinsights.com/lichess/${id}#side=white` });
 let sync;
 let finished = 0;
 
@@ -11,7 +12,7 @@ beforeEach(() => {
 
 async function finishGames(count) {
   const answers = [];
-  for (let game = 0; game < count; game++) answers.push(await shouldAskForRating(`/lichess/game${finished++}`));
+  for (let game = 0; game < count; game++) answers.push(await shouldAskForRating(cardOf(`game${finished++}`)));
   return answers;
 }
 
@@ -27,7 +28,7 @@ test("asks after five games, and keeps asking until it's closed", async () => {
 
 test("counts a game once, however often its card is shown", async () => {
   await finishGames(3);
-  for (let view = 0; view < 3; view++) expect(await shouldAskForRating("/lichess/abcd1234")).toBe(false);
+  for (let view = 0; view < 3; view++) expect(await shouldAskForRating(cardOf("abcd1234"))).toBe(false);
 
   expect(await finishGames(2)).toEqual([false, true]);
 });
@@ -42,7 +43,7 @@ test("doesn't ask when Chrome's storage can't be read", async () => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.stubGlobal("chrome", { ...chrome, storage: undefined });
 
-  expect(await shouldAskForRating("/lichess/abcd1234")).toBe(false);
+  expect(await shouldAskForRating(cardOf("abcd1234"))).toBe(false);
   await expect(saveRatingRequestClosed()).resolves.toBeUndefined();
 });
 

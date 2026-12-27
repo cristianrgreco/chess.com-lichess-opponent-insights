@@ -41,7 +41,7 @@ export async function requestCard(game, onReading) {
   try {
     const [card, colours] = await Promise.all([askForCard(game, onReading), readBoardColours(game.site)]);
     if (!card) return null;
-    const asksForRating = await shouldAskForRating(new URL(card.address).pathname);
+    const asksForRating = await shouldAskForRating(card);
     return colours
       ? { ...card, asksForRating, colours, address: `${card.address}&board=${toFlag(colours)}` }
       : { ...card, asksForRating, colours: USUAL_COLOURS[game.site] };

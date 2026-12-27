@@ -461,7 +461,11 @@ test.describe("with the engine", () => {
     );
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
 
-    await answerAnalysisWith(serviceWorker, null);
+    await serviceWorker.evaluate(() => {
+      chrome.offscreen.createDocument = async () => {
+        throw new Error("The game was read again");
+      };
+    });
     await openFinishedLichessGame(page, game);
 
     await expect(page.locator(".ca_lichess--finished").getByRole("heading")).toHaveText("Losing, and you still won");

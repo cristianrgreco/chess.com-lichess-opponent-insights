@@ -3,8 +3,9 @@ import { store } from "@/shared/storage.js";
 const RATING_REQUEST = "ratingRequest";
 const GAMES_BEFORE_ASKING = 5;
 
-export async function shouldAskForRating(game) {
+export async function shouldAskForRating({ address }) {
   try {
+    const { pathname: game } = new URL(address);
     const { [RATING_REQUEST]: saved = {} } = await chrome.storage.sync.get(RATING_REQUEST);
     const { isClosed = false, games = 0, counted = [] } = saved;
     if (isClosed || games >= GAMES_BEFORE_ASKING) return !isClosed;

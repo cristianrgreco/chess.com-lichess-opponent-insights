@@ -3,7 +3,8 @@ import { readChesscomClocks, toChesscomBoard, toLichessExport, writeChesscomModa
 import { LICHESS_GAME_URL, readPage } from "./fixtures.js";
 
 export async function answerAnalysisWith(serviceWorker, card) {
-  await serviceWorker.evaluate((answer) => {
+  await serviceWorker.evaluate(async (answer) => {
+    await chrome.storage.session.clear();
     chrome.offscreen.hasDocument = async () => false;
     chrome.offscreen.createDocument = async () => {};
     chrome.offscreen.closeDocument = async () => {};
