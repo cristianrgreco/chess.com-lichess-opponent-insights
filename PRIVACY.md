@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Last updated: 24 December 2026*
+*Last updated: 26 December 2026*
 
 This policy covers the [Chess.com/Lichess Opponent Insights](https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg) Chrome extension, the API behind it, and our website, [Chess Game Insights](https://chessgameinsights.com).
 
@@ -15,7 +15,7 @@ When you start a game, open a game between players on Chess.com, or open one of 
 - the game's speed, such as blitz
 - on Lichess, the access token you get by connecting your account
 
-It doesn't send your own username, your moves or the position on the board.
+It doesn't send your own username, your moves or the position on the board. It reads your username from the Chess.com or Lichess page you're signed in to, only to tell you from your opponent and your games from other people's.
 
 ## After your game
 
@@ -38,7 +38,6 @@ The Lichess token is passed on to Lichess and never logged or stored by the API.
 Chrome's extension storage keeps:
 
 - your Lichess access token, so you don't have to connect every time
-- your Chess.com username, once you've finished a game, so that it knows your games when you open them again. We never receive it
 - how you left our panel, so it looks the same next time: whether it was open, and which of its own views was showing, such as Results or Openings. This is never about your browser's tabs or the pages you visit
 - how many games you've finished, up to five, after which it shows a link to rate it, and whether you've closed that. We never receive either, or know whether you clicked
 

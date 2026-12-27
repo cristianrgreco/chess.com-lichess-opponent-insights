@@ -1,4 +1,4 @@
-import { readName } from "@/chesscom/read-name.js";
+import { readPlayers } from "@/chesscom/players.js";
 
 const GAME_TYPES = new Set(["bullet", "blitz", "rapid"]);
 const GUEST_PATTERN = /^Guest\d+$/;
@@ -16,23 +16,20 @@ export function getChesscomGameInfo(document, location) {
     return null;
   }
 
-  const opponent = readName(document, "top");
-  const user = readName(document, "bottom");
-  const opponentClock = document.querySelector(".player-top .clock-top");
+  const opponent = readPlayers(document)?.opponent;
   const gameType = getGameType(document);
 
-  if (!opponent || !user || !opponentClock || !GAME_TYPES.has(gameType)) {
+  if (!opponent || !GAME_TYPES.has(gameType)) {
     return null;
   }
 
-  const opponentIsGuest = GUEST_PATTERN.test(opponent);
-  if (!opponentIsGuest && !hasCountryFlag(document.querySelector(".player-top"))) {
+  const opponentIsGuest = GUEST_PATTERN.test(opponent.name);
+  if (!opponentIsGuest && !hasCountryFlag(opponent.element)) {
     return null;
   }
 
-  const opponentColour = opponentClock.classList.contains("clock-white") ? "white" : "black";
-  const canLookUpOpponent = !isAgainstBot && !opponentIsGuest && USERNAME_PATTERN.test(opponent);
-  return { user, opponent, opponentColour, gameType, canLookUpOpponent };
+  const canLookUpOpponent = !isAgainstBot && !opponentIsGuest && USERNAME_PATTERN.test(opponent.name);
+  return { opponent: opponent.name, opponentColour: opponent.side, gameType, canLookUpOpponent };
 }
 
 function hasCountryFlag(player) {
@@ -55,7 +52,7 @@ function getGameType(document) {
 
 export function hasGameInfoChanged(current, latest) {
   if (current === null) return true;
-  const isAnotherGame = ["user", "opponent", "opponentColour", "gameType"].some((key) => current[key] !== latest[key]);
+  const isAnotherGame = ["opponent", "opponentColour", "gameType"].some((key) => current[key] !== latest[key]);
   const isBotAfterAll = current.canLookUpOpponent && !latest.canLookUpOpponent;
   return isAnotherGame || isBotAfterAll;
 }

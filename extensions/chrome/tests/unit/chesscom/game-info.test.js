@@ -1,5 +1,5 @@
 import { getChesscomGameInfo, hasGameInfoChanged, isChesscomGamePage } from "@/chesscom/game-info.js";
-import { loadPage } from "../page-fixtures.js";
+import { loadPage, signIn, turnChesscomBoard } from "../page-fixtures.js";
 
 const GAME_ADDRESS = new URL("https://www.chess.com/game/live/123");
 const OPPONENT_WITH_FLAG =
@@ -34,12 +34,46 @@ test.each(["/play/online/new", "/play/arena/123", "/home"])("doesn't read names 
 
 test("reads the game being played", () => {
   expect(getChesscomGameInfo(loadPage("chesscom-game.html"), GAME_ADDRESS)).toEqual({
-    user: "MyUser",
     opponent: "OpponentName",
     opponentColour: "white",
     gameType: "blitz",
     canLookUpOpponent: true,
   });
+});
+
+test.each(["MyUser", "myuser"])(
+  "finds the opponent whichever way the board is turned, when signed in as %s",
+  (name) => {
+    const page = loadPage("chesscom-game.html");
+    signIn(page, name);
+    const gameInfo = getChesscomGameInfo(page, GAME_ADDRESS);
+
+    turnChesscomBoard(page);
+
+    expect(gameInfo).toMatchObject({ opponent: "OpponentName", opponentColour: "white" });
+    expect(getChesscomGameInfo(page, GAME_ADDRESS)).toEqual(gameInfo);
+  },
+);
+
+test.each([
+  ["signed out", () => {}],
+  ["watching other players", (page) => signIn(page, "Stranger")],
+])("reads the player at the top when %s", (_, prepare) => {
+  const page = loadPage("chesscom-game.html");
+  prepare(page);
+  turnChesscomBoard(page);
+
+  expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({ opponent: "MyUser", opponentColour: "black" });
+});
+
+test("never reads an old name next to a new colour while the players change places", () => {
+  const page = loadPage("chesscom-game.html");
+  const swapNames = turnChesscomBoard(page, { areNamesLate: true });
+  expect(getChesscomGameInfo(page, GAME_ADDRESS)).toBeNull();
+
+  swapNames();
+
+  expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({ opponent: "MyUser", opponentColour: "black" });
 });
 
 test("reads the opponent's colour from their clock", () => {
@@ -104,7 +138,6 @@ test.each([
 
 describe("noticing that the game has changed", () => {
   const gameInfo = {
-    user: "a",
     opponent: "b",
     opponentColour: "white",
     gameType: "blitz",
