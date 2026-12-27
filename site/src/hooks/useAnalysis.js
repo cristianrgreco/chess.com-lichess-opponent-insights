@@ -5,6 +5,7 @@ import { createRememberingEngine } from "@/engine/remembering-engine.js";
 import { openingMoment } from "@/game/moments.js";
 import { analyse, analysisOf, hasStory, recall } from "@/library/analyses.js";
 import { holdReading } from "@/library/background-reading.js";
+import { readExampleAnswers } from "@/library/example-answers.js";
 import { isListed } from "@/library/lists.js";
 import { getLibrary } from "@/library/store.js";
 import { readAnswers } from "@/storage/saved.js";
@@ -36,7 +37,7 @@ function follow(shown, next) {
   return hasStory(shown) && !hasStory(next) ? shown : next;
 }
 
-export function useAnalysis(game, { startsWithHook, focus = null }) {
+export function useAnalysis(game, { startsWithHook, focus = null, isExample = false }) {
   const [state, setState] = useState(() => findOpening(game, { startsWithHook, focus }));
   const isVisible = useSyncExternalStore(subscribeToShowing, isShowing);
   const answers = useRef(null);
@@ -58,11 +59,15 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
 
     async function read() {
       const card = { startsWithHook, focus };
-      const [recalled, known] = await Promise.all([recall(game), answers.current ?? readAnswers(game)]);
+      const readKnown = isExample ? readExampleAnswers : readAnswers;
+      const readingKnown = answers.current ?? readKnown(game);
+      const recalled = await recall(game);
       if (signal.aborted) return;
       const kept = recalled && hasCardsMove(recalled, card) ? recalled : null;
       if (kept?.phase === "complete") return finish(kept);
       update(kept ?? READING);
+      const known = await readingKnown;
+      if (signal.aborted) return;
       const remembering = createRememberingEngine(engine, known);
       answers.current = remembering.answers;
       const isNew = !recalled && !known;
@@ -101,7 +106,7 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
       engine.stop();
       release();
     };
-  }, [game, startsWithHook, focus, isVisible]);
+  }, [game, startsWithHook, focus, isExample, isVisible]);
 
   return state;
 }

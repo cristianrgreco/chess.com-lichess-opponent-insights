@@ -122,6 +122,7 @@ The website counts visits, ratings in bands of 200, which parts get used, cards 
 - There's no ID in any of it, on purpose. `readDevice` describes the device roughly, for debugging: it goes with visits, analyses, errors and problems, and never with ratings or feedback, which say something about the player. Keep it rough, such as cores up to 8, and never send the whole user agent.
 - When something goes wrong for a player, send what's needed to find out why. `reportProblem` is for a site that gave no games, and `reportError` for our own code.
 - Counting starts before the page renders, so an error in `startCounting` leaves the page blank.
+- An example sends no analysis report: its answers come with the website, so it would look like a very fast analysis.
 - An analysis sends one report, when it ends or when the player leaves. Reports sent as the page goes away do arrive, but Playwright's `route` never sees them. To check one, serve `dist` from a small server that takes `/report` itself.
 - All 10 free metrics are taken, so anything new belongs in the logs.
 - When what's counted changes, change the `review-usage` skill too, which turns it into what works and what to change, and the privacy texts that the root `CLAUDE.md` names.

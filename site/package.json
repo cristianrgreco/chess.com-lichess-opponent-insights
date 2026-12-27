@@ -12,6 +12,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "deploy": "vite build --config vite.server.config.js && serverless deploy --stage prod",
+    "record-examples": "node scripts/record-examples.js && prettier --write src/library/example-answers",
     "readme-pictures": "vite build && node scripts/readme-pictures.js",
     "social-image": "node scripts/social-image.js",
     "store-pictures": "vite build && node scripts/store-pictures.js",
