@@ -20,7 +20,7 @@ test.describe("@timing", () => {
 
   test("shows Chess.com insights soon after the page loads", async ({ page }) => {
     await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
-      html.replace(">OpponentName</span>", ">Hikaru</span>"),
+      html.replaceAll("OpponentName", "Hikaru"),
     );
 
     await expectFastInsights(page, "Chess.com", CHESSCOM_GAME_URL);

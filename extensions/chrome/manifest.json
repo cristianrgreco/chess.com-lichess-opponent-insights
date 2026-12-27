@@ -12,7 +12,7 @@
   },
   "content_scripts": [
     {
-      "js": ["src/chesscom/page-user.iife.js", "src/chesscom/page-board.iife.js"],
+      "js": ["src/chesscom/page-board.iife.js"],
       "matches": ["https://www.chess.com/*"],
       "run_at": "document_end",
       "world": "MAIN"

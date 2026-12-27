@@ -97,17 +97,13 @@
         justify-content: space-between;
       }
     </style>
-    <script>
-      window.context = { user: { username: "MyUser" } };
-    </script>
   </head>
   <body>
     <div class="board-layout">
       <div class="player-component player-top">
         <div class="player-playerContent">
           <div class="cc-user-block-component">
-            <span data-test-element="user-tagline-username">OpponentName</span>
-            <div class="cc-country-flag-component" data-user-block-part="flag"></div>
+            <span>OpponentName</span>
           </div>
         </div>
         <div class="clock-component clock-top clock-white">5:00</div>
@@ -116,19 +112,14 @@
       <div class="player-component player-bottom">
         <div class="player-playerContent">
           <div class="cc-user-block-component">
-            <span data-test-element="user-tagline-username">MyUser</span>
-            <div class="cc-country-flag-component" data-user-block-part="flag"></div>
+            <span>MyUser</span>
           </div>
         </div>
         <div class="clock-component clock-bottom clock-black">5:00</div>
       </div>
     </div>
     <div class="board-layout-sidebar">
-      <div data-tab="game">
-        <span class="tabs-icon"><svg data-glyph="game-time-blitz" viewBox="0 0 24 24" width="0" height="0"></svg></span>
-        Play
-      </div>
-      <div class="resign-button-component"></div>
+      <div>Play</div>
     </div>
   </body>
 </html>

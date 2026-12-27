@@ -1,6 +1,6 @@
 # The extension's e2e tests
 
-The pages in `pages` copy the sites' base styles. If a site changes, update the copy first, then fix what breaks. `fixtures.js` has the browser and the mock API, `games.js` opens and finishes games, and `measure.js` measures. `tests/analytics.js` makes the API's answers, for the unit tests too.
+The pages in `pages` copy the sites' base styles. If a site changes, update the copy first, then fix what breaks. `fixtures.js` has the browser and the mock API, `games.js` opens and finishes games, `chesscom-board.js` stands in for Chess.com's board, for the unit tests too, and `measure.js` measures. `tests/analytics.js` makes the API's answers, for the unit tests too.
 
 - To run one test in Docker, build first and name it: `npx vite build && node scripts/e2e-docker.mjs lichess.spec --grep "<title>"`, adding `--update-snapshots` to update its baselines. `scripts/e2e-docker.mjs` neither builds nor leaves out the `@live`, `@timing` and `@sites` tests on its own.
 - The mock API answers in every tab of the browser. The copies of the sites' pages come with the `page` fixture, so a test that only takes `context` opens the real sites.

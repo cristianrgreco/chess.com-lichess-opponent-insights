@@ -1,34 +1,47 @@
-const TENTHS = 10;
-const MS = 1000;
-const SHORTEST_TIME = 1;
+import { otherSide } from "@insights/board.js";
 
-function askThePage(document) {
-  const { dataset } = document.documentElement;
-  document.dispatchEvent(new Event("ca-read-board"));
-  const { caBoard = "{}" } = dataset;
-  delete dataset.caBoard;
-  return JSON.parse(caBoard);
-}
+const MS_IN_A_SECOND = 1000;
+const TENTHS_IN_A_SECOND = 10;
 
-export const readBoardGameType = (document) => askThePage(document).gameType ?? null;
-
-export function readFinishedBoard(document) {
-  const { finished } = askThePage(document);
-  if (!finished) return null;
-
-  const { result, line, timeControl } = finished;
-  return {
-    result,
-    moves: line.map(({ san }) => san),
-    spent: timeControl ? readTimes(line, timeControl) : [],
-    lastClocks: [0, 1].map((side) => (line.findLast((_, ply) => ply % 2 === side)?.time ?? NaN) / TENTHS),
+export function watchBoard(onChange) {
+  document.addEventListener("ca-board-changed", onChange);
+  navigation.addEventListener("currententrychange", onChange);
+  return () => {
+    document.removeEventListener("ca-board-changed", onChange);
+    navigation.removeEventListener("currententrychange", onChange);
   };
 }
 
-function readTimes(line, { baseTime, increment }) {
-  const [start, added] = [baseTime, increment].map((ms) => (ms / MS) * TENTHS);
-  return line.map(({ time }, ply) => {
-    const before = line[ply - 2]?.time ?? start;
-    return (time ? Math.max(before - time + added, SHORTEST_TIME) : SHORTEST_TIME) / TENTHS;
-  });
+export function readBoard(document) {
+  const { dataset } = document.documentElement;
+  document.dispatchEvent(new Event("ca-read-board"));
+  const { caBoard } = dataset;
+  delete dataset.caBoard;
+  if (!caBoard) return null;
+
+  const { username, isFlipped, gameType, finished, ...players } = JSON.parse(caBoard);
+  const isYours = (side) => players[side].name.toLowerCase() === username?.toLowerCase();
+  const yourSide = ["white", "black"].find(isYours);
+  const sideAtTheBottom = isFlipped ? "black" : "white";
+  const side = yourSide ?? sideAtTheBottom;
+  return {
+    isYourGame: yourSide !== undefined,
+    you: { side, ...players[side] },
+    opponent: { side: otherSide(side), ...players[otherSide(side)] },
+    gameType,
+    finished: finished && readFinished(finished),
+  };
+}
+
+function readFinished({ result, line, timeControl }) {
+  const moves = line.map(({ san }) => san);
+  if (!timeControl) return { result, moves };
+
+  const [initial, increment] = [timeControl.baseTime, timeControl.increment].map((ms) => ms / MS_IN_A_SECOND);
+  const clocks = [];
+  for (const { time } of line) {
+    const before = clocks.at(-2) ?? initial;
+    clocks.push(time === undefined ? before : time / TENTHS_IN_A_SECOND);
+  }
+  return { result, moves, clocks, timeControl: { initial, increment } };
 }

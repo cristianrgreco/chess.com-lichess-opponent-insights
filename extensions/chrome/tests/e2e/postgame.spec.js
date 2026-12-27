@@ -1,3 +1,4 @@
+import { setBoard } from "./chesscom-board.js";
 import { finishedGame } from "../finished-games.js";
 import {
   CHESSCOM_GAME_URL,
@@ -12,7 +13,6 @@ import {
 import {
   answerAnalysisWith,
   finishChesscomGame,
-  finishChesscomGameInFocusMode,
   finishLichessGame,
   LICHESS_EXPORT_URL,
   LICHESS_WIDEST_COLUMN,
@@ -312,15 +312,6 @@ test.describe("on Chess.com", () => {
     expect(await content.evaluate(({ scrollTop }) => scrollTop)).toEqual(0);
   });
 
-  test("reads the game from the page's board in Focus mode, which hides the moves", async ({ page }) => {
-    await page.goto(CHESSCOM_GAME_URL);
-    await expect(loadedPanel(page, "chesscom")).toBeVisible();
-
-    await finishChesscomGameInFocusMode(page, finishedGame("missedMate"));
-
-    await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
-  });
-
   test("leaves a closed panel closed, with a tab that opens it", async ({ page }) => {
     await page.goto(CHESSCOM_GAME_URL);
     const panel = loadedPanel(page, "chesscom");
@@ -477,7 +468,7 @@ test.describe("with the engine", () => {
     await finishChesscomGame(page, finishedGame("comeback"));
 
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(true);
-    await expect(card(page).getByRole("heading")).toHaveText(/^Down to \d+%, and you still won$/, {
+    await expect(card(page).getByRole("heading")).toHaveText("Losing, and you still won", {
       timeout: ENGINE_TIMEOUT_MS,
     });
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
@@ -493,13 +484,8 @@ test.describe("with the engine", () => {
     await finishChesscomGame(page, finishedGame("heldUntil"));
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(true);
 
-    await page.evaluate(() => {
-      history.pushState(null, "", "/game/live/123456790");
-      document.querySelector(".result-row").remove();
-      document
-        .querySelector(".board-layout-sidebar")
-        .insertAdjacentHTML("beforeend", '<div class="resign-button-component"></div>');
-    });
+    await page.evaluate(() => history.pushState(null, "", "/game/live/123456790"));
+    await page.evaluate(setBoard, { white: "AnotherOpponent" });
 
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
     await expect(card(page)).toHaveCount(0);

@@ -15,7 +15,7 @@ test.describe("@live", () => {
 
   test("shows insights for a real Chess.com player", async ({ page }) => {
     await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
-      html.replace(">OpponentName</span>", ">Hikaru</span>"),
+      html.replaceAll("OpponentName", "Hikaru"),
     );
     await page.goto(CHESSCOM_GAME_URL);
 

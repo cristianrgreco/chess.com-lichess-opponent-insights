@@ -1,210 +1,123 @@
-import { getChesscomGameInfo, hasGameInfoChanged, isChesscomGamePage } from "@/chesscom/game-info.js";
-import { enterFocusMode, enterTheatreMode, loadPage, signIn, turnChesscomBoard } from "../page-fixtures.js";
+import "@/chesscom/page-board.iife.js";
+import { getChesscomGameInfo, isSameGameInfo } from "@/chesscom/game-info.js";
+import { setBoard, TEN_MINUTES } from "../../e2e/chesscom-board.js";
 
-const GAME_ADDRESS = new URL("https://www.chess.com/game/live/123");
-const OPPONENT_WITH_FLAG =
-  /OpponentName<\/span>\s*<div class="cc-country-flag-component" data-user-block-part="flag"><\/div>/;
+const NOBODY = { opponent: null, opponentColour: null, gameType: null };
+const USUAL_START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const read = (pathname = "/game/live/123") => getChesscomGameInfo(document, { pathname });
 
-function withOpponentWithoutFlag(name) {
-  return (html) => html.replace(OPPONENT_WITH_FLAG, `${name}</span>`);
-}
+afterEach(() => document.body.replaceChildren());
 
-test("recognises a game page from its path", () => {
-  expect(isChesscomGamePage(new URL("https://www.chess.com/game/live/123"))).toBe(true);
-  expect(isChesscomGamePage(new URL("https://www.chess.com/game/123"))).toBe(true);
-  expect(isChesscomGamePage(new URL("https://www.chess.com/live/game/123"))).toBe(true);
-  expect(isChesscomGamePage(new URL("https://www.chess.com/play/online"))).toBe(false);
+test.each(["/game/live/123", "/game/123", "/live/game/123"])("reads the game being played at %s", (path) => {
+  setBoard();
+
+  expect(read(path)).toEqual({ opponent: "OpponentName", opponentColour: "white", gameType: "blitz" });
 });
 
-test.each(["/game/computer/123", "/play/computer", "/play/computer/grook"])(
-  "doesn't look up a bot, whose address is all that gives it away (%s)",
+test.each(["/play/online", "/play/online/new", "/play/arena/123", "/home"])(
+  "reads nothing away from a game (%s)",
   (path) => {
-    const page = loadPage("chesscom-game.html", (html) => html.replace(">OpponentName</span>", ">Grook</span>"));
+    setBoard();
 
-    expect(getChesscomGameInfo(page, new URL(path, GAME_ADDRESS))).toMatchObject({
-      opponent: "Grook",
-      canLookUpOpponent: false,
-    });
+    expect(read(path)).toBeNull();
   },
 );
 
-test.each(["/play/online/new", "/play/arena/123", "/home"])("doesn't read names away from a game (%s)", (path) => {
-  expect(getChesscomGameInfo(loadPage("chesscom-game.html"), new URL(path, GAME_ADDRESS))).toBeNull();
+test("reads nothing before the board is ready, or while Chess.com looks for an opponent", () => {
+  expect(read()).toBeNull();
+  document.body.append(document.createElement("wc-chess-board"));
+  expect(read()).toBeNull();
+  setBoard({ white: "?", black: "?", timeControl: null });
+  expect(read()).toBeNull();
 });
 
-test("reads the game being played", () => {
-  expect(getChesscomGameInfo(loadPage("chesscom-game.html"), GAME_ADDRESS)).toEqual({
-    opponent: "OpponentName",
-    opponentColour: "white",
-    gameType: "blitz",
-    canLookUpOpponent: true,
-  });
+test.each([
+  ["bullet", { baseTime: 120_000, increment: 1000 }],
+  ["blitz", { baseTime: 180_000, increment: 2000 }],
+  ["rapid", TEN_MINUTES],
+])("reads the speed of %s games", (gameType, timeControl) => {
+  setBoard({ timeControl });
+
+  expect(read()).toMatchObject({ gameType });
 });
 
 test.each(["MyUser", "myuser"])(
   "finds the opponent whichever way the board is turned, when signed in as %s",
-  (name) => {
-    const page = loadPage("chesscom-game.html");
-    signIn(page, name);
-    const gameInfo = getChesscomGameInfo(page, GAME_ADDRESS);
+  (username) => {
+    for (const isFlipped of [true, false]) {
+      setBoard({ username, isFlipped });
+      expect(read()).toMatchObject({ opponent: "OpponentName", opponentColour: "white" });
 
-    turnChesscomBoard(page);
-
-    expect(gameInfo).toMatchObject({ opponent: "OpponentName", opponentColour: "white" });
-    expect(getChesscomGameInfo(page, GAME_ADDRESS)).toEqual(gameInfo);
+      setBoard({ username, isFlipped, white: "MyUser", black: "OpponentName" });
+      expect(read()).toMatchObject({ opponent: "OpponentName", opponentColour: "black" });
+    }
   },
 );
 
 test.each([
-  ["signed out", () => {}],
-  ["watching other players", (page) => signIn(page, "Stranger")],
-])("reads the player at the top when %s", (_, prepare) => {
-  const page = loadPage("chesscom-game.html");
-  prepare(page);
-  turnChesscomBoard(page);
+  ["signed out", null],
+  ["watching other players", "Stranger"],
+])("reads the player at the top when %s", (_, username) => {
+  setBoard({ username, isFlipped: false });
+  expect(read()).toMatchObject({ opponent: "MyUser", opponentColour: "black" });
 
-  expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({ opponent: "MyUser", opponentColour: "black" });
+  setBoard({ username, isFlipped: true });
+  expect(read()).toMatchObject({ opponent: "OpponentName", opponentColour: "white" });
 });
-
-test("never reads an old name next to a new colour while the players change places", () => {
-  const page = loadPage("chesscom-game.html");
-  const swapNames = turnChesscomBoard(page, { areNamesLate: true });
-  expect(getChesscomGameInfo(page, GAME_ADDRESS)).toBeNull();
-
-  swapNames();
-
-  expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({ opponent: "MyUser", opponentColour: "black" });
-});
-
-test("reads the opponent's colour from their clock", () => {
-  const page = loadPage("chesscom-game.html", (html) => html.replace("clock-top clock-white", "clock-top clock-black"));
-
-  expect(getChesscomGameInfo(page, GAME_ADDRESS).opponentColour).toEqual("black");
-});
-
-test.each(["bullet", "rapid"])("supports %s games", (gameType) => {
-  const page = loadPage("chesscom-game.html", (html) => html.replace("game-time-blitz", `game-time-${gameType}`));
-
-  expect(getChesscomGameInfo(page, GAME_ADDRESS).gameType).toEqual(gameType);
-});
-
-test("reads the game type from the icon font on older pages", () => {
-  const page = loadPage("chesscom-game.html", (html) =>
-    html.replace(/<span class="tabs-icon">.*?<\/span>/, '<span class="icon-font-chess rapid"></span>'),
-  );
-
-  expect(getChesscomGameInfo(page, GAME_ADDRESS).gameType).toEqual("rapid");
-});
-
-test("recognises the opponent by their flag, whatever their name", () => {
-  const page = loadPage("chesscom-game.html", (html) => html.replace(">OpponentName</span>", ">Opponent</span>"));
-
-  expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({ opponent: "Opponent", canLookUpOpponent: true });
-});
-
-test("doesn't look up guests", () => {
-  const page = loadPage("chesscom-game.html", withOpponentWithoutFlag("Guest1498091042"));
-
-  expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({
-    opponent: "Guest1498091042",
-    canLookUpOpponent: false,
-  });
-});
-
-test.each(["Gotham Chess", "Coach Levy", "Ẩn danh 2"])(
-  "doesn't look up an opponent whose name can't be a username (%s)",
-  (name) => {
-    const page = loadPage("chesscom-game.html", (html) => html.replace(">OpponentName</span>", `>${name}</span>`));
-
-    expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({ opponent: name, canLookUpOpponent: false });
-  },
-);
-
-test.each(["Opponent", "Противник", "Adversário"])(
-  "returns null while Chess.com is looking for an opponent (%s)",
-  (name) => {
-    expect(getChesscomGameInfo(loadPage("chesscom-game.html", withOpponentWithoutFlag(name)), GAME_ADDRESS)).toBeNull();
-  },
-);
 
 test.each([
-  ["the game type is missing", (html) => html.replace(' data-glyph="game-time-blitz"', "")],
-  ["the tab only has its close icon", (html) => html.replace("game-time-blitz", "mark-cross")],
-  ["the opponent is missing", (html) => html.replace(">OpponentName</span>", "></span>")],
-  ["the clock is missing", (html) => html.replace('<div class="clock-component clock-top clock-white">5:00</div>', "")],
-])("returns null when %s", (_, modify) => {
-  expect(getChesscomGameInfo(loadPage("chesscom-game.html", modify), GAME_ADDRESS)).toBeNull();
+  ["a guest", { white: "Guest1498091042" }],
+  ["someone whose name can't be a username", { white: "Gotham Chess" }],
+  ["the opponent in a daily game, which Chess.com's board calls blitz", { timeControl: null }],
+  ["the opponent in a variant", { variant: "chess960" }],
+  ["the opponent in odds chess", { headers: { FEN: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/R2QKB1R w KQkq - 0 1" } }],
+])("doesn't look up %s", (_, board) => {
+  setBoard(board);
+
+  expect(read()).toEqual(NOBODY);
 });
 
-test.each(["game-time-daily", "game-type-960-live", "utility-toggles"])(
-  "doesn't look up an opponent in other games (%s)",
-  (glyph) => {
-    const page = loadPage("chesscom-game.html", (html) => html.replace("game-time-blitz", glyph));
+test("looks up the opponent in a game that names the usual starting position", () => {
+  setBoard({ headers: { FEN: USUAL_START } });
 
-    expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({
-      opponent: "OpponentName",
-      canLookUpOpponent: false,
-    });
+  expect(read()).toMatchObject({ opponent: "OpponentName" });
+});
+
+test.each(["/game/computer/123", "/play/computer", "/play/computer/grook"])(
+  "doesn't look up a bot, whose name can also be a player's (%s)",
+  (path) => {
+    setBoard({ white: "Grook" });
+
+    expect(read(path)).toEqual(NOBODY);
   },
 );
 
-describe("in Chess.com's other modes", () => {
-  test("reads the same in Theatre mode", () => {
-    const page = loadPage("chesscom-game.html");
-    const gameInfo = getChesscomGameInfo(page, GAME_ADDRESS);
-
-    enterTheatreMode(page);
-
-    expect(getChesscomGameInfo(page, GAME_ADDRESS)).toEqual(gameInfo);
+test("takes only what it needs from the page, and leaves nothing behind", () => {
+  const answers = [];
+  setBoard({ headers: { Termination: "unterminated" }, line: [{ san: "e4", time: 1799 }] });
+  document.addEventListener("ca-read-board", () => answers.push(document.documentElement.dataset.caBoard), {
+    once: true,
   });
 
-  test("takes the speed from the board in Focus mode, which hides the tabs", () => {
-    const page = loadPage("chesscom-game.html");
-    enterFocusMode(page);
-    const answer = () => (page.documentElement.dataset.caBoard = JSON.stringify({ gameType: "rapid" }));
-    page.addEventListener("ca-read-board", answer, { once: true });
+  read();
 
-    expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({ gameType: "rapid", canLookUpOpponent: true });
-    expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({ gameType: null, canLookUpOpponent: false });
-  });
-
-  test.each([
-    ["Theatre", enterTheatreMode],
-    ["Focus", enterFocusMode],
-  ])("returns null while Chess.com is looking for an opponent in %s mode", (_, enter) => {
-    const page = loadPage("chesscom-game.html", withOpponentWithoutFlag("Opponent"));
-    enter(page);
-
-    expect(getChesscomGameInfo(page, GAME_ADDRESS)).toBeNull();
-  });
+  expect(Object.keys(JSON.parse(answers[0]))).toEqual([
+    "username",
+    "white",
+    "black",
+    "isFlipped",
+    "gameType",
+    "finished",
+  ]);
+  expect({ ...document.documentElement.dataset }).toEqual({});
 });
 
-describe("noticing that the game has changed", () => {
-  const gameInfo = {
-    opponent: "b",
-    opponentColour: "white",
-    gameType: "blitz",
-    canLookUpOpponent: true,
-  };
+test("compares game info by value", () => {
+  const gameInfo = { opponent: "b", opponentColour: "white", gameType: "blitz" };
 
-  test("compares game info by value", () => {
-    expect(hasGameInfoChanged(gameInfo, { ...gameInfo })).toBe(false);
-    expect(hasGameInfoChanged(gameInfo, { ...gameInfo, opponent: "c" })).toBe(true);
-    expect(hasGameInfoChanged(null, gameInfo)).toBe(true);
-  });
-
-  test("keeps the same opponent when the speed can't be read, but not another one", () => {
-    const unknown = { ...gameInfo, gameType: null, canLookUpOpponent: false };
-
-    expect(hasGameInfoChanged(gameInfo, unknown)).toBe(false);
-    expect(hasGameInfoChanged(gameInfo, { ...unknown, opponent: "c" })).toBe(true);
-    expect(hasGameInfoChanged(unknown, gameInfo)).toBe(true);
-  });
-
-  test("lets an opponent turn out to be a bot, but not the other way round", () => {
-    const bot = { ...gameInfo, canLookUpOpponent: false };
-
-    expect(hasGameInfoChanged(gameInfo, bot)).toBe(true);
-    expect(hasGameInfoChanged(bot, gameInfo)).toBe(false);
-  });
+  expect(isSameGameInfo(null, gameInfo)).toBe(false);
+  expect(isSameGameInfo(gameInfo, { ...gameInfo })).toBe(true);
+  for (const key of Object.keys(gameInfo)) {
+    expect(isSameGameInfo(gameInfo, { ...gameInfo, [key]: "other" })).toBe(false);
+  }
 });

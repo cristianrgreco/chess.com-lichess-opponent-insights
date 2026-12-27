@@ -2,11 +2,9 @@ import ChesscomPageWrapper from "@/chesscom/ChesscomPageWrapper.jsx";
 import { isChesscomGamePage } from "@/chesscom/game-info.js";
 import { renderPanel } from "@/shared/render-panel.jsx";
 
-const GAME_CHECK_INTERVAL_MS = 100;
-
 export function mountOnChesscom() {
   if (!isChesscomGamePage(document.location)) {
-    setTimeout(mountOnChesscom, GAME_CHECK_INTERVAL_MS);
+    navigation.addEventListener("currententrychange", mountOnChesscom, { once: true });
     return;
   }
 

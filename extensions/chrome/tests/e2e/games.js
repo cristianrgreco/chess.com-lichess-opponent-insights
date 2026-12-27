@@ -1,4 +1,5 @@
-import { readChesscomEnd, toLichessExport, writeChesscomModal, writeChesscomMoves } from "../finished-games.js";
+import { setBoard } from "./chesscom-board.js";
+import { readChesscomClocks, toChesscomBoard, toLichessExport, writeChesscomModal } from "../finished-games.js";
 import { LICHESS_GAME_URL, readPage } from "./fixtures.js";
 
 export async function answerAnalysisWith(serviceWorker, card) {
@@ -64,54 +65,18 @@ export async function finishLichessGame(page, game) {
     );
 }
 
-async function setChesscomClocks(page, { clocks, side }) {
+export async function finishChesscomGame(page, game) {
   await page.evaluate(
-    ({ clocks, side }) => {
-      const setClock = (place, colour) => {
+    ({ clocks, side, modal }) => {
+      for (const [place, colour] of Object.entries({ bottom: side, top: side === "white" ? "black" : "white" })) {
         const clock = document.querySelector(`.clock-${place}`);
         clock.classList.remove("clock-white", "clock-black");
         clock.classList.add(`clock-${colour}`);
         clock.textContent = clocks[colour];
-      };
-      setClock("bottom", side);
-      setClock("top", side === "white" ? "black" : "white");
-      document.querySelector(".resign-button-component")?.remove();
-    },
-    { clocks, side },
-  );
-}
-
-export async function finishChesscomGame(page, game) {
-  const end = readChesscomEnd(game);
-  await setChesscomClocks(page, end);
-  await page.evaluate(
-    ({ moves, modal }) => {
-      document.querySelector(".board-layout-sidebar").insertAdjacentHTML("beforeend", moves);
+      }
       document.body.insertAdjacentHTML("beforeend", modal);
     },
-    { moves: writeChesscomMoves(end), modal: writeChesscomModal(end) },
+    { side: game.side, clocks: readChesscomClocks(game), modal: writeChesscomModal(game) },
   );
-}
-
-export async function finishChesscomGameInFocusMode(page, game) {
-  const end = readChesscomEnd(game);
-  await setChesscomClocks(page, end);
-  await page.evaluate(
-    ({ line, timeControl, result }) => {
-      document.querySelector(".board-layout-sidebar").replaceChildren();
-      const board = document.createElement("wc-chess-board");
-      board.game = {
-        getLine: () => line,
-        getResult: () => result,
-        getVariant: () => "chess",
-        timeControl: { get: () => timeControl, getType: () => "blitz" },
-      };
-      document.body.append(board);
-    },
-    {
-      result: end.result,
-      line: game.moves.split(" ").map((san, ply) => ({ san, time: Math.round(game.clocks[ply] * 10) })),
-      timeControl: { baseTime: game.timeControl.initial * 1000, increment: game.timeControl.increment * 1000 },
-    },
-  );
+  await page.evaluate(setBoard, { ...toChesscomBoard(game), speed: "blitz" });
 }

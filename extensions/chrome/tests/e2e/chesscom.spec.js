@@ -1,4 +1,5 @@
 import { createAnalytics, createOpening } from "../analytics.js";
+import { setBoard } from "./chesscom-board.js";
 import { CHESSCOM_GAME_URL, expect, fact, loadedPanel, readJson, routeModifiedPage, test } from "./fixtures.js";
 import {
   expectNothingMoved,
@@ -8,14 +9,6 @@ import {
   SEES_FAINT_COLOURS,
   textPositions,
 } from "./measure.js";
-
-const OPPONENT_NAME = ".player-top [data-test-element='user-tagline-username']";
-const NOT_LOOKED_UP = {
-  "a guest": { name: "Guest1498091042", hasFlag: false },
-  "a bot": { name: "Grook", path: "/game/computer/123456789" },
-  "a name that can't be a username": { name: "Gotham Chess" },
-  "Chess.com's placeholder in another language": { name: "Adversario", hasFlag: false },
-};
 
 const analytics = readJson("data", "chesscom-analytics.json");
 
@@ -156,7 +149,7 @@ test.describe("opening and closing", () => {
     await expect.poll(() => leftEdge(panel)).toEqual(PANEL_LEFT_WHEN_OPEN);
 
     api.hold();
-    await page.locator(OPPONENT_NAME).evaluate((element) => (element.firstChild.data = "AnotherOpponent"));
+    await meet(page, "AnotherOpponent");
 
     await expect(panel.getByText("Looking up their games")).toBeVisible();
     expect(await leftEdge(panel)).toEqual(PANEL_LEFT_WHEN_OPEN);
@@ -352,29 +345,16 @@ test("fits the longest username", async ({ page }) => {
   expect(x + width).toBeLessThanOrEqual(1260);
 });
 
-const meet = (page, { name, hasFlag = true, path = "/game/live/123456789" }) =>
-  page.evaluate(
-    async (next) => {
-      history.pushState(null, "", next.path);
-      const opponent = document.querySelector(".player-top .cc-user-block-component");
-      opponent.querySelector("[data-user-block-part='flag']")?.remove();
-      if (next.hasFlag) opponent.insertAdjacentHTML("beforeend", '<div data-user-block-part="flag"></div>');
-      opponent.querySelector("[data-test-element='user-tagline-username']").textContent = next.name;
-      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    },
-    { name, hasFlag, path },
-  );
+const meet = (page, opponent) => page.evaluate(setBoard, { white: opponent });
 
 test("follows one opponent after another, and only looks up players", async ({ page, api }) => {
   const panel = page.locator(".ca_chesscom");
   await page.goto(CHESSCOM_GAME_URL);
   await expect(panel.locator("h1")).toHaveText("OpponentName");
 
-  for (const [kind, opponent] of Object.entries(NOT_LOOKED_UP)) {
-    await meet(page, opponent);
-    await expect(panel, kind).toHaveCount(0);
-  }
-  await meet(page, { name: "AnotherOpponent" });
+  await meet(page, "Guest1498091042");
+  await expect(panel).toHaveCount(0);
+  await meet(page, "AnotherOpponent");
 
   await expect(panel.locator("h1")).toHaveText("AnotherOpponent");
   await expect

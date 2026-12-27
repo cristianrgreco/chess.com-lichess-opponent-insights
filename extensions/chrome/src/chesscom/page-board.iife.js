@@ -1,19 +1,55 @@
 const FINISHED = /^(?:1-0|0-1|1\/2-1\/2)$/;
+const USUAL_START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const NO_NAME = "?";
+
+let followedGame;
+let isAnnouncing = false;
+
+const findGame = () => document.querySelector("wc-chess-board")?.game;
+
+function followGame() {
+  const game = findGame();
+  if (game === followedGame) return;
+  followedGame = game;
+  game?.on("all", announce);
+  announce();
+}
+
+function announce() {
+  if (isAnnouncing) return;
+  isAnnouncing = true;
+  queueMicrotask(() => {
+    isAnnouncing = false;
+    document.dispatchEvent(new Event("ca-board-changed"));
+  });
+}
 
 function describe(game) {
+  const { White, Black, WhiteElo, BlackElo, FEN, EndDate } = game.getHeaders();
+  if (White === NO_NAME || Black === NO_NAME) return null;
+
   const timeControl = game.timeControl.get();
-  const isStandard = game.getVariant() === "chess";
+  const isStandard = game.getVariant() === "chess" && (!FEN || FEN === USUAL_START);
   const result = game.getResult();
+  const canTryMoves = timeControl === null && !EndDate;
+  const isFinished = isStandard && FINISHED.test(result) && !canTryMoves;
   return {
+    username: window.context?.user?.username,
+    white: { name: White, rating: Number(WhiteElo) || null },
+    black: { name: Black, rating: Number(BlackElo) || null },
+    isFlipped: game.getOptions().flipped,
     gameType: isStandard && timeControl ? game.timeControl.getType() : null,
-    finished: FINISHED.test(result)
+    finished: isFinished
       ? { result, timeControl, line: game.getLine(0).map(({ san, time }) => ({ san, time })) }
       : null,
   };
 }
 
 document.addEventListener("ca-read-board", () => {
-  const game = document.querySelector("wc-chess-board")?.game;
-
-  if (game) document.documentElement.dataset.caBoard = JSON.stringify(describe(game));
+  const game = findGame();
+  const description = game && describe(game);
+  if (description) document.documentElement.dataset.caBoard = JSON.stringify(description);
 });
+
+new MutationObserver(followGame).observe(document.body, { childList: true, subtree: true });
+followGame();

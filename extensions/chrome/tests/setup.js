@@ -8,3 +8,5 @@ vi.stubGlobal("chrome", { i18n: createI18n("en"), runtime: { getURL: (path) => p
 afterEach(() => {
   cleanup();
 });
+
+globalThis.navigation = new EventTarget();
