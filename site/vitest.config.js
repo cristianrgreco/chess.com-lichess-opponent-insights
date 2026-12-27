@@ -1,6 +1,7 @@
 import path from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
+import { workerConstants } from "./src/engine/stockfish-address.js";
 
 export const resolve = {
   alias: {
@@ -14,6 +15,7 @@ export const resolve = {
 export default defineConfig({
   plugins: [react()],
   resolve,
+  define: workerConstants,
   test: {
     testTimeout: 30_000,
     globals: true,

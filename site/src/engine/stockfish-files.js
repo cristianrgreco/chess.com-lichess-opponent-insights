@@ -1,7 +1,8 @@
-const [SCRIPT, WASM] = ["js", "wasm"].map((type) => `/engine/stockfish-19-lite-single.${type}`);
+import { SCRIPT, WASM } from "./stockfish-address.js";
+
 const LONGEST_DOWNLOAD_MS = 120_000;
 
-let files = null;
+let stockfish = null;
 
 async function download(address) {
   const response = await fetch(address, { priority: "low", signal: AbortSignal.timeout(LONGEST_DOWNLOAD_MS) });
@@ -11,15 +12,15 @@ async function download(address) {
 
 async function downloadFiles() {
   await download(SCRIPT);
-  return { script: SCRIPT, wasm: await download(WASM) };
+  return download(WASM);
 }
 
 export function downloadStockfish() {
-  files ??= downloadFiles().catch((err) => {
-    files = null;
+  stockfish ??= downloadFiles().catch((err) => {
+    stockfish = null;
     throw err;
   });
-  return files;
+  return stockfish;
 }
 
 export const prepareStockfish = () => downloadStockfish().catch(() => {});

@@ -2,9 +2,9 @@ self.addEventListener("unhandledrejection", ({ reason }) => self.reportError(rea
 
 self.addEventListener(
   "message",
-  ({ data: { script, wasm } }) => {
+  ({ data: wasm }) => {
     self.fetch = async () => new Response(wasm);
-    self.importScripts(script);
+    self.importScripts(STOCKFISH_SCRIPT);
   },
   { once: true },
 );

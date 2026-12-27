@@ -1,4 +1,6 @@
-const [SCRIPT, WASM] = ["js", "wasm"].map((type) => `/engine/stockfish-19-lite-single.${type}`);
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { SCRIPT, WASM } from "@/engine/stockfish-address.js";
 
 let files;
 const answerWith = (answer) => vi.stubGlobal("fetch", vi.fn(answer));
@@ -10,6 +12,10 @@ beforeEach(async () => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+test.each([SCRIPT, WASM])("%s is among the website's files", (address) => {
+  expect(existsSync(path.join(import.meta.dirname, "../../public", address))).toBe(true);
+});
+
 test("downloads Stockfish once, however many ask for it, and the small file first", async () => {
   answerWith(async (address) => new Response(address));
   files.prepareStockfish();
@@ -17,9 +23,8 @@ test("downloads Stockfish once, however many ask for it, and the small file firs
   const [first, second] = await Promise.all([files.downloadStockfish(), files.downloadStockfish()]);
 
   expect(asked()).toEqual([SCRIPT, WASM]);
-  expect(first.script).toEqual(SCRIPT);
-  expect(await first.wasm.text()).toEqual(WASM);
-  expect(second.wasm).toBe(first.wasm);
+  expect(await first.text()).toEqual(WASM);
+  expect(second).toBe(first);
 });
 
 test.each([
@@ -31,7 +36,7 @@ test.each([
   await expect(files.downloadStockfish()).rejects.toThrow(message);
 
   answerWith(async (address) => new Response(address));
-  const { wasm } = await files.downloadStockfish();
+  const wasm = await files.downloadStockfish();
 
   expect(await wasm.text()).toEqual(WASM);
 });

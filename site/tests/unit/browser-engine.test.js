@@ -25,7 +25,7 @@ class FakeWorker {
   }
 }
 
-const FILES = { script: "stockfish.js", wasm: new Blob() };
+const STOCKFISH = new Blob();
 const download = vi.fn();
 
 const settle = () => new Promise((resolve) => setTimeout(resolve));
@@ -33,7 +33,7 @@ const start = (size) => createBrowserEngine({ size, download, createWorker: () =
 
 beforeEach(() => {
   FakeWorker.all = [];
-  download.mockResolvedValue(FILES);
+  download.mockResolvedValue(STOCKFISH);
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -45,7 +45,7 @@ test("asks one worker for one position at a time", async () => {
   const second = engine.evaluate("second", 10);
   await settle();
   const [worker] = FakeWorker.all;
-  expect(worker.commands).toEqual([FILES, "uci", "ucinewgame", "position fen first", "go nodes 10"]);
+  expect(worker.commands).toEqual([STOCKFISH, "uci", "ucinewgame", "position fen first", "go nodes 10"]);
 
   worker.finish(40);
   expect(await first).toEqual({ cp: 40, mate: null, pv: ["e2e4", "e7e5"] });
@@ -92,8 +92,8 @@ test("stops its workers, and can start again", async () => {
 });
 
 test("fails when a worker can't start, even while the files are on their way", async () => {
-  const files = Promise.withResolvers();
-  download.mockReturnValue(files.promise);
+  const file = Promise.withResolvers();
+  download.mockReturnValue(file.promise);
   const engine = start(2);
   const answers = [engine.evaluate("first", 10), engine.evaluate("second", 10)];
   await settle();
@@ -102,7 +102,7 @@ test("fails when a worker can't start, even while the files are on their way", a
 
   early.fail("blocked");
   await expect(answers[0]).rejects.toThrow("blocked");
-  files.resolve(FILES);
+  file.resolve(STOCKFISH);
   await expect(answers[1]).rejects.toThrow("out of memory");
 });
 
@@ -124,14 +124,14 @@ test("fails at once when Stockfish can't be downloaded, and downloads it when as
 });
 
 test("starts nothing when it's stopped before the files arrive", async () => {
-  const files = Promise.withResolvers();
-  download.mockReturnValue(files.promise);
+  const file = Promise.withResolvers();
+  download.mockReturnValue(file.promise);
   const engine = start(1);
   const answer = engine.evaluate("first", 10);
   await settle();
 
   engine.stop();
-  files.resolve(FILES);
+  file.resolve(STOCKFISH);
 
   await expect(answer).rejects.toThrow("stopped");
   expect(FakeWorker.all).toMatchObject([{ isStopped: true, commands: [] }]);

@@ -69,12 +69,12 @@ function createLane({ createWorker, download }) {
 
   async function setUp(asked) {
     worker = createWorker();
-    const files = await new Promise((resolve, reject) => {
+    const wasm = await new Promise((resolve, reject) => {
       failWith(reject);
       download().then(resolve, reject);
     });
     checkIsWanted(asked);
-    worker.postMessage(files);
+    worker.postMessage(wasm);
     await ask(["uci"], "uciok");
   }
 
