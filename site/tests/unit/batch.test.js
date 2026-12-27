@@ -28,6 +28,12 @@ test.each([
   expect(batchOf(games, state).isNew).toBe(false);
 });
 
+test("doesn't call games new when they're the first from their site", () => {
+  const first = { ...game("l", 9), site: "lichess" };
+
+  expect(batchOf([first, a], { known: [a] }).isNew).toBe(false);
+});
+
 test("follows how much of each game Stockfish has read", () => {
   const batch = batchOf([d, c, b, a], { known: [a], read: [b] });
 

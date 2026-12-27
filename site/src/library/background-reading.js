@@ -78,7 +78,6 @@ async function readUnread(signal, current) {
   const { workers, games } = readingCapacity();
   const engine = createBrowserEngine({ size: workers });
   const stopped = untilStopped(signal);
-  stopped.catch(() => engine.stop());
   try {
     await new Promise((resolve, reject) => {
       let reads = 0;
@@ -90,13 +89,14 @@ async function readUnread(signal, current) {
         if (reading !== current) return;
         for (let game = nextToRead(); game && reads < games; game = nextToRead()) {
           reads++;
-          readOne(game, engine, stopped).then(() => {
+          readOne(game, { engine, signal, stopped }).then(() => {
             reads--;
             current.readMore();
           }, end(reject));
         }
         if (reads === 0) end(resolve)();
       };
+      stopped.catch(end(reject));
       current.readMore();
     });
   } finally {
@@ -107,13 +107,13 @@ async function readUnread(signal, current) {
 const untilStopped = (signal) =>
   new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
 
-async function readOne(game, engine, stopped) {
+async function readOne(game, { engine, signal, stopped }) {
   const key = keyOf(game);
   const showShare = (share) => sharesRead.set(new Map(sharesRead.get()).set(key, share));
   let story = null;
   updateLibrary({ beingRead: new Set(getLibrary().beingRead).add(key) });
   try {
-    story = await Promise.race([findStory(game, engine, showShare), stopped]);
+    story = await Promise.race([findStory(game, { engine, signal, showShare }), stopped]);
     await saveStory(game, story);
   } finally {
     const { stories, batch, beingRead } = getLibrary();
@@ -128,9 +128,10 @@ async function readOne(game, engine, stopped) {
   }
 }
 
-async function findStory(game, engine, showShare) {
+async function findStory(game, { engine, signal, showShare }) {
   const saved = (await readStory(game)) ?? (await readAnalysis(game));
   if (saved) return saved;
+  signal.throwIfAborted();
   const remembering = createRememberingEngine(engine);
   const story = await analyseGame(game, remembering, {
     onlyTheStory: true,

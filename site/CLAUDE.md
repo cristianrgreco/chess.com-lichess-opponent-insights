@@ -35,6 +35,7 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 - The card at the bottom is only for Stockfish's work. While a site is asked for new games, the little board beside its name turns, and nothing covers the list: it happens on every visit, and there's usually nothing that the player has to do about it. The board finishes its turn after the answer, because it would jump back otherwise.
 - The card counts what's being read now, such as "0 of 2 new games analysed", not every game listed: a returning player would see a bar that starts nearly full. The bar follows Stockfish through each game, and never goes back when the other site's games arrive.
 - Saved games and their stories are shown in one update (`showSaved`, `addGames`). If the list comes first, each visit starts by saying that no game is analysed.
+- A site's answer is only for the list that asked for it (`isOpen`), and older games only follow the list that they were asked for (`addOlderThan`). A short answer saved over a long list loses its games for good, because `since` never asks for them again.
 - `sharesRead` is a store of its own so that Stockfish's reports, many for each game, render the bar and not the whole list.
 - A row only dims, with an eye on its board, once the player has opened that game. The eye becomes a check when the game has nothing left to teach (`isAllLearned`). That's enough: don't add counts such as "2 of 5", or a filter, because they would make the list look like homework.
 

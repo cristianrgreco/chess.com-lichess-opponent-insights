@@ -12,7 +12,7 @@ const FRESH_MS = 60_000;
 const checkedAt = new Map();
 
 const nameOf = ([site, username]) => `${site}/${username.toLowerCase()}`;
-const isStill = (player) => getLibrary().players.some((other) => nameOf(other) === nameOf(player));
+const isOpen = (players) => getLibrary().players === players;
 
 async function readStories(games) {
   const unknown = games.filter((game) => !getLibrary().stories.has(keyOf(game)));
@@ -33,7 +33,7 @@ async function showSaved(players) {
   const lists = await Promise.all(missing.map(async ([site, username]) => [site, await readList(site, username)]));
   const saved = lists.filter(([, list]) => list);
   const stories = await readStories(saved.flatMap(([, { games }]) => games));
-  if (getLibrary().players !== players) return;
+  if (!isOpen(players)) return;
   updateLibrary({
     lists: { ...getLibrary().lists, ...Object.fromEntries(saved.filter(isMissing)) },
     stories: withStories(stories),
@@ -41,10 +41,10 @@ async function showSaved(players) {
   });
 }
 
-async function addGames(player, found, join) {
-  const [site, username] = player;
+async function addGames([site, username], found, join) {
+  const { players } = getLibrary();
   const stories = await readStories(found.games);
-  if (!isStill(player)) return;
+  if (!isOpen(players)) return;
   const { games, next, since } = join(getLibrary().lists[site], found);
   updateLibrary({ lists: withList(site, { games, next, since, problem: null }), stories: withStories(stories) });
   readInBackground();
@@ -55,14 +55,18 @@ async function addGames(player, found, join) {
   });
 }
 
-const addOlder = (known, { games, next }) => ({ ...known, games: [...known.games, ...games], next });
+const addOlderThan =
+  (before) =>
+  (known, { games, next }) =>
+    known.next === before ? { ...known, games: [...known.games, ...games], next } : known;
 
 async function check(player) {
   const [site, username] = player;
+  const { players } = getLibrary();
   const { games = [], since } = getLibrary().lists[site] ?? {};
   try {
     const latest = await readGames({ site, username, most: PAGE, since: games.length > 0 ? since : undefined });
-    if (!isStill(player)) return;
+    if (!isOpen(players)) return;
     checkedAt.set(nameOf(player), Date.now());
     await addGames(player, latest, joinLists);
     if (latest.games.length > 0) reportPlayer(latest.games[0]);
@@ -70,7 +74,7 @@ async function check(player) {
     console.log(`Couldn't read the games from ${site}`, err);
     const problem = problemOf(err);
     reportProblem(problem, { site, err });
-    if (isStill(player)) updateLibrary({ lists: withList(site, { problem }) });
+    if (isOpen(players)) updateLibrary({ lists: withList(site, { problem }) });
   }
 }
 
@@ -88,10 +92,10 @@ export async function openLibrary(usernames) {
   changePlayers(playersOf(usernames));
   const { players, isChecking } = getLibrary();
   if (isChecking || players.length === 0) return;
-  const isStillOpen = () => getLibrary().players === players;
-  const setAsking = (sites) => isStillOpen() && updateLibrary({ asking: new Set(sites) });
+  const setAsking = (sites) => isOpen(players) && updateLibrary({ asking: new Set(sites) });
   updateLibrary({ isChecking: true });
   await showSaved(players);
+  if (!isOpen(players)) return;
   readInBackground();
   const asked = players.filter((player) => !isFresh(player));
   setAsking(asked.map(([site]) => site));
@@ -101,7 +105,7 @@ export async function openLibrary(usernames) {
       setAsking([...getLibrary().asking].filter((site) => site !== player[0]));
     }),
   );
-  if (isStillOpen()) updateLibrary({ isChecking: false });
+  if (isOpen(players)) updateLibrary({ isChecking: false });
 }
 
 export async function showSavedGames(usernames) {
@@ -127,7 +131,6 @@ export async function loadOlder() {
   countUse("loadOlder");
   const { players, isLoadingOlder } = getLibrary();
   if (isLoadingOlder) return;
-  const isStillOpen = () => getLibrary().players === players;
   const countShown = () => shownGames(getLibrary().lists).length;
   updateLibrary({ isLoadingOlder: true, olderProblem: null });
   startBatch();
@@ -139,15 +142,16 @@ export async function loadOlder() {
       const player = leastReadPlayer(players, lists);
       const [site, username] = player;
       asked = site;
-      const older = await readGames({ site, username, most: PAGE, before: lists[site].next });
-      if (!isStillOpen()) return;
-      await addGames(player, older, addOlder);
+      const before = lists[site].next;
+      const older = await readGames({ site, username, most: PAGE, before });
+      if (!isOpen(players)) return;
+      await addGames(player, older, addOlderThan(before));
     }
   } catch (err) {
     console.log("Couldn't read older games", err);
     if (asked) reportProblem(problemOf(err), { site: asked, err });
-    if (isStillOpen()) updateLibrary({ olderProblem: problemOf(err, null) });
+    if (isOpen(players)) updateLibrary({ olderProblem: problemOf(err, null) });
   } finally {
-    if (isStillOpen()) updateLibrary({ isLoadingOlder: false });
+    if (isOpen(players)) updateLibrary({ isLoadingOlder: false });
   }
 }

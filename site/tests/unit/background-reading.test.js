@@ -87,7 +87,8 @@ test("makes way for the game that's open, and goes on once every hold is release
   openWith(first, second);
   analyseGame.mockReturnValueOnce(new Promise(() => {}));
   const stopped = readInBackground();
-  await vi.waitFor(() => expect(getLibrary().beingRead).toEqual(new Set([keyOf(first)])));
+  await vi.waitFor(() => expect(readIds()).toEqual("f"));
+  expect(getLibrary().beingRead).toEqual(new Set([keyOf(first)]));
 
   const [release, releaseOther] = [holdReading(), holdReading()];
   await stopped;
@@ -189,12 +190,47 @@ test("keeps counting after it made way for a game that's open", async () => {
   const stopped = readInBackground();
   await vi.waitFor(() => expect(readIds()).toEqual("fs"));
 
-  holdReading();
+  const release = holdReading();
   await stopped;
   vi.advanceTimersByTime(5000);
 
   expect(getLibrary().batch.read).toEqual(new Set([keyOf(first)]));
   startBatch();
   expect(getLibrary().batch.read.size).toBe(0);
+  emptyLibrary();
+  release();
   vi.useRealTimers();
+});
+
+test("ends when it's stopped while its last story is being saved", async () => {
+  const known = game("k", 1);
+  openWith(known);
+  const saved = Promise.withResolvers();
+  saveStory.mockReturnValueOnce(saved.promise);
+  const reading = readInBackground();
+  await vi.waitFor(() => expect(saveStory).toHaveBeenCalled());
+
+  stopReading();
+  saved.resolve();
+  await reading;
+  await isDone(known);
+
+  expect(engine.stop).toHaveBeenCalledTimes(1);
+});
+
+test("doesn't start a stopped engine once a saved story has been looked for", async () => {
+  openWith(game("k", 1));
+  const saved = Promise.withResolvers();
+  readStory.mockReturnValueOnce(saved.promise);
+  const reading = readInBackground();
+  await vi.waitFor(() => expect(readStory).toHaveBeenCalled());
+
+  stopReading();
+  await reading;
+  saved.resolve(undefined);
+  await saved.promise;
+  await new Promise((resolve) => setTimeout(resolve));
+
+  expect(analyseGame).not.toHaveBeenCalled();
+  expect(sharesRead.get().size).toBe(0);
 });
