@@ -70,6 +70,8 @@ Anything that has to be done by hand outside the repo, even once, goes in the se
 
 Before telling the user that a service such as the Chrome Web Store, GitHub, AWS, Chess.com or Lichess can't do something, or how it behaves, check its current docs, try it where that's safe, and look at how others do it. Say what you checked and when, and say so when the docs don't cover it.
 
+**When your solution has a gap, look deeper before you show it to the user.** A wait, a guess, a fallback or a "this won't work when…" usually means that you stopped at the first place you looked. Ask where the service itself gets the answer, because if its own page shows something or acts on it, the data is there: read its code, not only its markup. Twice, a fix for Chess.com went out with a limitation, the user asked Claude to look again, and the answer was in the page's own objects. If a gap is still there after that, say what you checked and why it can't be closed.
+
 Before proposing to remove or replace something that players use, find out why it's there: look in the guidance, the READMEs, and the pull request that added it (`git log -S'<name>'`). If the reason isn't written down, ask the user, then write it where the next session will find it. The Lichess sign-in, for example, is there for Lichess's limits, and the user had to point that out when Claude proposed dropping it.
 
 ## Pull requests, merging and releases

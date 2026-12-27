@@ -18,6 +18,16 @@ The panels are ordinary elements in the Chess.com and Lichess pages, so the site
 
 Both sites are translated into many languages, including their placeholders, page titles and game types. Recognise pages and read data from what isn't translated, such as URLs, classes, `data-` attributes and the clock, never from words or lists of words. When changing page scraping, add a unit test with the page in another language.
 
+### When the page doesn't show what you need
+
+The page often knows more than its markup says, and in every layout. Look in this order:
+
+1. **The markup in every state:** each layout and mode, during a game and after it, signed in and out.
+2. **The page's own objects,** from the browser's console: `window.context` and `document.querySelector("wc-chess-board").game` on Chess.com. The extension reaches them with a script in the page's own world (`page-user.iife.js` and `page-board.iife.js`). Copy only the one value that's needed, never the position or the moves of a game that's on.
+3. **The site's code.** Lichess's is public (`lichess-org/lila`). For Chess.com, save the scripts that a game page loads (`performance.getEntriesByType("resource")`) and search them for a class name or label that's on the page, then follow it back to where its value comes from.
+
+Minified names change with every deploy, so build on objects, elements and attributes, never on those. Then try it on real pages, because the code doesn't always say when a value is there.
+
 ## Chrome's traps
 
 - **One background script and one offscreen page serve every tab.** Key what they keep by tab, and test with two tabs open.
