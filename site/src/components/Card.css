@@ -61,10 +61,32 @@
   font-size: var(--font-size-lead);
 }
 
+.card:has(> .advice) .card__text {
+  min-height: 0;
+}
+
+.card p {
+  text-wrap: pretty;
+}
+
 .card .advice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 4px 14px;
   border-top: 1px solid var(--line);
   margin: 0 calc(-1 * var(--card-padding));
   padding: 14px var(--card-padding) 0;
+}
+
+.card .advice p {
+  grid-column: 1 / -1;
+}
+
+.card .advice .link-button {
+  grid-area: 1 / 2;
+  margin: -10px 0;
+  font-size: var(--font-size-detail);
 }
 
 @media (width >= 900px) {
