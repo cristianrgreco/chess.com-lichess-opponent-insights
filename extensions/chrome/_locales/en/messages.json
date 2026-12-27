@@ -587,6 +587,14 @@
   "postgameReading": {
     "message": "Reading your game"
   },
+  "postgameCheckingMove": {
+    "message": "Reading move $MOVE$",
+    "placeholders": {
+      "move": {
+        "content": "$1"
+      }
+    }
+  },
   "postgameStarting": {
     "message": "Starting Stockfish"
   },
@@ -602,21 +610,10 @@
     }
   },
   "postgameMovesAhead": {
-    "message": "Looking $AHEAD$ moves ahead",
+    "message": "$AHEAD$ moves ahead",
     "placeholders": {
       "ahead": {
         "content": "$1"
-      }
-    }
-  },
-  "postgameMoveAhead": {
-    "message": "Move $MOVE$: looking $AHEAD$ moves ahead",
-    "placeholders": {
-      "move": {
-        "content": "$1"
-      },
-      "ahead": {
-        "content": "$2"
       }
     }
   },

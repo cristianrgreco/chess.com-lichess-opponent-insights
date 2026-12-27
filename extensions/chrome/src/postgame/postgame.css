@@ -188,6 +188,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.ca_postgame--stacked .ca_postgame__looked:lang(ru) {
+  font-size: 11px;
+}
+
 .ca_postgame__blank-button {
   grid-area: button;
   min-height: 44px;

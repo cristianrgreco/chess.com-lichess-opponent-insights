@@ -44,7 +44,7 @@ function PostgameOutline({ isStacked }) {
   const progress = useAnalysisProgress();
   return (
     <div className={`ca_postgame ca_postgame--outline ${isStacked ? "ca_postgame--stacked" : ""}`} role="status">
-      <h2>{t("postgameReading")}</h2>
+      <h2>{progress?.move ? t("postgameCheckingMove", progress.move) : t("postgameReading")}</h2>
       <div className="ca_postgame__body">
         <span className="ca_position ca_position--blank ca_shine" />
         <p>
@@ -66,9 +66,7 @@ const LookedAt = ({ looked }) => t("postgameLookedAt", inMillions.format(useGlid
 
 function describeProgress(progress) {
   if (!progress) return t("postgameStarting");
-  const { move, movesAhead } = progress;
-  if (move) return t("postgameMoveAhead", move, movesAhead);
-  if (movesAhead) return t("postgameMovesAhead", movesAhead);
+  if (progress.movesAhead) return t("postgameMovesAhead", progress.movesAhead);
   const [read, plies] = [progress.read - 1, progress.total - 1];
   return t("postgameReadingMove", Math.max(1, Math.ceil(read / 2)), Math.ceil(plies / 2));
 }

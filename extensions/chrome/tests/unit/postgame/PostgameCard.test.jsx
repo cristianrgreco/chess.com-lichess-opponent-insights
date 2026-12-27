@@ -23,6 +23,7 @@ async function renderOutline(language) {
   const tell = (progress) =>
     act(() => listeners.forEach((listener) => listener({ action: "POSTGAME_PROGRESS", ...progress })));
   const shown = () => [
+    container.querySelector("h2").textContent,
     container.querySelector(".ca_postgame__step").textContent,
     container.querySelector(".ca_postgame__progress span").style.width,
   ];
@@ -31,9 +32,16 @@ async function renderOutline(language) {
 }
 
 const COUNTS = { en: "3.81", ru: "3,81" };
+const TITLES = {
+  en: { game: "Reading your game", move: "Reading move 20" },
+  ru: { game: "Разбираем партию", move: "Разбираем ход 20" },
+};
+const AHEAD = { en: "moves ahead", ru: "ходов вперёд" };
 
 test.each(LANGUAGES)("says how far Stockfish has got, in the website's words, in %s", async (language) => {
   const website = createText(language).t;
+  const titles = TITLES[language];
+  const ahead = AHEAD[language];
   const { tell, shown, counted } = await renderOutline(language);
   const starting = shown();
   expect(counted()).toEqual("");
@@ -48,12 +56,13 @@ test.each(LANGUAGES)("says how far Stockfish has got, in the website's words, in
     return shown();
   });
 
-  expect(starting[1]).toEqual("0%");
+  expect([starting[0], starting[2]]).toEqual([titles.game, "0%"]);
   expect(all).toEqual([
-    [website("readingMove", { move: 12, total: 28 }), "9%"],
-    [website("movesAhead", { movesAhead: 7 }), "40%"],
-    [website("moveAhead", { move: 20, movesAhead: 9 }), "65%"],
-    [website("moveAhead", { move: 20, movesAhead: 10 }), "80%"],
+    [titles.game, website("readingMove", { move: 12, total: 28 }), "9%"],
+    [titles.game, `7 ${ahead}`, "40%"],
+    [titles.move, `9 ${ahead}`, "65%"],
+    [titles.move, `10 ${ahead}`, "80%"],
   ]);
+  expect(website("moveAhead", { move: 20, movesAhead: 10 })).toContain(`10 ${ahead}`);
   expect(counted()).toEqual(website("lookedAt", { looked: COUNTS[language] }));
 });

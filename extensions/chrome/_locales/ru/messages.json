@@ -690,6 +690,14 @@
   "postgameReading": {
     "message": "Разбираем партию"
   },
+  "postgameCheckingMove": {
+    "message": "Разбираем ход $MOVE$",
+    "placeholders": {
+      "move": {
+        "content": "$1"
+      }
+    }
+  },
   "postgameStarting": {
     "message": "Запускаем Stockfish"
   },
@@ -705,21 +713,10 @@
     }
   },
   "postgameMovesAhead": {
-    "message": "Считаем на $AHEAD$ ходов вперёд",
+    "message": "$AHEAD$ ходов вперёд",
     "placeholders": {
       "ahead": {
         "content": "$1"
-      }
-    }
-  },
-  "postgameMoveAhead": {
-    "message": "Ход $MOVE$: считаем на $AHEAD$ ходов вперёд",
-    "placeholders": {
-      "move": {
-        "content": "$1"
-      },
-      "ahead": {
-        "content": "$2"
       }
     }
   },

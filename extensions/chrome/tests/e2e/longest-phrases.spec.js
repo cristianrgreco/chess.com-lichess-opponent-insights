@@ -25,12 +25,14 @@ import { findMisplacedText } from "./measure.js";
 const LONG_OPENING_NAME = "Nimzo Indian Defense Reshevsky Variation";
 const LONG_OPENING_LABELS = { en: "Nimzo Indian", ru: "Защита Нимцовича" };
 const LICHESS_WIDE_COLUMNS = [345, 350];
-const LICHESS_COLUMN_WIDTHS = [212, 218, 274, 307, 340, ...LICHESS_WIDE_COLUMNS];
+const NARROWEST_COMMON_COLUMN = 250;
+const LICHESS_COLUMN_WIDTHS = [212, 218, NARROWEST_COMMON_COLUMN, 274, 307, 340, ...LICHESS_WIDE_COLUMNS];
 const EXTRA_WIDTH_OF_THE_SITES_FONTS = { lichess: "0.4px", chesscom: "0.6px" };
 
 const READING_STEPS = [
   { read: 151, total: 153, looked: 1_520_000 },
   { movesAhead: 10, looked: 5_430_000 },
+  { move: 5, movesAhead: 10, looked: 7_650_000 },
   { move: 126, movesAhead: 10, looked: 12_340_000 },
 ];
 
@@ -283,13 +285,14 @@ for (const extensionLanguage of LANGUAGES) {
       await expect(panel.locator(".ca_score")).toBeVisible();
       await finishChesscomGame(page, ANY_GAME);
       const button = panel.locator(".ca_postgame__blank-button");
-      const before = await button.boundingBox();
+      const bar = panel.locator(".ca_postgame__progress");
+      const before = [await button.boundingBox(), await bar.boundingBox()];
 
       for (const progress of READING_STEPS) {
         await tellProgress(progress);
         await expect(panel.locator(".ca_postgame__looked")).toContainText(hundredthsOfAMillion(progress.looked));
-        expect(await button.boundingBox()).toEqual(before);
-        await expectTextToFit(panel.locator(".ca_postgame"), { mayWrap: true });
+        expect([await button.boundingBox(), await bar.boundingBox()]).toEqual(before);
+        await expectTextToFit(panel.locator(".ca_postgame"));
       }
     });
 
@@ -303,13 +306,19 @@ for (const extensionLanguage of LANGUAGES) {
       const panel = page.locator(".ca_lichess");
       const outline = panel.locator(".ca_postgame[role='status']");
       await expect(outline).toBeVisible();
+      const barTops = {};
 
       for (const progress of READING_STEPS) {
         await tellProgress(progress);
         await expect(outline.locator(".ca_postgame__step")).not.toHaveText(starting);
         for (const width of LICHESS_COLUMN_WIDTHS) {
           await setColumnWidthAndSettle(page, width);
-          await test.step(`${JSON.stringify(progress)} at ${width}px`, () => expectTextToFit(panel, { mayWrap: true }));
+          await test.step(`${JSON.stringify(progress)} at ${width}px`, async () => {
+            await expectTextToFit(panel, { mayWrap: true });
+            if (width >= NARROWEST_COMMON_COLUMN) await expectTextToFit(outline.locator("p"));
+            const { y } = await outline.locator(".ca_postgame__progress").boundingBox();
+            expect(y).toEqual((barTops[width] ??= y));
+          });
         }
       }
     });
