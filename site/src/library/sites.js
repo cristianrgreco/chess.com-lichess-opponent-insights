@@ -8,6 +8,9 @@ const MOST_ARCHIVES = 6;
 const BUSY_MS = 60_000;
 const LONGEST_WAIT_MS = 20_000;
 const STARTED_TOGETHER_MS = 60_000;
+const SETTLED_AFTER_MS = 2 * 24 * 60 * 60_000;
+
+export const FRESH_MS = 60_000;
 
 export const PROBLEMS = {
   notFound: "notFound",
@@ -62,28 +65,46 @@ const request = (url, accept) =>
 
 const readJson = async (url) => JSON.parse(await request(url, "application/json"));
 
+const answers = new Map();
+const ageOf = ({ answeredAt }) => Date.now() - answeredAt;
+
+function shareJson(url, maxAge) {
+  for (const [known, answer] of answers) if (ageOf(answer) >= FRESH_MS) answers.delete(known);
+  const latest = answers.get(url);
+  if (latest && ageOf(latest) < maxAge) return latest.json;
+  const asked = { json: readJson(url), answeredAt: Infinity };
+  answers.set(url, asked);
+  asked.json.then(
+    () => (asked.answeredAt = Date.now()),
+    () => answers.delete(url),
+  );
+  return asked.json;
+}
+
 const playerUrl = (username) => `${CHESSCOM}/${encodeURIComponent(username.toLowerCase())}`;
 
-function startOf(archive) {
+function startOf(archive, monthsLater = 0) {
   const [year, month] = archive.split("/").slice(-2).map(Number);
-  return Date.UTC(year, month - 1);
+  return Date.UTC(year, month - 1 + monthsLater);
 }
 
-async function listChesscomArchives(username, before = Infinity) {
-  const { archives = [] } = await readJson(`${playerUrl(username)}/games/archives`);
-  return archives.filter((archive) => startOf(archive) < before).reverse();
+const isSettled = (archive) => Date.now() - startOf(archive, 1) > SETTLED_AFTER_MS;
+
+async function listChesscomArchives(username, maxAge) {
+  const { archives = [] } = await shareJson(`${playerUrl(username)}/games/archives`, maxAge);
+  return archives.toReversed();
 }
 
-async function readChesscomArchive(archive) {
-  const { games = [] } = await readJson(archive);
+async function readChesscomArchive(archive, maxAge) {
+  const { games = [] } = await shareJson(archive, maxAge);
   return games.toSorted((a, b) => b.end_time - a.end_time);
 }
 
 async function readChesscomGames({ username, most, before = Infinity }) {
-  const archives = await listChesscomArchives(username, before);
+  const archives = (await listChesscomArchives(username, FRESH_MS)).filter((archive) => startOf(archive) < before);
   const games = [];
   for (const archive of archives.slice(0, MOST_ARCHIVES)) {
-    for (const json of await readChesscomArchive(archive)) {
+    for (const json of await readChesscomArchive(archive, FRESH_MS)) {
       const endedAt = json.end_time * 1000;
       const game = endedAt < before ? fromChesscom(json, username) : null;
       if (game?.moves.length > 0 && games.push(game) === most) return { games, next: endedAt };
@@ -112,6 +133,19 @@ async function readLichessGames({ username, most, before, since }) {
 export const readGames = ({ site, ...options }) =>
   site === "lichess" ? readLichessGames(options) : readChesscomGames(options);
 
+const lookedThrough = new Set();
+
+async function findChesscomGame(id, username) {
+  for (const archive of (await listChesscomArchives(username, 0)).slice(0, MOST_ARCHIVES)) {
+    const search = `${id} in ${archive}`;
+    if (lookedThrough.has(search)) continue;
+    const json = (await readChesscomArchive(archive, 0)).find(({ url }) => url.endsWith(`/${id}`));
+    if (json) return json;
+    if (isSettled(archive)) lookedThrough.add(search);
+  }
+  throw new SiteError(PROBLEMS.notPublished);
+}
+
 export async function readGame({ site, id, username, side }) {
   if (site === "lichess") {
     const json = await readJson(`${LICHESS}/game/export/${id}?clocks=true`);
@@ -119,11 +153,7 @@ export async function readGame({ site, id, username, side }) {
     return fromLichess(json, { username, side }) ?? unsupported();
   }
   if (!username) throw new SiteError(PROBLEMS.notFound);
-  for (const archive of (await listChesscomArchives(username)).slice(0, MOST_ARCHIVES)) {
-    const json = (await readChesscomArchive(archive)).find(({ url }) => url.endsWith(`/${id}`));
-    if (json) return fromChesscom(json, username) ?? unsupported();
-  }
-  throw new SiteError(PROBLEMS.notPublished);
+  return fromChesscom(await findChesscomGame(id, username), username) ?? unsupported();
 }
 
 function unsupported() {

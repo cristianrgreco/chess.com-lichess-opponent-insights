@@ -1,13 +1,12 @@
 import { readInBackground, startBatch, stopReading } from "@/library/background-reading.js";
 import { hasOlder, joinLists, leastReadPlayer, shownGames } from "@/library/lists.js";
-import { problemOf, readGames } from "@/library/sites.js";
+import { FRESH_MS, problemOf, readGames } from "@/library/sites.js";
 import { emptyLibrary, getLibrary, updateLibrary } from "@/library/store.js";
 import { keyOf, readList, readStory, saveList } from "@/storage/saved.js";
 import { countUse, reportPlayer, reportProblem } from "@/usage/usage.js";
 
 const PAGE = 30;
 const MOST_SAVED = 300;
-const FRESH_MS = 60_000;
 
 const checkedAt = new Map();
 
