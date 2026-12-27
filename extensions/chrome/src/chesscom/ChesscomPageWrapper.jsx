@@ -6,17 +6,14 @@ export default function ChesscomPageWrapper() {
   const [gameInfo, setGameInfo] = useState(null);
 
   useEffect(() => {
+    let current = null;
+
     function updateGameInfo() {
-      const latestGameInfo = getChesscomGameInfo(document, document.location);
-      if (latestGameInfo) {
-        setGameInfo((currentGameInfo) => {
-          if (!hasGameInfoChanged(currentGameInfo, latestGameInfo)) {
-            return currentGameInfo;
-          }
-          console.log("Game info", latestGameInfo);
-          return latestGameInfo;
-        });
-      }
+      const latest = getChesscomGameInfo(document, document.location, current?.gameType);
+      if (!latest || !hasGameInfoChanged(current, latest)) return;
+      console.log("Game info", latest);
+      current = latest;
+      setGameInfo(latest);
     }
 
     updateGameInfo();

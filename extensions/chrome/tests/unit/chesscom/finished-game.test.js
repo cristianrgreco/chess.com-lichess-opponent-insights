@@ -1,6 +1,6 @@
 import { isChesscomGameOver, isPlayingOnChesscom, readFinishedChesscomGame } from "@/chesscom/finished-game.js";
 import { finishedGame, readChesscomEnd, writeChesscomModal, writeChesscomMoves } from "../../finished-games.js";
-import { loadPage, signIn, turnChesscomBoard } from "../page-fixtures.js";
+import { enterTheatreMode, loadPage, signIn, turnChesscomBoard } from "../page-fixtures.js";
 
 const LOCATION = { pathname: "/game/live/123456789" };
 
@@ -115,10 +115,8 @@ describe("whose game it was", () => {
   test("is yours in Theatre mode, which shows the names in other elements", () => {
     const page = finishedPage();
     const game = read(page);
-    for (const name of page.querySelectorAll("[data-test-element='user-tagline-username']")) {
-      name.removeAttribute("data-test-element");
-      name.className = "user-username-component user-tagline-compact-username";
-    }
+
+    enterTheatreMode(page);
 
     expect(read(page)).toEqual(game);
   });

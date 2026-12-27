@@ -34,3 +34,18 @@ export function turnChesscomBoard(page, { areNamesLate = false } = {}) {
   names.forEach((name) => name.classList.add("v-leave-active"));
   return swapNames;
 }
+
+export function enterTheatreMode(page) {
+  for (const name of page.querySelectorAll("[data-test-element='user-tagline-username']")) {
+    name.removeAttribute("data-test-element");
+    name.className = "user-username-component user-tagline-compact-username";
+  }
+  page
+    .querySelectorAll("[data-user-block-part='flag']")
+    .forEach((flag) => flag.removeAttribute("data-user-block-part"));
+}
+
+export function enterFocusMode(page) {
+  enterTheatreMode(page);
+  page.querySelectorAll("[data-tab]").forEach((tab) => tab.remove());
+}

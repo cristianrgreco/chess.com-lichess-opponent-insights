@@ -5,7 +5,7 @@ import * as api from "@/shared/api.js";
 import { createAnalytics } from "../../analytics.js";
 import { finishedGame, readChesscomEnd, writeChesscomModal, writeChesscomMoves } from "../../finished-games.js";
 import { createStorageArea } from "../chrome-storage.js";
-import { loadPage, signIn, turnChesscomBoard } from "../page-fixtures.js";
+import { enterFocusMode, enterTheatreMode, loadPage, signIn, turnChesscomBoard } from "../page-fixtures.js";
 
 vi.mock("@/shared/api", () => ({
   fetchUserAnalytics: vi.fn(),
@@ -13,13 +13,14 @@ vi.mock("@/shared/api", () => ({
 
 const { i18n } = chrome;
 const page = document.createElement("div");
+const USERNAMES = "[data-test-element='user-tagline-username'], .user-tagline-compact-username";
 const opponents = () => api.fetchUserAnalytics.mock.calls.map(([, name, colour]) => [name, colour]);
 const isOpen = () => document.querySelector(".ca_chesscom").dataset.open === "true";
 const clickHandle = () => act(async () => document.querySelector(".ca_chesscom__handle").click());
 
 async function meet(opponent) {
   await act(async () => {
-    page.querySelector(".player-top [data-test-element='user-tagline-username']").textContent = opponent;
+    page.querySelector(`.player-top :is(${USERNAMES})`).textContent = opponent;
   });
 }
 
@@ -199,6 +200,29 @@ test("looks the opponent up once, however often the board is turned", async () =
   }
 
   expect(opponents()).toEqual([["OpponentName", "white"]]);
+});
+
+test.each([
+  ["Theatre", enterTheatreMode],
+  ["Focus", enterFocusMode],
+])("follows the next opponent in %s mode, without looking the same one up again", async (_, enter) => {
+  await act(async () => enter(document));
+  await meet("OpponentName");
+  expect(opponents()).toEqual([["OpponentName", "white"]]);
+
+  await meet("AnotherOpponent");
+
+  expect(screen.getByRole("heading", { name: "AnotherOpponent" })).toBeInTheDocument();
+  expect(api.fetchUserAnalytics.mock.lastCall.slice(0, 4)).toEqual(["chesscom", "AnotherOpponent", "white", "blitz"]);
+});
+
+test("goes away when the next game is a daily one", async () => {
+  await act(async () => {
+    page.querySelector("[data-glyph]").setAttribute("data-glyph", "game-time-daily");
+    page.querySelector(".player-top [data-test-element='user-tagline-username']").textContent = "AnotherOpponent";
+  });
+
+  expect(document.querySelector(".ca_chesscom")).not.toBeInTheDocument();
 });
 
 describe("after a game", () => {

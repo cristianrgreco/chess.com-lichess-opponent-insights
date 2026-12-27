@@ -5,21 +5,22 @@ const GUEST_PATTERN = /^Guest\d+$/;
 const GAME_PATH = /^\/(?:live\/|daily\/)?game\//;
 const BOT_PATH = /^\/(?:game|play)\/computer(?:\/|$)/;
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]+$/;
+const FLAG = "[data-user-block-part='flag'], .cc-country-flag-component";
 
 export function isChesscomGamePage(location) {
   return GAME_PATH.test(location.pathname);
 }
 
-export function getChesscomGameInfo(document, location) {
+export function getChesscomGameInfo(document, location, lastGameType = null) {
   const isAgainstBot = BOT_PATH.test(location.pathname);
   if (!isAgainstBot && !isChesscomGamePage(location)) {
     return null;
   }
 
   const opponent = readPlayers(document)?.opponent;
-  const gameType = getGameType(document);
+  const gameType = getGameType(document) ?? (isInFocusMode(document) ? lastGameType : null);
 
-  if (!opponent || !GAME_TYPES.has(gameType)) {
+  if (!opponent || !gameType) {
     return null;
   }
 
@@ -28,13 +29,13 @@ export function getChesscomGameInfo(document, location) {
     return null;
   }
 
-  const canLookUpOpponent = !isAgainstBot && !opponentIsGuest && USERNAME_PATTERN.test(opponent.name);
+  const canLookUpOpponent =
+    !isAgainstBot && !opponentIsGuest && GAME_TYPES.has(gameType) && USERNAME_PATTERN.test(opponent.name);
   return { opponent: opponent.name, opponentColour: opponent.side, gameType, canLookUpOpponent };
 }
 
-function hasCountryFlag(player) {
-  return player.querySelector("[data-user-block-part='flag']") !== null;
-}
+const hasCountryFlag = (player) => player.querySelector(FLAG) !== null;
+const isInFocusMode = (document) => document.querySelector("[data-tab]") === null;
 
 const GAME_TYPE_GLYPH_PREFIX = "game-time-";
 
