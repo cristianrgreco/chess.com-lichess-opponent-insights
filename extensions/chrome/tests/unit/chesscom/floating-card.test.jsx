@@ -50,18 +50,14 @@ async function playWith({ panelOpen }, card) {
 }
 
 const floating = () => document.querySelector(".ca_chesscom__floating-card");
-const tab = () => document.querySelector(".ca_chesscom__postgame-tab");
+const inPanel = () => document.querySelector(".ca_chesscom__content .ca_postgame");
+const handle = () => document.querySelector(".ca_chesscom__handle");
 const press = (element) => act(async () => element.click());
-const shown = () => {
-  const beside = floating() ? "card" : tab() ? "tab" : "nothing";
-  expect(document.querySelector(".ca_chesscom").dataset.beside ?? "nothing").toEqual(beside);
-  return beside;
-};
 
 test("shows the whole card beside a closed panel", async () => {
   await playWith({ panelOpen: false }, createCard("Level until move 14"));
 
-  expect(shown()).toEqual("card");
+  expect(floating()).not.toBeNull();
   expect(floating()).toHaveTextContent("Level until move 14");
   expect(document.querySelector(".ca_chesscom").dataset.open).toEqual("false");
 });
@@ -75,31 +71,34 @@ test("leaves the rating links to the panel, so that the card has a single cross"
 
 test("shows nothing beside an open panel, while the game is on or while it's being read", async () => {
   await playWith({ panelOpen: true }, createCard("Level until move 14"));
-  expect(shown()).toEqual("nothing");
+  expect(floating()).toBeNull();
 
   await playWith({ panelOpen: false }, null);
-  expect(shown()).toEqual("nothing");
+  expect(floating()).toBeNull();
 
   await show({ isReading: true });
-  expect(shown()).toEqual("nothing");
+  expect(floating()).toBeNull();
 });
 
 test("waits for a panel that's about to open", async () => {
   api.fetchUserAnalytics.mockReturnValue(new Promise(() => {}));
   await playWith({ panelOpen: true }, createCard("Level until move 14"));
 
-  expect(shown()).toEqual("nothing");
+  expect(floating()).toBeNull();
 });
 
-test("turns into a tab when it's closed, and back when the tab is clicked", async () => {
+test("leaves only the handle when it's closed, with the card still in the panel", async () => {
   await playWith({ panelOpen: false }, createCard("Level until move 14"));
 
   await press(screen.getByRole("button", { name: "Close" }));
-  expect(shown()).toEqual("tab");
-  expect(tab()).toHaveTextContent("Level until move 14");
+  expect(floating()).toBeNull();
 
-  await press(tab());
-  expect(shown()).toEqual("card");
+  await press(handle());
+  expect(document.querySelector(".ca_chesscom").dataset.open).toEqual("true");
+  expect(inPanel()).toHaveTextContent("Level until move 14");
+
+  await press(handle());
+  expect(floating()).toBeNull();
 });
 
 test("shows the whole card again in the next game and after a reload, even if it was closed", async () => {
@@ -108,22 +107,22 @@ test("shows the whole card again in the next game and after a reload, even if it
 
   await show(null);
   await show(createCard("You missed checkmate"));
-  expect(shown()).toEqual("card");
+  expect(floating()).not.toBeNull();
 
   await press(screen.getByRole("button", { name: "Close" }));
-  expect(shown()).toEqual("tab");
+  expect(floating()).toBeNull();
   view.unmount();
   await playWith({ panelOpen: false }, createCard("You missed checkmate"));
-  expect(shown()).toEqual("card");
+  expect(floating()).not.toBeNull();
 });
 
 test("doesn't show a card again that was in the panel when it closed, but shows the next one", async () => {
   await playWith({ panelOpen: true }, createCard("Level until move 14"));
 
-  await press(document.querySelector(".ca_chesscom__handle"));
-  expect(shown()).toEqual("tab");
+  await press(handle());
+  expect(floating()).toBeNull();
 
   await show(null);
   await show(createCard("You missed checkmate"));
-  expect(shown()).toEqual("card");
+  expect(floating()).not.toBeNull();
 });

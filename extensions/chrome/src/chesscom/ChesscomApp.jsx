@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import "@/shared/panel.css";
 import "./ChesscomApp.css";
 import ClockColumns from "@/chesscom/components/ClockColumns.jsx";
-import ClosedPanelCard from "@/chesscom/components/ClosedPanelCard.jsx";
 import Endings from "@/chesscom/components/Endings.jsx";
+import FloatingCard from "@/chesscom/components/FloatingCard.jsx";
 import InsightsOutline from "@/chesscom/components/InsightsOutline.jsx";
 import OpeningsList from "@/chesscom/components/OpeningsList.jsx";
 import PanelHandle from "@/chesscom/components/PanelHandle.jsx";
@@ -27,7 +27,7 @@ export default function ChesscomApp({ gameInfo }) {
   const { open, openWhileLoading, staysClosed, togglePanel } = usePanelOpen({ hasInsights: summary !== null });
   const card = usePostgameCard();
   const { asksForRating, closeRatingRequest } = useRatingRequest(card);
-  const [closedCard, setClosedCard] = useState(null);
+  const [seenCard, setSeenCard] = useState(null);
   const content = useRef(null);
   const hasCard = card !== null;
 
@@ -35,11 +35,11 @@ export default function ChesscomApp({ gameInfo }) {
     if (hasCard) content.current.scrollTop = 0;
   }, [hasCard]);
 
-  const isBeside = hasCard && !card.isReading && !open && (staysClosed || failed);
-  const beside = isBeside ? (closedCard === card ? "tab" : "card") : null;
+  const isUnseen = hasCard && !card.isReading && seenCard !== card;
+  const cardFloats = isUnseen && !open && (staysClosed || failed);
 
   function toggle() {
-    if (open) setClosedCard(card);
+    if (open) setSeenCard(card);
     togglePanel();
   }
 
@@ -47,18 +47,10 @@ export default function ChesscomApp({ gameInfo }) {
     <aside
       className={`ca_panel ca_chesscom ${card ? "ca_chesscom--postgame" : ""}`}
       data-open={open}
-      data-beside={beside}
       aria-label={t("panelLabel")}
       lang={locale}
     >
-      {beside && (
-        <ClosedPanelCard
-          card={card}
-          isOpen={beside === "card"}
-          onOpen={() => setClosedCard(null)}
-          onClose={() => setClosedCard(card)}
-        />
-      )}
+      {cardFloats && <FloatingCard card={card} onClose={() => setSeenCard(card)} />}
       <PanelHandle open={open} opponent={gameInfo.opponent} summary={summary} failed={failed} onClick={toggle} />
       <div ref={content} className="ca_chesscom__content" inert={!open}>
         {card && (
