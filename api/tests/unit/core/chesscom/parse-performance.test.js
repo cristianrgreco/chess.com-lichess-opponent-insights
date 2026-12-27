@@ -39,6 +39,20 @@ describe("ratings", () => {
     });
   });
 
+  test("should have no highest rating when the best win is below the current rating", () => {
+    const last = { rating: 400, date: 1798309700 };
+    const best = { ...blitz.best, rating: 376 };
+
+    expect(parsePerformance({ ...blitz, last, best }, [])).toMatchObject({
+      highestRating: null,
+      highestRatingDateTime: null,
+      currentRating: 400,
+    });
+    expect(parsePerformance({ ...blitz, last, best: { ...best, rating: 400 } }, [])).toMatchObject({
+      highestRating: 400,
+    });
+  });
+
   test("should handle where there is no last performance", () => {
     expect(parsePerformance({ record: { win: 1, loss: 0, draw: 0 } }, [])).toMatchObject({
       lowestRating: null,
