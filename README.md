@@ -12,6 +12,7 @@ A Chrome extension that shows how your opponent plays when a game starts, and a 
 <a href="https://chessgameinsights.com"><img src="site/readme/website-badge.png" alt="Open the website, Chess Game Insights" height="58"></a>
 
 [![Version in the Chrome Web Store](https://img.shields.io/chrome-web-store/v/ldopalelffalhfdpfnljnepkglbocdgg?label=version&color=81b64c)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/releases)
+[![Users in the Chrome Web Store](https://img.shields.io/chrome-web-store/users/ldopalelffalhfdpfnljnepkglbocdgg?label=users&color=81b64c)](https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg)
 [![Chrome extension workflow](https://img.shields.io/github/actions/workflow/status/cristianrgreco/chess.com-lichess-opponent-insights/chrome-extension.yml?branch=main&label=extension)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/actions/workflows/chrome-extension.yml)
 [![API workflow](https://img.shields.io/github/actions/workflow/status/cristianrgreco/chess.com-lichess-opponent-insights/api.yml?branch=main&label=API)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/actions/workflows/api.yml)
 [![Daily live tests](https://img.shields.io/github/actions/workflow/status/cristianrgreco/chess.com-lichess-opponent-insights/live.yml?branch=main&label=daily%20live%20tests)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/actions/workflows/live.yml)
