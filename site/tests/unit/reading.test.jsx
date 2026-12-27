@@ -5,6 +5,8 @@ import { Reading } from "@/pages/game/Reading.jsx";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 
+vi.mock("@/motion.js", () => ({ prefersStillness: () => true }));
+
 const GAME = recordedGame("chesscom-031");
 const CHANCES = GAME.positions.map(() => 50);
 const CHECK = { step: "check", movesAhead: 7, checking: [3, 8, 12], looked: 1_770_000, done: 0.1 };
@@ -83,9 +85,11 @@ test("counts nothing until the engine has started", () => {
 });
 
 describe("while Stockfish downloads", () => {
-  beforeEach(() => vi.stubGlobal("requestAnimationFrame", (draw) => setTimeout(() => draw(Infinity))));
-  afterEach(() => vi.unstubAllGlobals());
-  const settled = (value) => vi.waitFor(() => expect(done()).toBeCloseTo(value));
+  const nextFrames = () => act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+  const settled = async (value) => {
+    await nextFrames();
+    expect(done()).toBeCloseTo(value);
+  };
 
   test("says how much has arrived, then names the first move", async () => {
     const page = show([], { needsStockfish: true });
@@ -113,11 +117,11 @@ describe("while Stockfish downloads", () => {
     await settled(0.8);
   });
 
-  test("doesn't mention it for a game that doesn't need it", () => {
+  test("doesn't mention it for a game that doesn't need it", async () => {
     const page = show([]);
     receive(0.5);
 
     expect(row(page)).toEqual("Move 1 of 20");
-    expect(done()).toEqual(0);
+    await settled(0);
   });
 });

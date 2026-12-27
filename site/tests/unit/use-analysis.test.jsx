@@ -6,10 +6,12 @@ import { useAnalysis } from "@/hooks/useAnalysis.js";
 import { stopReading } from "@/library/background-reading.js";
 import { emptyLibrary, getLibrary, updateLibrary } from "@/library/store.js";
 import { keyOf, readAnalysis, readAnswers, saveAnalysis, saveAnswers } from "@/storage/saved.js";
+import { countUse } from "@/usage/usage.js";
 import { sendReport } from "@/usage/reports.js";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 
 vi.mock("@/usage/reports.js", () => ({ sendReport: vi.fn() }));
+vi.mock("@/usage/usage.js", async (original) => ({ ...(await original()), countUse: vi.fn() }));
 vi.mock("@insights/analysis.js", () => ({ analyseGame: vi.fn() }));
 vi.mock("@/engine/browser-engine.js", async (original) => ({ ...(await original()), createBrowserEngine: vi.fn() }));
 vi.mock("@/storage/saved.js", async (original) => ({
@@ -114,6 +116,19 @@ test("doesn't count leaving once the analysis has failed", async () => {
   expect(reports().filter(({ type }) => type === "analysis")).toEqual([
     { type: "analysis", ms: null, storyMs: null, leftMs: null },
   ]);
+});
+
+test.each([
+  ["the engine can't start", new Error("blocked"), { phase: "failed", problem: "engine" }, [["problem_engine"]]],
+  ["Stockfish can't be downloaded", new DownloadError("dropped"), { phase: "failed", problem: "download" }, []],
+])("says that %s, and counts only the browsers that can't run it", async (_, err, expected, counted) => {
+  vi.spyOn(console, "error").mockReturnValue();
+  const { latest } = await start();
+
+  await act(async () => analysis.fail(err));
+
+  expect(latest()).toEqual(expected);
+  expect(countUse.mock.calls).toEqual(counted);
 });
 
 describe("a game that was read before", () => {

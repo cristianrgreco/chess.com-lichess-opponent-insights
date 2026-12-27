@@ -37,6 +37,7 @@ beforeEach(() => {
   download.mockResolvedValue(STOCKFISH);
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -153,7 +154,6 @@ test("gives a slow download its time, and the engine two minutes to start after 
   await vi.advanceTimersByTimeAsync(1000);
 
   expect(settled).toHaveBeenCalledWith(new Error("The engine took too long to start"));
-  vi.useRealTimers();
 });
 
 test("starts nothing when it's stopped before the files arrive", async () => {
