@@ -595,6 +595,9 @@
   "postgame": {
     "message": "Review"
   },
+  "close": {
+    "message": "Close"
+  },
   "postgameReading": {
     "message": "Reading your game"
   },
