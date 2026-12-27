@@ -484,6 +484,7 @@ export default {
       "This position wasn’t lost. If you resigned or left, look for one more move first. If your time ran out, play simple moves sooner.",
     next_resign: "Before you resign, look for one move that keeps you in the game.",
     next_outplayed: "No single move lost this one. Find where your chances start to drop, and compare your move there.",
+    next_slippedAway: "No single move let it go. Find where your chances start to drop, and compare your move there.",
     next_comeback: "You kept playing from a losing position. It paid off here.",
     next_spotted: "You spotted a move that attacks two pieces at once. Keep looking for those.",
     next_control: "You took over and kept it. Nothing big to fix here.",

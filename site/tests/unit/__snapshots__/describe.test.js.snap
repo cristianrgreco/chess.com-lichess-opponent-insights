@@ -138,17 +138,17 @@ chesscom-009
 chesscom-010
   You won by checkmate as Black.
   Losing, and you still won
-  Move 11 was the turning point
-  Losing to winning
-  11.Nxc6 was their slip, and you found the best answer, 11…⁠Nxd1.
-  It took you 3 seconds.
+  Move 23 was the turning point
+  Losing to even
+  23.Bxb5 didn’t deal with your threat, Bxa3.
+  You found it.
+  It took you 17 seconds.
   You got away with 12…⁠Rxd8. It took you 1 second, with 8:11 left. Before a move like this, look twice.
   After 10 moves you were well behind.
   You spent 6:45 on your moves, and they spent 3:15.
   11.Nxc6 was their slip, and you found the best answer, 11…⁠Nxd1.
   12…⁠Rxd8 was a slip. The best answer to it was 13.Kxd1.
   23.Bxb5 didn’t deal with your threat, Bxa3.
-  They put their rook on c1, where your rook could take it.
 
 chesscom-011
   You were checkmated as White.
@@ -433,10 +433,11 @@ chesscom-047
 chesscom-048
   You drew as White.
   Down to 8%, and you saved a draw
-  Move 16 was the turning point
-  28% to 72%
-  16…⁠O-O-O didn’t deal with your threat.
-  You played Bd5.
+  Move 29 was the turning point
+  11% to 50%
+  Their 29…⁠Qxc2 lets you save the game with endless checks, starting with 30.Qb6+.
+  You found it.
+  It took you 1 second.
   11.Bg5 got you into trouble first. It took you 4 seconds, with 2:30 left. Before a move like this, look twice.
   After 10 moves you were a little better.
   You spent 2:50 on your moves, and they spent 1:33.
@@ -572,7 +573,7 @@ chesscom-080
   You drew as White.
   A win until move 77, then a draw
   Move 77 let the win go
-  100% to 50%
+  98% to 50%
   77.Bd3 is a draw at once.
   Your move took 1 second.
   When you’re far ahead, check that they still have a legal move.
@@ -803,7 +804,7 @@ lichess-149
   You drew as Black.
   A win until move 52, then a draw
   Move 52 let the win go
-  100% to 50%
+  98% to 50%
   52…⁠f3 is a draw at once.
   Your move took 1 second.
   When you’re far ahead, check that they still have a legal move.
@@ -816,7 +817,7 @@ lichess-193
   You won by checkmate as White.
   Too short to learn from
   No single moment
-  You played at 52% accuracy, and they played at 8%.
+  You played at 54% accuracy, and they played at 8%.
   Nothing to fix from this one.
   You spent 0:02 on your moves, and they spent 0:03.
 
@@ -995,17 +996,17 @@ chesscom-009
 chesscom-010
   Вы поставили мат, играя за чёрных.
   Вы отыгрались и выиграли
-  Перелом на 11-м ходу
-  Проигрыш → выигрыш
-  11.Nxc6 был ошибкой соперника, и вы нашли лучший ответ: 11…⁠Nxd1.
-  На ответ ушло 3 секунды.
+  Перелом на 23-м ходу
+  Проигрыш → равно
+  23.Bxb5 не защищает от вашей угрозы Bxa3.
+  Вы его нашли.
+  На ответ ушло 17 секунд.
   12…⁠Rxd8 сошёл вам с рук. На этот ход ушла 1 секунда, а на часах было 8:11. Перед таким ходом посмотрите дважды.
   После 10 ходов вы сильно отставали.
   Вы потратили на ходы 6:45, соперник 3:15.
   11.Nxc6 был ошибкой соперника, и вы нашли лучший ответ: 11…⁠Nxd1.
   12…⁠Rxd8 был ошибкой. Лучший ответ на него: 13.Kxd1.
   23.Bxb5 не защищает от вашей угрозы Bxa3.
-  Соперник поставил ладью на c1, под удар вашей ладьи.
 
 chesscom-011
   Вам поставили мат, вы играли за белых.
@@ -1290,10 +1291,11 @@ chesscom-047
 chesscom-048
   Ничья, вы играли за белых.
   Было 8%, и вы спасли ничью
-  Перелом на 16-м ходу
-  28% → 72%
-  16…⁠O-O-O не защищает от вашей угрозы.
-  Вы сыграли Bd5.
+  Перелом на 29-м ходу
+  11% → 50%
+  29…⁠Qxc2 позволяет вам спастись вечным шахом, начиная с 30.Qb6+.
+  Вы его нашли.
+  На ответ ушла 1 секунда.
   Сначала вас подвёл ход 11.Bg5. На этот ход ушло 4 секунды, а на часах было 2:30. Перед таким ходом посмотрите дважды.
   После 10 ходов у вас было немного лучше.
   Вы потратили на ходы 2:50, соперник 1:33.
@@ -1429,7 +1431,7 @@ chesscom-080
   Ничья, вы играли за белых.
   Выигрыш до 77-го хода, потом ничья
   Выигрыш упущен на 77-м ходу
-  100% → 50%
+  98% → 50%
   77.Bd3 сразу ведёт к ничьей.
   Ваш ход занял 1 секунду.
   При большом перевесе проверяйте, есть ли у соперника ход.
@@ -1660,7 +1662,7 @@ lichess-149
   Ничья, вы играли за чёрных.
   Выигрыш до 52-го хода, потом ничья
   Выигрыш упущен на 52-м ходу
-  100% → 50%
+  98% → 50%
   52…⁠f3 сразу ведёт к ничьей.
   Ваш ход занял 1 секунду.
   При большом перевесе проверяйте, есть ли у соперника ход.
@@ -1673,7 +1675,7 @@ lichess-193
   Вы поставили мат, играя за белых.
   Партия слишком короткая
   Без одного решающего момента
-  Ваша точность 52%, точность соперника 8%.
+  Ваша точность 54%, точность соперника 8%.
   Здесь нечего исправлять.
   Вы потратили на ходы 0:02, соперник 0:03.
 

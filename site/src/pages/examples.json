@@ -23,23 +23,23 @@
   },
   {
     "address": "/chesscom/chesscom-010#side=black&result=won&ending=checkmate&you=You&them=Opponent&ratings=444-387&moves=LbzjMU5qGV-tOW0sVk9rNd8-KS98JZxhCQtcBLcSkqSDq787ED45LVskdk6eFMr0PXelVflcfVyibiwgZg76Vb0iMhiQACQCHPCUbq5hq0-906cVDEhB&time=600%2B0&clocks=4m8.4m4.4lv.4kv.4ll.4kg.4lg.4fl.4js.4b0.4hq.4a1.4gw.49h.4gf.44f.4f8.3yb.4ci.3tr.47y.3sw.47j.3sj.475.3l5.45g.3i9.44n.3fg.42h.3ay.40c.30a.3z3.2sf.3v3.2p5.3uj.2fc.3tx.2er.3o8.2a0.3kb.258.3ic.23x.3e6.1ph.371.1o6.35j.1lf.34z.1j2.34g.1hz&example=1",
-    "fen": "r1bqr1k1/p1p2ppp/2Nbp3/1p1p4/1P1P1P2/B1n1P1P1/P2N3P/R2QKB1R b KQ - 0 11",
-    "move": "11.Nxc6",
-    "before": 21,
-    "after": 81,
+    "fen": "1rr3k1/5ppp/8/PBbpP3/3Nb3/B3P1PP/P7/R2K3R b - - 0 23",
+    "move": "23.Bxb5",
+    "before": 11,
+    "after": 52,
     "isFlipped": true,
     "headline": {
       "en": "Losing, and you still won",
       "ru": "Вы отыгрались и выиграли"
     },
     "outcome": "row_won_checkmate",
-    "uci": "e5c6",
+    "uci": "e2b5",
     "why": {
-      "en": "11.Nxc6 was their slip, and you found the best answer, 11…⁠Nxd1.",
-      "ru": "11.Nxc6 был ошибкой соперника, и вы нашли лучший ответ: 11…⁠Nxd1."
+      "en": "23.Bxb5 didn’t deal with your threat, Bxa3.",
+      "ru": "23.Bxb5 не защищает от вашей угрозы Bxa3."
     },
     "arrow": {
-      "uci": "c3d1",
+      "uci": "c5a3",
       "tone": "good"
     }
   },

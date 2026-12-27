@@ -133,6 +133,17 @@ test.each([
   expect(describeAdvice(text, game, analysis)).toMatch(advice);
 });
 
+test.each([
+  ["won", "comeback", "comeback", /^You kept playing from a losing position/],
+  ["drew", "savedDraw", "savedDraw", /^You were losing, and you held on/],
+  ["drew", "winNotTaken", "drawYouWereBetter", /^No single move let it go/],
+])("gives advice that fits when a game was %s bit by bit: %s", (result, kind, headline, advice) => {
+  const [{ game, analysis: read }] = analysed;
+  const story = { kind, turn: null, headline: { kind: headline, low: 5 } };
+
+  expect(describeAdvice(createText("en"), { ...game, result }, { ...read, moments: [], story })).toMatch(advice);
+});
+
 test("both languages have the same messages, with the same details", () => {
   const detailsOf = ({ messages }) => {
     const details = {};

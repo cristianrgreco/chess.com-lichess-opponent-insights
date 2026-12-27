@@ -7,8 +7,8 @@ const LOSS_OFFSET = 2.1669;
 export function winningChance({ cp, mate = null, isCheckmate = false, isDraw = false }) {
   if (isCheckmate) return 0;
   if (isDraw) return 50;
-  if (mate !== null) return mate > 0 ? 100 : 0;
-  const capped = Math.max(-CENTIPAWN_CAP, Math.min(CENTIPAWN_CAP, cp));
+  const score = mate === null ? cp : mate > 0 ? Infinity : -Infinity;
+  const capped = Math.max(-CENTIPAWN_CAP, Math.min(CENTIPAWN_CAP, score));
   return 100 / (1 + Math.exp(-STEEPNESS * capped));
 }
 

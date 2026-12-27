@@ -387,9 +387,10 @@ export function describeAdvice(text, game, analysis) {
     const opening = t(isSaved ? "next_beforeSaved" : "next_gotAway", { move: moveName(game, slip.ply) });
     return `${opening} ${describeHabit(text, game, slip)}`;
   }
-  if (!turn) return t(game.result === "lost" ? "next_outplayed" : "next_nothing");
-  if (game.result === "drew") return t("next_savedDraw");
   if (story.kind === "comeback") return t("next_comeback");
+  if (story.kind === "savedDraw" || (turn && game.result === "drew")) return t("next_savedDraw");
+  if (!turn && story.kind === "winNotTaken") return t("next_slippedAway");
+  if (!turn) return t(game.result === "lost" ? "next_outplayed" : "next_nothing");
   return t(turn.reason.kind === "fork" && isFound(game, turn) ? "next_spotted" : "next_control");
 }
 

@@ -4,7 +4,7 @@ exports[`chesscom-000 > tells the expected story 1`] = `
 "lost by resignation: lostInOneMove, plain
 decided, headline: levelUntil 14
 card: theyMissedMate
-accuracy: 83 and 92
+accuracy: 84 and 93
 * you 14…O-O 51>12 ignoredMaterialThreat
   they 17.Bxc6 7>17 missesMaterial"
 `;
@@ -69,7 +69,7 @@ exports[`chesscom-007 > tells the expected story 1`] = `
 "won by time: wonByTheirMistake, plain
 headline: inControl 20
 card: theyMissedPiece
-accuracy: 68 and 62
+accuracy: 68 and 61
   they 8.Nd5 37>81 better
   you 18…Qc6 98>50 pieceMovedIntoDanger
 * they 20.Bh3 53>97 losesMaterial"
@@ -80,7 +80,7 @@ exports[`chesscom-008 > tells the expected story 1`] = `
 headline: comeback 12
 card: missedPiece
 accuracy: 82 and 47
-* they 20…Be7 15>100 allowsMate"
+* they 20…Be7 15>98 allowsMate"
 `;
 
 exports[`chesscom-009 > tells the expected story 1`] = `
@@ -98,10 +98,9 @@ exports[`chesscom-010 > tells the expected story 1`] = `
 headline: comeback 9
 card: theyMissedPiece
 accuracy: 51 and 45
-* they 11.Nxc6 21>81 gainsTime
+  they 11.Nxc6 21>81 gainsTime
   you 12…Rxd8 81>20 better
-  they 23.Bxb5 11>52 betterDefence
-  they 24.Rc1 50>98 pieceMovedIntoDanger"
+* they 23.Bxb5 11>52 betterDefence"
 `;
 
 exports[`chesscom-011 > tells the expected story 1`] = `
@@ -115,20 +114,20 @@ accuracy: 71 and 88
 
 exports[`chesscom-012 > tells the expected story 1`] = `
 "won by checkmate: comeback, plain
-headline: comeback 0
+headline: comeback 2
 card: whatWon
 accuracy: 70 and 45
   they 28…h5 14>50 perpetualCheck
   you 29.Qg5 50>10 better
-* they 30…a4 13>100 allowsMate"
+* they 30…a4 13>98 allowsMate"
 `;
 
 exports[`chesscom-013 > tells the expected story 1`] = `
 "lost by checkmate: lostInOneMove, plain
 decided, headline: decidedOn 35
 card: whereTurned
-accuracy: 77 and 91
-* you 35…Re5 50>0 allowsMate"
+accuracy: 78 and 92
+* you 35…Re5 50>2 allowsMate"
 `;
 
 exports[`chesscom-014 > tells the expected story 1`] = `
@@ -154,10 +153,10 @@ exports[`chesscom-021 > tells the expected story 1`] = `
 "won by checkmate: wonByTheirMistake, plain
 headline: inControl 15
 card: whatWon
-accuracy: 77 and 61
+accuracy: 77 and 62
   they 10…Nxc3 58>74 better
   you 15.c4 86>55 losesMaterial
-* they 15…Nxd4 55>100 allowsMate"
+* they 15…Nxd4 55>98 allowsMate"
 `;
 
 exports[`chesscom-022 > tells the expected story 1`] = `
@@ -248,7 +247,7 @@ exports[`chesscom-036 > tells the expected story 1`] = `
 "lost by checkmate: missedChance, middle
 decided, headline: chanceCame 17
 card: missedPiece
-accuracy: 69 and 78
+accuracy: 69 and 77
   you 5.Bb5 55>9 ignoredThreat
   they 16…Qc4 14>75 pieceMovedIntoDanger
 * you 17.dxc5 75>13 missesPiece"
@@ -258,7 +257,7 @@ exports[`chesscom-037 > tells the expected story 1`] = `
 "won by checkmate: steadyWin, middle
 headline: inControl 10
 card: missedMate
-accuracy: 92 and 87
+accuracy: 92 and 88
 * they 10…Be6 66>90 fork
   you 12.Qd4 92>70 missesPiece
   they 15…f6 76>96 kingAttack"
@@ -309,11 +308,11 @@ card: couldWin
 accuracy: 72 and 72
   you 11.Bg5 60>17 better
   they 11…Nxe4 17>33 better
-* they 16…O-O-O 28>72 betterDefence
+  they 16…O-O-O 28>72 betterDefence
   you 17.Bd5 72>37 better
   you 18.c4 45>29 better
   you 22.b4 41>15 better
-  they 29…Qxc2 11>50 perpetualCheck"
+* they 29…Qxc2 11>50 perpetualCheck"
 `;
 
 exports[`chesscom-053 > tells the expected story 1`] = `
@@ -412,7 +411,7 @@ card: couldWin
 accuracy: 81 and 86
   they 33…Rc5 25>65 fork
   you 34.Be4 65>39 missesMaterial
-* you 77.Bd3 100>50 stalemate"
+* you 77.Bd3 98>50 stalemate"
 `;
 
 exports[`chesscom-082 > tells the expected story 1`] = `
@@ -529,12 +528,12 @@ exports[`lichess-113 > tells the expected story 1`] = `
 "lost by time: outOfTimeAhead, middle
 headline: outOfTimeAhead
 card: missedPiece
-accuracy: 58 and 55
+accuracy: 59 and 56
   you 29…Qd7 90>58 lostAdvantage
   they 32.Bh3 68>90 fork
   you 33…Bxh3 95>43 missesPiece
-  they 34.Bf4 43>100 allowsMate
-  you 34…Bg4 100>41 missesMate
+  they 34.Bf4 43>98 allowsMate
+  you 34…Bg4 98>41 missesMate
   they 35.Ne4 41>98 losesMaterial"
 `;
 
@@ -580,16 +579,16 @@ exports[`lichess-149 > tells the expected story 1`] = `
 "drew by stalemate: winNotTaken, strong
 headline: winUntil 52
 card: couldWin
-accuracy: 85 and 89
+accuracy: 86 and 89
   they 18.Rhf1 57>87 ignoredMaterialThreat
-* you 52…f3 100>50 stalemate"
+* you 52…f3 98>50 stalemate"
 `;
 
 exports[`lichess-193 > tells the expected story 1`] = `
 "won by checkmate: tooShort, middle
 headline: none
 card: none
-accuracy: 52 and 8"
+accuracy: 54 and 8"
 `;
 
 exports[`lichess-204 > tells the expected story 1`] = `
