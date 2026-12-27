@@ -36,7 +36,7 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 
 ## While a game is read
 
-The first read takes about a second, and checking the key moves takes up to five more, longest in close games. The user saw the bar full and wondered what was still going on (24 December 2026), so the bar only fills when the story is ready.
+The first read takes about a second, and checking the key moves takes up to five more, longest in close games. The user saw the bar full and wondered what was still going on (24 December 2026), so the bar only fills when the story is ready. The first read gets 20% of it, as on the extension's card (`shareRead`): with 70%, it raced ahead and then crawled. The story waits a quarter of a second for the bar to fill (`useFillingBar`), because it looked cut off otherwise (27 December 2026).
 
 - One plain line says what it's doing: "Move 26: looking 10 moves ahead". The user found sentences about why it was doing it too long and corny.
 - What moves is Stockfish's own progress: the counter ("10.12M positions") and the bar follow the `nodes` that it reports, and the board shows the move being checked. Don't add a decorative animation, because it would keep going if the engine were stuck. `useGliding` only smooths the way to the last number reported. The counter is one running total, because the user preferred it to one that started again at each step. It has no total, such as "3.81M of 7.27M", on the website or the extension's card: only the most it could be is known, so it would look finished twice and then end at about 75%. The user saw both and left it out (27 December 2026).

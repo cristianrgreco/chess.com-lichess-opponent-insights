@@ -4,6 +4,12 @@ const CHECKED = 0.2;
 const ROUND = 0.8;
 const SHARE_OF_ROUND = { check: 1, explain: 0.8, dig: 0.2 };
 const SMALLEST_REPORT = 0.01;
+const FIRST_READ = 0.2;
+
+export const BAR_FILLS_MS = 250;
+
+export const shareRead = ({ read, total, step, done }) =>
+  step ? FIRST_READ + (1 - FIRST_READ) * done : (FIRST_READ * read) / total;
 
 export function countPositions(engine) {
   let total = 0;

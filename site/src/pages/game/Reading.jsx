@@ -1,4 +1,5 @@
 import { moveNumber } from "@insights/board.js";
+import { shareRead } from "@insights/progress.js";
 import { ChancesArea, CheckedMoves } from "@/components/Chart.jsx";
 import { GameFrame } from "@/components/GameFrame.jsx";
 import { PlayedBoard } from "@/components/PlayedBoard.jsx";
@@ -7,7 +8,6 @@ import { useText } from "@/hooks/useText.js";
 import { siteName } from "@/text/describe.js";
 import "./Reading.css";
 
-const FIRST_READ = 0.7;
 const MILLION = 1_000_000;
 
 export function Reading({
@@ -15,7 +15,7 @@ export function Reading({
   line = <BlankLine />,
   chances = [],
   focus = null,
-  deeper: { step, movesAhead, checking = [], checked = [], looked, done } = {},
+  deeper: { step, movesAhead, checking = [], checked = [], looked, done, isRead = false } = {},
 }) {
   const { t } = useText();
   const plies = game.moves.length;
@@ -37,10 +37,7 @@ export function Reading({
           {line}
           <h1>{t("reading")}</h1>
           <section className="card">
-            <Progress
-              label={t("reading")}
-              value={step ? FIRST_READ + (1 - FIRST_READ) * done : (FIRST_READ * read) / (plies || 1)}
-            />
+            <Progress label={t("reading")} value={isRead ? 1 : shareRead({ read, total: plies || 1, step, done })} />
             <div className="reading__step">
               <p>{describeStep()}</p>
               {looked > 0 && <LookedAt looked={looked} />}

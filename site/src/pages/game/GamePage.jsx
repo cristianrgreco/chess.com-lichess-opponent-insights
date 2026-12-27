@@ -6,6 +6,7 @@ import { isReadable } from "@/library/lists.js";
 import { readPlayers, saveHasExtension, savePlayers, saveViewed } from "@/storage/saved.js";
 import { PROBLEMS, problemOf, readGame } from "@/library/sites.js";
 import { useAnalysis } from "@/hooks/useAnalysis.js";
+import { useFillingBar } from "@/hooks/useFillingBar.js";
 import { dropFlags, useLocation } from "@/hooks/useLocation.js";
 import { useText } from "@/hooks/useText.js";
 import { EXTENSION_VERSION, WITHOUT_STOCKFISH } from "@/usage/contract.js";
@@ -179,7 +180,7 @@ function ReadyGame({ game, isFromCard = false, focus = null, isExample = false }
 
 function AnalysedGame({ game, line, isFromCard, focus }) {
   const { t } = useText();
-  const analysis = useAnalysis(game, { startsWithHook: isFromCard, focus });
+  const analysis = useFillingBar(useAnalysis(game, { startsWithHook: isFromCard, focus }));
 
   if (analysis.phase === "failed") return <Message title={t("problem_engine")}>{t("problem_engineWhy")}</Message>;
   if (analysis.phase === "reading") {

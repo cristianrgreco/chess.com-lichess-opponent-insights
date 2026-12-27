@@ -1,10 +1,10 @@
 import { analyseGame } from "@insights/analysis.js";
+import { BAR_FILLS_MS } from "@insights/progress.js";
 import { createBrowserEngine } from "@site/engine/browser-engine.js";
 import { chooseCard } from "@/offscreen/choose-card.js";
 import { followAnalysis } from "@/offscreen/follow-analysis.js";
 import { readGame } from "@/postgame/read-game.js";
 
-const BAR_FILLS_MS = 250;
 const engines = new Map();
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
