@@ -14,7 +14,6 @@ import {
   answerAnalysisWith,
   finishChesscomGame,
   finishLichessGame,
-  LICHESS_EXPORT_URL,
   LICHESS_WIDEST_COLUMN,
   openFinishedLichessGame,
   openLichessGame,
@@ -126,8 +125,7 @@ test.describe("on Lichess", () => {
     const game = finishedGame("whatWon");
     await openLichessGame(page, game);
     await expect(loadedPanel(page, "lichess")).toBeVisible();
-    await finishLichessGame(page, game);
-    await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill({ status: 429 }));
+    await finishLichessGame(page, game, { status: 429 });
 
     await expect(card(page).getByRole("heading")).toHaveText("What decided it?");
     await expect(postgameTab(page)).toHaveAttribute("aria-selected", "true");

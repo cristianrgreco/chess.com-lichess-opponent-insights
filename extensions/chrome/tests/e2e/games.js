@@ -53,8 +53,8 @@ export async function openFinishedLichessGame(page, game) {
   );
 }
 
-export async function finishLichessGame(page, game) {
-  await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill({ json: toLichessExport(game) }));
+export async function finishLichessGame(page, game, answer = { json: toLichessExport(game) }) {
+  await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill(answer));
   await page
     .locator("main.round")
     .evaluate((round) =>
