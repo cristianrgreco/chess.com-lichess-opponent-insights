@@ -94,7 +94,13 @@ test.describe("on Lichess", () => {
   test("shows that it's reading the game straight away", async ({ page, serviceWorker }) => {
     await serviceWorker.evaluate(() => {
       chrome.runtime.sendMessage = ({ payload }) => {
-        chrome.tabs.sendMessage(payload.tabId, { action: "POSTGAME_PROGRESS", read: 23, total: 76, share: 0.06 });
+        chrome.tabs.sendMessage(payload.tabId, {
+          action: "POSTGAME_PROGRESS",
+          read: 24,
+          total: 76,
+          share: 0.06,
+          looked: 230_000,
+        });
         return new Promise((resolve) => (self.answerAnalysis = resolve));
       };
     });

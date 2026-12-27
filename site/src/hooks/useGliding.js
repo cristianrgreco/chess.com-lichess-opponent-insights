@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { prefersStillness } from "@/motion.js";
+import { prefersStillness } from "../motion.js";
 
 const GLIDE_MS = 400;
 const EACH_FRAME = 0.15;

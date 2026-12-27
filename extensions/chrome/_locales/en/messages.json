@@ -601,6 +601,14 @@
       }
     }
   },
+  "postgameLookedAt": {
+    "message": "$MILLIONS$M positions",
+    "placeholders": {
+      "millions": {
+        "content": "$1"
+      }
+    }
+  },
   "postgameChecking_one": {
     "message": "Checking $COUNT$ move",
     "placeholders": {

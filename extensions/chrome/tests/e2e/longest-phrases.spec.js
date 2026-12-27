@@ -282,7 +282,10 @@ for (const extensionLanguage of LANGUAGES) {
       await expect(outline).toBeVisible();
       await expect.poll(() => serviceWorker.evaluate(() => typeof self.tellProgress)).toEqual("function");
 
-      for (const progress of [{ read: 151, total: 152 }, { checking: 6 }]) {
+      for (const progress of [
+        { read: 151, total: 153, looked: 1_520_000 },
+        { checking: 6, looked: 12_340_000 },
+      ]) {
         await serviceWorker.evaluate((sent) => self.tellProgress(sent), progress);
         await expect(outline.locator(".ca_postgame__step")).not.toHaveText(starting);
         for (const width of LICHESS_COLUMN_WIDTHS) {

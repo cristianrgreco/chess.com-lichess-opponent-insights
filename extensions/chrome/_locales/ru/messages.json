@@ -704,6 +704,14 @@
       }
     }
   },
+  "postgameLookedAt": {
+    "message": "$MILLIONS$ млн позиций",
+    "placeholders": {
+      "millions": {
+        "content": "$1"
+      }
+    }
+  },
   "postgameChecking_one": {
     "message": "Проверяем $COUNT$ ход",
     "placeholders": {

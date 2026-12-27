@@ -178,6 +178,12 @@
   transition: width 200ms ease-out;
 }
 
+.ca_postgame__looked {
+  min-height: 1.4em;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 .ca_postgame__blank-button {
   grid-area: button;
   min-height: 44px;

@@ -2,9 +2,13 @@ import "@/postgame/postgame.css";
 import Position from "@/postgame/components/Position.jsx";
 import RatingRequest from "@/postgame/components/RatingRequest.jsx";
 import useAnalysisProgress from "@/postgame/hooks/useAnalysisProgress.js";
+import { useGliding } from "@site/hooks/useGliding.js";
 import { locale, t, tCount } from "@/shared/i18n.js";
 import { describeCard } from "@/postgame/describe-hook.js";
 import { fitsBesideTheBoard } from "@/postgame/fits-beside-the-board.js";
+
+const MILLION = 1_000_000;
+const inMillions = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function PostgameCard({ card, site, stacks = "never", isShort = false, onCloseRating = null }) {
   if (card.isReading) return <PostgameOutline isStacked={stacks === "always"} />;
@@ -48,6 +52,9 @@ function PostgameOutline({ isStacked }) {
           <span className="ca_postgame__progress" aria-hidden="true">
             <span style={{ width: `${Math.round((progress?.share ?? 0) * 100)}%` }} />
           </span>
+          <span className="ca_postgame__looked" aria-hidden="true">
+            {progress?.looked > 0 && <LookedAt looked={progress.looked} />}
+          </span>
         </p>
       </div>
       <span className="ca_postgame__blank-button ca_shine" />
@@ -55,9 +62,11 @@ function PostgameOutline({ isStacked }) {
   );
 }
 
+const LookedAt = ({ looked }) => t("postgameLookedAt", inMillions.format(useGliding(looked) / MILLION));
+
 function describeProgress(progress) {
   if (!progress) return t("postgameStarting");
   if (progress.checking > 0) return tCount("postgameChecking", progress.checking);
-  const move = Math.max(1, Math.ceil(progress.read / 2));
-  return t("postgameReadingMove", move, Math.ceil(progress.total / 2));
+  const [read, plies] = [progress.read - 1, progress.total - 1];
+  return t("postgameReadingMove", Math.max(1, Math.ceil(read / 2)), Math.ceil(plies / 2));
 }
