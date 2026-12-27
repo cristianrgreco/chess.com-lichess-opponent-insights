@@ -233,7 +233,7 @@ test("never gives a puzzle's answer away before it's asked for", async () => {
       .filter((other) => other !== moment && !isRepeatedByYourMiss(other, analysis.moments))
       .map((other) => describeMoment(text, game, analysis, other).join(" "));
     if (moment.isTurn) shown.push(...others.filter((other) => other.includes(nameMove(quiz.ply, quiz.answer))));
-    const moves = shown.flatMap((sentence) => sentence.split(/[\s…\u2060:,.]+/));
+    const moves = shown.flatMap((sentence) => sentence.replaceAll("\u2060", "").split(/[\s…:,.]+/));
     expect(moves, `${game.id} ${moment.ply}`).not.toContain(quiz.answer);
   });
   expect(puzzles).toBeGreaterThan(40);

@@ -6,12 +6,12 @@ exports[`in en > reads well 1`] = `
   Level until move 14
   Move 14 decided it
   Even to losing
-  They were already threatening cxd6, which wins a pawn. 14…⁠O-O didn’t stop it.
+  They were already threatening cxd6, which wins a pawn. 14…⁠O-⁠O didn’t stop it.
   Your move took 2 seconds.
   After each of their moves, ask what they want to do next.
   After 10 moves you were a little worse.
   You spent 1:32 on your moves, and they spent 1:34.
-  They were already threatening cxd6, which wins a pawn. 14…⁠O-O didn’t stop it.
+  They were already threatening cxd6, which wins a pawn. 14…⁠O-⁠O didn’t stop it.
   They missed 17.Bb3, which wins material within 2 moves.
 
 chesscom-001
@@ -294,7 +294,7 @@ chesscom-031
   After 10 moves you were well ahead.
   You spent 0:52 on your moves, and they spent 0:55.
   9…⁠Bxc2 was their slip, and a chance for you.
-  Their 10…⁠O-O-O let you win a pawn at once.
+  Their 10…⁠O-⁠O-⁠O let you win a pawn at once.
   You could have won a pawn at once. You played 11.Re1.
   13.Qa4 puts your queen where the bishop can take it.
   You were already threatening their bishop, and 13…⁠Nf6 didn’t stop it.
@@ -443,7 +443,7 @@ chesscom-048
   You spent 2:50 on your moves, and they spent 1:33.
   11.Bg5 was a slip. The best answer to it was 11…⁠Nxd5.
   11…⁠Nxe4 was their slip, and you found the best answer, 12.Bxe7.
-  16…⁠O-O-O didn’t deal with your threat.
+  16…⁠O-⁠O-⁠O didn’t deal with your threat.
   17.Bd5 was a slip. The best answer to it was 17…⁠Bxd5.
   18.c4 was a slip. The best answer to it was 18…⁠Nxd5.
   22.b4 was a slip. The best answer to it was 22…⁠Rc8.
@@ -835,7 +835,7 @@ lichess-204
   Their 8…⁠Ne5 left a knight that you could take.
   You could have won a knight here. You played 9.Qa4+.
   10.Nxe5 leaves your queen on a4, and the bishop can take it.
-  12…⁠O-O-O was their slip, and a chance for you.
+  12…⁠O-⁠O-⁠O was their slip, and a chance for you.
   17.Bb5 was a slip. The best answer to it was 17…⁠Bb4.
   They were already threatening Rxc3, taking your bishop. 23.Bf5 didn’t stop it.
 
@@ -864,12 +864,12 @@ exports[`in ru > reads well 1`] = `
   Равная игра до 14-го хода
   Всё решил 14-й ход
   Равно → проигрыш
-  Соперник уже грозил ходом cxd6, выигрывая пешку. 14…⁠O-O этому не мешает.
+  Соперник уже грозил ходом cxd6, выигрывая пешку. 14…⁠O-⁠O этому не мешает.
   Ваш ход занял 2 секунды.
   После каждого хода соперника спросите себя, чего он хочет.
   После 10 ходов у вас было немного хуже.
   Вы потратили на ходы 1:32, соперник 1:34.
-  Соперник уже грозил ходом cxd6, выигрывая пешку. 14…⁠O-O этому не мешает.
+  Соперник уже грозил ходом cxd6, выигрывая пешку. 14…⁠O-⁠O этому не мешает.
   Соперник не заметил 17.Bb3, что выигрывает материал в течение 2 ходов.
 
 chesscom-001
@@ -1152,7 +1152,7 @@ chesscom-031
   После 10 ходов вы были намного впереди.
   Вы потратили на ходы 0:52, соперник 0:55.
   9…⁠Bxc2 был ошибкой соперника и шансом для вас.
-  10…⁠O-O-O позволяет вам выиграть пешку сразу.
+  10…⁠O-⁠O-⁠O позволяет вам выиграть пешку сразу.
   Можно было выиграть пешку сразу. Вы сыграли 11.Re1.
   13.Qa4 ставит вашего ферзя под удар слона.
   Вы уже грозили забрать слона соперника, и 13…⁠Nf6 этому не мешает.
@@ -1301,7 +1301,7 @@ chesscom-048
   Вы потратили на ходы 2:50, соперник 1:33.
   11.Bg5 был ошибкой. Лучший ответ на него: 11…⁠Nxd5.
   11…⁠Nxe4 был ошибкой соперника, и вы нашли лучший ответ: 12.Bxe7.
-  16…⁠O-O-O не защищает от вашей угрозы.
+  16…⁠O-⁠O-⁠O не защищает от вашей угрозы.
   17.Bd5 был ошибкой. Лучший ответ на него: 17…⁠Bxd5.
   18.c4 был ошибкой. Лучший ответ на него: 18…⁠Nxd5.
   22.b4 был ошибкой. Лучший ответ на него: 22…⁠Rc8.
@@ -1693,7 +1693,7 @@ lichess-204
   После 8…⁠Ne5 вы могли забрать коня соперника.
   Здесь можно было выиграть коня. Вы сыграли 9.Qa4+.
   10.Nxe5 оставляет вашего ферзя на a4 под ударом слона.
-  12…⁠O-O-O был ошибкой соперника и шансом для вас.
+  12…⁠O-⁠O-⁠O был ошибкой соперника и шансом для вас.
   17.Bb5 был ошибкой. Лучший ответ на него: 17…⁠Bb4.
   Соперник уже грозил ходом Rxc3, забирая вашего слона. 23.Bf5 этому не мешает.
 

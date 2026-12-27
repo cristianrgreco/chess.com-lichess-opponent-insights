@@ -4,7 +4,7 @@ import { hasClocks, isMine, lastClock, settledMaterial } from "@insights/game.js
 import { LEVELS } from "@insights/story.js";
 import { isFair, isFound, losingMove, missesSomething, slipBehindSuccess } from "../game/moments.js";
 import { REASONS, STORIES } from "../game/reasons.js";
-import { sentenceCase } from "./index.js";
+import { keepMovesWhole, sentenceCase } from "./index.js";
 
 const OPENING_PLIES = 20;
 const SHORTEST_WITH_OPENING = 26;
@@ -13,7 +13,6 @@ const CONTROL = 58;
 const LEVEL = 45;
 const LOST = 10;
 const LATEST_SAME_MOVE = 8;
-const WORD_JOINER = "\u2060";
 const PARTS_OF_A_MINUTE = { 15: "¼", 30: "½", 45: "¾", 90: "1½" };
 
 const formatMinutes = (seconds) => {
@@ -22,7 +21,7 @@ const formatMinutes = (seconds) => {
 };
 export const formatTimeControl = ({ initial, increment }) => `${formatMinutes(initial)}+${increment}`;
 export const siteName = (site) => (site === "lichess" ? "Lichess" : "Chess.com");
-export const nameMove = (ply, san) => notation(ply, san).replace("…", `…${WORD_JOINER}`);
+export const nameMove = (ply, san) => keepMovesWhole(notation(ply, san));
 export const moveName = (game, ply) => nameMove(ply, game.moves[ply].san);
 const round = Math.round;
 const isPlain = (level) => level === LEVELS.plain;
