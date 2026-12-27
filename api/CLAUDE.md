@@ -23,7 +23,7 @@ Both sites limit how much we can ask for, and all our players share the API's ad
 - **Only the games are essential.** When something else can't be fetched, such as ratings, a puzzle rating or a month of games, carry on: log `Continuing without …` and return `null` for it, and the panel shows "–". Lichess's `/perf` is stricter: only a 404 is passed over, because that's how Lichess hides the ratings of players who broke its rules.
 - Few games are analysed: about 14% on Chess.com and 9% on Lichess (December 2026). So the accuracy counts both colours: every game of that type in the months that the API reads anyway on Chess.com, and one more export on Lichess, of up to 20 analysed games from the last six months. That export takes about a second. It goes last and gets three seconds, because the panel can do without it. From an address that Lichess slows, that makes a lookup of 11 seconds take 14.
 - Let the games decide whether a player exists. The other endpoints also answer 404 for players who do.
-- Chess.com leaves out `best` for some players, mostly those with under 10 games at that speed (68 of 525 ratings on 27 December 2026). Their peak is `null`, never an estimate: the panel would show it as a fact, and call them "Well below their best".
+- Chess.com leaves out `best` for some players, mostly those with under 10 games at that speed (68 of 525 ratings on 27 December 2026). Their peak is `null`, never an estimate, because the panel would show it as a fact.
 - Lichess gives players a default rating, usually 1500, at speeds they've never played. Check the number of games before counting it as a rating.
 - When parsing data from the sites, such as opening names, try it on a few thousand real games from the public API as well as the recorded ones.
 
