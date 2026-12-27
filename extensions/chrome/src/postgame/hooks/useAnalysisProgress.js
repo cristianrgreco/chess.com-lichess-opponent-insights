@@ -4,11 +4,12 @@ export default function useAnalysisProgress() {
   const [progress, setProgress] = useState(null);
 
   useEffect(() => {
+    const { onMessage } = chrome.runtime;
     const listener = (message) => {
       if (message.action === "POSTGAME_PROGRESS") setProgress(message);
     };
-    chrome.runtime.onMessage.addListener(listener);
-    return () => chrome.runtime.onMessage.removeListener(listener);
+    onMessage.addListener(listener);
+    return () => onMessage.removeListener(listener);
   }, []);
 
   return progress;

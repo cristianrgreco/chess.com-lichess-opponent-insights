@@ -93,7 +93,7 @@ test.describe("on Lichess", () => {
   test("says how far Stockfish has got while it reads the game", async ({ page, serviceWorker }) => {
     await serviceWorker.evaluate(() => {
       chrome.runtime.sendMessage = ({ payload }) =>
-        new Promise((resolve) => Object.assign(self, { readingTab: payload.tabId, answerAnalysis: resolve }));
+        new Promise((resolve) => Object.assign(self, { reading: payload.page, answerAnalysis: resolve }));
     });
     const game = finishedGame("whatWon");
     await openLichessGame(page, game);
@@ -108,7 +108,8 @@ test.describe("on Lichess", () => {
     await expect.poll(() => serviceWorker.evaluate(() => typeof self.answerAnalysis)).toEqual("function");
     await serviceWorker.evaluate(() => {
       const progress = { read: 24, total: 76, share: 0.06, looked: 230_000 };
-      chrome.tabs.sendMessage(self.readingTab, { action: "POSTGAME_PROGRESS", ...progress });
+      const { tabId, documentId } = self.reading;
+      chrome.tabs.sendMessage(tabId, { action: "POSTGAME_PROGRESS", ...progress }, { documentId });
     });
     await expect(outline).toContainText("Reading your game");
     await expect(outline).toContainText("Move 12 of 38");

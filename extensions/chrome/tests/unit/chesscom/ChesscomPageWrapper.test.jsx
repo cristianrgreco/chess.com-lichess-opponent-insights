@@ -2,6 +2,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import "@/chesscom/page-board.iife.js";
 import ChesscomPageWrapper from "@/chesscom/ChesscomPageWrapper.jsx";
+import { readSavedOpen } from "@/chesscom/hooks/useSavedOpen.js";
 import * as api from "@/shared/api.js";
 import { createAnalytics } from "../../analytics.js";
 import { setBoard, TEN_MINUTES } from "../../e2e/chesscom-board.js";
@@ -30,7 +31,7 @@ async function moveTo(path) {
 }
 
 async function open() {
-  render(<ChesscomPageWrapper />);
+  render(<ChesscomPageWrapper savedOpen={await readSavedOpen()} />);
   await act(async () => {});
 }
 
@@ -90,6 +91,38 @@ test("stays closed if it was closed before a game against a guest", async () => 
 
   await meet("AnotherOpponent");
 
+  expect(isOpen()).toEqual(false);
+});
+
+test("stays closed after a game against a guest, even if the extension was updated in between", async () => {
+  await clickHandle();
+  vi.stubGlobal("chrome", CHROME_AFTER_AN_UPDATE);
+  await meet("Guest1498091042");
+
+  await meet("AnotherOpponent");
+
+  expect(isOpen()).toEqual(false);
+});
+
+test("stays as the player left it on the next page", async () => {
+  await clickHandle();
+  cleanup();
+  await open();
+  expect(isOpen()).toEqual(false);
+
+  await clickHandle();
+  cleanup();
+  await open();
+  expect(isOpen()).toEqual(true);
+});
+
+test("opens and closes when the browser's storage isn't available", async () => {
+  vi.stubGlobal("chrome", {});
+  cleanup();
+  await open();
+  expect(isOpen()).toEqual(true);
+
+  await clickHandle();
   expect(isOpen()).toEqual(false);
 });
 
@@ -164,8 +197,8 @@ describe("after a game", () => {
   let sendMessage;
   let onMessage;
 
-  async function finish(board) {
-    await showBoard({ ...toChesscomBoard(game), ...board });
+  async function finish(board, played = game) {
+    await showBoard({ ...toChesscomBoard(played), ...board });
     await settle();
   }
 
@@ -243,16 +276,81 @@ describe("after a game", () => {
     await act(async () => analysis.resolve());
   });
 
-  test("doesn't read the last game as the next one when the address changes first", async () => {
+  test("doesn't read the last game as the next one, however long the board takes to follow the address", async () => {
     await finish();
     sendMessage.mockClear();
 
     await moveTo("/game/live/124");
+    await settle();
     await meet("AnotherOpponent");
     await settle();
 
     expect(gamesRead()).toEqual([]);
     expect(review()).not.toBeInTheDocument();
+  });
+
+  test("reads each game under its own number when Back and Forward change the address before the board", async () => {
+    const next = finishedGame("closeWin");
+    await finish();
+    await moveTo("/game/live/124");
+    await meet("OpponentName");
+    await finish({}, next);
+    expect(gamesRead()).toMatchObject([{ id: "123" }, { id: "124", moves: next.moves.split(" ") }]);
+
+    for (const [id, played] of [
+      ["123", game],
+      ["124", next],
+    ]) {
+      sendMessage.mockClear();
+      await moveTo(`/game/live/${id}`);
+      await settle();
+      expect(gamesRead()).toEqual([]);
+      expect(review()).not.toBeInTheDocument();
+
+      await finish({}, played);
+      expect(gamesRead()).toMatchObject([{ id, moves: played.moves.split(" ") }]);
+      expect(review()).toBeInTheDocument();
+    }
+  });
+
+  test("reads each game under its own number when the board changes before the address", async () => {
+    const next = finishedGame("closeWin");
+    await finish();
+    await finish({}, next);
+    expect(gamesRead()).toMatchObject([{ id: "123", moves: game.moves.split(" ") }]);
+
+    await moveTo("/game/live/124");
+    await settle();
+
+    expect(gamesRead()).toMatchObject([{ id: "123" }, { id: "124", moves: next.moves.split(" ") }]);
+  });
+
+  test("shows the card again when the player comes back before the board has changed", async () => {
+    await finish();
+    await moveTo("/game/live/124");
+    await settle();
+    expect(review()).not.toBeInTheDocument();
+
+    await moveTo("/game/live/123");
+    await settle();
+
+    expect(review()).toBeInTheDocument();
+    expect(gamesRead()).toMatchObject([{ id: "123" }, { id: "123" }]);
+  });
+
+  test.each([
+    ["came after its result", (line) => line.slice(0, -1)],
+    ["was too late to count", (line) => [...line, { san: "a3", time: 0 }]],
+  ])("knows the last game from the next one when its last move %s", async (_, settleLine) => {
+    const { line, ...board } = toChesscomBoard(game);
+    await showBoard({ ...board, line: settleLine(line) });
+    await finish();
+    expect(gamesRead()).toMatchObject([{ id: "123", moves: game.moves.split(" ") }]);
+
+    await moveTo("/game/live/124");
+    await settle();
+
+    expect(gamesRead()).toHaveLength(1);
   });
 
   test("shows no card for somebody else's game", async () => {

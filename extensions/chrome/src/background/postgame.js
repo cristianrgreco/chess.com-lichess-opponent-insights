@@ -38,22 +38,17 @@ async function askEngine(payload) {
   return card ? { card } : FAILED;
 }
 
-function tellTab(tabId, message) {
-  if (tabId !== null) chrome.tabs.sendMessage(tabId, message).catch(() => {});
-}
+const tellPage = ({ tabId, documentId }, message) =>
+  chrome.tabs.sendMessage(tabId, message, { documentId }).catch(() => {});
 
-async function analyse(payload, { tabId, signal }) {
+async function analyse(payload, { page, signal }) {
   if (signal.aborted) return STOPPED;
   analyses++;
   try {
-    tellTab(tabId, { action: "POSTGAME_READING" });
+    tellPage(page, { action: "POSTGAME_READING" });
     await openAnalysisPage();
     if (signal.aborted) return STOPPED;
-    return await Promise.race([
-      askEngine({ ...payload, tabId }),
-      giveUpAfter(LONGEST_ANALYSIS_MS),
-      whenStopped(signal),
-    ]);
+    return await Promise.race([askEngine({ ...payload, page }), giveUpAfter(LONGEST_ANALYSIS_MS), whenStopped(signal)]);
   } catch (err) {
     console.error("Couldn't analyse the finished game", err);
     return FAILED;
@@ -75,39 +70,39 @@ async function readWithStockfish(game, payload, request) {
   return addOrigin(card ?? createFactCard(game), why);
 }
 
-export async function findCard(payload, tabId = null) {
+export async function findCard(payload, page) {
   const game = readGame(payload.game);
   if (!game || game.moves.length < SHORTEST_GAME) return null;
   const controller = new AbortController();
   const { signal } = controller;
-  const request = { tabId, stop: () => controller.abort() };
+  const request = { page, stop: () => controller.abort() };
   requests.add(request);
   try {
     const ready = (await findKeptCard(game, payload.language)) ?? createSettledCard(game);
-    return ready ? addOrigin(ready) : await readWithStockfish(game, payload, { tabId, signal });
+    return ready ? addOrigin(ready) : await readWithStockfish(game, payload, { page, signal });
   } finally {
     requests.delete(request);
   }
 }
 
-const stopAnalysesOf = (tabId) =>
+const stopAnalysesOf = (documentId) =>
   requests.forEach((request) => {
-    if (request.tabId === tabId) request.stop();
+    if (request.page.documentId === documentId) request.stop();
   });
 
 export function answerCardRequests() {
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === "STOP_POSTGAME_ANALYSIS") {
-      stopAnalysesOf(sender.tab?.id ?? null);
+      stopAnalysesOf(sender.documentId);
       return undefined;
     }
     if (message.action === "POSTGAME_PROGRESS") {
-      const { tabId, ...progress } = message;
-      tellTab(tabId, progress);
+      const { page, ...progress } = message;
+      tellPage(page, progress);
       return undefined;
     }
     if (message.action !== "FIND_POSTGAME_CARD") return undefined;
-    findCard(message.payload, sender.tab?.id ?? null).then(sendResponse, (err) => {
+    findCard(message.payload, { tabId: sender.tab.id, documentId: sender.documentId }).then(sendResponse, (err) => {
       console.error("Couldn't read the finished game", err);
       sendResponse(null);
     });

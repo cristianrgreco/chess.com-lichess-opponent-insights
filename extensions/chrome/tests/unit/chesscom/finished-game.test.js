@@ -1,10 +1,11 @@
 import "@/chesscom/page-board.iife.js";
-import { isChesscomGameOver, readFinishedChesscomGame } from "@/chesscom/finished-game.js";
+import { identifyFinishedGame, readFinishedChesscomGame } from "@/chesscom/finished-game.js";
 import { setBoard, THREE_MINUTES } from "../../e2e/chesscom-board.js";
 import { finishedGame, readChesscomClocks, toChesscomBoard, writeChesscomModal } from "../../finished-games.js";
 
 const game = finishedGame("heldUntil");
-const read = (pathname = "/game/live/123456789") => readFinishedChesscomGame(document, { pathname });
+const isOver = () => identifyFinishedGame(document) !== null;
+const read = () => readFinishedChesscomGame(document, { id: "123456789", game: identifyFinishedGame(document) });
 
 const showClocks = ({ white, black }) => {
   document.querySelectorAll(".clock-component").forEach((clock) => clock.remove());
@@ -51,7 +52,7 @@ test.each(["*", undefined, "?"])("never reads the moves of a game without a resu
   board.getResult = () => result;
   board.getLine = vi.fn();
 
-  expect([isChesscomGameOver(document), read()]).toEqual([false, null]);
+  expect([isOver(), read()]).toEqual([false, null]);
   expect(board.getLine).not.toHaveBeenCalled();
 });
 
@@ -59,7 +60,7 @@ describe("a daily game", () => {
   test("isn't over when the player tries out moves on the board that end in checkmate", () => {
     finish(game, { timeControl: null });
 
-    expect([isChesscomGameOver(document), read()]).toEqual([false, null]);
+    expect([isOver(), read()]).toEqual([false, null]);
   });
 
   test("is over once Chess.com gives it an end date, and has no clocks", () => {
@@ -137,12 +138,15 @@ describe("whose game it was", () => {
   test.each(["Stranger", null])("isn't yours when you're signed in as %s", (username) => {
     finish(game, { username });
 
-    expect([isChesscomGameOver(document), read()]).toEqual([true, null]);
+    expect([isOver(), read()]).toEqual([true, null]);
   });
 
-  test("isn't read without the game's number", () => {
+  test("isn't read once the board shows another game", () => {
     finish();
+    const followed = { id: "123456789", game: identifyFinishedGame(document) };
 
-    expect(read("/play/online")).toBeNull();
+    finish(finishedGame("closeWin"));
+
+    expect(readFinishedChesscomGame(document, followed)).toBeNull();
   });
 });

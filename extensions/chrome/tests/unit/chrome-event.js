@@ -3,6 +3,6 @@ export function createEvent() {
   return {
     addListener: (listener) => listeners.add(listener),
     removeListener: (listener) => listeners.delete(listener),
-    tell: (message) => listeners.forEach((listener) => listener(message)),
+    tell: (...told) => listeners.forEach((listener) => listener(...told)),
   };
 }
