@@ -31,11 +31,13 @@ export default function ChesscomApp({ gameInfo }) {
   const { isCardOpen, markCardSeen, closeCard, openCard } = useCardOpen(card);
   const content = useRef(null);
   const hasCard = card !== null;
-  const onCloseRating = asksForRating ? closeRatingRequest : null;
 
   useEffect(() => {
     if (hasCard) content.current.scrollTop = 0;
   }, [hasCard]);
+
+  const isBeside = hasCard && !card.isReading && !open && (staysClosed || failed);
+  const beside = isBeside ? (isCardOpen ? "card" : "tab") : null;
 
   function toggle() {
     if (open) markCardSeen();
@@ -46,23 +48,16 @@ export default function ChesscomApp({ gameInfo }) {
     <aside
       className={`ca_panel ca_chesscom ${card ? "ca_chesscom--postgame" : ""}`}
       data-open={open}
+      data-beside={beside}
       aria-label={t("panelLabel")}
       lang={locale}
     >
-      {card && !card.isReading && !open && (staysClosed || failed) && (
-        <ClosedPanelCard
-          card={card}
-          isOpen={isCardOpen}
-          onOpen={openCard}
-          onClose={closeCard}
-          onCloseRating={onCloseRating}
-        />
-      )}
+      {beside && <ClosedPanelCard card={card} isOpen={beside === "card"} onOpen={openCard} onClose={closeCard} />}
       <PanelHandle open={open} opponent={gameInfo.opponent} summary={summary} failed={failed} onClick={toggle} />
       <div ref={content} className="ca_chesscom__content" inert={!open}>
         {card && (
           <section className="ca_chesscom__card ca_chesscom__postgame" aria-label={t("postgame")}>
-            <PostgameCard card={card} site="chesscom" onCloseRating={onCloseRating} />
+            <PostgameCard card={card} site="chesscom" onCloseRating={asksForRating ? closeRatingRequest : null} />
           </section>
         )}
         <header>

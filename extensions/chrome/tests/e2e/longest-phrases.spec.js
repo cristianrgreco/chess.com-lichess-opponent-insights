@@ -306,13 +306,12 @@ for (const extensionLanguage of LANGUAGES) {
       const floating = page.locator(".ca_chesscom__floating-card");
       await expect(floating.getByRole("heading")).toHaveText(cards[0].title);
 
-      await withAndWithoutRating(floating, async (variant) => {
-        for (const width of [1440, 1280]) {
-          await page.setViewportSize({ width, height: 650 });
-          expect.soft(await findCardProblems(floating, cards), `${variant} at ${width}px`).toEqual([]);
-          expect.soft(await findTitlesUnderTheCross(floating, cards), `${variant} at ${width}px`).toEqual([]);
-        }
-      });
+      await expect(floating.getByRole("button")).toHaveCount(1);
+      for (const width of [1440, 1280]) {
+        await page.setViewportSize({ width, height: 650 });
+        expect.soft(await findCardProblems(floating, cards), `at ${width}px`).toEqual([]);
+        expect.soft(await findTitlesUnderTheCross(floating, cards), `at ${width}px`).toEqual([]);
+      }
     });
 
     test("fit on Chess.com while Stockfish reads the game, without moving the button", async ({

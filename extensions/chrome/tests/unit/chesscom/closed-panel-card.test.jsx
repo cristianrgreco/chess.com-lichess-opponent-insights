@@ -55,7 +55,11 @@ async function playWith({ panelOpen, cardOpen }, card) {
 const floating = () => document.querySelector(".ca_chesscom__floating-card");
 const tab = () => document.querySelector(".ca_chesscom__postgame-tab");
 const press = (element) => act(async () => element.click());
-const shown = () => (floating() ? "card" : tab() ? "tab" : "nothing");
+const shown = () => {
+  const beside = floating() ? "card" : tab() ? "tab" : "nothing";
+  expect(document.querySelector(".ca_chesscom").dataset.beside ?? "nothing").toEqual(beside);
+  return beside;
+};
 
 test("shows the whole card beside a closed panel", async () => {
   await playWith({ panelOpen: false }, createCard("Level until move 14"));
@@ -63,6 +67,13 @@ test("shows the whole card beside a closed panel", async () => {
   expect(shown()).toEqual("card");
   expect(floating()).toHaveTextContent("Level until move 14");
   expect(document.querySelector(".ca_chesscom").dataset.open).toEqual("false");
+});
+
+test("leaves the rating links to the panel, so that the card has a single cross", async () => {
+  await playWith({ panelOpen: false }, { ...createCard("Level until move 14"), asksForRating: true });
+
+  expect(document.querySelectorAll(".ca_chesscom__content .ca_rating")).toHaveLength(1);
+  expect(floating().querySelectorAll("button")).toHaveLength(1);
 });
 
 test("shows nothing beside an open panel, while the game is on or while it's being read", async () => {

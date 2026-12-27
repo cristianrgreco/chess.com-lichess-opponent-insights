@@ -2,11 +2,11 @@ import PostgameCard from "@/postgame/components/PostgameCard.jsx";
 import { describeCard } from "@/postgame/describe-hook.js";
 import { t } from "@/shared/i18n.js";
 
-export default function ClosedPanelCard({ card, isOpen, onOpen, onClose, onCloseRating }) {
+export default function ClosedPanelCard({ card, isOpen, onOpen, onClose }) {
   if (!isOpen) return <CardTab title={describeCard(card).title} onClick={onOpen} />;
   return (
     <section className="ca_chesscom__card ca_chesscom__floating-card" aria-label={t("postgame")}>
-      <PostgameCard card={card} site="chesscom" isShort onCloseRating={onCloseRating} />
+      <PostgameCard card={card} site="chesscom" />
       <button
         type="button"
         className="ca_chesscom__card-close"

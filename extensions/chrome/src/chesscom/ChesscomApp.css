@@ -131,7 +131,7 @@
   overflow-y: auto;
 }
 
-.ca_chesscom--postgame .ca_chesscom__handle {
+.ca_chesscom--postgame[data-open="true"] .ca_chesscom__handle {
   justify-content: flex-start;
   padding-top: 20px;
 }
@@ -140,12 +140,24 @@
   display: none;
 }
 
-.ca_chesscom--postgame[data-open="false"] {
+.ca_chesscom[data-beside] {
   overflow: visible;
 }
 
-.ca_chesscom--postgame[data-open="false"]::before {
+.ca_chesscom[data-beside]::before {
   clip-path: inset(0 0 0 calc(100vw - var(--ca-panel-width)));
+}
+
+.ca_chesscom[data-beside="tab"] {
+  translate: 100%;
+}
+
+.ca_chesscom[data-beside="tab"]::before {
+  display: none;
+}
+
+.ca_chesscom[data-beside="tab"] .ca_chesscom__handle {
+  visibility: hidden;
 }
 
 .ca_chesscom__card {
