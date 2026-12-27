@@ -1,7 +1,7 @@
 import { analyseGames } from "../analyse-games.js";
 import { summariseAccuracy } from "../analytics.js";
-import { UpstreamError } from "../upstream.js";
-import { fetchAnalysedGames, fetchGames } from "./fetch-games.js";
+import { shouldStopAsking, UpstreamError } from "../upstream.js";
+import { fetchGames, fetchMissingAnalysedGames } from "./fetch-games.js";
 import { fetchPerformance } from "./fetch-performance.js";
 import { fetchRatingHistory } from "./fetch-rating-history.js";
 import { ENDING_CODES, parseAccuracy, parseGame } from "./parse-game.js";
@@ -11,9 +11,18 @@ import { playerColour, userUrl } from "./utils.js";
 
 export async function fetchAnalytics(authorisation, username, gameType, colour) {
   const exportedGames = await fetchGames(authorisation, username, gameType, colour);
-  const performance = await fetchPerformanceUnlessHidden(authorisation, username, gameType);
-  const ratingHistory = await fetchRatingHistoryIfPossible(authorisation, username);
-  const analysedGames = await fetchAnalysedGamesIfPossible(authorisation, username, gameType);
+  const numberAnalysed = exportedGames.filter((game) => parseAccuracy(game, colour) !== undefined).length;
+
+  const fetchIfPossible = askUntilRefused();
+  const performance = await fetchIfPossible(`${userUrl(username)}/perf/${gameType}`, {}, () =>
+    fetchPerformance(authorisation, username, gameType),
+  );
+  const ratingHistory = await fetchIfPossible(`${userUrl(username)}/rating-history`, [], () =>
+    fetchRatingHistory(authorisation, username),
+  );
+  const analysedGames = await fetchIfPossible(`${userUrl(username)}'s analysed games`, [], () =>
+    fetchMissingAnalysedGames(authorisation, username, gameType, colour, numberAnalysed),
+  );
 
   const startedGames = exportedGames.filter((game) => game.opening).map((game) => parseGame(game, colour));
   const games = analyseGames(startedGames, ENDING_CODES);
@@ -29,32 +38,21 @@ export async function fetchAnalytics(authorisation, username, gameType, colour) 
   };
 }
 
-async function fetchPerformanceUnlessHidden(authorisation, username, gameType) {
-  try {
-    return await fetchPerformance(authorisation, username, gameType);
-  } catch (err) {
-    if (err instanceof UpstreamError && err.status === 404) {
-      console.log(`Continuing without ${userUrl(username)}/perf/${gameType}: ${err.message}`);
-      return {};
+function askUntilRefused() {
+  let isRefused = false;
+  return async function fetchIfPossible(name, fallback, request) {
+    if (isRefused) {
+      return fallback;
     }
-    throw err;
-  }
-}
-
-async function fetchRatingHistoryIfPossible(authorisation, username) {
-  try {
-    return await fetchRatingHistory(authorisation, username);
-  } catch (err) {
-    console.log(`Continuing without ${userUrl(username)}/rating-history: ${err.message}`);
-    return [];
-  }
-}
-
-async function fetchAnalysedGamesIfPossible(authorisation, username, gameType) {
-  try {
-    return await fetchAnalysedGames(authorisation, username, gameType);
-  } catch (err) {
-    console.log(`Continuing without ${userUrl(username)}'s analysed games: ${err.message}`);
-    return [];
-  }
+    try {
+      return await request();
+    } catch (err) {
+      if (err instanceof UpstreamError && err.status === 401) {
+        throw err;
+      }
+      console.log(`Continuing without ${name}: ${err.message}`);
+      isRefused = shouldStopAsking(err);
+      return fallback;
+    }
+  };
 }
