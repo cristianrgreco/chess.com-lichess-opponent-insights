@@ -61,7 +61,7 @@ The card is as tall as its text. It used to keep room for two lines, so that its
 
 ## Phones
 
-The board is above the card, and both rarely fit. Whatever changes the board from the card or the list of key moves calls `showBoard`, which scrolls no further than it takes to see the whole board. Showing the card instead, as on a computer, scrolled the board away, and the better move was then played where nobody saw it. On a 360x640 screen that leaves room for all of the text and at least half of the main button, in both languages. Buttons that stay at the bottom of the screen were tried and covered the text.
+The board is above the card, and both rarely fit. Whatever changes the board from the card or the list of key moves calls `showBoard`, which scrolls no further than it takes to see the whole board. Showing the card instead, as on a computer, scrolled the board away, and the better move was then played where nobody saw it. From 360x640 up, that leaves room for all of the text and at least the top of the main button, in both languages. Buttons that stay at the bottom of the screen were tried and covered the text.
 
 ## The board and its buttons
 
