@@ -13,7 +13,7 @@ export const resolve = {
     "@pieces": folder("../../site/public/pieces"),
     "@site": folder("../../site/src"),
   },
-  dedupe: ["chess.js"],
+  dedupe: ["chess.js", "react"],
 };
 
 export default defineConfig({

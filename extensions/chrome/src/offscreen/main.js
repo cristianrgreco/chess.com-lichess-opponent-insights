@@ -1,33 +1,35 @@
 import { analyseGame } from "@insights/analysis.js";
+import { BAR_FILLS_MS } from "@insights/progress.js";
 import { createBrowserEngine } from "@site/engine/browser-engine.js";
 import { chooseCard } from "@/offscreen/choose-card.js";
+import { followAnalysis } from "@/offscreen/follow-analysis.js";
 import { readGame } from "@/postgame/read-game.js";
 
-const STEPS = 20;
 const engines = new Map();
 
-function reportProgress(tabId) {
-  let reported = -1;
-  return ({ phase, read = 0, total = 1 }) => {
-    const step = phase === "reading" ? Math.floor((read / total) * STEPS) : STEPS;
-    if (step === reported) return;
-    reported = step;
-    const progress = phase === "reading" ? { read, total } : { isExplaining: true };
-    chrome.runtime.sendMessage({ action: "POSTGAME_PROGRESS", tabId, ...progress }).catch(() => {});
-  };
-}
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function findCard({ game: finished, language, tabId = null }) {
-  const game = readGame(finished);
+const reportProgress = (tabId) =>
+  followAnalysis((progress) => {
+    chrome.runtime.sendMessage({ action: "POSTGAME_PROGRESS", tabId, ...progress }).catch(() => {});
+  });
+
+async function analyse(game, tabId) {
   const engine = createBrowserEngine();
   engines.set(tabId, engine);
   try {
-    const analysis = await analyseGame(game, engine, { onlyTheStory: true, onUpdate: reportProgress(tabId) });
-    return chooseCard(game, analysis, language);
+    return await analyseGame(game, engine, { onlyTheStory: true, onUpdate: reportProgress(tabId) });
   } finally {
     engine.stop();
     if (engines.get(tabId) === engine) engines.delete(tabId);
   }
+}
+
+async function findCard({ game: finished, language, tabId = null }) {
+  const game = readGame(finished);
+  const card = chooseCard(game, await analyse(game, tabId), language);
+  await wait(BAR_FILLS_MS);
+  return card;
 }
 
 function stopEngineOf(tabId) {

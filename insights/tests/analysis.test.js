@@ -44,6 +44,16 @@ test("only ever moves forward after the first read, and isn't done before the st
   expect([...seen].toSorted()).toEqual(STEPS.toSorted());
 });
 
+test("gets most of the way before the story in most games, so that it doesn't seem to end halfway", async () => {
+  const ends = [];
+  for (const game of GAMES) {
+    const { steps } = await followAnalysis(game);
+    ends.push(steps.at(-1)?.done ?? 0);
+  }
+
+  expect(ends.filter((done) => done > 0.7).length / ends.length).toBeGreaterThan(0.8);
+});
+
 test("counts every position the engine has looked at, and only ever goes up", async () => {
   for (const game of GAMES) {
     const updates = [];

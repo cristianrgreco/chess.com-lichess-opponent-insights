@@ -709,6 +709,14 @@
   "postgameReading": {
     "message": "Разбираем партию"
   },
+  "postgameCheckingMove": {
+    "message": "Разбираем ход $MOVE$",
+    "placeholders": {
+      "move": {
+        "content": "$1"
+      }
+    }
+  },
   "postgameStarting": {
     "message": "Запускаем Stockfish"
   },
@@ -723,8 +731,21 @@
       }
     }
   },
-  "postgameExplaining": {
-    "message": "Ищем причину"
+  "postgameMovesAhead": {
+    "message": "$AHEAD$ ходов вперёд",
+    "placeholders": {
+      "ahead": {
+        "content": "$1"
+      }
+    }
+  },
+  "postgameLookedAt": {
+    "message": "$MILLIONS$ млн позиций",
+    "placeholders": {
+      "millions": {
+        "content": "$1"
+      }
+    }
   },
   "postgameLinkText": {
     "message": "Здесь прочитать партию не удалось, но её прочитает наш сайт."

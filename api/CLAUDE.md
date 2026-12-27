@@ -38,9 +38,9 @@ Merging an API change deploys it at once, but a new extension version reaches pl
 
 ## Live tests
 
-Pull requests don't run them. To run them with CI's Lichess token, push the branch and run `gh workflow run live.yml --ref <branch>`, then find the run with `gh run list --workflow live.yml --branch <branch> --limit 1`. `deployed-api.test.js` asks the deployed API, so it fails on a branch that adds a field to the answer, until that's merged. If the Lichess lookups take 11 seconds or more, CI may have an address that Lichess slows: run it again before looking for a cause.
+Pull requests don't run them. To run them with CI's Lichess token, push the branch and run `gh workflow run live.yml --ref <branch>`, then find the run with `gh run list --workflow live.yml --branch <branch> --limit 1`.
 
 - The API job tests the branch's own code against the real sites. The deployed-API test and the extension's live tests call the deployed API, so they fail on anything that isn't deployed yet.
-- The jobs in CI share one token and run in parallel, so they can make each other slow. Compare timings across runs before blaming a change.
+- The jobs in CI share one token and run in parallel, so they can make each other slow. Compare timings across runs before blaming a change. A runner can also have an address that Lichess slows, and then every lookup in that run takes 11 seconds or more.
 - Locally, a password manager's CLI waits for the user to approve reading the token and gives up after about a minute, so warn them before running it.
 - A new test player has to be added to `TEST_PLAYERS` in `src/handlers/lookup-metrics.js` and to the queries in the `check-production` skill, or the tests count as real lookups.

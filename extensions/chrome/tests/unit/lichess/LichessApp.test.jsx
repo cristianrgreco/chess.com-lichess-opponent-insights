@@ -254,7 +254,7 @@ describe("tabs", () => {
 
 describe("while loading", () => {
   const status = () => screen.queryByRole("status");
-  const sweeping = () => document.querySelectorAll(".ca_sweep").length;
+  const shining = () => document.querySelectorAll(".ca_shine").length;
 
   beforeEach(() => {
     api.fetchUserAnalytics.mockReturnValue(new Promise(() => {}));
@@ -267,7 +267,7 @@ describe("while loading", () => {
     for (const name of ["Results", "Openings", "Endings", "Clock"]) {
       await openTab(name);
       expect(status()).toHaveTextContent("Looking up their games");
-      expect(sweeping()).toBeGreaterThan(0);
+      expect(shining()).toBeGreaterThan(0);
       expect(visibleTiles()).toHaveLength(0);
       texts[name] = screen.getByRole("tabpanel").textContent;
     }
@@ -290,7 +290,7 @@ describe("while loading", () => {
 
     expect(screen.getByTitle("Each square is a game")).toBeInTheDocument();
     expect(status()).not.toBeInTheDocument();
-    expect(sweeping()).toEqual(0);
+    expect(shining()).toEqual(0);
   });
 
   test("stops looking busy when loading fails", async () => {
@@ -299,14 +299,14 @@ describe("while loading", () => {
 
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(status()).not.toBeInTheDocument();
-    expect(sweeping()).toEqual(0);
+    expect(shining()).toEqual(0);
   });
 
   test("doesn't look busy while signed out", async () => {
     await signOut();
 
     expect(status()).not.toBeInTheDocument();
-    expect(sweeping()).toEqual(0);
+    expect(shining()).toEqual(0);
   });
 });
 

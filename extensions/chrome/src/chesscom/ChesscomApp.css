@@ -19,6 +19,7 @@
   --ca-line: var(--color-border-default, rgba(255, 255, 255, 0.1));
   --ca-field: var(--color-bg-subtle, rgba(255, 255, 255, 0.1));
   --ca-field-soft: var(--color-bg-subtler, rgba(255, 255, 255, 0.05));
+  --ca-shine: var(--color-transparent-white-5, rgba(255, 255, 255, 0.05));
   --ca-button: var(--color-bg-win, #81b64c);
   --ca-heading-font: var(--font-family-heading, inherit);
 
@@ -36,6 +37,7 @@
 
 .light-mode .ca_chesscom {
   --ca-theme-tint: 91%;
+  --ca-shine: var(--color-transparent-white-25, rgba(255, 255, 255, 0.25));
   --ca-lose: color-mix(in oklab, var(--color-icon-loss, #e02828) 84%, var(--color-gray-600, #666564));
 }
 
@@ -231,7 +233,8 @@
   gap: var(--ca-gap);
 }
 
-.ca_chesscom[data-open="false"] :is(.ca_sweep, .ca_spinner) {
+.ca_chesscom[data-open="false"] .ca_shine::after,
+.ca_chesscom[data-open="false"] .ca_spinner {
   animation: none;
 }
 
