@@ -124,6 +124,27 @@ test("should have no streak when Chess.com's ratings know of a later game than i
   expect(performance).toMatchObject({ currentRating: 1500, currentLosingStreak: null, currentWinningStreak: null });
 });
 
+test("should have no streak on a rematch, when Chess.com's ratings and months are both from before the last game", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  const games = [createGame({ username: CHESSCOM_PLAYER, endTime: 100 })];
+  mockChesscomGames(games, { chess_blitz: { last: { rating: 1500, rd: 50, date: 100 } } }, 300);
+
+  const { games: analysed, performance } = await fetchAnalytics(CHESSCOM_PLAYER, "blitz", "white");
+
+  expect(analysed.results).toEqual(["win"]);
+  expect(performance).toMatchObject({ currentRating: 1500, currentLosingStreak: null, currentWinningStreak: null });
+  expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^No streak: .* is 300 s old$/));
+});
+
+test("should have a streak in daily games, whose ratings are as new as their last move in any game", async () => {
+  const games = [createGame({ username: CHESSCOM_PLAYER, gameType: "daily", endTime: 100 })];
+  mockChesscomGames(games, { chess_daily: { last: { rating: 1500, rd: 50, date: 700 } } });
+
+  const { performance } = await fetchAnalytics(CHESSCOM_PLAYER, "daily", "white");
+
+  expect(performance).toMatchObject({ currentWinningStreak: 1, currentLosingStreak: 0 });
+});
+
 describe("without stats", () => {
   beforeEach(() => {
     vi.spyOn(console, "log").mockImplementation(() => {});

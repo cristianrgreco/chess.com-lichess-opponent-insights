@@ -2,7 +2,7 @@ import { fetchAnalytics } from "@/core/lichess/fetch-analytics.js";
 import { timeouts } from "@/core/upstream.js";
 import { expectValidAnalytics } from "../../../support/expect-valid-analytics.js";
 import { readFixture } from "../../../support/fixtures.js";
-import { mockLichessPlayer } from "../../../support/lichess.js";
+import { createLichessGame, mockLichessPlayer, toNdjson } from "../../../support/lichess.js";
 import { stallFetch } from "../../../support/stall-fetch.js";
 
 const neverStartedGame = JSON.stringify({ id: "noStart1", status: "noStart", players: { white: {}, black: {} } });
@@ -32,7 +32,7 @@ test("should return analytics for the player's games", async () => {
 
 test("should return analytics without ratings when Lichess hides them, as it does for players who broke its rules", async () => {
   vi.spyOn(console, "log").mockImplementation(() => {});
-  const { lichess } = mockLichessPlayer({
+  const { requests } = mockLichessPlayer({
     performanceStatus: 404,
     performance: { error: "Not found" },
     ratingHistory: [],
@@ -58,7 +58,7 @@ test("should return analytics without ratings when Lichess hides them, as it doe
   expect(analytics.games.openings).toHaveLength(12);
   expect(analytics.games.moveTimes).toHaveLength(20);
   expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^Continuing without .*\/perf\/blitz: ./));
-  expect(lichess.isDone()).toBe(true);
+  expect(requests.paths).toEqual(["games", "perf", "rating-history", "analysed-games"]);
 });
 
 test.each([
@@ -73,6 +73,7 @@ test.each([
 
   expectValidAnalytics(analytics);
   expect(analytics.performance).toMatchObject({ currentRating: null, highestRating: null, totalNumberOfGames: 0 });
+  expect(analytics.performance).toMatchObject({ currentLosingStreak: null, currentWinningStreak: null });
   expect(analytics.games.stats.numberOfGames).toEqual(20);
   expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^Continuing without .*\/perf\/blitz: ./));
 });
@@ -80,6 +81,7 @@ test.each([
 test.each([
   ["perf", { performanceStatus: 429 }, ["games", "perf"]],
   ["rating-history", { ratingHistoryStatus: 429 }, ["games", "perf", "rating-history"]],
+  ["streak", { streakGamesStatus: 429 }, ["games", "perf", "rating-history", "streak"]],
 ])("should ask for nothing more once Lichess limits the rate of requests at %s", async (_, options, paths) => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   const { requests } = mockLichessPlayer(options);
@@ -102,7 +104,7 @@ test("should not keep the player waiting for ratings that take too long, nor ask
   expect(requests.paths).toEqual(["games"]);
 });
 
-test.each(["performanceStatus", "ratingHistoryStatus", "analysedGamesStatus"])(
+test.each(["performanceStatus", "streakGamesStatus", "ratingHistoryStatus", "analysedGamesStatus"])(
   "should fail when Lichess stops accepting the token half way (%s)",
   async (request) => {
     vi.spyOn(console, "log").mockImplementation(() => {});
@@ -113,6 +115,44 @@ test.each(["performanceStatus", "ratingHistoryStatus", "analysedGamesStatus"])(
     });
   },
 );
+
+test("should not count games against the computer in the streak, nor any others that were not rated", async () => {
+  const computer = { aiLevel: 8 };
+  mockLichessPlayer({
+    streakGames: toNdjson([
+      createLichessGame({ result: "lose", rated: false, rival: computer }),
+      createLichessGame({ result: "lose", rated: false, colour: "black", rival: computer }),
+      createLichessGame({ result: "lose", rated: false }),
+      createLichessGame({ result: "win" }),
+      createLichessGame({ result: "win", colour: "black" }),
+      createLichessGame({ result: "lose" }),
+    ]),
+  });
+
+  const { performance } = await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
+
+  expect(performance).toMatchObject({ currentWinningStreak: 2, currentLosingStreak: 0, tilt: false });
+});
+
+test.each([
+  ["is down", { streakGamesStatus: 503 }],
+  ["stops half way", { streakGames: `${toNdjson([createLichessGame({ result: "lose" })])}{"id":"thi` }],
+])("should return the games and ratings without a streak when Lichess %s", async (_, options) => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  const { lichess } = mockLichessPlayer(options);
+
+  const analytics = await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
+
+  expectValidAnalytics(analytics);
+  expect(analytics.performance).toMatchObject({
+    currentRating: 1469.51,
+    currentLosingStreak: null,
+    currentWinningStreak: null,
+  });
+  expect(analytics.games.stats.numberOfGames).toEqual(20);
+  expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^Continuing without .*'s streak: ./));
+  expect(lichess.isDone()).toBe(true);
+});
 
 test.each([
   ["is down", { ratingHistoryStatus: 500 }],
@@ -146,14 +186,13 @@ test("should make one request at a time", async () => {
   await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
 
   expect(requests.maxInFlight).toEqual(1);
-  expect(requests.paths).toEqual(["games", "perf", "rating-history", "analysed-games"]);
+  expect(requests.paths).toEqual(["games", "perf", "rating-history", "streak", "analysed-games"]);
 });
 
 describe("accuracy", () => {
   const accuracyInTheGames = { average: 65.5, numberOfGames: 2 };
   const player = { user: { name: "DrNykterstein", id: "drnykterstein" } };
   const analysed = (accuracy) => ({ analysis: { accuracy } });
-  const toNdjson = (games) => games.map((game) => JSON.stringify(game)).join("\n");
   const game = (id, players) => ({ id, status: "mate", winner: "white", opening: { name: "Ruy Lopez" }, players });
   const games = toNdjson([
     game("first", { white: { ...player, ...analysed(61) }, black: analysed(99) }),

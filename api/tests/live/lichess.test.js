@@ -1,5 +1,6 @@
 import { fetchPerformance } from "@/core/lichess/fetch-performance.js";
 import { fetchRatingHistory } from "@/core/lichess/fetch-rating-history.js";
+import { fetchStreak } from "@/core/lichess/fetch-streak.js";
 import { parsePerformance } from "@/core/lichess/parse-performance.js";
 import { parsePuzzleRating } from "@/core/lichess/parse-puzzle-rating.js";
 import { fetchUserAnalytics } from "@/handlers/fetch-user-analytics.js";
@@ -7,6 +8,7 @@ import {
   expectValidAnalytics,
   expectValidPerformance,
   expectValidPuzzleRating,
+  expectValidStreaks,
 } from "../support/expect-valid-analytics.js";
 import { unlikelyUsername } from "./unlikely-username.js";
 
@@ -19,7 +21,6 @@ describe("performance and rating history (no authentication needed)", () => {
     expectValidPerformance(performance);
     expect(performance.currentRating).not.toBeNull();
     expect(performance.totalNumberOfGames).toBeGreaterThan(0);
-    expect(performance.currentWinningStreak).not.toBeNull();
   });
 
   test("should parse an UltraBullet performance", async () => {
@@ -27,6 +28,18 @@ describe("performance and rating history (no authentication needed)", () => {
 
     expectValidPerformance(performance);
     expect(performance.totalNumberOfGames).toBeGreaterThan(0);
+  });
+
+  test("should count a streak up to the game that they played last", async () => {
+    const { stat } = await fetchPerformance(undefined, "thibault", "blitz");
+    const streak = await fetchStreak(undefined, "thibault", "blitz", {
+      lastPlayed: stat.playStreak.lastDate,
+      latestGames: [],
+      colour: "white",
+    });
+
+    expectValidStreaks(streak);
+    expect(streak.currentWinningStreak).not.toBeNull();
   });
 
   test("should parse a rating history", async () => {

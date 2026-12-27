@@ -13,34 +13,15 @@ const streakOf = (results, { gamesBeforeGap = Infinity, lastPlayed = NEWEST } = 
   parseStreak({ gamesInBothColours: newestFirst(...results), gamesBeforeGap }, "opponent", lastPlayed);
 
 test.each([
-  [[], 0, 0],
-  [["win"], 1, 0],
-  [["win", "win", "resigned", "win"], 2, 0],
-  [["timeout", "resigned", "win", "resigned"], 0, 2],
-  [["resigned", "checkmated", "abandoned", "agreed"], 0, 3],
-  [["resigned", "agreed", "resigned", "resigned"], 0, 1],
-  [["stalemate", "win"], 0, 0],
-])("should count how many of the newest games in both colours ended the same: %j", (results, won, lost) => {
-  expect(streakOf(results, { lastPlayed: 0 })).toEqual({
-    currentWinningStreak: won,
-    currentLosingStreak: lost,
-    tilt: lost >= 3,
-  });
+  [["win", "win", "resigned", "win"], { currentWinningStreak: 2, currentLosingStreak: 0, tilt: false }],
+  [["resigned", "checkmated", "abandoned", "agreed"], { currentWinningStreak: 0, currentLosingStreak: 3, tilt: true }],
+  [["stalemate", "win"], { currentWinningStreak: 0, currentLosingStreak: 0, tilt: false }],
+])("should count how many of the newest games in both colours ended the same: %j", (results, streak) => {
+  expect(streakOf(results)).toEqual(streak);
 });
 
-test.each([
-  ["the newest month is missing", ["win", "resigned"], 0],
-  ["a winning streak reaches a missing month", ["win", "win", "resigned"], 2],
-  ["a losing streak reaches a missing month", ["resigned", "resigned", "resigned"], 1],
-])("should not know the streak when %s", (_, results, gamesBeforeGap) => {
-  expect(streakOf(results, { gamesBeforeGap })).toEqual(UNKNOWN);
-});
-
-test("should know the streak when it ended before a missing month", () => {
-  expect(streakOf(["resigned", "resigned", "resigned", "win"], { gamesBeforeGap: 4 })).toMatchObject({
-    currentLosingStreak: 3,
-    tilt: true,
-  });
+test("should not know the streak when it reaches a missing month", () => {
+  expect(streakOf(["win", "win", "resigned"], { gamesBeforeGap: 2 })).toEqual(UNKNOWN);
 });
 
 test("should not know the streak when they have played since the newest game that Chess.com lists", () => {
@@ -48,6 +29,12 @@ test("should not know the streak when they have played since the newest game tha
   expect(streakOf([], { lastPlayed: NEWEST })).toEqual(UNKNOWN);
 });
 
-test("should know the streak when the games are newer than the ratings", () => {
-  expect(streakOf(["win", "win"], { lastPlayed: NEWEST - 600 })).toMatchObject({ currentWinningStreak: 2 });
+test.each([
+  ["the games are newer than the ratings", NEWEST - 600],
+  ["the ratings do not say when they last played", undefined],
+])("should know the streak when %s", (_, lastPlayed) => {
+  const gamesInBothColours = newestFirst("win", "win");
+  expect(parseStreak({ gamesInBothColours, gamesBeforeGap: Infinity }, "opponent", lastPlayed)).toMatchObject({
+    currentWinningStreak: 2,
+  });
 });

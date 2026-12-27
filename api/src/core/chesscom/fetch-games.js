@@ -3,10 +3,13 @@ import { PLATFORM, playerColour, playerUrl } from "./utils.js";
 
 export const MAX_ARCHIVES = 12;
 
+const SHORTEST_GAME_MS = 10_000;
+
 export async function fetchGames(numberOfGames, username, gameType, colour) {
   const { archives = [] } = await (await fetchFromUpstream(PLATFORM, `${playerUrl(username)}/games/archives`)).json();
   const signal = AbortSignal.timeout(timeouts.chesscomGamesMs);
 
+  const isWanted = (game) => game.rules === "chess" && game.time_class === gameType && playerColour(game, username);
   const isOfColour = (game) => playerColour(game, username) === colour;
   const gamesInBothColours = [];
   let gamesBeforeGap = Infinity;
@@ -14,10 +17,9 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
   let lastError = null;
 
   for (const archive of archives.slice(-MAX_ARCHIVES).reverse()) {
-    let archiveGames;
+    let archived;
     try {
-      archiveGames = await fetchArchive(archive, signal);
-      hasLoadedArchive = true;
+      archived = await fetchArchive(archive, signal);
     } catch (err) {
       console.log(`Continuing without ${archive}: ${err.message}`);
       gamesBeforeGap = Math.min(gamesBeforeGap, gamesInBothColours.length);
@@ -28,7 +30,12 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
       continue;
     }
 
-    gamesInBothColours.push(...archiveGames.filter((game) => game.rules === "chess" && game.time_class === gameType));
+    if (!hasLoadedArchive && !(archived.ageMs <= SHORTEST_GAME_MS)) {
+      console.log(`No streak: ${archive} is ${archived.ageMs / 1000} s old`);
+      gamesBeforeGap = 0;
+    }
+    hasLoadedArchive = true;
+    gamesInBothColours.push(...archived.games.filter(isWanted));
     if (gamesInBothColours.filter(isOfColour).length >= numberOfGames) {
       break;
     }
@@ -49,8 +56,9 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
 }
 
 async function fetchArchive(url, signal) {
-  const { games = [] } = await (await fetchFromUpstream(PLATFORM, url, { signal })).json();
-  return games;
+  const response = await fetchFromUpstream(PLATFORM, url, { signal });
+  const { games = [] } = await response.json();
+  return { games, ageMs: Date.parse(response.headers.get("date")) - Date.parse(response.headers.get("last-modified")) };
 }
 
 function isNotFound(err) {

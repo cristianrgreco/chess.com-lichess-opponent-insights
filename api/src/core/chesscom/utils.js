@@ -6,7 +6,7 @@ export function playerUrl(username) {
 }
 
 export function playerColour(game, username) {
-  return game.white.username.toLowerCase() === username.toLowerCase() ? "white" : "black";
+  return ["white", "black"].find((colour) => game[colour].username.toLowerCase() === username.toLowerCase());
 }
 
 export function flipColour(colour) {

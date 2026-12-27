@@ -1,7 +1,7 @@
 import nock from "nock";
 import { fetchGames, MAX_ARCHIVES } from "@/core/chesscom/fetch-games.js";
 import { timeouts, UpstreamError } from "@/core/upstream.js";
-import { createGame } from "../../../support/chesscom.js";
+import { builtSecondsAgo, createGame } from "../../../support/chesscom.js";
 import { stallFetch } from "../../../support/stall-fetch.js";
 
 const ARCHIVES = "/pub/player/opponent/games/archives";
@@ -10,7 +10,7 @@ const archive = (month) => `https://api.chess.com/pub/player/opponent/games/2024
 let chesscom;
 
 beforeEach(() => {
-  chesscom = nock("https://api.chess.com");
+  chesscom = nock("https://api.chess.com").defaultReplyHeaders(builtSecondsAgo(0));
 });
 
 afterEach(() => {
@@ -74,6 +74,16 @@ test("should only return games the player played as the colour", async () => {
   expect(await gamesFrom(3, "opponent", "blitz", "white")).toEqual([games[1]]);
 });
 
+test("should leave out games that neither side played under the player's name", async () => {
+  const games = [game(1, { username: "old-name" }), game(2, { username: "old-name", colour: "black" }), game(3)];
+  chesscom.get(ARCHIVES).reply(200, { archives: [archive(10)] });
+  chesscom.get("/pub/player/opponent/games/2024/10").reply(200, { games });
+
+  const { gamesInBothColours } = await fetchGames(3, "opponent", "blitz", "black");
+
+  expect(gamesInBothColours).toEqual([games[2]]);
+});
+
 test("should not return chess variants", async () => {
   const games = [game(1, { rules: "chess960" }), game(2), game(3, { rules: "crazyhouse" })];
   chesscom.get(ARCHIVES).reply(200, { archives: [archive(10)] });
@@ -131,6 +141,33 @@ test("should only look at the most recent archives", async () => {
 
   expect(games.map((aGame) => aGame.end_time)).toEqual(months.slice(1).reverse());
   expect(gamesBeforeGap).toEqual(Infinity);
+});
+
+describe("when Chess.com answers with a month that it built earlier", () => {
+  test.each([
+    ["no game can have ended since", builtSecondsAgo(10), Infinity],
+    ["a short game can have ended since", builtSecondsAgo(11), 0],
+    ["it does not say when", { "Last-Modified": "" }, 0],
+    [
+      "it was built when asked for, in the format that Chess.com writes",
+      { Date: "Sun, 27 Dec 2026 22:15:57 GMT", "Last-Modified": "Sunday, 27-Dec-2026 22:15:56 GMT+0000" },
+      Infinity,
+    ],
+  ])("should say whether the newest games can be missing when %s", async (_, headers, gamesBeforeGap) => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    chesscom.get(ARCHIVES).reply(200, { archives: [archive(11)] });
+    chesscom.get("/pub/player/opponent/games/2024/11").reply(200, { games: [game(1)] }, headers);
+
+    expect(await fetchGames(60, "opponent", "blitz", "white")).toMatchObject({ gamesBeforeGap });
+  });
+
+  test("should not mind the age of the months before the newest", async () => {
+    chesscom.get(ARCHIVES).reply(200, { archives: [archive(10), archive(11)] });
+    chesscom.get("/pub/player/opponent/games/2024/11").reply(200, { games: [game(2)] });
+    chesscom.get("/pub/player/opponent/games/2024/10").reply(200, { games: [game(1)] }, builtSecondsAgo(90_000));
+
+    expect(await fetchGames(60, "opponent", "blitz", "white")).toMatchObject({ gamesBeforeGap: Infinity });
+  });
 });
 
 describe("when archives cannot be fetched", () => {

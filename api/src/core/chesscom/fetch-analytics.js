@@ -14,12 +14,13 @@ export async function fetchAnalytics(username, gameType, colour) {
   const games = archived.games.map((game) => parseGame(game, colour));
   const accuracies = archived.gamesInBothColours.map((game) => parseAccuracy(game, playerColour(game, username)));
   const performance = stats[`chess_${gameType}`];
+  const lastPlayed = gameType === "daily" ? undefined : performance?.last?.date;
 
   return {
     games: { ...analyseGames(games, ENDING_CODES), accuracy: summariseAccuracy(accuracies) },
     performance: {
       ...parsePerformance(performance, games),
-      ...parseStreak(archived, username, performance?.last?.date),
+      ...parseStreak(archived, username, lastPlayed),
     },
     latestPuzzleRating: parsePuzzleRating(stats),
   };
