@@ -44,6 +44,16 @@ The first read takes about a second, and checking the key moves takes up to five
 - The marks under the chart are the moves being checked, in teal, and those it has finished with, in grey. They're what it's working on, not findings: don't say that one of them stands out, because deeper searches can change that several times before the story.
 - `MOVES_AHEAD` in `insights/src/progress.js` is half the depth that Stockfish typically reached with each number of `NODES`, in 72 positions from recorded games. Measure it again when `NODES` or the engine changes.
 
+## The games page
+
+- Without a username, it asks for one and shows the examples as rows of the list. "No finished games found." only comes once a player's games have been looked for.
+- On phones, the most common mistakes are in one row to swipe. Under each other they filled the screen, so pressing one filtered a list that the player couldn't see.
+- The number beside a filter is how many games would be listed after pressing it, or how many are listed if it's on (`choicesOf`). A chosen mistake counts too, or "Lost 13" stands above a list of four.
+
+## The card's height
+
+The text of a key move's card has room for two lines (`.card__text`), so that its buttons stay in place while the player goes from one key move to the next. The card that the game opens on, the one with "Next time", has no such room, because the user found the empty line above the button wasteful (27 December 2026). Don't remove it from the others: the button would then move in almost half of the steps between key moves.
+
 ## The board and its buttons
 
 - When the board takes moves, it says so: "Your turn" on the card, and words on the board that fade after two seconds. It has no frame, because the user didn't like a teal one. A move is marked with a check or a cross as well as a colour.

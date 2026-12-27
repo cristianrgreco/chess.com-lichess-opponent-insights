@@ -20,22 +20,27 @@ export const FILTERS = Object.keys(READERS);
 export const readChosen = (query) =>
   Object.fromEntries([...FILTERS, "pattern", "sort"].map((name) => [name, query.get(name)]));
 
-const matches = (game, chosen, except) =>
-  FILTERS.every((filter) => filter === except || !chosen[filter] || READERS[filter](game) === chosen[filter]);
+const hasPattern = (story, pattern) => Boolean(story) && patternOf(story) === pattern;
+const matches = (game, chosen, storyOf) =>
+  FILTERS.every((filter) => !chosen[filter] || READERS[filter](game) === chosen[filter]) &&
+  (!chosen.pattern || hasPattern(storyOf(game), chosen.pattern));
 
-export function choicesOf(games, chosen, filter) {
-  const rest = games.filter((game) => matches(game, chosen, filter));
+export const changesOf = (filter, value) => ({
+  [filter]: value,
+  ...(filter === "result" && { ending: null, pattern: null }),
+});
+
+export function choicesOf(games, chosen, filter, storyOf) {
+  const countWith = (value) => {
+    const next = value === chosen[filter] ? chosen : { ...chosen, ...changesOf(filter, value) };
+    return games.filter((game) => matches(game, next, storyOf)).length;
+  };
   const present = new Set(games.map(READERS[filter]));
-  return ORDERS[filter]
-    .filter((value) => present.has(value))
-    .map((value) => ({ value, count: rest.filter((game) => READERS[filter](game) === value).length }));
+  return ORDERS[filter].filter((value) => present.has(value)).map((value) => ({ value, count: countWith(value) }));
 }
 
 export function applyFilters(games, chosen, storyOf) {
-  const shown = games.filter((game) => {
-    if (!matches(game, chosen)) return false;
-    return !chosen.pattern || (storyOf(game) && patternOf(storyOf(game)) === chosen.pattern);
-  });
+  const shown = games.filter((game) => matches(game, chosen, storyOf));
   if (chosen.sort !== "lessons") return shown;
   const cost = (game) => (storyOf(game) ? costOf(storyOf(game)) : -1);
   return shown.toSorted((a, b) => cost(b) - cost(a));

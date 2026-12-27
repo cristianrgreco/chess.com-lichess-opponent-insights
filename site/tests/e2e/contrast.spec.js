@@ -32,9 +32,12 @@ for (const colorScheme of ["light", "dark"]) {
   test.describe(`in ${colorScheme} mode, text is readable`, () => {
     test.use({ colorScheme });
 
-    test("on the home, about and privacy pages", async ({ page }) => {
+    test("on the home, about and privacy pages, and on the games page without a username", async ({ page }) => {
       await page.goto("/?lang=en");
       await expect(page.locator(".example")).toHaveCount(3);
+      await isReadable(page);
+      await page.goto("/games?lang=en");
+      await expect(rows(page)).toHaveCount(3);
       await isReadable(page);
       await page.goto("/about?lang=en");
       await isReadable(page);

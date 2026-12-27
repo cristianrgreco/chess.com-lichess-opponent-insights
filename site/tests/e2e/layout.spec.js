@@ -1,6 +1,6 @@
 import { createText } from "../../src/text/index.js";
 import { addressOf, card, expect, gameCalled, heading, holdEngine, isExplained, test } from "./fixtures.js";
-import { LISTED, rememberPlayer, rows, showChesscomGames, showGames } from "./player-games.js";
+import { everythingRead, LISTED, rememberPlayer, rows, showChesscomGames, showGames } from "./player-games.js";
 
 const overflowing = (page) =>
   page.evaluate(() =>
@@ -135,6 +135,25 @@ test("uses the page's whole width for the list and the patterns", async ({ page 
   const width = await widthOf(".header");
   expect(await widthOf(".patterns")).toEqual(width);
   expect(await widthOf(".game-row")).toEqual(width);
+});
+
+test("keeps the most common mistakes in one row on phones, so that a game shows without scrolling", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await showChesscomGames(page, [...LISTED, "chesscom-061", "chesscom-000", "chesscom-033"]);
+  await rememberPlayer(page);
+  await page.goto("/games?lang=en");
+  await everythingRead(page);
+
+  const mistakes = page.locator(".pattern");
+  expect(await mistakes.count()).toBeGreaterThan(1);
+  const tops = await mistakes.evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().top));
+  expect(new Set(tops).size).toEqual(1);
+  await expect(rows(page).first()).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toEqual(390);
+  await mistakes.last().click();
+  await expect(mistakes.last()).toBeInViewport({ ratio: 0.99 });
 });
 
 test("shows an outline while the games load, with the rows where they'll be", async ({ page }) => {

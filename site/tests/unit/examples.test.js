@@ -7,8 +7,8 @@ import { analyseRecorded } from "../../../insights/tests/support/recorded-analys
 const idOf = ({ address }) => address.match(/^\/\w+\/([\w-]+)/)[1];
 
 test.each(EXAMPLES.map((example) => [idOf(example), example]))(
-  "the home page says what the site says about %s",
-  async (id, { headline, why, arrow, outcome, move, before, after, fen }) => {
+  "the examples say what the site says about %s",
+  async (id, { headline, why, arrow, outcome, move, before, after, fen, chances }) => {
     const { game, analysis } = await analyseRecorded(id);
     const turn = turnOf(analysis);
 
@@ -20,6 +20,7 @@ test.each(EXAMPLES.map((example) => [idOf(example), example]))(
     }
     expect(outcome).toEqual(game.result === "drew" ? "drew" : `row_${game.result}_${game.ending}`);
     expect(arrow).toEqual(arrowOf(turn));
+    expect(chances).toEqual(analysis.chances.map(Math.round));
     expect({ move, before, after, fen }).toEqual({
       move: moveName(game, turn.ply),
       before: Math.round(turn.before),
