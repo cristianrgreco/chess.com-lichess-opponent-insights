@@ -1,3 +1,5 @@
+import { isInstalled } from "@/shared/installed.js";
+
 const API = "https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod";
 
 export class ApiError extends Error {
@@ -7,7 +9,9 @@ export class ApiError extends Error {
   }
 }
 
-export function fetchUserAnalytics(platform, opponent, opponentColour, gameType, accessToken, signal) {
+export async function fetchUserAnalytics(platform, opponent, opponentColour, gameType, accessToken, signal) {
+  if (!(await isInstalled())) throw new Error("The extension was turned off or removed");
+
   const params = new URLSearchParams({ platform, username: opponent, gameType, colour: opponentColour });
   const options = { signal };
   if (accessToken) {

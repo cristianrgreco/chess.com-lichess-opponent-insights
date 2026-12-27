@@ -26,6 +26,12 @@
     "service_worker": "src/background/main.js",
     "type": "module"
   },
+  "web_accessible_resources": [
+    {
+      "resources": ["icons/logo_128x128.png"],
+      "matches": ["https://lichess.org/*", "https://www.chess.com/*"]
+    }
+  ],
   "permissions": ["identity", "offscreen", "storage"],
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"

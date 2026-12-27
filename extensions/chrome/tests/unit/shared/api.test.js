@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import { ApiError, fetchUserAnalytics } from "@/shared/api.js";
+import { CHROME_AFTER_AN_UPDATE } from "../chrome-after-an-update.js";
 
 const API = "https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod";
 
@@ -8,10 +9,6 @@ beforeEach(() => {
     "fetch",
     vi.fn(async () => new Response(JSON.stringify({ ok: true }))),
   );
-});
-
-afterEach(() => {
-  vi.unstubAllGlobals();
 });
 
 test("fetches user analytics with URL-encoded parameters", async () => {
@@ -37,4 +34,17 @@ test("rejects with the response status when a request fails", async () => {
 
   expect(error).toBeInstanceOf(ApiError);
   expect(error.status).toEqual(401);
+});
+
+test("sends nothing about the opponent once the extension was turned off or removed", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("chrome", CHROME_AFTER_AN_UPDATE);
+  fetch.mockRejectedValue(new TypeError("Failed to fetch"));
+
+  const lookup = expect(fetchUserAnalytics("chesscom", "opponent", "white", "blitz")).rejects.toThrow();
+  await vi.runAllTimersAsync();
+  await lookup;
+
+  expect(fetch.mock.calls.filter(([url]) => url.startsWith(API))).toEqual([]);
+  vi.useRealTimers();
 });

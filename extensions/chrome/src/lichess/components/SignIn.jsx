@@ -1,8 +1,7 @@
-import logo from "../../../icons/logo_128x128.png";
 import { CONNECTION } from "@/lichess/hooks/useLichessAuth.js";
 import { t } from "@/shared/i18n.js";
+import { LOGO_URL } from "@/shared/installed.js";
 
-const LOGO_URL = chrome.runtime.getURL(logo);
 const MESSAGES = {
   [CONNECTION.connect]: {
     title: t("connectTitle"),

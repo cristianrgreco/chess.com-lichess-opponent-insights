@@ -8,6 +8,7 @@ import {
   readJson,
   routeModifiedPage,
   test,
+  turnOffExtension,
   updateExtension,
 } from "./fixtures.js";
 import {
@@ -371,17 +372,28 @@ test("follows one opponent after another, and only looks up players", async ({ p
     .toEqual(["OpponentName", "AnotherOpponent"]);
 });
 
-test("still opens and follows the opponents after the extension is updated", async ({ page, serviceWorker }) => {
+test("still opens and follows the opponents after the extension is updated", async ({ page, context }) => {
   const panel = panelWithInsights(page);
   await page.goto(CHESSCOM_GAME_URL);
   await expect(panel).toHaveAttribute("data-open", "true");
 
-  await updateExtension(serviceWorker);
+  await updateExtension(context);
 
   await panel.locator(".ca_chesscom__handle").click();
   await expect(panel).toHaveAttribute("data-open", "false");
   await meet(page, "AnotherOpponent");
   await expect(panel.locator("h1")).toHaveText("AnotherOpponent");
+});
+
+test("goes away and looks nobody up once the extension is turned off", async ({ page, context, api }) => {
+  await page.goto(CHESSCOM_GAME_URL);
+  await expect(panelWithInsights(page)).toBeVisible();
+
+  await turnOffExtension(context);
+  await meet(page, "AnotherOpponent");
+
+  await expect(page.locator(".ca_panel")).toHaveCount(0);
+  expect(api.requestsTo("/user-analytics").map(({ params }) => params.username)).toEqual(["OpponentName"]);
 });
 
 test("keeps the bars of lopsided openings and endings inside their columns", async ({ page, api }) => {

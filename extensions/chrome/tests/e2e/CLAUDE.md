@@ -11,7 +11,7 @@ The pages in `pages` copy the sites' base styles. If a site changes, update the 
 - The Lichess page here has a 340px column, which is too narrow for the card's title to go beside the board. Pass `width: LICHESS_WIDEST_COLUMN` to test that layout.
 - An outline has the same headings, labels and classes as the insights, so a test can't wait for those. Wait for `loadedPanel`, which looks for the ratings.
 - Signed out, the Lichess panel sends no requests at all, so a test that expects no request must sign in first with `setLichessAccessToken`.
-- `updateExtension` leaves the extension off, because Chromium only turns it on again in developer mode. So it shows what happens on a page that was already open, but a page opened after it has no panel.
+- `chrome.runtime.reload()` leaves the extension off here, because Chromium only turns it on again in developer mode. So use `updateExtension` for an update, and `turnOffExtension` for the other.
 - Each test loads a copy of the build with only one language in it, set with `test.use({ extensionLanguage: "ru" })`, because Chromium on macOS ignores language flags.
 - `longest-phrases.spec.js` widens the text to match the sites' fonts, which are wider than the ones here.
 - Judge `longest-phrases.spec.js` by its run in Docker: with macOS's fonts, the Russian number of positions wraps on Lichess while the game is read. Its longest tests take half of their 30 seconds even on a free computer, so if they time out, add `--workers 4`.
