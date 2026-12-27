@@ -14,6 +14,7 @@ export const CHESSCOM_GAME_URL = "https://www.chess.com/game/live/123456789";
 
 export const LIVE_CHESSCOM_GAME_URL = "https://www.chess.com/game/live/189582245626";
 export const LIVE_LICHESS_URL = process.env.LICHESS_GAME_URL ?? "https://lichess.org/tv";
+export const FINISHED_LICHESS_URL = "https://lichess.org/q7ZvsdUF";
 
 export const fixture = (...segments) => path.join(import.meta.dirname, ...segments);
 export const readJson = (...segments) => JSON.parse(fs.readFileSync(fixture(...segments), "utf8"));
@@ -173,6 +174,15 @@ export function turnSpectatorIntoPlayer() {
     if (!document.querySelector("#user_tag")) {
       document.body.insertAdjacentHTML("afterbegin", '<a id="user_tag" href="/@/Spectator" hidden>Spectator</a>');
     }
+  });
+}
+
+export function turnVisitorIntoPlayerOfFinishedGame() {
+  document.addEventListener("DOMContentLoaded", () => {
+    const player = document.querySelector(".analyse__side .game__meta .player .user-link");
+    if (!player) return;
+    const name = player.getAttribute("href").split("/").pop();
+    document.body.insertAdjacentHTML("afterbegin", `<a id="user_tag" href="/@/${name}" hidden>${name}</a>`);
   });
 }
 

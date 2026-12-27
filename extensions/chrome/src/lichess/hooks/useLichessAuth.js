@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { forgetAccessToken, lastsLongEnough, readAccessToken } from "@/lichess/access-token.js";
 
 export const CONNECTION = {
-  checking: "checking",
   connect: "connect",
   waiting: "waiting",
   refused: "refused",
@@ -11,40 +11,33 @@ export const CONNECTION = {
 
 const toConnected = ({ value }) => ({ state: CONNECTION.connected, accessToken: value });
 
-async function ask(message) {
+export async function findConnection() {
+  const accessToken = await readAccessToken();
+  if (!accessToken) return { state: CONNECTION.connect };
+  return lastsLongEnough(accessToken) ? toConnected(accessToken) : { state: CONNECTION.expired };
+}
+
+async function signIn(user) {
   try {
-    return (await chrome.runtime.sendMessage(message)) ?? {};
+    return await chrome.runtime.sendMessage({ action: "AUTH_LICHESS", payload: { user } });
   } catch (err) {
     console.log("Couldn't reach the background script", err);
-    return {};
+    return null;
   }
 }
 
-export default function useLichessAuth({ user }) {
-  const [connection, setConnection] = useState({ state: CONNECTION.checking });
-
-  useEffect(() => {
-    let isCurrent = true;
-    ask({ action: "GET_LICHESS_ACCESS_TOKEN" }).then(({ accessToken, expired }) => {
-      if (!isCurrent) return;
-      setConnection(
-        accessToken ? toConnected(accessToken) : { state: expired ? CONNECTION.expired : CONNECTION.connect },
-      );
-    });
-    return () => {
-      isCurrent = false;
-    };
-  }, []);
+export default function useLichessAuth({ user, savedConnection }) {
+  const [connection, setConnection] = useState(savedConnection);
 
   async function connect() {
     setConnection({ state: CONNECTION.waiting });
-    const { accessToken } = await ask({ action: "AUTH_LICHESS", payload: { user } });
-    setConnection(accessToken ? toConnected(accessToken) : { state: CONNECTION.refused });
+    const answer = await signIn(user);
+    setConnection(answer?.accessToken ? toConnected(answer.accessToken) : { state: CONNECTION.refused });
   }
 
   function expire() {
     setConnection({ state: CONNECTION.expired });
-    ask({ action: "CLEAR_LICHESS_ACCESS_TOKEN" });
+    forgetAccessToken();
   }
 
   return { connection: connection.state, accessToken: connection.accessToken, connect, expire };

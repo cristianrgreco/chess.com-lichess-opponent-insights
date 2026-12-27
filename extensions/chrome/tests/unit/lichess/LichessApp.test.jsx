@@ -1,6 +1,7 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import LichessApp from "@/lichess/LichessApp.jsx";
+import { CONNECTION } from "@/lichess/hooks/useLichessAuth.js";
 import * as api from "@/shared/api.js";
 import { ApiError } from "@/shared/api.js";
 import { createAnalytics, createAnalyticsWithoutGames, createOpening } from "../../analytics.js";
@@ -25,13 +26,14 @@ let resizeTo;
 vi.stubGlobal(
   "ResizeObserver",
   class {
-    constructor(callback) {
-      this.callback = callback;
+    constructor(onResize) {
+      resizeTo = (newWidth) =>
+        act(async () => {
+          width = newWidth;
+          onResize();
+        });
     }
-    observe() {
-      resizeTo = (newWidth) => act(async () => this.callback([{ contentRect: { width: newWidth } }]));
-      this.callback([{ contentRect: { width } }]);
-    }
+    observe() {}
     disconnect() {}
   },
 );
@@ -44,7 +46,8 @@ function createBackground() {
   };
 }
 
-const openPanel = () => render(<LichessApp gameInfo={gameInfo} />);
+const openPanel = (savedConnection, savedTab = null) =>
+  act(async () => render(<LichessApp gameInfo={gameInfo} savedConnection={savedConnection} savedTab={savedTab} />));
 
 beforeEach(() => {
   width = 316;
@@ -56,11 +59,11 @@ beforeEach(() => {
     storage: { sync: storage },
   });
   api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
-  openPanel();
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => ({ width }));
 });
 
-const signIn = () => background.answer("GET_LICHESS_ACCESS_TOKEN", { accessToken: { value: "token" } });
-const signOut = ({ expired = false } = {}) => background.answer("GET_LICHESS_ACCESS_TOKEN", { expired });
+const signIn = (savedTab) => openPanel({ state: CONNECTION.connected, accessToken: "token" }, savedTab);
+const signOut = ({ expired = false } = {}) => openPanel({ state: expired ? CONNECTION.expired : CONNECTION.connect });
 const tab = (name) => screen.getByRole("tab", { name });
 const openTab = (name) => act(async () => tab(name).click());
 const selectedTab = () => screen.getByRole("tab", { selected: true }).textContent;
@@ -69,12 +72,6 @@ const visibleTiles = () =>
 const tiles = (tone) => document.querySelectorAll(`.ca_tile--${tone}`).length;
 
 describe("signing in", () => {
-  test("doesn't ask to sign in before knowing whether it is needed", () => {
-    expect(screen.queryByRole("button", { name: /connect/i })).not.toBeInTheDocument();
-    expect(screen.getByText("Looking up their games")).toBeInTheDocument();
-    expect(background.sendMessage).toHaveBeenCalledWith({ action: "GET_LICHESS_ACCESS_TOKEN" });
-  });
-
   test("previews the tabs when there is no access token", async () => {
     await signOut();
 
@@ -120,11 +117,12 @@ describe("signing in", () => {
   });
 
   test("asks to reconnect when Lichess rejects the access token", async () => {
+    storage.items.lichessAccessToken = '{"value":"token"}';
     api.fetchUserAnalytics.mockRejectedValue(new ApiError(401));
     await signIn();
 
     expect(screen.getByRole("heading", { name: "Time to reconnect" })).toBeInTheDocument();
-    expect(background.sendMessage).toHaveBeenCalledWith({ action: "CLEAR_LICHESS_ACCESS_TOKEN" });
+    expect(storage.items).toEqual({});
   });
 
   test("offers to try again on a page left open while the extension was updated", async () => {
@@ -225,28 +223,15 @@ describe("tabs", () => {
     ]);
   });
 
-  test("opens the last used tab on the next page", async () => {
-    await signIn();
-    await openTab("Endings");
-    cleanup();
+  test.each([
+    ["the last used tab", "ENDINGS", "Endings"],
+    ["the results when the last used tab, STATS, no longer exists", "STATS", "Results"],
+    ["the results when the last used tab, NOTES, no longer exists", "NOTES", "Results"],
+  ])("opens %s", async (_, savedTab, name) => {
+    await signIn(savedTab);
 
-    openPanel();
-    await signIn();
-
-    expect(selectedTab()).toEqual("Endings");
+    expect(selectedTab()).toEqual(name);
   });
-
-  test.each(["STATS", "NOTES"])(
-    "shows the results when the remembered tab is %s, which no longer exists",
-    async (key) => {
-      cleanup();
-      storage.items.preferences = JSON.stringify({ currentTab: key });
-      openPanel();
-      await signIn();
-
-      expect(selectedTab()).toEqual("Results");
-    },
-  );
 
   test("moves between tabs with the arrow keys", async () => {
     await signIn();

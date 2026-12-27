@@ -9,7 +9,7 @@ Both sites may show a bot check to automated browsers. If one appears, the user 
 
 ## Run it
 
-1. Tell the user that two browser windows will open, one after the other, and ask them to complete any "Verify you are human" check. They have five minutes per window.
+1. Tell the user that a few browser windows will open, one after the other, and ask them to complete any "Verify you are human" check. They have five minutes per window.
 2. From `extensions/chrome`, run this in the background:
 
    ```bash
@@ -37,6 +37,7 @@ For real data from other players, such as players with few, many or unrated game
 
 - **Chess.com:** a finished public game, with the panel open in two window heights and both themes. First comes the outline that shows while the games load, in both themes.
 - **Chess.com, from one game to the next:** in the normal layout, Theatre and Focus modes, the test gives the real board two games in a row, with the same call as Chess.com's own code (`createGame`), and expects each opponent, speed and card. The signed-in player and the opponents' statistics are made up.
+- **Lichess's analysis page:** the card beside a public finished game, once Lichess has replaced the column that it's in. The test puts one of the players' names where Lichess has the signed-in player's.
 - **Lichess:** a live game on Lichess TV, with every tab in two window widths, both while the games load and after, and all three themes. The test marks the page as the viewer's own game, so no account is needed. Lichess TV opens the next game as soon as one ends, so the test ignores that once the panel has loaded (`ignoreNavigation`).
 
 After a reload, Lichess shows a finished game to its two players as the usual game page, with the whole panel. At the game's short address they get an analysis page, where only the card appears, and everyone else gets that page without the extension. To check on one of the user's own finished games, set `LICHESS_GAME_URL` to the link they give you, and have them sign in to Lichess in the window and open the link again. Don't commit the link: the long form identifies the player.
