@@ -25,5 +25,5 @@ export default function usePanelOpen({ hasInsights }) {
     store("local", PANEL_OPEN, !open);
   }
 
-  return { open, openWhileLoading, togglePanel };
+  return { open, openWhileLoading, staysClosed: (choice ?? savedOpen) === false, togglePanel };
 }
