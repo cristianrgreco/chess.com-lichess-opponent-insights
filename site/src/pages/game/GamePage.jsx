@@ -110,8 +110,9 @@ function FetchedGame({ site, id, username, side }) {
     setAttempt(attempt + 1);
   }
 
-  if (game) return <ReadyGame game={game} />;
-  if (!problem) return <Reading game={{ ...NOT_FETCHED, site, side: side ?? "white" }} />;
+  const fetching = <Reading game={{ ...NOT_FETCHED, site, side: side ?? "white" }} />;
+  if (game) return <ReadyGame game={game} meanwhile={fetching} />;
+  if (!problem) return fetching;
   return (
     <Message
       title={t(`problem_${problem}`)}
@@ -153,7 +154,7 @@ function GameLine({ game, isExample }) {
   );
 }
 
-function ReadyGame({ game, isFromCard = false, focus = null, isExample = false }) {
+function ReadyGame({ game, isFromCard = false, focus = null, isExample = false, meanwhile = null }) {
   const { t, tCount } = useText();
   const line = <GameLine game={game} isExample={isExample} />;
 
@@ -174,13 +175,14 @@ function ReadyGame({ game, isFromCard = false, focus = null, isExample = false }
     );
   }
   const key = `${game.site}/${game.id}/${game.side}`;
-  return <AnalysedGame key={key} game={game} line={line} isFromCard={isFromCard} focus={focus} />;
+  return <AnalysedGame key={key} game={game} line={line} isFromCard={isFromCard} focus={focus} meanwhile={meanwhile} />;
 }
 
-function AnalysedGame({ game, line, isFromCard, focus }) {
+function AnalysedGame({ game, line, isFromCard, focus, meanwhile }) {
   const { t } = useText();
   const analysis = useFillingBar(useAnalysis(game, { startsWithHook: isFromCard, focus }));
 
+  if (analysis.phase === "recalling") return meanwhile;
   if (analysis.phase === "failed") return <Message title={t("problem_engine")}>{t("problem_engineWhy")}</Message>;
   if (analysis.phase === "reading") {
     return <Reading game={game} line={line} chances={analysis.chances} focus={focus} deeper={analysis} />;

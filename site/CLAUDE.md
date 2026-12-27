@@ -41,6 +41,17 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 - `sharesRead` is a store of its own so that Stockfish's reports, many for each game, render the bar and not the whole list.
 - A row only dims, with an eye on its board, once the player has opened that game. The eye becomes a check when the game has nothing left to teach (`isAllLearned`). That's enough: don't add counts such as "2 of 5", or a filter, because they would make the list look like homework.
 
+## What's kept of a game
+
+`src/library/analyses.js` reads games and keeps what was found, for the game's page and the background. Don't save or show a story anywhere else, or the list and the page disagree about the same game.
+
+- A story that isn't the whole analysis has the phase `explaining`, never `complete`: "Next game", the check in the list and the end of "Working out why…" all go by it. `analyseGame` says `complete` even for `onlyTheStory`, and older versions saved stories like that, so `analyse` and `readAnalysis` put it right.
+- The game's page shows what the library has from the first frame. When the library doesn't list the game, the browser's storage is asked first, and until it answers, a few milliseconds later, the page stays empty or keeps saying that it's getting the game. "Reading your game" used to flash there, and the page jumped.
+- A card's link has to open on its move, so a kept analysis without that move isn't shown first (`hasCardsMove`).
+- If the engine fails once there's a story, the story stays (`interrupted`), without "Working out why…".
+- Every change in the library renders `GameView` again, and there are several as a page opens. So anything in it that plays out moves needs `useMemo`, as in `useNextInsight`: without it, a game that's already read took half a second to open on a slow phone.
+- A closed tab keeps its story but not what was explained after it, nor the answers of a game without a story: it's gone before the browser's storage has opened.
+
 ## While a game is read
 
 The first read takes about a second, and checking the key moves takes up to five more, longest in close games. The user saw the bar full and wondered what was still going on (24 December 2026), so the bar only fills when the story is ready. The first read gets 20% of it, as on the extension's card (`shareRead`): with 70%, it raced ahead and then crawled. The story waits a quarter of a second for the bar to fill (`useFillingBar`), because it looked cut off otherwise (27 December 2026).

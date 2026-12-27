@@ -15,7 +15,7 @@ import { answerObjection, askForLine, bestLineOf, continueFrom, replyLineOf } fr
 import { compareMaterial } from "@/game/material.js";
 import { isPlain, slipBehindSuccess, turnOf } from "@/game/moments.js";
 import { canContinueFrom } from "@/game/puzzle.js";
-import { insightKeyOf, isAllLearned, nextInsight, quizOf } from "@/game/quiz.js";
+import { insightKeyOf, quizOf } from "@/game/quiz.js";
 import {
   chanceShown,
   clocksAt,
@@ -31,6 +31,7 @@ import {
 import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
 import { PointerContext } from "@/hooks/usePointer.js";
 import { navigate } from "@/hooks/useLocation.js";
+import { useNextInsight } from "@/hooks/useNextInsight.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
 import { readLearned, saveFinished, saveLearned } from "@/storage/saved.js";
@@ -94,8 +95,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
     setView((current) => (current === chosenView ? showLine(view, startLine(line)) : current));
   }
 
-  const insight = nextInsight(game, analysis, new Set(learned).add(insightKeyOf(moment)));
-  const isFinished = isAllLearned(game, analysis, learned);
+  const { insight, isFinished } = useNextInsight(game, analysis, { moment, learned });
   useEffect(() => {
     if (isFinished) saveFinished(game);
   }, [isFinished, game]);

@@ -1,11 +1,10 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { BAR_FILLS_MS } from "@insights/progress.js";
-
-const STORY_PHASES = ["explaining", "complete"];
+import { hasStory } from "@/library/analyses.js";
 
 export function useFillingBar(analysis) {
   const [shown, setShown] = useState(analysis);
-  const isFilling = shown.phase === "reading" && shown.read > 0 && STORY_PHASES.includes(analysis.phase);
+  const isFilling = shown.phase === "reading" && shown.read > 0 && hasStory(analysis);
   if (!isFilling && shown !== analysis) setShown(analysis);
 
   const showStory = useEffectEvent(() => setShown(analysis));

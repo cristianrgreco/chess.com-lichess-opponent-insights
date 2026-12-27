@@ -9,6 +9,7 @@ import {
   showGames,
   status,
 } from "./player-games.js";
+import { answerOnlyTheStory } from "./recorded-engine.js";
 
 const boardsAsking = (page) => page.locator(".player-pill__squares--asking");
 
@@ -65,6 +66,32 @@ test("shows the games, their headlines and patterns at once on the next visit, a
 
   await rows(page).first().click();
   await expect(title(page)).toHaveText(headline);
+});
+
+test("keeps the story of a game that was left before the rest was explained, and opens on it", async ({ page }) => {
+  const headline = "Winning twice, then lost";
+  await answerOnlyTheStory(page, "chesscom-031");
+  await showChesscomGames(page, ["chesscom-031"]);
+  await rememberPlayer(page);
+  await page.goto(addressOf({ ...gameCalled("chesscom-031"), id: "1" }));
+  await expect(title(page)).toHaveText(headline);
+  await expect(page.getByText("Working out why…")).toBeVisible();
+  await page.route("**/engine/**", () => {});
+
+  await page.getByRole("link", { name: "Your games", exact: true }).click();
+  await expect(rows(page).first()).toContainText(headline);
+  await page.reload();
+  await expect(rows(page).first()).toContainText(headline);
+  await page.evaluate(() => {
+    window.titles = [];
+    const observer = new MutationObserver(() => window.titles.push(document.querySelector("h1")?.textContent));
+    observer.observe(document.body, { subtree: true, childList: true });
+  });
+  await rows(page).first().click();
+
+  await expect(title(page)).toHaveText(headline);
+  await expect(page.getByText("Working out why…")).toBeVisible();
+  expect(await page.evaluate(() => window.titles)).not.toContain("Reading your game");
 });
 
 test("says which games the player has viewed, and not which ones have been read", async ({ page }) => {
