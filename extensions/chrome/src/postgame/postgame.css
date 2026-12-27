@@ -159,12 +159,12 @@
 .ca_postgame--outline p {
   display: grid;
   align-content: start;
-  gap: 8px;
 }
 
 .ca_postgame__progress {
   display: block;
   height: 6px;
+  margin: 2px 0 6px;
   overflow: hidden;
   border-radius: 3px;
   background: var(--ca-field);
@@ -176,6 +176,10 @@
   border-radius: 3px;
   background: var(--ca-win);
   transition: width 200ms ease-out;
+}
+
+.ca_postgame__step {
+  text-wrap: balance;
 }
 
 .ca_postgame__looked {

@@ -28,6 +28,14 @@ const LICHESS_WIDE_COLUMNS = [345, 350];
 const LICHESS_COLUMN_WIDTHS = [212, 218, 274, 307, 340, ...LICHESS_WIDE_COLUMNS];
 const EXTRA_WIDTH_OF_THE_SITES_FONTS = { lichess: "0.4px", chesscom: "0.6px" };
 
+const READING_STEPS = [
+  { read: 151, total: 153, looked: 1_520_000 },
+  { movesAhead: 10, looked: 5_430_000 },
+  { move: 126, movesAhead: 10, looked: 12_340_000 },
+];
+
+const hundredthsOfAMillion = (count) => (count / 1_000_000).toFixed(2).split(".")[1];
+
 const createAccurateOpening = (name, results) => createOpening(name, { ...results, accuracy: 100 });
 const otherOpenings = (length, totals) =>
   Array.from({ length }, (_, i) => createAccurateOpening(`Opening ${String.fromCharCode(65 + i)}`, totals));
@@ -264,29 +272,40 @@ for (const extensionLanguage of LANGUAGES) {
       );
     });
 
+    test("fit on Chess.com while Stockfish reads the game, without moving the button", async ({
+      page,
+      serviceWorker,
+    }) => {
+      const tellProgress = await holdAnalysis(serviceWorker);
+      await page.goto(CHESSCOM_GAME_URL);
+      await widenText(page, "chesscom");
+      const panel = page.locator(".ca_chesscom");
+      await expect(panel.locator(".ca_score")).toBeVisible();
+      await finishChesscomGame(page, ANY_GAME);
+      const button = panel.locator(".ca_postgame__blank-button");
+      const before = await button.boundingBox();
+
+      for (const progress of READING_STEPS) {
+        await tellProgress(progress);
+        await expect(panel.locator(".ca_postgame__looked")).toContainText(hundredthsOfAMillion(progress.looked));
+        expect(await button.boundingBox()).toEqual(before);
+        await expectTextToFit(panel.locator(".ca_postgame"), { mayWrap: true });
+      }
+    });
+
     test("fit on Lichess while Stockfish reads the game", async ({ page, serviceWorker }) => {
       const starting = readMessages(extensionLanguage).postgameStarting.message;
       await setLichessAccessToken(serviceWorker);
-      await serviceWorker.evaluate(() => {
-        chrome.runtime.sendMessage = ({ payload }) => {
-          self.tellProgress = (progress) =>
-            chrome.tabs.sendMessage(payload.tabId, { action: "POSTGAME_PROGRESS", ...progress });
-          return new Promise(() => {});
-        };
-      });
+      const tellProgress = await holdAnalysis(serviceWorker);
       await openLichessGame(page, ANY_GAME);
       await widenText(page, "lichess");
       await finishLichessGame(page, ANY_GAME);
       const panel = page.locator(".ca_lichess");
       const outline = panel.locator(".ca_postgame[role='status']");
       await expect(outline).toBeVisible();
-      await expect.poll(() => serviceWorker.evaluate(() => typeof self.tellProgress)).toEqual("function");
 
-      for (const progress of [
-        { read: 151, total: 153, looked: 1_520_000 },
-        { checking: 6, looked: 12_340_000 },
-      ]) {
-        await serviceWorker.evaluate((sent) => self.tellProgress(sent), progress);
+      for (const progress of READING_STEPS) {
+        await tellProgress(progress);
         await expect(outline.locator(".ca_postgame__step")).not.toHaveText(starting);
         for (const width of LICHESS_COLUMN_WIDTHS) {
           await setColumnWidthAndSettle(page, width);
@@ -402,4 +421,18 @@ for (const extensionLanguage of LANGUAGES) {
       });
     }
   });
+}
+
+async function holdAnalysis(serviceWorker) {
+  await serviceWorker.evaluate(() => {
+    chrome.runtime.sendMessage = ({ payload }) => {
+      self.tellProgress = (progress) =>
+        chrome.tabs.sendMessage(payload.tabId, { action: "POSTGAME_PROGRESS", ...progress });
+      return new Promise(() => {});
+    };
+  });
+  return async (progress) => {
+    await expect.poll(() => serviceWorker.evaluate(() => typeof self.tellProgress)).toEqual("function");
+    await serviceWorker.evaluate((sent) => self.tellProgress(sent), progress);
+  };
 }

@@ -30,36 +30,30 @@ async function renderOutline(language) {
   return { tell, shown, counted };
 }
 
-const STEPS = {
-  en: ["Starting Stockfish", "Move 12 of 28", "Checking 6 moves", "Checking 2 moves", "Checking 1 move"],
-  ru: ["Запускаем Stockfish", "Ход 12 из 28", "Проверяем 6 ходов", "Проверяем 2 хода", "Проверяем 1 ход"],
-};
-
-test.each(LANGUAGES)("says how far Stockfish has got in %s", async (language) => {
-  const { tell, shown } = await renderOutline(language);
-  const all = [shown()];
-
-  for (const progress of [
-    { read: 25, total: 57, checking: 0, share: 0.091 },
-    { read: 57, total: 57, checking: 6, share: 0.4 },
-    { read: 57, total: 57, checking: 2, share: 0.65 },
-    { read: 57, total: 57, checking: 1, share: 0.8 },
-  ]) {
-    tell(progress);
-    all.push(shown());
-  }
-
-  expect(all.map(([text]) => text)).toEqual(STEPS[language]);
-  expect(all.map(([, width]) => width)).toEqual(["0%", "9%", "40%", "65%", "80%"]);
-});
-
 const COUNTS = { en: "3.81", ru: "3,81" };
 
-test.each(LANGUAGES)("counts the positions in the website's words in %s", async (language) => {
-  const { tell, counted } = await renderOutline(language);
+test.each(LANGUAGES)("says how far Stockfish has got, in the website's words, in %s", async (language) => {
+  const website = createText(language).t;
+  const { tell, shown, counted } = await renderOutline(language);
+  const starting = shown();
   expect(counted()).toEqual("");
 
-  tell({ read: 57, total: 57, checking: 2, share: 0.78, looked: 3_810_000 });
+  const all = [
+    { read: 25, total: 57, move: null, movesAhead: null, share: 0.091 },
+    { read: 57, total: 57, move: null, movesAhead: 7, share: 0.4 },
+    { read: 57, total: 57, move: 20, movesAhead: 9, share: 0.65 },
+    { read: 57, total: 57, move: 20, movesAhead: 10, share: 0.8, looked: 3_810_000 },
+  ].map((progress) => {
+    tell(progress);
+    return shown();
+  });
 
-  expect(counted()).toEqual(createText(language).t("lookedAt", { looked: COUNTS[language] }));
+  expect(starting[1]).toEqual("0%");
+  expect(all).toEqual([
+    [website("readingMove", { move: 12, total: 28 }), "9%"],
+    [website("movesAhead", { movesAhead: 7 }), "40%"],
+    [website("moveAhead", { move: 20, movesAhead: 9 }), "65%"],
+    [website("moveAhead", { move: 20, movesAhead: 10 }), "80%"],
+  ]);
+  expect(counted()).toEqual(website("lookedAt", { looked: COUNTS[language] }));
 });

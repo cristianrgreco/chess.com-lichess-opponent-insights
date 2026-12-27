@@ -704,34 +704,29 @@
       }
     }
   },
+  "postgameMovesAhead": {
+    "message": "Считаем на $AHEAD$ ходов вперёд",
+    "placeholders": {
+      "ahead": {
+        "content": "$1"
+      }
+    }
+  },
+  "postgameMoveAhead": {
+    "message": "Ход $MOVE$: считаем на $AHEAD$ ходов вперёд",
+    "placeholders": {
+      "move": {
+        "content": "$1"
+      },
+      "ahead": {
+        "content": "$2"
+      }
+    }
+  },
   "postgameLookedAt": {
     "message": "$MILLIONS$ млн позиций",
     "placeholders": {
       "millions": {
-        "content": "$1"
-      }
-    }
-  },
-  "postgameChecking_one": {
-    "message": "Проверяем $COUNT$ ход",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "postgameChecking_few": {
-    "message": "Проверяем $COUNT$ хода",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "postgameChecking_many": {
-    "message": "Проверяем $COUNT$ ходов",
-    "placeholders": {
-      "count": {
         "content": "$1"
       }
     }

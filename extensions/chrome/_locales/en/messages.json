@@ -601,26 +601,29 @@
       }
     }
   },
+  "postgameMovesAhead": {
+    "message": "Looking $AHEAD$ moves ahead",
+    "placeholders": {
+      "ahead": {
+        "content": "$1"
+      }
+    }
+  },
+  "postgameMoveAhead": {
+    "message": "Move $MOVE$: looking $AHEAD$ moves ahead",
+    "placeholders": {
+      "move": {
+        "content": "$1"
+      },
+      "ahead": {
+        "content": "$2"
+      }
+    }
+  },
   "postgameLookedAt": {
     "message": "$MILLIONS$M positions",
     "placeholders": {
       "millions": {
-        "content": "$1"
-      }
-    }
-  },
-  "postgameChecking_one": {
-    "message": "Checking $COUNT$ move",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "postgameChecking_other": {
-    "message": "Checking $COUNT$ moves",
-    "placeholders": {
-      "count": {
         "content": "$1"
       }
     }

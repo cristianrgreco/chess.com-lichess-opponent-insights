@@ -3,7 +3,7 @@ import Position from "@/postgame/components/Position.jsx";
 import RatingRequest from "@/postgame/components/RatingRequest.jsx";
 import useAnalysisProgress from "@/postgame/hooks/useAnalysisProgress.js";
 import { useGliding } from "@site/hooks/useGliding.js";
-import { locale, t, tCount } from "@/shared/i18n.js";
+import { locale, t } from "@/shared/i18n.js";
 import { describeCard } from "@/postgame/describe-hook.js";
 import { fitsBesideTheBoard } from "@/postgame/fits-beside-the-board.js";
 
@@ -48,10 +48,10 @@ function PostgameOutline({ isStacked }) {
       <div className="ca_postgame__body">
         <span className="ca_position ca_position--blank ca_shine" />
         <p>
-          <span className="ca_postgame__step">{describeProgress(progress)}</span>
           <span className="ca_postgame__progress" aria-hidden="true">
             <span style={{ width: `${Math.round((progress?.share ?? 0) * 100)}%` }} />
           </span>
+          <span className="ca_postgame__step">{describeProgress(progress)}</span>
           <span className="ca_postgame__looked" aria-hidden="true">
             {progress?.looked > 0 && <LookedAt looked={progress.looked} />}
           </span>
@@ -66,7 +66,9 @@ const LookedAt = ({ looked }) => t("postgameLookedAt", inMillions.format(useGlid
 
 function describeProgress(progress) {
   if (!progress) return t("postgameStarting");
-  if (progress.checking > 0) return tCount("postgameChecking", progress.checking);
+  const { move, movesAhead } = progress;
+  if (move) return t("postgameMoveAhead", move, movesAhead);
+  if (movesAhead) return t("postgameMovesAhead", movesAhead);
   const [read, plies] = [progress.read - 1, progress.total - 1];
   return t("postgameReadingMove", Math.max(1, Math.ceil(read / 2)), Math.ceil(plies / 2));
 }
