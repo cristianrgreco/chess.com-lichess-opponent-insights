@@ -42,10 +42,19 @@ export async function isExplained(page) {
 export async function holdEngine(page) {
   const { promise, resolve } = Promise.withResolvers();
   await page.route("**/engine/*.js", async (route) => {
-    await promise;
+    if (route.request().resourceType() !== "fetch") await promise;
     await route.fallback();
   });
   return resolve;
+}
+
+export async function holdDownload(page) {
+  const { promise, resolve } = Promise.withResolvers();
+  await page.route("**/engine/*.wasm", async (route) => {
+    if ((await promise) === "drop") await route.abort();
+    else await route.continue();
+  });
+  return { drop: () => resolve("drop"), release: () => resolve("release") };
 }
 
 export function playOn(board) {

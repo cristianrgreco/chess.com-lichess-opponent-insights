@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { isAboutOneMove } from "@insights/hook.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
+import { engineProblemOf } from "@/engine/download.js";
 import { createRememberingEngine } from "@/engine/remembering-engine.js";
 import { openingMoment } from "@/game/moments.js";
 import { analyse, analysisOf, hasStory, recall } from "@/library/analyses.js";
@@ -39,6 +40,7 @@ function follow(shown, next) {
 
 export function useAnalysis(game, { startsWithHook, focus = null, isExample = false }) {
   const [state, setState] = useState(() => findOpening(game, { startsWithHook, focus }));
+  const [needsStockfish, setNeedsStockfish] = useState(!isExample);
   const isVisible = useSyncExternalStore(subscribeToShowing, isShowing);
   const answers = useRef(null);
   const isFinished = useRef(state.phase === "complete");
@@ -68,6 +70,7 @@ export function useAnalysis(game, { startsWithHook, focus = null, isExample = fa
       update(kept ?? READING);
       const known = await readingKnown;
       if (signal.aborted) return;
+      if (!known) setNeedsStockfish(true);
       const remembering = createRememberingEngine(engine, known);
       answers.current = remembering.answers;
       const isNew = !recalled && !known;
@@ -92,8 +95,9 @@ export function useAnalysis(game, { startsWithHook, focus = null, isExample = fa
         console.error("Couldn't analyse the game", err);
         reportAnalysis({ moves });
         reportError(err);
-        countUse("problem_engine");
-        finish({ phase: "failed" });
+        const problem = engineProblemOf(err);
+        if (problem === "engine") countUse("problem_engine");
+        finish({ phase: "failed", problem });
       })
       .finally(() => {
         engine.stop();
@@ -108,5 +112,5 @@ export function useAnalysis(game, { startsWithHook, focus = null, isExample = fa
     };
   }, [game, startsWithHook, focus, isExample, isVisible]);
 
-  return state;
+  return { analysis: state, needsStockfish };
 }

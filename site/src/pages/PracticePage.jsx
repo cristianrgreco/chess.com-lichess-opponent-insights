@@ -6,8 +6,10 @@ import { Link } from "@/components/Link.jsx";
 import { Message } from "@/components/Message.jsx";
 import { PlayedBoard } from "@/components/PlayedBoard.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
+import { EngineProblem } from "@/components/Problem.jsx";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { continueFrom } from "@/game/lines.js";
+import { readAgain } from "@/library/background-reading.js";
 import { findPuzzles, lessonOf, RESULTS, SET_SIZE } from "@/library/practice.js";
 import { canContinueFrom, describeLineBoard, describePuzzleBoard, isSolved, startPuzzle } from "@/game/puzzle.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
@@ -39,14 +41,15 @@ export function PracticePage() {
 
 function Practice({ pattern }) {
   const { t } = useText();
-  const { games, storyOf, read, readable, isChecking, hasFailed } = useLibrary();
+  const { games, storyOf, read, readable, isChecking, engineProblem } = useLibrary();
   const puzzles = findPuzzles(games, storyOf, pattern);
   const session = usePracticeSession(pattern, puzzles);
   const [engine] = useState(() => createBrowserEngine());
   useEffect(() => () => engine.stop(), [engine]);
 
   const { done, current, waiting } = session;
-  const isStillReading = isChecking || (read < readable && !hasFailed);
+  const hasUnread = read < readable;
+  const isStillReading = isChecking || (hasUnread && !engineProblem);
   if (current) {
     const isRecorded = done.some(({ key }) => key === current.key);
     const total = isStillReading ? SET_SIZE : Math.min(SET_SIZE, done.length + (isRecorded ? 0 : 1) + waiting);
@@ -54,6 +57,7 @@ function Practice({ pattern }) {
   }
   if (done.length < SET_SIZE && isStillReading) return <Searching done={done} />;
   if (done.length > 0) return <Summary session={session} puzzles={puzzles} />;
+  if (hasUnread && engineProblem) return <EngineProblem name={engineProblem} onTryAgain={readAgain} />;
   const title = puzzles.length > 0 ? "practiceEnough" : "practiceNone";
   return (
     <Message title={t(title)} action={<GamesLink />}>

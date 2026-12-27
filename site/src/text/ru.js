@@ -237,6 +237,8 @@ export default {
     readingMove: "Ход {move} из {total}",
     explaining: "Выясняем причину…",
     movesAhead: "{movesAhead} ходов вперёд",
+    downloading: "Загружаем Stockfish",
+    downloaded: "{received} МБ",
     lookedAt: "{looked} млн позиций",
 
     headline_aheadThenLost: "Впереди {movesCount}, поражение на {number}-м ходу",
@@ -666,6 +668,8 @@ export default {
     problem_tooShortWhy_one: "Она закончилась через {count} ход.",
     problem_tooShortWhy_few: "Она закончилась через {count} хода.",
     problem_tooShortWhy_many: "Она закончилась через {count} ходов.",
+    problem_download: "Не удалось загрузить Stockfish",
+    problem_downloadWhy: "Проверьте соединение и попробуйте снова.",
     problem_engine: "Не удалось запустить движок",
     problem_engineWhy: "Возможно, браузер устарел. Попробуйте новую версию.",
     tryRequestAgain: "Попробовать снова",

@@ -63,6 +63,15 @@ Stockfish is 1.15 MB, by far the largest file on the website. The page downloads
 - It starts as soon as it's certain to be needed: with a game that a site is asked for, and with a player's first games, but then only if the page itself arrived quickly (`isConnectionFast`). On a slow line it would hold back the list.
 - A failed download is forgotten, so that whatever asks next tries again.
 
+What the player sees of it (the user chose this on 27 December 2026):
+
+- "Downloading Stockfish" and the megabytes so far take the place of "Move 1 of 20", and of the count in the list's card, until it has arrived. The bar counts the whole wait, with the download as much as reading one game: half of it on the game's page, one part of 31 for a list of 30 games. So a percentage beside it would disagree with it, and a bar for the download alone would start again from nothing when the reading begins (`useWholeWait`).
+- The megabytes are of the unpacked file, and so is `WASM_BYTES`, because that's all the browser tells the page.
+- The first 0.3 seconds aren't mentioned (`SHOWN_AFTER_MS`), or it would flash on every visit that has the file already. The row stays empty until then, because no move is being read.
+- Only a page that waits for it mentions it (`needsStockfish`). An example doesn't, although the list may be downloading it at that moment. A kept story stays as it is while Stockfish downloads, and when the download fails.
+- A failed download is a `DownloadError`, and offers "Try again", also after a move that it should have judged. Anything else is `problem_engine`, "This browser may be too old", without a button. The list goes on by itself once another page has downloaded it.
+- Only `isReady` may render the list, and not each number, as with `sharesRead`. A screen reader hears that it's downloading, and not the numbers.
+
 ## While a game is read
 
 The first read takes about a second, and checking the key moves takes up to five more, longest in close games. The user saw the bar full and wondered what was still going on (24 December 2026), so the bar only fills when the story is ready. The first read gets 20% of it, as on the extension's card (`shareRead`): with 70%, it raced ahead and then crawled. The story waits a quarter of a second for the bar to fill (`useFillingBar`), because it looked cut off otherwise (27 December 2026).
@@ -131,6 +140,7 @@ The website is meant to work from Chrome 109, the last one for Windows 7 and 8, 
 The website counts visits, ratings in bands of 200, which parts get used, cards opened, analysis times, errors, and answers to "Was this useful?", through `receiveReport` in `server/`. The user decided not to release without this.
 
 - There's no ID in any of it, on purpose. `readDevice` describes the device roughly, for debugging: it goes with visits, analyses, errors and problems, and never with ratings or feedback, which say something about the player. Keep it rough, such as cores up to 8, and never send the whole user agent.
+- A failed download of Stockfish isn't in the counts, because the privacy texts don't mention it. It's among the errors as `DownloadError`, which they do. `problem_engine` is only for browsers that can't run it.
 - When something goes wrong for a player, send what's needed to find out why. `reportProblem` is for a site that gave no games, and `reportError` for our own code.
 - Counting starts before the page renders, so an error in `startCounting` leaves the page blank.
 - An example sends no analysis report: its answers come with the website, so it would look like a very fast analysis.

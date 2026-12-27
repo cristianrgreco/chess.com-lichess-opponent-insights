@@ -5,6 +5,7 @@ import {
   expect,
   gameCalled,
   heading,
+  holdDownload,
   holdEngine,
   isExplained,
   playOn,
@@ -298,6 +299,22 @@ test("stops the engine while the tab is hidden, and carries on afterwards", asyn
 
   await page.evaluate(() => window.setVisibility("visible"));
   await expect(page.locator(".advice")).toBeVisible();
+});
+
+test("says that Stockfish is downloading, and downloads it again when asked", async ({ page }) => {
+  const step = page.locator(".reading__step");
+  const { drop } = await holdDownload(page);
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  await expect(step).toHaveText("Downloading Stockfish0.00 MB");
+  drop();
+  await expect(title(page)).toHaveText("Couldn’t download Stockfish");
+
+  const { release } = await holdDownload(page);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(step).toHaveText("Downloading Stockfish0.00 MB");
+  release();
+
+  await expect(title(page)).toHaveText("Winning twice, then lost");
 });
 
 test("works in a browser that refuses to keep anything", async ({ page }) => {

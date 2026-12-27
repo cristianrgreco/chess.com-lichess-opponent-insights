@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { analyseGame } from "@insights/analysis.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
+import { DownloadError } from "@/engine/download.js";
 import { useAnalysis } from "@/hooks/useAnalysis.js";
 import { stopReading } from "@/library/background-reading.js";
 import { emptyLibrary, getLibrary, updateLibrary } from "@/library/store.js";
@@ -40,7 +41,7 @@ beforeEach(() => {
       report: onUpdate,
       showStory: () => onUpdate(STORY),
       finish: () => resolve(ENDED),
-      fail: () => reject(new Error("blocked")),
+      fail: (err = new Error("blocked")) => reject(err),
     };
     return promise;
   });
@@ -53,7 +54,7 @@ const known = () => getLibrary().stories.get(keyOf(GAME));
 
 function open(card = {}) {
   const states = [];
-  const page = renderHook(() => states.push(useAnalysis(GAME, { startsWithHook: false, ...card })));
+  const page = renderHook(() => states.push(useAnalysis(GAME, { startsWithHook: false, ...card }).analysis));
   return { ...page, states, latest: () => states.at(-1) };
 }
 const isAnalysing = () => act(() => vi.waitFor(() => expect(analyseGame).toHaveBeenCalledOnce()));
@@ -146,12 +147,15 @@ describe("a game that was read before", () => {
     expect(analyseGame).not.toHaveBeenCalled();
   });
 
-  test("keeps its story when the engine fails, without saying that everything is explained", async () => {
+  test.each([
+    ["the engine fails", new Error("blocked")],
+    ["Stockfish can't be downloaded", new DownloadError("Failed to fetch")],
+  ])("keeps its story when %s, without saying that everything is explained", async (_, err) => {
     vi.spyOn(console, "error").mockReturnValue();
     know(STORY);
     const { latest } = await start();
 
-    await act(async () => analysis.fail());
+    await act(async () => analysis.fail(err));
 
     expect(latest()).toEqual({ ...STORY, phase: "interrupted" });
   });

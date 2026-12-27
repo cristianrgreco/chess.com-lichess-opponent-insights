@@ -1,7 +1,8 @@
 import { analyseGame } from "@insights/analysis.js";
 import { createBrowserEngine, readingCapacity } from "@/engine/browser-engine.js";
+import { download, DownloadError } from "@/engine/download.js";
 import { recall } from "@/library/analyses.js";
-import { holdReading, readInBackground, startBatch, stopReading } from "@/library/background-reading.js";
+import { holdReading, readAgain, readInBackground, startBatch, stopReading } from "@/library/background-reading.js";
 import { emptyLibrary, getLibrary, sharesRead, updateLibrary } from "@/library/store.js";
 import { keyOf, readAnalysis, readAnswers, saveAnalysis, saveAnswers } from "@/storage/saved.js";
 
@@ -98,7 +99,7 @@ test("makes way for the game that's open, and goes on once every hold is release
   const [release, releaseOther] = [holdReading(), holdReading()];
   await stopped;
   expect(engine.stop).toHaveBeenCalled();
-  expect(getLibrary()).toMatchObject({ hasFailed: false, beingRead: new Set() });
+  expect(getLibrary()).toMatchObject({ engineProblem: null, beingRead: new Set() });
 
   release();
   release();
@@ -127,8 +128,39 @@ test("gives up when the engine fails, and says so", async () => {
   await readInBackground();
   await readInBackground();
 
-  expect(getLibrary()).toMatchObject({ hasFailed: true, beingRead: new Set() });
+  expect(getLibrary()).toMatchObject({ engineProblem: "engine", beingRead: new Set() });
   expect(readIds()).toEqual("f");
+});
+
+describe("when Stockfish can't be downloaded", () => {
+  const unread = game("u", 1);
+  beforeEach(async () => {
+    download.set({ share: null, isReady: false });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    openWith(unread);
+    analyseGame.mockRejectedValueOnce(new DownloadError("Failed to fetch"));
+    await readInBackground();
+    await readInBackground();
+    expect(getLibrary().engineProblem).toEqual("download");
+    expect(readIds()).toEqual("u");
+  });
+
+  test("reads the games when the player tries again", async () => {
+    readAgain();
+
+    expect(getLibrary().engineProblem).toBeNull();
+    await isDone(unread);
+  });
+
+  test("reads them by itself once another page has it", async () => {
+    download.set({ share: 0.5, isReady: false });
+    expect(getLibrary().engineProblem).toEqual("download");
+
+    download.set({ share: null, isReady: true });
+
+    expect(getLibrary().engineProblem).toBeNull();
+    await isDone(unread);
+  });
 });
 
 test("reads a game that arrives while another is being read, without waiting for it", async () => {

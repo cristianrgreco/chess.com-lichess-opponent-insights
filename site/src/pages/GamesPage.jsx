@@ -14,6 +14,7 @@ import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
 import { loadOlder, retry } from "@/library/library.js";
 import { isReadable } from "@/library/lists.js";
 import { findMarks, keyOf, readPractised } from "@/storage/saved.js";
+import { useHasStockfish } from "@/hooks/useDownload.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { rememberGamesQuery, replaceQuery, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
@@ -75,6 +76,7 @@ export function GamesPage() {
 function GameList({ library }) {
   const { t } = useText();
   const { query } = useLocation();
+  const hasStockfish = useHasStockfish();
   const { games, storyOf, hasOlder, isLoadingOlder, olderProblem } = library;
   const lost = games.filter((game) => game.result === "lost" && isReadable(game));
   const lostStories = lost.map(storyOf).filter(Boolean);
@@ -84,8 +86,8 @@ function GameList({ library }) {
   const shown = applyFilters(games, chosen, storyOf);
   const marks = findMarks(shown);
   const statusOf = (game) => {
-    if (storyOf(game) || !isReadable(game) || library.hasFailed) return null;
-    return library.beingRead.has(keyOf(game)) ? "reading" : "waiting";
+    if (storyOf(game) || !isReadable(game) || library.engineProblem) return null;
+    return hasStockfish && library.beingRead.has(keyOf(game)) ? "reading" : "waiting";
   };
   const pattern = query.get("pattern");
   const puzzles = useMemo(() => findPuzzles(games, storyOf, pattern), [games, storyOf, pattern]);

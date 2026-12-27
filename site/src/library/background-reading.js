@@ -1,5 +1,6 @@
 import { shareRead } from "@insights/progress.js";
 import { createBrowserEngine, readingCapacity } from "@/engine/browser-engine.js";
+import { download, engineProblemOf } from "@/engine/download.js";
 import { createRememberingEngine } from "@/engine/remembering-engine.js";
 import { analyse, recall } from "@/library/analyses.js";
 import { isReadable, shownGames } from "@/library/lists.js";
@@ -12,7 +13,7 @@ let reading = null;
 let holds = 0;
 let closing = null;
 
-const mayRead = () => holds === 0 && !getLibrary().hasFailed && document.visibilityState === "visible";
+const mayRead = () => holds === 0 && !getLibrary().engineProblem && document.visibilityState === "visible";
 
 const lostFirst = (a, b) => (b.result === "lost") - (a.result === "lost") || b.playedAt - a.playedAt;
 
@@ -40,13 +41,20 @@ export async function readInBackground() {
   } catch (err) {
     if (!signal.aborted) {
       console.error("Couldn't read the games", err);
-      updateLibrary({ hasFailed: true });
+      updateLibrary({ engineProblem: engineProblemOf(err) });
     }
   } finally {
     forget(current);
   }
   closing = setTimeout(() => !reading && !nextToRead() && startBatch(), DONE_SHOWS_MS);
 }
+
+export function readAgain() {
+  updateLibrary({ engineProblem: null });
+  readInBackground();
+}
+
+download.subscribe(() => download.get().isReady && getLibrary().engineProblem === "download" && readAgain());
 
 function forget(session) {
   if (reading === session) reading = null;

@@ -1,14 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { encodeGame } from "@insights/handoff.js";
 import { App } from "@/App.jsx";
-import { prepareStockfish } from "@/engine/stockfish-files.js";
+import { DownloadError } from "@/engine/download.js";
+import { downloadStockfish, prepareStockfish } from "@/engine/stockfish-files.js";
 import { sendReport } from "@/usage/reports.js";
 import { readBoards, readHasExtension, readPlayers } from "@/storage/saved.js";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { LINK_FROM_1_9_1 } from "../../../insights/tests/support/released-links.js";
 
 vi.mock("@/engine/stockfish-files.js", () => ({
-  downloadStockfish: vi.fn(async () => ({})),
+  downloadStockfish: vi.fn(),
   prepareStockfish: vi.fn(),
 }));
 vi.mock("@/usage/reports.js", () => ({ sendReport: vi.fn() }));
@@ -29,6 +30,9 @@ function openCarried(id) {
   open(`/${game.site}/${id}?lang=en#${encodeGame(game)}`);
 }
 
+beforeEach(() => {
+  downloadStockfish.mockResolvedValue({});
+});
 afterEach(() => vi.unstubAllGlobals());
 
 test("says when a game is too short", async () => {
@@ -68,13 +72,14 @@ test.each([
   expect(window.location.hash).toEqual(`#${encodeGame(game)}`);
 });
 
-test("says when the engine can't start, and counts it", async () => {
-  class BlockedWorker {
-    postMessage() {
-      queueMicrotask(() => this.onerror({ message: "blocked" }));
-    }
-    terminate() {}
+class BlockedWorker {
+  postMessage() {
+    queueMicrotask(() => this.onerror({ message: "blocked" }));
   }
+  terminate() {}
+}
+
+test("says when the engine can't start, and counts it", async () => {
   vi.stubGlobal("Worker", BlockedWorker);
 
   openCarried("chesscom-031");
@@ -84,6 +89,24 @@ test("says when the engine can't start, and counts it", async () => {
     expect.objectContaining({ type: "analysis", ms: null, storyMs: null, leftMs: null }),
   );
   expect(sendReport).toHaveBeenCalledWith(expect.objectContaining({ type: "error", message: "Error: blocked" }));
+  expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+});
+
+test("offers another try when Stockfish couldn't be downloaded, and shows the board again at once", async () => {
+  vi.stubGlobal("Worker", SilentWorker);
+  downloadStockfish.mockRejectedValue(new DownloadError("Failed to fetch"));
+  openCarried("chesscom-031");
+  expect(await title("Couldn’t download Stockfish")).toBeVisible();
+  expect(sendReport).toHaveBeenCalledWith(
+    expect.objectContaining({ type: "error", message: "DownloadError: Failed to fetch" }),
+  );
+  downloadStockfish.mockReturnValue(new Promise(() => {}));
+
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+  expect(screen.getByRole("heading", { level: 1, name: "Reading your game" })).toBeVisible();
+  await vi.waitFor(() => expect(downloadStockfish.mock.calls.length).toBeGreaterThan(2));
+  expect(screen.getByRole("heading", { level: 1, name: "Reading your game" })).toBeVisible();
 });
 
 const STARTED = {
@@ -148,7 +171,7 @@ test("is never empty between getting a game and reading it", async () => {
   const parts = [];
   new MutationObserver(() => parts.push(main.childElementCount)).observe(main, { childList: true });
 
-  expect(await screen.findByText(/^Move 1 of \d+$/)).toBeVisible();
+  expect(await screen.findByRole("link", { name: "Open it on Lichess" })).toBeVisible();
 
   expect(parts).not.toEqual([]);
   expect(parts).not.toContain(0);

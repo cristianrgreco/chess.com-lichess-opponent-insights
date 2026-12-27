@@ -1,14 +1,17 @@
 import { moveNumber } from "@insights/board.js";
 import { shareRead } from "@insights/progress.js";
 import { ChancesArea, CheckedMoves } from "@/components/Chart.jsx";
+import { Downloaded } from "@/components/Downloaded.jsx";
 import { GameFrame } from "@/components/GameFrame.jsx";
 import { PlayedBoard } from "@/components/PlayedBoard.jsx";
+import { useDownload, useWholeWait } from "@/hooks/useDownload.js";
 import { useGliding } from "@/hooks/useGliding.js";
 import { useText } from "@/hooks/useText.js";
 import { siteName } from "@/text/describe.js";
 import "./Reading.css";
 
 const MILLION = 1_000_000;
+const NOTHING_YET = "\u00a0";
 
 export function Reading({
   game,
@@ -16,6 +19,7 @@ export function Reading({
   chances = [],
   focus = null,
   deeper: { step, movesAhead, checking = [], checked = [], looked, done, isRead = false } = {},
+  needsStockfish = false,
 }) {
   const { t } = useText();
   const plies = game.moves.length;
@@ -23,8 +27,16 @@ export function Reading({
   const checkedMove = step && step !== "check" ? checking[0] : null;
   const position = (focus ?? checkedMove ?? read - 1) + 1;
 
+  const { share, isReady } = useDownload();
+  const isDownloading = needsStockfish && share !== null;
+  const isStarting = needsStockfish && !isReady && read === 0;
+  const ofReading = isRead ? 1 : shareRead({ read, total: plies || 1, step, done });
+  const ofWait = useWholeWait(ofReading, { needsStockfish });
+
   function describeStep() {
     if (!plies) return t("gettingGame", { site: siteName(game.site) });
+    if (isDownloading) return t("downloading");
+    if (isStarting) return NOTHING_YET;
     if (step) return t("movesAhead", { movesAhead });
     return t("readingMove", { move: moveNumber(Math.max(0, read - 1)), total: Math.ceil(plies / 2) });
   }
@@ -36,10 +48,15 @@ export function Reading({
           {line}
           <h1>{checkedMove === null ? t("reading") : t("checkingMove", { move: moveNumber(checkedMove) })}</h1>
           <section className="card">
-            <Progress label={t("reading")} value={isRead ? 1 : shareRead({ read, total: plies || 1, step, done })} />
+            <Progress label={t("reading")} value={ofWait} />
             <div className="reading__step">
               <p>{describeStep()}</p>
-              {looked > 0 && <LookedAt looked={looked} />}
+              {isDownloading && (
+                <p>
+                  <Downloaded share={share} />
+                </p>
+              )}
+              {!isDownloading && looked > 0 && <LookedAt looked={looked} />}
             </div>
           </section>
         </>

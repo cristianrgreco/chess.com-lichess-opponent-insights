@@ -138,6 +138,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
       reveal();
       puzzle.showAnswer();
     },
+    checkAgain: puzzle.checkAgain,
     takeBack: puzzle.takeBack,
     startAgain: puzzle.startAgain,
     backToMoment: () => setView(moment ? showMoment(moment) : showMain(game, analysis)),

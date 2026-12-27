@@ -164,11 +164,16 @@ function describeQuiz(text, game, analysis, view) {
       link: back,
     };
   }
-  const { move, status } = attempt;
+  const { move, status, problem } = attempt;
   if (status === "checking")
     return { heading: t("thinking", { move: move.san }), sentences: [], buttons: [], link: back };
   if (status === "failed") {
-    return { heading: t("problem_engine"), sentences: [t("problem_engineWhy")], buttons: [], link: back };
+    return {
+      heading: t(`problem_${problem}`),
+      sentences: [t(`problem_${problem}Why`)],
+      buttons: problem === "download" ? [{ action: "checkAgain", label: t("tryRequestAgain"), isMain: true }] : [],
+      link: back,
+    };
   }
   if (attempt.isOnLine && !isPlayedOut(view)) {
     return {

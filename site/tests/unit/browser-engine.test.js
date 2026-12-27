@@ -1,3 +1,4 @@
+import { engineProblemOf } from "@/engine/download.js";
 import { createBrowserEngine, parseScore, readingCapacity } from "@/engine/browser-engine.js";
 
 class FakeWorker {
@@ -121,6 +122,38 @@ test("fails at once when Stockfish can't be downloaded, and downloads it when as
   const [failed, worker] = FakeWorker.all;
   expect(failed).toMatchObject({ isStopped: true, commands: [] });
   expect(worker.commands).toContain("position fen second");
+});
+
+test("tells a worker whose file didn't arrive from one that can't run", async () => {
+  const engine = start(1);
+  const problemWith = async (event) => {
+    const answer = engine.evaluate("first", 10).catch(engineProblemOf);
+    await settle();
+    FakeWorker.all.at(-1).onerror(event);
+    return answer;
+  };
+
+  expect(await problemWith(new Event("error"))).toEqual("download");
+  expect(await problemWith(new ErrorEvent("error", { message: "out of memory" }))).toEqual("engine");
+});
+
+test("gives a slow download its time, and the engine two minutes to start after it", async () => {
+  vi.useFakeTimers();
+  const file = Promise.withResolvers();
+  download.mockReturnValue(file.promise);
+  vi.spyOn(FakeWorker.prototype, "postMessage").mockReturnValue();
+  const settled = vi.fn();
+  start(1).evaluate("first", 10).catch(settled);
+  await vi.advanceTimersByTimeAsync(200_000);
+  expect(settled).not.toHaveBeenCalled();
+
+  file.resolve(STOCKFISH);
+  await vi.advanceTimersByTimeAsync(119_000);
+  expect(settled).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1000);
+
+  expect(settled).toHaveBeenCalledWith(new Error("The engine took too long to start"));
+  vi.useRealTimers();
 });
 
 test("starts nothing when it's stopped before the files arrive", async () => {

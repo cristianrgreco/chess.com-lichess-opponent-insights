@@ -1,3 +1,4 @@
+import { DownloadError } from "./download.js";
 import { downloadStockfish } from "./stockfish-files.js";
 
 const START_TIMEOUT_MS = 120_000;
@@ -41,7 +42,8 @@ function createLane({ createWorker, download }) {
   let generation = 0;
 
   const failWith = (reject) => {
-    worker.onerror = (event) => reject(new Error(event.message || "The engine couldn't start"));
+    worker.onerror = ({ message }) =>
+      reject(message === undefined ? new DownloadError("The worker didn't arrive") : new Error(message));
   };
 
   const ask = (commands, answer, onLine = () => {}) =>
@@ -75,12 +77,12 @@ function createLane({ createWorker, download }) {
     });
     checkIsWanted(asked);
     worker.postMessage(wasm);
-    await ask(["uci"], "uciok");
+    await Promise.race([ask(["uci"], "uciok"), failAfter(START_TIMEOUT_MS)]);
   }
 
   async function start(asked) {
     try {
-      await Promise.race([setUp(asked), failAfter(START_TIMEOUT_MS)]);
+      await setUp(asked);
     } catch (err) {
       if (asked === generation) stop();
       throw err;
