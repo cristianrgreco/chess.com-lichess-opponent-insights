@@ -21,6 +21,8 @@ categories:
         - "site/src/config.js"
         - "site/src/engine/**"
         - "site/src/game/**"
+        - "site/src/hooks/useGliding.js"
+        - "site/src/motion.js"
         - "site/src/text/**"
   - type: "version-resolver"
     semver-increment: "minor"

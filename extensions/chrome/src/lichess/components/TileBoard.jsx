@@ -9,11 +9,12 @@ const BAR_RADIUS = 2;
 export default function TileBoard({ layout, width, waiting = false }) {
   const [firstReveal] = useState(layout.reveal);
   const frame = boardFrame(width);
+  const shine = waiting ? "ca_shine" : "";
   return (
     <div className="ca_tiles" aria-hidden="true">
-      <div className={`ca_tiles__layer ${waiting ? "ca_sweep" : ""}`}>
+      <div className="ca_tiles__layer">
         <div
-          className={`ca_board ca_tiles__board ${layout.board ? "" : "ca_tiles__board--hidden"}`}
+          className={`ca_board ca_tiles__board ${layout.board ? shine : "ca_tiles__board--hidden"}`}
           style={{ width: frame.size, height: frame.size, top: frame.top }}
           title={layout.board && !waiting ? t("eachSquareIsAGame") : undefined}
         >
@@ -21,8 +22,8 @@ export default function TileBoard({ layout, width, waiting = false }) {
             <i key={i} className={squareShade(i)} />
           ))}
         </div>
-        <Shapes className="ca_track" shapes={layout.tracks} />
-        <Shapes className="ca_blank" shapes={layout.blanks} />
+        <Shapes className={`ca_track ${shine}`} shapes={layout.tracks} />
+        <Shapes className={`ca_blank ${shine}`} shapes={layout.blanks} />
       </div>
       <div className={`ca_tiles__layer ca_tiles__layer--games ${firstReveal ? `ca_reveal--${firstReveal}` : ""}`}>
         {Array.from({ length: TILES }, (_, i) => (

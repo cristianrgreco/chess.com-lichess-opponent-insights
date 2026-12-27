@@ -49,15 +49,20 @@ test("keeps the board on the move that the player came for", () => {
 });
 
 test("fills the bar with the engine's progress, after the share of the first read", () => {
-  const values = [{ chances: CHANCES.slice(0, 5) }, { deeper: CHECK }, { deeper: DIG }].map(({ chances, ...props }) => {
+  const values = [
+    { chances: CHANCES.slice(0, 5) },
+    { deeper: CHECK },
+    { deeper: DIG },
+    { deeper: { ...DIG, isRead: true } },
+  ].map(({ chances, ...props }) => {
     const { unmount } = show(chances ?? CHANCES, props);
     const value = done();
     unmount();
     return value;
   });
 
-  expect(values[0]).toBeLessThan(0.7);
-  expect(values.slice(1)).toEqual([expect.closeTo(0.73), expect.closeTo(0.85)]);
+  expect(values[0]).toBeLessThan(0.2);
+  expect(values.slice(1)).toEqual([expect.closeTo(0.28), expect.closeTo(0.6), 1]);
 });
 
 test("counts nothing until the engine has started", () => {

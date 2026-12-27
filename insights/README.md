@@ -14,7 +14,7 @@ It returns facts, not sentences, so each language can be written properly. For e
 | `story.js`             | Tells the **story**: what kind of game it was, and its **turn**, the move that decided it. Also picks the **moments**: the other moves worth a look. |
 | `explain.js`           | Gives a move its **reason**, such as a fork or a missed mate.                                                                                        |
 | `analysis.js`          | Asks the engine, and puts all of this together (`analyseGame`).                                                                                      |
-| `progress.js`          | Says how far the engine has got with that, for the website to show while it reads a game.                                                            |
+| `progress.js`          | Says how far the engine has got with that, for the website and the card to show meanwhile.                                                           |
 | `handoff.js`           | Packs a whole game into a link, the **handoff** from the extension's card to the website.                                                            |
 
 ## Two kinds of insight

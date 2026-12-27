@@ -26,8 +26,8 @@ export default function InsightsOutline({ opponentColour }) {
         <h2>{t("standsOut")}</h2>
         <LookingUp />
         {INSIGHT_WIDTHS.map(({ text, detail }) => (
-          <p key={text} className="ca_insight ca_sweep" aria-hidden="true">
-            <i className="ca_blank ca_blank--icon" />
+          <p key={text} className="ca_insight" aria-hidden="true">
+            <i className="ca_blank ca_blank--icon ca_shine" />
             <b>
               <Blank width={text} />
             </b>
@@ -39,13 +39,13 @@ export default function InsightsOutline({ opponentColour }) {
       </section>
       <section aria-hidden="true">
         <h2>{t("openings")}</h2>
-        <ul className="ca_openings ca_sweep">
+        <ul className="ca_openings">
           {OPENING_WIDTHS.map((width) => (
             <li key={width} className="ca_openings__opening">
               <span className="ca_openings__name">
                 <Blank width={width} />
               </span>
-              <span className="ca_bar ca_bar--share" />
+              <span className="ca_bar ca_bar--share ca_shine" />
               <em>
                 <Blank width={VALUE_WIDTH} />
               </em>
@@ -61,9 +61,9 @@ export default function InsightsOutline({ opponentColour }) {
               <em>
                 <Blank width={VALUE_WIDTH} />
               </em>
-              <span className="ca_bar ca_bar--share ca_sweep" />
+              <span className="ca_bar ca_bar--share ca_shine" />
               <span>{label}</span>
-              <span className="ca_bar ca_bar--share ca_sweep" />
+              <span className="ca_bar ca_bar--share ca_shine" />
               <em>
                 <Blank width={VALUE_WIDTH} />
               </em>
@@ -73,10 +73,10 @@ export default function InsightsOutline({ opponentColour }) {
       </section>
       <section aria-hidden="true">
         <h2>{t("timePerMove")}</h2>
-        <div className="ca_clock ca_clock--blank ca_sweep">
+        <div className="ca_clock ca_clock--blank">
           {Array.from({ length: CLOCK_COLUMNS }, (_, i) => (
             <span key={i} className="ca_clock__column">
-              <i />
+              <i className="ca_shine" />
             </span>
           ))}
         </div>

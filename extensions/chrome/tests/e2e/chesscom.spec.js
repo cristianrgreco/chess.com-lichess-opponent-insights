@@ -228,11 +228,11 @@ test.describe("while loading", () => {
   test("only animates what can be seen", async ({ page }) => {
     await page.goto(CHESSCOM_GAME_URL);
     await expect(page.locator(".ca_chesscom")).toHaveAttribute("data-open", "false");
-    expect(await runningAnimations(page, "ca_sweep")).toEqual(0);
+    expect(await runningAnimations(page, "ca_shine")).toEqual(0);
     expect(await runningAnimations(page, "ca_spin")).toEqual(0);
 
     await page.getByRole("button", { name: "Show insights about OpponentName" }).click();
-    expect(await runningAnimations(page, "ca_sweep")).toBeGreaterThan(0);
+    expect(await runningAnimations(page, "ca_shine")).toBeGreaterThan(0);
     expect(await runningAnimations(page, "ca_spin")).toEqual(1);
   });
 
