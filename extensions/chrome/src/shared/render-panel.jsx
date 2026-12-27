@@ -1,4 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { isInstalled, whenRemoved } from "@/shared/installed.js";
 
-export const renderPanel = (container, panel) => createRoot(container).render(<StrictMode>{panel}</StrictMode>);
+export async function renderPanel(container, panel) {
+  if (!(await isInstalled())) return;
+  const root = createRoot(container);
+  whenRemoved(() => root.unmount());
+  root.render(<StrictMode>{panel}</StrictMode>);
+}

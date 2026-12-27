@@ -12,6 +12,7 @@ The pages in `pages` copy the sites' base styles. If a site changes, update the 
 - The Lichess page here has a 340px column, which is too narrow for the card's title to go beside the board. Pass `width: LICHESS_WIDEST_COLUMN` to test that layout.
 - An outline has the same headings, labels and classes as the insights, so a test can't wait for those. Wait for `loadedPanel`, which looks for the ratings.
 - Signed out, the Lichess panel sends no requests at all, so a test that expects no request must sign in first with `setLichessAccessToken`.
+- `chrome.runtime.reload()` leaves the extension off here, because Chromium only turns it on again in developer mode. So use `updateExtension` for an update, and `turnOffExtension` for the other.
 - Each test loads a copy of the build with only one language in it, set with `test.use({ extensionLanguage: "ru" })`, because Chromium on macOS ignores language flags.
 - After a game with the Chess.com panel closed, the page has the card twice: beside the panel, and in the panel, out of sight. Name the one you mean, `.ca_chesscom__floating-card` or `.ca_chesscom__postgame`.
 - `longest-phrases.spec.js` widens the text to match the sites' fonts, which are wider than the ones here.

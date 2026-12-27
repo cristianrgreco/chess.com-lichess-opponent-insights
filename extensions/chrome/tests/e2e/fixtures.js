@@ -211,6 +211,26 @@ export async function restartBackgroundWorker(page, serviceWorker) {
   await session.send("ServiceWorker.startWorker", { scopeURL: new URL("/", serviceWorker.url()).href });
 }
 
+async function changeOnExtensionsPage(context, change) {
+  const extensions = await context.newPage();
+  await extensions.goto("chrome://extensions");
+  await extensions.evaluate(change);
+  await extensions.close();
+}
+
+export const updateExtension = (context) =>
+  changeOnExtensionsPage(context, async () => {
+    await chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true });
+    const [{ id }] = await chrome.developerPrivate.getExtensionsInfo();
+    await chrome.developerPrivate.reload(id);
+  });
+
+export const turnOffExtension = (context) =>
+  changeOnExtensionsPage(context, async () => {
+    const [{ id }] = await chrome.developerPrivate.getExtensionsInfo();
+    await chrome.management.setEnabled(id, false);
+  });
+
 export const loadedPanel = (page, site) => page.locator(`.ca_${site}:has(.ca_facts dd:not(:empty))`);
 
 export const fact = (panel, label) => panel.locator(".ca_facts__fact", { hasText: label }).locator("dd");

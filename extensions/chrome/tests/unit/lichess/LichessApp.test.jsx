@@ -5,6 +5,7 @@ import * as api from "@/shared/api.js";
 import { ApiError } from "@/shared/api.js";
 import { createAnalytics, createAnalyticsWithoutGames, createOpening } from "../../analytics.js";
 import { finishedGame, toLichessExport } from "../../finished-games.js";
+import { CHROME_AFTER_AN_UPDATE } from "../chrome-after-an-update.js";
 import { createEvent } from "../chrome-event.js";
 import { createStorageArea } from "../chrome-storage.js";
 
@@ -128,13 +129,7 @@ describe("signing in", () => {
 
   test("offers to try again on a page left open while the extension was updated", async () => {
     await signOut();
-    const invalidated = () => {
-      throw new Error("Extension context invalidated.");
-    };
-    vi.stubGlobal("chrome", {
-      i18n: { getMessage: invalidated },
-      runtime: { getURL: invalidated, sendMessage: invalidated },
-    });
+    vi.stubGlobal("chrome", CHROME_AFTER_AN_UPDATE);
 
     await act(async () => screen.getByRole("button", { name: "Connect with Lichess" }).click());
 
@@ -151,6 +146,17 @@ describe("tabs", () => {
     expect(screen.getByText("50%", { selector: "strong" })).toBeInTheDocument();
     expect(screen.getByText("won as Black")).toBeInTheDocument();
     expect([tiles("win"), tiles("draw"), tiles("lose")]).toEqual([30, 6, 24]);
+  });
+
+  test("open on a page left open while the extension was updated", async () => {
+    await signIn();
+    vi.stubGlobal("chrome", CHROME_AFTER_AN_UPDATE);
+
+    for (const name of ["Openings", "Endings", "Clock", "Results"]) {
+      await openTab(name);
+      expect(selectedTab()).toEqual(name);
+    }
+    expect(screen.getByText("won as Black")).toBeInTheDocument();
   });
 
   test("keeps every game on the board when changing tab", async () => {

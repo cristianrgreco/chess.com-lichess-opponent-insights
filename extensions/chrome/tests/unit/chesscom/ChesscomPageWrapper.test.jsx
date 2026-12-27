@@ -6,6 +6,7 @@ import * as api from "@/shared/api.js";
 import { createAnalytics } from "../../analytics.js";
 import { setBoard, TEN_MINUTES } from "../../e2e/chesscom-board.js";
 import { finishedGame, toChesscomBoard } from "../../finished-games.js";
+import { CHROME_AFTER_AN_UPDATE } from "../chrome-after-an-update.js";
 import { createEvent } from "../chrome-event.js";
 import { createStorageArea } from "../chrome-storage.js";
 
@@ -13,7 +14,6 @@ vi.mock("@/shared/api", () => ({
   fetchUserAnalytics: vi.fn(),
 }));
 
-const { i18n } = chrome;
 const lookups = () => api.fetchUserAnalytics.mock.calls.map(([, name, colour, gameType]) => [name, colour, gameType]);
 const panel = () => document.querySelector(".ca_chesscom");
 const isOpen = () => panel().dataset.open === "true";
@@ -36,7 +36,7 @@ async function open() {
 
 beforeEach(async () => {
   window.history.replaceState(null, "", "/game/live/123");
-  vi.stubGlobal("chrome", { i18n, storage: { local: createStorageArea() } });
+  vi.stubGlobal("chrome", { storage: { local: createStorageArea() } });
   api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
   setBoard();
   await open();
@@ -202,6 +202,20 @@ describe("after a game", () => {
 
     await finish({ white: "AnotherOpponent" });
     expect(gamesRead()).toMatchObject([{ id: "123" }, { id: "124" }]);
+  });
+
+  test("carries on without a card when the extension was updated while the page was open", async () => {
+    vi.stubGlobal("chrome", CHROME_AFTER_AN_UPDATE);
+    await clickHandle();
+    expect(isOpen()).toEqual(false);
+
+    await finish();
+    expect(opponentOnPanel()).toEqual("OpponentName");
+    expect(review()).not.toBeInTheDocument();
+
+    await meet("AnotherOpponent");
+    expect(opponentOnPanel()).toEqual("AnotherOpponent");
+    expect(lookups()).toHaveLength(2);
   });
 
   test("shows the card again after a reload", async () => {

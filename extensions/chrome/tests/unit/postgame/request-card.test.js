@@ -1,16 +1,14 @@
 import { requestCard, stopAnalysis } from "@/postgame/request-card.js";
+import { CHROME_AFTER_AN_UPDATE, invalidated } from "../chrome-after-an-update.js";
 import { createEvent } from "../chrome-event.js";
 
 const connect = (sendMessage, onMessage = createEvent()) =>
   vi.stubGlobal("chrome", { ...chrome, runtime: { id: "extension", onMessage, sendMessage } });
-const invalidated = () => {
-  throw new Error("Extension context invalidated.");
-};
 
 describe("when the extension was updated while the page was open", () => {
   test.each([
     ["has no runtime", undefined],
-    ["has a runtime that no longer answers", { onMessage: createEvent(), sendMessage: invalidated }],
+    ["has a runtime that no longer answers", CHROME_AFTER_AN_UPDATE.runtime],
     ["is replaced at that moment", { id: "extension", onMessage: createEvent(), sendMessage: invalidated }],
   ])("fails quietly if the page %s", async (_, runtime) => {
     vi.stubGlobal("chrome", { ...chrome, runtime });

@@ -38,6 +38,12 @@ describe.each(LANGUAGES)("in %s", (language) => {
     expect(placeholdersOf(messages)).toEqual(placeholdersOf(english));
   });
 
+  test("fills every placeholder with one whole value", () => {
+    const contents = Object.values(messages).flatMap(({ placeholders = {} }) => Object.values(placeholders));
+
+    expect(contents.filter(({ content }) => !/^\$[1-9]$/.test(content))).toEqual([]);
+  });
+
   test("uses every placeholder", () => {
     for (const [name, { message, placeholders = {} }] of Object.entries(messages)) {
       expect([name, usedPlaceholders(message).toSorted()]).toEqual([name, Object.keys(placeholders).toSorted()]);

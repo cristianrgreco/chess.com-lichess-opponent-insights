@@ -12,12 +12,11 @@ vi.mock("@/shared/api", () => ({
 const gameInfo = { user: "me", opponent: "opponent", opponentColour: "white", gameType: "blitz" };
 const NO_RATINGS = { lowestRating: null, highestRating: null, highestRatingDateTime: null, currentRating: null };
 const NO_STREAK = { currentLosingStreak: null, currentWinningStreak: null, tilt: false };
-const { i18n } = chrome;
 let storage;
 
 beforeEach(() => {
   storage = createStorageArea();
-  vi.stubGlobal("chrome", { i18n, storage: { local: storage } });
+  vi.stubGlobal("chrome", { storage: { local: storage } });
   api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
 });
 
@@ -301,7 +300,7 @@ describe("opening and closing", () => {
   });
 
   test("opens and closes when the browser's storage isn't available", async () => {
-    vi.stubGlobal("chrome", { i18n });
+    vi.stubGlobal("chrome", {});
     await renderApp();
     expect(isOpen()).toEqual(true);
 

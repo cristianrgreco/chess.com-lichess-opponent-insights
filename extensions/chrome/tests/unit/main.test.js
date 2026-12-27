@@ -1,10 +1,12 @@
 // @vitest-environment-options { "url": "https://lichess.org/game/abcd1234" }
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
+import { CHROME_AFTER_AN_UPDATE } from "./chrome-after-an-update.js";
 import { createStorageArea } from "./chrome-storage.js";
 import { loadPage } from "./page-fixtures.js";
 
 const GAME_SETUP = '3+2 • Rated • <span title="Fast games: 3 to 8 minutes">Blitz</span>';
+const extension = chrome;
 const askBackground = vi.fn(async () => ({}));
 const panel = () => document.querySelector(".ca_panel");
 
@@ -19,8 +21,8 @@ async function open(modify) {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("chrome", {
-    ...chrome,
-    runtime: { ...chrome.runtime, sendMessage: askBackground },
+    ...extension,
+    runtime: { ...extension.runtime, sendMessage: askBackground },
     storage: { sync: createStorageArea() },
   });
   vi.stubGlobal(
@@ -43,6 +45,17 @@ describe("on Lichess", () => {
     await open((html) => html.replace('<section class="mchat">Chat room</section>', ""));
 
     expect(document.querySelector(".round__side").lastElementChild).toContainElement(panel());
+  });
+
+  test("goes away when the player comes back after turning the extension off or removing it", async () => {
+    await open();
+    expect(panel()).toBeInTheDocument();
+
+    vi.stubGlobal("chrome", CHROME_AFTER_AN_UPDATE);
+    vi.stubGlobal("fetch", () => Promise.reject(new TypeError("Failed to fetch")));
+    await act(async () => window.dispatchEvent(new Event("focus")));
+
+    await vi.waitFor(() => expect(panel()).not.toBeInTheDocument(), { timeout: 3_000 });
   });
 
   test.each([
