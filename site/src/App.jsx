@@ -75,7 +75,7 @@ export function App() {
               <img src="/logo.png" alt="" width="32" height="32" />
               {t("name")}
             </Link>
-            <nav>{isPlayerKnown && path !== "/games" && <Link href={gamesAddress()}>{t("yourGames")}</Link>}</nav>
+            {isPlayerKnown && <nav>{path !== "/games" && <Link href={gamesAddress()}>{t("yourGames")}</Link>}</nav>}
           </header>
           <main>
             <ErrorBoundary key={path} fallback={<Failure />}>
