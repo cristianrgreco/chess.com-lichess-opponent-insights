@@ -49,3 +49,11 @@ export function enterFocusMode(page) {
   enterTheatreMode(page);
   page.querySelectorAll("[data-tab]").forEach((tab) => tab.remove());
 }
+
+export function setBoard(page, { gameType, variant = "chess" } = {}) {
+  const board = page.querySelector("wc-chess-board") ?? page.body.appendChild(page.createElement("wc-chess-board"));
+  board.game = {
+    getVariant: () => variant,
+    timeControl: { get: () => (gameType ? { baseTime: 1, increment: 0 } : null), getType: () => gameType ?? "blitz" },
+  };
+}

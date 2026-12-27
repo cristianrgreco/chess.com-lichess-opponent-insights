@@ -1,11 +1,12 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
+import "@/chesscom/page-board.iife.js";
 import ChesscomPageWrapper from "@/chesscom/ChesscomPageWrapper.jsx";
 import * as api from "@/shared/api.js";
 import { createAnalytics } from "../../analytics.js";
 import { finishedGame, readChesscomEnd, writeChesscomModal, writeChesscomMoves } from "../../finished-games.js";
 import { createStorageArea } from "../chrome-storage.js";
-import { enterFocusMode, enterTheatreMode, loadPage, signIn, turnChesscomBoard } from "../page-fixtures.js";
+import { enterFocusMode, enterTheatreMode, loadPage, setBoard, signIn, turnChesscomBoard } from "../page-fixtures.js";
 
 vi.mock("@/shared/api", () => ({
   fetchUserAnalytics: vi.fn(),
@@ -202,27 +203,53 @@ test("looks the opponent up once, however often the board is turned", async () =
   expect(opponents()).toEqual([["OpponentName", "white"]]);
 });
 
-test.each([
-  ["Theatre", enterTheatreMode],
-  ["Focus", enterFocusMode],
-])("follows the next opponent in %s mode, without looking the same one up again", async (_, enter) => {
-  await act(async () => enter(document));
-  await meet("OpponentName");
-  expect(opponents()).toEqual([["OpponentName", "white"]]);
+describe("when the next game starts", () => {
+  const isShown = () => document.querySelector(".ca_chesscom") !== null;
+  const lastLookup = () => api.fetchUserAnalytics.mock.lastCall.slice(0, 4);
 
-  await meet("AnotherOpponent");
+  async function meetInFocusMode(game) {
+    await act(async () => enterFocusMode(document));
+    await meet("OpponentName");
+    expect(isShown()).toBe(true);
+    expect(opponents()).toEqual([["OpponentName", "white"]]);
 
-  expect(screen.getByRole("heading", { name: "AnotherOpponent" })).toBeInTheDocument();
-  expect(api.fetchUserAnalytics.mock.lastCall.slice(0, 4)).toEqual(["chesscom", "AnotherOpponent", "white", "blitz"]);
-});
+    setBoard(document, game);
+    await meet("AnotherOpponent");
+  }
 
-test("goes away when the next game is a daily one", async () => {
-  await act(async () => {
-    page.querySelector("[data-glyph]").setAttribute("data-glyph", "game-time-daily");
-    page.querySelector(".player-top [data-test-element='user-tagline-username']").textContent = "AnotherOpponent";
+  afterEach(() => document.querySelector("wc-chess-board")?.remove());
+
+  test("follows the opponent in Theatre mode, without looking the same one up again", async () => {
+    await act(async () => enterTheatreMode(document));
+    await meet("OpponentName");
+    expect(opponents()).toEqual([["OpponentName", "white"]]);
+
+    await meet("AnotherOpponent");
+
+    expect(lastLookup()).toEqual(["chesscom", "AnotherOpponent", "white", "blitz"]);
   });
 
-  expect(document.querySelector(".ca_chesscom")).not.toBeInTheDocument();
+  test("follows the opponent and the speed in Focus mode", async () => {
+    await meetInFocusMode({ gameType: "bullet" });
+
+    expect(screen.getByRole("heading", { name: "AnotherOpponent" })).toBeInTheDocument();
+    expect(lastLookup()).toEqual(["chesscom", "AnotherOpponent", "white", "bullet"]);
+  });
+
+  test("goes away in Focus mode when the board doesn't give the speed", async () => {
+    await meetInFocusMode({});
+
+    expect(isShown()).toBe(false);
+    expect(opponents()).toEqual([["OpponentName", "white"]]);
+  });
+
+  test.each(["game-time-daily", "game-type-960-live"])("goes away for other games (%s)", async (glyph) => {
+    await act(async () => page.querySelector("[data-glyph]").setAttribute("data-glyph", glyph));
+    await meet("AnotherOpponent");
+
+    expect(isShown()).toBe(false);
+    expect(opponents()).toEqual([["OpponentName", "white"]]);
+  });
 });
 
 describe("after a game", () => {

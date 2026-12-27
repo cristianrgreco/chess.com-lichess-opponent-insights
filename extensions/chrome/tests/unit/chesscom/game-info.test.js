@@ -129,17 +129,24 @@ test.each(["Opponent", "Противник", "Adversário"])(
 
 test.each([
   ["the game type is missing", (html) => html.replace(' data-glyph="game-time-blitz"', "")],
+  ["the tab only has its close icon", (html) => html.replace("game-time-blitz", "mark-cross")],
   ["the opponent is missing", (html) => html.replace(">OpponentName</span>", "></span>")],
   ["the clock is missing", (html) => html.replace('<div class="clock-component clock-top clock-white">5:00</div>', "")],
 ])("returns null when %s", (_, modify) => {
   expect(getChesscomGameInfo(loadPage("chesscom-game.html", modify), GAME_ADDRESS)).toBeNull();
 });
 
-test("doesn't look up an opponent in a kind of game that isn't supported", () => {
-  const page = loadPage("chesscom-game.html", (html) => html.replace("game-time-blitz", "game-time-daily"));
+test.each(["game-time-daily", "game-type-960-live", "utility-toggles"])(
+  "doesn't look up an opponent in other games (%s)",
+  (glyph) => {
+    const page = loadPage("chesscom-game.html", (html) => html.replace("game-time-blitz", glyph));
 
-  expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({ opponent: "OpponentName", canLookUpOpponent: false });
-});
+    expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({
+      opponent: "OpponentName",
+      canLookUpOpponent: false,
+    });
+  },
+);
 
 describe("in Chess.com's other modes", () => {
   test("reads the same in Theatre mode", () => {
@@ -151,22 +158,13 @@ describe("in Chess.com's other modes", () => {
     expect(getChesscomGameInfo(page, GAME_ADDRESS)).toEqual(gameInfo);
   });
 
-  test("takes the speed from the last game in Focus mode, which hides it", () => {
+  test("takes the speed from the board in Focus mode, which hides the tabs", () => {
     const page = loadPage("chesscom-game.html");
     enterFocusMode(page);
+    page.addEventListener("ca-read-board", () => (page.documentElement.dataset.caGameType = "rapid"), { once: true });
 
-    expect(getChesscomGameInfo(page, GAME_ADDRESS, "rapid")).toMatchObject({
-      opponent: "OpponentName",
-      gameType: "rapid",
-      canLookUpOpponent: true,
-    });
-    expect(getChesscomGameInfo(page, GAME_ADDRESS)).toBeNull();
-  });
-
-  test("waits for the speed when the page isn't in Focus mode", () => {
-    const page = loadPage("chesscom-game.html", (html) => html.replace(' data-glyph="game-time-blitz"', ""));
-
-    expect(getChesscomGameInfo(page, GAME_ADDRESS, "rapid")).toBeNull();
+    expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({ gameType: "rapid", canLookUpOpponent: true });
+    expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({ gameType: null, canLookUpOpponent: false });
   });
 
   test.each([
@@ -176,7 +174,7 @@ describe("in Chess.com's other modes", () => {
     const page = loadPage("chesscom-game.html", withOpponentWithoutFlag("Opponent"));
     enter(page);
 
-    expect(getChesscomGameInfo(page, GAME_ADDRESS, "blitz")).toBeNull();
+    expect(getChesscomGameInfo(page, GAME_ADDRESS)).toBeNull();
   });
 });
 
@@ -192,6 +190,14 @@ describe("noticing that the game has changed", () => {
     expect(hasGameInfoChanged(gameInfo, { ...gameInfo })).toBe(false);
     expect(hasGameInfoChanged(gameInfo, { ...gameInfo, opponent: "c" })).toBe(true);
     expect(hasGameInfoChanged(null, gameInfo)).toBe(true);
+  });
+
+  test("keeps the same opponent when the speed can't be read, but not another one", () => {
+    const unknown = { ...gameInfo, gameType: null, canLookUpOpponent: false };
+
+    expect(hasGameInfoChanged(gameInfo, unknown)).toBe(false);
+    expect(hasGameInfoChanged(gameInfo, { ...unknown, opponent: "c" })).toBe(true);
+    expect(hasGameInfoChanged(unknown, gameInfo)).toBe(true);
   });
 
   test("lets an opponent turn out to be a bot, but not the other way round", () => {

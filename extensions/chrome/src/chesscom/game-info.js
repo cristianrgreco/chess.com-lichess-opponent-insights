@@ -11,16 +11,16 @@ export function isChesscomGamePage(location) {
   return GAME_PATH.test(location.pathname);
 }
 
-export function getChesscomGameInfo(document, location, lastGameType = null) {
+export function getChesscomGameInfo(document, location) {
   const isAgainstBot = BOT_PATH.test(location.pathname);
   if (!isAgainstBot && !isChesscomGamePage(location)) {
     return null;
   }
 
   const opponent = readPlayers(document)?.opponent;
-  const gameType = getGameType(document) ?? (isInFocusMode(document) ? lastGameType : null);
+  const gameType = hasTabs(document) ? getTabGameType(document) : getBoardGameType(document);
 
-  if (!opponent || !gameType) {
+  if (!opponent || gameType === undefined) {
     return null;
   }
 
@@ -35,25 +35,33 @@ export function getChesscomGameInfo(document, location, lastGameType = null) {
 }
 
 const hasCountryFlag = (player) => player.querySelector(FLAG) !== null;
-const isInFocusMode = (document) => document.querySelector("[data-tab]") === null;
+const hasTabs = (document) => document.querySelector("[data-tab]") !== null;
 
 const GAME_TYPE_GLYPH_PREFIX = "game-time-";
+const ODDS_CHESS_GLYPH = "utility-toggles";
+const GAME_GLYPHS = `:is([data-glyph^='game-'], [data-glyph='${ODDS_CHESS_GLYPH}'])`;
 
-function getGameType(document) {
-  const glyph = document
-    .querySelector(`[data-tab='game'] [data-glyph^='${GAME_TYPE_GLYPH_PREFIX}']`)
-    ?.getAttribute("data-glyph");
+function getTabGameType(document) {
+  const glyph = document.querySelector(`[data-tab='game'] ${GAME_GLYPHS}`)?.getAttribute("data-glyph");
   if (glyph) {
-    return glyph.slice(GAME_TYPE_GLYPH_PREFIX.length);
+    return glyph.replace(GAME_TYPE_GLYPH_PREFIX, "");
   }
 
   const icon = document.querySelector("[data-tab='game'] .icon-font-chess");
   return icon ? Array.from(icon.classList).find((aClass) => GAME_TYPES.has(aClass)) : undefined;
 }
 
+function getBoardGameType(document) {
+  const { dataset } = document.documentElement;
+  delete dataset.caGameType;
+  document.dispatchEvent(new Event("ca-read-board"));
+  return dataset.caGameType ?? null;
+}
+
 export function hasGameInfoChanged(current, latest) {
   if (current === null) return true;
-  const isAnotherGame = ["opponent", "opponentColour", "gameType"].some((key) => current[key] !== latest[key]);
+  const isAnotherPlayer = ["opponent", "opponentColour"].some((key) => current[key] !== latest[key]);
+  if (latest.gameType === null) return isAnotherPlayer;
   const isBotAfterAll = current.canLookUpOpponent && !latest.canLookUpOpponent;
-  return isAnotherGame || isBotAfterAll;
+  return isAnotherPlayer || current.gameType !== latest.gameType || isBotAfterAll;
 }
