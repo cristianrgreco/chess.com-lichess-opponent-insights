@@ -706,6 +706,9 @@
   "postgame": {
     "message": "Разбор"
   },
+  "close": {
+    "message": "Закрыть"
+  },
   "postgameReading": {
     "message": "Разбираем партию"
   },
