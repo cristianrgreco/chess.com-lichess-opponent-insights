@@ -3,7 +3,7 @@ import { hasOlder, shownGames } from "@/library/lists.js";
 import { readInBackground } from "@/library/background-reading.js";
 import { PROBLEMS, readGames, SiteError } from "@/library/sites.js";
 import { getLibrary, subscribe } from "@/library/store.js";
-import { keyOf, readList, readStory, saveList } from "@/storage/saved.js";
+import { keyOf, readAnalysis, readList, saveList } from "@/storage/saved.js";
 
 vi.mock("@/library/sites.js", async (original) => ({ ...(await original()), readGames: vi.fn() }));
 vi.mock("@/library/background-reading.js", async (original) => ({ ...(await original()), readInBackground: vi.fn() }));
@@ -11,7 +11,7 @@ vi.mock("@/storage/saved.js", async (original) => ({
   ...(await original()),
   readList: vi.fn(async () => undefined),
   saveList: vi.fn(async () => {}),
-  readStory: vi.fn(async () => undefined),
+  readAnalysis: vi.fn(async () => undefined),
 }));
 
 const game = (id, playedAt, site = "chesscom") => ({
@@ -46,7 +46,7 @@ describe("reading a player's games", () => {
   test("never shows a saved game without its saved story", async () => {
     const [known, late] = [game("a", 1), game("b", 2)];
     readList.mockResolvedValueOnce({ games: [known], next: null });
-    readStory.mockImplementation(async (read) => ({ story: { kind: read.id } }));
+    readAnalysis.mockImplementation(async (read) => ({ story: { kind: read.id } }));
     readGames.mockResolvedValue({ games: [late, known], next: null });
     const seen = [];
     const stop = subscribe(() => {
@@ -55,7 +55,7 @@ describe("reading a player's games", () => {
     });
     await openLibrary({ chesscom: "somebody" });
     stop();
-    readStory.mockImplementation(async () => undefined);
+    readAnalysis.mockImplementation(async () => undefined);
 
     expect(seen).toContainEqual(["a"]);
     expect(seen.at(-1)).toEqual(["b", "a"]);

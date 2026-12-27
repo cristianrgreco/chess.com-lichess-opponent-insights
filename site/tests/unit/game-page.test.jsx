@@ -8,6 +8,11 @@ import { LINK_FROM_1_9_1 } from "../../../insights/tests/support/released-links.
 
 vi.mock("@/usage/reports.js", () => ({ sendReport: vi.fn() }));
 
+class SilentWorker {
+  postMessage() {}
+  terminate() {}
+}
+
 const title = (name) => screen.findByRole("heading", { level: 1, name });
 
 function open(address) {
@@ -28,13 +33,7 @@ test("says when a game is too short", async () => {
 });
 
 test("opens a link from version 1.9.1 of the extension on its move, in the player's colours", async () => {
-  vi.stubGlobal(
-    "Worker",
-    class {
-      postMessage() {}
-      terminate() {}
-    },
-  );
+  vi.stubGlobal("Worker", SilentWorker);
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => new Response("")),
@@ -110,4 +109,25 @@ test("says why a game can't be read, and reads it when asked again", async () =>
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
   expect(await title("Too short to learn from")).toBeVisible();
+});
+
+test("is never empty between getting a game and reading it", async () => {
+  vi.stubGlobal("Worker", SilentWorker);
+  const moves = recordedGame("lichess-113")
+    .moves.map(({ san }) => san)
+    .join(" ");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ ...FINISHED, moves })),
+  );
+  open("/lichess/abcd1234?as=somebody&lang=en");
+  const main = screen.getByRole("main");
+  expect(main).toHaveTextContent("Getting the game from Lichess");
+  const parts = [];
+  new MutationObserver(() => parts.push(main.childElementCount)).observe(main, { childList: true });
+
+  expect(await screen.findByText(/^Move 1 of \d+$/)).toBeVisible();
+
+  expect(parts).not.toEqual([]);
+  expect(parts).not.toContain(0);
 });

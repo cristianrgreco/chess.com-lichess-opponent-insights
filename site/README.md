@@ -19,6 +19,7 @@ Then open http://localhost:5180 and type a username.
 - A link carries the whole game after the `#`, which browsers never send to a server: `/lichess/<id>#side=…&moves=…`. The card's links end in `&from=card`, so the page opens on the move that the card was about.
 - Other apps can link here too: [Linking to a game](LINKING.md) is the contract for them, and only covers addresses without a `#`.
 - Results are kept in the browser. When a change to the analysis should replace them, raise `ANALYSIS_VERSION` in `src/storage/saved.js`.
+- `src/library/analyses.js` is the one place that has a game read and keeps what was found, for the game's page and the background alike. It keeps the story as soon as there is one, and Stockfish's answers whenever the reading stops, so the list shows a game that the player left early, and the next reading goes on from there. The game's page opens on what's kept from its first frame, and only says that it's reading when there's nothing yet.
 - It only reads finished games, and asks Lichess for one thing at a time.
 - `src/library/library.js` holds the player's games from both sites, 30 from each at a time, and what was read from them. It's all kept in IndexedDB, so the next visit shows it at once and only checks for new games. Lichess sends its games one at a time, about 50 in two seconds and never fewer for a smaller `max`, so it's only asked for those that started since the newest saved one (`since`), and any that started within a minute before it, because the games of a simul start together and end in any order. "Show older games" gets the next 30, and never shows a stretch of time that only one site has been read for.
 - It learns a player's name from the form, or from a card's link when it doesn't have one for that site yet. The games page shows both names, and offers to add the one that's missing.
@@ -74,7 +75,7 @@ To count something new, add its name to `src/usage/contract.js` and call `countU
 Stockfish is slow, so the browser tests replay its answers: `tests/e2e/recorded-engine-worker.js` stands in for the engine's worker, with the answers that `../insights` recorded for 60 real games. It starts the real engine for a position that isn't among them. Only `engine.spec.js` always uses the real engine, in a Playwright project of its own with longer timeouts. To run just those tests, build first, then run `npx playwright test --project "real engine"`.
 
 - Use one of the recorded games in a new test, or it'll be slow. They have `"recorded": true` in `../insights/tests/fixtures/games.json`.
-- The recorded engine answers at once. To see the page while it's still reading, hold the engine back with `holdEngine`.
+- The recorded engine answers at once. To see the page while it's still reading, hold the engine back with `holdEngine`. To see a story while the other moves are still being explained, use `answerOnlyTheStory`.
 - Add a browser test for what only a browser can show: layout, dragging, saved data, and a journey through the pages. It also has to be worth one: see "Checks" in the root `CLAUDE.md`. Text, counts and rules are quicker to test in `tests/unit`.
 
 ## Stockfish
