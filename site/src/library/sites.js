@@ -7,6 +7,7 @@ const LICHESS_SPEEDS = "ultraBullet,bullet,blitz,rapid,classical";
 const MOST_ARCHIVES = 6;
 const BUSY_MS = 60_000;
 const LONGEST_WAIT_MS = 20_000;
+const STARTED_TOGETHER_MS = 60_000;
 
 export const PROBLEMS = {
   notFound: "notFound",
@@ -91,9 +92,10 @@ async function readChesscomGames({ username, most, before = Infinity }) {
   return { games, next: archives.length > MOST_ARCHIVES ? startOf(archives[MOST_ARCHIVES - 1]) : null };
 }
 
-async function readLichessGames({ username, most, before }) {
+async function readLichessGames({ username, most, before, since }) {
   const params = new URLSearchParams({ max: most, clocks: true, perfType: LICHESS_SPEEDS });
   if (before) params.set("until", before);
+  if (since) params.set("since", since - STARTED_TOGETHER_MS);
   const url = `${LICHESS}/api/games/user/${encodeURIComponent(username)}?${params}`;
   const found = (await request(url, "application/x-ndjson"))
     .split("\n")
@@ -103,6 +105,7 @@ async function readLichessGames({ username, most, before }) {
   return {
     games: found.map((json) => fromLichess(json, { username })).filter((game) => game?.moves.length > 0),
     next: found.length === most ? found.at(-1).createdAt - 1 : null,
+    since: found[0]?.createdAt,
   };
 }
 

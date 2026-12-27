@@ -1,10 +1,12 @@
 import { forgetLibrary, loadOlder, openLibrary, retry, showSavedGames } from "@/library/library.js";
 import { hasOlder, shownGames } from "@/library/lists.js";
+import { readInBackground } from "@/library/background-reading.js";
 import { PROBLEMS, readGames, SiteError } from "@/library/sites.js";
-import { getLibrary } from "@/library/store.js";
-import { readList, saveList } from "@/storage/saved.js";
+import { getLibrary, subscribe } from "@/library/store.js";
+import { keyOf, readList, readStory, saveList } from "@/storage/saved.js";
 
 vi.mock("@/library/sites.js", async (original) => ({ ...(await original()), readGames: vi.fn() }));
+vi.mock("@/library/background-reading.js", async (original) => ({ ...(await original()), readInBackground: vi.fn() }));
 vi.mock("@/storage/saved.js", async (original) => ({
   ...(await original()),
   readList: vi.fn(async () => undefined),
@@ -41,6 +43,62 @@ describe("reading a player's games", () => {
     expect(saveList).toHaveBeenLastCalledWith("chesscom", "somebody", joined);
   });
 
+  test("never shows a saved game without its saved story", async () => {
+    const [known, late] = [game("a", 1), game("b", 2)];
+    readList.mockResolvedValueOnce({ games: [known], next: null });
+    readStory.mockImplementation(async (read) => ({ story: { kind: read.id } }));
+    readGames.mockResolvedValue({ games: [late, known], next: null });
+    const seen = [];
+    const stop = subscribe(() => {
+      const { lists, stories } = getLibrary();
+      seen.push(shownGames(lists).map((shown) => stories.get(keyOf(shown))?.story.kind));
+    });
+    await openLibrary({ chesscom: "somebody" });
+    stop();
+    readStory.mockImplementation(async () => undefined);
+
+    expect(seen).toContainEqual(["a"]);
+    expect(seen.at(-1)).toEqual(["b", "a"]);
+    expect(seen.flat()).not.toContain(undefined);
+  });
+
+  test("asks only for what's newer than the saved games", async () => {
+    const since = 1_796_999_000_000;
+    readList.mockResolvedValueOnce({ games: [game("a", 1, "lichess")], next: null, since });
+    readGames.mockResolvedValue({ games: [], next: null });
+    await openLibrary({ lichess: "somebody" });
+
+    expect(readGames).toHaveBeenLastCalledWith(expect.objectContaining({ site: "lichess", since }));
+    expect(saveList).toHaveBeenLastCalledWith("lichess", "somebody", expect.objectContaining({ since }));
+  });
+
+  test("asks for everything when none of the saved games could be shown", async () => {
+    readList.mockResolvedValueOnce({ games: [], next: 5, since: 9 });
+    readGames.mockResolvedValue({ games: [], next: 5, since: 9 });
+    await openLibrary({ lichess: "somebody" });
+
+    expect(readGames).toHaveBeenLastCalledWith(expect.objectContaining({ since: undefined }));
+  });
+
+  test("starts reading one site's games while the other hasn't answered", async () => {
+    const slow = Promise.withResolvers();
+    readGames.mockImplementation(({ site }) =>
+      site === "lichess" ? slow.promise : Promise.resolve({ games: [game("a", 1)], next: null }),
+    );
+    const opened = openLibrary({ chesscom: "somebody", lichess: "somebody" });
+    await vi.waitFor(() => expect(getLibrary().asking).toEqual(new Set(["lichess"])));
+    const reading = readInBackground.mock.calls.length;
+    expect(idsOf(shownGames(getLibrary().lists))).toEqual("a");
+    expect(getLibrary().isChecking).toBe(true);
+    expect(reading).toBeGreaterThan(1);
+
+    slow.resolve({ games: [game("b", 2, "lichess")], next: null });
+    await opened;
+
+    expect(readInBackground.mock.calls.length).toBeGreaterThan(reading);
+    expect(getLibrary()).toMatchObject({ asking: new Set(), isChecking: false });
+  });
+
   test("shows saved games without asking the sites", async () => {
     readList.mockResolvedValueOnce({ games: [game("a", 1)], next: null });
     await showSavedGames({ chesscom: "somebody", lichess: "" });
@@ -55,8 +113,12 @@ describe("reading a player's games", () => {
     readGames.mockResolvedValue({ games: [game("a", 1)], next: null });
     const open = () => openLibrary({ chesscom: "somebody" });
     await open();
+    const seen = [];
+    const stop = subscribe(() => seen.push(getLibrary().asking.size));
     await open();
+    stop();
     expect(readGames).toHaveBeenCalledTimes(1);
+    expect(new Set(seen)).toEqual(new Set([0]));
 
     vi.setSystemTime(Date.now() + 60_000);
     await open();

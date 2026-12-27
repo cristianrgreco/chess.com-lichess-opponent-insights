@@ -1,31 +1,25 @@
+import { useState, useSyncExternalStore } from "react";
+import { shareOf } from "@/library/batch.js";
+import { sharesRead } from "@/library/store.js";
 import { useText } from "@/hooks/useText.js";
 import "./ReadingStatus.css";
 
-export function ReadingStatus({ library }) {
+export function ReadingStatus({ library: { hasFailed, batch } }) {
   const { t } = useText();
-  const { isChecking, isFirstTime, hasFailed, read, readable } = library;
-  if (isFirstTime) return null;
+  const { id, read, total, isNew } = batch;
   if (hasFailed) return <Toast title={t("problem_engine")} />;
-  if (read === readable) return isChecking ? <Toast title={t("checkingGames")} /> : null;
-  const label = t("readingQuietly", { read, total: readable });
+  if (total === 0) return null;
+  const detail =
+    total === 1 ? t(isNew ? "readingNewOne" : "readingOne") : t(isNew ? "readingNewCount" : "readingCount", batch);
   return (
-    <Toast title={t("readingShort")} detail={t("readingCount", { read, total: readable })}>
-      <span
-        className="reading-status__bar"
-        role="progressbar"
-        aria-label={label}
-        aria-valuemin={0}
-        aria-valuemax={readable}
-        aria-valuenow={read}
-      >
-        <span style={{ scale: `${read / readable} 1` }} />
-      </span>
+    <Toast title={t("readingShort")} detail={detail} isDone={read === total}>
+      <Bar key={id} batch={batch} />
     </Toast>
   );
 }
 
-const Toast = ({ title, detail = null, children = null }) => (
-  <div className="reading-status" role="status">
+const Toast = ({ title, detail = null, isDone = false, children = null }) => (
+  <div className={`reading-status ${isDone ? "reading-status--done" : ""}`.trim()} role="status">
     <span className="reading-status__text">
       <b>{title}</b>
       {detail && <span>{detail}</span>}
@@ -33,3 +27,23 @@ const Toast = ({ title, detail = null, children = null }) => (
     {children}
   </div>
 );
+
+function Bar({ batch }) {
+  const { t } = useText();
+  const { read, total } = batch;
+  const share = shareOf(batch, useSyncExternalStore(sharesRead.subscribe, sharesRead.get));
+  const [shown, setShown] = useState(share);
+  if (share > shown) setShown(share);
+  return (
+    <span
+      className="reading-status__bar"
+      role="progressbar"
+      aria-label={t("readingQuietly", { read, total })}
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={read}
+    >
+      <span style={{ scale: `${shown} 1` }} />
+    </span>
+  );
+}
