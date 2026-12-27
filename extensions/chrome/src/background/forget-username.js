@@ -1,3 +1,1 @@
-export function forgetSavedUsername() {
-  chrome.runtime.onInstalled.addListener(() => chrome.storage.local.remove("chesscomUsername"));
-}
+export const forgetSavedUsername = () => chrome.storage.local.remove("chesscomUsername");

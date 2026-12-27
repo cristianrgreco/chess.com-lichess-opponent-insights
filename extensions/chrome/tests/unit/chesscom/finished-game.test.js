@@ -112,6 +112,17 @@ describe("whose game it was", () => {
     expect(read(page)).toEqual(game);
   });
 
+  test("is yours in Theatre mode, which shows the names in other elements", () => {
+    const page = finishedPage();
+    const game = read(page);
+    for (const name of page.querySelectorAll("[data-test-element='user-tagline-username']")) {
+      name.removeAttribute("data-test-element");
+      name.className = "user-username-component user-tagline-compact-username";
+    }
+
+    expect(read(page)).toEqual(game);
+  });
+
   test("isn't yours when neither player has your name", () => {
     const page = finishedPage();
     signIn(page, "Stranger");

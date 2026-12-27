@@ -1,4 +1,4 @@
-const USERNAME = "[data-test-element='user-tagline-username']";
+const USERNAME = "[data-test-element='user-tagline-username'], .user-tagline-compact-username";
 const NAMES_CHANGING = ".player-playerContent.v-leave-active";
 
 export function readPlayers(document) {
