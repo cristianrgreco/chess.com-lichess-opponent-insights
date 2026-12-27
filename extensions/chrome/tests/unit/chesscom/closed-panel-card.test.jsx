@@ -42,12 +42,9 @@ async function show(card) {
   await act(async () => {});
 }
 
-async function playWith({ panelOpen, cardOpen }, card) {
+async function playWith({ panelOpen }, card) {
   view = null;
-  await storage.set({
-    chesscomPanelOpen: panelOpen,
-    ...(cardOpen === undefined ? {} : { chesscomCardOpen: cardOpen }),
-  });
+  await storage.set({ chesscomPanelOpen: panelOpen });
   await show(null);
   await show(card);
 }
@@ -94,27 +91,30 @@ test("waits for a panel that's about to open", async () => {
   expect(shown()).toEqual("nothing");
 });
 
-test("turns into a tab when it's closed, and stays one in later games until the tab is clicked", async () => {
+test("turns into a tab when it's closed, and back when the tab is clicked", async () => {
   await playWith({ panelOpen: false }, createCard("Level until move 14"));
 
   await press(screen.getByRole("button", { name: "Close" }));
   expect(shown()).toEqual("tab");
-  expect(await storage.get("chesscomCardOpen")).toEqual({ chesscomCardOpen: false });
-
-  await show(null);
-  await show(createCard("You missed checkmate"));
-  expect(shown()).toEqual("tab");
-  expect(tab()).toHaveTextContent("You missed checkmate");
+  expect(tab()).toHaveTextContent("Level until move 14");
 
   await press(tab());
   expect(shown()).toEqual("card");
-  expect(await storage.get("chesscomCardOpen")).toEqual({ chesscomCardOpen: true });
 });
 
-test("remembers a closed card on the next page", async () => {
-  await playWith({ panelOpen: false, cardOpen: false }, createCard("Level until move 14"));
+test("shows the whole card again in the next game and after a reload, even if it was closed", async () => {
+  await playWith({ panelOpen: false }, createCard("Level until move 14"));
+  await press(screen.getByRole("button", { name: "Close" }));
 
+  await show(null);
+  await show(createCard("You missed checkmate"));
+  expect(shown()).toEqual("card");
+
+  await press(screen.getByRole("button", { name: "Close" }));
   expect(shown()).toEqual("tab");
+  view.unmount();
+  await playWith({ panelOpen: false }, createCard("You missed checkmate"));
+  expect(shown()).toEqual("card");
 });
 
 test("doesn't show a card again that was in the panel when it closed, but shows the next one", async () => {

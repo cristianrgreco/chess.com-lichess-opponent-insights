@@ -312,27 +312,39 @@ test.describe("on Chess.com", () => {
     expect(await content.evaluate(({ scrollTop }) => scrollTop)).toEqual(0);
   });
 
-  test("leaves a closed panel closed, with a tab that opens it", async ({ page }) => {
+  test("shows the whole card beside a closed panel, and again after a reload if it was closed", async ({ page }) => {
     await page.goto(CHESSCOM_GAME_URL);
     const panel = loadedPanel(page, "chesscom");
+    const floating = page.locator(".ca_chesscom__floating-card");
     await panel.locator(".ca_chesscom__handle").click();
     await expect(panel).toHaveAttribute("data-open", "false");
 
     await finishChesscomGame(page, finishedGame("heldUntil"));
 
-    await expect(chesscomTab(page)).toHaveText("What decided it?");
-    await expect(card(page).getByRole("link")).toHaveAttribute(
+    await expect(floating.getByRole("heading")).toHaveText("What decided it?");
+    await expect(floating.getByRole("link")).toHaveAttribute(
       "href",
       /^https:\/\/chessgameinsights\.com\/chesscom\/123456789#side=/,
     );
     await expect(panel).toHaveAttribute("data-open", "false");
     await expect(page).toHaveScreenshot("chesscom-closed.png");
+
+    await floating.getByRole("button", { name: "Close" }).click();
+    await expect(chesscomTab(page)).toHaveText("What decided it?");
     await chesscomTab(page).click();
-    await expect(panel).toHaveAttribute("data-open", "true");
-    await expect(card(page)).toBeInViewport();
+    await expect(floating).toBeInViewport();
+    await floating.getByRole("button", { name: "Close" }).click();
+    await expect(chesscomTab(page)).toBeInViewport();
+
+    await page.reload();
+    await expect(panel).toHaveAttribute("data-open", "false");
+    await finishChesscomGame(page, finishedGame("heldUntil"));
+    await expect(floating).toBeInViewport();
 
     await panel.locator(".ca_chesscom__handle").click();
-    await expect(chesscomTab(page)).toBeVisible();
+    await expect(panel).toHaveAttribute("data-open", "true");
+    await expect(floating).toBeHidden();
+    await expect(card(page)).toBeInViewport();
   });
 
   test("works in light mode", async ({ page }) => {
