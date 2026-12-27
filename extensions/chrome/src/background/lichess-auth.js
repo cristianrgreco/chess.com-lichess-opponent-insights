@@ -1,60 +1,23 @@
+import { saveAccessToken } from "@/lichess/access-token.js";
+
 const LICHESS_URL = "https://lichess.org";
 const CLIENT_ID = "chess-analytics.com";
-const ACCESS_TOKEN_STORAGE_KEY = "lichessAccessToken";
-
-const ANSWERS = {
-  GET_LICHESS_ACCESS_TOKEN: findAccessToken,
-  AUTH_LICHESS: signIn,
-  CLEAR_LICHESS_ACCESS_TOKEN: clearAccessToken,
-};
 
 export function answerSignInRequests() {
   chrome.runtime.onMessage.addListener(({ action, payload }, sender, sendResponse) => {
-    if (!Object.hasOwn(ANSWERS, action)) return undefined;
-    ANSWERS[action](payload).then(sendResponse, (err) => {
-      console.error(`Couldn't answer ${action}`, err);
+    if (action !== "AUTH_LICHESS") return undefined;
+    signIn(payload).then(sendResponse, (err) => {
+      console.error("Couldn't sign in to Lichess", err);
       sendResponse({});
     });
     return true;
   });
 }
 
-async function findAccessToken() {
-  const accessToken = await loadAccessToken();
-  return accessToken && !shouldRefreshAuthToken(accessToken.expiresAt)
-    ? { accessToken }
-    : { expired: accessToken !== undefined };
-}
-
 async function signIn({ user }) {
   const accessToken = await requestAccessToken({ user });
   await saveAccessToken(accessToken);
   return { accessToken };
-}
-
-async function clearAccessToken() {
-  await chrome.storage.sync.remove(ACCESS_TOKEN_STORAGE_KEY);
-  return {};
-}
-
-async function loadAccessToken() {
-  try {
-    const accessToken = await chrome.storage.sync.get(ACCESS_TOKEN_STORAGE_KEY);
-    if (accessToken?.[ACCESS_TOKEN_STORAGE_KEY]) {
-      return JSON.parse(accessToken[ACCESS_TOKEN_STORAGE_KEY]);
-    }
-  } catch (err) {
-    console.warn("Unexpected error when loading access token: ", err);
-  }
-}
-
-function saveAccessToken(accessToken) {
-  return chrome.storage.sync.set({ [ACCESS_TOKEN_STORAGE_KEY]: JSON.stringify(accessToken) });
-}
-
-export function shouldRefreshAuthToken(expiresAt) {
-  const timeRemainingMins = Math.floor((expiresAt - Date.now()) / 1000 / 60);
-  return !(timeRemainingMins >= 60);
 }
 
 export async function requestAccessToken({ user }) {

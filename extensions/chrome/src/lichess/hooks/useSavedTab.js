@@ -1,17 +1,16 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { readStored, store } from "@/shared/storage.js";
 
 const PREFERENCES = "preferences";
 const NOTHING_SAVED = "{}";
 
-export default function useSavedTab() {
-  const [tab, setTab] = useState(null);
+export async function readSavedTab() {
+  const { currentTab = null } = JSON.parse(await readStored("sync", PREFERENCES, NOTHING_SAVED));
+  return currentTab;
+}
 
-  useEffect(() => {
-    readStored("sync", PREFERENCES, NOTHING_SAVED).then((preferences) =>
-      setTab((chosen) => chosen ?? JSON.parse(preferences).currentTab ?? null),
-    );
-  }, []);
+export default function useSavedTab(savedTab) {
+  const [tab, setTab] = useState(savedTab);
 
   function saveTab(currentTab) {
     setTab(currentTab);

@@ -141,10 +141,7 @@ describe("a finished game on the analysis page", () => {
       .replace("(1790)</div>", '(1790)</div><section class="status">Мат • Белые победили</section>');
 
   test("is yours when you're one of its players", () => {
-    expect(readOwnFinishedGame(loadPage("lichess-game.html", finish))).toEqual({
-      user: "MyUser",
-      opponentColour: "white",
-    });
+    expect(readOwnFinishedGame(loadPage("lichess-game.html", finish))).toEqual({ opponentColour: "white" });
   });
 
   test.each([

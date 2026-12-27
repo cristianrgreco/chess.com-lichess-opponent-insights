@@ -1,49 +1,54 @@
 import { act, renderHook } from "@testing-library/react";
 import { vi } from "vitest";
-import useLichessAuth, { CONNECTION } from "@/lichess/hooks/useLichessAuth.js";
+import useLichessAuth, { CONNECTION, findConnection } from "@/lichess/hooks/useLichessAuth.js";
+import { createStorageArea } from "../../chrome-storage.js";
 
-const ACCESS_TOKEN = { value: "token", expiresAt: 1 };
+const HOUR_MS = 60 * 60 * 1000;
+const ACCESS_TOKEN = { value: "token", expiresAt: Date.now() + 24 * HOUR_MS };
 const CLOSED_CHANNEL = new Error("The message channel closed before a response was received");
 
-let answers;
+const storedToken = (accessToken) => createStorageArea({ lichessAccessToken: JSON.stringify(accessToken) });
+const expiringIn = (ms) => storedToken({ value: "token", expiresAt: Date.now() + ms });
 
-const openPage = async () => (await act(async () => renderHook(() => useLichessAuth({ user: "me" })))).result;
+let sendMessage;
 
-beforeEach(() => {
-  answers = {
-    GET_LICHESS_ACCESS_TOKEN: vi.fn(async () => ({ expired: false })),
-    AUTH_LICHESS: vi.fn(async () => ({ accessToken: ACCESS_TOKEN })),
-    CLEAR_LICHESS_ACCESS_TOKEN: vi.fn(async () => ({})),
-  };
-  vi.stubGlobal("chrome", {
-    ...chrome,
-    runtime: { sendMessage: ({ action, payload }) => answers[action](payload) },
-  });
-});
+function openPage(savedConnection = { state: CONNECTION.connect }) {
+  return renderHook(() => useLichessAuth({ user: "me", savedConnection })).result;
+}
+
+function stubExtension(sync) {
+  sendMessage = vi.fn(async () => ({ accessToken: ACCESS_TOKEN }));
+  vi.stubGlobal("chrome", { ...chrome, runtime: { sendMessage }, storage: { sync } });
+}
+
+beforeEach(() => stubExtension(createStorageArea()));
 
 test.each([
-  ["stored", async () => ({ accessToken: ACCESS_TOKEN }), CONNECTION.connected, "token"],
-  ["missing", async () => ({ expired: false }), CONNECTION.connect, undefined],
-  ["expired", async () => ({ expired: true }), CONNECTION.expired, undefined],
-  ["unknown, because nothing answers", async () => undefined, CONNECTION.connect, undefined],
-  ["unknown, because the channel closes", () => Promise.reject(CLOSED_CHANNEL), CONNECTION.connect, undefined],
-])("starts from an access token that is %s", async (_, answer, connection, accessToken) => {
-  answers.GET_LICHESS_ACCESS_TOKEN = answer;
+  ["stored", storedToken(ACCESS_TOKEN), { state: CONNECTION.connected, accessToken: "token" }],
+  ["missing", createStorageArea(), { state: CONNECTION.connect }],
+  ["valid for two more hours", expiringIn(2 * HOUR_MS), { state: CONNECTION.connected, accessToken: "token" }],
+  ["about to expire", expiringIn(HOUR_MS / 2), { state: CONNECTION.expired }],
+  ["expired", expiringIn(-1000), { state: CONNECTION.expired }],
+  ["stored without its end", storedToken({ value: "token" }), { state: CONNECTION.expired }],
+  ["out of reach", undefined, { state: CONNECTION.connect }],
+])("finds an access token that is %s, without the background script", async (_, storage, connection) => {
+  stubExtension(storage);
 
-  expect((await openPage()).current).toMatchObject({ connection, accessToken });
+  expect(await findConnection()).toEqual(connection);
+  expect(sendMessage).not.toHaveBeenCalled();
 });
 
 test("waits for the player, however long they take", async () => {
   const signIn = Promise.withResolvers();
-  answers.AUTH_LICHESS.mockReturnValue(signIn.promise);
-  const page = await openPage();
+  sendMessage.mockReturnValue(signIn.promise);
+  const page = openPage();
 
   act(() => void page.current.connect());
   expect(page.current.connection).toEqual(CONNECTION.waiting);
   await act(async () => signIn.resolve({ accessToken: ACCESS_TOKEN }));
 
   expect(page.current).toMatchObject({ connection: CONNECTION.connected, accessToken: "token" });
-  expect(answers.AUTH_LICHESS).toHaveBeenCalledExactlyOnceWith({ user: "me" });
+  expect(sendMessage).toHaveBeenCalledExactlyOnceWith({ action: "AUTH_LICHESS", payload: { user: "me" } });
 });
 
 test.each([
@@ -52,8 +57,8 @@ test.each([
   ["gets an empty answer", async () => null],
   ["loses its channel", () => Promise.reject(CLOSED_CHANNEL)],
 ])("can connect again after a sign-in that %s", async (_, answer) => {
-  answers.AUTH_LICHESS.mockImplementationOnce(answer);
-  const page = await openPage();
+  sendMessage.mockImplementationOnce(answer);
+  const page = openPage();
 
   await act(() => page.current.connect());
   expect(page.current.connection).toEqual(CONNECTION.refused);
@@ -63,15 +68,14 @@ test.each([
 });
 
 test.each([
-  ["answers", async () => ({})],
-  ["is out of reach", () => Promise.reject(CLOSED_CHANNEL)],
-])("forgets a rejected access token when the background script %s", async (_, answer) => {
-  answers.GET_LICHESS_ACCESS_TOKEN = async () => ({ accessToken: ACCESS_TOKEN });
-  answers.CLEAR_LICHESS_ACCESS_TOKEN.mockImplementation(answer);
-  const page = await openPage();
+  ["", storedToken(ACCESS_TOKEN)],
+  [" when the browser's storage is out of reach", undefined],
+])("forgets a rejected access token%s", async (_, storage) => {
+  stubExtension(storage);
+  const page = openPage({ state: CONNECTION.connected, accessToken: "token" });
 
   await act(async () => page.current.expire());
 
-  expect(answers.CLEAR_LICHESS_ACCESS_TOKEN).toHaveBeenCalledTimes(1);
+  expect(storage?.items ?? {}).toEqual({});
   expect(page.current).toMatchObject({ connection: CONNECTION.expired, accessToken: undefined });
 });

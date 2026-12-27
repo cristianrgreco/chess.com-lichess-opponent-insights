@@ -40,6 +40,17 @@ export async function reopenLichessGame(page, game) {
 
 export const LICHESS_WIDEST_COLUMN = 350;
 
+const PIECES_LOAD_MS = 100;
+
+function rebuildAsLichessDoes(delay) {
+  document.addEventListener("DOMContentLoaded", () =>
+    setTimeout(() => {
+      const side = document.querySelector(".analyse__side").cloneNode(true);
+      document.querySelector("main.analyse").replaceChildren(side);
+    }, delay),
+  );
+}
+
 export async function openFinishedLichessGame(page, game) {
   await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill({ json: toLichessExport(game) }));
   await openLichessGame(page, game, (html) =>
@@ -49,6 +60,7 @@ export async function openFinishedLichessGame(page, game) {
       .replace("margin-top: var(---block-gap);", "margin-top: 0;")
       .replace('<main class="round">', '<main class="analyse">')
       .replace('<aside class="round__side">', '<aside class="analyse__side">')
+      .replace("</body>", () => `<script>(${rebuildAsLichessDoes})(${PIECES_LOAD_MS});</script></body>`)
       .replace(/<\/section>/, '<section class="status">Checkmate • White is victorious</section></section>'),
   );
 }

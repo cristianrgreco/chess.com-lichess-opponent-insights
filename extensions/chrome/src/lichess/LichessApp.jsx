@@ -31,13 +31,13 @@ const SLIM_SIGN_IN_HEIGHT = 300;
 const PREVIEW_TOP = 106;
 const SIGNED_OUT = new Set([CONNECTION.connect, CONNECTION.waiting, CONNECTION.refused, CONNECTION.expired]);
 
-export default function LichessApp({ gameInfo }) {
-  const [chosenTab, chooseTab] = useSavedTab();
+export default function LichessApp({ gameInfo, savedConnection, savedTab }) {
+  const [chosenTab, chooseTab] = useSavedTab(savedTab);
   const [leftPostgame, setLeftPostgame] = useState(false);
   const [viewRef, width] = useWidth();
   const panelId = useId();
 
-  const { connection, accessToken, connect, expire } = useLichessAuth({ user: gameInfo.user });
+  const { connection, accessToken, connect, expire } = useLichessAuth({ user: gameInfo.user, savedConnection });
   const { userAnalytics, failed, retry } = useUserAnalyticsData({
     platform: "lichess",
     gameInfo,

@@ -16,6 +16,11 @@ The panels are ordinary elements in the Chess.com and Lichess pages, so the site
 - Colours come from the sites' CSS variables, so every theme works: light and dark on Chess.com, and light, dark and transparent on Lichess. Keep text contrast accessible.
 - `main.jsx` has to import Lichess's mount first, because the order of the imports is the order of the CSS.
 
+The panels start as soon as the page's HTML is there (`run_at: document_end`), because by default Chrome waits for the page's images, for up to 200 ms. The sites' own scripts are still building the page then, so before you read or add anything, look in the site's code for what they do there after `DOMContentLoaded`:
+
+- **Lichess's analysis page** copies its side column once the pieces have loaded, and puts the copy in its place (`ui/analyse/src/boot.ts`, December 2026). Everything that we added is then a copy that does nothing. So `mount.jsx` puts the real card back where its copy is. The usual game page keeps its column, and only draws the chat again.
+- **Chess.com** may not have a board yet, so wait for `watchBoard`. `window.context`, with the signed-in player's name, is already set, by a script in the page's HTML.
+
 Both sites are translated into many languages, including their placeholders, page titles and game types. Recognise pages and read data from what isn't translated, such as URLs, classes, `data-` attributes and the clock, never from words or lists of words. When changing page scraping, add a unit test with the page in another language.
 
 ### When the page doesn't show what you need
@@ -34,6 +39,8 @@ Then move everything that needs the same facts to the new source, and remove the
 
 - **One background script and one offscreen page serve every tab.** Key what they keep by tab, and test with two tabs open.
 - **Chrome stops the background script after about 30 seconds with nothing to do**, and starts it again for the next message. So ask it with one-off `sendMessage` calls, never a long-lived port, and keep nothing in its memory that a later message needs. Playwright keeps it running, which hid a sign-in that hung for players: use `stopBackgroundWorker` or `restartBackgroundWorker` from `tests/e2e/fixtures.js` to test this.
+- **Don't ask the background script for what the panel can read itself.** It's usually asleep, and waking it took 50 to 100 ms, which every Lichess lookup had to wait for. The panel reads the Lichess token from `chrome.storage.sync`, which is safe: the site's own scripts can't reach that, or our script's memory, where the token has to be anyway for the request to our API. Put it nowhere else in the page: no element, attribute, event or console message. Only signing in needs the background script, because Chrome doesn't give `chrome.identity` to scripts in pages.
+- **Read what decides the first picture before the first render,** such as the token and the saved tab (`mount.jsx`). Read afterwards, it tells new players for a moment that we're looking up a game, shows the wrong tab, or flashes "Connect" at someone who's connected. `useWidth` measures before the first picture too. Give it an element without padding, because it measures the whole element.
 - **An update can come while a game page is open.** That page can't reach the background script any more, so everything the card asks for has to fail quietly (`canRequestCards`), and `chrome.i18n.getMessage` and `chrome.runtime.getURL` throw. Read what a later render needs once, when the script loads, as the sign-in screen's logo and the panel's label are.
 - **`readStored` gives its fallback both when nothing is saved and when Chrome couldn't read it.** Don't use it where a failed read would lead to overwriting what's saved, as in `rating-request.js`.
 
@@ -167,6 +174,6 @@ Checked in December 2026:
 
 - **Chess.com:** the board gets the result, and the card is for games where one of the names is the signed-in player's, so it also shows after a reload. The address can change to `/live/game/<id>` once the page has loaded.
 - **Chess.com's times** don't include a move that was never made, such as the think before resigning or running out of time.
-- **Lichess after a reload** shows its players the usual game page again, without `playing` on the `body`, so the whole panel comes back there. Everyone else, and the players at the short address or `/game/<id>/white`, get an analysis page, where a player's card goes under the game's details (`LichessFinishedGame.jsx`). Nothing limits its height there. Lichess removes the space above the chat on that page, so the card adds its own below it. Lichess shows automated browsers a bot check, so ask the user for a screenshot of that page.
+- **Lichess after a reload** shows its players the usual game page again, without `playing` on the `body`, so the whole panel comes back there. Everyone else, and the players at the short address or `/game/<id>/white`, get an analysis page, where a player's card goes under the game's details (`LichessFinishedGame.jsx`). Nothing limits its height there. Lichess removes the space above the chat on that page, so the card adds its own below it. `test:e2e:sites` opens that page with a public game.
 - **Lichess's addresses** are `/game/<id>` for players and watchers alike, with the ID in the first 8 characters. The older `/<id>` still works (`getLichessGameId`). Test both: the card was once missing on every game, because the tests only used the older one.
 - **Lichess:** `.result-wrap .result` appears without a reload, and is empty for an aborted game. Its game export has one more clock than moves when the clock was running at the end.
