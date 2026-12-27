@@ -161,8 +161,6 @@
 
 .ca_lichess--finished .ca_postgame {
   --ca-position-size: 176px;
-
-  grid-template-rows: auto;
 }
 
 .ca_panel.ca_lichess--finished .ca_postgame__body {
