@@ -15,6 +15,7 @@
 
 .button.next-link {
   gap: 2px;
+  margin-block: -6px;
   padding-right: 6px;
 }
 

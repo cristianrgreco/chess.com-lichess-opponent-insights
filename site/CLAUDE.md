@@ -52,7 +52,7 @@ The first read takes about a second, and checking the key moves takes up to five
 
 ## The card's height
 
-The text of a key move's card has room for two lines (`.card__text`), so that its buttons stay in place while the player goes from one key move to the next. The card that the game opens on, the one with "Next time", has no such room, because the user found the empty line above the button wasteful (27 December 2026). Don't remove it from the others: the button would then move in almost half of the steps between key moves.
+The card is as tall as its text. It used to keep room for two lines, so that its main button stayed in place from one key move to the next, but the user found the empty line wasteful on every card (27 December 2026). Instead, the main button also takes clicks up to 10px above and below itself (`.button--main::before` in `Card.css`), because it moves by one line at most in nearly every step. In the recorded games, a mouse that stays still then hits it every time, and without it misses in two of three steps.
 
 ## The board and its buttons
 

@@ -76,7 +76,11 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 20px;
+  gap: 10px 20px;
+}
+
+.game__top .game-line {
+  flex: 1 1 180px;
 }
 
 .game-line {
