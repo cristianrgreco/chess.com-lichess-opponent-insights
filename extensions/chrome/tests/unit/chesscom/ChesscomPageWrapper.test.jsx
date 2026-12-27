@@ -5,7 +5,7 @@ import * as api from "@/shared/api.js";
 import { createAnalytics } from "../../analytics.js";
 import { finishedGame, readChesscomEnd, writeChesscomModal, writeChesscomMoves } from "../../finished-games.js";
 import { createStorageArea } from "../chrome-storage.js";
-import { loadPage } from "../page-fixtures.js";
+import { loadPage, signIn, turnChesscomBoard } from "../page-fixtures.js";
 
 vi.mock("@/shared/api", () => ({
   fetchUserAnalytics: vi.fn(),
@@ -37,12 +37,14 @@ beforeEach(async () => {
   api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
   page.innerHTML = loadPage("chesscom-game.html").body.innerHTML;
   document.body.append(page);
+  signIn(document);
   render(<ChesscomPageWrapper />);
   await act(async () => {});
 });
 
 afterEach(() => {
   window.history.replaceState(null, "", "/");
+  delete document.documentElement.dataset.caUsername;
 });
 
 test("shows insights about the opponent on the page", () => {
@@ -189,6 +191,16 @@ test("waits for the flag while Chess.com is looking for an opponent, in any lang
   ]);
 });
 
+test("looks the opponent up once, however often the board is turned", async () => {
+  for (let turn = 0; turn < 3; turn++) {
+    let swapNames;
+    await act(async () => (swapNames = turnChesscomBoard(document, { areNamesLate: true })));
+    await act(async () => swapNames());
+  }
+
+  expect(opponents()).toEqual([["OpponentName", "white"]]);
+});
+
 describe("after a game", () => {
   const LONG_ENOUGH_TO_SETTLE_MS = 1000;
   const card = {
@@ -240,17 +252,15 @@ describe("after a game", () => {
     expect(review()).not.toBeInTheDocument();
   });
 
-  test("shows the card again after a reload, once it knows the player's name", async () => {
-    await finish();
+  test("shows the card again after a reload", async () => {
     await open({ isPlaying: false });
-    expect(review()).not.toBeInTheDocument();
-
     await finish();
 
     expect(review()).toHaveTextContent("It came down to move 6");
   });
 
   test("shows no card for somebody else's game", async () => {
+    signIn(document, "Stranger");
     await open({ isPlaying: false });
     await finish();
 
