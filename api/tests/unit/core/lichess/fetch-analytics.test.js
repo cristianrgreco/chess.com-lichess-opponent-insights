@@ -170,17 +170,23 @@ describe("accuracy", () => {
     expect(analytics.games.stats.numberOfGames).toEqual(3);
   });
 
+  const analysedAs = (colour, accuracies) =>
+    accuracies.map((accuracy, i) =>
+      game(`${colour}-${i}`, { white: {}, black: {}, [colour]: { ...player, ...analysed(accuracy) } }),
+    );
+
   test.each([
     [0, { max: "15", color: undefined }],
-    [2, { max: "13", color: undefined }],
-    [3, { max: "12", color: "black" }],
-    [14, { max: "1", color: "black" }],
-  ])("should ask for what is missing when %i of their games are analysed: %j", async (numberAnalysed, query) => {
-    const analysedGames = Array.from({ length: numberAnalysed }, (_, i) =>
-      game(`analysed-${i}`, { white: { ...player, ...analysed(80) }, black: {} }),
-    );
+    [4, { max: "11", color: undefined }],
+    [5, { max: "10", color: "black" }],
+    [10, { max: "5", color: "black" }],
+    [64, { max: "5", color: "black" }],
+  ])("should ask for more when %i of their games are analysed: %j", async (numberAnalysed, query) => {
     const { requests } = mockLichessPlayer({
-      games: toNdjson([game("other", { white: player, black: {} }), ...analysedGames]),
+      games: toNdjson([
+        ...analysedAs("white", Array(numberAnalysed).fill(80)),
+        game("not-analysed", { white: player, black: {} }),
+      ]),
     });
 
     await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
@@ -189,16 +195,20 @@ describe("accuracy", () => {
     expect(requests.analysedGamesQuery.color).toEqual(query.color);
   });
 
-  test("should not ask for more when 15 of their games are analysed", async () => {
-    const fifteen = Array.from({ length: 15 }, (_, i) =>
-      game(`analysed-${i}`, { white: { ...player, ...analysed(80) }, black: {} }),
-    );
-    const { requests } = mockLichessPlayer({ games: toNdjson(fifteen) });
+  test.each([
+    ["five of the other colour", 5, { average: 70, numberOfGames: 15 }],
+    ["the only one of the other colour", 1, { average: 78, numberOfGames: 15 }],
+    ["none of the other colour", 0, { average: 80, numberOfGames: 15 }],
+  ])("should be over the latest 15, with %s, when most of their games are analysed", async (_, others, accuracy) => {
+    mockLichessPlayer({
+      games: toNdjson(analysedAs("white", [...Array(15).fill(80), ...Array(24).fill(0)])),
+      analysedGames: toNdjson(analysedAs("black", Array(others).fill(50))),
+    });
 
     const analytics = await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
 
-    expect(analytics.games.accuracy).toEqual({ average: 80, numberOfGames: 15 });
-    expect(requests.paths).toEqual(["games", "perf", "rating-history"]);
+    expect(analytics.games.accuracy).toEqual(accuracy);
+    expect(analytics.games.stats.numberOfGames).toEqual(39);
   });
 
   test.each([

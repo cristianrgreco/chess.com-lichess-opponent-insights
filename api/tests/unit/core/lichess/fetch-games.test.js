@@ -1,5 +1,5 @@
 import nock from "nock";
-import { fetchGames, fetchMissingAnalysedGames } from "@/core/lichess/fetch-games.js";
+import { fetchGames, fetchMoreAnalysedGames } from "@/core/lichess/fetch-games.js";
 import { timeouts } from "@/core/upstream.js";
 import { readFixture } from "../../../support/fixtures.js";
 
@@ -71,12 +71,12 @@ test("should give up on an export that takes too long", async () => {
   });
 });
 
-test("should ask for the latest analysed games of the last six months that are missing, without their moves", async () => {
+test("should ask for the latest analysed games of the other colour, without their moves", async () => {
   vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 11, 27));
   const lichess = nock("https://lichess.org", { reqheaders: { authorization: "Bearer token" } })
     .get("/api/games/user/DrNykterstein")
     .query({
-      max: "11",
+      max: "9",
       color: "black",
       since: String(Date.UTC(2026, 5, 28)),
       rated: "true",
@@ -87,7 +87,7 @@ test("should ask for the latest analysed games of the last six months that are m
     })
     .reply(200, readFixture("lichess/games.ndjson"));
 
-  const games = await fetchMissingAnalysedGames("Bearer token", "DrNykterstein", "blitz", "white", 4);
+  const games = await fetchMoreAnalysedGames("Bearer token", "DrNykterstein", "blitz", "white", 6);
 
   expect(games).toHaveLength(20);
   expect(lichess.isDone()).toBe(true);
@@ -117,7 +117,7 @@ describe("when an export stops half way", () => {
     timeouts.lichessAnalysedGamesMs = 20;
     mockExport();
 
-    const games = await fetchMissingAnalysedGames("Bearer token", "DrNykterstein", "blitz", "white", 0);
+    const games = await fetchMoreAnalysedGames("Bearer token", "DrNykterstein", "blitz", "white", 0);
 
     expect(games.map(({ id }) => id)).toEqual(["first", "second"]);
   });
@@ -125,7 +125,7 @@ describe("when an export stops half way", () => {
   test("should return the analysed games that arrived before the connection was lost", async () => {
     mockExport({ failsAfterMs: 20 });
 
-    const games = await fetchMissingAnalysedGames("Bearer token", "DrNykterstein", "blitz", "white", 0);
+    const games = await fetchMoreAnalysedGames("Bearer token", "DrNykterstein", "blitz", "white", 0);
 
     expect(games.map(({ id }) => id)).toEqual(["first", "second"]);
   });

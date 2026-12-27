@@ -82,7 +82,7 @@ What they say is for a glance, by players of any level, so it has to be about ri
 
 - Naming the opponent's strong or weak opening is a hint, kept on purpose. It says little about their next games (3 points on average, for a gap of 26), but stricter rules only made it rare.
 - Never show moves or a board for openings, only names and numbers. Chess.com's fair play policy allows opening books and explorers in Daily games only (read on 27 December 2026).
-- The accuracy is one number beside the ratings, averaged over the opponent's recent analysed games, whatever the colour, with the number of games in its tooltip, and "–" for fewer than three. The user chose this on 27 December 2026 over a range and over one for each opening: only about half of an opponent's main openings had an analysed game at all, and half of those had just one, while a single game is easily 15 points off the player's average.
+- The accuracy is one number beside the ratings, averaged over the opponent's recent analysed games in both colours, with the number of games in its tooltip, and "–" for fewer than three. The user chose this on 27 December 2026 over a range and over one for each opening: only about half of an opponent's main openings had an analysed game at all, and half of those had just one, while a single game is easily 15 points off the player's average.
 - It also has to say something about this opponent. Half of all bullet losses on Lichess are on time, so a share that's remarkable in rapid is normal in bullet. "Can be beaten on time" has a threshold for each game type (`NOTABLE_SHARE_OF_LOSSES_ON_TIME`), set so that it shows for about a third of players or fewer.
 
 How the data is drawn:

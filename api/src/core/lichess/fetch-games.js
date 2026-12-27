@@ -3,8 +3,9 @@ import { parseNdjson } from "../ndjson.js";
 import { fetchFromUpstream, timeouts } from "../upstream.js";
 import { authorisationHeaders, flipColour, LICHESS_API, PLATFORM } from "./utils.js";
 
-const ANALYSED_GAMES_WANTED = 15;
-const FEWEST_ANALYSED_GAMES_SHOWN = 3;
+export const ANALYSED_GAMES_WANTED = 15;
+
+const FEWEST_WANTED_OF_EACH_COLOUR = 5;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const OLDEST_ANALYSED_GAME_MS = 182 * MS_PER_DAY;
 
@@ -20,14 +21,10 @@ export async function fetchGames(authorisation, username, gameType, colour) {
   return games;
 }
 
-export async function fetchMissingAnalysedGames(authorisation, username, gameType, colour, numberKnown) {
-  if (numberKnown >= ANALYSED_GAMES_WANTED) {
-    return [];
-  }
-
+export async function fetchMoreAnalysedGames(authorisation, username, gameType, colour, numberKnown) {
   const filters = {
-    max: ANALYSED_GAMES_WANTED - numberKnown,
-    ...(numberKnown >= FEWEST_ANALYSED_GAMES_SHOWN && { color: flipColour(colour) }),
+    max: Math.max(ANALYSED_GAMES_WANTED - numberKnown, FEWEST_WANTED_OF_EACH_COLOUR),
+    ...(numberKnown >= FEWEST_WANTED_OF_EACH_COLOUR && { color: flipColour(colour) }),
     since: Date.now() - OLDEST_ANALYSED_GAME_MS,
     perfType: gameType,
     analysed: true,
