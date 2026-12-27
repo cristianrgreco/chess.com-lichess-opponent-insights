@@ -198,11 +198,11 @@ export default {
     drew: "Drew",
 
     reading: "Reading your game",
+    checkingMove: "Reading move {move}",
     gettingGame: "Getting the game from {site}",
     readingMove: "Move {move} of {total}",
     explaining: "Working out why…",
     movesAhead: "Looking {movesAhead} moves ahead",
-    moveAhead: "Move {move}: looking {movesAhead} moves ahead",
     lookedAt: "{looked}M positions",
 
     headline_aheadThenLost: "Ahead for {movesCount}, lost on move {number}",

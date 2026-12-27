@@ -226,11 +226,11 @@ export default {
     drew: "Ничья",
 
     reading: "Читаем партию",
+    checkingMove: "Разбираем ход {move}",
     gettingGame: "Получаем партию с {site}",
     readingMove: "Ход {move} из {total}",
     explaining: "Выясняем причину…",
-    movesAhead: "Считаем на {movesAhead} ходов вперёд",
-    moveAhead: "Ход {move}: считаем на {movesAhead} ходов вперёд",
+    movesAhead: "{movesAhead} ходов вперёд",
     lookedAt: "{looked} млн позиций",
 
     headline_aheadThenLost: "Впереди {movesCount}, поражение на {number}-м ходу",
