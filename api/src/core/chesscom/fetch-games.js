@@ -1,4 +1,4 @@
-import { fetchFromUpstream, isTimeout, timeouts, UpstreamError } from "../upstream.js";
+import { fetchFromUpstream, shouldStopAsking, timeouts, UpstreamError } from "../upstream.js";
 import { PLATFORM, playerColour, playerUrl } from "./utils.js";
 
 export const MAX_ARCHIVES = 12;
@@ -22,7 +22,7 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
       console.log(`Continuing without ${archive}: ${err.message}`);
       gamesBeforeGap = Math.min(gamesBeforeGap, gamesInBothColours.length);
       lastError = err;
-      if (shouldStopFetching(err)) {
+      if (shouldStopAsking(err)) {
         break;
       }
       continue;
@@ -51,10 +51,6 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
 async function fetchArchive(url, signal) {
   const { games = [] } = await (await fetchFromUpstream(PLATFORM, url, { signal })).json();
   return games;
-}
-
-function shouldStopFetching(err) {
-  return isTimeout(err) || (err instanceof UpstreamError && err.status === 429);
 }
 
 function isNotFound(err) {

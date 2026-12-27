@@ -12,7 +12,7 @@ export function mockLichessPlayer({
   analysedGames = "",
   delay = 0,
 } = {}) {
-  const requests = { inFlight: 0, maxInFlight: 0, paths: [] };
+  const requests = { inFlight: 0, maxInFlight: 0, paths: [], analysedGamesQuery: undefined };
   const reply = (path, body, status) => async () => {
     requests.paths.push(path);
     requests.inFlight++;
@@ -31,7 +31,11 @@ export function mockLichessPlayer({
   lichess.get("/user/DrNykterstein/rating-history").reply(reply("rating-history", ratingHistory, ratingHistoryStatus));
   lichess
     .get("/games/user/DrNykterstein")
-    .query(({ analysed }) => analysed === "true")
+    .query((query) => {
+      if (query.analysed !== "true") return false;
+      requests.analysedGamesQuery = query;
+      return true;
+    })
     .reply(reply("analysed-games", analysedGames, analysedGamesStatus));
   return { lichess, requests };
 }
