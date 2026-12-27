@@ -65,18 +65,6 @@ test.each([
   expect(window.location.hash).toEqual(`#${encodeGame(game)}`);
 });
 
-test.each(EXAMPLES)("opens $address from the answers that come with it, and doesn't count it", async (example) => {
-  const Worker = vi.fn();
-  vi.stubGlobal("Worker", Worker);
-
-  open(example.address.replace("#", "?lang=en#"));
-
-  expect(await title(example.headline.en)).toBeVisible();
-  await vi.waitFor(() => expect(screen.queryByText(/Working out why/)).not.toBeInTheDocument());
-  expect(Worker).not.toHaveBeenCalled();
-  expect(sendReport).not.toHaveBeenCalledWith(expect.objectContaining({ type: "analysis" }));
-});
-
 test("says when the engine can't start, and counts it", async () => {
   class BlockedWorker {
     postMessage() {
@@ -123,4 +111,16 @@ test("says why a game can't be read, and reads it when asked again", async () =>
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
   expect(await title("Too short to learn from")).toBeVisible();
+});
+
+test.each(EXAMPLES)("opens $address from the answers that come with it, and doesn't count it", async (example) => {
+  const Worker = vi.fn();
+  vi.stubGlobal("Worker", Worker);
+
+  open(example.address.replace("#", "?lang=en#"));
+
+  expect(await title(example.headline.en)).toBeVisible();
+  await vi.waitFor(() => expect(screen.queryByText(/Working out why/)).not.toBeInTheDocument());
+  expect(Worker).not.toHaveBeenCalled();
+  expect(sendReport).not.toHaveBeenCalledWith(expect.objectContaining({ type: "analysis" }));
 });
