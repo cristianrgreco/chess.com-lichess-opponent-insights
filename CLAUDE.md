@@ -76,6 +76,15 @@ Before telling the user that a service such as the Chrome Web Store, GitHub, AWS
 
 Before proposing to remove or replace something that players use, find out why it's there: look in the guidance, the READMEs, and the pull request that added it (`git log -S'<name>'`). If the reason isn't written down, ask the user, then write it where the next session will find it. The Lichess sign-in, for example, is there for Lichess's limits, and the user had to point that out when Claude proposed dropping it.
 
+## Showing a change to how something looks or works
+
+Before you build a change to the panels, the card or the website that players would see, make a before/after page as an artifact and give the user its link, without being asked. Build it once they agree. They decide by looking, and versions that were built first had to be redone.
+
+- Take both sides from the real components and styles, showing the same game at the same moment, because a drawing hides what doesn't fit. For the website, render the component on a throwaway page of Vite's dev server. For the extension, take screenshots in a throwaway browser test. Delete both before you commit.
+- If it moves, play both sides at their real speed, from a recorded run. Stills don't show a title that changes or a bar that jumps.
+- Show it on a computer and on a phone, and measure it in Russian too, where the text is longer. If the website and the extension's card both have the part that changes, show both, and say why if only one should change.
+- Keep the page's own text short. When the design changes, update the same page. If what you built differs from it, say so.
+
 ## Before saying that something is ready
 
 Go through it as a player would, from beginning to end, in every place that it shows, and not only the part that you changed. On Chess.com that's the opponent, the end of the game, the card and the next opponent, in each of its modes. A fix for Focus mode was once called ready because the panel worked there, while the card had never shown in it.

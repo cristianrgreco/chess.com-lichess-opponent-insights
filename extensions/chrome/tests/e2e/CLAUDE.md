@@ -4,6 +4,7 @@ The pages in `pages` copy the sites' base styles. If a site changes, update the 
 
 - To run one test in Docker, build first and name it: `npx vite build && node scripts/e2e-docker.mjs lichess.spec --grep "<title>"`, adding `--update-snapshots` to update its baselines. `scripts/e2e-docker.mjs` neither builds nor leaves out the `@live`, `@timing` and `@sites` tests on its own.
 - The mock API answers in every tab of the browser. The copies of the sites' pages come with the `page` fixture, so a test that only takes `context` opens the real sites.
+- It answers with an empty player until the test sets `api.userAnalytics`, for example to `createAnalytics()`. Without that, the panel shows no insights.
 - Never start two Playwright runs in the same folder at once: the second one empties `test-results`, and the first fails for no real reason.
 - Run a new test with `--repeat-each 2` to catch flakiness. Before removing one, break the code that it protects, and see another test fail.
 - The panels animate when data arrives and when the tab changes. A test that measures positions or sizes must call `page.emulateMedia({ reducedMotion: "reduce" })` first; screenshot assertions already stop animations.
