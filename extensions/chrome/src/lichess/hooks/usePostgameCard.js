@@ -8,7 +8,7 @@ const READING = { isReading: true };
 
 const isTooShort = ({ export: { moves = "" } }) => moves.split(" ").length < SHORTEST_GAME;
 
-async function findCard({ location, opponentColour }, signal) {
+async function findCard({ location, opponentColour }, { signal, onReading }) {
   const link = () => {
     const id = getLichessGameId(location);
     return id && createLinkCard({ site: "lichess", id, side: otherSide(opponentColour) });
@@ -16,7 +16,9 @@ async function findCard({ location, opponentColour }, signal) {
   try {
     const game = await fetchFinishedLichessGame({ location, opponentColour }, signal);
     if (!game) return link();
-    return (await requestCard(game)) ?? (isTooShort(game) ? null : link());
+    if (isTooShort(game)) return null;
+    onReading();
+    return (await requestCard(game)) ?? link();
   } catch (err) {
     console.log("Couldn't read the finished game", err);
     return link();
@@ -25,7 +27,7 @@ async function findCard({ location, opponentColour }, signal) {
 
 export default function usePostgameCard({ opponentColour, isSignedOut, hasFinished = false }) {
   const [isOver, setIsOver] = useState(hasFinished);
-  const [found, setFound] = useState(undefined);
+  const [card, setCard] = useState(null);
 
   useEffect(() => {
     if (isOver) return undefined;
@@ -39,12 +41,11 @@ export default function usePostgameCard({ opponentColour, isSignedOut, hasFinish
   useEffect(() => {
     if (!isOver || isSignedOut) return undefined;
     const controller = new AbortController();
-    findCard({ location: document.location, opponentColour }, controller.signal).then(
-      (card) => !controller.signal.aborted && setFound(card),
-    );
+    const { signal } = controller;
+    const show = (latest) => !signal.aborted && setCard(latest);
+    findCard({ location: document.location, opponentColour }, { signal, onReading: () => show(READING) }).then(show);
     return () => controller.abort();
   }, [isOver, isSignedOut, opponentColour]);
 
-  if (!isOver || isSignedOut) return null;
-  return found === undefined ? READING : found;
+  return isSignedOut ? null : card;
 }

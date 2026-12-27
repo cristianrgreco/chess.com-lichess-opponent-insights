@@ -237,6 +237,14 @@ describe("after a game", () => {
     expect(review()).not.toBeInTheDocument();
   });
 
+  test("shows nothing for a game that's too short to say something about", async () => {
+    sendMessage.mockReturnValue(new Promise(() => {}));
+    await finish({ line: toChesscomBoard(game).line.slice(0, 7) });
+
+    expect(review()).not.toBeInTheDocument();
+    expect(gamesRead()).toEqual([]);
+  });
+
   test("shows no card for somebody else's game", async () => {
     await finish({ username: "Stranger" });
 

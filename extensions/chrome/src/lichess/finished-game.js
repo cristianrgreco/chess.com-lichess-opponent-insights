@@ -1,7 +1,8 @@
 import { otherSide } from "@insights/board.js";
 
 const GAME_PATH = /^\/(?:game\/)?(\w{8})(?:\w{4})?(?:\/(?:white|black))?\/?$/;
-const RETRY_DELAYS_MS = [700, 1500, 3000, 6000, 12_000];
+const DELAYS_MS = [0, 1000, 2000, 4000];
+const LONGEST_WAIT_MS = 10_000;
 const TOO_MANY_REQUESTS = 429;
 
 export const getLichessGameId = ({ pathname }) => pathname.match(GAME_PATH)?.[1] ?? null;
@@ -14,14 +15,17 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 export async function fetchFinishedLichessGame({ location, opponentColour }, signal) {
   const id = getLichessGameId(location);
   if (id === null) return null;
-  for (const delay of RETRY_DELAYS_MS) {
+  const address = `${location.origin}/game/export/${id}?clocks=true&evals=false&opening=false`;
+  const options = {
+    headers: { Accept: "application/json" },
+    credentials: "omit",
+    signal: AbortSignal.any([signal, AbortSignal.timeout(LONGEST_WAIT_MS)]),
+  };
+  for (const delay of DELAYS_MS) {
     await wait(delay);
     if (signal.aborted) return null;
-    const response = await fetch(`${location.origin}/game/export/${id}?clocks=true&evals=false&opening=false`, {
-      headers: { Accept: "application/json" },
-      credentials: "omit",
-      signal,
-    });
+    const uncachedAddress = `${address}&at=${Date.now()}`;
+    const response = await fetch(delay === 0 ? address : uncachedAddress, options);
     if (response.status === TOO_MANY_REQUESTS) return null;
     const game = response.ok ? await response.json() : null;
     if (game && !["created", "started"].includes(game.status)) {

@@ -5,13 +5,29 @@ import { locale } from "@/shared/i18n.js";
 
 export const canRequestCards = () => Boolean(chrome.runtime?.id);
 
+const CAME_BACK = Symbol("came back");
+
 let requested = 0;
+
+async function askBackground(message) {
+  const listening = new AbortController();
+  const comeBack = new Promise((resolve) => {
+    const listener = ({ persisted }) => persisted && resolve(CAME_BACK);
+    window.addEventListener("pageshow", listener, { signal: listening.signal });
+  });
+  try {
+    const answer = await Promise.race([chrome.runtime.sendMessage(message), comeBack]);
+    return answer === CAME_BACK ? askBackground(message) : answer;
+  } finally {
+    listening.abort();
+  }
+}
 
 export async function requestCard(game) {
   requested++;
   try {
     const [card, colours] = await Promise.all([
-      chrome.runtime.sendMessage({ action: "FIND_POSTGAME_CARD", payload: { game, language: locale } }),
+      askBackground({ action: "FIND_POSTGAME_CARD", payload: { game, language: locale } }),
       readBoardColours(game.site),
     ]);
     if (!card) return null;

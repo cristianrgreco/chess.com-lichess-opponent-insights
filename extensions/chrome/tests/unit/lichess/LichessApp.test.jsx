@@ -363,6 +363,7 @@ describe("without insights", () => {
 });
 
 describe("after a game", () => {
+  const SCHOLARS_MATE = "e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#";
   const game = finishedGame("missedMate");
   const card = {
     words: { title: "You missed checkmate", text: "You had mate in one.", button: "Find the mate" },
@@ -412,6 +413,39 @@ describe("after a game", () => {
       expect.stringMatching(/\/game\/export\/abcd1234\?/),
       expect.objectContaining({ headers: { Accept: "application/json" } }),
     );
+  });
+
+  test("opens its tab once Lichess has given the game, and says that it's reading it", async () => {
+    const answers = [Promise.withResolvers(), Promise.withResolvers()];
+    fetch.mockReturnValue(answers[0].promise);
+    sendMessage.mockReturnValue(answers[1].promise);
+    await signIn();
+    await finish();
+    await waitForLichess();
+    expect(screen.queryByRole("tab", { name: "Review" })).not.toBeInTheDocument();
+    expect(sendMessage).not.toHaveBeenCalled();
+
+    await act(async () => answers[0].resolve(Response.json(toLichessExport(game))));
+    expect(selectedTab()).toEqual("Review");
+    expect(screen.getByRole("status")).toHaveTextContent("Reading your game");
+
+    await act(async () => answers[1].resolve(card));
+    expect(link()).toHaveTextContent("Find the mate");
+  });
+
+  test("never opens a tab for a game that's too short to say something about", async () => {
+    const opened = vi.fn();
+    const watcher = new MutationObserver(() => screen.queryByRole("tab", { name: "Review" }) && opened());
+    watcher.observe(document.body, { childList: true, subtree: true });
+    fetch.mockImplementation(async () => Response.json({ ...toLichessExport(game), moves: SCHOLARS_MATE }));
+    await signIn();
+    await finish();
+    await waitForLichess();
+    watcher.disconnect();
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(opened).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalled();
   });
 
   test.each([

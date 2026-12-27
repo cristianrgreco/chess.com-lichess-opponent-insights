@@ -7,6 +7,7 @@ const LOCATION = { pathname: "/game/abcd1234wxyz", origin: "https://lichess.org"
 const answer = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
 const fetchGame = (signal = new AbortController().signal) =>
   fetchFinishedLichessGame({ location: LOCATION, opponentColour: "white" }, signal);
+const addressesAsked = () => fetch.mock.calls.map(([address]) => address);
 
 const addResult = (result) => (html) =>
   html.replace(
@@ -44,7 +45,17 @@ test("knows when a game is over, in any language, and ignores an aborted one", (
   expect(isLichessGameOver(loadPage("lichess-game.html", addResult("")))).toBe(false);
 });
 
-test("waits until Lichess says the game is finished", async () => {
+test("asks at once", async () => {
+  const game = toLichessExport(finishedGame("missedMate"));
+  fetch.mockResolvedValue(answer(game));
+
+  const finished = fetchGame();
+  await vi.advanceTimersByTimeAsync(0);
+
+  expect(await finished).toEqual({ site: "lichess", side: "black", export: game });
+});
+
+test("waits until Lichess says the game is finished, without asking for the same address twice", async () => {
   const game = toLichessExport(finishedGame("missedMate"));
   fetch
     .mockResolvedValueOnce(answer({}, 404))
@@ -55,8 +66,10 @@ test("waits until Lichess says the game is finished", async () => {
   await vi.runAllTimersAsync();
 
   expect(await finished).toEqual({ site: "lichess", side: "black", export: game });
-  expect(fetch).toHaveBeenCalledTimes(3);
-  expect(fetch.mock.calls[0][0]).toMatch(/^https:\/\/lichess\.org\/game\/export\/abcd1234\?clocks=true/);
+  expect(new Set(addressesAsked()).size).toBe(3);
+  for (const address of addressesAsked()) {
+    expect(address).toMatch(/^https:\/\/lichess\.org\/game\/export\/abcd1234\?clocks=true/);
+  }
 });
 
 test("stops at once when Lichess says it's busy", async () => {
@@ -76,7 +89,23 @@ test("gives up after a while", async () => {
   await vi.runAllTimersAsync();
 
   expect(await finished).toBeNull();
-  expect(fetch).toHaveBeenCalledTimes(5);
+  expect(fetch).toHaveBeenCalledTimes(4);
+});
+
+test("gives up on an answer that never comes", async () => {
+  const limit = new AbortController();
+  vi.spyOn(AbortSignal, "timeout").mockReturnValue(limit.signal);
+  fetch.mockImplementation(
+    (address, { signal }) =>
+      new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
+  );
+
+  const finished = fetchGame();
+  await vi.runAllTimersAsync();
+  limit.abort(new Error("Too slow"));
+
+  await expect(finished).rejects.toThrow("Too slow");
+  expect(fetch).toHaveBeenCalledTimes(1);
 });
 
 test("doesn't ask after the page is gone", async () => {

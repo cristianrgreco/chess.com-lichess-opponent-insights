@@ -34,6 +34,26 @@ test("only stops an analysis that this page asked for", async () => {
   await requested;
 });
 
+test("asks again when Back brings the page back, because Chrome drops the answer meant for it", async () => {
+  const card = { address: "https://chessgameinsights.com/lichess/abcd1234#side=white" };
+  const sendMessage = vi.fn(() => new Promise(() => {}));
+  vi.stubGlobal("chrome", { ...chrome, runtime: { id: "extension", sendMessage } });
+  const show = (persisted) => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted }));
+
+  const requested = requestCard({ site: "lichess" });
+  show(false);
+  await Promise.resolve();
+  expect(sendMessage).toHaveBeenCalledTimes(1);
+
+  sendMessage.mockResolvedValue(card);
+  show(true);
+
+  expect(await requested).toMatchObject(card);
+  show(true);
+  expect(sendMessage).toHaveBeenCalledTimes(2);
+  expect(sendMessage.mock.calls[1]).toEqual(sendMessage.mock.calls[0]);
+});
+
 test("gives the card the site's usual colours when the board's picture can't be loaded", async () => {
   const usualGreen = ["#ebecd0", "#739552"];
   const card = { address: "https://chessgameinsights.com/chesscom/1#side=white" };
