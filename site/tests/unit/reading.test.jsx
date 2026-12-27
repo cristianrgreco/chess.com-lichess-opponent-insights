@@ -12,6 +12,7 @@ const show = (chances, props) => renderInEnglish(<Reading game={GAME} chances={c
 const marks = ({ container }, kind) => container.querySelectorAll(`.checked-moves__${kind}`).length;
 const piecesOn = ({ container }) => container.querySelector(".board").innerHTML;
 const done = () => screen.getByRole("progressbar").value;
+const title = () => screen.getByRole("heading", { level: 1 }).textContent;
 
 test("counts the moves during the first read", () => {
   const page = show(CHANCES.slice(0, 5), { deeper: { looked: 50_000 } });
@@ -24,6 +25,7 @@ test("counts the moves during the first read", () => {
 test("marks the biggest swings while it checks them", () => {
   const page = show(CHANCES, { deeper: CHECK });
 
+  expect(title()).toEqual("Reading your game");
   expect(screen.getByText("Looking 7 moves ahead")).toBeVisible();
   expect(screen.getByText("1.77M positions")).toBeVisible();
   expect([marks(page, "now"), marks(page, "done")]).toEqual([3, 0]);
@@ -33,7 +35,8 @@ test("names the move it's checking, and shows its position on the board", () => 
   const page = show(CHANCES, { deeper: DIG });
   const checked = piecesOn(page);
 
-  expect(screen.getByText("Move 7: looking 10 moves ahead")).toBeVisible();
+  expect(title()).toEqual("Reading move 7");
+  expect(screen.getByText("Looking 10 moves ahead")).toBeVisible();
   expect(screen.getByText("10.12M positions")).toBeVisible();
   expect([marks(page, "now"), marks(page, "done")]).toEqual([2, 1]);
   page.unmount();

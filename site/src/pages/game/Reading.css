@@ -1,8 +1,8 @@
 .reading__step {
-  min-height: 3rem;
-}
-
-.reading__positions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
   font-size: var(--font-size-detail);
   font-variant-numeric: tabular-nums;
 }
