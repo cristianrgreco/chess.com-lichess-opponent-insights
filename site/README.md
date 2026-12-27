@@ -37,6 +37,7 @@ Then open http://localhost:5180 and type a username.
 ## Home page and link previews
 
 - The home page introduces the website and the Chrome extension. Its picture of the extension is the one in the repo's README, in the visitor's language, straight from `extensions/chrome/readme`, so it's always current.
+- The home page's three examples open at once, without Stockfish: its answers for them come with the website, in `src/library/example-answers`, and are only loaded when an example is opened. They go through the same analysis as any other game. When what Stockfish is asked changes, or Stockfish itself, `npm test` fails until they're recorded again: run `npm run record-games` in `../insights`, then `npm run record-examples` here. A new example has to be one of the recorded games, and needs the second command too.
 - `index.html` has the description and the link preview for every address, because the services that make previews don't run JavaScript. The preview's picture is `public/social.png`: remake it with `npm run social-image` when the first example or the headline changes. `VITE_SITE_URL` gives it a full address, from `.env` or the build's environment.
 - The pictures of the website in the repo's README are in `readme/`. Remake them with `npm run readme-pictures`, after `npm run store-pictures`, because two of them are made from the store screenshots' pieces.
 - `/privacy` is the website's own policy. The extension has another, `PRIVACY.md`. Change the page in the same pull request as anything that it describes.

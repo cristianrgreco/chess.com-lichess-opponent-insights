@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { encodeGame } from "@insights/handoff.js";
 import { App } from "@/App.jsx";
+import EXAMPLES from "@/pages/examples.json";
 import { sendReport } from "@/usage/reports.js";
 import { readBoards, readHasExtension, readPlayers } from "@/storage/saved.js";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
@@ -62,6 +63,18 @@ test.each([
 
   expect(sendReport).toHaveBeenCalledWith({ type: "card", hasStockfish: false, ...expected });
   expect(window.location.hash).toEqual(`#${encodeGame(game)}`);
+});
+
+test.each(EXAMPLES)("opens $address from the answers that come with it, and doesn't count it", async (example) => {
+  const Worker = vi.fn();
+  vi.stubGlobal("Worker", Worker);
+
+  open(example.address.replace("#", "?lang=en#"));
+
+  expect(await title(example.headline.en)).toBeVisible();
+  await vi.waitFor(() => expect(screen.queryByText(/Working out why/)).not.toBeInTheDocument());
+  expect(Worker).not.toHaveBeenCalled();
+  expect(sendReport).not.toHaveBeenCalledWith(expect.objectContaining({ type: "analysis" }));
 });
 
 test("says when the engine can't start, and counts it", async () => {

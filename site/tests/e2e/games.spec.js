@@ -243,13 +243,17 @@ test("introduces the extension, and asks only those who don't have it to get it"
   );
 });
 
-test("opens an example from the home page", async ({ page }) => {
+test("opens an example from the home page, without Stockfish", async ({ page }) => {
+  const engine = [];
+  page.on("request", (request) => request.url().includes("/engine/") && engine.push(request.url()));
   await page.goto("/?lang=en");
 
   await page.getByRole("link", { name: /14\.Nb5/ }).click();
 
   await expect(page.getByText("Example game.")).toBeVisible();
   await expect(title(page)).toHaveText("Winning twice, then lost");
+  await isExplained(page);
+  expect(engine).toEqual([]);
 });
 
 test("goes straight to the games of a player it knows", async ({ page }) => {

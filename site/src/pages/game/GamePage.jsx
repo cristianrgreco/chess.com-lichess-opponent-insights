@@ -175,12 +175,12 @@ function ReadyGame({ game, isFromCard = false, focus = null, isExample = false }
     );
   }
   const key = `${game.site}/${game.id}/${game.side}`;
-  return <AnalysedGame key={key} game={game} line={line} isFromCard={isFromCard} focus={focus} />;
+  return <AnalysedGame key={key} game={game} line={line} isFromCard={isFromCard} focus={focus} isExample={isExample} />;
 }
 
-function AnalysedGame({ game, line, isFromCard, focus }) {
+function AnalysedGame({ game, line, isFromCard, focus, isExample }) {
   const { t } = useText();
-  const analysis = useFillingBar(useAnalysis(game, { startsWithHook: isFromCard, focus }));
+  const analysis = useFillingBar(useAnalysis(game, { startsWithHook: isFromCard, focus, isExample }));
 
   if (analysis.phase === "failed") return <Message title={t("problem_engine")}>{t("problem_engineWhy")}</Message>;
   if (analysis.phase === "reading") {

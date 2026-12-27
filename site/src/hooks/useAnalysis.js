@@ -3,6 +3,7 @@ import { analyseGame } from "@insights/analysis.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { createRememberingEngine } from "@/engine/remembering-engine.js";
 import { holdReading } from "@/library/background-reading.js";
+import { readExampleAnswers } from "@/library/example-answers.js";
 import { readAnalysis, readAnswers, saveAnalysis } from "@/storage/saved.js";
 import { countUse, reportAnalysis, reportError } from "@/usage/usage.js";
 
@@ -14,7 +15,7 @@ function subscribeToShowing(onChange) {
 
 const hasStory = ({ phase }) => phase !== "reading";
 
-export function useAnalysis(game, { startsWithHook, focus = null }) {
+export function useAnalysis(game, { startsWithHook, focus = null, isExample = false }) {
   const [state, setState] = useState({ phase: "reading", read: 0, chances: [] });
   const isVisible = useSyncExternalStore(subscribeToShowing, isShowing);
   const answers = useRef(null);
@@ -36,7 +37,8 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
     async function analyse() {
       const saved = await readAnalysis(game);
       if (saved) return isCurrent && finish(saved);
-      const known = answers.current ?? (await readAnswers(game));
+      const readKnown = isExample ? readExampleAnswers : readAnswers;
+      const known = answers.current ?? (await readKnown(game));
       const remembering = createRememberingEngine(engine, known);
       if (!isCurrent) return;
       answers.current = remembering.answers;
@@ -76,7 +78,7 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
       engine.stop();
       release();
     };
-  }, [game, startsWithHook, focus, isVisible]);
+  }, [game, startsWithHook, focus, isExample, isVisible]);
 
   return state;
 }

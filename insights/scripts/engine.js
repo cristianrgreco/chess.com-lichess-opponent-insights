@@ -1,8 +1,15 @@
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline";
 
 const ENGINE = path.resolve(import.meta.dirname, "../../site/public/engine/stockfish-19-lite-single.js");
+
+export const engineChecksum = () =>
+  createHash("sha256")
+    .update(readFileSync(ENGINE.replace(/js$/, "wasm")))
+    .digest("hex");
 
 export async function startEngine() {
   const engine = spawn(process.execPath, [ENGINE], { stdio: ["pipe", "pipe", "inherit"] });
