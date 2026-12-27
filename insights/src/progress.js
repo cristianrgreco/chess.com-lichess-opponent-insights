@@ -1,6 +1,8 @@
 const MOVES_AHEAD = { check: 7, explain: 9, dig: 10 };
 const STEPS = Object.keys(MOVES_AHEAD);
 const CHECKED = 0.2;
+const ROUND = 0.8;
+const SHARE_OF_ROUND = { check: 1, explain: 0.8, dig: 0.2 };
 const SMALLEST_REPORT = 0.01;
 
 export function countPositions(engine) {
@@ -33,13 +35,16 @@ export function followProgress(onProgress) {
     const step = STEPS.findLast((name) => round.searches.some((search) => search.step === name));
     if (isOver || !step) return;
     const { checking, checked, searches, start, end, most } = round;
-    const looked = searches.reduce((total, search) => total + search.looked, 0);
+    const looked = searches.reduce(
+      (total, search) => total + (SHARE_OF_ROUND[search.step] * search.looked) / most[search.step],
+      0,
+    );
     onProgress({
       step,
       movesAhead: MOVES_AHEAD[step],
       checking,
       checked,
-      done: start + ((end - start) * looked) / most,
+      done: Math.min(end, start + (end - start) * looked),
     });
   }
 
@@ -49,7 +54,7 @@ export function followProgress(onProgress) {
     },
     startExplaining(checking, most) {
       const start = round.end;
-      round = { checking, checked: explained, searches: [], start, end: (1 + start) / 2, most };
+      round = { checking, checked: explained, searches: [], start, end: start + (1 - start) * ROUND, most };
       explained = [...explained, ...checking];
     },
     async watch(step, nodes, search) {
