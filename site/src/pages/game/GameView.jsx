@@ -49,6 +49,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
   const [learned, setLearned] = useState(() => new Set(readLearned(game)));
   const view = chosenView ?? openingView(game, analysis, { isFromCard, focus });
   const story = useRef(null);
+  const boardArea = useRef(null);
   const next = useNextGame(game);
   const { moments, chances } = analysis;
 
@@ -63,13 +64,23 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
   const quiz = quizOf(game, analysis, moment);
   const reply = moment && replyLineOf(game, analysis, moment);
 
+  const scrollTo = (part, block) =>
+    part.current.scrollIntoView({ block, behavior: prefersStillness() ? "auto" : "smooth" });
+
+  function isBoardAboveCard() {
+    return boardArea.current.getBoundingClientRect().bottom <= story.current.getBoundingClientRect().top;
+  }
+
+  function showBoard() {
+    if (isBoardAboveCard()) scrollTo(boardArea, "nearest");
+  }
+
   function select(next) {
     if (next) countUse("selectMoment");
     setView(next ? showMoment(next) : showMain(game, analysis));
+    if (isBoardAboveCard()) return showBoard();
     const { top, bottom } = story.current.getBoundingClientRect();
-    if (top < 0 || bottom > window.innerHeight) {
-      story.current.scrollIntoView({ block: "start", behavior: prefersStillness() ? "auto" : "smooth" });
-    }
+    if (top < 0 || bottom > window.innerHeight) scrollTo(story, "start");
   }
 
   function scrub(position) {
@@ -88,6 +99,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
 
   async function showBest() {
     countUse("showBetter");
+    showBoard();
     reveal();
     if (moment) return setView(showLine(view, startLine(bestLineOf(game, analysis, moment))));
     const line = await askForLine(engine, game, analysis, quiz);
@@ -104,6 +116,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
 
   async function showNext() {
     countUse("showNext");
+    showBoard();
     try {
       const line = await continueFrom(engine, view);
       setView((current) => (current === chosenView ? showLine(view, startLine(line, 1)) : current));
@@ -114,6 +127,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
 
   async function showWhatIf() {
     countUse("showWhatIf");
+    showBoard();
     try {
       const line = await answerObjection(engine, objection);
       setView((current) => (current === chosenView ? showLine(view, startLine(line)) : current));
@@ -126,15 +140,20 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
   const isRevealed = !quiz || revealed.has(moment?.ply);
   const board = describeBoard(game, view, moment, isRevealed);
   const actions = {
-    startQuiz: () => setView(showQuiz(view, quiz)),
+    startQuiz: () => {
+      showBoard();
+      setView(showQuiz(view, quiz));
+    },
     showBest,
     showNext,
     showWhatIf,
     showReply: () => {
       countUse("showReply");
+      showBoard();
       setView(showLine(view, startLine(reply)));
     },
     showAnswer: () => {
+      showBoard();
       reveal();
       puzzle.showAnswer();
     },
@@ -194,6 +213,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
   return (
     <PointerContext value={isBoardOnText ? setPointed : null}>
       <GameFrame
+        boardRef={boardArea}
         story={
           <>
             <div className="game__top">
