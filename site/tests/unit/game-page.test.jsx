@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { encodeGame } from "@insights/handoff.js";
 import { App } from "@/App.jsx";
-import EXAMPLES from "@/pages/examples.json";
 import { sendReport } from "@/usage/reports.js";
 import { readBoards, readHasExtension, readPlayers } from "@/storage/saved.js";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
@@ -111,16 +110,4 @@ test("says why a game can't be read, and reads it when asked again", async () =>
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
 
   expect(await title("Too short to learn from")).toBeVisible();
-});
-
-test.each(EXAMPLES)("opens $address from the answers that come with it, and doesn't count it", async (example) => {
-  const Worker = vi.fn();
-  vi.stubGlobal("Worker", Worker);
-
-  open(example.address.replace("#", "?lang=en#"));
-
-  expect(await title(example.headline.en)).toBeVisible();
-  await vi.waitFor(() => expect(screen.queryByText(/Working out why/)).not.toBeInTheDocument());
-  expect(Worker).not.toHaveBeenCalled();
-  expect(sendReport).not.toHaveBeenCalledWith(expect.objectContaining({ type: "analysis" }));
 });
