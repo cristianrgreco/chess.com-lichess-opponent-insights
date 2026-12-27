@@ -24,7 +24,6 @@
 
 .patterns__heading small {
   display: inline-block;
-  margin-left: 6px;
   color: var(--text);
   font-size: var(--font-size-detail);
   font-weight: 400;
