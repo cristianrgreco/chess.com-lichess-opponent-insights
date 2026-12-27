@@ -1,10 +1,12 @@
 import { forgetLibrary, loadOlder, openLibrary, retry, showSavedGames } from "@/library/library.js";
 import { hasOlder, shownGames } from "@/library/lists.js";
+import { readInBackground } from "@/library/background-reading.js";
 import { PROBLEMS, readGames, SiteError } from "@/library/sites.js";
-import { getLibrary } from "@/library/store.js";
-import { readList, saveList } from "@/storage/saved.js";
+import { getLibrary, subscribe } from "@/library/store.js";
+import { keyOf, readList, readStory, saveList } from "@/storage/saved.js";
 
 vi.mock("@/library/sites.js", async (original) => ({ ...(await original()), readGames: vi.fn() }));
+vi.mock("@/library/background-reading.js", async (original) => ({ ...(await original()), readInBackground: vi.fn() }));
 vi.mock("@/storage/saved.js", async (original) => ({
   ...(await original()),
   readList: vi.fn(async () => undefined),
@@ -41,6 +43,62 @@ describe("reading a player's games", () => {
     expect(saveList).toHaveBeenLastCalledWith("chesscom", "somebody", joined);
   });
 
+  test("never shows a saved game without its saved story", async () => {
+    const [known, late] = [game("a", 1), game("b", 2)];
+    readList.mockResolvedValueOnce({ games: [known], next: null });
+    readStory.mockImplementation(async (read) => ({ story: { kind: read.id } }));
+    readGames.mockResolvedValue({ games: [late, known], next: null });
+    const seen = [];
+    const stop = subscribe(() => {
+      const { lists, stories } = getLibrary();
+      seen.push(shownGames(lists).map((shown) => stories.get(keyOf(shown))?.story.kind));
+    });
+    await openLibrary({ chesscom: "somebody" });
+    stop();
+    readStory.mockImplementation(async () => undefined);
+
+    expect(seen).toContainEqual(["a"]);
+    expect(seen.at(-1)).toEqual(["b", "a"]);
+    expect(seen.flat()).not.toContain(undefined);
+  });
+
+  test("asks only for what's newer than the saved games", async () => {
+    const since = 1_796_999_000_000;
+    readList.mockResolvedValueOnce({ games: [game("a", 1, "lichess")], next: null, since });
+    readGames.mockResolvedValue({ games: [], next: null });
+    await openLibrary({ lichess: "somebody" });
+
+    expect(readGames).toHaveBeenLastCalledWith(expect.objectContaining({ site: "lichess", since }));
+    expect(saveList).toHaveBeenLastCalledWith("lichess", "somebody", expect.objectContaining({ since }));
+  });
+
+  test("asks for everything when none of the saved games could be shown", async () => {
+    readList.mockResolvedValueOnce({ games: [], next: 5, since: 9 });
+    readGames.mockResolvedValue({ games: [], next: 5, since: 9 });
+    await openLibrary({ lichess: "somebody" });
+
+    expect(readGames).toHaveBeenLastCalledWith(expect.objectContaining({ since: undefined }));
+  });
+
+  test("starts reading one site's games while the other hasn't answered", async () => {
+    const slow = Promise.withResolvers();
+    readGames.mockImplementation(({ site }) =>
+      site === "lichess" ? slow.promise : Promise.resolve({ games: [game("a", 1)], next: null }),
+    );
+    const opened = openLibrary({ chesscom: "somebody", lichess: "somebody" });
+    await vi.waitFor(() => expect(getLibrary().asking).toEqual(new Set(["lichess"])));
+    const reading = readInBackground.mock.calls.length;
+    expect(idsOf(shownGames(getLibrary().lists))).toEqual("a");
+    expect(getLibrary().isChecking).toBe(true);
+    expect(reading).toBeGreaterThan(1);
+
+    slow.resolve({ games: [game("b", 2, "lichess")], next: null });
+    await opened;
+
+    expect(readInBackground.mock.calls.length).toBeGreaterThan(reading);
+    expect(getLibrary()).toMatchObject({ asking: new Set(), isChecking: false });
+  });
+
   test("shows saved games without asking the sites", async () => {
     readList.mockResolvedValueOnce({ games: [game("a", 1)], next: null });
     await showSavedGames({ chesscom: "somebody", lichess: "" });
@@ -55,8 +113,12 @@ describe("reading a player's games", () => {
     readGames.mockResolvedValue({ games: [game("a", 1)], next: null });
     const open = () => openLibrary({ chesscom: "somebody" });
     await open();
+    const seen = [];
+    const stop = subscribe(() => seen.push(getLibrary().asking.size));
     await open();
+    stop();
     expect(readGames).toHaveBeenCalledTimes(1);
+    expect(new Set(seen)).toEqual(new Set([0]));
 
     vi.setSystemTime(Date.now() + 60_000);
     await open();
@@ -104,8 +166,11 @@ describe("reading a player's games", () => {
       pages.push(Promise.withResolvers());
       return pages.at(-1).promise;
     });
-    const opened = ["one", "two", "one"].map((username) => openLibrary({ chesscom: username }));
-    await vi.waitFor(() => expect(pages).toHaveLength(3));
+    const opened = [];
+    for (const username of ["one", "two", "one"]) {
+      opened.push(openLibrary({ chesscom: username }));
+      await vi.waitFor(() => expect(pages).toHaveLength(opened.length));
+    }
 
     pages[0].reject(new Error("No answer"));
     await opened[0];
@@ -142,6 +207,52 @@ describe("reading a player's games", () => {
     expect(getLibrary().olderProblem).toBeNull();
     expect(idsOf(shownGames(getLibrary().lists))).toEqual("abcd");
     expect(hasOlder(getLibrary().lists)).toBe(false);
+  });
+
+  test("keeps a site's saved games when the other player changes before the site has answered", async () => {
+    const saved = { games: [game("b", 2, "lichess"), game("a", 1, "lichess")], next: 1, since: 2 };
+    const late = { games: [game("c", 3, "lichess")], next: null, since: 3 };
+    const [early, secondRead] = [Promise.withResolvers(), Promise.withResolvers()];
+    readList.mockResolvedValueOnce(saved);
+    readGames.mockReturnValueOnce(early.promise);
+    const first = openLibrary({ lichess: "somebody" });
+    await vi.waitFor(() => expect(readGames).toHaveBeenCalled());
+    saveList.mockClear();
+
+    readList.mockImplementation((site) => (site === "lichess" ? secondRead.promise : Promise.resolve(undefined)));
+    readGames.mockImplementation(async ({ site }) => (site === "lichess" ? late : { games: [], next: null }));
+    const second = openLibrary({ chesscom: "other", lichess: "somebody" });
+    early.resolve(late);
+    await first;
+    secondRead.resolve(saved);
+    await second;
+    readList.mockImplementation(async () => undefined);
+
+    expect(idsOf(shownGames(getLibrary().lists))).toEqual("cba");
+    const saves = saveList.mock.calls.filter(([site]) => site === "lichess").map(([, , { games }]) => idsOf(games));
+    expect(new Set(saves)).toEqual(new Set(["cba"]));
+  });
+
+  test("leaves no gap when a new list replaces the one whose older games were asked for", async () => {
+    const latest = Promise.withResolvers();
+    const older = Promise.withResolvers();
+    readList.mockResolvedValueOnce({ games: [game("c", 3), game("b", 2)], next: 2 });
+    readGames.mockImplementation(({ before }) => {
+      if (!before) return latest.promise;
+      if (before === 2) return older.promise;
+      return Promise.resolve({ games: [game("e", 5), game("d", 4), game("c", 3)], next: null });
+    });
+    const opened = openLibrary({ chesscom: "somebody" });
+    await vi.waitFor(() => expect(readGames).toHaveBeenCalled());
+    const loading = loadOlder();
+    await vi.waitFor(() => expect(readGames).toHaveBeenCalledTimes(2));
+
+    latest.resolve({ games: [game("g", 7), game("f", 6)], next: 6 });
+    await opened;
+    older.resolve({ games: [game("a", 1)], next: null });
+    await loading;
+
+    expect(idsOf(shownGames(getLibrary().lists))).toEqual("gfedc");
   });
 
   test("is still loading the new player's older games when the old player's arrive", async () => {

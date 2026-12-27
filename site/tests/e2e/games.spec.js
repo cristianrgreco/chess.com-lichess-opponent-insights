@@ -10,6 +10,8 @@ import {
   status,
 } from "./player-games.js";
 
+const boardsAsking = (page) => page.locator(".player-pill__squares--asking");
+
 test("lists a player's games, and opens one", async ({ page }) => {
   await showGames(page, LISTED);
 
@@ -51,12 +53,13 @@ test("shows the games, their headlines and patterns at once on the next visit, a
   await page.reload();
 
   await expect(rows(page)).toHaveCount(LISTED.length);
-  await expect(page.getByText("Checking for new games…")).toBeVisible();
+  await expect(boardsAsking(page)).toHaveCount(1);
+  await expect(status(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Lost on the clock, not on the board/ })).toBeVisible();
   await expect(rows(page).first().locator("b").first()).toHaveText(headline);
   await expect(page.locator(".game-row__why:not(:empty)").first()).toBeVisible();
   release.resolve();
-  await expect(page.getByText("Checking for new games…")).toHaveCount(0);
+  await expect(boardsAsking(page)).toHaveCount(0);
   await expect(rows(page)).toHaveCount(LISTED.length);
   expect(engines).toEqual([]);
 

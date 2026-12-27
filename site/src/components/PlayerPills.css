@@ -39,6 +39,33 @@
   border-radius: 3px;
 }
 
+.player-pill__squares--turning {
+  animation: turn-board 1.3s ease-in-out infinite;
+}
+
+@keyframes turn-board {
+  0%,
+  8% {
+    rotate: 0deg;
+  }
+
+  42%,
+  58% {
+    rotate: 90deg;
+  }
+
+  92%,
+  100% {
+    rotate: 180deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player-pill__squares--asking {
+    opacity: 0.4;
+  }
+}
+
 .player-pill--missing {
   border-style: dashed;
   padding-left: 14px;

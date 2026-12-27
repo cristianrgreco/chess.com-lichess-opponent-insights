@@ -107,6 +107,17 @@ test("reads on from before the oldest Lichess game", async () => {
   expect(requested()[1]).toContain("&until=1796998999999");
 });
 
+test("asks Lichess only for what started since the newest known game, and any that started with it", async () => {
+  fetch.mockResolvedValue(answer(JSON.stringify({ ...LICHESS_GAME, createdAt: 1_796_999_000_000 })));
+  const ask = (since) => readGames({ site: "lichess", username: "somebody", most: 30, since });
+
+  const { since } = await ask();
+  await ask(since);
+
+  expect(requested()[0]).not.toContain("since=");
+  expect(requested()[1]).toContain("&since=1796998940000");
+});
+
 test("asks each site for one thing at a time", async () => {
   const waiting = [];
   fetch.mockImplementation((url) => new Promise((resolve) => waiting.push({ url: String(url), resolve })));

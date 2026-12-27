@@ -14,7 +14,15 @@ describe("joining the newest games with the saved ones", () => {
   });
 
   test("changes nothing when there's nothing new", () => {
-    expect(joinLists(known, { games: [game("c", 3), game("b", 2)], next: 2 })).toBe(known);
+    expect(joinLists(known, { games: [game("c", 3), game("b", 2)], next: 2 })).toEqual(known);
+  });
+
+  test("remembers when the newest game started, even when nothing new came", () => {
+    const [found, nothing] = [[game("d", 4), game("c", 3)], []].map((games) => ({ games, next: null }));
+
+    expect(joinLists({ ...known, since: 30 }, { ...found, since: 40 }).since).toEqual(40);
+    expect(joinLists(known, { games: [game("c", 3)], next: null, since: 30 }).since).toEqual(30);
+    expect(joinLists({ ...known, since: 30 }, nothing).since).toEqual(30);
   });
 
   test("copes with a site that has only failed so far", () => {

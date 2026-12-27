@@ -8,12 +8,15 @@ export function joinLists(known, latest) {
   const newest = new Set(latest.games.map(keyOf));
   const isJoined = latest.next === null || known.games.some((game) => newest.has(keyOf(game)));
   if (!isJoined) return latest;
-  if (latest.games.every((game, i) => known.games[i] && keyOf(known.games[i]) === keyOf(game))) return known;
+  const since = latest.since ?? known.since;
+  if (latest.games.every((game, i) => known.games[i] && keyOf(known.games[i]) === keyOf(game))) {
+    return { ...known, since };
+  }
   const older = known.games.filter((game) => !newest.has(keyOf(game)));
-  return { games: [...latest.games, ...older].toSorted((a, b) => b.playedAt - a.playedAt), next: known.next };
+  return { games: [...latest.games, ...older].toSorted((a, b) => b.playedAt - a.playedAt), next: known.next, since };
 }
 
-export const allGames = (lists) => Object.values(lists).flatMap(({ games }) => games ?? []);
+const allGames = (lists) => Object.values(lists).flatMap(({ games }) => games ?? []);
 
 export function horizonOf(lists) {
   const unfinished = Object.values(lists).filter(({ games, next }) => games?.length && next);
