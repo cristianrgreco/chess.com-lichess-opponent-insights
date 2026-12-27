@@ -1,3 +1,4 @@
+import { readBoardGameType } from "@/chesscom/board.js";
 import { readPlayers } from "@/chesscom/players.js";
 
 const GAME_TYPES = new Set(["bullet", "blitz", "rapid"]);
@@ -18,7 +19,7 @@ export function getChesscomGameInfo(document, location) {
   }
 
   const opponent = readPlayers(document)?.opponent;
-  const gameType = hasTabs(document) ? getTabGameType(document) : getBoardGameType(document);
+  const gameType = hasTabs(document) ? getTabGameType(document) : readBoardGameType(document);
 
   if (!opponent || gameType === undefined) {
     return null;
@@ -34,8 +35,8 @@ export function getChesscomGameInfo(document, location) {
   return { opponent: opponent.name, opponentColour: opponent.side, gameType, canLookUpOpponent };
 }
 
-const hasCountryFlag = (player) => player.querySelector(FLAG) !== null;
 const hasTabs = (document) => document.querySelector("[data-tab]") !== null;
+const hasCountryFlag = (player) => player.querySelector(FLAG) !== null;
 
 const GAME_TYPE_GLYPH_PREFIX = "game-time-";
 const ODDS_CHESS_GLYPH = "utility-toggles";
@@ -49,13 +50,6 @@ function getTabGameType(document) {
 
   const icon = document.querySelector("[data-tab='game'] .icon-font-chess");
   return icon ? Array.from(icon.classList).find((aClass) => GAME_TYPES.has(aClass)) : undefined;
-}
-
-function getBoardGameType(document) {
-  const { dataset } = document.documentElement;
-  delete dataset.caGameType;
-  document.dispatchEvent(new Event("ca-read-board"));
-  return dataset.caGameType ?? null;
 }
 
 export function hasGameInfoChanged(current, latest) {

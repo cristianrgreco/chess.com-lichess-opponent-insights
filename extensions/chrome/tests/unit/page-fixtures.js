@@ -1,5 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
+import { vi } from "vitest";
+import { readChesscomEnd } from "../finished-games.js";
 
 export function loadPage(name, modify) {
   const html = fs.readFileSync(path.join(import.meta.dirname, "..", "e2e", "pages", name), "utf8");
@@ -47,13 +49,30 @@ export function enterTheatreMode(page) {
 
 export function enterFocusMode(page) {
   enterTheatreMode(page);
-  page.querySelectorAll("[data-tab]").forEach((tab) => tab.remove());
+  page.querySelectorAll("[data-tab], .move-list-row").forEach((element) => element.remove());
 }
 
-export function setBoard(page, { gameType, variant = "chess" } = {}) {
+export function setBoard(page, { gameType, variant = "chess", result = "*", timeControl, line = [] } = {}) {
   const board = page.querySelector("wc-chess-board") ?? page.body.appendChild(page.createElement("wc-chess-board"));
   board.game = {
+    getLine: vi.fn(() => line),
+    getResult: () => result,
     getVariant: () => variant,
-    timeControl: { get: () => (gameType ? { baseTime: 1, increment: 0 } : null), getType: () => gameType ?? "blitz" },
+    timeControl: {
+      get: () => timeControl ?? (gameType ? { baseTime: 180_000, increment: 0 } : null),
+      getType: () => gameType ?? "blitz",
+    },
   };
+  return board.game;
+}
+
+export function finishOnBoard(page, game) {
+  const { result } = readChesscomEnd(game);
+  const { initial, increment } = game.timeControl;
+  const moves = game.moves.split(" ");
+  return setBoard(page, {
+    result,
+    timeControl: { baseTime: initial * 1000, increment: increment * 1000 },
+    line: moves.map((san, ply) => ({ san, time: Math.round(game.clocks[ply] * 10), fen: "position" })),
+  });
 }

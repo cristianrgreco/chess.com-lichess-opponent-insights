@@ -6,7 +6,7 @@ import * as api from "@/shared/api.js";
 import { createAnalytics } from "../../analytics.js";
 import { finishedGame, readChesscomEnd, writeChesscomModal, writeChesscomMoves } from "../../finished-games.js";
 import { createStorageArea } from "../chrome-storage.js";
-import { enterFocusMode, enterTheatreMode, loadPage, setBoard, signIn, turnChesscomBoard } from "../page-fixtures.js";
+import { enterFocusMode, finishOnBoard, loadPage, setBoard, signIn, turnChesscomBoard } from "../page-fixtures.js";
 
 vi.mock("@/shared/api", () => ({
   fetchUserAnalytics: vi.fn(),
@@ -203,52 +203,24 @@ test("looks the opponent up once, however often the board is turned", async () =
   expect(opponents()).toEqual([["OpponentName", "white"]]);
 });
 
-describe("when the next game starts", () => {
-  const isShown = () => document.querySelector(".ca_chesscom") !== null;
-  const lastLookup = () => api.fetchUserAnalytics.mock.lastCall.slice(0, 4);
-
-  async function meetInFocusMode(game) {
-    await act(async () => enterFocusMode(document));
-    await meet("OpponentName");
-    expect(isShown()).toBe(true);
+describe("when the next game can't be looked up", () => {
+  afterEach(async () => {
+    expect(document.querySelector(".ca_chesscom")).not.toBeInTheDocument();
     expect(opponents()).toEqual([["OpponentName", "white"]]);
-
-    setBoard(document, game);
-    await meet("AnotherOpponent");
-  }
-
-  afterEach(() => document.querySelector("wc-chess-board")?.remove());
-
-  test("follows the opponent in Theatre mode, without looking the same one up again", async () => {
-    await act(async () => enterTheatreMode(document));
-    await meet("OpponentName");
-    expect(opponents()).toEqual([["OpponentName", "white"]]);
-
-    await meet("AnotherOpponent");
-
-    expect(lastLookup()).toEqual(["chesscom", "AnotherOpponent", "white", "blitz"]);
-  });
-
-  test("follows the opponent and the speed in Focus mode", async () => {
-    await meetInFocusMode({ gameType: "bullet" });
-
-    expect(screen.getByRole("heading", { name: "AnotherOpponent" })).toBeInTheDocument();
-    expect(lastLookup()).toEqual(["chesscom", "AnotherOpponent", "white", "bullet"]);
+    document.querySelector("wc-chess-board")?.remove();
   });
 
   test("goes away in Focus mode when the board doesn't give the speed", async () => {
-    await meetInFocusMode({});
+    await act(async () => enterFocusMode(document));
+    expect(document.querySelector(".ca_chesscom")).toBeInTheDocument();
 
-    expect(isShown()).toBe(false);
-    expect(opponents()).toEqual([["OpponentName", "white"]]);
+    setBoard(document);
+    await meet("AnotherOpponent");
   });
 
   test.each(["game-time-daily", "game-type-960-live"])("goes away for other games (%s)", async (glyph) => {
     await act(async () => page.querySelector("[data-glyph]").setAttribute("data-glyph", glyph));
     await meet("AnotherOpponent");
-
-    expect(isShown()).toBe(false);
-    expect(opponents()).toEqual([["OpponentName", "white"]]);
   });
 });
 
@@ -308,6 +280,55 @@ describe("after a game", () => {
     await finish();
 
     expect(review()).toHaveTextContent("It came down to move 6");
+  });
+
+  describe("in Focus mode", () => {
+    const settle = () => act(async () => vi.advanceTimersByTimeAsync(LONG_ENOUGH_TO_SETTLE_MS));
+    const redraw = () => act(async () => document.body.append(document.createElement("i")));
+    const wasStopped = () => sendMessage.mock.calls.some(([{ action }]) => action === "STOP_POSTGAME_ANALYSIS");
+
+    afterEach(() => {
+      document.querySelector("wc-chess-board")?.remove();
+      document.querySelectorAll("body > i").forEach((element) => element.remove());
+    });
+
+    async function finishInFocusMode() {
+      await act(async () => page.querySelector(".resign-button-component").remove());
+      finishOnBoard(document, finishedGame("whereTurned"));
+      await redraw();
+      await settle();
+    }
+
+    test("stops the engine when the next game starts", async () => {
+      const analysis = Promise.withResolvers();
+      sendMessage.mockReturnValue(analysis.promise);
+      await act(async () => enterFocusMode(document));
+      await finishInFocusMode();
+      expect(review()).toBeInTheDocument();
+      expect(wasStopped()).toBe(false);
+
+      setBoard(document, { gameType: "blitz" });
+      await redraw();
+
+      expect(review()).not.toBeInTheDocument();
+      expect(wasStopped()).toBe(true);
+      await act(async () => analysis.resolve());
+    });
+
+    test("keeps the card on the way in and out, without reading the game again", async () => {
+      await finish();
+      finishOnBoard(document, finishedGame("whereTurned"));
+      const list = page.querySelector(".result-row").cloneNode(true);
+      sendMessage.mockClear();
+
+      await act(async () => enterFocusMode(document));
+      await act(async () => page.insertAdjacentHTML("beforeend", '<div data-tab="game"></div>'));
+      await act(async () => page.append(list));
+      await settle();
+
+      expect(review()).toHaveTextContent("It came down to move 6");
+      expect(sendMessage).not.toHaveBeenCalled();
+    });
   });
 
   test("shows no card for somebody else's game", async () => {

@@ -161,7 +161,8 @@ describe("in Chess.com's other modes", () => {
   test("takes the speed from the board in Focus mode, which hides the tabs", () => {
     const page = loadPage("chesscom-game.html");
     enterFocusMode(page);
-    page.addEventListener("ca-read-board", () => (page.documentElement.dataset.caGameType = "rapid"), { once: true });
+    const answer = () => (page.documentElement.dataset.caBoard = JSON.stringify({ gameType: "rapid" }));
+    page.addEventListener("ca-read-board", answer, { once: true });
 
     expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({ gameType: "rapid", canLookUpOpponent: true });
     expect(getChesscomGameInfo(page, GAME_ADDRESS)).toMatchObject({ gameType: null, canLookUpOpponent: false });

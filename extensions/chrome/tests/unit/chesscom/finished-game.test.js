@@ -1,6 +1,14 @@
+import "@/chesscom/page-board.iife.js";
 import { isChesscomGameOver, isPlayingOnChesscom, readFinishedChesscomGame } from "@/chesscom/finished-game.js";
 import { finishedGame, readChesscomEnd, writeChesscomModal, writeChesscomMoves } from "../../finished-games.js";
-import { enterTheatreMode, loadPage, signIn, turnChesscomBoard } from "../page-fixtures.js";
+import {
+  enterFocusMode,
+  enterTheatreMode,
+  finishOnBoard,
+  loadPage,
+  signIn,
+  turnChesscomBoard,
+} from "../page-fixtures.js";
 
 const LOCATION = { pathname: "/game/live/123456789" };
 
@@ -89,6 +97,63 @@ test("ignores moves from a variation", () => {
     .insertAdjacentHTML("afterend", '<div data-node="0-5-1-0"><span class="node-highlight-content">a3 </span></div>');
 
   expect(read(page).moves).toEqual(game.moves.split(" "));
+});
+
+describe("in Focus mode, which hides the moves", () => {
+  function openInFocusMode(game, options) {
+    const page = loadFinishedPage(game, options);
+    const listed = read(page);
+    document.body.innerHTML = page.body.innerHTML;
+    signIn(document);
+    enterFocusMode(document);
+    return listed;
+  }
+
+  const rewindClocks = () =>
+    document.querySelectorAll(".clock-component").forEach((clock) => (clock.textContent = "10:00"));
+
+  const toTenths = (seconds) => seconds.map((time) => Math.round(time * 10) / 10);
+
+  afterEach(() => {
+    delete document.documentElement.dataset.caUsername;
+    document.body.replaceChildren();
+  });
+
+  test.each(["heldUntil", "theyMissedPiece", "closeLoss"])("reads the same from the board (%s)", (kind) => {
+    const game = finishedGame(kind);
+    const listed = openInFocusMode(game);
+    expect(isChesscomGameOver(document)).toBe(false);
+
+    finishOnBoard(document, game);
+
+    const finished = read(document);
+    expect(isChesscomGameOver(document)).toBe(true);
+    expect({ ...finished, spent: null }).toEqual({ ...listed, spent: null });
+    expect(finished.spent).toHaveLength(listed.spent.length);
+    finished.spent.forEach((time, ply) => expect(Math.abs(time - listed.spent[ply])).toBeLessThan(0.11));
+  });
+
+  test("uses the board's clocks when Chess.com has gone back to the start of the game", () => {
+    const game = finishedGame("heldUntil");
+    openInFocusMode(game);
+    finishOnBoard(document, game);
+
+    rewindClocks();
+
+    const lastClocks = [0, 1].map((side) => game.clocks.findLast((_, ply) => ply % 2 === side));
+    expect(toTenths(read(document).finalClocks)).toEqual(toTenths(lastClocks));
+  });
+
+  test("doesn't say how the game ended when only a clock could have told, and it was set back", () => {
+    const game = finishedGame("heldUntil");
+    const withoutMate = { ...game, moves: game.moves.replaceAll("#", "") };
+    openInFocusMode(withoutMate, { modal: false });
+    finishOnBoard(document, withoutMate);
+
+    rewindClocks();
+
+    expect(read(document)).toMatchObject({ result: game.result, ending: "other" });
+  });
 });
 
 describe("whose game it was", () => {

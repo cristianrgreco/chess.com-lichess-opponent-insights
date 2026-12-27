@@ -64,10 +64,9 @@ export async function finishLichessGame(page, game) {
     );
 }
 
-export async function finishChesscomGame(page, game) {
-  const end = readChesscomEnd(game);
+async function setChesscomClocks(page, { clocks, side }) {
   await page.evaluate(
-    ({ moves, modal, clocks, side }) => {
+    ({ clocks, side }) => {
       const setClock = (place, colour) => {
         const clock = document.querySelector(`.clock-${place}`);
         clock.classList.remove("clock-white", "clock-black");
@@ -77,9 +76,42 @@ export async function finishChesscomGame(page, game) {
       setClock("bottom", side);
       setClock("top", side === "white" ? "black" : "white");
       document.querySelector(".resign-button-component")?.remove();
+    },
+    { clocks, side },
+  );
+}
+
+export async function finishChesscomGame(page, game) {
+  const end = readChesscomEnd(game);
+  await setChesscomClocks(page, end);
+  await page.evaluate(
+    ({ moves, modal }) => {
       document.querySelector(".board-layout-sidebar").insertAdjacentHTML("beforeend", moves);
       document.body.insertAdjacentHTML("beforeend", modal);
     },
-    { ...end, moves: writeChesscomMoves(end), modal: writeChesscomModal(end) },
+    { moves: writeChesscomMoves(end), modal: writeChesscomModal(end) },
+  );
+}
+
+export async function finishChesscomGameInFocusMode(page, game) {
+  const end = readChesscomEnd(game);
+  await setChesscomClocks(page, end);
+  await page.evaluate(
+    ({ line, timeControl, result }) => {
+      document.querySelector(".board-layout-sidebar").replaceChildren();
+      const board = document.createElement("wc-chess-board");
+      board.game = {
+        getLine: () => line,
+        getResult: () => result,
+        getVariant: () => "chess",
+        timeControl: { get: () => timeControl, getType: () => "blitz" },
+      };
+      document.body.append(board);
+    },
+    {
+      result: end.result,
+      line: game.moves.split(" ").map((san, ply) => ({ san, time: Math.round(game.clocks[ply] * 10) })),
+      timeControl: { baseTime: game.timeControl.initial * 1000, increment: game.timeControl.increment * 1000 },
+    },
   );
 }

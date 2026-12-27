@@ -12,6 +12,7 @@ import {
 import {
   answerAnalysisWith,
   finishChesscomGame,
+  finishChesscomGameInFocusMode,
   finishLichessGame,
   LICHESS_EXPORT_URL,
   LICHESS_WIDEST_COLUMN,
@@ -273,6 +274,15 @@ test.describe("on Chess.com", () => {
     const clock = panel.locator(".ca_clock").last();
     await clock.scrollIntoViewIfNeeded();
     expect(await bottomOf(clock)).toBeLessThanOrEqual(720);
+  });
+
+  test("reads the game from the page's board in Focus mode, which hides the moves", async ({ page }) => {
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(loadedPanel(page, "chesscom")).toBeVisible();
+
+    await finishChesscomGameInFocusMode(page, finishedGame("missedMate"));
+
+    await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
   });
 
   test("leaves the button blank while it reads the game", async ({ page, serviceWorker }) => {

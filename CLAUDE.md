@@ -74,6 +74,13 @@ Before telling the user that a service such as the Chrome Web Store, GitHub, AWS
 
 Before proposing to remove or replace something that players use, find out why it's there: look in the guidance, the READMEs, and the pull request that added it (`git log -S'<name>'`). If the reason isn't written down, ask the user, then write it where the next session will find it. The Lichess sign-in, for example, is there for Lichess's limits, and the user had to point that out when Claude proposed dropping it.
 
+## Before saying that something is ready
+
+Go through it as a player would, from beginning to end, in every place that it shows, and not only the part that you changed. On Chess.com that's the opponent, the end of the game, the card and the next opponent, in each of its modes. A fix for Focus mode was once called ready because the panel worked there, while the card had never shown in it.
+
+- Start the report with anything that doesn't work, even if it's an old problem or in another feature. "It's the same in the released version" explains a gap and doesn't close it: fix it, or let the user decide.
+- Say which steps were seen working for real and which only in tests. If a step needs the user, such as a live game, it isn't ready until they've tried it.
+
 ## Pull requests, merging and releases
 
 `main` only takes pull requests, merged by squashing. Label those that add or change features `enhancement`, so the next release is a minor version. Say in the pull request what merging it will do, because a merge can deploy the API or the website at once (step 1 of the `merge` skill).
