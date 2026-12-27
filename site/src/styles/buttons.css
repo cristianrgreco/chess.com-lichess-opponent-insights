@@ -28,6 +28,11 @@
   background: var(--field);
 }
 
+.button.button--small {
+  min-height: 36px;
+  padding: 4px 14px;
+}
+
 .button:hover {
   background: color-mix(in srgb, var(--field), var(--ink) 8%);
 }

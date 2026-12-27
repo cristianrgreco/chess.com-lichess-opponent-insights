@@ -570,6 +570,7 @@ export default {
     findMate: "Найти мат",
     showMe: "Показать",
     seeMove: "Показать ход {number}",
+    goToMove: "К ходу {number}",
     seeGame: "Посмотреть партию",
     whatWouldYouPlay: "Как бы вы сыграли?",
     tryPrompt: "Ход {number}, играют {side}. Сделайте ход на доске.",

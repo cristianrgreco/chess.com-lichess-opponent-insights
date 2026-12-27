@@ -83,6 +83,14 @@
 .moments__more,
 .moments__note {
   margin-left: calc(14px + var(--moment-name-width) + 12px);
+}
+
+.moments__more {
+  align-self: start;
+  margin-bottom: 6px;
+}
+
+.moments__note {
   font-size: var(--font-size-detail);
 }
 

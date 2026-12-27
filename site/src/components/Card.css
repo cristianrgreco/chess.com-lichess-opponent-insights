@@ -83,10 +83,9 @@
   grid-column: 1 / -1;
 }
 
-.card .advice .link-button {
+.card .advice .button {
   grid-area: 1 / 2;
-  margin: -10px 0;
-  font-size: var(--font-size-detail);
+  margin: -4px 0 2px;
 }
 
 @media (width >= 900px) {

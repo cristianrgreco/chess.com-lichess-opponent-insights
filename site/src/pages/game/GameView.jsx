@@ -208,8 +208,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null }) {
                     <h3>{text.t("nextTime")}</h3>
                     <p>{describeAdvice(text, game, analysis)}</p>
                     {slip && (
-                      <button type="button" className="link-button" onClick={() => select(slip)}>
-                        {text.t("seeMove", { number: moveNumber(slip.ply) })}
+                      <button type="button" className="button button--small" onClick={() => select(slip)}>
+                        {text.t("goToMove", { number: moveNumber(slip.ply) })}
                       </button>
                     )}
                   </section>

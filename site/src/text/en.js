@@ -530,6 +530,7 @@ export default {
     findMate: "Find the mate",
     showMe: "Show me",
     seeMove: "See move {number}",
+    goToMove: "See move {number}",
     seeGame: "See how it went",
     whatWouldYouPlay: "What would you play?",
     tryPrompt: "Move {number}, {side} to play. Make your move on the board.",
