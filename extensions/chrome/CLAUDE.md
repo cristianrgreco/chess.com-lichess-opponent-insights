@@ -18,6 +18,18 @@ The panels are ordinary elements in the Chess.com and Lichess pages, so the site
 
 Both sites are translated into many languages, including their placeholders, page titles and game types. Recognise pages and read data from what isn't translated, such as URLs, classes, `data-` attributes and the clock, never from words or lists of words. When changing page scraping, add a unit test with the page in another language.
 
+### When the page doesn't show what you need
+
+The page often knows more than its markup says, and in every layout. Look in this order:
+
+1. **The markup in every state:** each layout and mode, during a game and after it, signed in and out.
+2. **The page's own objects,** from the browser's console: `window.context` and `document.querySelector("wc-chess-board").game` on Chess.com. The extension reaches them with a script in the page's own world (`page-board.iife.js`). Copy only the values that are needed, never the position or the moves of a game that's on.
+3. **The site's code.** Lichess's is public (`lichess-org/lila`). For Chess.com, save the scripts that a game page loads (`performance.getEntriesByType("resource")`) and search them for a class name or label that's on the page, then follow it back to where its value comes from.
+
+Minified names change with every deploy, so build on objects, elements and attributes, never on those. Then try it on real pages, because the code doesn't always say when a value is there.
+
+Then move everything that needs the same facts to the new source, and remove the old way.
+
 ## Chrome's traps
 
 - **One background script and one offscreen page serve every tab.** Key what they keep by tab, and test with two tabs open.
@@ -29,23 +41,31 @@ Both sites are translated into many languages, including their placeholders, pag
 
 Not every opponent is a player whose games can be looked up. Looking up the wrong name is worse than showing nothing, because the panel then shows someone else's games as if they were the opponent's:
 
-- **Chess.com bots** look like players: the page shows the bot's display name, such as "Grook" or "Gotham Chess", where the username goes, with a country flag. Many one-word bot names are also real accounts. Only the path tells them apart: bot games are at `/game/computer/<id>` or `/play/computer`, and the panel does nothing there.
-- **Chess.com guests** are `Guest` and digits, with no flag. The panel does nothing for them.
-- **Chess.com's placeholder** shows while it looks for an opponent: "Opponent" in the page's language, with no flag. The panel waits for the real name.
-- **Anything else on Chess.com** that can't be a username (letters, digits, `_` and `-`) isn't looked up either.
+- **Chess.com bots** look like players: the page and the board give the bot's display name, such as "Grook" or "Gotham Chess", where the username goes. Many one-word bot names are also real accounts. The address tells them apart: bot games are at `/game/computer/<id>` or `/play/computer`, and the panel does nothing there.
+- **Chess.com guests** are `Guest` and digits. The panel does nothing for them, or for anything else that can't be a username (letters, digits, `_` and `-`).
+- **Chess.com's daily games, variants and games from another starting position** (odds chess) aren't looked up. The panel goes away rather than keep the last opponent.
 - **Lichess** gives the username in the profile link's `href`, so the panel never reads a display name. Lichess bots are accounts with the BOT title and real games, so they're looked up like players. An opponent without a profile link isn't looked up.
 
-**The player at the bottom isn't always the user.** Players turn the board round in the middle of a game (the `x` key), and Chess.com first draws the board with White at the bottom, then turns it for a player with Black, up to a second or two later. Taking the top player as the opponent showed players their own statistics, and sent us their name. So on Chess.com, `readPlayers` (`players.js`) pairs each player's name with their colour, for the panel and the card alike:
+On Lichess, every game loads a new page, and the names and colours in `.game__meta` come from its server, so turning the board doesn't change them. Its Zen mode only hides the side column, with the panel in it (checked in its source, December 2026).
 
-- It finds the user by name. Chess.com's page has the signed-in player in `window.context.user`, which only a script in the page's own world can read, so `page-user.iife.js` copies the username to `data-ca-username` on `<html>`. The same object holds tokens and the player's IP address: never copy anything else from it. Its scripts read the same field (December 2026).
-- When neither name is the user's, in somebody else's game or signed out, the opponent is whoever is at the top, as `PRIVACY.md` says. Turning the board there looks up the other player.
-- When the players change places, the colours change at once, but the names only after a transition. It waits for animation frames, which stop in a background tab, so an old name can stay next to a new colour for minutes. `readPlayers` reads nothing while Chess.com marks the old names as leaving (`v-leave-active`). Don't replace that with a delay.
-- Theatre and Focus modes show the names in other elements (`.user-tagline-compact-username`), and the flag without `data-user-block-part`. `readPlayers` reads both kinds of name, because the card needs them. The panel still needs the flag, so it doesn't notice a new opponent in those modes.
-- Nothing better pairs a name with its colour (checked in December 2026). The page's title says "White vs Black", but by Chess.com's own code not while a live game is on, and it's translated.
+### Chess.com's board is the only source
 
-On Chess.com, `getChesscomGameInfo` alone decides who can be looked up. It only reads names once the address is a game's, because the address is what tells a bot from a player.
+Everything about a Chess.com game, on or finished, comes from its board: the `game` object on the `wc-chess-board` element. Chess.com gives it the names, colours, ratings, speed, moves, times and result in one call, `createGame`, when a game starts and again when it ends, in every layout. The page's own names, flags, tabs and list of moves differ between the normal layout, Theatre and Focus modes, change at different moments, or aren't there at all. **Don't read those, not even as a fallback:** we did, and each layout needed its own fix.
 
-Keep the unit and e2e tests for each of these passing when changing how the panels find the opponent, and add any new kind to `NOT_LOOKED_UP` in `chesscom.spec.js` or `lichess.spec.js`, and to the unit tests. `test:e2e:sites` only opens a game between players, so check bot games as the `check-real-sites` skill describes. In production, a real player's 400 or 404 for a name that isn't a username usually means a new kind of opponent has got through.
+- `page-board.iife.js` reads the board in the page's own world, and `board.js` asks it (`readBoard`) and says when to ask again (`watchBoard`). The answer passes through `<html>`'s `data-ca-board`, and is deleted at once.
+- **`watchBoard` follows the board's own events,** because in Focus mode a new game or a result changes nothing in the page's HTML. A `MutationObserver` there missed the end of a game and the next opponent. The board sends nothing for the pointer or while idle.
+- **The moves are only read once the game has a result,** because the extension may never look at a game that's on.
+- **A board can show a result while the game is on.** In a daily game, players try out moves on it, and a checkmate there counts as the result. So a game without a clock is only over once it has an `EndDate` header.
+- `getType()` says `blitz` when there's no time control, so check `timeControl.get()` first. Before a game, the names are `?`. Odds chess says `chess`, and only its `FEN` header gives it away. The `Termination` header is translated.
+- **The player at the bottom isn't always the user:** players turn the board (the `x` key), and Chess.com turns it a moment after drawing it. So find the user by name. It's in `window.context.user`, next to tokens and the player's IP address: never copy anything but the username. When neither name is the user's, the opponent is whoever is at the top, as `PRIVACY.md` says.
+- **Two things still come from the page,** because the board doesn't have them: the clock of the player to move when the game ended, and how it ended, after the `#` in the link in Chess.com's window. After a change of layout, that clock can show the starting time again, so the card ignores one that shows more than the player had left.
+- If Chess.com changes the board, the panel shows nothing. That's on purpose: showing nothing is better than showing someone else's games.
+- After changing any of this, run `test:e2e:sites`: it calls `createGame` on Chess.com's real board to go from one game to the next in each layout, without playing. That found the problem with Focus mode, which no other test showed.
+- Chess.com looks for cheating tools on its pages by their elements, storage, files and fonts. We're not on its lists, and nothing in its code watches who reads the board (checked in December 2026). It does look for made-up pointer events on the board: never send any.
+
+On Chess.com, `getChesscomGameInfo` alone decides who can be looked up. It only reads the board once the address is a game's, because the address is what tells a bot from a player.
+
+Keep the unit and e2e tests for each of these passing when changing how the panels find the opponent, and add any new kind to `game-info.test.js` for Chess.com, or `NOT_LOOKED_UP` in `lichess.spec.js` and the unit tests for Lichess. `test:e2e:sites` only opens a game between players, so check bot games as the `check-real-sites` skill describes. In production, a real player's 400 or 404 for a name that isn't a username usually means a new kind of opponent has got through.
 
 ## The panels during a game
 
@@ -144,9 +164,8 @@ These links show under every card after a player's first five games, until they 
 
 Checked in December 2026:
 
-- **Chess.com:** `.result-row .game-result` has the result. The link in its window says how the game ended, after the `#`, in every language. Resign and draw buttons are only there for players, and say when a game is on. We read that in Chess.com's own code, but haven't seen it signed in yet.
-- **Chess.com's times** don't include a move that was never made, such as the think before resigning or running out of time. `inferTimeControl` allows for that.
-- **Whose game it was** on Chess.com comes from the signed-in player's name (`readPlayers`), so the card also shows after a reload. The address can change to `/live/game/<id>` once the page has loaded.
+- **Chess.com:** the board gets the result, and the card is for games where one of the names is the signed-in player's, so it also shows after a reload. The address can change to `/live/game/<id>` once the page has loaded.
+- **Chess.com's times** don't include a move that was never made, such as the think before resigning or running out of time.
 - **Lichess after a reload** shows its players the usual game page again, without `playing` on the `body`, so the whole panel comes back there. Everyone else, and the players at the short address or `/game/<id>/white`, get an analysis page, where a player's card goes under the game's details (`LichessFinishedGame.jsx`). Nothing limits its height there. Lichess removes the space above the chat on that page, so the card adds its own below it. Lichess shows automated browsers a bot check, so ask the user for a screenshot of that page.
 - **Lichess's addresses** are `/game/<id>` for players and watchers alike, with the ID in the first 8 characters. The older `/<id>` still works (`getLichessGameId`). Test both: the card was once missing on every game, because the tests only used the older one.
 - **Lichess:** `.result-wrap .result` appears without a reload, and is empty for an aborted game. Its game export has one more clock than moves when the clock was running at the end.

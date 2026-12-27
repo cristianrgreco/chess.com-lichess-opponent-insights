@@ -1,6 +1,5 @@
-import fs from "node:fs";
 import { finishedGame, toLichessExport } from "../finished-games.js";
-import { CHESSCOM_GAME_URL, fixture, LICHESS_GAME_URL, readJson } from "./fixtures.js";
+import { CHESSCOM_GAME_URL, fixture, LICHESS_GAME_URL, readJson, readPage } from "./fixtures.js";
 import { answerAnalysisWith, LICHESS_EXPORT_URL, LICHESS_WIDEST_COLUMN } from "./games.js";
 
 const FULL_BOARD = 64;
@@ -40,8 +39,7 @@ function replaceAll(html, replacements, file) {
   }, html);
 }
 
-const translatedPage = (file, language) =>
-  replaceAll(fs.readFileSync(fixture("pages", file), "utf8"), PAGE_TEXT[file][language] ?? [], file);
+const translatedPage = (file, language) => replaceAll(readPage(file), PAGE_TEXT[file][language] ?? [], file);
 
 export async function routeShowcases(page, language = "en") {
   await page.route("**/showcase.js", (route) => route.fulfill({ path: fixture("pages", "showcase.js") }));

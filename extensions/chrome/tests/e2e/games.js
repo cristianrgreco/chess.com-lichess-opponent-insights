@@ -1,4 +1,5 @@
-import { readChesscomEnd, toLichessExport, writeChesscomModal, writeChesscomMoves } from "../finished-games.js";
+import { setBoard } from "./chesscom-board.js";
+import { readChesscomClocks, toChesscomBoard, toLichessExport, writeChesscomModal } from "../finished-games.js";
 import { LICHESS_GAME_URL, readPage } from "./fixtures.js";
 
 export async function answerAnalysisWith(serviceWorker, card) {
@@ -65,21 +66,17 @@ export async function finishLichessGame(page, game) {
 }
 
 export async function finishChesscomGame(page, game) {
-  const end = readChesscomEnd(game);
   await page.evaluate(
-    ({ moves, modal, clocks, side }) => {
-      const setClock = (place, colour) => {
+    ({ clocks, side, modal }) => {
+      for (const [place, colour] of Object.entries({ bottom: side, top: side === "white" ? "black" : "white" })) {
         const clock = document.querySelector(`.clock-${place}`);
         clock.classList.remove("clock-white", "clock-black");
         clock.classList.add(`clock-${colour}`);
         clock.textContent = clocks[colour];
-      };
-      setClock("bottom", side);
-      setClock("top", side === "white" ? "black" : "white");
-      document.querySelector(".resign-button-component")?.remove();
-      document.querySelector(".board-layout-sidebar").insertAdjacentHTML("beforeend", moves);
+      }
       document.body.insertAdjacentHTML("beforeend", modal);
     },
-    { ...end, moves: writeChesscomMoves(end), modal: writeChesscomModal(end) },
+    { side: game.side, clocks: readChesscomClocks(game), modal: writeChesscomModal(game) },
   );
+  await page.evaluate(setBoard, { ...toChesscomBoard(game), speed: "blitz" });
 }

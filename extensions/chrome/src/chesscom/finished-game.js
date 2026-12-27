@@ -1,9 +1,7 @@
-import { otherSide } from "@insights/board.js";
-import { readPlayers } from "@/chesscom/players.js";
+import { readBoard } from "@/chesscom/board.js";
 
-const PLAYER_CONTROLS = ".resign-button-component, .draw-button-component";
-const MAIN_LINE = /^0-\d+$/;
-const TENTHS = 10;
+const CLOCK_ROUNDING_SECONDS = 1;
+const WINNERS = { "1-0": "white", "0-1": "black" };
 const ENDINGS = {
   agreement: "agreement",
   checkmate: "checkmate",
@@ -14,72 +12,44 @@ const ENDINGS = {
 };
 
 export const getChesscomGameId = (location) => location.pathname.match(/(\d+)\/?$/)?.[1] ?? null;
-export const isPlayingOnChesscom = (document) => document.querySelector(PLAYER_CONTROLS) !== null;
-export const isChesscomGameOver = (document) => findWinner(document) !== null;
-
-function findWinner(document) {
-  const result = document.querySelector(".result-row .game-result")?.textContent.trim();
-  if (result === "1-0") return "white";
-  if (result === "0-1") return "black";
-  return /^(?:½|1\/2)/.test(result ?? "") ? "nobody" : null;
-}
+export const isChesscomGameOver = (document) => Boolean(readBoard(document)?.finished);
 
 export function readFinishedChesscomGame(document, location) {
-  const winner = findWinner(document);
-  const players = readPlayers(document);
+  const board = readBoard(document);
   const id = getChesscomGameId(location);
-  if (!winner || !players?.isYourGame || id === null) return null;
+  if (!board?.finished || !board.isYourGame || id === null) return null;
 
-  const { you, opponent } = players;
-  const { side } = you;
-  const moves = readMoves(document);
-  const result = winner === "nobody" ? "drew" : winner === side ? "won" : "lost";
+  const { you, opponent } = board;
+  const { result: score, ...played } = board.finished;
+  const winner = WINNERS[score];
+  const result = !winner ? "drew" : winner === you.side ? "won" : "lost";
+  const finalClock = readFinalClock(document, played);
   return {
     site: "chesscom",
     id,
-    side,
+    side: you.side,
     result,
-    ending: readEnding(document, { result, side, lastMove: moves.at(-1) ?? "" }),
-    players: { you: withRating(you), opponent: withRating(opponent) },
-    moves,
-    spent: readTimes(document),
-    finalClocks: ["white", "black"].map((colour) => readClock(document, colour)),
+    ending: readEnding(document, { result, lastMove: played.moves.at(-1) ?? "", finalClock }),
+    players: { you: withoutSide(you), opponent: withoutSide(opponent) },
+    ...played,
+    finalClock,
   };
 }
 
-function readMoves(document) {
-  return Array.from(document.querySelectorAll("[data-node]"))
-    .filter((node) => MAIN_LINE.test(node.getAttribute("data-node")))
-    .map((node) => {
-      const text = node.querySelector(".node-highlight-content")?.textContent.trim() ?? "";
-      const piece = node.querySelector("[data-figurine]")?.getAttribute("data-figurine") ?? "";
-      return text.endsWith("=") ? text + piece : piece + text;
-    });
+const withoutSide = ({ name, rating }) => ({ name, rating });
+
+function readFinalClock(document, { moves, clocks = [] }) {
+  const sideToMove = moves.length % 2 === 0 ? "white" : "black";
+  const text = document.querySelector(`.clock-component.clock-${sideToMove}`)?.textContent;
+  const parts = text?.match(/\d+(?:[:.]\d+)+/)?.[0].split(":") ?? [NaN];
+  const seconds = parts.reduce((total, part) => total * 60 + Number(part), 0);
+  return seconds <= clocks.at(-2) + CLOCK_ROUNDING_SECONDS ? seconds : null;
 }
 
-const readTimes = (document) =>
-  Array.from(
-    document.querySelectorAll("[data-move-list-el='timestamp'][data-time]"),
-    (time) => Number(time.getAttribute("data-time")) / TENTHS,
-  );
-
-function readClock(document, colour) {
-  const parts = document.querySelector(`.clock-component.clock-${colour}`)?.textContent.match(/\d+(?:[:.]\d+)+/)?.[0];
-  return parts ? parts.split(":").reduce((total, part) => total * 60 + Number(part), 0) : NaN;
-}
-
-function withRating({ element, name }) {
-  const rating = element
-    .querySelector(".rating-score-rating, [class*='cc-user-rating']")
-    ?.textContent.match(/\d+/)?.[0];
-  return { name, rating: rating ? Number(rating) : null };
-}
-
-function readEnding(document, { result, side, lastMove }) {
+function readEnding(document, { result, lastMove, finalClock }) {
   const reason = document.querySelector(".game-over-modal-subtitle-text")?.getAttribute("href")?.split("#")[1];
   if (reason) return ENDINGS[reason] ?? "other";
-  if (result === "drew") return "other";
   if (lastMove.endsWith("#")) return "checkmate";
-  const loser = result === "won" ? otherSide(side) : side;
-  return readClock(document, loser) === 0 ? "time" : "resignation";
+  if (result === "drew" || finalClock === null) return "other";
+  return finalClock === 0 ? "time" : "resignation";
 }

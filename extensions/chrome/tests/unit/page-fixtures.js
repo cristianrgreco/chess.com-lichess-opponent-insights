@@ -9,28 +9,3 @@ export function loadPage(name, modify) {
   }
   return new DOMParser().parseFromString(modified, "text/html");
 }
-
-export const signIn = (page, username = "MyUser") => void (page.documentElement.dataset.caUsername = username);
-
-export function turnChesscomBoard(page, { areNamesLate = false } = {}) {
-  const swap = (selector) => {
-    const [top, bottom] = ["top", "bottom"].map((place) => page.querySelector(`.player-${place} ${selector}`));
-    const belowBottom = bottom.nextSibling;
-    const bottomPlayer = bottom.parentNode;
-    top.replaceWith(bottom);
-    bottomPlayer.insertBefore(top, belowBottom);
-  };
-  const names = page.querySelectorAll(".player-playerContent");
-  const swapNames = () => {
-    names.forEach((name) => name.classList.remove("v-leave-active"));
-    swap(".player-playerContent");
-  };
-  swap(".clock-component");
-  page.querySelectorAll(".clock-component").forEach((clock) => {
-    clock.classList.toggle("clock-top");
-    clock.classList.toggle("clock-bottom");
-  });
-  if (!areNamesLate) return swapNames();
-  names.forEach((name) => name.classList.add("v-leave-active"));
-  return swapNames;
-}

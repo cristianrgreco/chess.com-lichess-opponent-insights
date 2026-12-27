@@ -59,6 +59,40 @@ test.describe("@sites", () => {
     await expect(panel.locator(".ca_openings__opening").first()).toHaveCSS("font-size", "12px");
   });
 
+  for (const layout of ["normal", "theatre", "focus"]) {
+    test(`goes from game to card to the next opponent on Chess.com's real board (${layout})`, async ({ context }) => {
+      const lookups = [];
+      await context.route("**/user-analytics?*", (route) => {
+        const { username, gameType } = Object.fromEntries(new URL(route.request().url()).searchParams);
+        if (route.request().method() === "GET") lookups.push(`${username} ${gameType}`);
+        return route.fulfill({ path: fixture("data", "chesscom-analytics.json"), headers: CORS_HEADERS });
+      });
+      const page = await context.newPage();
+      await page.goto(LIVE_CHESSCOM_GAME_URL);
+      const panel = page.locator(".ca_chesscom");
+      const card = panel.locator(".ca_postgame");
+      await expect(panel).toBeVisible({ timeout: BOT_CHECK_TIMEOUT_MS });
+      await declineCookies(page);
+      if (layout !== "normal") await page.locator(`#board-controls-${layout}`).dispatchEvent("click");
+      lookups.length = 0;
+
+      for (const [id, opponent, timeControl] of [
+        [1, "FirstOpponent", "180"],
+        [2, "SecondOpponent", "600"],
+      ]) {
+        await page.evaluate((path) => history.pushState(null, "", path), `/game/${id}`);
+        await page.evaluate(playOnRealBoard, { opponent, timeControl, isOver: false });
+        await expect(panel.getByRole("heading", { name: opponent })).toBeVisible();
+        await expect(card).toHaveCount(0);
+
+        await page.evaluate(playOnRealBoard, { opponent, timeControl, isOver: true });
+        await expect(card.getByRole("link").first()).toBeVisible({ timeout: LOADING_TIMEOUT_MS });
+        await page.screenshot({ path: `${SCREENSHOTS}/chesscom-${layout}-game-${id}.png` });
+      }
+      expect(lookups).toEqual(["FirstOpponent blitz", "SecondOpponent rapid"]);
+    });
+  }
+
   test("fits into a real Lichess game page", async ({ context, serviceWorker }) => {
     await setLichessAccessToken(serviceWorker, process.env.LICHESS_PAT);
     if (!process.env.LICHESS_PAT) {
@@ -87,6 +121,23 @@ test.describe("@sites", () => {
     }
   });
 });
+
+function playOnRealBoard({ opponent, timeControl, isOver }) {
+  const { game } = document.querySelector("wc-chess-board");
+  window.realGame ??= {
+    headers: game.getHeaders(),
+    tcn: game.getTCN(),
+    times: game.getLine(0).map(({ time }) => time),
+  };
+  const { headers, tcn, times } = window.realGame;
+  window.context.user = { username: headers.Black };
+  game.createGame({
+    headers: { ...headers, White: opponent, TimeControl: timeControl, Result: isOver ? "0-1" : "*" },
+    tcn: isOver ? tcn : "",
+    times: isOver ? times : [],
+    variant: "chess",
+  });
+}
 
 async function holdInsights(context) {
   const { promise, resolve } = Promise.withResolvers();

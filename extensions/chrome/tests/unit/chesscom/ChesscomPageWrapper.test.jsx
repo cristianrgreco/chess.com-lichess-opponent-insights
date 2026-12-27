@@ -1,27 +1,25 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
+import "@/chesscom/page-board.iife.js";
 import ChesscomPageWrapper from "@/chesscom/ChesscomPageWrapper.jsx";
 import * as api from "@/shared/api.js";
 import { createAnalytics } from "../../analytics.js";
-import { finishedGame, readChesscomEnd, writeChesscomModal, writeChesscomMoves } from "../../finished-games.js";
+import { setBoard, TEN_MINUTES } from "../../e2e/chesscom-board.js";
+import { finishedGame, toChesscomBoard } from "../../finished-games.js";
 import { createStorageArea } from "../chrome-storage.js";
-import { loadPage, signIn, turnChesscomBoard } from "../page-fixtures.js";
 
 vi.mock("@/shared/api", () => ({
   fetchUserAnalytics: vi.fn(),
 }));
 
 const { i18n } = chrome;
-const page = document.createElement("div");
-const opponents = () => api.fetchUserAnalytics.mock.calls.map(([, name, colour]) => [name, colour]);
-const isOpen = () => document.querySelector(".ca_chesscom").dataset.open === "true";
+const lookups = () => api.fetchUserAnalytics.mock.calls.map(([, name, colour, gameType]) => [name, colour, gameType]);
+const panel = () => document.querySelector(".ca_chesscom");
+const isOpen = () => panel().dataset.open === "true";
+const opponentOnPanel = () => panel()?.querySelector("h1").textContent;
 const clickHandle = () => act(async () => document.querySelector(".ca_chesscom__handle").click());
-
-async function meet(opponent) {
-  await act(async () => {
-    page.querySelector(".player-top [data-test-element='user-tagline-username']").textContent = opponent;
-  });
-}
+const showBoard = (board) => act(async () => setBoard(board));
+const meet = (opponent, board) => showBoard({ white: opponent, ...board });
 
 async function moveTo(path) {
   await act(async () => {
@@ -30,21 +28,22 @@ async function moveTo(path) {
   });
 }
 
-beforeEach(async () => {
-  window.history.replaceState(null, "", "/game/live/123");
-  vi.stubGlobal("navigation", new EventTarget());
-  vi.stubGlobal("chrome", { i18n, storage: { local: createStorageArea() } });
-  api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
-  page.innerHTML = loadPage("chesscom-game.html").body.innerHTML;
-  document.body.append(page);
-  signIn(document);
+async function open() {
   render(<ChesscomPageWrapper />);
   await act(async () => {});
+}
+
+beforeEach(async () => {
+  window.history.replaceState(null, "", "/game/live/123");
+  vi.stubGlobal("chrome", { i18n, storage: { local: createStorageArea() } });
+  api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
+  setBoard();
+  await open();
 });
 
 afterEach(() => {
   window.history.replaceState(null, "", "/");
-  delete document.documentElement.dataset.caUsername;
+  document.querySelector("wc-chess-board")?.remove();
 });
 
 test("shows insights about the opponent on the page", () => {
@@ -80,7 +79,7 @@ test("stays closed for the next opponent if it was closed", async () => {
 
   await meet("AnotherOpponent");
 
-  expect(screen.getByText("AnotherOpponent", { selector: "h1" })).toBeInTheDocument();
+  expect(opponentOnPanel()).toEqual("AnotherOpponent");
   expect(isOpen()).toEqual(false);
 });
 
@@ -96,8 +95,7 @@ test("stays closed if it was closed before a game against a guest", async () => 
 test("opens for the next opponent if the last one failed to load", async () => {
   api.fetchUserAnalytics.mockRejectedValueOnce(new Error("Failed"));
   cleanup();
-  render(<ChesscomPageWrapper />);
-  await act(async () => {});
+  await open();
   expect(isOpen()).toEqual(false);
 
   await meet("AnotherOpponent");
@@ -105,100 +103,48 @@ test("opens for the next opponent if the last one failed to load", async () => {
   expect(isOpen()).toEqual(true);
 });
 
-test("goes away when the next opponent is a guest", async () => {
-  await meet("Guest1498091042");
+test.each([
+  ["against a guest", () => meet("Guest1498091042")],
+  ["a daily one", () => meet("AnotherOpponent", { timeControl: null })],
+  ["a variant", () => meet("AnotherOpponent", { variant: "chess960" })],
+  ["against a bot, which only the address shows", () => moveTo("/game/computer/123")],
+  ["about to be against a bot", () => moveTo("/play/computer")],
+])("goes away when the next game is %s", async (_, start) => {
+  await start();
 
-  expect(document.querySelector(".ca_chesscom")).not.toBeInTheDocument();
-});
-
-test("goes away when the next opponent's name can't be a username", async () => {
-  await meet("Gotham Chess");
-
-  expect(document.querySelector(".ca_chesscom")).not.toBeInTheDocument();
-});
-
-test("goes away when the next game is against a bot", async () => {
-  await moveTo("/game/computer/123");
-  await meet("Grook");
-
-  expect(document.querySelector(".ca_chesscom")).not.toBeInTheDocument();
-});
-
-test("goes away when the address shows that the opponent is a bot, even if nothing on the page changes", async () => {
-  await meet("Grook");
-  await moveTo("/game/computer/123");
-
-  expect(document.querySelector(".ca_chesscom")).not.toBeInTheDocument();
-});
-
-test("goes away on the page for playing bots", async () => {
-  await moveTo("/play/computer");
-
-  expect(document.querySelector(".ca_chesscom")).not.toBeInTheDocument();
-});
-
-test("doesn't look up a bot that is still on the board when the next game's address arrives", async () => {
-  await moveTo("/game/computer/123");
-  await meet("Grook");
-  api.fetchUserAnalytics.mockClear();
-
-  await moveTo("/game/live/456");
-  expect(document.querySelector(".ca_chesscom")).not.toBeInTheDocument();
-  expect(api.fetchUserAnalytics).not.toHaveBeenCalled();
-
-  await meet("AnotherOpponent");
-  expect(screen.getByRole("heading", { name: "AnotherOpponent" })).toBeInTheDocument();
+  expect(panel()).not.toBeInTheDocument();
+  expect(lookups()).toEqual([["OpponentName", "white", "blitz"]]);
 });
 
 test("keeps the last opponent until the next game has an address", async () => {
   await moveTo("/play/online/new");
   await meet("AnotherOpponent");
-  expect(screen.getByRole("heading", { name: "OpponentName" })).toBeInTheDocument();
-  expect(isOpen()).toEqual(true);
+  expect(opponentOnPanel()).toEqual("OpponentName");
 
   await moveTo("/game/live/456");
-  expect(screen.getByRole("heading", { name: "AnotherOpponent" })).toBeInTheDocument();
+  expect(opponentOnPanel()).toEqual("AnotherOpponent");
   expect(isOpen()).toEqual(true);
 });
 
-test("looks up the next opponent when Chess.com replaces the player's elements", async () => {
+test("follows a new board, when Chess.com replaces the one on the page", async () => {
   await act(async () => {
-    const player = page.querySelector(".player-top");
-    const next = player.cloneNode(true);
-    next.querySelector("[data-test-element='user-tagline-username']").textContent = "AnotherOpponent";
-    next.querySelector(".clock-top").classList.replace("clock-white", "clock-black");
-    player.replaceWith(next);
+    document.querySelector("wc-chess-board").remove();
+    setBoard({ white: "AnotherOpponent" });
   });
 
-  expect(opponents()).toEqual([
-    ["OpponentName", "white"],
-    ["AnotherOpponent", "black"],
-  ]);
+  expect(opponentOnPanel()).toEqual("AnotherOpponent");
 });
 
-test("waits for the flag while Chess.com is looking for an opponent, in any language", async () => {
-  const flag = page.querySelector(".player-top [data-user-block-part='flag']");
-  flag.remove();
-  await meet("Adversario");
-  expect(opponents()).toEqual([["OpponentName", "white"]]);
+test("keeps the last opponent while Chess.com looks for the next one", async () => {
+  await meet("?", { black: "?", timeControl: null });
 
-  page.querySelector(".player-top .cc-user-block-component").append(flag);
-  await meet("AnotherOpponent");
-
-  expect(opponents()).toEqual([
-    ["OpponentName", "white"],
-    ["AnotherOpponent", "white"],
-  ]);
+  expect(opponentOnPanel()).toEqual("OpponentName");
 });
 
 test("looks the opponent up once, however often the board is turned", async () => {
-  for (let turn = 0; turn < 3; turn++) {
-    let swapNames;
-    await act(async () => (swapNames = turnChesscomBoard(document, { areNamesLate: true })));
-    await act(async () => swapNames());
-  }
+  for (const isFlipped of [false, true, false]) await showBoard({ isFlipped });
 
-  expect(opponents()).toEqual([["OpponentName", "white"]]);
+  expect(lookups()).toEqual([["OpponentName", "white", "blitz"]]);
 });
 
 describe("after a game", () => {
@@ -209,62 +155,92 @@ describe("after a game", () => {
     side: "black",
     address: "https://chessgameinsights.com/chesscom/1#side=black",
   };
+  const game = finishedGame("whereTurned");
   const review = () => screen.queryByRole("region", { name: "Review" });
+  const settle = () => act(async () => vi.advanceTimersByTimeAsync(LONG_ENOUGH_TO_SETTLE_MS));
+  const gamesRead = () => sendMessage.mock.calls.flatMap(([{ payload }]) => payload?.game ?? []);
+  const wasStopped = () => sendMessage.mock.calls.some(([{ action }]) => action === "STOP_POSTGAME_ANALYSIS");
   let sendMessage;
 
-  async function open({ isPlaying }) {
-    cleanup();
-    page.innerHTML = loadPage("chesscom-game.html").body.innerHTML;
-    if (!isPlaying) page.querySelector(".resign-button-component").remove();
-    render(<ChesscomPageWrapper />);
-    await act(async () => {});
-  }
-
-  async function finish() {
-    const end = readChesscomEnd(finishedGame("whereTurned"));
-    await act(async () => {
-      page.querySelector(".resign-button-component")?.remove();
-      page.insertAdjacentHTML("beforeend", writeChesscomMoves(end) + writeChesscomModal(end));
-    });
-    await act(async () => vi.advanceTimersByTimeAsync(LONG_ENOUGH_TO_SETTLE_MS));
+  async function finish(board) {
+    await showBoard({ ...toChesscomBoard(game), ...board });
+    await settle();
   }
 
   beforeEach(async () => {
     vi.useFakeTimers();
-    window.history.replaceState(null, "", "/game/live/1");
+    cleanup();
+    api.fetchUserAnalytics.mockClear();
     sendMessage = vi.fn(async ({ action }) => (action === "FIND_POSTGAME_CARD" ? card : undefined));
     const onMessage = { addListener() {}, removeListener() {} };
     vi.stubGlobal("chrome", { ...chrome, runtime: { id: "extension", onMessage, sendMessage } });
-    await open({ isPlaying: true });
+    await open();
   });
 
   afterEach(() => vi.useRealTimers());
 
-  test("shows the card until the next game starts", async () => {
+  test("everything follows from one game to the next, with nothing on the page but the board", async () => {
+    await settle();
+    expect(opponentOnPanel()).toEqual("OpponentName");
+    expect(review()).not.toBeInTheDocument();
+
     await finish();
     expect(review()).toHaveTextContent("It came down to move 6");
+    expect(gamesRead()).toMatchObject([{ id: "123", side: "black", moves: game.moves.split(" ") }]);
+    expect(opponentOnPanel()).toEqual("OpponentName");
 
-    await act(async () => {
-      window.history.pushState(null, "", "/game/live/2");
-      page.querySelector(".result-row").remove();
-    });
-
+    await moveTo("/game/live/124");
+    await meet("AnotherOpponent", { timeControl: TEN_MINUTES });
     expect(review()).not.toBeInTheDocument();
+    expect(opponentOnPanel()).toEqual("AnotherOpponent");
+    expect(lookups()).toEqual([
+      ["OpponentName", "white", "blitz"],
+      ["AnotherOpponent", "white", "rapid"],
+    ]);
+
+    await finish({ white: "AnotherOpponent" });
+    expect(gamesRead()).toMatchObject([{ id: "123" }, { id: "124" }]);
   });
 
   test("shows the card again after a reload", async () => {
-    await open({ isPlaying: false });
-    await finish();
+    cleanup();
+    setBoard(toChesscomBoard(game));
+    await open();
+    await settle();
 
     expect(review()).toHaveTextContent("It came down to move 6");
   });
 
-  test("shows no card for somebody else's game", async () => {
-    signIn(document, "Stranger");
-    await open({ isPlaying: false });
+  test("stops the engine when the next game starts", async () => {
+    const analysis = Promise.withResolvers();
+    sendMessage.mockReturnValue(analysis.promise);
     await finish();
+    expect(review()).toBeInTheDocument();
+    expect(wasStopped()).toBe(false);
+
+    await meet("AnotherOpponent");
 
     expect(review()).not.toBeInTheDocument();
-    expect(sendMessage).not.toHaveBeenCalled();
+    expect(wasStopped()).toBe(true);
+    await act(async () => analysis.resolve());
+  });
+
+  test("doesn't read the last game as the next one when the address changes first", async () => {
+    await finish();
+    sendMessage.mockClear();
+
+    await moveTo("/game/live/124");
+    await meet("AnotherOpponent");
+    await settle();
+
+    expect(gamesRead()).toEqual([]);
+    expect(review()).not.toBeInTheDocument();
+  });
+
+  test("shows no card for somebody else's game", async () => {
+    await finish({ username: "Stranger" });
+
+    expect(review()).not.toBeInTheDocument();
+    expect(gamesRead()).toEqual([]);
   });
 });

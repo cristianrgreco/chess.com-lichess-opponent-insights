@@ -6,6 +6,7 @@ import {
   answerLichessSignIn,
   CHESSCOM_GAME_URL,
   expect,
+  giveOpponentBlack,
   LICHESS_GAME_URL,
   readJson,
   routeModifiedPage,
@@ -357,9 +358,7 @@ for (const extensionLanguage of LANGUAGES) {
 
       test(`stay on one line on Chess.com for an opponent ${description}`, async ({ page, api }) => {
         api.userAnalytics = { status: 200, body: describeOpponent(opponent) };
-        await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
-          html.replace("clock-white", "clock-black"),
-        );
+        await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", giveOpponentBlack);
         await page.goto(CHESSCOM_GAME_URL);
         await widenText(page, "chesscom");
         const panel = page.locator(".ca_chesscom");
@@ -391,9 +390,7 @@ for (const extensionLanguage of LANGUAGES) {
 
     test("stay on one line on Chess.com while loading", async ({ page, api }) => {
       api.hold();
-      await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
-        html.replace("clock-white", "clock-black"),
-      );
+      await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", giveOpponentBlack);
       await page.goto(CHESSCOM_GAME_URL);
       await widenText(page, "chesscom");
       const panel = page.locator(".ca_chesscom");

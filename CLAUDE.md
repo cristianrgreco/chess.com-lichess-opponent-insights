@@ -70,7 +70,18 @@ Anything that has to be done by hand outside the repo, even once, goes in the se
 
 Before telling the user that a service such as the Chrome Web Store, GitHub, AWS, Chess.com or Lichess can't do something, or how it behaves, check its current docs, try it where that's safe, and look at how others do it. Say what you checked and when, and say so when the docs don't cover it.
 
+**When your solution has a gap, look deeper before you show it to the user.** A wait, a guess, a fallback or a "this won't work when…" usually means that you stopped at the first place you looked. Ask where the service itself gets the answer, because if its own page shows something or acts on it, the data is there: read its code, not only its markup. Twice, a fix for Chess.com went out with a limitation, the user asked Claude to look again, and the answer was in the page's own objects. If a gap is still there after that, say what you checked and why it can't be closed.
+
+**When you find a better way, move everything to it and remove the old way,** with its code, tests, fixtures and guidance, in the same pull request. Don't add the new way beside the old one, or keep the old one as a fallback: two ways to get the same fact go stale, disagree, and hide each other's bugs. If the new way can't replace the old one everywhere, find out why before settling for both, and tell the user. Before you finish, look for anything that only the old way needed.
+
 Before proposing to remove or replace something that players use, find out why it's there: look in the guidance, the READMEs, and the pull request that added it (`git log -S'<name>'`). If the reason isn't written down, ask the user, then write it where the next session will find it. The Lichess sign-in, for example, is there for Lichess's limits, and the user had to point that out when Claude proposed dropping it.
+
+## Before saying that something is ready
+
+Go through it as a player would, from beginning to end, in every place that it shows, and not only the part that you changed. On Chess.com that's the opponent, the end of the game, the card and the next opponent, in each of its modes. A fix for Focus mode was once called ready because the panel worked there, while the card had never shown in it.
+
+- Start the report with anything that doesn't work, even if it's an old problem or in another feature. "It's the same in the released version" explains a gap and doesn't close it: fix it, or let the user decide.
+- Say which steps were seen working for real and which only in tests. If a step needs the user, such as a live game, it isn't ready until they've tried it.
 
 ## Pull requests, merging and releases
 

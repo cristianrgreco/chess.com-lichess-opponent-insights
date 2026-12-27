@@ -1,10 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  getChesscomGameId,
-  isChesscomGameOver,
-  isPlayingOnChesscom,
-  readFinishedChesscomGame,
-} from "@/chesscom/finished-game.js";
+import { watchBoard } from "@/chesscom/board.js";
+import { getChesscomGameId, isChesscomGameOver, readFinishedChesscomGame } from "@/chesscom/finished-game.js";
 import { canRequestCards, requestCard, stopAnalysis } from "@/postgame/request-card.js";
 
 const SETTLING_MS = 500;
@@ -14,7 +10,6 @@ export default function usePostgameCard() {
   const [card, setCard] = useState(null);
 
   useEffect(() => {
-    let isPlaying = false;
     let finishedId = null;
     let timer = null;
 
@@ -39,10 +34,7 @@ export default function usePostgameCard() {
 
     function check() {
       const id = getChesscomGameId(document.location);
-      const wasPlaying = isPlaying;
-      isPlaying = isPlayingOnChesscom(document);
-      if (isPlaying && !wasPlaying) forgetGame();
-      if (id === null || isPlaying) return;
+      if (id === null) return;
       const isOver = isChesscomGameOver(document);
       if (finishedId !== null && (!isOver || id !== finishedId)) forgetGame();
       if (isOver && finishedId === null) {
@@ -52,10 +44,9 @@ export default function usePostgameCard() {
     }
 
     check();
-    const observer = new MutationObserver(check);
-    observer.observe(document.body, { characterData: true, childList: true, subtree: true });
+    const stopWatching = watchBoard(check);
     return () => {
-      observer.disconnect();
+      stopWatching();
       clearTimeout(timer);
       stopAnalysis();
     };

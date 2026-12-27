@@ -7,6 +7,8 @@ vi.stubGlobal("chrome", { i18n: createI18n("en"), runtime: { getURL: (path) => p
 
 vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
 
+vi.stubGlobal("navigation", new EventTarget());
+
 afterEach(() => {
   cleanup();
 });

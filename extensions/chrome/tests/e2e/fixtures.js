@@ -2,6 +2,7 @@ import { test as base, chromium, expect } from "@playwright/test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { setBoard } from "./chesscom-board.js";
 
 const EXTENSION_FOLDER = path.resolve(import.meta.dirname, "..", "..");
 export const FONTS_FOLDER = path.join(EXTENSION_FOLDER, "node_modules", "@fontsource-variable");
@@ -17,7 +18,20 @@ export const LIVE_LICHESS_URL = process.env.LICHESS_GAME_URL ?? "https://lichess
 export const fixture = (...segments) => path.join(import.meta.dirname, ...segments);
 export const readJson = (...segments) => JSON.parse(fs.readFileSync(fixture(...segments), "utf8"));
 
-export const readPage = (name) => fs.readFileSync(fixture("pages", name), "utf8");
+const withBoard = (html, players) =>
+  html.replace("</body>", () => `<script>(${setBoard})(${JSON.stringify(players)});</script></body>`);
+
+const CHESSCOM_PLAYERS = {
+  "chesscom-game.html": { white: "OpponentName", black: "MyUser" },
+  "chesscom-showcase.html": { white: "YourOpponent", black: "You", username: "You" },
+};
+
+export function readPage(name) {
+  const html = fs.readFileSync(fixture("pages", name), "utf8");
+  return CHESSCOM_PLAYERS[name] ? withBoard(html, CHESSCOM_PLAYERS[name]) : html;
+}
+
+export const giveOpponentBlack = (html) => html.replace(/"white":"(\w+)","black":"(\w+)"/, '"white":"$2","black":"$1"');
 
 export const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -109,7 +123,7 @@ export const test = base.extend({
       route.fulfill({ path: fixture("pages", "lichess-game.html"), contentType: "text/html" }),
     );
     await context.route("https://www.chess.com/**", (route) =>
-      route.fulfill({ path: fixture("pages", "chesscom-game.html"), contentType: "text/html" }),
+      route.fulfill({ body: readPage("chesscom-game.html"), contentType: "text/html" }),
     );
     const page = context.pages()[0] ?? (await context.newPage());
     await use(page);
