@@ -1,4 +1,5 @@
-const ENGINE_URL = "/engine/stockfish-19-lite-single.js";
+import { downloadStockfish } from "./stockfish-files.js";
+
 const START_TIMEOUT_MS = 120_000;
 const FEWEST_WORKERS = 2;
 const MOST_WORKERS = 4;
@@ -19,10 +20,11 @@ export function readingCapacity({ hardwareConcurrency = 2, deviceMemory } = navi
 }
 
 export function createBrowserEngine({
-  createWorker = () => new Worker(ENGINE_URL),
+  createWorker = () => new Worker(new URL("./stockfish-worker.js", import.meta.url)),
+  download = downloadStockfish,
   size = workersFor(navigator.hardwareConcurrency),
 } = {}) {
-  const lanes = Array.from({ length: size }, () => createLane(createWorker));
+  const lanes = Array.from({ length: size }, () => createLane({ createWorker, download }));
   return {
     evaluate(fen, nodes, onLooked) {
       const quietest = lanes.reduce((best, lane) => (lane.waiting() < best.waiting() ? lane : best));
@@ -32,11 +34,15 @@ export function createBrowserEngine({
   };
 }
 
-function createLane(createWorker) {
+function createLane({ createWorker, download }) {
   let worker = null;
   let queue = Promise.resolve();
   let waiting = 0;
   let generation = 0;
+
+  const failWith = (reject) => {
+    worker.onerror = (event) => reject(new Error(event.message || "The engine couldn't start"));
+  };
 
   const ask = (commands, answer, onLine = () => {}) =>
     new Promise((resolve, reject) => {
@@ -45,16 +51,45 @@ function createLane(createWorker) {
         onLine(line);
         if (line.startsWith(answer)) resolve();
       };
-      worker.onerror = (event) => reject(new Error(event.message || "The engine couldn't start"));
+      failWith(reject);
       commands.forEach((command) => worker.postMessage(command));
     });
 
-  async function search(fen, nodes, asked, onLooked) {
+  function stop() {
+    generation++;
+    worker?.terminate();
+    worker = null;
+    queue = Promise.resolve();
+    waiting = 0;
+  }
+
+  function checkIsWanted(asked) {
     if (asked !== generation) throw new Error("The engine was stopped");
-    if (!worker) {
-      worker = createWorker();
-      await Promise.race([ask(["uci"], "uciok"), failAfter(START_TIMEOUT_MS)]);
+  }
+
+  async function setUp(asked) {
+    worker = createWorker();
+    const wasm = await new Promise((resolve, reject) => {
+      failWith(reject);
+      download().then(resolve, reject);
+    });
+    checkIsWanted(asked);
+    worker.postMessage(wasm);
+    await ask(["uci"], "uciok");
+  }
+
+  async function start(asked) {
+    try {
+      await Promise.race([setUp(asked), failAfter(START_TIMEOUT_MS)]);
+    } catch (err) {
+      if (asked === generation) stop();
+      throw err;
     }
+  }
+
+  async function search(fen, nodes, asked, onLooked) {
+    checkIsWanted(asked);
+    if (!worker) await start(asked);
     let latest = { cp: 0, mate: null, pv: [] };
     await ask(["ucinewgame", `position fen ${fen}`, `go nodes ${nodes}`], "bestmove", (line) => {
       latest = parseScore(line) ?? latest;
@@ -65,6 +100,7 @@ function createLane(createWorker) {
   }
 
   return {
+    stop,
     waiting: () => waiting,
     evaluate(fen, nodes, onLooked = () => {}) {
       waiting++;
@@ -76,13 +112,6 @@ function createLane(createWorker) {
         });
       queue = answer.catch(() => {});
       return answer;
-    },
-    stop() {
-      generation++;
-      worker?.terminate();
-      worker = null;
-      queue = Promise.resolve();
-      waiting = 0;
     },
   };
 }

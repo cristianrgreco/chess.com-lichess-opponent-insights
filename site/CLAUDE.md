@@ -52,6 +52,17 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 - Every change in the library renders `GameView` again, and there are several as a page opens. So anything in it that plays out moves needs `useMemo`, as in `useNextInsight`: without it, a game that's already read took half a second to open on a slow phone.
 - A closed tab keeps its story but not what was explained after it, nor the answers of a game without a story: it's gone before the browser's storage has opened.
 
+## Getting Stockfish to the browser
+
+Stockfish is 1.15 MB, by far the largest file on the website. The page downloads it once (`src/engine/stockfish-files.js`) and hands it to every worker.
+
+- Don't let each worker download it, as Stockfish.js does on its own. Safari then downloads it once for each worker, all at the same time, and Firefox gets slower too.
+- `stockfish-worker.js` answers Stockfish.js's own `fetch` with that file, because Stockfish.js has no other way in that works here. It would also take a `blob:` address after a `#`, but that needs `blob:` in the policy's `connect-src`. A worker obeys the policy that came with its own file, not the page's, and browsers keep that policy as long as they keep the file: a day. So the engine would have stopped for everyone who had been here the day before. If a worker ever does need a change to the policy, give its file a new address in the same change.
+- Stockfish's address is only in `stockfish-address.js`. The worker gets it when the website and the extension are built (`define` in both `vite.config.js` files). It can't import it, because Vite's dev server gives a classic worker its imports as they are, and Stockfish.js needs a classic worker. Don't send it in a message either: CodeQL reports a script address that comes from one.
+- The script comes first and the large file after it, both with a low `priority`. When the large file was asked for with the page, a slow line showed the pieces up to seven seconds late, and the font too in Firefox.
+- It starts as soon as it's certain to be needed: with a game that a site is asked for, and with a player's first games, but then only if the page itself arrived quickly (`isConnectionFast`). On a slow line it would hold back the list.
+- A failed download is forgotten, so that whatever asks next tries again.
+
 ## While a game is read
 
 The first read takes about a second, and checking the key moves takes up to five more, longest in close games. The user saw the bar full and wondered what was still going on (24 December 2026), so the bar only fills when the story is ready. The first read gets 20% of it, as on the extension's card (`shareRead`): with 70%, it raced ahead and then crawled. The story waits a quarter of a second for the bar to fill (`useFillingBar`), because it looked cut off otherwise (27 December 2026).

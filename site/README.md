@@ -14,7 +14,7 @@ Then open http://localhost:5180 and type a username.
 
 ## How it works
 
-- Everything runs in the browser. Games come from the sites' public APIs, or from the link when the extension opens the page, and Stockfish analyses them in two to four web workers: one for every two processors, and never fewer than two, because on two processors the second worker saves about 40% of the time.
+- Everything runs in the browser. Games come from the sites' public APIs, or from the link when the extension opens the page, and Stockfish analyses them in two to four web workers: one for every two processors, and never fewer than two, because on two processors the second worker saves about 40% of the time. The page downloads Stockfish once and hands it to all of them.
 - `../insights` works out what happened. This folder turns that into text, boards and puzzles.
 - A link carries the whole game after the `#`, which browsers never send to a server: `/lichess/<id>#side=…&moves=…`. The card's links end in `&from=card`, so the page opens on the move that the card was about.
 - Other apps can link here too: [Linking to a game](LINKING.md) is the contract for them, and only covers addresses without a `#`.
@@ -73,7 +73,7 @@ To count something new, add its name to `src/usage/contract.js` and call `countU
 - `npm test`: text in both languages, reading games, puzzles, usage counts and the engine's workers.
 - `npm run test:e2e`: the built site in a real browser, under the hosted site's security policy, from 320px wide to 1280px. `contrast.spec.js` measures every text's contrast in light and dark mode with [axe-core](https://github.com/dequelabs/axe-core): run just that with `npm run test:contrast`. Anything that the policy blocks fails the test, and so does any uncaught error.
 
-Stockfish is slow, so the browser tests replay its answers: `tests/e2e/recorded-engine-worker.js` stands in for the engine's worker, with the answers that `../insights` recorded for 60 real games. It starts the real engine for a position that isn't among them. Only `engine.spec.js` always uses the real engine, in a Playwright project of its own with longer timeouts. To run just those tests, build first, then run `npx playwright test --project "real engine"`.
+Stockfish is slow, so the browser tests replay its answers: `tests/e2e/recorded-engine-worker.js` stands in for Stockfish.js, with the answers that `../insights` recorded for 60 real games. It starts the real engine for a position that isn't among them. Only `engine.spec.js` always uses the real engine, in a Playwright project of its own with longer timeouts. To run just those tests, build first, then run `npx playwright test --project "real engine"`.
 
 - Use one of the recorded games in a new test, or it'll be slow. They have `"recorded": true` in `../insights/tests/fixtures/games.json`.
 - The recorded engine answers at once. To see the page while it's still reading, hold the engine back with `holdEngine`. To see a story while the other moves are still being explained, use `answerOnlyTheStory`.

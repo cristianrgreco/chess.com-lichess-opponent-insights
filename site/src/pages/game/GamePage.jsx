@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { decodeGame } from "@insights/handoff.js";
 import { Message } from "@/components/Message.jsx";
+import { prepareStockfish } from "@/engine/stockfish-files.js";
 import { openLibrary } from "@/library/library.js";
 import { isReadable } from "@/library/lists.js";
 import { readPlayers, saveHasExtension, savePlayers, saveViewed } from "@/storage/saved.js";
@@ -88,6 +89,10 @@ function FetchedGame({ site, id, username, side }) {
   const { t } = useText();
   const [attempt, setAttempt] = useState(0);
   const [{ game, problem }, setState] = useState({});
+
+  useEffect(() => {
+    prepareStockfish();
+  }, []);
 
   useEffect(() => {
     let isCurrent = true;

@@ -16,6 +16,7 @@ export default defineConfig([
     extends: [reactHooks.configs.flat.recommended],
     languageOptions: { globals: globals.browser },
   },
+  { files: ["src/engine/stockfish-worker.js"], languageOptions: { globals: { STOCKFISH_SCRIPT: "readonly" } } },
   {
     files: ["src/{board,engine,game,text}/**/*.{js,jsx}"],
     rules: {

@@ -1,9 +1,10 @@
-const answers = fetch("/engine/recorded-answers.json").then((response) => response.json());
+const STOCKFISH = "/engine/stockfish-19-lite-single";
+
 let position = null;
 let stockfish = null;
 
 function startStockfish() {
-  const worker = new Worker(`${self.location.pathname}?stockfish`);
+  const worker = new Worker(`${STOCKFISH}.js?stockfish#${STOCKFISH}.wasm?stockfish`);
   return new Promise((resolve) => {
     worker.onmessage = ({ data }) => String(data).startsWith("uciok") && resolve(worker);
     worker.postMessage("uci");
@@ -17,10 +18,10 @@ async function askStockfish(command) {
   for (const line of ["ucinewgame", position, command]) worker.postMessage(line);
 }
 
-async function search(command) {
+function search(command) {
   const nodes = command.replace("go nodes ", "");
   const fen = position.replace("position fen ", "");
-  const answer = (await answers)[`${nodes} ${fen}`];
+  const answer = self.recordedAnswers[`${nodes} ${fen}`];
   if (!answer) return askStockfish(command);
   self.postMessage(answer);
   self.postMessage("bestmove");

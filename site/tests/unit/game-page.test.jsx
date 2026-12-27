@@ -1,11 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { encodeGame } from "@insights/handoff.js";
 import { App } from "@/App.jsx";
+import { prepareStockfish } from "@/engine/stockfish-files.js";
 import { sendReport } from "@/usage/reports.js";
 import { readBoards, readHasExtension, readPlayers } from "@/storage/saved.js";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { LINK_FROM_1_9_1 } from "../../../insights/tests/support/released-links.js";
 
+vi.mock("@/engine/stockfish-files.js", () => ({
+  downloadStockfish: vi.fn(async () => ({})),
+  prepareStockfish: vi.fn(),
+}));
 vi.mock("@/usage/reports.js", () => ({ sendReport: vi.fn() }));
 
 class SilentWorker {
@@ -113,12 +118,13 @@ test.each([
   expect(board.querySelector(".board__files").firstChild).toHaveTextContent(file);
 });
 
-test("says why a game can't be read, and reads it when asked again", async () => {
+test("downloads Stockfish while the site is asked for the game, says why it can't be read, and reads it when asked again", async () => {
   vi.stubGlobal(
     "fetch",
     vi.fn().mockImplementation(async () => Response.json(STARTED)),
   );
   open("/lichess/abcd1234?as=somebody&lang=en");
+  expect(prepareStockfish).toHaveBeenCalledTimes(1);
   expect(await title("This game isn’t over yet")).toBeVisible();
 
   fetch.mockImplementation(async () => Response.json(FINISHED));
