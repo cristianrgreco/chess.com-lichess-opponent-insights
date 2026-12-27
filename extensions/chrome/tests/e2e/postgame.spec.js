@@ -32,7 +32,6 @@ const analytics = {
 };
 const { version } = readJson("..", "..", "manifest.json");
 const postgameTab = (page) => page.getByRole("tab", { name: "Review" });
-const chesscomTab = (page) => page.locator(".ca_chesscom__postgame-tab");
 const card = (page) => page.locator(".ca_postgame");
 const backgroundOf = (element) => getComputedStyle(element).backgroundColor;
 const heightOf = async (locator) => (await locator.boundingBox()).height;
@@ -274,7 +273,6 @@ test.describe("on Chess.com", () => {
     await expect(link).toHaveAttribute("href", `${engineCard.address}&version=${version}`);
     expect(await bottomOf(link)).toBeLessThan(TOP_OF_CHESSCOMS_AD);
     expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
-    await expect(chesscomTab(page)).toHaveCount(0);
     await expect(panel).toHaveScreenshot("chesscom-open.png");
 
     const clock = panel.locator(".ca_clock").last();
@@ -312,27 +310,36 @@ test.describe("on Chess.com", () => {
     expect(await content.evaluate(({ scrollTop }) => scrollTop)).toEqual(0);
   });
 
-  test("leaves a closed panel closed, with a tab that opens it", async ({ page }) => {
+  test("shows the whole card beside a closed panel, and again after a reload if it was closed", async ({ page }) => {
     await page.goto(CHESSCOM_GAME_URL);
     const panel = loadedPanel(page, "chesscom");
+    const floating = page.locator(".ca_chesscom__floating-card");
     await panel.locator(".ca_chesscom__handle").click();
     await expect(panel).toHaveAttribute("data-open", "false");
 
     await finishChesscomGame(page, finishedGame("heldUntil"));
 
-    await expect(chesscomTab(page)).toHaveText("What decided it?");
-    await expect(card(page).getByRole("link")).toHaveAttribute(
+    await expect(floating.getByRole("heading")).toHaveText("What decided it?");
+    await expect(floating.getByRole("link")).toHaveAttribute(
       "href",
       /^https:\/\/chessgameinsights\.com\/chesscom\/123456789#side=/,
     );
     await expect(panel).toHaveAttribute("data-open", "false");
     await expect(page).toHaveScreenshot("chesscom-closed.png");
-    await chesscomTab(page).click();
-    await expect(panel).toHaveAttribute("data-open", "true");
-    await expect(card(page)).toBeInViewport();
+
+    await floating.getByRole("button", { name: "Close" }).click();
+    await expect(floating).toBeHidden();
+    await expect(panel.locator(".ca_chesscom__handle")).toBeInViewport({ ratio: 1 });
+
+    await page.reload();
+    await expect(panel).toHaveAttribute("data-open", "false");
+    await finishChesscomGame(page, finishedGame("heldUntil"));
+    await expect(floating).toBeInViewport();
 
     await panel.locator(".ca_chesscom__handle").click();
-    await expect(chesscomTab(page)).toBeVisible();
+    await expect(panel).toHaveAttribute("data-open", "true");
+    await expect(floating).toBeHidden();
+    await expect(card(page)).toBeInViewport();
   });
 
   test("works in light mode", async ({ page }) => {
