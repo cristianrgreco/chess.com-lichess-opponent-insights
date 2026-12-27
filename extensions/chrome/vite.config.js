@@ -10,7 +10,6 @@ export const resolve = {
   alias: {
     "@": folder("src"),
     "@insights": folder("../../insights/src"),
-    "@pieces": folder("../../site/public/pieces"),
     "@site": folder("../../site/src"),
   },
   dedupe: ["chess.js", "react"],
