@@ -1,8 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { useLibrary } from "@/hooks/useLibrary.js";
-import EXAMPLES from "@/pages/examples.json";
 import { GamesPage } from "@/pages/GamesPage.jsx";
-import { savePlayers } from "@/storage/saved.js";
 import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 
@@ -28,34 +26,15 @@ const show = (library) => {
 const rows = () => [...document.querySelectorAll(".game-row")];
 
 beforeEach(() => {
-  localStorage.clear();
   window.history.replaceState(null, "", "/games");
 });
 
-test("asks for a username when it doesn't know one, and shows the examples as they'd be in the list", () => {
-  show({});
-
-  expect(screen.getByLabelText("Chess.com username")).toBeVisible();
-  expect(screen.getByLabelText("Lichess username")).toBeVisible();
-  expect(rows().map((row) => row.getAttribute("href"))).toEqual(EXAMPLES.map(({ address }) => address));
-  EXAMPLES.forEach(({ headline, why }, i) => {
-    expect(rows()[i]).toHaveTextContent(headline.en);
-    expect(rows()[i]).toHaveTextContent(why.en);
-  });
-  expect(screen.queryByText("No finished games found.")).toBeNull();
-  expect(screen.queryByText("Change usernames")).toBeNull();
-});
-
 test("says that a player has no finished games, only once it has looked", () => {
-  savePlayers({ chesscom: "somebody" });
   show({});
   expect(screen.queryByText("No finished games found.")).toBeNull();
-  expect(screen.queryByLabelText("Chess.com username")).toBeNull();
-  expect(rows()).toHaveLength(0);
 
   show({ players: [["chesscom", "somebody"]] });
   expect(screen.getByText("No finished games found.")).toBeVisible();
-  expect(rows()).toHaveLength(EXAMPLES.length);
 });
 
 test("counts only the games it lists when a common mistake is chosen", async () => {

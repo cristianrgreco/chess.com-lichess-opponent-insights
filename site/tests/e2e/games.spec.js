@@ -21,18 +21,6 @@ test("lists a player's games, and opens one", async ({ page }) => {
   await expect(title(page)).toHaveText("Winning twice, then lost");
 });
 
-test("asks for a username on the games page when it doesn't know one, beside example games", async ({ page }) => {
-  await showChesscomGames(page, LISTED);
-  await page.goto("/games?lang=en");
-  await expect(rows(page)).toHaveCount(3);
-
-  await page.getByLabel("Chess.com username").fill("somebody");
-  await page.getByRole("button", { name: "Show my games" }).click();
-
-  await expect(rows(page)).toHaveCount(LISTED.length);
-  await expect(page.getByRole("heading", { name: "Or open an example" })).toHaveCount(0);
-});
-
 test("says which games are being read and which are waiting, with the progress in a card", async ({ page }) => {
   const release = await holdEngine(page);
   await showGames(page, LISTED);

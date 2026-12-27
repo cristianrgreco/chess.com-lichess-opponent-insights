@@ -46,7 +46,7 @@ The first read takes about a second, and checking the key moves takes up to five
 
 ## The games page
 
-- Without a username, it asks for one and shows the examples as rows of the list. "No finished games found." only comes once a player's games have been looked for.
+- Without a username, `/games` goes to the home page, which explains the website, asks for one and has the examples. The user preferred that to a second form on the games page (27 December 2026).
 - On phones, the most common mistakes are in one row to swipe. Under each other they filled the screen, so pressing one filtered a list that the player couldn't see.
 - The number beside a filter is how many games would be listed after pressing it, or how many are listed if it's on (`choicesOf`). A chosen mistake counts too, or "Lost 13" stands above a list of four.
 

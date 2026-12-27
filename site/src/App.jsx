@@ -8,7 +8,7 @@ import { openLibrary, showSavedGames } from "@/library/library.js";
 import { hasPlayers, readLanguage, readPlayers, saveLanguage } from "@/storage/saved.js";
 import { BoardsContext, useBoards } from "@/hooks/useBoards.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
-import { gamesAddress, useLocation } from "@/hooks/useLocation.js";
+import { gamesAddress, redirect, useLocation } from "@/hooks/useLocation.js";
 import { TextContext, useText } from "@/hooks/useText.js";
 import { AboutPage } from "@/pages/AboutPage.jsx";
 import { GamePage } from "@/pages/game/GamePage.jsx";
@@ -35,14 +35,21 @@ function nameOf(path, flags) {
 }
 
 export function App() {
-  const { path, query, hash } = useLocation();
+  const { players } = useLibrary();
+  const isPlayerKnown = players.length > 0 || hasPlayers();
+  const location = useLocation();
+  const { query, hash } = location;
+  const isListWithoutPlayer = location.path === "/games" && !isPlayerKnown;
+  const path = isListWithoutPlayer ? "/" : location.path;
   const boards = useBoards({ path, hash });
   const [chosen, setChosen] = useState(readLanguage);
   const code = [query.get("lang"), chosen].find(isLanguage) ?? detectLanguage();
   const text = useMemo(() => createText(code), [code]);
   const { t } = text;
-  const { players } = useLibrary();
-  const isPlayerKnown = players.length > 0 || hasPlayers();
+
+  useLayoutEffect(() => {
+    if (isListWithoutPlayer) redirect(`/${window.location.search}`);
+  }, [isListWithoutPlayer]);
 
   useEffect(() => {
     if (path === "/") showSavedGames(readPlayers());

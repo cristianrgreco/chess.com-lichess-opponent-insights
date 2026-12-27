@@ -19,11 +19,7 @@
     "arrow": {
       "uci": "c2a4",
       "tone": "bad"
-    },
-    "chances": [
-      53, 53, 55, 53, 53, 52, 56, 53, 62, 60, 61, 60, 67, 62, 66, 61, 69, 61, 84, 78, 92, 73, 77, 72, 83, 10, 92, 4, 5,
-      5, 5, 4, 6, 2, 6, 8, 5, 3, 4, 4, 4
-    ]
+    }
   },
   {
     "address": "/chesscom/chesscom-010#side=black&result=won&ending=checkmate&you=You&them=Opponent&ratings=444-387&moves=LbzjMU5qGV-tOW0sVk9rNd8-KS98JZxhCQtcBLcSkqSDq787ED45LVskdk6eFMr0PXelVflcfVyibiwgZg76Vb0iMhiQACQCHPCUbq5hq0-906cVDEhB&time=600%2B0&clocks=4m8.4m4.4lv.4kv.4ll.4kg.4lg.4fl.4js.4b0.4hq.4a1.4gw.49h.4gf.44f.4f8.3yb.4ci.3tr.47y.3sw.47j.3sj.475.3l5.45g.3i9.44n.3fg.42h.3ay.40c.30a.3z3.2sf.3v3.2p5.3uj.2fc.3tx.2er.3o8.2a0.3kb.258.3ic.23x.3e6.1ph.371.1o6.35j.1lf.34z.1j2.34g.1hz&example=1",
@@ -45,12 +41,7 @@
     "arrow": {
       "uci": "c5a3",
       "tone": "good"
-    },
-    "chances": [
-      47, 49, 48, 49, 46, 48, 46, 51, 49, 54, 50, 53, 51, 56, 47, 53, 9, 53, 12, 47, 21, 81, 69, 81, 20, 21, 16, 21, 14,
-      16, 13, 12, 11, 13, 16, 17, 16, 20, 11, 16, 14, 18, 13, 41, 11, 52, 50, 97, 91, 95, 93, 93, 92, 92, 93, 91, 92,
-      98, 100
-    ]
+    }
   },
   {
     "address": "/lichess/lichess-204#side=white&result=lost&ending=time&you=You&them=Opponent&ratings=2101-2060&moves=McyqGVzjcjqjKa5qaj7jBSj7Lb6ebjqkDYezVkzYSY7gYS86CL0sk1sj1767EC-tFh9ZhT70HE01IQZSLS_6CBgpTl6Sls19sjtjDjS6jzpNE0Nt0MtlBIlzMN9-NMzj&time=60%2B0&clocks=go.go.go.go.ge.go.ge.ge.ge.ge.ge.g4.ge.fu.ge.fa.fu.fa.eq.eg.eq.dw.e6.dm.d2.c8.cs.bo.ci.be.be.b4.ak.ak.8w.9q.82.9q.78.96.6y.8w.6e.8m.5a.82.3w.7i.3m.78.32.78.2i.6e.1y.5u.u.5k.k.5k.a.5a.a.4g&example=1",
@@ -72,11 +63,6 @@
     "arrow": {
       "uci": "f3e5",
       "tone": "good"
-    },
-    "chances": [
-      53, 53, 54, 53, 53, 51, 52, 48, 55, 56, 55, 56, 55, 55, 81, 80, 95, 56, 56, 19, 24, 19, 32, 31, 59, 50, 55, 52,
-      53, 44, 47, 45, 55, 31, 33, 30, 42, 37, 38, 26, 29, 31, 34, 31, 48, 14, 19, 14, 17, 18, 20, 15, 17, 16, 13, 13,
-      15, 4, 10, 5, 5, 4, 5, 2, 4
-    ]
+    }
   }
 ]

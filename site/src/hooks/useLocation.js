@@ -17,6 +17,11 @@ export function navigate(address) {
   window.dispatchEvent(new Event(MOVED));
 }
 
+export function redirect(address) {
+  window.history.replaceState(null, "", address);
+  window.dispatchEvent(new Event(MOVED));
+}
+
 export function replaceQuery(changes) {
   const { pathname, searchParams, hash } = new URL(window.location.href);
   for (const [name, value] of Object.entries(changes)) {
@@ -24,8 +29,7 @@ export function replaceQuery(changes) {
     else searchParams.delete(name);
   }
   const query = searchParams.size ? `?${searchParams}` : "";
-  window.history.replaceState(null, "", `${pathname}${query}${hash}`);
-  window.dispatchEvent(new Event(MOVED));
+  redirect(`${pathname}${query}${hash}`);
 }
 
 export function dropFlags(names) {
