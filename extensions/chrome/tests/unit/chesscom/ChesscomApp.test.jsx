@@ -231,7 +231,7 @@ describe("opening and closing", () => {
     await renderApp();
 
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
-    expect(document.querySelectorAll(".ca_blank, .ca_sweep, .ca_facts__blank")).toHaveLength(0);
+    expect(document.querySelectorAll(".ca_blank, .ca_shine, .ca_facts__blank")).toHaveLength(0);
     expect(screen.getByRole("img")).toBeInTheDocument();
   });
 

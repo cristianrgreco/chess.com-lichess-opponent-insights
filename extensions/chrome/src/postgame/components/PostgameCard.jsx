@@ -2,7 +2,7 @@ import "@/postgame/postgame.css";
 import Position from "@/postgame/components/Position.jsx";
 import RatingRequest from "@/postgame/components/RatingRequest.jsx";
 import useAnalysisProgress from "@/postgame/hooks/useAnalysisProgress.js";
-import { locale, t } from "@/shared/i18n.js";
+import { locale, t, tCount } from "@/shared/i18n.js";
 import { describeCard } from "@/postgame/describe-hook.js";
 import { fitsBesideTheBoard } from "@/postgame/fits-beside-the-board.js";
 
@@ -38,27 +38,26 @@ export default function PostgameCard({ card, site, stacks = "never", isShort = f
 
 function PostgameOutline({ isStacked }) {
   const progress = useAnalysisProgress();
-  const share = progress?.isExplaining ? 1 : progress ? progress.read / progress.total : 0;
   return (
     <div className={`ca_postgame ca_postgame--outline ${isStacked ? "ca_postgame--stacked" : ""}`} role="status">
       <h2>{t("postgameReading")}</h2>
       <div className="ca_postgame__body">
-        <span className="ca_position ca_position--blank ca_sweep" />
+        <span className="ca_position ca_position--blank ca_shine" />
         <p>
           <span className="ca_postgame__step">{describeProgress(progress)}</span>
           <span className="ca_postgame__progress" aria-hidden="true">
-            <span style={{ width: `${Math.round(share * 100)}%` }} />
+            <span style={{ width: `${Math.round((progress?.share ?? 0) * 100)}%` }} />
           </span>
         </p>
       </div>
-      <span className="ca_button ca_button--blank ca_sweep" />
+      <span className="ca_postgame__blank-button ca_shine" />
     </div>
   );
 }
 
 function describeProgress(progress) {
   if (!progress) return t("postgameStarting");
-  if (progress.isExplaining) return t("postgameExplaining");
+  if (progress.checking > 0) return tCount("postgameChecking", progress.checking);
   const move = Math.max(1, Math.ceil(progress.read / 2));
   return t("postgameReadingMove", move, Math.ceil(progress.total / 2));
 }

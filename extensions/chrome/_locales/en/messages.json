@@ -601,8 +601,21 @@
       }
     }
   },
-  "postgameExplaining": {
-    "message": "Working out why"
+  "postgameChecking_one": {
+    "message": "Checking $COUNT$ move",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "postgameChecking_other": {
+    "message": "Checking $COUNT$ moves",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "postgameLinkText": {
     "message": "We couldn’t read this game here, but our website can."

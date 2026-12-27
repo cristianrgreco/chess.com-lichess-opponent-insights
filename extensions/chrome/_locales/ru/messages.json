@@ -704,8 +704,29 @@
       }
     }
   },
-  "postgameExplaining": {
-    "message": "Ищем причину"
+  "postgameChecking_one": {
+    "message": "Проверяем $COUNT$ ход",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "postgameChecking_few": {
+    "message": "Проверяем $COUNT$ хода",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "postgameChecking_many": {
+    "message": "Проверяем $COUNT$ ходов",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   },
   "postgameLinkText": {
     "message": "Здесь прочитать партию не удалось, но её прочитает наш сайт."

@@ -1,21 +1,15 @@
 import { analyseGame } from "@insights/analysis.js";
 import { createBrowserEngine } from "@site/engine/browser-engine.js";
 import { chooseCard } from "@/offscreen/choose-card.js";
+import { followAnalysis } from "@/offscreen/follow-analysis.js";
 import { readGame } from "@/postgame/read-game.js";
 
-const STEPS = 20;
 const engines = new Map();
 
-function reportProgress(tabId) {
-  let reported = -1;
-  return ({ phase, read = 0, total = 1 }) => {
-    const step = phase === "reading" ? Math.floor((read / total) * STEPS) : STEPS;
-    if (step === reported) return;
-    reported = step;
-    const progress = phase === "reading" ? { read, total } : { isExplaining: true };
+const reportProgress = (tabId) =>
+  followAnalysis((progress) => {
     chrome.runtime.sendMessage({ action: "POSTGAME_PROGRESS", tabId, ...progress }).catch(() => {});
-  };
-}
+  });
 
 async function findCard({ game: finished, language, tabId = null }) {
   const game = readGame(finished);

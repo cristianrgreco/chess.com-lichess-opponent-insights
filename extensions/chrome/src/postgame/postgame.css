@@ -178,12 +178,14 @@
   transition: width 200ms ease-out;
 }
 
-.ca_panel .ca_postgame .ca_button--blank {
+.ca_postgame__blank-button {
+  grid-area: button;
   min-height: 44px;
+  margin-top: 12px;
+  border-radius: 5px;
   background: var(--ca-field);
-  cursor: default;
 }
 
-.ca_panel .ca_postgame .ca_button--blank:hover {
-  background: var(--ca-field);
+.ca_postgame--stacked .ca_postgame__blank-button {
+  margin-top: 10px;
 }

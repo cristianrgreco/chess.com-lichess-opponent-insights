@@ -126,7 +126,12 @@
 }
 
 .ca_panel .ca_streak--blank::before {
-  background: var(--ca-field);
+  content: none;
+}
+
+.ca_panel .ca_streak--blank .ca_square--blank {
+  margin-right: 7px;
+  border-radius: 50%;
 }
 
 .ca_panel .ca_facts {
@@ -253,14 +258,19 @@
   border-radius: 5px;
 }
 
-.ca_sweep {
-  mask: linear-gradient(100deg, #000 38%, rgba(0, 0, 0, 0.33) 50%, #000 62%) 100% 0 / 300% 100%;
-  animation: ca_sweep 1.9s ease-in-out infinite;
+.ca_shine {
+  position: relative;
+  overflow: hidden;
 }
 
-.ca_sweep .ca_sweep {
-  mask: none;
-  animation: none;
+.ca_shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  min-width: 280px;
+  background: linear-gradient(90deg, transparent, var(--ca-shine), transparent);
+  translate: -100%;
+  animation: ca_shine 1.5s infinite;
 }
 
 .ca_spinner {
@@ -281,9 +291,9 @@
   }
 }
 
-@keyframes ca_sweep {
+@keyframes ca_shine {
   to {
-    mask-position: 0 0;
+    translate: 100%;
   }
 }
 
