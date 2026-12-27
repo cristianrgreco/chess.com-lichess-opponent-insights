@@ -12,6 +12,10 @@ export function parseGame(game, colour) {
   };
 }
 
+export function parseAccuracy(game, colour) {
+  return game.accuracies?.[colour];
+}
+
 function parseResult(playerCode, rivalCode) {
   if (playerCode === "win") {
     return { result: "win", ending: rivalCode };

@@ -1,3 +1,4 @@
+import FittedOpenings from "@/chesscom/components/FittedOpenings.jsx";
 import ResultsBoard from "@/chesscom/components/ResultsBoard.jsx";
 import Blank from "@/shared/components/Blank.jsx";
 import Facts from "@/shared/components/Facts.jsx";
@@ -11,7 +12,13 @@ const INSIGHT_WIDTHS = [
   { text: 150, detail: 58 },
   { text: 112, detail: 64 },
 ];
-const OPENING_WIDTHS = [136, 84, 158, 102, 122, 92];
+const OPENINGS = [
+  { name: 122, variations: [104] },
+  { name: 84, variations: [76, 92] },
+  { name: 136, variations: [118] },
+  { name: 102, variations: [] },
+  { name: 92, variations: [] },
+];
 const VALUE_WIDTH = 24;
 
 export default function InsightsOutline({ opponentColour }) {
@@ -39,19 +46,26 @@ export default function InsightsOutline({ opponentColour }) {
       </section>
       <section aria-hidden="true">
         <h2>{t("openings")}</h2>
-        <ul className="ca_openings ca_sweep">
-          {OPENING_WIDTHS.map((width) => (
-            <li key={width} className="ca_openings__opening">
+        <FittedOpenings openings={OPENINGS} className="ca_sweep">
+          {({ name, variations }) => (
+            <li key={name} className="ca_openings__opening">
               <span className="ca_openings__name">
-                <Blank width={width} />
+                <Blank width={name} />
               </span>
               <span className="ca_bar ca_bar--share" />
               <em>
                 <Blank width={VALUE_WIDTH} />
               </em>
+              {variations.length > 0 && (
+                <span className="ca_variations">
+                  {variations.map((width) => (
+                    <Blank key={width} width={width} />
+                  ))}
+                </span>
+              )}
             </li>
-          ))}
-        </ul>
+          )}
+        </FittedOpenings>
       </section>
       <section aria-hidden="true">
         <h2>{t("howGamesEnd")}</h2>

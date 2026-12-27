@@ -8,6 +8,8 @@ export function mockLichessPlayer({
   performance = readJsonFixture("lichess/perf-blitz.json"),
   ratingHistoryStatus = 200,
   ratingHistory = readJsonFixture("lichess/rating-history.json"),
+  analysedGamesStatus = 200,
+  analysedGames = "",
   delay = 0,
 } = {}) {
   const requests = { inFlight: 0, maxInFlight: 0, paths: [] };
@@ -23,9 +25,13 @@ export function mockLichessPlayer({
   const lichess = nock("https://lichess.org/api", { reqheaders: { authorization: "Bearer token" } });
   lichess
     .get("/games/user/DrNykterstein")
-    .query(true)
+    .query(({ analysed }) => !analysed)
     .reply(reply("games", games, gamesStatus));
   lichess.get("/user/DrNykterstein/perf/blitz").reply(reply("perf", performance, performanceStatus));
   lichess.get("/user/DrNykterstein/rating-history").reply(reply("rating-history", ratingHistory, ratingHistoryStatus));
+  lichess
+    .get("/games/user/DrNykterstein")
+    .query(({ analysed }) => analysed === "true")
+    .reply(reply("analysed-games", analysedGames, analysedGamesStatus));
   return { lichess, requests };
 }

@@ -105,6 +105,29 @@ describe("insights", () => {
     ]);
   });
 
+  test("lists the variations of each opening, with how often they were played", async () => {
+    api.fetchUserAnalytics.mockResolvedValue(
+      createAnalytics({
+        openings: [
+          createOpening("Sicilian Defense Alapin Variation", { win: 5, lose: 3 }),
+          createOpening("Sicilian Defense Closed", { win: 3 }),
+          createOpening("Scotch Game", { win: 4 }),
+        ],
+      }),
+    );
+    await renderApp();
+
+    const openings = Array.from(document.querySelectorAll(".ca_openings__opening"), ({ textContent }) => textContent);
+    expect(openings).toEqual(["Sicilian Defense8/11Alapin×8Closed×3", "Scotch Game4/4"]);
+    expect(screen.getByTitle("Alapin ×8, Closed ×3")).toBeInTheDocument();
+  });
+
+  test("says how many games the accuracy comes from", async () => {
+    await renderApp();
+
+    expect(screen.getByTitle("Average of 20 analysed games")).toHaveTextContent("76%");
+  });
+
   test("shows the result as a fraction when there are only a few games", async () => {
     api.fetchUserAnalytics.mockResolvedValue(
       createAnalytics({ openings: [createOpening("Italian Game", { win: 1 })] }),
@@ -127,12 +150,12 @@ describe("insights", () => {
 
   test("shows a dash for unknown ratings, next to everything else", async () => {
     api.fetchUserAnalytics.mockResolvedValue(
-      createAnalytics({ performance: { currentRating: null, highestRating: null }, puzzles: null }),
+      createAnalytics({ performance: { currentRating: null, highestRating: null }, puzzles: null, accuracy: null }),
     );
     await renderApp();
 
     const facts = Array.from(document.querySelectorAll(".ca_facts__fact"), ({ textContent }) => textContent);
-    expect(facts).toEqual(["Rating–", "Peak–", "Puzzles–", "Disconnects5.0%"]);
+    expect(facts).toEqual(["Rating–", "Peak–", "Puzzles–", "Accuracy–", "Disconnects5.0%"]);
     expect(screen.getByText("Last 60 blitz games as White")).toBeInTheDocument();
     expect(screen.getByText("Won last 2")).toBeInTheDocument();
     for (const section of ["What stands out", "Openings", "How games end", "Time per move"]) {

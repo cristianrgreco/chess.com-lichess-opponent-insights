@@ -4,11 +4,11 @@ WHEN A GAME STARTS
 A panel beside the board shows how your opponent plays, from their recent public games. No profile digging, no extra tabs.
 
 • Results: wins, draws and losses in their last 64 games at this speed, with the colour they have now
-• Openings: what they play most, and how they score with each
+• Openings: what they play most, which variations they choose, and how they score with each opening
 • Clock habits: when they think longest, and whether they lose on time
 • How their games end: checkmate, resignation or time
 • Form: their current streak, and their rating against their best
-• Puzzle rating and how often they disconnect
+• Puzzle rating, accuracy and how often they disconnect
 
 WHEN IT'S OVER
 A card shows the turning point: the move that mattered most, and why. Stockfish finds it on your own computer, in a couple of seconds. One click opens the whole game on our website, Chess Game Insights (chessgameinsights.com), where you can play the move again and see your most common mistakes. The website is free and needs no account.

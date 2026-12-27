@@ -169,6 +169,7 @@ test.describe("when connected", () => {
     await expect(fact(panel, "Rating")).toHaveText("1843");
     await expect(fact(panel, "Peak")).toHaveText("1987");
     await expect(fact(panel, "Puzzles")).toHaveText("2104");
+    await expect(fact(panel, "Accuracy")).toHaveText("78%");
     await expect(fact(panel, "Disconnects")).toHaveText("0.4%");
     await expect(panel).toHaveScreenshot("results.png");
   });
@@ -178,7 +179,7 @@ test.describe("when connected", () => {
     await openTab(page, "Openings");
 
     const panel = page.locator(".ca_lichess");
-    await expect(panel.getByText("84% accuracy")).toBeVisible();
+    await expect(panel.getByText("Accelerated London System")).toBeVisible();
     await expect(panel.getByText("13 other openings")).toBeVisible();
     await expect(panel.getByText("in 14 of 60 games")).toBeVisible();
     await expect(panel).toHaveScreenshot("openings.png");

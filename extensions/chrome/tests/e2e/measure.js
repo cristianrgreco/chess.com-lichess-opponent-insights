@@ -5,6 +5,7 @@ export const SEES_FAINT_COLOURS = { threshold: 0.02 };
 const OBSTACLES =
   ".ca_tile, .ca_track, .ca_blank, .ca_facts__blank, .ca_clock i, .ca_bar, .ca_results_board, .ca_tiles__board, .ca_sign_in__logo, .ca_position";
 const NOT_SHOWN = ".ca_visually_hidden, .ca_tiles__board--hidden, .ca_chesscom__handle";
+const ONE_LINE_OF_MANY = ".ca_variations";
 
 export function findMisplacedText(panel, { mayWrap = false, longOpeningName = "" } = {}) {
   return panel.evaluate(
@@ -13,7 +14,12 @@ export function findMisplacedText(panel, { mayWrap = false, longOpeningName = ""
 
       const isShown = (element) =>
         element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
-        !element.closest(options.notShown);
+        !element.closest(options.notShown) &&
+        !isOnAHiddenLine(element);
+      const isOnAHiddenLine = (element) => {
+        const line = element.closest(options.oneLineOfMany);
+        return line && element.getBoundingClientRect().top >= line.getBoundingClientRect().bottom;
+      };
       const textNodesOf = (element) =>
         Array.from(element.childNodes).filter((node) => node.nodeType === Node.TEXT_NODE && node.data.trim());
       const overlap = (a, b) =>
@@ -35,7 +41,9 @@ export function findMisplacedText(panel, { mayWrap = false, longOpeningName = ""
         return {
           element,
           text: element.textContent,
-          mayBeShortened: shortened && element.textContent.includes(options.longOpeningName),
+          mayBeShortened:
+            shortened &&
+            (element.textContent.includes(options.longOpeningName) || element.closest(options.oneLineOfMany)),
           lines: new Set(rects.map(({ bottom }) => Math.round(bottom))).size,
           left: Math.min(...rects.map((rect) => rect.left)),
           right: shortened ? Math.min(right, element.getBoundingClientRect().right) : right,
@@ -66,7 +74,7 @@ export function findMisplacedText(panel, { mayWrap = false, longOpeningName = ""
           .map((problem) => `"${text.text}" ${problem}`);
       });
     },
-    { mayWrap, longOpeningName, obstacles: OBSTACLES, notShown: NOT_SHOWN },
+    { mayWrap, longOpeningName, obstacles: OBSTACLES, notShown: NOT_SHOWN, oneLineOfMany: ONE_LINE_OF_MANY },
   );
 }
 

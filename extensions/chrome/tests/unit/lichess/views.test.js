@@ -35,6 +35,19 @@ const oneOpeningOnly = summarise(
   }),
 );
 
+const manyVariations = summarise(
+  createAnalytics({
+    openings: [
+      ...["Italian Game", "Scotch Game", "Ruy Lopez", "Vienna Game"].map((name) =>
+        createOpening(name, { win: 6, draw: 1, lose: 5, variations: { "Classical Variation": 7 } }),
+      ),
+      createOpening("Pirc Defense", { win: 2, lose: 2 }),
+    ],
+    win: RATES,
+    lose: RATES,
+  }),
+);
+
 const placed = (layout) => layout.tiles.filter(Boolean);
 const shown = (layout) => placed(layout).filter(({ merged }) => !merged);
 const tones = (layout) =>
@@ -90,7 +103,7 @@ describe.each(WIDTHS)("at %ipx wide", (width) => {
 test("collects openings beyond the fourth in one row", () => {
   const { rows } = openings.layOut(variedGames, 319);
 
-  expect(rows.map(({ label, games }) => [label, games])).toEqual([
+  expect(rows.map(({ name, games }) => [name, games])).toEqual([
     ["Italian Game", 14],
     ["Scotch Game", 10],
     ["Ruy Lopez", 6],
@@ -99,11 +112,26 @@ test("collects openings beyond the fourth in one row", () => {
   ]);
 });
 
+test("leaves out the other openings, and their games, when the variations need the room", () => {
+  const layout = openings.layOut(manyVariations, 319);
+
+  expectTidy(layout, 319);
+  expect(layout.rows.map(({ name }) => name)).toEqual(["Italian Game", "Scotch Game", "Ruy Lopez", "Vienna Game"]);
+  expect(tones(layout)).toEqual({ win: 24, draw: 4, lose: 20 });
+});
+
+test("gives an opening a line for its variations between its name and its bar", () => {
+  const [withVariations] = openings.layOut(manyVariations, 319).rows;
+  const [without] = openings.layOut(variedGames, 319).rows;
+
+  expect(withVariations.barTop - withVariations.top).toEqual(without.barTop - without.top + 13);
+});
+
 test.each(WIDTHS)("draws every opening as a bar of the same width at %ipx wide", (width) => {
   const layout = openings.layOut(variedGames, width);
 
-  for (const { top } of layout.rows) {
-    const bars = shown(layout).filter(({ y }) => y === top + 18);
+  for (const { barTop } of layout.rows) {
+    const bars = shown(layout).filter(({ y }) => y === barTop);
     expect(Math.min(...bars.map(({ x }) => x))).toEqual(0);
     expect(Math.max(...bars.map((bar) => bar.x + bar.width))).toEqual(width);
   }
@@ -167,7 +195,7 @@ describe.each(WIDTHS)("the outline at %ipx wide", (width) => {
 
   test.each([
     ["results", results.outline, 0],
-    ["openings", openings.outline, 15],
+    ["openings", openings.outline, 18],
     ["endings", endings.outline, width < 280 ? 14 : 18],
     ["clock", clock.outline, 11],
   ])("fits the %s without any game", (_, outline, shapes) => {
@@ -187,8 +215,15 @@ describe.each(WIDTHS)("the outline at %ipx wide", (width) => {
     expect(results.outline(width).board).toEqual(results.layOut(variedGames, width).board);
   });
 
-  test("has a track where every opening's bar goes", () => {
-    const bars = shown(openings.layOut(variedGames, width));
+  test("has a track where every bar goes, for an opponent with variations in their two main openings", () => {
+    const usual = summarise(
+      createAnalytics({
+        openings: ["Italian Game", "Scotch Game", "Ruy Lopez", "Vienna Game", "Pirc Defense"].map((name, i) =>
+          createOpening(name, { win: 9 - i, variations: i < 2 ? { "Classical Variation": 4 } : {} }),
+        ),
+      }),
+    );
+    const bars = shown(openings.layOut(usual, width));
 
     expect(openings.outline(width).tracks.map(({ y, height }) => [y, height])).toEqual(
       Array.from(new Set(bars.map(({ y }) => y)), (y) => [y, bars[0].height]),

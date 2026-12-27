@@ -1,7 +1,9 @@
 import { fetchAnalytics } from "@/core/lichess/fetch-analytics.js";
+import { timeouts } from "@/core/upstream.js";
 import { expectValidAnalytics } from "../../../support/expect-valid-analytics.js";
 import { readFixture } from "../../../support/fixtures.js";
 import { mockLichessPlayer } from "../../../support/lichess.js";
+import { stallFetch } from "../../../support/stall-fetch.js";
 
 const neverStartedGame = JSON.stringify({ id: "noStart1", status: "noStart", players: { white: {}, black: {} } });
 
@@ -97,7 +99,59 @@ test("should make one request at a time", async () => {
   await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
 
   expect(requests.maxInFlight).toEqual(1);
-  expect(requests.paths).toEqual(["games", "perf", "rating-history"]);
+  expect(requests.paths).toEqual(["games", "perf", "rating-history", "analysed-games"]);
+});
+
+describe("accuracy", () => {
+  const accuracyInTheGames = { average: 65.5, numberOfGames: 2 };
+  const player = { user: { name: "DrNykterstein", id: "drnykterstein" } };
+  const analysed = (accuracy) => ({ analysis: { accuracy } });
+  const toNdjson = (games) => games.map((game) => JSON.stringify(game)).join("\n");
+  const game = (id, players) => ({ id, status: "mate", winner: "white", opening: { name: "Ruy Lopez" }, players });
+  const games = toNdjson([
+    game("first", { white: { ...player, ...analysed(61) }, black: analysed(99) }),
+    game("second", { white: { ...player, ...analysed(70) }, black: analysed(99) }),
+    game("third", { white: player, black: {} }),
+  ]);
+
+  test("should be the player's own, over their games and their latest analysed games in both colours", async () => {
+    const analysedGames = toNdjson([
+      game("second", { white: { ...player, ...analysed(70) }, black: analysed(99) }),
+      game("fourth", { white: analysed(99), black: { ...player, ...analysed(85) } }),
+    ]);
+    mockLichessPlayer({ games, analysedGames });
+
+    const analytics = await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
+
+    expectValidAnalytics(analytics);
+    expect(analytics.games.accuracy).toEqual({ average: 72, numberOfGames: 3 });
+    expect(analytics.games.stats.numberOfGames).toEqual(3);
+  });
+
+  test.each([
+    ["limits the rate of requests", { analysedGamesStatus: 429 }],
+    ["is down", { analysedGamesStatus: 503 }],
+    ["answers with something unexpected", { analysedGames: "<html>Just a moment...</html>" }],
+  ])("should come from the player's games alone when Lichess %s", async (_, options) => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    mockLichessPlayer({ games, ...options });
+
+    const analytics = await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
+
+    expect(analytics.games.accuracy).toEqual(accuracyInTheGames);
+    expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^Continuing without .*'s analysed games: ./));
+  });
+
+  test("should not keep the player waiting when Lichess takes too long", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    timeouts.lichessAnalysedGamesMs = 20;
+    mockLichessPlayer({ games });
+    stallFetch((url) => url.includes("analysed=true"));
+
+    const analytics = await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
+
+    expect(analytics.games.accuracy).toEqual(accuracyInTheGames);
+  });
 });
 
 test("should exclude games that never started", async () => {

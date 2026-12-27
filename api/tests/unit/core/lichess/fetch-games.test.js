@@ -1,5 +1,5 @@
 import nock from "nock";
-import { fetchGames } from "@/core/lichess/fetch-games.js";
+import { fetchAnalysedGames, fetchGames } from "@/core/lichess/fetch-games.js";
 import { timeouts } from "@/core/upstream.js";
 import { readFixture } from "../../../support/fixtures.js";
 
@@ -69,4 +69,25 @@ test("should give up on an export that takes too long", async () => {
     platform: "lichess",
     status: 504,
   });
+});
+
+test("should ask for the latest analysed games of the last six months, without their moves", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 11, 27));
+  const lichess = nock("https://lichess.org", { reqheaders: { authorization: "Bearer token" } })
+    .get("/api/games/user/DrNykterstein")
+    .query({
+      max: "20",
+      since: String(Date.UTC(2026, 5, 28)),
+      rated: "true",
+      perfType: "blitz",
+      analysed: "true",
+      accuracy: "true",
+      moves: "false",
+    })
+    .reply(200, readFixture("lichess/games.ndjson"));
+
+  const games = await fetchAnalysedGames("Bearer token", "DrNykterstein", "blitz");
+
+  expect(games).toHaveLength(20);
+  expect(lichess.isDone()).toBe(true);
 });

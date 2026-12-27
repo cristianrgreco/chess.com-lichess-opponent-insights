@@ -30,7 +30,7 @@ describe("results", () => {
 });
 
 describe("openings", () => {
-  test("merges lines of the same opening and sorts by number of games", () => {
+  test("merges openings that only differ by their moves, and sorts by number of games", () => {
     const { openings } = summarise(
       createAnalytics({
         openings: [
@@ -42,15 +42,55 @@ describe("openings", () => {
     );
 
     expect(openings).toEqual([
-      { label: "Indian Game", name: "Indian Game", games: 5, win: 2, draw: 1, lose: 2, accuracy: null },
-      { label: "Scotch Game", name: "Scotch Game", games: 3, win: 3, draw: 0, lose: 0, accuracy: null },
+      { name: "Indian Game", games: 5, win: 2, draw: 1, lose: 2, variations: [] },
+      { name: "Scotch Game", games: 3, win: 3, draw: 0, lose: 0, variations: [] },
     ]);
   });
 
-  test("keeps the accuracy that only Lichess provides", () => {
-    const openings = [createOpening("Scotch Game", { win: 3, accuracy: 81.4 })];
+  test("groups Chess.com's openings by their main name, with the variations played at least three times", () => {
+    const { openings } = summarise(
+      createAnalytics({
+        openings: [
+          createOpening("Sicilian Defense Alapin Variation 2...d5", { win: 2 }),
+          createOpening("Sicilian Defense Closed", { win: 1, lose: 2 }),
+          createOpening("Sicilian Defense Alapin Variation 2...Nc6", { win: 1, draw: 1 }),
+          createOpening("Sicilian Defense Bowdler Attack", { lose: 2 }),
+          createOpening("Sicilian Defense", { lose: 1 }),
+        ],
+      }),
+    );
 
-    expect(summarise(createAnalytics({ openings })).openings[0].accuracy).toEqual(81.4);
+    expect(openings).toEqual([
+      {
+        name: "Sicilian Defense",
+        games: 10,
+        win: 4,
+        draw: 1,
+        lose: 5,
+        variations: [
+          { name: "Alapin", games: 4 },
+          { name: "Closed", games: 3 },
+        ],
+      },
+    ]);
+  });
+
+  test("groups Lichess's variations by their main name, leaving out those played fewer than three times", () => {
+    const variations = {
+      "Giuoco Piano": 2,
+      "Giuoco Pianissimo, Normal": 2,
+      "Giuoco Pianissimo, Canal Variation": 2,
+      "Classical Variation": 3,
+    };
+    const { openings } = summarise(
+      createAnalytics({ openings: [createOpening("Italian Game", { win: 9, variations })] }),
+    );
+
+    expect(openings[0].games).toEqual(9);
+    expect(openings[0].variations).toEqual([
+      { name: "Giuoco Pianissimo", games: 4 },
+      { name: "Classical", games: 3 },
+    ]);
   });
 
   test("lists openings played at least three times", () => {
@@ -60,7 +100,7 @@ describe("openings", () => {
       }),
     );
 
-    expect(regularOpenings(summary).map(({ label }) => label)).toEqual(["Scotch Game"]);
+    expect(regularOpenings(summary).map(({ name }) => name)).toEqual(["Scotch Game"]);
   });
 
   test("falls back to the most played opening when none is regular", () => {
@@ -70,7 +110,7 @@ describe("openings", () => {
       }),
     );
 
-    expect(regularOpenings(summary).map(({ label }) => label)).toEqual(["Vienna Game"]);
+    expect(regularOpenings(summary).map(({ name }) => name)).toEqual(["Vienna Game"]);
   });
 });
 
@@ -179,6 +219,25 @@ describe("clock", () => {
 
   test("is missing when no move times are known", () => {
     expect(summarise(createAnalytics({ moveTimes: [[], []] })).clock).toBeNull();
+  });
+});
+
+describe("accuracy", () => {
+  test("is the average of the opponent's analysed games", () => {
+    const accuracy = { average: 81.4, numberOfGames: 3 };
+
+    expect(summarise(createAnalytics({ accuracy })).accuracy).toEqual({ average: 81.4, games: 3 });
+  });
+
+  test.each([
+    ["fewer than three games were analysed", { average: 81.4, numberOfGames: 2 }],
+    ["none were", null],
+    ["the API doesn't return it yet", undefined],
+  ])("is unknown when %s", (_, accuracy) => {
+    const analytics = createAnalytics();
+    analytics.games.accuracy = accuracy;
+
+    expect(summarise(analytics).accuracy).toBeNull();
   });
 });
 

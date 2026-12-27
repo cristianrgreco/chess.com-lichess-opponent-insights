@@ -5,6 +5,10 @@ export function userUrl(username) {
   return `${LICHESS_API}/user/${encodeURIComponent(username)}`;
 }
 
+export function playerColour(game, username) {
+  return game.players.white.user?.id === username.toLowerCase() ? "white" : "black";
+}
+
 export function authorisationHeaders(authorisation) {
   return authorisation ? { Authorization: authorisation } : {};
 }

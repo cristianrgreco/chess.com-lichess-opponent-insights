@@ -100,7 +100,7 @@
         "variations": []
       },
       {
-        "name": "Indian Game 2.Bf4 g6 3.e3 Bg7",
+        "name": "Indian Game Knights Variation East Indian Defense",
         "insights": {
           "numberOfGames": 3,
           "totals": {
@@ -561,6 +561,7 @@
         "variations": []
       }
     ],
+    "accuracy": { "average": 71.6, "numberOfGames": 31 },
     "moveTimes": [
       [
         [290.2, 1.2],

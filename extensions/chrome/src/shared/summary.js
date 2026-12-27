@@ -1,9 +1,10 @@
 import { t } from "@/shared/i18n.js";
-import { parseOpeningName, shortenOpeningName } from "@/shared/opening-name.js";
+import { parseOpeningName, shortenVariationName } from "@/shared/opening-name.js";
 
 export const RESULTS = ["win", "draw", "lose"];
 export const RESULT_MESSAGES = { win: "won", draw: "drawn", lose: "lost" };
-export const MIN_GAMES_FOR_A_REGULAR_OPENING = 3;
+const MIN_GAMES_TO_BE_REGULAR = 3;
+const MIN_ANALYSED_GAMES = 3;
 export const CLOCK_COLUMNS = 10;
 export const CLOCK_SHADES = { slowest: 0.92, usual: 0.45, unsure: 0.16 };
 
@@ -39,13 +40,14 @@ export function summarise({ games, performance, latestPuzzleRating }) {
     disconnects: performance.totalNumberOfGames
       ? performance.totalNumberOfDisconnects / performance.totalNumberOfGames
       : null,
+    accuracy: summariseAccuracy(games.accuracy),
     streak: summariseStreak(performance),
     tilt: performance.tilt === true,
   };
 }
 
 export function regularOpenings({ openings }) {
-  const regulars = openings.filter((opening) => opening.games >= MIN_GAMES_FOR_A_REGULAR_OPENING);
+  const regulars = openings.filter(isRegular);
   return regulars.length ? regulars : openings.slice(0, 1);
 }
 
@@ -56,23 +58,42 @@ export function pairEndings({ wins, losses }) {
 }
 
 function summariseOpenings(openings) {
-  const byLabel = new Map();
-  for (const { name, insights } of openings) {
+  const byName = new Map();
+  for (const { name, insights, variations } of openings) {
     const { family, line } = parseOpeningName(name);
-    const label = line ? `${family}: ${line}` : family;
     const { win, draw, lose } = insights.totals;
-    const known = byLabel.get(label) ?? { games: 0, win: 0, draw: 0, lose: 0, accuracy: null };
-    byLabel.set(label, {
-      label,
-      name: shortenOpeningName({ family, line }),
-      games: known.games + win + draw + lose,
+    const known = byName.get(family) ?? { games: 0, win: 0, draw: 0, lose: 0, variations: [] };
+    const games = win + draw + lose;
+    byName.set(family, {
+      name: family,
+      games: known.games + games,
       win: known.win + win,
       draw: known.draw + draw,
       lose: known.lose + lose,
-      accuracy: insights.accuracy ?? known.accuracy,
+      variations: [
+        ...known.variations,
+        ...(line ? [{ name: line, games }] : []),
+        ...variations.map((variation) => ({ name: variation.name, games: variation.insights.numberOfGames })),
+      ],
     });
   }
-  return Array.from(byLabel.values()).sort((a, b) => b.games - a.games);
+  return Array.from(byName.values(), (opening) => ({
+    ...opening,
+    variations: regularVariations(opening.variations),
+  })).sort(byMostPlayed);
+}
+
+function regularVariations(variations) {
+  const byName = Map.groupBy(variations, ({ name }) => shortenVariationName(name));
+  return Array.from(byName, ([name, alike]) => ({ name, games: sum(alike.map(({ games }) => games)) }))
+    .filter(isRegular)
+    .sort(byMostPlayed);
+}
+
+function summariseAccuracy(accuracy) {
+  return accuracy?.numberOfGames >= MIN_ANALYSED_GAMES
+    ? { average: accuracy.average, games: accuracy.numberOfGames }
+    : null;
 }
 
 function summariseEndings(rates, total) {
@@ -150,6 +171,10 @@ function nearestClockStart(timeLeft) {
   const distance = (start) => Math.abs(Math.log(Math.max(timeLeft, 1) / start));
   return CLOCK_STARTS.reduce((nearest, start) => (distance(start) < distance(nearest) ? start : nearest));
 }
+
+const isRegular = ({ games }) => games >= MIN_GAMES_TO_BE_REGULAR;
+
+const byMostPlayed = (a, b) => b.games - a.games;
 
 const sum = (values) => values.reduce((total, value) => total + value, 0);
 

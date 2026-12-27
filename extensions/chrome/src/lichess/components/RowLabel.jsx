@@ -1,9 +1,11 @@
-export default function RowLabel({ top, label, note = "", value = "", valueLabel }) {
+import Variations from "@/shared/components/Variations.jsx";
+
+export default function RowLabel({ top, label, value = "", valueLabel, variations = [] }) {
   return (
-    <div className="ca_row_label" style={{ top }} title={label}>
-      <b>{label}</b>
-      <span>{note}</span>
+    <div className="ca_row_label" style={{ top }}>
+      <b title={label}>{label}</b>
       <em aria-label={valueLabel}>{value}</em>
+      {variations.length > 0 && <Variations variations={variations} />}
     </div>
   );
 }

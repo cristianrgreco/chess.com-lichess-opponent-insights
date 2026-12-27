@@ -1,4 +1,4 @@
-import { parseGame } from "@/core/chesscom/parse-game.js";
+import { parseAccuracy, parseGame } from "@/core/chesscom/parse-game.js";
 import { createGame } from "../../../support/chesscom.js";
 import { chesscomSampleGames } from "../../../support/fixtures.js";
 
@@ -15,6 +15,14 @@ test.each([
   for (const colour of ["white", "black"]) {
     expect(parseGame(createGame({ result, rivalResult, colour }), colour)).toMatchObject(expected);
   }
+});
+
+test("should read the player's own accuracy, if the game was reviewed", () => {
+  const game = createGame({ accuracies: { white: 81.3, black: 74.6 } });
+
+  expect(parseAccuracy(game, "white")).toEqual(81.3);
+  expect(parseAccuracy(game, "black")).toEqual(74.6);
+  expect(parseAccuracy(createGame(), "white")).toBeUndefined();
 });
 
 describe("opening", () => {
