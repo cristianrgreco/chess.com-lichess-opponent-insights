@@ -1,11 +1,8 @@
 import { ARROWS, drawArrow, MARKS } from "@site/board/colours.js";
+import { pictureOf } from "@site/board/pictures.js";
 import { columnOf, readPieces, rowOf } from "@site/board/pieces.js";
 import { t } from "@/shared/i18n.js";
 
-const PIECES = import.meta.glob("@pieces/*.svg", { eager: true, query: "?url", import: "default" });
-const PICTURES = Object.fromEntries(
-  Object.entries(PIECES).map(([path, picture]) => [path.split("/").pop().replace(".svg", ""), picture]),
-);
 export default function Position({ fen, side, site, colours: [light, dark], played = null, arrow = null }) {
   const turn = (coordinate) => (side === "black" ? 7 - coordinate : coordinate);
   return (
@@ -19,7 +16,7 @@ export default function Position({ fen, side, site, colours: [light, dark], play
       {readPieces(fen).map(({ square, code }) => (
         <image
           key={square}
-          href={PICTURES[(code === code.toUpperCase() ? "w" : "b") + code.toUpperCase()]}
+          href={pictureOf(code)}
           x={turn(columnOf(square))}
           y={turn(rowOf(square))}
           width="1"

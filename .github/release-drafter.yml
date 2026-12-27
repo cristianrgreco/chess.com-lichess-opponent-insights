@@ -16,7 +16,6 @@ categories:
         - "extensions/chrome/.env"
         - "insights/src/**"
         - "site/public/engine/**"
-        - "site/public/pieces/**"
         - "site/src/board/**"
         - "site/src/config.js"
         - "site/src/engine/**"

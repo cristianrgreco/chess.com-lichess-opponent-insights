@@ -14,10 +14,9 @@ await page.route(`${ORIGIN}/**`, (route) => {
   const { pathname } = new URL(route.request().url());
   if (pathname === "/") return route.fulfill({ contentType: "text/html", body: read("scripts", "social-image.html") });
   if (pathname === "/font.woff2") return route.fulfill({ contentType: "font/woff2", body: read(FONT) });
-  return route.fulfill({
-    contentType: pathname.endsWith(".svg") ? "image/svg+xml" : "image/png",
-    body: read("public", pathname),
-  });
+  if (pathname.startsWith("/pieces/"))
+    return route.fulfill({ contentType: "image/svg+xml", body: read("src", "board", pathname) });
+  return route.fulfill({ contentType: "image/png", body: read("public", pathname) });
 });
 await page.goto(ORIGIN);
 await page.evaluate(async ({ fen, headline, before, after }) => {
