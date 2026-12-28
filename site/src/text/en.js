@@ -106,6 +106,9 @@ export default {
     dontCount: "Don’t count my visits",
     countAgain: "Count my visits again",
     notCounted: "This browser isn’t counted.",
+    neverCounted_storage: "This browser isn’t counted, because it doesn’t save anything for this website.",
+    neverCounted_signal:
+      "This browser isn’t counted, because it asks websites not to sell or share your data (Global Privacy Control).",
     privacy_hostTitle: "Who serves the website",
     privacy_hostText:
       "Amazon Web Services. Like any web server, it receives your IP address, your browser version and the page’s address with each request. We don’t log these requests. For 60 days, Amazon shows us totals, such as the most requested addresses, countries and browsers.",

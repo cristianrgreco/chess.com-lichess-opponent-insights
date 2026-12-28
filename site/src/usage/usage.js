@@ -25,7 +25,11 @@ export function saveIsUncounted(isUncounted) {
 }
 
 let isForgotten = false;
-const isCounted = () => !isForgotten && !navigator.globalPrivacyControl && !readIsUncounted() && lasting.isKept(USAGE);
+export function whyNeverCounted() {
+  if (navigator.globalPrivacyControl) return "signal";
+  return lasting.isKept(USAGE) ? null : "storage";
+}
+const isCounted = () => !isForgotten && !readIsUncounted() && whyNeverCounted() === null;
 
 export const sendCount = (report) => isCounted() && sendReport(report);
 const sendWithDevice = (report) => sendCount({ ...report, ...readDevice(), build: BUILD });
