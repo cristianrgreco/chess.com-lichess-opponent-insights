@@ -54,6 +54,7 @@ test.describe("@sites", () => {
         await useTheme(page, ["light-mode", "dark-mode"], theme);
         await page.screenshot({ path: `${SCREENSHOTS}/chesscom-${height}-${theme}.png` });
       }
+      expect(await isOnTop(panel.locator(".ca_chesscom__chevron"))).toBe(true);
       const content = panel.locator(".ca_chesscom__content");
       expect(await content.evaluate((element) => element.scrollHeight - element.clientHeight)).toEqual(0);
       expect(await findMisplacedText(panel)).toEqual([]);
@@ -90,6 +91,7 @@ test.describe("@sites", () => {
         await page.evaluate(playOnRealBoard, { opponent, timeControl, isOver: true });
         await expect(card.getByRole("link").first()).toBeVisible({ timeout: LOADING_TIMEOUT_MS });
         await page.screenshot({ path: `${SCREENSHOTS}/chesscom-${layout}-game-${id}.png` });
+        await expect.poll(() => isOnTop(panel.locator(".ca_chesscom__chevron"))).toBe(true);
       }
       expect(lookups).toEqual(["FirstOpponent blitz", "SecondOpponent rapid"]);
     });
@@ -210,6 +212,13 @@ const ignoreNavigation = (page) =>
     const request = route.request();
     const leavesPage = request.isNavigationRequest() && request.frame() === page.mainFrame();
     return leavesPage ? route.fulfill({ status: 204 }) : route.fallback();
+  });
+
+const isOnTop = (locator) =>
+  locator.evaluate((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    const seen = document.elementFromPoint(x + width / 2, y + height / 2);
+    return Boolean(seen?.closest("button")?.contains(element));
   });
 
 async function useTheme(page, themes, theme) {
