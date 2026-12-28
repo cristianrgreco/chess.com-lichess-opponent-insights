@@ -267,7 +267,8 @@
           for (const video of videos) {
             video.onended = () => {
               playing--;
-              if (playing === 0 && !isStill) setTimeout(() => pair.isConnected && playTogether(pair), PLAY_AGAIN_AFTER_MS);
+              if (playing === 0 && !isStill)
+                setTimeout(() => pair.isConnected && playTogether(pair), PLAY_AGAIN_AFTER_MS);
             };
             video.currentTime = 0;
             video.play().catch(() => (video.controls = true));
