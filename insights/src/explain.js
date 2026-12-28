@@ -58,9 +58,7 @@ export function explainMove(question) {
 
 export function explainMissedWin(question) {
   const context = readMove(question);
-  const { swing, missed, net } = context;
-  const isBigger = swing !== null && missed > -net;
-  if (!isBigger || !MATERIAL_LOSSES.includes(findFirst(REASONS, context)?.kind)) return null;
+  if (!MATERIAL_LOSSES.includes(findFirst(REASONS, context)?.kind)) return null;
   const reason = findFirst(MISSED_WINS, context);
   return reason && tellReason(context, reason);
 }
@@ -111,8 +109,9 @@ function opensAttack({ moves, positions, settledAt }) {
   if (!first) return false;
   const [before, after] = positions.map((fen) => new Chess(fen));
   const foe = opposite(first.color);
+  const stoodThere = (square) => before.get(square)?.color === first.color && square !== first.to;
   const isOpened = (from, to) =>
-    from !== first.to &&
+    stoodThere(from) &&
     after.attackers(to, first.color).includes(from) &&
     !before.attackers(to, first.color).includes(from);
   const [king] = after.findPiece({ type: "k", color: foe });

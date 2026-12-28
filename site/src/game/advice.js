@@ -3,10 +3,23 @@ import { Chess } from "chess.js";
 const isCheck = (san) => /[+#]$/.test(san ?? "");
 const isForcing = (san) => isCheck(san) || Boolean(san?.includes("x"));
 
-const yourTactic = ({ isDiscovery, best }) =>
-  isDiscovery ? "yourDiscovery" : isForcing(best) ? "yourForcing" : "yourAttacks";
-const theirTactic = ({ isDiscovery, reply }) =>
-  isDiscovery ? "theirDiscovery" : isForcing(reply) ? "theirForcing" : "theirAttacks";
+function attacksSomething(fen, san) {
+  const [before, after] = [new Chess(fen), new Chess(fen)];
+  const { color } = after.move(san);
+  const isNew = (square) => (from) => !before.attackers(square, color).includes(from);
+  return after
+    .board()
+    .flat()
+    .some((piece) => piece && piece.color !== color && after.attackers(piece.square, color).some(isNew(piece.square)));
+}
+
+const adviceOnTactic = (whose, fen, san, isDiscovery) => {
+  if (isDiscovery) return `${whose}Discovery`;
+  if (isForcing(san)) return `${whose}Forcing`;
+  return attacksSomething(fen, san) ? `${whose}Attacks` : null;
+};
+const yourTactic = ({ isDiscovery, best }, fen) => adviceOnTactic("your", fen, best, isDiscovery);
+const theirTactic = ({ isDiscovery, reply }, fen, next) => adviceOnTactic("their", next, reply, isDiscovery);
 const nearYourKing = ({ reply }) => (isCheck(reply) ? "king" : "kingSafety");
 
 function isFree(fen, san) {

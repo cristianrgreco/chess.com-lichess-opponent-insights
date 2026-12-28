@@ -69,11 +69,31 @@ test("knows when a move that lost something also missed a bigger win", () => {
   });
 });
 
-test("only looks for a missed win that's worth more than what was lost", () => {
-  const winsOnlyAPawn = evaluation(120, "d3h7 h8h7 e1g1 d4a1 c2c3 a1a2 b1d2 a2b2".split(" "));
+test("finds a missed win that's worth less material than what was lost, because only the chances decide", () => {
+  const onlyTakingHolds = {
+    fen: "4r1k1/pp3qpp/8/3Bp3/3N4/P3P1P1/5P1P/3R1RK1 b - - 1 25",
+    san: "exd4",
+    before: evaluation(190, "f7d5 d4f5 d5f3 f5h4 f3g4 d1d5 b7b6".split(" ")),
+    after: evaluation(740, "d5f7 g8f7 d1d4 e8e7 f1d1 b7b5".split(" ")),
+  };
 
-  expect(explainMissedWin({ ...missedTheQueen, before: winsOnlyAPawn })).toBeNull();
+  expect(explainMove(onlyTakingHolds)).toMatchObject({ kind: "pieceLeft", piece: "q" });
+  expect(explainMissedWin(onlyTakingHolds)).toMatchObject({ kind: "missesPiece", best: "Qxd5", piece: "b" });
+});
+
+test("has no missed win to tell when the move lost nothing", () => {
   expect(explainMissedWin({ ...missedTheQueen, after: evaluation(20, ["e7e5", "f4e5", "d4e5", "d1e2"]) })).toBeNull();
+});
+
+test("doesn't call castling a discovered attack", () => {
+  const castles = {
+    fen: "3k4/8/8/8/8/8/8/R3K3 w Q - 0 1",
+    san: "Kf2",
+    before: evaluation(600, ["e1c1", "d8e7", "d1e1"]),
+    after: evaluation(0, ["d8e7"]),
+  };
+
+  expect(explainMove(castles)).toMatchObject({ kind: "shouldCastle", best: "O-O-O+", isDiscovery: false });
 });
 
 const BEFORE_THE_QUEENS_MEET =

@@ -14,11 +14,9 @@ const adviceFor = (reason, { fen = START, next = START } = {}) =>
 test.each([
   [{ kind: "losesMaterial", reply: "Qxa1" }, "theirForcing"],
   [{ kind: "losesMaterial", reply: "Bg4+" }, "theirForcing"],
-  [{ kind: "losesMaterial", reply: "g6" }, "theirAttacks"],
   [{ kind: "allowsSacrifice", reply: "Bg3+", isDiscovery: true }, "theirDiscovery"],
   [{ kind: "missesMaterial", best: "Nxe5" }, "yourForcing"],
   [{ kind: "missesMaterial", best: "Nd6+" }, "yourForcing"],
-  [{ kind: "missesMaterial", best: "Nc6" }, "yourAttacks"],
   [{ kind: "missesMaterial", best: "Bb5+", isDiscovery: true }, "yourDiscovery"],
   [{ kind: "allowsMate", moves: 1, reply: "Qxf7#" }, "checks"],
   [{ kind: "allowsMate", moves: 3, reply: "Qxf2+" }, "king"],
@@ -28,6 +26,16 @@ test.each([
   [{ kind: "better", best: "Kb6", reply: "Kc8" }, null],
 ])("the advice after %j is about the move that mattered: %s", (reason, advice) => {
   expect(adviceFor(reason)).toEqual(advice);
+});
+
+test("only talks about attacks when the quiet move attacks something new", () => {
+  const next = "r1bqkbnr/pppp1pp1/2n4p/6NQ/3pP3/8/PPP2PPP/RNB1KB1R b KQkq - 1 5";
+  const fen = "rn2kb1r/ppp1p3/4p3/3qP2p/3PN1p1/6P1/PP3P1P/R1BQR1K1 b kq - 0 15";
+  const pawnEnding = "8/4kppp/1pBb4/p2Kp3/2P5/1P4P1/P6P/8 b - - 1 31";
+
+  expect(adviceFor({ kind: "losesMaterial", reply: "g6" }, { next })).toEqual("theirAttacks");
+  expect(adviceFor({ kind: "missesMaterial", best: "Nc6" }, { fen })).toEqual("yourAttacks");
+  expect(adviceFor({ kind: "losesMaterial", reply: "f5" }, { next: pawnEnding })).toBeNull();
 });
 
 test("only calls a piece free when nothing can take back", () => {

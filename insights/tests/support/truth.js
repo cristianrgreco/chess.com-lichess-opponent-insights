@@ -119,15 +119,20 @@ function isSacrifice(fen, line, { given, piece, within }) {
 function isDiscovery(fen, [first, ...later]) {
   const chess = new Chess(fen);
   const canReach = new Set(chess.moves({ verbose: true }).map(({ from, to }) => from + to));
+  const stoodThere = new Set(piecesOf(chess).map(({ square }) => square));
   const opening = chess.move(first);
   const checkers = chess.isCheck() ? chess.attackers(kingOf(chess), opening.color) : [];
   return (
-    checkers.some((square) => square !== opening.to) ||
+    checkers.some((square) => square !== opening.to && stoodThere.has(square)) ||
     later
       .map((san) => chess.move(san))
       .some(
         ({ color, captured, from, to }) =>
-          color === opening.color && captured && from !== opening.to && !canReach.has(from + to),
+          color === opening.color &&
+          captured &&
+          from !== opening.to &&
+          stoodThere.has(from) &&
+          !canReach.has(from + to),
       )
   );
 }
