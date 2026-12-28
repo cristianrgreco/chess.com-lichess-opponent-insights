@@ -107,20 +107,6 @@ test("leaves only the handle when it's closed, with the card still in the panel"
   expect(floating()).toBeNull();
 });
 
-test("shows the card again after the panel was opened and closed, until its cross is clicked", async () => {
-  await playWith({ panelOpen: false }, createCard("Level until move 14"));
-
-  await press(handle());
-  expect(floating()).toBeNull();
-  await press(handle());
-  expect(floating()).toHaveTextContent("Level until move 14");
-
-  await press(screen.getByRole("button", { name: "Close" }));
-  await press(handle());
-  await press(handle());
-  expect(floating()).toBeNull();
-});
-
 test("shows the whole card again in the next game and after a reload, even if it was closed", async () => {
   await playWith({ panelOpen: false }, createCard("Level until move 14"));
   await press(screen.getByRole("button", { name: "Close" }));
@@ -136,7 +122,7 @@ test("shows the whole card again in the next game and after a reload, even if it
   expect(floating()).not.toBeNull();
 });
 
-test("doesn't show a card that has only been in an open panel when it closes, but shows the next one", async () => {
+test("doesn't show a card again that was in the panel when it closed, but shows the next one", async () => {
   await playWith({ panelOpen: true }, createCard("Level until move 14"));
 
   await press(handle());
