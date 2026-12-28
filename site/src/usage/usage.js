@@ -25,7 +25,7 @@ export function saveIsUncounted(isUncounted) {
 }
 
 let isForgotten = false;
-const isCounted = () => !isForgotten && !navigator.globalPrivacyControl && !readIsUncounted();
+const isCounted = () => !isForgotten && !navigator.globalPrivacyControl && !readIsUncounted() && lasting.isKept(USAGE);
 
 export const sendCount = (report) => isCounted() && sendReport(report);
 const sendWithDevice = (report) => sendCount({ ...report, ...readDevice(), build: BUILD });
@@ -49,7 +49,6 @@ function reportVisit() {
   const day = today();
   if (!isCounted() || last === day) return;
   saveUsage({ first: first ?? day, last: day });
-  if (readUsage().last !== day) return;
   const from = findSource();
   sendWithDevice({
     type: "visit",

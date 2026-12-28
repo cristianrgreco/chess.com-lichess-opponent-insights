@@ -36,8 +36,9 @@ export function arrowOf(moment) {
   return { uci, tone: isMissed === moment.mine ? "good" : "bad" };
 }
 
-export function losingMove({ isFinal }, { before }) {
-  if (isFinal) return "decided";
+export function howItTurned({ result }, { story }, { mine, before }) {
+  if (result === "won" || (result === "drew" && !mine)) return "turned";
+  if (story.isFinal) return "decided";
   if (before >= WINNING) return "letGo";
   return before >= AHEAD ? "lostLead" : "turned";
 }

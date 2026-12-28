@@ -468,7 +468,6 @@ export default {
     teaseTheir_betterDefence: "{move} не защищает от вашей угрозы.",
     teaseTheir_pieceMovedIntoDanger: "После {move} вы могли забрать {piece:acc} соперника.",
     teaseTheir_pieceLeft: "После {move} вы могли забрать {piece:acc} соперника.",
-    wonPiece: "Вы выиграли {piece:acc}.",
     chancesWere: "Ваши шансы:",
     next_gotAway: "{move} сошёл вам с рук.",
     next_beforeSaved: "Сначала вас подвёл ход {move}.",

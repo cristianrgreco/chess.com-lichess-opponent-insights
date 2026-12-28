@@ -2,7 +2,7 @@ import { moveNumber, notation } from "@insights/board.js";
 import { formatClock } from "@insights/clocks.js";
 import { hasClocks, isMine, lastClock, settledMaterial } from "@insights/game.js";
 import { LEVELS } from "@insights/story.js";
-import { isFair, isFound, losingMove, missesSomething, slipBehindSuccess } from "../game/moments.js";
+import { isFair, isFound, howItTurned, missesSomething, slipBehindSuccess } from "../game/moments.js";
 import { REASONS, STORIES } from "../game/reasons.js";
 import { keepMovesWhole, sentenceCase } from "./index.js";
 
@@ -161,19 +161,12 @@ function describeTurn(text, game, analysis, isRevealed) {
   const { story, level, moments } = analysis;
   const moment = moments.find(({ isTurn }) => isTurn);
   const number = moveNumber(story.turn);
-  const isGood = game.result === "won";
-  const heading =
-    game.result === "drew"
-      ? moment.mine
-        ? "letGo"
-        : "turned"
-      : !isGood
-        ? losingMove(story, moment)
-        : story.kind === "comeback"
-          ? "turned"
-          : isFound(game, moment)
-            ? "chanceTaken"
-            : "yourChance";
+  const isChance = game.result === "won" && story.kind !== "comeback";
+  const heading = !isChance
+    ? howItTurned(game, analysis, moment)
+    : isFound(game, moment)
+      ? "chanceTaken"
+      : "yourChance";
   return {
     heading: t(heading, { number }),
     swing: describeSwing(text, moment, level),

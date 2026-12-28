@@ -31,7 +31,17 @@ test("says which games are being read and which are waiting, with the progress i
   await expect(rows(page).getByText("Analysing…")).not.toHaveCount(0);
   await expect(rows(page).getByText("Waiting", { exact: true })).not.toHaveCount(0);
   await expect(status(page)).toContainText("0 of 6 games analysed");
-  await page.getByRole("link", { name: "Privacy" }).click({ trial: true });
+  for (const size of [
+    { width: 1280, height: 720 },
+    { width: 360, height: 640 },
+  ]) {
+    await page.setViewportSize(size);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const [card, footer] = await Promise.all(
+      [status(page), page.getByRole("contentinfo")].map((part) => part.boundingBox()),
+    );
+    expect(card.y).toBeGreaterThanOrEqual(footer.y + footer.height);
+  }
   release();
   await everythingRead(page);
   await expect(page.locator(".game-row__status")).toHaveCount(0);

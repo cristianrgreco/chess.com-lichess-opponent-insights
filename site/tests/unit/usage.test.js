@@ -1,4 +1,5 @@
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
+import { blockStorage } from "./support/block-storage.js";
 
 vi.mock("@/usage/reports.js", () => ({ sendReport: vi.fn() }));
 
@@ -167,6 +168,27 @@ test("counts all of it unless it's told not to", () => {
 });
 
 test("counts nothing from a browser that asks not to be counted", async () => {
+  usage.saveIsUncounted(true);
+  await openInNewTab();
+  useEverything();
+
+  expect(sendReport).not.toHaveBeenCalled();
+});
+
+test.each([
+  ["blocks all cookies", () => blockStorage()],
+  [
+    "has no room left",
+    () =>
+      vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+        throw new DOMException("Full", "QuotaExceededError");
+      }),
+  ],
+])("counts nothing from a browser that %s, because every page would look like a new visitor", async (_, spoil) => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  spoil();
+  await openInNewTab();
+  useEverything();
   usage.saveIsUncounted(true);
   await openInNewTab();
   useEverything();

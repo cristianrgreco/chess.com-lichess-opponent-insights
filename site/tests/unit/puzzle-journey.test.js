@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 import { answerObjection, askForLine, bestLineOf, continueFrom, replyLineOf } from "@/game/lines.js";
 import { compareTrade } from "@/game/material.js";
+import { answerOf } from "@/game/moments.js";
 import { canContinueFrom, isPlayedOut, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
 import { quizOf } from "@/game/quiz.js";
 import { objectionTo, showLine, showMain, showMoment } from "@/game/view.js";
@@ -51,6 +52,12 @@ const wordsOn = ({ heading, swing = "", sentences, buttons }) => [
   ...sentences,
   ...buttons.map(({ label }) => label),
 ];
+
+function playUntilQuiet(fen, line, least) {
+  const chess = new Chess(fen);
+  line.every((san, i) => (i < least || san.includes("x")) && chess.move(san));
+  return chess.fen();
+}
 
 test("answers every legal move at every step of every puzzle, in every language", async () => {
   const problems = [];
@@ -134,7 +141,7 @@ test("shows a line after every button of every key move, in every language", asy
   expect(Array.from(pressed).sort()).toEqual(["showBest", "showNext", "showReply", "showWhatIf"]);
 }, 60_000);
 
-test("only says that you've won what the board shows, unless the win takes longer than the puzzle", () => {
+test("only says that you've won what's still won when the captures are over", () => {
   const text = createText("en");
   const claims = [];
   for (const { game, analysis, moment, quiz } of puzzles.filter(({ quiz }) => quiz.wins && quiz.line.length > 0)) {
@@ -147,14 +154,13 @@ test("only says that you've won what the board shows, unless the win takes longe
     } while (view);
     const { sentences } = describeCard(text, game, analysis, { view: { ...tried, mode: "try" }, moment, quiz });
     const [, claimed] = sentences.join(" ").match(/You’ve won (.*?)\./) ?? [];
-    const shown = [quiz.fen, game.positions[moment.ply]].map((fen) =>
-      text.language.trade(compareTrade(fen, tried.attempt.move.fen, game.side)),
-    );
-    if (claimed && moment.reason.kind !== "missesMaterial") claims.push({ id: game.id, claimed, shown });
+    const settled = playUntilQuiet(quiz.fen, answerOf(moment), Math.max(quiz.line.length, moment.reason.within ?? 0));
+    const shown = text.language.trade(compareTrade(game.positions[moment.ply], settled, game.side));
+    if (claimed) claims.push({ id: game.id, claimed, shown });
   }
 
   expect(claims.length).toBeGreaterThan(10);
-  expect(claims.filter(({ claimed, shown }) => !shown.includes(claimed))).toEqual([]);
+  expect(claims.filter(({ claimed, shown }) => shown !== claimed)).toEqual([]);
 });
 
 test("doesn't say that a piece was in danger when the reason isn't about a threat", () => {

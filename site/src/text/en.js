@@ -435,7 +435,6 @@ export default {
     teaseTheir_betterDefence: "{move} didn’t deal with your threat.",
     teaseTheir_pieceMovedIntoDanger: "Their {move} left a {piece:name} that you could take.",
     teaseTheir_pieceLeft: "Their {move} left a {piece:name} that you could take.",
-    wonPiece: "You’ve won a {piece:name}.",
     chancesWere: "Your chances:",
     next_gotAway: "You got away with {move}.",
     next_beforeSaved: "{move} got you into trouble first.",

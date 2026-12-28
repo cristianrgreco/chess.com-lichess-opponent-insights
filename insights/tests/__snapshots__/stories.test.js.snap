@@ -331,7 +331,7 @@ decided, headline: decidedOn 52
 card: whereTurned
 accuracy: 83 and 86
   you 21.Rd1 42>14 pieceMovedIntoDanger
-  they 21…Ne2+ 14>34 missesPiece
+  they 21…Ne2+ 14>34 missesMaterial
   they 29…e5+ 25>43 lostAdvantage
   you 31.Bc6 46>26 losesMaterial
   they 31…g5 26>50 missesMaterial
@@ -598,7 +598,7 @@ card: whereTurned
 accuracy: 67 and 74
   they 7…Bg4 55>81 better
   they 8…Ne5 80>95 pieceMovedIntoDanger
-* you 9.Qa4+ 95>56 missesPiece
+* you 9.Qa4+ 95>55 missesPiece
   you 10.Nxe5 56>19 pieceLeft
   they 12…O-O-O 31>59 better
   you 17.Bb5 55>31 better

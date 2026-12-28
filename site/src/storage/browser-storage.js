@@ -15,6 +15,7 @@ const reachable = (find, unsaved = new Map()) => ({
       console.log("Couldn't save in the browser", err);
     }
   },
+  isKept: (key) => !unsaved.has(key),
   readJson(key, fallback) {
     try {
       return JSON.parse(this.get(key)) ?? fallback;

@@ -1,7 +1,8 @@
 import { Chess } from "chess.js";
+import { explainMove } from "@insights/explain.js";
 import { findTemptingCapture } from "@insights/missed.js";
 import { bestLineOf, findObjection, replyLineOf } from "@/game/lines.js";
-import { arrowOf, losingMove, openingMoment, turnOf } from "@/game/moments.js";
+import { arrowOf, howItTurned, openingMoment, turnOf } from "@/game/moments.js";
 import { expectedMove, isPlayedOut, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
 import { isAllLearned, mateQuiz, nextInsight, quizOf } from "@/game/quiz.js";
 import { describeCard } from "@/text/describe-card.js";
@@ -185,15 +186,61 @@ test.each([
   [85, "letGo"],
   [65, "lostLead"],
   [50, "turned"],
-])("from %d%%, a slip that the player recovered from is called %s", (before, heading) => {
-  expect(losingMove({ isFinal: false }, { before })).toEqual(heading);
+])("from %d%%, a slip that the player recovered from is called %s, in a loss or a draw", (before, heading) => {
+  const analysis = { story: { isFinal: false } };
+
+  expect(howItTurned({ result: "lost" }, analysis, { mine: true, before })).toEqual(heading);
+  expect(howItTurned({ result: "drew" }, analysis, { mine: true, before })).toEqual(heading);
+  expect(howItTurned({ result: "drew" }, analysis, { mine: false, before })).toEqual("turned");
+});
+
+const quizAfter = (fen, san, { best, reply, side }) => {
+  const toPv = (from, line) => {
+    const chess = new Chess(from);
+    return line.split(" ").map((move) => {
+      const { from: start, to, promotion = "" } = chess.move(move);
+      return start + to + promotion;
+    });
+  };
+  const next = new Chess(fen).move(san).after;
+  const before = { cp: 0, mate: null, pv: toPv(fen, best) };
+  const after = { cp: 600, mate: null, pv: toPv(next, reply) };
+  const moment = { ply: 0, mine: side === new Chess(fen).turn(), reason: explainMove({ fen, san, before, after }) };
+  const game = { side: side === "w" ? "white" : "black", positions: [fen, next], moves: [{ san }] };
+  return quizOf(game, { chances: [50, 10, 10], moments: [moment] }, moment);
+};
+
+test("counts what the opponent took first, and what they take back", () => {
+  const { won } = quizAfter("r2q1rk1/1Qp1n1pp/p1n2p2/3p1b2/1b1P4/P1N1PPB1/1PP4P/2R1KBNR b K - 0 12", "Bxc3+", {
+    best: "Ra7 Qxa7 Nxa7 axb4 Nac6 Kf2",
+    reply: "bxc3 Qe8 Qxc7 Bg6 Kf2 Nf5",
+    side: "w",
+  });
+
+  expect(won).toEqual({ gain: [{ piece: "p", count: 1 }], price: [] });
+});
+
+test("asks for no move when a lost game ended in a position that was a draw already", async () => {
+  const { game, analysis } = await analyseRecorded("chesscom-047");
+  const positions = game.positions.with(-1, game.positions.at(-1).replace(/\d+ (\d+)$/, "100 $1"));
+
+  expect(quizOf({ ...game, positions }, analysis, null)).toBeNull();
 });
 
 test("says where a pawn promoted, whatever the reason was", async () => {
   const { game, analysis } = await analyseRecorded("chesscom-031");
   const fen = "6k1/4P1p1/7p/3p4/4n3/7P/r5P1/6K1 w - - 0 1";
   const reason = { kind: "fork", bestMoves: [], replyMoves: ["e8=Q+"], reply: "e8=Q+", replyUci: "e7e8" };
-  const quiz = { ply: 1, fen, line: ["e8=Q+"], answer: "e8=Q+", wins: reason, top: 90, isReply: true, won: null };
+  const quiz = {
+    ply: 1,
+    fen,
+    line: ["e8=Q+"],
+    answer: "e8=Q+",
+    wins: reason,
+    top: 90,
+    isReply: true,
+    won: { gain: [{ piece: "q", count: 1 }], price: [{ piece: "p", count: 1 }] },
+  };
   const [move] = movesFrom(fen, "e7");
   const view = { ...startPuzzle(quiz), mode: "try", attempt: { move, status: "judged", isGood: true, isOnLine: true } };
 

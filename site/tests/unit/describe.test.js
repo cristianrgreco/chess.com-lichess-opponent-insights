@@ -11,7 +11,7 @@ import {
   nameMove,
 } from "@/text/describe.js";
 import { bestLineOf } from "@/game/lines.js";
-import { isRepeatedByYourMiss, losingMove, slipBehindSuccess, turnOf } from "@/game/moments.js";
+import { howItTurned, isRepeatedByYourMiss, slipBehindSuccess, turnOf } from "@/game/moments.js";
 import { quizOf } from "@/game/quiz.js";
 import { showLine, showMain, showMoment, showQuiz } from "@/game/view.js";
 import { startLine } from "@/hooks/useLinePlayback.js";
@@ -303,9 +303,12 @@ test("points a winner at the biggest slip that they got away with", () => {
 });
 
 test("only says that a move decided the game when the player never got back to level", () => {
-  expect(losingMove({ isFinal: true }, { before: 88 })).toEqual("decided");
-  expect(losingMove({ isFinal: false }, { before: 88 })).toEqual("letGo");
-  expect(losingMove({ isFinal: false }, { before: 72 })).toEqual("lostLead");
+  const headingFor = (isFinal, before) =>
+    howItTurned({ result: "lost" }, { story: { isFinal } }, { mine: true, before });
+
+  expect(headingFor(true, 88)).toEqual("decided");
+  expect(headingFor(false, 88)).toEqual("letGo");
+  expect(headingFor(false, 72)).toEqual("lostLead");
 });
 
 test("a button that goes back names the place, and never gives two places the same name", () => {

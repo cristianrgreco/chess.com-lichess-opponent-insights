@@ -17,9 +17,10 @@ const onTryAgain = vi.fn();
 const heading = () => document.querySelector(".card h2");
 const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
 
-async function open(id, { evaluate = vi.fn(), ...changes } = {}) {
+async function open(id, { evaluate = vi.fn(), result, ...changes } = {}) {
   createBrowserEngine.mockReturnValue({ evaluate, stop: vi.fn() });
-  const { game, analysis } = await analyseRecorded(id);
+  const { game: recorded, analysis } = await analyseRecorded(id);
+  const game = { ...recorded, result: result ?? recorded.result };
   const view = (more) => (
     <GameView game={game} analysis={{ ...analysis, ...more }} line={null} onTryAgain={onTryAgain} />
   );
@@ -36,6 +37,27 @@ test("goes back to the story when the key move that it shows is gone", async () 
 
   expect(heading()).toHaveTextContent("Move 14 decided it");
 });
+
+test.each([
+  ["lost", 85, "Move 14 let the win go", "The move that let the win go"],
+  ["lost", 65, "Move 14 gave up your lead", "The move that gave up your lead"],
+  ["lost", 50, "Move 14 was the turning point", "The turning point"],
+  ["drew", 85, "Move 14 let the win go", "The move that let the win go"],
+  ["drew", 50, "Move 14 was the turning point", "The turning point"],
+])(
+  "a game that the player %s from %d%% says the same on the card and in the list",
+  async (result, before, title, row) => {
+    const { story, moments } = (await analyseRecorded("chesscom-031")).analysis;
+    await open("chesscom-031", {
+      result,
+      story: { ...story, isFinal: false },
+      moments: moments.map((moment) => (moment.isTurn ? { ...moment, before } : moment)),
+    });
+
+    expect(heading()).toHaveTextContent(title);
+    expect(document.querySelector(".moment--turn .moment__text")).toHaveTextContent(row);
+  },
+);
 
 test("lists the moves when asked, marks the one on the board, and goes to the one pressed", async () => {
   await open("chesscom-031");

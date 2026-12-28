@@ -4,6 +4,15 @@ import { isMine, settledMaterial } from "../../src/game.js";
 
 const isMate = (san) => san.endsWith("#");
 
+function timesWinning(chances) {
+  let isWinning = false;
+  return chances.filter((chance) => {
+    const isStart = !isWinning && chance >= 80;
+    isWinning = isStart || (isWinning && chance >= 60);
+    return isStart;
+  }).length;
+}
+
 export function checkHeadline(game, { story, chances }) {
   const { headline, turn } = story;
   if (!headline) return [];
@@ -18,15 +27,12 @@ export function checkHeadline(game, { story, chances }) {
   const isOnTime = game.ending === "time";
   const isUnexplained = ["other", "unknown"].includes(game.ending);
   const isOutForGood = turn === null || chances.slice(turn + 1).every((chance) => chance > 20);
-  const isWinning = (chance) => chance >= 80;
-  const sinceWinning = chances.slice(chances.findIndex(isWinning) + 1);
-  const isWinningAgain = sinceWinning.slice(sinceWinning.findIndex((chance) => chance < 60) + 1).some(isWinning);
   const claims = {
     aheadThenLost:
       isLost && story.isFinal && before >= 70 && untilTurn.filter((chance) => chance >= 70).length >= headline.moves,
     aheadThenLevel: isLost && before >= 70 && after >= 40 && later.some((chance) => chance >= 40),
     winningUntil: isLost && before >= 70 && after < before && chances[turn - 2] >= 60 && chances[turn - 4] >= 60,
-    winningTwice: !isWon && isWinningAgain,
+    winningTwice: !isWon && timesWinning(chances) > 1,
     winUntil: isDrawn && before >= 58 && after < before && chances[turn - 2] >= 60,
     doingWellUntil: !isWon && before >= 58 && after < before,
     levelUntil: isLost && untilTurn.every((chance) => chance > 30 && chance < 70),
@@ -85,7 +91,7 @@ export function checkReason(game, { ply, reason }) {
     pieceLeft: () => takes(reply, reason.piece) && reply.to === reason.square && reply.piece === reason.by,
     ignoredThreat: () => takes(reply, reason.piece) && reason.threat === reason.reply,
     ignoredMaterialThreat: () => reason.threat === reason.reply && isGain(reason),
-    missesPiece: () => takes(best, reason.piece),
+    missesPiece: () => takes(best, reason.piece) && isAhead(game.positions[ply], reason),
     allowsMate: () => reason.moves > 0 && (reason.moves > 1 || isMate(reason.reply)),
     missesMate: () => reason.moves > 0 && (reason.moves > 1 || isMate(reason.best)),
     fork: () => {
@@ -108,6 +114,18 @@ export function checkReason(game, { ply, reason }) {
   const isLegal = (!reason.reply || reply) && (!reason.best || best);
   const isTrue = isLegal && (checks[reason.kind]?.() ?? true);
   return isTrue ? [] : [`${san}: "${reason.kind}" isn't true`];
+}
+
+function isAhead(fen, { bestMoves, piece }) {
+  const chess = new Chess(fen);
+  const mover = chess.turn();
+  const count = (type, colour) =>
+    piecesOf(chess).filter((found) => found.type === type && found.color === colour).length;
+  const balance = () => count(piece, mover) - count(piece, opposite(mover));
+  const before = balance();
+  const quietAt = bestMoves.findIndex((san, i) => i > 0 && !san.includes("x"));
+  for (const san of bestMoves.slice(0, quietAt < 0 ? undefined : quietAt)) chess.move(san);
+  return balance() > before;
 }
 
 function isSacrifice(fen, line, { given, piece, within }) {

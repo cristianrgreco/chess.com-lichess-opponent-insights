@@ -27,7 +27,7 @@ export function pliesToTheEnd({ kind, within, moves }) {
 
 const pliesToThePoint = (reason) => (reason.kind.endsWith("Sacrifice") ? reason.within + 1 : pliesToTheEnd(reason));
 
-function untilQuiet(moves, least) {
+export function untilQuiet(moves, least) {
   let length = Math.min(least, moves.length);
   while (length < Math.min(moves.length, LONGEST_LINE) && moves[length].includes("x")) length++;
   return moves.slice(0, length);

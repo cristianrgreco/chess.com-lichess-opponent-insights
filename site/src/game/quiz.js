@@ -1,9 +1,18 @@
 import { Chess } from "chess.js";
 import { materialBalance } from "@insights/board.js";
 import { isMine } from "@insights/game.js";
-import { pliesToTheEnd, replay } from "./lines.js";
+import { pliesToTheEnd, replay, untilQuiet } from "./lines.js";
 import { compareTrade } from "./material.js";
-import { isFair, isFound, isMissedMate, isRepeatedByYourMiss, isSmall, missesSomething, turnOf } from "./moments.js";
+import {
+  answerOf,
+  isFair,
+  isFound,
+  isMissedMate,
+  isRepeatedByYourMiss,
+  isSmall,
+  missesSomething,
+  turnOf,
+} from "./moments.js";
 import { REASONS } from "./reasons.js";
 
 const STORIES_WITHOUT_A_MOVE = ["outOfTimeAhead", "resignedEven"];
@@ -14,18 +23,17 @@ const STAYS_WON = 4;
 export function quizOf(game, analysis, moment) {
   const quiz = findQuiz(game, analysis, moment);
   if (!quiz) return null;
-  return { ...quiz, last: game.moves[quiz.ply - 1]?.uci ?? null, won: winOf(game, quiz) };
+  return { ...quiz, last: game.moves[quiz.ply - 1]?.uci ?? null, won: winOf(game, quiz, moment) };
 }
 
-function winOf({ side }, { fen, line, wins, isReply = false }) {
+function winOf({ side, positions }, { fen, line, wins, isReply = false }, moment) {
   if (!wins) return null;
-  const { kind, gain, price, piece, within } = wins;
+  const { kind, within } = wins;
   const isYours = kind !== "better" && kind.startsWith("misses") !== isReply;
-  if (isYours && gain && line.length < within) return { gain, price };
-  const won = line.length > 1 ? compareTrade(fen, replay(fen, line).at(-1).fen, side) : null;
-  if (won?.gain.length > 0) return won;
-  if (isYours && gain) return { gain, price };
-  return isYours && piece && REASONS[kind].winsPiece ? { piece } : null;
+  if (!isYours && line.length < 2) return null;
+  const played = untilQuiet(answerOf(moment), Math.max(line.length, 1, (isYours && within) || 0));
+  const won = compareTrade(positions[moment.ply], replay(fen, played).at(-1).fen, side);
+  return won.gain.length > 0 ? won : null;
 }
 
 function findQuiz(game, analysis, moment) {
@@ -37,7 +45,8 @@ function findQuiz(game, analysis, moment) {
 
 function wholeGameQuiz(game, { story }) {
   const ply = game.positions.length - 1;
-  return STORIES_WITHOUT_A_MOVE.includes(story.kind) && isMine(game, ply)
+  const isOpen = isMine(game, ply) && !new Chess(game.positions[ply]).isGameOver();
+  return STORIES_WITHOUT_A_MOVE.includes(story.kind) && isOpen
     ? { ply, fen: game.positions[ply], line: [], isSafeMove: story.kind === "outOfTimeAhead" }
     : null;
 }

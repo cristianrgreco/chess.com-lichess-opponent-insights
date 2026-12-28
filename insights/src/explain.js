@@ -290,10 +290,12 @@ const listPieces = (counts) =>
     .filter(([, count]) => count > 0)
     .map(([piece, count]) => ({ piece, count }));
 
-function findMissedPiece({ best, played, missed, swing }) {
+function findMissedPiece({ best, bestLine, played, mover, missed, swing }) {
   const isPiece = best?.captured && BIG_PIECES.includes(best.captured);
   const tookItAnyway = played.captured && played.to === best?.to;
-  return isPiece && missed >= 2 && swing >= 2 && !tookItAnyway ? { kind: "missesPiece", piece: best.captured } : null;
+  if (!isPiece || missed < 2 || swing < 2 || tookItAnyway) return null;
+  const isKept = tally(bestLine, mover).won.some(({ piece }) => piece === best.captured);
+  return isKept ? { kind: "missesPiece", piece: best.captured } : null;
 }
 
 function findMissedCapture({ best, bestLine, played, missed, chanceBefore, chanceAfter }) {
