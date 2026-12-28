@@ -277,6 +277,41 @@ test.describe("on Chess.com", () => {
     expect(await bottomOf(clock)).toBeLessThanOrEqual(720);
   });
 
+  test("moves the panel's arrow clear of Chess.com's ad, only while the ad covers it", async ({ page }) => {
+    await page.goto(CHESSCOM_GAME_URL);
+    const panel = loadedPanel(page, "chesscom");
+    await expect(panel).toBeVisible();
+    const arrowAt = (place) => panel.locator(`.ca_chesscom__handle[data-chevron="${place}"]`);
+    const topOfArrow = () => panel.locator(".ca_chesscom__chevron").evaluate((el) => el.getBoundingClientRect().top);
+    const cover = (id, style) =>
+      page.evaluate(
+        ([id, style]) => {
+          const element = Object.assign(document.createElement("div"), { id });
+          element.style.cssText = `position: fixed; z-index: 1000; ${style}`;
+          document.body.append(element);
+        },
+        [id, style],
+      );
+    const uncover = (id) => page.evaluate((id) => document.getElementById(id).remove(), id);
+    const usualTop = await topOfArrow();
+
+    await finishChesscomGame(page, finishedGame("theyMissedPiece"));
+    await expect(card(page).getByRole("link")).toBeVisible();
+    expect(await topOfArrow()).toEqual(usualTop);
+
+    await cover("ad", `top: ${TOP_OF_CHESSCOMS_AD}px; right: 368px; width: 300px; height: 282px; background: #262421`);
+    await expect(arrowAt("top")).toBeVisible();
+    expect(await topOfArrow()).toEqual(20);
+    await expect(panel).toHaveScreenshot("chesscom-ad.png");
+    await uncover("ad");
+    await expect(arrowAt("middle")).toBeVisible();
+    expect(await topOfArrow()).toEqual(usualTop);
+
+    await cover("dialog", "inset: 0; background: rgb(0 0 0 / 70%)");
+    await page.waitForTimeout(500);
+    expect(await topOfArrow()).toEqual(usualTop);
+  });
+
   test("leaves the board and the button blank, and shining, while it reads the game", async ({
     page,
     serviceWorker,
