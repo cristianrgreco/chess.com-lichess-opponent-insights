@@ -1,4 +1,6 @@
-import { agreeOn, explainMove } from "../src/explain.js";
+import { analyseGame } from "../src/analysis.js";
+import { agreeOn, explainMissedWin, explainMove } from "../src/explain.js";
+import { createGame } from "../src/game.js";
 import { findTemptingCapture } from "../src/missed.js";
 
 const BEFORE_THE_SACRIFICE = "r1bqk1nr/pppnppbp/3p2p1/8/2BPP3/5N2/PPP2PPP/RNBQK2R w KQkq - 2 5";
@@ -47,10 +49,10 @@ test("finds the capture that looks good at first sight", () => {
   expect(findTemptingCapture(AFTER_CASTLING)).toBeNull();
 });
 
-const QUEENS_FACE_EACH_OTHER = "4qbk1/8/8/8/4Q3/N2P4/8/6K1 b - - 0 1";
+const QUEENS_CAN_BE_TRADED = "4qbk1/8/8/8/4Q3/N2P4/8/6K1 b - - 0 1";
 const explainTheQuietMove = (bestLine) =>
   explainMove({
-    fen: QUEENS_FACE_EACH_OTHER,
+    fen: QUEENS_CAN_BE_TRADED,
     san: "Kh8",
     before: evaluation(300, bestLine),
     after: evaluation(300, ["g1h1"]),
@@ -75,4 +77,118 @@ test("keeps nothing of a reason that the searches disagree on", () => {
   const careful = { kind: "losesMaterial", gain: [{ piece: "n", count: 1 }], price: [], within: 3, ...facts };
 
   expect(agreeOn(quick, careful)).toEqual({ kind: "better", ...facts });
+});
+
+const QUEENS_FACE_EACH_OTHER = "r1b1kb1r/pp2pppp/5n2/3p4/3q1B2/1P1B4/P1P2PPP/RN1QK2R w KQkq - 0 9";
+const UNCOVERS_THE_QUEEN = "d3b5 c8d7 b5d7 f6d7 d1d4 e7e6 e1d1 f7f6".split(" ");
+const TAKES_THE_ROOK = "d4a1 e1g1 c8d7 f1e1 a1d4 f4e5 d4c5 b1c3".split(" ");
+const missedTheQueen = {
+  fen: QUEENS_FACE_EACH_OTHER,
+  san: "Bg3",
+  before: evaluation(630, UNCOVERS_THE_QUEEN),
+  after: evaluation(530, TAKES_THE_ROOK),
+};
+
+test("knows when a move that lost something also missed a bigger win", () => {
+  expect(explainMove(missedTheQueen)).toMatchObject({ kind: "pieceLeft", piece: "r", isDiscovery: false });
+  expect(explainMissedWin(missedTheQueen)).toMatchObject({
+    kind: "missesMaterial",
+    best: "Bb5+",
+    gain: [{ piece: "q", count: 1 }],
+    isDiscovery: true,
+  });
+});
+
+test("finds a missed win that's worth less material than what was lost, because only the chances decide", () => {
+  const onlyTakingHolds = {
+    fen: "4r1k1/pp3qpp/8/3Bp3/3N4/P3P1P1/5P1P/3R1RK1 b - - 1 25",
+    san: "exd4",
+    before: evaluation(190, "f7d5 d4f5 d5f3 f5h4 f3g4 d1d5 b7b6".split(" ")),
+    after: evaluation(740, "d5f7 g8f7 d1d4 e8e7 f1d1 b7b5".split(" ")),
+  };
+
+  expect(explainMove(onlyTakingHolds)).toMatchObject({ kind: "pieceLeft", piece: "q" });
+  expect(explainMissedWin(onlyTakingHolds)).toMatchObject({ kind: "missesPiece", best: "Qxd5", piece: "b" });
+});
+
+test("has no missed win to tell when the move lost nothing", () => {
+  expect(explainMissedWin({ ...missedTheQueen, after: evaluation(20, ["e7e5", "f4e5", "d4e5", "d1e2"]) })).toBeNull();
+});
+
+test("doesn't call castling a discovered attack", () => {
+  const castles = {
+    fen: "3k4/8/8/8/8/8/8/R3K3 w Q - 0 1",
+    san: "Kf2",
+    before: evaluation(600, ["e1c1", "d8e7", "d1e1"]),
+    after: evaluation(0, ["d8e7"]),
+  };
+
+  expect(explainMove(castles)).toMatchObject({ kind: "shouldCastle", best: "O-O-O+", isDiscovery: false });
+});
+
+const BEFORE_THE_QUEENS_MEET =
+  "d2d4 g8f6 c1f4 c7c5 e2e3 d8b6 b2b3 c5d4 e3d4 d7d5 f1d3 b8c6 g1f3 c6d4 f3d4 b6d4 f4g3 d4a1";
+
+async function explainTurn({ otherwise }) {
+  const game = createGame({
+    side: "white",
+    result: "lost",
+    ending: "resignation",
+    players: { you: { rating: 1500 }, opponent: { rating: 1500 } },
+    moves: BEFORE_THE_QUEENS_MEET.split(" "),
+  });
+  const known = new Map(game.positions.map((fen) => [fen, evaluation(0, [])]));
+  known.set(game.positions[16], missedTheQueen.before);
+  known.set(game.positions[17], missedTheQueen.after);
+  known.set(game.positions[18], evaluation(-530, ["e1g1"]));
+  const engine = { evaluate: async (fen) => known.get(fen) ?? evaluation(-otherwise, []) };
+  const { moments } = await analyseGame(game, engine);
+  return moments.find(({ isTurn }) => isTurn);
+}
+
+test("tells whichever cost you more: the win that you missed, or what your move lost", async () => {
+  expect(await explainTurn({ otherwise: -250 })).toMatchObject({ ply: 16, reason: { kind: "missesMaterial" } });
+  expect(await explainTurn({ otherwise: 500 })).toMatchObject({ ply: 16, reason: { kind: "pieceLeft" } });
+});
+
+test("doesn't say that a piece has no safe square when it's only traded, or when it's a check", () => {
+  const pinnedButDefended = {
+    fen: "rn2k1nr/pbppq1pp/1p6/3P1p2/1b2P3/2NB4/PP3PPP/R1BQK1NR w KQkq - 1 8",
+    san: "Qh5+",
+    before: evaluation(-60, "g1e2 f5e4 d3c2 g8f6 e1g1 b8a6".split(" ")),
+    after: evaluation(90, "g7g6 h5d1 b4c3 b2c3 b7d5 g1h3 f5e4 c1g5".split(" ")),
+  };
+  const checkFirst = {
+    fen: "r2qk2r/ppp2ppp/2bbpn2/4Q1N1/4P3/2N5/PPP3PP/R1B1KB1R w KQkq - 3 10",
+    san: "Qd4",
+    before: evaluation(230, "e5a5 d8e7 a2a3 h7h6 g5f3".split(" ")),
+    after: evaluation(500, "d6g3 h2g3 d8d4 c1d2 e8c8 e1c1 d8d7 d2f4".split(" ")),
+  };
+
+  expect(explainMove(pinnedButDefended).kind).not.toEqual("trapped");
+  expect(explainMove(checkFirst)).toMatchObject({ kind: "allowsSacrifice", piece: "q", within: 3, isDiscovery: true });
+});
+
+test("still counts a sacrifice when a later exchange is only half done", () => {
+  const line = "d6g3 h2g3 d8d4 c1d2 e8c8 e1c1 d8d7 d2f4 d4c5 d1d7 f6d7 f1e2".split(" ");
+  const reason = explainMove({
+    fen: "r2qk2r/ppp2ppp/2bbpn2/4Q1N1/4P3/2N5/PPP3PP/R1B1KB1R w KQkq - 3 10",
+    san: "Qd4",
+    before: evaluation(230, ["e5a5"]),
+    after: evaluation(500, line),
+  });
+
+  expect(reason).toMatchObject({ kind: "allowsSacrifice", given: "b", piece: "q", within: 3 });
+});
+
+test("doesn't call it an attack on the king when the queens come off", () => {
+  const line = "e5c3 b2c3 d8d1 e1d1 e8c8 d1e2 h8e8 h1e1".split(" ");
+  const reason = explainMove({
+    fen: "r2qk2r/ppp2ppp/2n2n2/4b3/4P3/5B1P/PPP2PP1/RNBQK2R w KQkq - 1 9",
+    san: "Nc3",
+    before: evaluation(150, "d1d8 a8d8 c2c3 e8g8 e1e2".split(" ")),
+    after: evaluation(0, line),
+  });
+
+  expect(reason.kind).not.toEqual("kingAttack");
 });

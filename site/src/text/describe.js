@@ -2,8 +2,9 @@ import { moveNumber, notation } from "@insights/board.js";
 import { formatClock } from "@insights/clocks.js";
 import { hasClocks, isMine, lastClock, settledMaterial } from "@insights/game.js";
 import { LEVELS } from "@insights/story.js";
-import { isFair, isFound, howItTurned, missesSomething, slipBehindSuccess } from "../game/moments.js";
-import { REASONS, STORIES } from "../game/reasons.js";
+import { adviceOf, storyAdviceOf } from "../game/advice.js";
+import { howItTurned, isFair, isFound, missesSomething, slipBehindSuccess } from "../game/moments.js";
+import { REASONS } from "../game/reasons.js";
 import { keepMovesWhole, sentenceCase } from "./index.js";
 
 const OPENING_PLIES = 20;
@@ -79,7 +80,6 @@ export function describeReason(text, game, moment, level, { isRevealed = false }
   };
   const suffix =
     (reason.moves === 1 && "_now") ||
-    (reason.kind === "kingAttack" && reason.checks && "_checks") ||
     (kind === "better" && !reason.reply && "_noReply") ||
     (kind === "better" && isFound(game, moment) && "_found") ||
     "";
@@ -359,10 +359,10 @@ const describeAccuracies = ({ t }, { you, opponent }) => t("accuracies", { yours
 const QUICK_MOVE_SECONDS = 5;
 const TIME_TO_THINK = 60;
 
-function describeHabit({ t, tCount }, game, { ply, reason }) {
-  const { advice } = REASONS[reason.kind];
+function describeHabit({ t, tCount }, game, moment) {
+  const advice = adviceOf(game, moment);
   if (advice) return t(`next_${advice}`);
-  const { spent, clock } = game.moves[ply];
+  const { spent, clock } = game.moves[moment.ply];
   if (spent === null || spent > QUICK_MOVE_SECONDS || clock < TIME_TO_THINK) return t("next_compare");
   return tCount("next_slowDown", Math.max(1, round(spent)), { left: formatClock(clock) });
 }
@@ -370,7 +370,8 @@ function describeHabit({ t, tCount }, game, { ply, reason }) {
 export function describeAdvice(text, game, analysis) {
   const { t } = text;
   const { story, moments } = analysis;
-  if (STORIES[story.kind]) return t(`next_${STORIES[story.kind].advice}`);
+  const storyAdvice = storyAdviceOf(analysis);
+  if (storyAdvice) return t(`next_${storyAdvice}`);
   const turn = moments.find(({ isTurn }) => isTurn);
   if (turn?.mine) return describeHabit(text, game, turn);
   const slip = slipBehindSuccess(game, analysis);

@@ -26,7 +26,7 @@ An engine is anything with `evaluate(fen, nodes, onLooked)` that resolves to `{ 
 
 ## Tests
 
-`npm test` needs no engine. `tests/fixtures/games.json` has real public games without names, dates or IDs, and `engine-answers.json` has the engine's recorded answers for 60 of them.
+`npm test` needs no engine. `tests/fixtures/games.json` has real public games without names, dates or IDs, and `engine-answers.json` has the engine's recorded answers for 62 of them.
 
 - `stories.test.js` compares each recorded game with its snapshot. Read every changed line before updating them with `npx vitest run -u`.
 - It also replays every claim on the board: the piece is there, the capture is legal, the mate is real. Add a check to `tests/support/truth.js` for each new reason.
