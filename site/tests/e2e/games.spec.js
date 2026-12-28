@@ -11,7 +11,7 @@ import {
 } from "./player-games.js";
 import { answerOnlyTheStory } from "./recorded-engine.js";
 
-const boardsAsking = (page) => page.locator(".player-pill__squares--asking");
+const boardsAsking = (page) => page.locator(".username__squares--asking");
 
 test("lists a player's games, and opens one", async ({ page }) => {
   await showGames(page, LISTED);
@@ -172,7 +172,7 @@ test("offers to add the site that the player hasn't named", async ({ page }) => 
   await rememberPlayer(page);
   await page.goto("/games");
 
-  await expect(page.locator(".player-pill", { hasText: "Chess.com" })).toHaveText("Chess.com somebody");
+  await expect(page.locator(".username", { hasText: "Chess.com" })).toHaveText("Chess.com somebody");
   await expect(page.getByRole("link", { name: "Add your Chess.com games" })).toHaveCount(0);
   await page.getByRole("link", { name: "Add your Lichess games" }).click();
 
@@ -334,6 +334,7 @@ test("forgets everything when asked, apart from not counting the visits", async 
   await expect(page.getByText("This browser isn’t counted.")).toBeVisible();
 
   await page.getByRole("button", { name: "Forget everything on this device" }).click();
+  await page.getByRole("button", { name: "Forget everything", exact: true }).click();
 
   await expect(page.getByText("This browser has forgotten your usernames")).toBeVisible();
   await expect(page.getByRole("link", { name: "Your games" })).toHaveCount(0);

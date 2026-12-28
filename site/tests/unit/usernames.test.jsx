@@ -1,24 +1,24 @@
 import { fireEvent } from "@testing-library/react";
-import { PlayerPills } from "@/components/PlayerPills.jsx";
+import { Usernames } from "@/components/Usernames.jsx";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 
-const pills = (...asking) => <PlayerPills usernames={{ chesscom: "somebody" }} asking={new Set(asking)} />;
-const board = () => document.querySelector(".player-pill__squares");
+const usernames = (...asking) => <Usernames usernames={{ chesscom: "somebody" }} asking={new Set(asking)} />;
+const board = () => document.querySelector(".username__squares");
 const NAME_IN_JSDOM = "webkitAnimationIteration";
 const endTurn = () => fireEvent(board(), new Event(NAME_IN_JSDOM, { bubbles: true }));
-const TURNING = "player-pill__squares--turning";
+const TURNING = "username__squares--turning";
 
 test("finishes the board's turn after the site has answered", () => {
-  const { rerender } = renderInEnglish(pills("chesscom"));
+  const { rerender } = renderInEnglish(usernames("chesscom"));
   expect(board()).toHaveClass(TURNING);
   endTurn();
   expect(board()).toHaveClass(TURNING);
 
-  rerender(pills());
+  rerender(usernames());
   expect(board()).toHaveClass(TURNING);
   endTurn();
   expect(board()).not.toHaveClass(TURNING);
 
-  rerender(pills("chesscom"));
+  rerender(usernames("chesscom"));
   expect(board()).toHaveClass(TURNING);
 });

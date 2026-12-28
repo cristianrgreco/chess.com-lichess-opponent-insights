@@ -1,0 +1,52 @@
+---
+name: show-before-after
+description: Make a before/after page of a change to the panels, the after-game card or the website, from the real interface, and give the user its link. Use before building any change that players would see, when asked for a design, a mockup, options or a comparison, and again when the design changes.
+---
+
+# Show a change before and after
+
+The user decides by looking, so show the change before you build it properly: a rough version in the worktree is enough. `capture.mjs` takes the same picture of `origin/main` and of your code, in every look, and makes the page. It takes about 30 seconds.
+
+## 1. Try the change in the code
+
+Edit the real components and styles. Keep it rough, with no tests yet. For more than one option, commit each on its own, and note the commits. `npm ci` has to have run in `site`, `insights` and `extensions/chrome`.
+
+## 2. Say what to show
+
+```bash
+node .claude/skills/show-before-after/capture.mjs start "$CLAUDE_JOB_DIR/tmp/<name>"
+```
+
+Any folder outside the repo will do. It writes two scene files there, `website.spec.mjs` and `extension.spec.mjs`. Delete the one that you don't need. If the website and the extension's card both have the part that changes, keep both, and say why if only one should change.
+
+A scene is a Playwright test. It gets the website to the right moment with `openGame("chesscom-031")` or `openList()`, or the extension with `game.open("whereTurned")` and `game.finish()`, and then takes one of these:
+
+- `shoot(target, name)`: a picture of a locator, or of the whole window with `page`. A scene can take several, each with its own name. The names are the page's headings.
+- `record(action, target, name)`: a video of what `action` does, at its real speed. Use it for anything that moves or changes. Only what's in the window gets recorded, so scroll there first. The videos have fewer pixels than the pictures, so take a picture too when the text matters.
+
+The recorded games are in `insights/tests/fixtures`, and the extension's kinds of game in `extensions/chrome/tests/finished-games.js`. `game.panel` and `game.card` are the extension's parts. For anything else, look at how the e2e tests get there: every fixture of theirs works in a scene too.
+
+Choose the game where the change is hardest: the longest text, the most rows.
+
+## 3. Take the pictures
+
+```bash
+node .claude/skills/show-before-after/capture.mjs <folder> --title "Two to four words" --about "One sentence on what changes."
+```
+
+- `--quick` takes only dark mode in English, for while you're still trying things.
+- `--side "Rounder=<commit>"` replaces "After" with a side of that name, as often as you like. `--side "Rounder="` is the code in the worktree.
+
+It prints each part that differs and the sizes, in English and Russian. Read that before the pictures: **"No difference found" means that the scene doesn't show the change**, and a part that you didn't expect is a side effect. Then look at a few of the pictures yourself, with the Russian ones among them.
+
+## 4. Give the user the page
+
+Publish the files in `<folder>/page` as an artifact with `publish_files`, and give the user the link. The page already follows the rules for artifacts. Say in your message what to decide, in a sentence or two, and not on the page. When the design changes, capture again and update the same artifact, with `mode: "replace"`.
+
+Build it once they agree. If what you built differs from the page, say so.
+
+## Good to know
+
+- The scenes run in Playwright's Chromium with recorded games and lookups, so nothing is sent and no game is needed. On the real sites, other things can be in the way, such as Chess.com's ads: see `check-real-sites`.
+- To let the user click through it themselves, use `try-website-in-brave` or `try-extension-in-brave`.
+- To compare something else, such as the social previews, add it to `playwright.config.mjs` as a place rather than writing a page by hand.

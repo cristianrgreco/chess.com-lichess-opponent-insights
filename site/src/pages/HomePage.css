@@ -24,7 +24,7 @@ main:has(> .home) + .footer {
 }
 
 .home h1 {
-  font-size: clamp(2.5rem, 1.9rem + 2.6vw, 3.75rem);
+  font-size: clamp(2.5rem, 1.2rem + 3.6vw, 3.75rem);
 }
 
 .home h2 {
@@ -62,6 +62,7 @@ main:has(> .home) + .footer {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  container-type: inline-size;
 }
 
 .home__examples--waiting {
@@ -80,7 +81,7 @@ main:has(> .home) + .footer {
 
 .example {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
+  grid-template-columns: 108px minmax(0, 1fr);
   gap: 14px;
   align-items: center;
   border-radius: 7px;
@@ -112,15 +113,31 @@ main:has(> .home) + .footer {
 .example__words .good,
 .example__words .bad {
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .example__more {
   margin-top: 6px;
 }
 
+.example__go {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+
+.example__go .arrow-sign {
+  margin: 0;
+  color: var(--faint);
+}
+
+.example:hover .example__go .arrow-sign {
+  color: var(--ink);
+}
+
 .example--main {
   grid-column: 1 / -1;
-  grid-template-columns: minmax(0, 58%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 56%) minmax(0, 1fr);
   gap: 24px;
 }
 
@@ -129,7 +146,7 @@ main:has(> .home) + .footer {
 }
 
 .example--main .example__words > b {
-  font-size: 1.625rem;
+  font-size: clamp(1.0625rem, 5cqi, 1.625rem);
   font-weight: 800;
   line-height: 1.12;
 }
@@ -138,6 +155,32 @@ main:has(> .home) + .footer {
   color: var(--ink);
   font-size: var(--font-size-lead);
   line-height: 1.45;
+}
+
+@container (width < 517px) {
+  .home__boards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .example--main {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+}
+
+@media (width < 500px) {
+  .example.example--main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .example--main .example__words {
+    gap: 10px;
+  }
+
+  .example.example--main .example__words > b {
+    font-size: 1.625rem;
+  }
 }
 
 .home__section {
@@ -173,10 +216,11 @@ main:has(> .home) + .footer {
 }
 
 .step__picture {
+  container-type: inline-size;
   display: flex;
   gap: 18px;
   align-items: center;
-  height: 148px;
+  min-height: 148px;
   margin-bottom: 10px;
   border-radius: 8px;
   padding: 14px;
@@ -186,7 +230,7 @@ main:has(> .home) + .footer {
 .step__picture .board,
 .step-board {
   flex: none;
-  width: 120px;
+  width: min(120px, 36cqi);
 }
 
 .step-board {
@@ -223,7 +267,7 @@ main:has(> .home) + .footer {
 
 .step__words b {
   color: var(--ink);
-  font-size: var(--font-size-lead);
+  font-size: clamp(0.8125rem, 6cqi, var(--font-size-lead));
   text-wrap: balance;
 }
 
@@ -253,6 +297,12 @@ main:has(> .home) + .footer {
 
 .step__habits .pattern:hover {
   background: var(--card);
+}
+
+@container (width < 270px) {
+  .step__habits .pattern__count {
+    display: none;
+  }
 }
 
 .home__extension {

@@ -9,12 +9,41 @@ const overflowing = (page) =>
       .map(({ tagName, className }) => `${tagName} ${className}`),
   );
 
+const tooTall = (elements) =>
+  elements.evaluateAll((all) =>
+    all.filter(({ scrollHeight, clientHeight }) => scrollHeight > clientHeight).map(({ textContent }) => textContent),
+  );
+
 for (const { lang, locale, looked } of [
   { lang: "en", locale: "en-GB", looked: "12.34" },
   { lang: "ru", locale: "ru-RU", looked: "12,34" },
 ]) {
   test.describe(`in ${lang}`, () => {
     test.use({ locale });
+
+    test("fits the about and privacy pages at every width", async ({ page }) => {
+      for (const path of ["/about", "/privacy"]) {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        for (const width of [320, 360, 390, 430, 768, 1280]) {
+          await page.setViewportSize({ width, height: 800 });
+          expect(await overflowing(page), `${path} at ${width}`).toEqual([]);
+        }
+      }
+    });
+
+    test("fits the home page at every width", async ({ page }) => {
+      await page.goto("/");
+      await expect(page.locator(".example")).toHaveCount(3);
+      await page.evaluate(() => document.fonts.ready);
+
+      for (const width of [320, 340, 360, 430, 500, 768, 900, 1024, 1100, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await overflowing(page), `at ${width}`).toEqual([]);
+        expect(await tooTall(page.locator(".step__picture")), `at ${width}`).toEqual([]);
+      }
+    });
 
     for (const id of ["chesscom-031", "chesscom-047", "chesscom-062", "lichess-113"]) {
       test(`fits ${id} at every width`, async ({ page }) => {

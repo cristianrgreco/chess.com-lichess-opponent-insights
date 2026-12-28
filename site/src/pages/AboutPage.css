@@ -6,6 +6,25 @@
   font-size: var(--font-size-lead);
 }
 
+@media (width < 460px) {
+  .about h1 {
+    font-size: 6.9vw;
+  }
+}
+
+.privacy__warning,
+.about .privacy__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.about .privacy__facts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .about section {
   display: flex;
   flex-direction: column;

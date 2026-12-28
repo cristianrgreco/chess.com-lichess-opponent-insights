@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Arrow } from "@/components/Arrow.jsx";
 import { Board } from "@/components/Board.jsx";
 import { Card } from "@/components/Card.jsx";
 import { GameFrame, Position } from "@/components/GameFrame.jsx";
@@ -271,6 +272,7 @@ function Summary({ session: { done, startAgain }, puzzles }) {
                 <b className={TONES[result]}>{t(`practice_${result}`)}</b>
                 <span>{describeOpponent(text, game)}</span>
               </span>
+              <Arrow />
             </Link>
           </li>
         ))}

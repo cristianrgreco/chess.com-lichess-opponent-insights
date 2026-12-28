@@ -6,15 +6,8 @@ if [[ $# -lt 1 || $# -gt 2 ]]; then
   exit 2
 fi
 
-start=$1
-end=${2:-now}
-query="$(dirname "$0")/../check-production/insights.sh"
 export LOG_FUNCTION=chess-analytics-site-prod-receiveReport
-
-show() {
-  printf '\n== %s\n%s\n' "$1" "$2"
-  "$query" "$start" "$end" "$3" | column -t -s $'\t'
-}
+source "$(dirname "$0")/../check-production/show-queries.sh" "$@"
 
 show "Visitors each day" "day, visitors, new, first this week, first this month, on a phone, with the extension" \
   'filter event = "visit" | stats count(*), sum(isNew), sum(isFirstThisWeek), sum(isFirstThisMonth), sum(isPhone), sum(hasExtension) by bin(1d) as day | sort day'
@@ -52,3 +45,4 @@ show "Explanations, by kind" "kind, answers, useful" \
   'filter event = "feedback" | stats count(*) as n, sum(isUseful) by kind | sort n desc'
 show "What wasn't useful, newest first" "when, kind, position, explanation, reasons, move, note" \
   'filter event = "feedback" and isUseful = 0 | sort @timestamp desc | display @timestamp, kind, position, sentence, reasons, move, note | limit 40'
+show_all

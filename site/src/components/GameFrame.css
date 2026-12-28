@@ -49,6 +49,12 @@
   order: 9;
 }
 
+@media (width < 900px) {
+  .next-game {
+    order: 7;
+  }
+}
+
 .game__position {
   display: grid;
   grid-template-columns: 10px minmax(0, 1fr);

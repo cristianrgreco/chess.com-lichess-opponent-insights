@@ -17,26 +17,25 @@ import {
 export function describeCard(text, game, analysis, options) {
   const { view, moment, quiz, reply, isRevealed, objection = null, canContinue = false } = options;
   const { isElsewhere = false, onward = null, failure = null } = options;
-  if (failure) return describeFailure(text, failure);
+  const back = describeWayBack(text, game, moment);
+  if (failure) return { ...describeFailure(text, failure), link: back };
   const whatIf = objection && {
     action: "showWhatIf",
     label: text.t("whatIf", { move: nameMove(objection.start + 1, objection.tempting.san) }),
   };
   if (view.mode === "line") {
-    const lineCard = withButton(describeLine(text, game, analysis, view, moment), whatIf);
+    const lineCard = withButton({ ...describeLine(text, game, analysis, view, moment), link: back }, whatIf);
     return view.line.kind === "reply" ? lineCard : withButton(lineCard, onward);
   }
   if (view.mode === "try") {
-    const quizCard = describeQuiz(text, game, analysis, view);
+    const quizCard = { ...describeQuiz(text, game, analysis, view), link: back };
     const next = canContinue && { action: "showNext", label: text.t("showNext") };
     const card = withButton(withButton(withoutTakingBack(quizCard, view), whatIf), next);
     if (!onward || !isSolved(view)) return card;
     return withButton({ ...card, buttons: card.buttons.map((button) => ({ ...button, isMain: false })) }, onward);
   }
   const buttons = momentButtons(text, game, moment, quiz, reply);
-  const wayBack = isElsewhere
-    ? { action: "backToMoment", label: text.t("backTo", { move: moveName(game, moment.ply) }) }
-    : null;
+  const wayBack = isElsewhere ? back : null;
   if (view.selected === null) {
     return { ...describeDecision(text, game, analysis, { isRevealed }), buttons, link: wayBack };
   }
@@ -54,12 +53,16 @@ export function describeCard(text, game, analysis, options) {
 
 export function describeOnward({ t }, insight, next) {
   if (insight) {
-    return { action: "nextInsight", label: t("nextInsight", { number: moveNumber(insight.ply) }), isMain: true };
+    const label = t("nextInsight", { number: moveNumber(insight.ply) });
+    return { action: "nextInsight", label, isMain: true, isOnward: true };
   }
-  return next && { action: "nextGame", label: t("nextGame"), isMain: true };
+  return next && { action: "nextGame", label: t("nextGame"), isMain: true, isOnward: true };
 }
 
-const backToGame = (t) => ({ action: "backToMoment", label: t("backToGame") });
+const describeWayBack = ({ t }, game, moment) => ({
+  action: "backToMoment",
+  label: moment ? t("backTo", { move: moveName(game, moment.ply) }) : t("backToGame"),
+});
 
 const withoutTakingBack = (card, view) =>
   isSolved(view) ? { ...card, buttons: card.buttons.filter(({ action }) => action !== "takeBack") } : card;
@@ -108,7 +111,6 @@ export function describeLine(text, game, analysis, { line }, moment) {
         }),
       ],
       buttons: [],
-      link: backToGame(t),
     };
   }
   const isReply = line.kind === "reply";
@@ -121,7 +123,6 @@ export function describeLine(text, game, analysis, { line }, moment) {
       t(`${isReply ? "replyLine" : "bestLine"}${suffix}`, { moves, chance: Math.round(line.chance) }),
     ].filter(Boolean),
     buttons: [],
-    link: backToGame(t),
   };
 }
 
@@ -154,13 +155,11 @@ const describeFailure = ({ t }, { action, problem }) => ({
   heading: t(`problem_${problem}`),
   sentences: [t(`problem_${problem}Why`)],
   buttons: problem === "download" ? [{ action, label: t("tryRequestAgain"), isMain: true }] : [],
-  link: backToGame(t),
 });
 
 function describeQuiz(text, game, analysis, view) {
   const { t } = text;
   const { quiz, step, attempt, isShown } = view;
-  const back = backToGame(t);
   if (!attempt) {
     const canShow = expectedMove(view) !== null && !isShown;
     return {
@@ -169,12 +168,10 @@ function describeQuiz(text, game, analysis, view) {
       isGood: true,
       sentences: isShown ? describeAnswer(text, game, analysis, view) : describeTask(text, view),
       buttons: canShow ? [{ action: "showAnswer", label: t("showMe") }] : [],
-      link: back,
     };
   }
   const { move, status, problem } = attempt;
-  if (status === "checking")
-    return { heading: t("thinking", { move: move.san }), sentences: [], buttons: [], link: back };
+  if (status === "checking") return { heading: t("thinking", { move: move.san }), sentences: [], buttons: [] };
   if (status === "failed") return describeFailure(text, { action: "checkAgain", problem });
   if (attempt.isOnLine && !isPlayedOut(view)) {
     return {
@@ -183,7 +180,6 @@ function describeQuiz(text, game, analysis, view) {
       verdict: "good",
       sentences: [t("theyAnswer", { reply: attempt.reply })],
       buttons: [],
-      link: back,
     };
   }
   if (attempt.isOnLine) {
@@ -194,7 +190,6 @@ function describeQuiz(text, game, analysis, view) {
       verdict: "good",
       sentences: [describeWin(text, analysis, view)],
       buttons: [{ action: "startAgain", label: t("startAgain") }],
-      link: back,
     };
   }
   const takeBack = { action: "takeBack", label: t("takeBack"), isMain: !attempt.isGood };
@@ -202,7 +197,6 @@ function describeQuiz(text, game, analysis, view) {
     ...describeVerdict(text, analysis, view),
     verdict: attempt.isGood ? "good" : "bad",
     buttons: [takeBack],
-    link: back,
   };
 }
 
@@ -210,6 +204,7 @@ const nextPuzzle = (t, isLast) => ({
   action: "next",
   label: t(isLast ? "practiceFinish" : "practiceNext"),
   isMain: true,
+  isOnward: !isLast,
 });
 
 export function describePracticeCard(text, game, analysis, options) {
@@ -223,7 +218,6 @@ export function describePracticeCard(text, game, analysis, options) {
   const next = canContinue && !failure && { action: "showNext", label: t("showNext") };
   return {
     ...card,
-    link: null,
     sentences: isStart ? [describeReason(text, game, moment, analysis.level), ...card.sentences] : card.sentences,
     buttons: isDone
       ? [nextPuzzle(t, isLast), next, ...others].filter(Boolean)
@@ -234,7 +228,6 @@ export function describePracticeCard(text, game, analysis, options) {
 export const describePracticeLine = (text, game, analysis, line, isLast) => ({
   ...describeLine(text, game, analysis, { line }, null),
   buttons: [nextPuzzle(text.t, isLast)],
-  link: null,
 });
 
 function describeWin(text, analysis, { quiz, attempt }) {
