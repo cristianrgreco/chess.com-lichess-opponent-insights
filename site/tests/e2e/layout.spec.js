@@ -9,12 +9,29 @@ const overflowing = (page) =>
       .map(({ tagName, className }) => `${tagName} ${className}`),
   );
 
+const tooTall = (elements) =>
+  elements.evaluateAll((all) =>
+    all.filter(({ scrollHeight, clientHeight }) => scrollHeight > clientHeight).map(({ textContent }) => textContent),
+  );
+
 for (const { lang, locale, looked } of [
   { lang: "en", locale: "en-GB", looked: "12.34" },
   { lang: "ru", locale: "ru-RU", looked: "12,34" },
 ]) {
   test.describe(`in ${lang}`, () => {
     test.use({ locale });
+
+    test("fits the home page at every width", async ({ page }) => {
+      await page.goto("/");
+      await expect(page.locator(".example")).toHaveCount(3);
+      await page.evaluate(() => document.fonts.ready);
+
+      for (const width of [320, 340, 360, 430, 500, 768, 900, 1024, 1100, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await overflowing(page), `at ${width}`).toEqual([]);
+        expect(await tooTall(page.locator(".step__picture")), `at ${width}`).toEqual([]);
+      }
+    });
 
     for (const id of ["chesscom-031", "chesscom-047", "chesscom-062", "lichess-113"]) {
       test(`fits ${id} at every width`, async ({ page }) => {
