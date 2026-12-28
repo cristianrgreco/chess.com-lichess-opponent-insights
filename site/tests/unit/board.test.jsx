@@ -1,3 +1,4 @@
+import { screen } from "@testing-library/react";
 import { Board } from "@/components/Board.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { renderInEnglish } from "./support/render-in-english.jsx";
@@ -12,6 +13,14 @@ test.each([
 
   expect(container.querySelector(".board__files")).toHaveTextContent(files);
   expect(container.querySelector(".board__ranks")).toHaveTextContent(ranks);
+});
+
+test("is only a picture for screen readers when it has a name", () => {
+  const { rerender } = renderInEnglish(<Board fen={EMPTY} label="" />);
+  expect(screen.queryByRole("img")).toBeNull();
+
+  rerender(<Board fen={EMPTY} label="After 13.Qa4" />);
+  expect(screen.getByRole("img", { name: "After 13.Qa4" })).toBeVisible();
 });
 
 test("brings its pieces along, so that it never shows without them", () => {

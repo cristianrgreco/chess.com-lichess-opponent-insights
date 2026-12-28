@@ -4,7 +4,7 @@ import ru from "./ru.js";
 export const LANGUAGES = { en, ru };
 const DEFAULT_LANGUAGE = "en";
 const PLACEHOLDER = /\{(\w+)(?::(\w+))?\}/g;
-const BREAKS_IN_MOVES = /…(?=[A-Za-z])|O-(?=O)/g;
+const UNWANTED_BREAKS = /…(?=[A-Za-z])|O-(?=O)|(?<=\d)-(?=[а-я])/g;
 const WORD_JOINER = "\u2060";
 
 const codeOf = (language) => language.toLowerCase().split("-")[0];
@@ -24,7 +24,7 @@ export const otherLanguages = (current, languages = navigator.languages) =>
     (code) => code !== current && (code === detectLanguage(languages) || languages.map(codeOf).includes(code)),
   );
 
-export const keepMovesWhole = (text) => text.replace(BREAKS_IN_MOVES, `$&${WORD_JOINER}`);
+export const keepWhole = (text) => text.replace(UNWANTED_BREAKS, `$&${WORD_JOINER}`);
 
 export function createText(code) {
   const language = LANGUAGES[code];
@@ -38,7 +38,7 @@ export function createText(code) {
       if (value === undefined || value === null) throw new Error(`${key} needs ${name}${form ? `:${form}` : ""}`);
       return String(value);
     });
-    return keepMovesWhole(message);
+    return keepWhole(message);
   }
   const tCount = (key, count, params = {}) => t(`${key}_${plurals.select(count)}`, { count, ...params });
 

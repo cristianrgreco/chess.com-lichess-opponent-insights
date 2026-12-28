@@ -90,63 +90,69 @@
     "stacked": false
   },
   {
-    "title": "It came down to move 6",
-    "text": "They were already threatening Bxg4, which wins a knight for a pawn. 6.exd5 didn’t stop it.",
-    "button": "See move 6",
+    "title": "In control from move 17",
+    "text": "You were already threatening Ne4, which wins a bishop for a pawn. 17…⁠Rf3 didn’t stop it.",
+    "button": "See how it went",
     "stacked": true
   },
   {
-    "title": "Move 11 opened the door",
-    "text": "They were already threatening f4, which wins a bishop for a pawn. 11.a5 didn’t stop it.",
-    "button": "See move 11",
-    "stacked": true
-  },
-  {
-    "title": "Down to 16%, and you still won",
-    "text": "Their 22…⁠Bd5 allows 23.Ne7+, which attacks their king and bishop at the same time.",
-    "button": "See move 22",
-    "stacked": false
-  },
-  {
-    "title": "Down to 4%, and you still won",
-    "text": "You were already threatening Nxd5, taking their bishop. 26.Rfb1 didn’t stop it.",
-    "button": "See move 26",
-    "stacked": false
-  },
-  {
-    "title": "In control from move 10",
-    "text": "You were already threatening Nxd7, taking their knight. 10…⁠Bf5 didn’t stop it.",
+    "title": "Your chance came on move 10",
+    "text": "You could have given up a piece to win their queen within 2 moves. You played 10…⁠Ng4.",
     "button": "See move 10",
+    "stacked": true
+  },
+  {
+    "title": "In control from move 11",
+    "text": "Their 11.Ne2 allows 11…⁠fxe4, which attacks their queen and bishop at the same time.",
+    "button": "See how it went",
     "stacked": false
   },
   {
-    "title": "You were doing well until move 9",
-    "text": "9…⁠h6 was better than 9…⁠Bxg5. It attacks their knight, so they have to react.",
-    "button": "See move 9",
+    "title": "Chances fell to 8%, and you saved a draw",
+    "text": "Their 29…⁠Qxc2 lets you save the game with endless checks, starting with 30.Qb6+.",
+    "button": "See how it went",
     "stacked": false
   },
   {
-    "title": "You were winning until move 9",
-    "text": "They were already threatening Qxe4+, which wins material. 9.b3 didn’t stop it.",
-    "button": "See move 9",
+    "title": "It came down to move 14",
+    "text": "They were already threatening cxd6, which wins a pawn. 14…⁠O-⁠O didn’t stop it.",
+    "button": "See move 14",
     "stacked": false
   },
   {
-    "title": "You were doing well until move 7",
-    "text": "Taking with the bishop, 7…⁠Bxc2, was better than taking with the knight.",
-    "button": "See move 7",
+    "title": "You were winning until move 14",
+    "text": "They were already threatening Bg5+, which wins a queen. 14…⁠d6 didn’t stop it.",
+    "button": "See move 14",
     "stacked": false
   },
   {
-    "title": "You were doing well until move 19",
-    "text": "19.Nxh6 puts your knight where the knight can take it.",
-    "button": "See move 19",
+    "title": "Chances fell to 16%, and you saved a draw",
+    "text": "25.a4 was their slip, and you found the best answer, 25…⁠bxa4.",
+    "button": "See how it went",
     "stacked": false
   },
   {
-    "title": "You were doing well until move 11",
-    "text": "11…⁠Bxh2+ puts your bishop where the king can take it.",
-    "button": "See move 11",
+    "title": "Chances fell to 4%, and you saved a draw",
+    "text": "68…⁠g3 let their advantage go, and the game was level again.",
+    "button": "See how it went",
+    "stacked": false
+  },
+  {
+    "title": "Ahead for 25 moves, level after move 27",
+    "text": "You put your rook on e7, where their king could take it.",
+    "button": "See move 27",
+    "stacked": false
+  },
+  {
+    "title": "Ahead for 13 moves, level after move 36",
+    "text": "They were already threatening Rxc5, taking your knight. 36.b3 didn’t stop it.",
+    "button": "See move 36",
+    "stacked": false
+  },
+  {
+    "title": "Ahead for 5 moves, lost on move 21",
+    "text": "They were already threatening Qxb1+, taking your rook. 21.Qa5 didn’t stop it.",
+    "button": "See move 21",
     "stacked": false
   }
 ]

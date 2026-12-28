@@ -7,7 +7,14 @@
 }
 
 .usernames > a:last-child {
+  position: relative;
   flex: none;
+}
+
+.usernames > a:last-child::before {
+  position: absolute;
+  inset: -10px 0;
+  content: "";
 }
 
 .username {
@@ -78,5 +85,20 @@
     flex: 0 1 auto;
     flex-wrap: nowrap;
     min-width: 0;
+  }
+}
+
+@media (width < 700px) {
+  .usernames {
+    display: contents;
+  }
+
+  .usernames > * {
+    order: 2;
+  }
+
+  .usernames > a:last-child {
+    order: 1;
+    margin-left: auto;
   }
 }

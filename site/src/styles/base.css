@@ -89,6 +89,10 @@ progress::-moz-progress-bar {
   outline-offset: 2px;
 }
 
+main:focus {
+  outline: none;
+}
+
 .good {
   color: var(--good);
 }

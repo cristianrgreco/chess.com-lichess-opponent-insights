@@ -1,5 +1,6 @@
 import { clockTime, percent, secondsPerMove } from "@/shared/format.js";
 import { t, tCount } from "@/shared/i18n.js";
+import { UNKNOWN_OPENING } from "@/shared/opening-name.js";
 
 const MIN_GAMES = 10;
 const MIN_LOSSES = 10;
@@ -13,29 +14,24 @@ const insight = (tone, text, detail) => ({ tone, text, detail });
 
 export function findInsights(summary, gameType) {
   if (summary.games < MIN_GAMES) {
-    return { form: null, results: null, openings: null, endings: null, clock: null };
+    return { rating: null, results: null, openings: null, endings: null, clock: null };
   }
+  const rating = findRating(summary);
   return {
-    form: findForm(summary),
-    results: findRating(summary),
+    rating,
+    results: rating ?? findDraws(summary),
     openings: findOpening(summary),
     endings: findEnding(summary, gameType),
     clock: findClock(summary),
   };
 }
 
-function findForm({ streak, tilt }) {
-  if (streak === null) return null;
-  if (tilt) return insight("down", t("onTilt"), tCount("lostInARow", -streak));
-  if (streak <= -2) return insight("down", t("outOfForm"), tCount("lostInARow", -streak));
-  if (streak >= 3) return insight("up", t("inForm"), tCount("wonInARow", streak));
-  return null;
+function findDraws({ draw, games }) {
+  return insight("note", t(draw / games < 0.1 ? "rarelyDraws" : "oftenDraws"), tCount("countOfGames", games, draw));
 }
 
-function findRating({ rating, peak, draw, games }) {
-  if (rating === null || peak === null) {
-    return insight("note", t(draw / games < 0.1 ? "rarelyDraws" : "oftenDraws"), tCount("countOfGames", games, draw));
-  }
+function findRating({ rating, peak }) {
+  if (rating === null || peak === null) return null;
   const gap = peak - rating;
   if (gap <= 20) return insight("up", t("atTheirBest"), t("bestRating", peak));
   if (gap < 100) return insight("note", t("closeToTheirBest"), t("belowPeak", gap));
@@ -44,7 +40,7 @@ function findRating({ rating, peak, draw, games }) {
 
 function findOpening({ openings, winRate, games }) {
   const rate = (opening) => opening.win / opening.games;
-  const common = openings.filter((opening) => opening.games >= MIN_GAMES_IN_AN_OPENING);
+  const common = openings.filter(({ games, name }) => games >= MIN_GAMES_IN_AN_OPENING && name !== UNKNOWN_OPENING);
   if (!common.length) return null;
 
   const best = common.reduce((a, b) => (rate(b) > rate(a) ? b : a));
@@ -64,7 +60,7 @@ function findEnding({ losses, lose }, gameType) {
   if (time >= NOTABLE_SHARE_OF_LOSSES_ON_TIME[gameType]) {
     return insight("down", t("losesOnTime"), t("shareOfLosses", percent(time)));
   }
-  if (resign >= 0.5) return insight("note", t("resignsLostGames"), t("shareOfLosses", percent(resign)));
+  if (resign > 0.5) return insight("note", t("resignsLostGames"), t("shareOfLosses", percent(resign)));
   if (mate >= 0.4) return insight("note", t("playsUntilMate"), t("shareOfLosses", percent(mate)));
   return null;
 }

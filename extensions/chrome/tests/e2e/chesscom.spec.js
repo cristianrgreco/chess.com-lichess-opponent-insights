@@ -12,6 +12,7 @@ import {
   updateExtension,
 } from "./fixtures.js";
 import {
+  chartColours,
   expectNothingMoved,
   lowestTextContrast,
   pauseAnimations,
@@ -68,6 +69,18 @@ test("shows insights about the opponent", async ({ page }) => {
   await expect(page).toHaveScreenshot("panel.png");
 });
 
+test("keeps the colours of its charts in Windows' high-contrast mode", async ({ page }) => {
+  await page.goto(CHESSCOM_GAME_URL);
+  const panel = panelWithInsights(page);
+  await expect(panel).toBeVisible();
+  const usual = await chartColours(panel);
+  expect(new Set(usual).size).toBeGreaterThan(5);
+
+  await page.emulateMedia({ forcedColors: "active" });
+
+  expect(await chartColours(panel)).toEqual(usual);
+});
+
 test.describe("themes", () => {
   test("follows Chess.com's light theme", async ({ page }) => {
     await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
@@ -100,6 +113,18 @@ test.describe("themes", () => {
 });
 
 test.describe("window sizes", () => {
+  test("fits every window from 720px tall without scrolling", async ({ page }) => {
+    await page.goto(CHESSCOM_GAME_URL);
+    const content = panelWithInsights(page).locator(".ca_chesscom__content");
+    await expect(content).toBeVisible();
+
+    for (const height of [720, 859, 860, 899, 900, 911, 930, 960, 1000]) {
+      await page.setViewportSize({ width: 1280, height });
+      const hidden = () => content.evaluate((element) => element.scrollHeight - element.clientHeight);
+      await expect.poll(hidden, `at ${height}px`).toBeLessThanOrEqual(0);
+    }
+  });
+
   test.describe("720px tall", () => {
     test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -246,9 +271,9 @@ test.describe("while loading", () => {
     expect(await page.evaluate(() => document.getAnimations().length)).toEqual(0);
   });
 
-  test.describe("for an opponent with two insights, two openings and three kinds of ending", () => {
+  test.describe("for an opponent with three insights, two openings and three kinds of ending", () => {
     test.beforeEach(({ api }) => {
-      const { games, performance } = analytics;
+      const { games } = analytics;
       const withoutOtherEndings = (rates) => ({ ...rates, resignRate: 1 - rates.mateRate - rates.outOfTimeRate });
       api.userAnalytics.body = {
         ...analytics,
@@ -261,7 +286,6 @@ test.describe("while loading", () => {
           },
           openings: games.openings.slice(0, 2),
         },
-        performance: { ...performance, currentLosingStreak: 1 },
       };
     });
 
@@ -276,8 +300,8 @@ test.describe("while loading", () => {
     };
 
     for (const { height, distances } of [
-      { height: 720, distances: [0, 40, 72, 91] },
-      { height: 1000, distances: [0, 50, 143, 167] },
+      { height: 720, distances: [0, 20, 52, 71] },
+      { height: 1000, distances: [0, 25, 118, 142] },
     ]) {
       test(`slides the sections up from where the outline was in a window ${height}px tall`, async ({ page }) => {
         await page.setViewportSize({ width: 1280, height });
@@ -331,7 +355,7 @@ test.describe("while loading", () => {
       await expect(panel).toHaveScreenshot("panel-loading-720.png", SEES_FAINT_COLOURS);
       const insights = panel.locator(".ca_chesscom__insights");
       const outline = await textPositions(insights);
-      expect(Object.keys(outline)).toHaveLength(15);
+      expect(Object.keys(outline)).toHaveLength(17);
 
       release();
       await expect(panelWithInsights(page)).toBeVisible();

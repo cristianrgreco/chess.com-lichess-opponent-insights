@@ -93,6 +93,7 @@ The first read takes about a second, and checking the key moves takes up to five
 - Without a username, `/games` goes to the home page, which explains the website, asks for one and has the examples. The user preferred that to a second form on the games page (27 December 2026).
 - On phones, the most common mistakes are in one row to swipe. Under each other they filled the screen, so pressing one filtered a list that the player couldn't see.
 - On phones, a game's arrow stands at the end of its last line, in the row's own margin. Beside the title, it cut titles short, and with room of its own it made most rows a line taller.
+- The most common mistakes keep their place from the moment that the page opens (`PatternsOutline`), and their order may change while the games are read, but nothing below them moves. Without that, the list jumped down by 215px just as the player reached for a game. A player without lost games sees the list move up once, when that's certain.
 - The number beside a filter is how many games would be listed after pressing it, or how many are listed if it's on (`choicesOf`). A chosen mistake counts too, or "Lost 13" stands above a list of four.
 
 ## The home page
@@ -114,10 +115,16 @@ The user found this column cluttered (28 December 2026), so everything under the
 - The moves are folded, because they took about a third of the column. On a phone, they kept the next game 700 to 1,550px further down.
 - The heading is "Time spent", not "Clock": "You 1:31" under "Clock" reads as the time left, which is what stands beside the board.
 - A button that folds a section is right beside its heading. At the end of the line, it was up to 490px away.
+- `GameFrame.css` places each part with `order`, because the board stands between them on a phone. A part after the title without one goes under the card. Before that was the default, it went above the title: the replay page's "Next time" was there from the start, and the tests only checked that it was visible.
 
 ## Phones
 
-The board is above the card, and both rarely fit. Whatever changes the board from the card or the list of key moves calls `showBoard`, which scrolls no further than it takes to see the whole board. Showing the card instead, as on a computer, scrolled the board away, and the better move was then played where nobody saw it. From 360x640 up, that leaves room for all of the text and at least the top of the main button, in both languages. On a phone held sideways the board is taller than the screen, so there the card is shown, as on a computer (`fitsAboveCard`): showing the end of the board pushed the text off the screen after every button. Buttons that stay at the bottom of the screen were tried and covered the text.
+The board is above the card, and both rarely fit. Whatever changes the board from further down calls `showBoard` (`useShowBoard.js`), which scrolls no further than it takes to see the whole board: the card's buttons, the key moves, the list of moves, both charts and the replay page's buttons. Give it to anything new that changes the board, or the player presses something and sees nothing happen. Showing the card instead, as on a computer, scrolled the board away, and the better move was then played where nobody saw it. From 360x640 up, that leaves room for all of the text and at least the top of the main button, in both languages. Buttons that stay at the bottom of the screen were tried and covered the text.
+
+On a phone held sideways, from 600px wide, the board and the card stand side by side as on a computer, with the board as tall as the screen allows (`GameFrame.css`). A sideways screen too narrow for that shows the card rather than the end of the board (`fitsAboveCard`).
+
+- On the first screen of the games page, a player has to see a game. So the title and the form share a line, and the filters have no labels above them: the first option of each says what it filters. Only English is tested for this, because Russian uses each device's own font (`system-ui`), and CI's is much wider than a phone's.
+- Titles of games wrap to two lines rather than being cut. A phone cuts about a third of them otherwise, in Russian more.
 
 ## The board and its buttons
 
@@ -157,6 +164,13 @@ If something is missing there, use something older or import it from core-js in 
 ## Browsers that block all cookies
 
 They also refuse `localStorage`, IndexedDB and `navigator.locks`, by throwing. So `browser-storage.js` keeps what it can't save until the page is loaded again, and the games are read without the lock that keeps two tabs apart. Nothing is counted in them (`isKept`), or in one with full storage, because each page would look like a new visitor. Before the first two, "Show my games" did nothing and the list said that the engine couldn't start. `blockStorage` in the unit tests refuses storage in the same way, but only a browser shows what else gets refused. To try it, write `{"profile":{"default_content_setting_values":{"cookies":2}}}` to `Default/Preferences` in an empty folder, and open that with Playwright's `launchPersistentContext` and `channel: "chromium"`. The headless shell that the tests use ignores it.
+
+## Keyboards and screen readers
+
+- **A button that goes away when it's pressed needs `PassingButton`,** such as "Try again" or "Replay more". Otherwise the browser forgets where the keyboard was, and the next Tab starts at the top of the page. It gives the focus to `main` (`useReturnFocus`). If something better takes the button's place, such as a form or an answer, focus that instead (`focusOnArrival`).
+- To disable a button that has the focus, use `aria-disabled` and ignore the press, because `disabled` loses the focus too.
+- Every page calls `usePageTitle`. It sets the tab's title, and `OpenPage` in `App.jsx` says it aloud, because going to another page here loads nothing that a screen reader would notice.
+- On a board, the piece picked with the keyboard is marked, and has to stay visible under the ring of the square that has the focus.
 
 ## Styles
 

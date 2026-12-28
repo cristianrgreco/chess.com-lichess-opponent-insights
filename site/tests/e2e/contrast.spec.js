@@ -47,6 +47,12 @@ for (const colorScheme of ["light", "dark"]) {
       const release = await holdEngine(page);
       await showGames(page, LISTED);
       await expect(rows(page).getByText("Waiting", { exact: true })).not.toHaveCount(0);
+      await page.mouse.move(0, 0);
+      await isReadable(page);
+      await rows(page)
+        .filter({ hasText: "Waiting" })
+        .first()
+        .hover({ position: { x: 20, y: 20 } });
       await isReadable(page);
 
       release();

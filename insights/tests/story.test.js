@@ -46,6 +46,17 @@ test("includes the move that brought the player back, even when others swung mor
   expect(tell(swings).moments).toContain(7);
 });
 
+test.each([
+  ["levelUntil", "between 40% and 60%", { 5: 59, 9: 41, 13: 52, 20: 8 }],
+  ["decidedOn", "once above 60%", { 5: 61, 9: 52, 20: 8 }],
+  ["decidedOn", "once below 40%", { 5: 39, 9: 52, 20: 8 }],
+])("the headline is %s when the chances before were %s", (kind, _, swings) => {
+  const { story, lies } = tell(swings, { ending: "resignation" });
+
+  expect(story.headline).toEqual({ kind, number: 11 });
+  expect(lies).toEqual([]);
+});
+
 test("leaves small moves out when nothing needs explaining", () => {
   const { moments } = tell({ 5: 62, 6: 50, 7: 62, 8: 50, 9: 62, 10: 50, 11: 62, 12: 50 });
 

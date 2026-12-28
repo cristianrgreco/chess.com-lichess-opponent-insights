@@ -1,6 +1,5 @@
-import { webcrypto } from "node:crypto";
-import { createHash } from "node:crypto";
-import { fireEvent, screen } from "@testing-library/react";
+import { createHash, webcrypto } from "node:crypto";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Feedback } from "@/components/Feedback.jsx";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
@@ -10,6 +9,27 @@ vi.mock("@/config.js", async (original) => ({ ...(await original()), SENDS_REPOR
 const press = (name) => fireEvent.click(screen.getByRole("button", { name }));
 
 afterEach(() => vi.unstubAllGlobals());
+
+test("takes the focus along from the question to the form and the answer, and back", async () => {
+  vi.stubGlobal("crypto", webcrypto);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+  renderInEnglish(<Feedback game={recordedGame("chesscom-014")} ply={null} kind="lostOnTime" sentence="Why" />);
+  const part = () => document.querySelector(".feedback");
+  expect(document.body).toHaveFocus();
+
+  press("No");
+  expect(part()).toHaveFocus();
+  expect(part().tagName).toEqual("FORM");
+
+  press("Cancel");
+  expect(part()).toHaveFocus();
+  press("Yes");
+  await screen.findByText("Thanks, glad it helped.");
+  await waitFor(() => expect(part()).toHaveFocus());
+
+  press("Change");
+  expect(screen.getByRole("group", { name: "Was this useful?" })).toHaveFocus();
+});
 
 test("sends what wasn't useful about an explanation, and says when it can't", async () => {
   const game = recordedGame("chesscom-031");

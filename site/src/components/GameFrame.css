@@ -10,6 +10,10 @@
   display: contents;
 }
 
+:where(.game__story > h1 ~ *, .game__rest > *) {
+  order: 4;
+}
+
 .game__story > h1 {
   order: 1;
 }
@@ -94,7 +98,7 @@
   font-size: var(--font-size-detail);
 }
 
-@media (width >= 900px) {
+@media (width >= 900px), (width >= 600px) and (height < 500px) {
   .game {
     display: grid;
     --board-width: min(50%, 740px, max(100svh - 324px, min(520px, 100svh - 308px)));
@@ -132,5 +136,22 @@
 
   .game__position {
     grid-template-columns: 16px minmax(0, 1fr);
+  }
+}
+
+@media (width >= 600px) and (height < 500px) {
+  .game {
+    --board-width: min(50%, calc(100svh - 124px));
+
+    gap: 12px 28px;
+  }
+
+  .game__board-column {
+    top: 8px;
+    gap: 12px;
+  }
+
+  .game__board {
+    gap: 6px;
   }
 }

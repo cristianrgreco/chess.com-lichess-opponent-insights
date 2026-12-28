@@ -1,3 +1,4 @@
+import EndingsHeading from "@/chesscom/components/EndingsHeading.jsx";
 import FittedOpenings from "@/chesscom/components/FittedOpenings.jsx";
 import ResultsBoard from "@/chesscom/components/ResultsBoard.jsx";
 import Blank from "@/shared/components/Blank.jsx";
@@ -68,7 +69,7 @@ export default function InsightsOutline({ opponentColour }) {
         </FittedOpenings>
       </section>
       <section aria-hidden="true">
-        <h2>{t("howGamesEnd")}</h2>
+        <EndingsHeading />
         <ul className="ca_endings">
           {ENDING_NAMES.map(({ key, label }) => (
             <li key={key} className="ca_endings__ending">

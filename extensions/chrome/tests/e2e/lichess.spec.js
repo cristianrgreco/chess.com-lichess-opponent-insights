@@ -14,6 +14,7 @@ import {
 } from "./fixtures.js";
 import { openLichessGame } from "./games.js";
 import {
+  chartColours,
   expectNothingMoved,
   lowestTextContrast,
   runningAnimations,
@@ -312,6 +313,22 @@ test.describe("when connected", () => {
     await page.reload();
 
     await expect(page.getByRole("tab", { name: "Endings", selected: true })).toBeVisible();
+  });
+
+  test("keeps the colours of its charts in Windows' high-contrast mode", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(LICHESS_GAME_URL);
+    const panel = loadedPanel(page, "lichess");
+    await expect(panel).toBeVisible();
+
+    for (const name of TABS) {
+      await openTab(page, name);
+      const usual = await chartColours(panel);
+      expect(new Set(usual).size, name).toBeGreaterThan(3);
+      await page.emulateMedia({ forcedColors: "active" });
+      expect(await chartColours(panel), name).toEqual(usual);
+      await page.emulateMedia({ forcedColors: "none" });
+    }
   });
 
   test.describe("themes", () => {

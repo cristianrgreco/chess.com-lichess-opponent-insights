@@ -1,4 +1,5 @@
 import { REVIEWS_URL, SUPPORT_URL } from "@site/config.js";
+import PassingButton from "@/shared/components/PassingButton.jsx";
 import { t } from "@/shared/i18n.js";
 
 export default function RatingRequest({ isShort, onClose }) {
@@ -11,11 +12,11 @@ export default function RatingRequest({ isShort, onClose }) {
       <a href={SUPPORT_URL} target="_blank" rel="noopener">
         <span>{t(isShort ? "reportProblemShort" : "reportProblem")}</span>
       </a>
-      <button type="button" aria-label={t("dontAskAgain")} title={t("dontAskAgain")} onClick={onClose}>
+      <PassingButton aria-label={t("dontAskAgain")} title={t("dontAskAgain")} onClick={onClose}>
         <svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true">
           <path d="m1 1 8 8M9 1 1 9" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
-      </button>
+      </PassingButton>
     </div>
   );
 }

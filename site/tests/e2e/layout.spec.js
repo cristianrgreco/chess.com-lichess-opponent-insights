@@ -1,12 +1,37 @@
 import { createText } from "../../src/text/index.js";
 import { addressOf, card, expect, gameCalled, heading, holdEngine, isExplained, showMoves, test } from "./fixtures.js";
-import { everythingRead, LISTED, rememberPlayer, rows, showChesscomGames, showGames } from "./player-games.js";
+import {
+  everythingRead,
+  json,
+  LISTED,
+  rememberPlayer,
+  rows,
+  showChesscomGames,
+  showGames,
+  status,
+} from "./player-games.js";
+
+const READ = [...LISTED, "chesscom-061", "chesscom-000", "chesscom-033"];
+
+async function showGamesOnPhone(page) {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await rememberPlayer(page, { chesscom: "somebody", lichess: "somebody" });
+  await showChesscomGames(page, READ);
+  await page.route("https://lichess.org/**", (route) => route.fulfill(json("")));
+  await page.goto("/games");
+  await everythingRead(page);
+}
 
 const overflowing = (page) =>
   page.evaluate(() =>
     [document.documentElement, ...document.querySelectorAll("main *")]
       .filter(({ scrollWidth, clientWidth }) => clientWidth > 0 && scrollWidth > clientWidth + 1)
       .map(({ tagName, className }) => `${tagName} ${className}`),
+  );
+
+const tooWide = (elements) =>
+  elements.evaluateAll((all) =>
+    all.filter(({ scrollWidth, clientWidth }) => scrollWidth > clientWidth).map(({ textContent }) => textContent),
   );
 
 const tooTall = (elements) =>
@@ -60,6 +85,11 @@ for (const { lang, locale, looked } of [
       });
     }
 
+    test("shows every headline whole in the list of games on a phone", async ({ page }) => {
+      await showGamesOnPhone(page);
+      expect(await tooWide(rows(page).locator(".game-row__text > *"))).toEqual([]);
+    });
+
     test("keeps what Stockfish is doing on one row while it reads a game, on phones too", async ({ page }) => {
       await holdEngine(page);
       const { t } = createText(lang);
@@ -108,12 +138,51 @@ test("on a phone, keeps the board in view as the card changes it, or the text wh
 
   await page.locator("button.moment").last().click();
   await expect(board).toBeInViewport({ ratio: 1 });
+  await showMoves(page);
+  for (const pressed of [".move-list__move >> nth=20", ".chart", ".times"]) {
+    await page.locator(pressed).scrollIntoViewIfNeeded();
+    await page.locator(pressed).click();
+    await expect(board, `after pressing ${pressed}`).toBeInViewport({ ratio: 1 });
+  }
 
   await page.setViewportSize({ width: 740, height: 330 });
   await page.locator("button.moment").nth(1).click();
   await expect(heading(page)).toBeInViewport({ ratio: 1 });
-  await card(page).locator(".button--main").click();
+  await card(page).getByRole("button", { name: "Try it yourself" }).click();
+  await expect(heading(page)).toHaveText("What would you play?");
   await expect(heading(page)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".game__position .board")).toBeInViewport({ ratio: 1 });
+});
+
+test("on a phone, goes back to the board while replaying mistakes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await showChesscomGames(page, ["chesscom-031", "chesscom-014", "chesscom-003"]);
+  await rememberPlayer(page);
+  await page.goto("/practice");
+  const board = page.locator(".game__position .board");
+
+  for (const button of ["Skip", "Show me"]) {
+    await page.locator(".footer").scrollIntoViewIfNeeded();
+    await page.getByRole("button", { name: button }).click();
+    await expect(board, `after ${button}`).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test("keeps the line about the game above its title, while the game is read and after", async ({ page }) => {
+  const start = await holdEngine(page);
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  const line = page.locator(".game-line");
+  const isAboveTheTitle = async (width) => {
+    await page.setViewportSize({ width, height: 800 });
+    const [text, title] = [await line.boundingBox(), await page.locator("h1").boundingBox()];
+    return text.y + text.height <= title.y;
+  };
+
+  await expect(page.getByText("Move 1 of 20")).toBeVisible();
+  for (const width of [390, 1280]) expect(await isAboveTheTitle(width), `while reading, at ${width}`).toBe(true);
+  start();
+  await isExplained(page);
+  for (const width of [390, 1280]) expect(await isAboveTheTitle(width), `after, at ${width}`).toBe(true);
 });
 
 test("keeps every move on one line in the list", async ({ page }) => {
@@ -201,7 +270,7 @@ test("keeps the most common mistakes in one row on phones, so that a game shows 
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await showChesscomGames(page, [...LISTED, "chesscom-061", "chesscom-000", "chesscom-033"]);
+  await showChesscomGames(page, READ);
   await rememberPlayer(page);
   await page.goto("/games");
   await everythingRead(page);
@@ -214,6 +283,45 @@ test("keeps the most common mistakes in one row on phones, so that a game shows 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toEqual(390);
   await mistakes.last().click();
   await expect(mistakes.last()).toBeInViewport({ ratio: 0.99 });
+});
+
+test("keeps every game in its place while the games are read", async ({ page }) => {
+  await showChesscomGames(page, READ);
+  await rememberPlayer(page);
+  const start = await holdEngine(page);
+  await page.goto("/games");
+  await expect(status(page)).toBeVisible();
+  const topOf = async (width) => {
+    await page.setViewportSize({ width, height: 800 });
+    return (await rows(page).first().boundingBox()).y;
+  };
+  const before = [await topOf(1280), await topOf(390)];
+
+  start();
+  await everythingRead(page);
+
+  const moved = [await topOf(1280), await topOf(390)].map((top, i) => Math.abs(top - before[i]));
+  expect(Math.max(...moved)).toBeLessThanOrEqual(24);
+});
+
+test("shows a game on the first screen of a phone", async ({ page }) => {
+  await showGamesOnPhone(page);
+  await expect(rows(page).first().locator(".game-row__text > b")).toBeInViewport({ ratio: 0.5 });
+});
+
+test("fits opponents with long names", async ({ page }) => {
+  await showChesscomGames(page, LISTED, { nameOf: (i) => `MAGNIFICENT_KNIGHT_WM_${i}` });
+  await rememberPlayer(page);
+  await page.goto("/games");
+  await everythingRead(page);
+
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), `at ${width}`).toEqual(width);
+  }
+  await page.goto("/");
+  await expect(page.locator(".example__words").last()).toContainText("MAGNIFICENT_KNIGHT_WM_");
+  expect(await tooWide(page.locator(".example__words, .example__words *"))).toEqual([]);
 });
 
 test("shows an outline while the games load, with the rows where they'll be", async ({ page }) => {

@@ -99,12 +99,17 @@ describe("signing in", () => {
 
     expect(background.sendMessage).toHaveBeenCalledWith({ action: "AUTH_LICHESS", payload: { user: "me" } });
     expect(screen.getByRole("heading", { name: "Waiting for Lichess" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Waiting…" })).toBeDisabled();
+    const waiting = screen.getByRole("button", { name: "Waiting…" });
+    expect(waiting).toHaveAttribute("aria-disabled", "true");
+    waiting.focus();
+    await act(async () => waiting.click());
+    expect(background.sendMessage).toHaveBeenCalledOnce();
 
     await background.answer("AUTH_LICHESS", { accessToken: { value: "token" } });
 
     expect(api.fetchUserAnalytics.mock.lastCall[4]).toEqual("token");
     expect(screen.getByText("Last 60 games")).toBeInTheDocument();
+    expect(document.querySelector(".ca_lichess")).toHaveFocus();
   });
 
   test("offers to try again when signing in fails", async () => {
@@ -207,6 +212,16 @@ describe("tabs", () => {
     expect(screen.getByText("5:00 left")).toBeInTheDocument();
   });
 
+  test("says which side of the endings is wins, where there's room", async () => {
+    await signIn();
+    await openTab("Endings");
+    expect(document.querySelector(".ca_endings_legend")).toHaveTextContent("winslosses");
+
+    await resizeTo(192);
+
+    expect(document.querySelector(".ca_endings_legend")).toBeNull();
+  });
+
   test("gives every tab its own insight", async () => {
     await signIn();
     const insights = [];
@@ -218,7 +233,7 @@ describe("tabs", () => {
     expect(insights).toEqual([
       "Well below their best",
       "Italian Game",
-      "Resigns most lost games",
+      "Often plays on until mate",
       expect.stringMatching(/^Slowest from/),
     ]);
   });
@@ -241,6 +256,20 @@ describe("tabs", () => {
 
     fireEvent.keyDown(tab("Clock"), { key: "ArrowRight" });
     expect(selectedTab()).toEqual("Results");
+  });
+
+  test("leave the arrow keys to Lichess, unless the player went to them with the keyboard", async () => {
+    const lichess = vi.fn();
+    document.addEventListener("keydown", lichess);
+    await signIn();
+
+    expect(fireEvent.mouseDown(tab("Openings"))).toEqual(false);
+    fireEvent.keyDown(tab("Results"), { key: "ArrowRight" });
+    expect(lichess).not.toHaveBeenCalled();
+    fireEvent.keyDown(tab("Openings"), { key: "f" });
+    expect(lichess).toHaveBeenCalledOnce();
+
+    document.removeEventListener("keydown", lichess);
   });
 });
 
@@ -267,7 +296,7 @@ describe("while loading", () => {
     expect(texts).toEqual({
       Results: "won as Black",
       Openings: "",
-      Endings: "CheckmateResignationOn timeOther",
+      Endings: "CheckmateResignationOn timeOtherwinslosses",
       Clock: "Time per move0:00",
     });
   });
@@ -292,6 +321,7 @@ describe("while loading", () => {
     expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(status()).not.toBeInTheDocument();
     expect(shining()).toEqual(0);
+    expect(document.querySelector(".ca_facts")).toHaveTextContent("Rating–Peak–Puzzles–Accuracy–Disconnects–");
   });
 
   test("doesn't look busy while signed out", async () => {
@@ -340,7 +370,7 @@ describe("without insights", () => {
     await signIn();
     await openTab("Clock");
 
-    expect(screen.getByText("No recent games to show.")).toBeInTheDocument();
+    expect(screen.getByText("No clock times to show.")).toBeInTheDocument();
   });
 
   test("loads the analytics when tried again after failing", async () => {
@@ -423,7 +453,7 @@ describe("after a game", () => {
 
     await act(async () => onMessage.tell({ action: "POSTGAME_READING" }));
     expect(selectedTab()).toEqual("Review");
-    expect(screen.getByRole("status")).toHaveTextContent("Reading your game");
+    expect(document.querySelector(".ca_postgame h2")).toHaveTextContent("Reading your game");
 
     await act(async () => answers[1].resolve(card));
     expect(link()).toHaveTextContent("Find the mate");

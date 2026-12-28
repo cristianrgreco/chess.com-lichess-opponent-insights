@@ -32,6 +32,10 @@
   font-style: normal;
 }
 
+.ca_panel:focus {
+  outline: none;
+}
+
 .ca_square {
   display: inline-block;
   width: 10px;
@@ -103,6 +107,18 @@
   line-height: 1.35;
 }
 
+.ca_panel .ca_endings_legend {
+  display: inline-flex;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.ca_panel .ca_endings_legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .ca_panel .ca_streak {
   margin-top: 8px;
   color: var(--ca-ink);
@@ -163,7 +179,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 10px;
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 1px;
   font-size: 11px;
 }
 
@@ -175,7 +192,8 @@
 }
 
 .ca_variations__variation span {
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 1px;
   text-overflow: ellipsis;
 }
 
@@ -250,7 +268,7 @@
   background: var(--ca-button-hover);
 }
 
-.ca_panel .ca_button:disabled {
+.ca_panel .ca_button[aria-disabled="true"] {
   opacity: 0.75;
   cursor: default;
 }
@@ -346,6 +364,14 @@
   .ca_panel *::after {
     animation: none !important;
     transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .ca_streak::before,
+  .ca_panel
+    :is(.ca_square, .ca_bar, .ca_board, .ca_clock, .ca_tiles, .ca_chesscom__handle-file, .ca_postgame__progress) {
+    forced-color-adjust: none;
   }
 }
 

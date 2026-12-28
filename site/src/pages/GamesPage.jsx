@@ -4,7 +4,8 @@ import { ChoiceMenu, Choices } from "@/components/Choices.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { GamesOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
-import { Patterns } from "@/components/Patterns.jsx";
+import { PassingButton } from "@/components/PassingButton.jsx";
+import { Patterns, PatternsOutline } from "@/components/Patterns.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, changesOf, choicesOf, FILTERS, readChosen } from "@/library/filters.js";
@@ -60,9 +61,9 @@ export function GamesPage() {
               {t("changeUsername")}
             </Link>
           ) : (
-            <button type="button" className="button" disabled={isChecking} onClick={retry}>
+            <PassingButton className="button" aria-disabled={isChecking} onClick={() => !isChecking && retry()}>
               {t("retry")}
-            </button>
+            </PassingButton>
           )}
         </div>
       ))}
@@ -81,6 +82,7 @@ function GameList({ library }) {
   const lost = games.filter((game) => game.result === "lost" && isReadable(game));
   const lostStories = lost.map(storyOf).filter(Boolean);
   const isTelling = lostStories.length >= FEWEST_LOST && lostStories.length >= Math.min(lost.length, ENOUGH_LOST);
+  const willTell = !isTelling && lost.length >= FEWEST_LOST && !library.engineProblem;
   const patterns = isTelling ? countPatterns(lostStories) : [];
   const chosen = readChosen(query);
   const shown = applyFilters(games, chosen, storyOf);
@@ -115,6 +117,7 @@ function GameList({ library }) {
 
   return (
     <>
+      {willTell && <PatternsOutline />}
       {patterns.length > 0 && (
         <Patterns
           patterns={patterns}
@@ -149,7 +152,7 @@ function GameList({ library }) {
             />
           );
         })}
-        {lostStories.length > 0 && (
+        {lost.length > 0 && (
           <ChoiceMenu
             label={t("sort")}
             all={t("sort_newest")}
@@ -178,9 +181,13 @@ function GameList({ library }) {
         ))
       )}
       {hasOlder && (
-        <button type="button" className="button games__older" disabled={isLoadingOlder} onClick={loadOlder}>
+        <PassingButton
+          className="button games__older"
+          aria-disabled={isLoadingOlder}
+          onClick={() => !isLoadingOlder && loadOlder()}
+        >
           {t(isLoadingOlder ? "loadingOlder" : "loadOlder")}
-        </button>
+        </PassingButton>
       )}
       {olderProblem && !isLoadingOlder && <p role="alert">{t(`problem_${olderProblem}`)}</p>}
       <ReadingStatus library={library} />

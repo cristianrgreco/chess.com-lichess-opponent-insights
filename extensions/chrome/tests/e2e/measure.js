@@ -7,6 +7,17 @@ const OBSTACLES =
 const NOT_SHOWN = ".ca_visually_hidden, .ca_tiles__board--hidden, .ca_chesscom__handle";
 const ONE_LINE_OF_MANY = ".ca_variations";
 
+export const chartColours = (panel) =>
+  panel.evaluate((root) =>
+    Array.from(
+      root.querySelectorAll(".ca_square, .ca_bar *, .ca_clock i, .ca_tile, .ca_board *, .ca_streak"),
+      (part) =>
+        part.matches(".ca_streak")
+          ? getComputedStyle(part, "::before").backgroundColor
+          : getComputedStyle(part).backgroundColor,
+    ),
+  );
+
 export function findMisplacedText(panel, { mayWrap = false, longOpeningName = "" } = {}) {
   return panel.evaluate(
     (root, options) => {

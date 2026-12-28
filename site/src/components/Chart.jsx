@@ -48,7 +48,7 @@ export function CheckedMoves({ checking, checked, plies }) {
   );
 }
 
-function followPointer(plies, onMove) {
+function followPointer(plies, onMove, onRelease) {
   const point = (event) => {
     const { left, width } = event.currentTarget.getBoundingClientRect();
     const share = Math.min(1, Math.max(0, (event.clientX - left) / width));
@@ -60,10 +60,11 @@ function followPointer(plies, onMove) {
       point(event);
     },
     onPointerMove: (event) => event.currentTarget.hasPointerCapture(event.pointerId) && point(event),
+    onPointerUp: onRelease,
   };
 }
 
-export function Chart({ game, analysis, position, onMove, isPlain }) {
+export function Chart({ game, analysis, position, onMove, onRelease, isPlain }) {
   const { t } = useText();
   const id = useId();
   const { chances, story, moments } = analysis;
@@ -81,7 +82,12 @@ export function Chart({ game, analysis, position, onMove, isPlain }) {
         </h2>
         <b>{isPlain ? name : `${name}, ${chance}`}</b>
       </div>
-      <ChancesArea chances={chances} plies={plies} label={t("chancesLabel")} {...followPointer(plies, onMove)}>
+      <ChancesArea
+        chances={chances}
+        plies={plies}
+        label={t("chancesLabel")}
+        {...followPointer(plies, onMove, onRelease)}
+      >
         {turn && (
           <path
             className={`chart__turn chart__turn--${turn.after >= turn.before ? "good" : "bad"}`}
@@ -104,7 +110,7 @@ export function Chart({ game, analysis, position, onMove, isPlain }) {
   );
 }
 
-export function TimeBars({ game, turn, onMove }) {
+export function TimeBars({ game, turn, onMove, onRelease }) {
   const { t } = useText();
   if (!hasClocks(game)) return null;
   const spent = game.moves.map((move) => move.spent);
@@ -131,7 +137,7 @@ export function TimeBars({ game, turn, onMove }) {
         preserveAspectRatio="none"
         role="img"
         aria-label={longest}
-        {...followPointer(game.moves.length, onMove)}
+        {...followPointer(game.moves.length, onMove, onRelease)}
       >
         {game.moves.map(({ ply, mine }) => {
           const height = Math.max(1, Math.min(1, spent[ply] / most) * LONGEST_BAR);

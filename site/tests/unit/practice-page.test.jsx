@@ -15,6 +15,7 @@ vi.mock("@/library/background-reading.js", async (original) => ({ ...(await orig
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   createBrowserEngine.mockReturnValue({ evaluate: sayItIsLosing, stop: vi.fn() });
 });
 
@@ -30,6 +31,7 @@ test("offers another try, beside the next position, when Stockfish can't be down
   await screen.findByRole("button", { name: /^a4\b/ });
   await press(/^a4\b/);
   await press(/^c2\b/);
+  expect(screen.getByRole("heading", { name: "Next time" }).closest(".card")).not.toBeNull();
   evaluate.mockRejectedValueOnce(new DownloadError("Failed to fetch"));
 
   await press("See what comes next");
@@ -38,6 +40,43 @@ test("offers another try, beside the next position, when Stockfish can't be down
   await press("Try again");
 
   expect(heading()).toHaveTextContent("14.Qxc2");
+});
+
+test("says whose turn it is on the board, until the answer is on it", async () => {
+  vi.useFakeTimers();
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
+  renderInEnglish(<PracticePage />);
+  await act(async () => vi.advanceTimersByTimeAsync(600));
+  const prompt = () => document.querySelector(".board__prompt");
+  expect(prompt()).toHaveTextContent("White to play");
+
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Show me" })));
+
+  expect(prompt()).toBeNull();
+  vi.useRealTimers();
+});
+
+test("takes the focus to each next part, and to the page when there's nothing left", async () => {
+  const recorded = await Promise.all(["chesscom-031", "chesscom-014"].map((id) => analyseRecorded(id)));
+  const storyOf = ({ id }) => recorded.find(({ game }) => game.id === id).analysis;
+  const games = recorded.map(({ game }) => game);
+  useLibrary.mockReturnValue({ games, storyOf, read: 2, readable: 2, engineProblem: null });
+  renderInEnglish(
+    <main>
+      <PracticePage />
+    </main>,
+  );
+  const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+  expect(document.body).toHaveFocus();
+
+  await press("Skip");
+  expect(document.querySelector(".card h2")).toHaveFocus();
+  await press("Skip");
+  expect(screen.getByRole("heading", { name: "You found 0 of 2" })).toHaveFocus();
+  screen.getByRole("button", { name: "Replay more" }).focus();
+  await press("Replay more");
+  expect(screen.getByRole("main")).toHaveFocus();
 });
 
 test("has nothing to replay without lost games", async () => {

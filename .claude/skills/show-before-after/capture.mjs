@@ -13,13 +13,14 @@ const PLACES = {
   lichess: "Extension, on Lichess",
 };
 const USAGE = `usage: capture.mjs start <folder>
-       capture.mjs <folder> --title "Two to four words" --about "One sentence" [--side "Option B=<commit>"]... [--quick]`;
+       capture.mjs <folder> --title "Two to four words" --about "One sentence" [--before <commit>] [--side "Option B=<commit>"]... [--quick]`;
 
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     title: { type: "string" },
     about: { type: "string", default: "" },
+    before: { type: "string", default: "origin/main" },
     side: { type: "string", multiple: true, default: [] },
     quick: { type: "boolean", default: false },
   },
@@ -48,7 +49,7 @@ function start() {
 async function capture() {
   const products = Object.keys(PACKAGES).filter((product) => existsSync(path.join(folder, `${product}.spec.mjs`)));
   const sides = [
-    { name: "Before", ref: "origin/main" },
+    { name: "Before", ref: commitOf(options.before) },
     ...(options.side.length > 0 ? options.side.map(readSide) : [{ name: "After", ref: null }]),
   ];
   for (const name of ["shots", "page", "builds"]) rmSync(path.join(folder, name), { recursive: true, force: true });
@@ -134,12 +135,19 @@ function writePage(sides, shots) {
     };
   });
 
+  const list = readList();
+  const rankOf = ({ name }) => {
+    const rank = list.findIndex((item) => item.name === name);
+    return rank === -1 ? list.length : rank;
+  };
+
   report(sides, compared);
   const order = Object.keys(PLACES);
-  compared.sort((a, b) => order.indexOf(a.place) - order.indexOf(b.place));
+  compared.sort((a, b) => rankOf(a) - rankOf(b) || order.indexOf(a.place) - order.indexOf(b.place));
   const data = {
     sides: sides.map(({ name }) => name),
     places: PLACES,
+    list,
     looks: compared.map((look) => ({ ...look, findings: undefined })),
   };
   const template = readFileSync(path.join(import.meta.dirname, "page.html"), "utf8");
@@ -152,6 +160,11 @@ function writePage(sides, shots) {
       .replace("{{data}}", () => JSON.stringify(data).replaceAll("<", "\\u003c")),
   );
   console.log(`\nThe page is in ${page}, with ${readdirSync(page).length} files.`);
+}
+
+function readList() {
+  const file = path.join(folder, "list.json");
+  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [];
 }
 
 function describeSize(before, after) {
