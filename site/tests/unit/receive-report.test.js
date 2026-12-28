@@ -48,6 +48,8 @@ const VISIT = {
   build: "a7865d5",
 };
 
+const ERROR = { type: "error", message: "TypeError: x is undefined", where: "games" };
+
 let written;
 beforeEach(() => {
   written = vi.spyOn(process.stdout, "write").mockReturnValue(true);
@@ -67,7 +69,8 @@ test.each([
   [{ type: "card", hasStockfish: true }, { CardsWithStockfish: 1 }],
   [{ type: "card", hasStockfish: false }, { CardsWithStockfish: 0 }],
   [{ type: "analysis", ms: 4200 }, { AnalysisTime: 4200 }],
-  [{ type: "analysis", ms: null }, { AnalysisFailures: 1 }],
+  [ERROR, { WebsiteErrors: 1 }],
+  [{ ...ERROR, message: "DownloadError: … answered 403" }, { WebsiteErrors: 1 }],
   [VISIT, { Visitors: 1 }],
   [{ ...VISIT, isNew: false, weeks: 3 }, { Visitors: 0 }],
   [FEEDBACK, { UsefulExplanations: 0 }],
@@ -75,6 +78,16 @@ test.each([
 ])("counts %j", async (report, expected) => {
   expect(await send(report)).toEqual({ statusCode: 204 });
   expect(recorded()).toEqual([expected]);
+});
+
+test("only logs what the visitor's line or device did, so that it sends no email", async () => {
+  await send({ ...ERROR, message: "DownloadError: Failed to fetch" });
+  await send({ ...ERROR, message: "DownloadError: … answered 503" });
+  await send({ ...ERROR, message: "CannotRunError: WebAssembly is not defined" });
+  await send({ type: "analysis", ms: null });
+
+  expect(logged().map(({ event }) => event)).toEqual(["error", "error", "error", "analysis"]);
+  expect(recorded()).toEqual([]);
 });
 
 test("keeps the feedback, and nothing that wasn't asked for", async () => {
@@ -96,18 +109,17 @@ test("writes a line for each thing that was used, so that they can be added up",
 test("keeps visits, ratings and errors without anything that says who", async () => {
   await send({ ...VISIT, username: "somebody" });
   await send({ type: "player", site: "lichess", rating: 1400, speed: "blitz", username: "somebody" });
-  await send({ type: "error", message: "TypeError: x is undefined", where: "games", build: "a7865d5" });
+  await send({ ...ERROR, build: "a7865d5" });
 
   expect(logged().map(({ event }) => event)).toEqual(["visit", "player", "error"]);
   expect(JSON.stringify(lines())).not.toContain("somebody");
 });
 
 test("keeps what's needed to find an error, and takes the shorter report of an older page", async () => {
-  const error = { type: "error", message: "TypeError: x is undefined", where: "games" };
-  await send({ ...error, at: "26:4382 23:338", isBlank: true, language: "ru", ...DEVICE });
-  await send({ ...error, build: "a7865d5" });
+  await send({ ...ERROR, at: "26:4382 23:338", isBlank: true, language: "ru", ...DEVICE });
+  await send({ ...ERROR, build: "a7865d5" });
 
-  const { type, ...kept } = error;
+  const { type, ...kept } = ERROR;
   expect(logged()).toEqual([
     { event: type, ...kept, at: "26:4382 23:338", isBlank: 1, language: "ru", ...KEPT_DEVICE },
     { event: type, ...kept, at: null, isBlank: null, language: "unknown", ...OLD_PAGE, build: "a7865d5" },

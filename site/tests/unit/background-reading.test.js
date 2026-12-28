@@ -5,8 +5,10 @@ import { recall } from "@/library/analyses.js";
 import { holdReading, readAgain, readInBackground, startBatch, stopReading } from "@/library/background-reading.js";
 import { emptyLibrary, getLibrary, sharesRead, updateLibrary } from "@/library/store.js";
 import { keyOf, readAnalysis, readAnswers, saveAnalysis, saveAnswers } from "@/storage/saved.js";
+import { reportError } from "@/usage/usage.js";
 
 vi.mock("@insights/analysis.js", () => ({ analyseGame: vi.fn() }));
+vi.mock("@/usage/usage.js", () => ({ reportError: vi.fn() }));
 vi.mock("@/engine/browser-engine.js", () => ({
   createBrowserEngine: vi.fn(),
   readingCapacity: vi.fn(),
@@ -152,13 +154,15 @@ test("only reads while the tab can be seen", async () => {
 test("gives up when the engine fails, and says so", async () => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   openWith(game("f", 2), game("s", 1));
-  analyseGame.mockRejectedValue(new Error("The engine couldn't start"));
+  const failure = new Error("The engine couldn't start");
+  analyseGame.mockRejectedValue(failure);
 
   await readInBackground();
   await readInBackground();
 
   expect(getLibrary()).toMatchObject({ engineProblem: "engine", beingRead: new Set() });
   expect(readIds()).toEqual("f");
+  expect(reportError).toHaveBeenCalledExactlyOnceWith(failure);
 });
 
 describe("when Stockfish can't be downloaded", () => {

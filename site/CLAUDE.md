@@ -206,7 +206,13 @@ The website counts visits, ratings in bands of 200, which parts get used, cards 
 
 - There's no ID in any of it, on purpose. `readDevice` describes the device roughly, for debugging: it goes with visits, analyses, errors and problems, and never with ratings or feedback, which say something about the player. Keep it rough, such as cores up to 8, and never send the whole user agent.
 - A failed download of Stockfish isn't in the counts, because the privacy texts don't mention it. It's among the errors as `DownloadError`, which they do. `problem_engine` is only for browsers that can't run it.
-- When something goes wrong for a player, send what's needed to find out why. `reportProblem` is for a site that gave no games, and `reportError` for our own code.
+- When something goes wrong for a player, send what's needed to find out why. `reportProblem` is for a site that gave no games, and `reportError` for our own code. Call it wherever an error is caught and the player sees that something failed. The list and the puzzles only wrote theirs to the console, so nobody knew when the engine took too long to start.
+- **An error in our own code sends the user an email** (`chess-analytics-website-failing`, `api/DEPLOYING.md`), and then no other for at least a day, so a false alarm hides the next real error. These are kept apart:
+  - What nobody caught is only reported when its stack has a frame from our `/assets/`. Other extensions, Safari's masked ones included, and mail scanners fail on our page too.
+  - An `AbortError` isn't reported. An engine throws it when it was stopped, because the player left.
+  - A `DownloadError` or a `CannotRunError` is logged and sends no email, because it's the visitor's line or device. The exception is `answered 4…`: our server refused Stockfish, for everyone.
+  - A worker's `error` event needs `preventDefault()`, or the window reports it a second time.
+- `usage/listen.js` comes right after the polyfills, so that an error while the rest of the script loads is reported too. It leaves the page blank.
 - Counting starts before the page renders, so an error in `startCounting` leaves the page blank.
 - An example sends no analysis report: its answers come with the website, so it would look like a very fast analysis.
 - An analysis sends one report, when it ends or when the player leaves. Reports sent as the page goes away do arrive, but Playwright's `route` never sees them. To check one, serve `dist` from a small server that takes `/report` itself.

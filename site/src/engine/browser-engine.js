@@ -1,7 +1,9 @@
-import { DownloadError } from "./download.js";
+import { CannotRunError, DownloadError } from "./download.js";
 import { downloadStockfish } from "./stockfish-files.js";
 
 const START_TIMEOUT_MS = 120_000;
+const DID_NOT_ARRIVE = /NetworkError|Load failed|Blob loading failed/;
+const CANNOT_RUN = /WebAssembly|out of memory|could not allocate/i;
 const FEWEST_WORKERS = 2;
 const MOST_WORKERS = 4;
 
@@ -42,8 +44,10 @@ function createLane({ createWorker, download }) {
   let generation = 0;
 
   const failWith = (reject) => {
-    worker.onerror = ({ message }) =>
-      reject(message === undefined ? new DownloadError("The worker didn't arrive") : new Error(message));
+    worker.onerror = (event) => {
+      event.preventDefault();
+      reject(explainFailure(event));
+    };
   };
 
   const ask = (commands, answer, onLine = () => {}) =>
@@ -66,7 +70,7 @@ function createLane({ createWorker, download }) {
   }
 
   function checkIsWanted(asked) {
-    if (asked !== generation) throw new Error("The engine was stopped");
+    if (asked !== generation) throw new DOMException("The engine was stopped", "AbortError");
   }
 
   async function setUp(asked) {
@@ -77,7 +81,7 @@ function createLane({ createWorker, download }) {
     });
     checkIsWanted(asked);
     worker.postMessage(wasm);
-    await Promise.race([ask(["uci"], "uciok"), failAfter(START_TIMEOUT_MS)]);
+    await Promise.race([ask(["uci"], "uciok"), failAfter(START_TIMEOUT_MS)]).finally(() => checkIsWanted(asked));
   }
 
   async function stopIfItFails(asked, step) {
@@ -121,8 +125,14 @@ function createLane({ createWorker, download }) {
   };
 }
 
+function explainFailure({ message }) {
+  if (message === undefined) return new DownloadError("The worker didn't arrive");
+  if (DID_NOT_ARRIVE.test(message)) return new DownloadError(message);
+  return CANNOT_RUN.test(message) ? new CannotRunError(message) : new Error(message);
+}
+
 const failAfter = (ms) =>
-  new Promise((_, reject) => setTimeout(() => reject(new Error("The engine took too long to start")), ms));
+  new Promise((_, reject) => setTimeout(() => reject(new CannotRunError("The engine took too long to start")), ms));
 
 function parseNodes(line) {
   const [, nodes] = line.match(/^info .*\bnodes (\d+)/) ?? [];

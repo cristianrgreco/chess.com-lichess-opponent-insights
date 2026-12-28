@@ -41,8 +41,6 @@ show "How long analysing takes, by the device's cores" "cores (8 is 8 or more), 
   'filter event = "analysis" and storyMs >= 0 | stats count(*), pct(storyMs, 50), pct(storyMs, 90) by cores | sort cores'
 show "Who left before the analysis ended" "whether they saw the story, players, ms until they left: typical, slowest 10%" \
   'filter event = "analysis" and leftMs >= 0 | stats count(*) as n, pct(leftMs, 50), pct(leftMs, 90) by storyMs >= 0 as sawStory | sort n desc'
-show "Errors in our code" "message, page, browser, blank page, times, where in the script, latest build, last seen" \
-  'filter event = "error" | stats count(*) as n, latest(at), latest(build), latest(@timestamp) by message, where, browser, isBlank | sort n desc | limit 20'
 show "Explanations, by kind" "kind, answers, useful" \
   'filter event = "feedback" | stats count(*) as n, sum(isUseful) by kind | sort n desc'
 show "What wasn't useful, newest first" "when, kind, position, explanation, reasons, move, note" \

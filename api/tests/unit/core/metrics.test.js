@@ -73,21 +73,30 @@ test("no column in the dashboard's tables is named after the field it's worked o
 });
 
 test("the alarms watch metrics that exist, and stay within the free allowance", () => {
-  const alarms = readConfig("github-deploy.yml")
+  const resources = readConfig("github-deploy.yml")
     .split(/^ {2}(?=\w+:$)/m)
-    .filter((resource) => resource.includes("Type: AWS::CloudWatch::Alarm"))
-    .map((alarm) =>
-      Object.fromEntries(Array.from(alarm.matchAll(/^ {6}(\w+): (.+)$/gm), ([, name, value]) => [name, value])),
-    );
+    .filter((resource) => resource.includes("Type: AWS::CloudWatch::Alarm"));
+  const alarms = resources.map((alarm) =>
+    Object.fromEntries(Array.from(alarm.matchAll(/^ {6}(\w+): (.+)$/gm), ([, name, value]) => [name, value])),
+  );
   const watched = (statistic) =>
     alarms.filter((alarm) => alarm.Statistic === statistic).map((alarm) => alarm.MetricName);
 
   expect(watched("SampleCount")).toEqual(["ChesscomLookupTime", "LichessLookupTime", "Visitors"]);
   expect(watched("Average")).toEqual(["ChesscomFailures", "LichessFailures"]);
+  expect(alarms.find(({ Statistic }) => Statistic === "Sum")).toMatchObject({
+    MetricName: "WebsiteErrors",
+    Period: "3600",
+    EvaluationPeriods: "24",
+    DatapointsToAlarm: "1",
+    Threshold: "1",
+    ComparisonOperator: "GreaterThanOrEqualToThreshold",
+  });
   expect(alarms.length).toBeLessThanOrEqual(FREE.alarms);
+  for (const resource of resources) expect(resource).toMatch(/^ {6}AlarmActions:\n {8}- Ref: alerts$/m);
   for (const alarm of alarms) {
     expect(METRICS).toHaveProperty(alarm.MetricName);
     expect(alarm.Namespace).toEqual(NAMESPACE);
-    expect(alarm.TreatMissingData).toEqual(alarm.Statistic === "Average" ? "notBreaching" : "breaching");
+    expect(alarm.TreatMissingData).toEqual(alarm.Statistic === "SampleCount" ? "breaching" : "notBreaching");
   }
 });

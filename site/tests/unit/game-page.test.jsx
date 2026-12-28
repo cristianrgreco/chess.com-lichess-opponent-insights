@@ -74,7 +74,7 @@ test.each([
 
 class BlockedWorker {
   postMessage() {
-    queueMicrotask(() => this.onerror({ message: "blocked" }));
+    queueMicrotask(() => this.onerror(new ErrorEvent("error", { message: "blocked" })));
   }
   terminate() {}
 }

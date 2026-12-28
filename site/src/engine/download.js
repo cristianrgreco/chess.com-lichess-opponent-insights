@@ -6,4 +6,8 @@ export class DownloadError extends Error {
   name = "DownloadError";
 }
 
+export class CannotRunError extends Error {
+  name = "CannotRunError";
+}
+
 export const engineProblemOf = (err) => (err instanceof DownloadError ? "download" : "engine");

@@ -4,9 +4,9 @@ import { DownloadError } from "@/engine/download.js";
 import { startPuzzle } from "@/game/puzzle.js";
 import { usePracticeSession } from "@/hooks/usePracticeSession.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
-import { countUse } from "@/usage/usage.js";
+import { countUse, reportError } from "@/usage/usage.js";
 
-vi.mock("@/usage/usage.js", () => ({ countUse: vi.fn() }));
+vi.mock("@/usage/usage.js", () => ({ countUse: vi.fn(), reportError: vi.fn() }));
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const GAME = { positions: [START], moves: [] };
@@ -79,8 +79,10 @@ describe("replaying mistakes", () => {
   test("judges the same move when asked again after Stockfish couldn't be downloaded", async () => {
     vi.spyOn(console, "error").mockReturnValue();
     const container = playFirstMove();
-    await act(async () => answer.reject(new DownloadError("Failed to fetch")));
+    const failure = new DownloadError("Failed to fetch");
+    await act(async () => answer.reject(failure));
     expect(container).toHaveTextContent("failed download");
+    expect(reportError).toHaveBeenCalledExactlyOnceWith(failure);
     expect(counted("miss")).toEqual(0);
 
     answer = Promise.withResolvers();

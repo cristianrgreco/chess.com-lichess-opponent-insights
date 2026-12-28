@@ -203,19 +203,25 @@ test("counts nothing from a browser that sends Global Privacy Control", () => {
   expect(sendReport).not.toHaveBeenCalled();
 });
 
+const ASSETS = `${window.location.origin}/assets/index-a1.js`;
+const listen = () => {
+  const listeners = vi.spyOn(window, "addEventListener");
+  usage.listenForErrors();
+  const [throwError, reject] = ["error", "unhandledrejection"].map(
+    (wanted) => listeners.mock.calls.find(([event]) => event === wanted)[1],
+  );
+  return { throwError: (error) => throwError({ error }), reject: (reason) => reject({ reason }) };
+};
+const errorWith = (stack, message = "x is null") =>
+  Object.assign(new TypeError(message), { stack: [`TypeError: ${message}`, ...stack].join("\n") });
+
 test("reports a few errors in our own code, without the address that they happened at", () => {
-  const listen = vi.spyOn(window, "addEventListener");
-  usage.startCounting();
-  const [, onError] = listen.mock.calls.find(([event]) => event === "error");
-  const error = new TypeError("Can't read https://chessgameinsights.com/lichess/abcd1234#you=Somebody of undefined");
-  error.stack = [
-    "TypeError: Can't read it",
-    "    at rp (https://chessgameinsights.com/assets/index-a1.js:26:4382)",
-    "    at https://chessgameinsights.com/assets/index-a1.js:23:338",
-    "App@https://chessgameinsights.com/assets/index-a1.js:7:1",
-    "App@https://chessgameinsights.com/assets/index-a1.js:8:1",
-  ].join("\n");
-  for (let i = 0; i < 5; i++) onError({ error });
+  const { throwError } = listen();
+  const error = errorWith(
+    [`    at rp (${ASSETS}:26:4382)`, `    at ${ASSETS}:23:338`, `App@${ASSETS}:7:1`, `App@${ASSETS}:8:1`],
+    "Can't read https://chessgameinsights.com/lichess/abcd1234#you=Somebody of undefined",
+  );
+  for (let i = 0; i < 5; i++) throwError(error);
 
   expect(sent("error")).toHaveLength(3);
   expect(sent("error")[0]).toEqual({
@@ -228,6 +234,36 @@ test("reports a few errors in our own code, without the address that they happen
     ...DEVICE,
     build: "local",
   });
+});
+
+const EXTENSION = "    at a (chrome-extension://abcd/assets/inject.js:1:2)";
+
+test("only reports what nobody caught when our own code took part in it", () => {
+  const { throwError, reject } = listen();
+  throwError(errorWith([EXTENSION]));
+  throwError(errorWith(["a@webkit-masked-url://hidden/:1:2"]));
+  throwError(errorWith(["    at <anonymous>:2:71", `    at ${window.location.origin}/games:1:1`]));
+  throwError(null);
+  reject("Object Not Found Matching Id:2, MethodName:update, ParamCount:4");
+  reject(undefined);
+  expect(sent("error")).toEqual([]);
+
+  reject(errorWith([EXTENSION, `    at b (${ASSETS}:3:4)`]));
+  expect(sent("error")).toHaveLength(1);
+});
+
+test("reports a page that failed, whatever its stack says, but not an engine that was stopped", () => {
+  usage.reportError(errorWith([EXTENSION]));
+  usage.reportError(new DOMException("The engine was stopped", "AbortError"));
+
+  expect(sent("error")).toHaveLength(1);
+});
+
+test.each(["/index.html", "/Games", "/en-us"])("reports an error at an address that we don't have: %s", (address) => {
+  window.history.replaceState(null, "", address);
+  usage.reportError(new Error("Broken"));
+
+  expect(sent("error")).toMatchObject([{ where: "other" }]);
 });
 
 const [WINDOWS, LINUX] = ["Windows NT 6.1; Win64; x64", "X11; Linux x86_64"];
