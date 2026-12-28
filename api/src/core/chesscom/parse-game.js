@@ -7,7 +7,7 @@ export function parseGame(game, colour) {
   return {
     ...parseResult(game, colour),
     opening: { name: parseOpeningName(game) },
-    clocks: valuesForColour(parseClocks(game.pgn), colour),
+    clocks: valuesForColour(parseClocks(game.pgn), hasBlackStarted(game) ? flipColour(colour) : colour),
     increment: parseIncrement(game),
   };
 }
@@ -35,6 +35,8 @@ function parseClocks(pgn) {
     return Number(hours) * 3600 + Number(minutes) * 60 + Number(seconds);
   });
 }
+
+const hasBlackStarted = ({ initial_setup }) => initial_setup?.split(" ")[1] === "b";
 
 function parseIncrement(game) {
   const timeControl = game.time_control ?? game.pgn.match(/\[TimeControl "(.*?)"]/)?.[1] ?? "";
