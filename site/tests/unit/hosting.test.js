@@ -47,9 +47,9 @@ test("every other address leads to the same page on the website's own", () => {
   };
 
   expect(leadTo("/", { host: "www.chessgameinsights.com" })).toEqual([301, "https://chessgameinsights.com/"]);
-  expect(leadTo("/games", { host: "d111111abcdef8.cloudfront.net", query: "lang=ru" })).toEqual([
+  expect(leadTo("/games", { host: "d111111abcdef8.cloudfront.net", query: "result=lost" })).toEqual([
     301,
-    "https://chessgameinsights.com/games?lang=ru",
+    "https://chessgameinsights.com/games?result=lost",
   ]);
 });
 

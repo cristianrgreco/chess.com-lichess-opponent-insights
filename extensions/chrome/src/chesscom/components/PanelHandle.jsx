@@ -1,28 +1,38 @@
+import { useRef } from "react";
+import useSparePlace from "@/chesscom/hooks/useSparePlace.js";
 import { t } from "@/shared/i18n.js";
 import { RESULTS } from "@/shared/summary.js";
 
 const SQUARES = 8;
 
 export default function PanelHandle({ open, opponent, summary, failed, onClick }) {
+  const middle = useRef(null);
+  const top = useRef(null);
+  const usesTop = useSparePlace(middle, top);
+
   return (
     <button
       type="button"
       className="ca_chesscom__handle"
+      data-chevron={usesTop ? "top" : "middle"}
       aria-expanded={open}
       aria-label={t(handleMessage(open, failed), opponent)}
       onClick={onClick}
     >
       <HandleSummary summary={summary} failed={failed} />
-      <svg className="ca_chesscom__chevron" viewBox="0 0 8 14" width="8" height="14" aria-hidden="true">
-        <path
-          d="M1 1l6 6-6 6"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      <span ref={middle} className="ca_chesscom__chevron-place">
+        <svg className="ca_chesscom__chevron" viewBox="0 0 8 14" width="8" height="14" aria-hidden="true">
+          <path
+            d="M1 1l6 6-6 6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </span>
+      <span ref={top} className="ca_chesscom__chevron-place ca_chesscom__chevron-place--top" />
     </button>
   );
 }

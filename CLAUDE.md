@@ -2,6 +2,8 @@
 
 Keep the guidance up to date as you work: this file, the packages' own, `.claude/rules` and the skills in `.claude/skills`. When you find something the next session would need, such as a rule, a trap or a better way to check a change, add it in the same pull request. Put it where the work is, and here only if it has to be known before opening a file there. Write the rule and its reason, and leave the history to the pull request. Correct anything that turns out to be wrong.
 
+When you've done a lot of work up front that another session would have to do again, such as writing a script, setting something up or working out a check with several steps, suggest to the user that it becomes a skill. Do it before you finish, because the script goes with the session's temporary folder. Look in `.claude/skills` first: adding to a skill that's already there may be enough. Keep the script beside its `SKILL.md`, and say in the description when to use it, because that's all a session sees before it opens the skill.
+
 ## Where things are
 
 - `extensions/chrome/`: the Chrome extension, with the panels during a game and the card after it.
@@ -74,16 +76,15 @@ Before telling the user that a service such as the Chrome Web Store, GitHub, AWS
 
 **When you find a better way, move everything to it and remove the old way,** with its code, tests, fixtures and guidance, in the same pull request. Don't add the new way beside the old one, or keep the old one as a fallback: two ways to get the same fact go stale, disagree, and hide each other's bugs. If the new way can't replace the old one everywhere, find out why before settling for both, and tell the user. Before you finish, look for anything that only the old way needed.
 
+Before proposing or changing an insight, a label or a threshold, try it on random players' games with the `try-on-real-games` skill: how often it shows, how often it's wrong, and whether luck alone would show it as often.
+
 Before proposing to remove or replace something that players use, find out why it's there: look in the guidance, the READMEs, and the pull request that added it (`git log -S'<name>'`). If the reason isn't written down, ask the user, then write it where the next session will find it. The Lichess sign-in, for example, is there for Lichess's limits, and the user had to point that out when Claude proposed dropping it.
 
 ## Showing a change to how something looks or works
 
-Before you build a change to the panels, the card or the website that players would see, make a before/after page as an artifact and give the user its link, without being asked. Build it once they agree. They decide by looking, and versions that were built first had to be redone.
+Before you build a change to the panels, the card or the website that players would see, make a before/after page with the `show-before-after` skill and give the user its link, without being asked. Build it once they agree. They decide by looking, and versions that were built first had to be redone.
 
-- Take both sides from the real components and styles, showing the same game at the same moment, because a drawing hides what doesn't fit. For the website, render the component on a throwaway page of Vite's dev server. For the extension, take screenshots in a throwaway browser test. Delete both before you commit.
-- If it moves, play both sides at their real speed, from a recorded run. Stills don't show a title that changes or a bar that jumps.
-- Show it on a computer and on a phone, and measure it in Russian too, where the text is longer. If the website and the extension's card both have the part that changes, show both, and say why if only one should change.
-- Keep the page's own text short. When the design changes, update the same page. If what you built differs from it, say so.
+The skill takes both sides from the real components, on a computer and a phone, in both languages, and plays what moves at its real speed. Don't draw the page by hand: a drawing hides what doesn't fit.
 
 ## Before saying that something is ready
 
@@ -99,5 +100,6 @@ Go through it as a player would, from beginning to end, in every place that it s
 Merging and publishing are up to the user. When they say to merge, use the `merge` skill. To release, use `release`, or `release-with-store-listing` when the draft release has store listing changes, adds a language or adds a permission. To see how production is doing after a deploy or release, use `check-production`.
 
 - When a change alters how the panels, the card or the website look, use `update-pictures`.
-- After changing the extension's styles, layout or page scraping, use `check-real-sites`: the e2e tests can't show how the panels look on the live sites. To open a build for the user to try, use `try-in-brave`.
+- After changing the extension's styles, layout or page scraping, use `check-real-sites`: the e2e tests can't show how the panels look on the live sites.
+- To open a build for the user to try, use `try-extension-in-brave` or `try-website-in-brave`.
 - When a change adds, removes or renames a feature, update the README and the store descriptions with it (`extensions/chrome/CLAUDE.md`).

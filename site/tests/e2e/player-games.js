@@ -50,7 +50,7 @@ export async function showGames(page, ids) {
   await showChesscomGames(page, ids);
   await page.route("https://lichess.org/**", (route) => route.fulfill(json("", 429)));
 
-  await page.goto("/?lang=en");
+  await page.goto("/");
   await page.getByLabel("Chess.com username").fill("somebody");
   await page.getByLabel("Lichess username").fill("somebody");
   await page.getByRole("button", { name: "Show my games" }).click();

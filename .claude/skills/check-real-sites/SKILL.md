@@ -42,7 +42,7 @@ For real data from other players, such as players with few, many or unrated game
 
 After a reload, Lichess shows a finished game to its two players as the usual game page, with the whole panel. At the game's short address they get an analysis page, where only the card appears, and everyone else gets that page without the extension. To check on one of the user's own finished games, set `LICHESS_GAME_URL` to the link they give you, and have them sign in to Lichess in the window and open the link again. Don't commit the link: the long form identifies the player.
 
-It doesn't cover playing a game while signed in. After changing how the extension follows games or shows the card, have the user play one with the `try-in-brave` skill, once these tests pass.
+It doesn't cover playing a game while signed in. After changing how the extension follows games or shows the card, have the user play one with the `try-extension-in-brave` skill, once these tests pass.
 
 Chess.com's end-of-game ad can overlap the panel's left edge. That's their ad, above the panel on purpose so their dialogs stay clickable. The extension doesn't hide ads.
 

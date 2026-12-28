@@ -11,7 +11,7 @@ import {
 } from "./player-games.js";
 import { answerOnlyTheStory } from "./recorded-engine.js";
 
-const boardsAsking = (page) => page.locator(".player-pill__squares--asking");
+const boardsAsking = (page) => page.locator(".username__squares--asking");
 
 test("lists a player's games, and opens one", async ({ page }) => {
   await showGames(page, LISTED);
@@ -111,7 +111,7 @@ test("says which games the player has viewed, and not which ones have been read"
 test("turns the eye into a check once a game has nothing left to teach", async ({ page }) => {
   await showChesscomGames(page, ["chesscom-031", "chesscom-037"]);
   await rememberPlayer(page);
-  await page.goto("/games?lang=en");
+  await page.goto("/games");
   await rows(page).first().click();
   await isExplained(page);
 
@@ -137,7 +137,7 @@ test("groups the games by time, and gets older ones when asked", async ({ page }
     i < 30 ? today - i : longAgo - i,
   );
   await rememberPlayer(page);
-  await page.goto("/games?lang=en");
+  await page.goto("/games");
   await expect(rows(page)).toHaveCount(30);
   const headings = page.locator(".games__group h2");
   expect(await headings.count()).toBeLessThanOrEqual(2);
@@ -153,7 +153,7 @@ test("groups the games by time, and gets older ones when asked", async ({ page }
 test("compares a game with the player's others, without a click", async ({ page }) => {
   await showChesscomGames(page, Array(10).fill("chesscom-003"));
   await rememberPlayer(page);
-  await page.goto("/games?lang=en");
+  await page.goto("/games");
   await expect(rows(page)).toHaveCount(10);
   await everythingRead(page);
 
@@ -170,9 +170,9 @@ test("compares a game with the player's others, without a click", async ({ page 
 test("offers to add the site that the player hasn't named", async ({ page }) => {
   await showChesscomGames(page, LISTED);
   await rememberPlayer(page);
-  await page.goto("/games?lang=en");
+  await page.goto("/games");
 
-  await expect(page.locator(".player-pill", { hasText: "Chess.com" })).toHaveText("Chess.com somebody");
+  await expect(page.locator(".username", { hasText: "Chess.com" })).toHaveText("Chess.com somebody");
   await expect(page.getByRole("link", { name: "Add your Chess.com games" })).toHaveCount(0);
   await page.getByRole("link", { name: "Add your Lichess games" }).click();
 
@@ -239,7 +239,7 @@ test("keeps showing the saved games when a site can't be reached", async ({ page
 test("offers another try when a site doesn't answer", async ({ page }) => {
   await rememberPlayer(page);
   await page.route("https://api.chess.com/**", (route) => route.abort());
-  await page.goto("/games?lang=en");
+  await page.goto("/games");
   await expect(page.locator(".notice")).toContainText("The site didn’t answer");
 
   await showChesscomGames(page, LISTED);
@@ -251,7 +251,7 @@ test("offers another try when a site doesn't answer", async ({ page }) => {
 
 test("says which player wasn't found", async ({ page }) => {
   await page.route("https://api.chess.com/**", (route) => route.fulfill(json("", 404)));
-  await page.goto("/?lang=en");
+  await page.goto("/");
   await page.getByLabel("Chess.com username").fill("https://www.chess.com/member/smbody");
   await page.getByRole("button", { name: "Show my games" }).click();
 
@@ -261,7 +261,7 @@ test("says which player wasn't found", async ({ page }) => {
 });
 
 test("introduces the extension, and asks only those who don't have it to get it", async ({ page }) => {
-  await page.goto("/?lang=en");
+  await page.goto("/");
   await expect(page.getByRole("link", { name: "Get the Chrome extension" })).toHaveAttribute(
     "href",
     /^https:\/\/chromewebstore\.google\.com\/detail\/.+\/ldopalelffalhfdpfnljnepkglbocdgg$/,
@@ -274,7 +274,7 @@ test("introduces the extension, and asks only those who don't have it to get it"
   await expect(page).toHaveTitle(/^Privacy · /);
 
   await page.evaluate(() => localStorage.setItem("has-extension", "true"));
-  await page.goto("/?lang=en");
+  await page.goto("/");
   await expect(page.getByRole("heading", { name: "Know your next opponent, too" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Get the Chrome extension" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Rate it in the Chrome Web Store" })).toHaveAttribute(
@@ -286,7 +286,7 @@ test("introduces the extension, and asks only those who don't have it to get it"
 test("opens an example from the home page, without Stockfish", async ({ page }) => {
   const engine = [];
   page.on("request", (request) => request.url().includes("/engine/") && engine.push(request.url()));
-  await page.goto("/?lang=en");
+  await page.goto("/");
 
   await page.getByRole("link", { name: /14\.Nb5/ }).click();
 
@@ -298,12 +298,12 @@ test("opens an example from the home page, without Stockfish", async ({ page }) 
 
 test("goes straight to the games of a player it knows", async ({ page }) => {
   await showGames(page, LISTED);
-  await page.goto("/?lang=en");
+  await page.goto("/");
 
   await expect(page.getByLabel("Chess.com username")).toHaveCount(0);
   await page.getByRole("button", { name: "Change usernames" }).click();
   await expect(page.getByLabel("Chess.com username")).toHaveValue("somebody");
-  await page.goto("/?lang=en");
+  await page.goto("/");
   await page.getByRole("main").getByRole("link", { name: "Show my games" }).click();
   await expect(rows(page)).toHaveCount(LISTED.length);
 });
@@ -314,7 +314,7 @@ test("shows a returning player their own games on the home page, instead of the 
   const requests = [];
   page.on("request", (request) => requests.push(new URL(request.url()).hostname));
 
-  await page.goto("/?lang=en");
+  await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "Worth a look from your games" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Or open an example" })).toHaveCount(0);
@@ -329,11 +329,12 @@ test("shows a returning player their own games on the home page, instead of the 
 test("forgets everything when asked, apart from not counting the visits", async ({ page }) => {
   await showGames(page, LISTED);
   await everythingRead(page);
-  await page.goto("/privacy?lang=en");
+  await page.goto("/privacy");
   await page.getByRole("button", { name: "Don’t count my visits" }).click();
   await expect(page.getByText("This browser isn’t counted.")).toBeVisible();
 
   await page.getByRole("button", { name: "Forget everything on this device" }).click();
+  await page.getByRole("button", { name: "Forget everything", exact: true }).click();
 
   await expect(page.getByText("This browser has forgotten your usernames")).toBeVisible();
   await expect(page.getByRole("link", { name: "Your games" })).toHaveCount(0);
@@ -342,7 +343,7 @@ test("forgets everything when asked, apart from not counting the visits", async 
     databases: (await indexedDB.databases()).map(({ name }) => name),
   }));
   expect(kept).toEqual({ storage: { uncounted: "true", usage: "{}" }, databases: [] });
-  await page.goto("/?lang=en");
+  await page.goto("/");
   await expect(page.getByLabel("Chess.com username")).toHaveValue("");
 });
 
@@ -353,7 +354,8 @@ test.describe("for a browser in Russian", () => {
     await page.goto("/about");
     await expect(title(page)).toHaveText("О сайте");
 
-    await page.goto("/about?lang=en");
+    await page.evaluate(() => localStorage.setItem("language", "en"));
+    await page.reload();
     await expect(title(page)).toHaveText("About");
     await expect(page.getByRole("button", { name: "Русский" })).toBeVisible();
   });

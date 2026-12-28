@@ -29,7 +29,7 @@ afterEach(() => {
 const sent = (wanted) => sendReport.mock.calls.map(([report]) => report).filter(({ type }) => type === wanted);
 
 test("counts a visit once a day, and where it came from", async () => {
-  window.history.replaceState(null, "", "/chesscom/1?lang=en#moves=e2e4&from=card");
+  window.history.replaceState(null, "", "/chesscom/1#moves=e2e4&from=card");
   usage.startCounting();
   expect(sent("visit")).toEqual([
     {

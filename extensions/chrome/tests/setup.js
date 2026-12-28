@@ -11,6 +11,14 @@ vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, remov
 
 vi.stubGlobal("navigation", new EventTarget());
 
+vi.stubGlobal(
+  "IntersectionObserver",
+  class {
+    observe() {}
+    disconnect() {}
+  },
+);
+
 afterEach(() => {
   cleanup();
 });

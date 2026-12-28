@@ -9,6 +9,10 @@
   font-size: var(--font-size-detail);
 }
 
+.feedback .button--small {
+  font-weight: 400;
+}
+
 .feedback--details {
   flex-direction: column;
   align-items: stretch;
@@ -38,7 +42,7 @@
   align-items: center;
   gap: 8px;
   min-height: 36px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--mute);
   border-radius: 18px;
   padding: 4px 14px 4px 10px;
   cursor: pointer;
@@ -61,7 +65,7 @@
 
 .feedback textarea {
   width: 100%;
-  border: 1px solid var(--line);
+  border: 1px solid var(--mute);
   border-radius: 6px;
   padding: 8px 10px;
   background: var(--background);

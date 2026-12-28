@@ -2,7 +2,7 @@
 
 Chess Game Insights, at chessgameinsights.com: it finds the turning point of the player's own finished games, and explains it. `README.md` says how each part works, so read what it says about the part you're changing. `DEPLOYING.md` says how it's hosted.
 
-- The user decided on 21 December 2026 that nothing is gated: a change is live as soon as it's merged, because everything can be tested locally first. So test it locally before asking to merge.
+- The user decided on 21 December 2026 that nothing is gated: a change is live as soon as it's merged, because everything can be tested locally first. So test it locally before asking to merge, and offer to open it for the user with the `try-website-in-brave` skill.
 - When the extension needs something new from the website, the website goes live first. The other way round, cards from older extensions keep linking here for days: see `insights/CLAUDE.md`.
 - The extension keeps its own name, because it's about opponents and the website is about the player's own games. The website's name leaves out Chess.com and Lichess, but its title and description say that it works with them, because that's what people search for.
 
@@ -10,6 +10,7 @@ Chess Game Insights, at chessgameinsights.com: it finds the turning point of the
 
 `LINKING.md` is a public contract (24 December 2026): other apps link to games in the way that it says, so those links have to keep working. `linking.test.jsx` opens every example in it, and checks its fields and messages against the code. It's in the repo rather than on the website because only developers read it (the user agreed, 24 December 2026). Leave out what comes after a `#`, because that format has to stay free to change with the extension.
 
+- A link can't choose the language: the page takes the browser's, or the one that the player switched to in the footer. A `lang` field did until 28 December 2026, when the user had it removed. No app had asked for it, and it only lasted for one page. To test in Russian, set the browser's `locale`.
 - It covers games that Chess.com or Lichess have, because Lichess already imports any PGN. A link that carries a PGN itself was discussed on 24 December 2026 and left open: ask the user before adding one, because a pasted game can't show that it's over.
 - Lichess gives an imported game the status `unknownFinish` when its PGN has a winner but no `Termination`. It's finished, and its `ending` is `unknown`. The page never guesses how, because a resignation and a loss on time leave the same moves behind. When the final position doesn't explain the result, the story is `lostUnexplained`, or a headline such as `wonLevel`, and the card says that Lichess has no record of how it ended. Don't say that in the line above the headline: the user found it cramped there, and the ending rarely matters.
 - A Chess.com game's ID can't show that the game isn't shared yet, so `findChesscomGame` looks through all six months. Live IDs seem to rise with time, but Chess.com numbers its games in more than one series, and tournament games were weeks ahead of the others. In one busy player's months, "higher than every ID in the newest month" was wrong for 248 of the 587 games of November on 2 December 2026. In those months the odd and the even IDs each did rise, but nothing says that they always will: tournament games moved from the odd to the even ones around 1 December. Daily games have numbers of their own.
@@ -89,13 +90,22 @@ The first read takes about a second, and checking the key moves takes up to five
 
 - Without a username, `/games` goes to the home page, which explains the website, asks for one and has the examples. The user preferred that to a second form on the games page (27 December 2026).
 - On phones, the most common mistakes are in one row to swipe. Under each other they filled the screen, so pressing one filtered a list that the player couldn't see.
+- On phones, a game's arrow stands at the end of its last line, in the row's own margin. Beside the title, it cut titles short, and with room of its own it made most rows a line taller.
 - The number beside a filter is how many games would be listed after pressing it, or how many are listed if it's on (`choicesOf`). A chosen mistake counts too, or "Lost 13" stands above a list of four.
+
+## The home page
+
+The examples follow the width of their column, not of the window, because the column is narrower in a small computer window than on a large phone. There the two small games go under each other, but the big board stays beside its words: with everything under each other, "Show my games" was off the screen. Only on phones does the big board go above its words.
+
+Russian text uses each system's own font, and the widest are about 15% wider than a Mac's. So measure Russian in Verdana too, which is on every Mac, or CI's Linux finds what's cut off only after a push.
 
 ## The card's height
 
 The card is as tall as its text. It used to keep room for two lines, so that its main button stayed in place from one key move to the next, but the user found the empty line wasteful on every card (27 December 2026). Instead, the main button also takes clicks up to 10px above and below itself (`.button--main::before` in `Card.css`), because it moves by one line at most in nearly every step. In the recorded games, a mouse that stays still then hits it every time, and without it misses in two of three steps.
 
 ## Phones
+
+The next game comes before the list of moves (`order` in `GameFrame.css`). Below that list, it was 700 to 1,550px further down, because a phone only has room for one column of moves.
 
 The board is above the card, and both rarely fit. Whatever changes the board from the card or the list of key moves calls `showBoard`, which scrolls no further than it takes to see the whole board. Showing the card instead, as on a computer, scrolled the board away, and the better move was then played where nobody saw it. From 360x640 up, that leaves room for all of the text and at least the top of the main button, in both languages. On a phone held sideways the board is taller than the screen, so there the card is shown, as on a computer (`fitsAboveCard`): showing the end of the board pushed the text off the screen after every button. Buttons that stay at the bottom of the screen were tried and covered the text.
 
@@ -108,7 +118,8 @@ The board is above the card, and both rarely fit. Whatever changes the board fro
 - Don't copy either site's pieces: Chess.com's aren't free to use, and many of Lichess's forbid commercial use.
 - The pieces' drawings come inside the script (`pictureOf`), so a board never shows without them. As files of their own, they were only found once the page had rendered, and checked again every day, which left boards empty for half a second on a slow line. The extension's card uses the same ones.
 - "Show a better move" is the main button, and "Try it yourself" comes second: the user pointed out that players who knew the better move would have played it.
-- Links that go somewhere else say where ("Back to 13.Qa4"), and there's only ever one. A key move's card has no link back to the turning point, because the user found "See the turning point" confusing: the game opens on it, and its row in the list goes back to it.
+- Don't give a second kind of button a grey fill. "Try it yourself" had one, and it stood out less from the card (1.23:1) than the thin border of "Back to the game" (1.33:1), so the ranks were upside down. In light mode it also looked disabled. The user chose the three ranks in `README.md` on 28 December 2026. The border is `--mute`, about 3:1.
+- Buttons that go back say where to ("Back to 13.Qa4"), and there's only ever one. "Back to the game" is only for the whole game's story, in a game without a turning point: it used to name the key move as well, so pressing it twice went to two places. A key move's card has no button back to the turning point, because the user found "See the turning point" confusing: the game opens on it, and its row in the list goes back to it.
 - Move names in buttons light up their square on hover, like those in sentences.
 - A better move has to stand up to the obvious objection. The site shows its line until the captures are over, so it never stops in the middle of an exchange or before a sacrifice pays off, and offers "What if" for the most tempting capture against it (`findObjection`). The user asked for both.
 
@@ -129,6 +140,7 @@ If something is missing there, use something older or import it from core-js in 
 - A component's styles sit beside it, and it imports them last. Shared ones are in `src/styles`.
 - They must not depend on the order in which files load. To override something, use a more specific selector.
 - Some classes are used outside their own component, such as `.game-row` in `PracticePage` and `.pattern` in `HomePage`. Search for them before deleting or renaming one.
+- `container-type` also restarts CSS counters inside its element: on the cards of "How the two work together", it numbered every step 1. Put it on something inside or around what's counted.
 - Look at every change in light and dark mode, because most mistakes only show in one of the two. `contrast.spec.js` measures the text in both, but not shapes, such as a white bar on a white page.
 - `b`, headings and links take `--ink` from `base.css`, not their parent's colour. On something that's dark in both modes, such as the words on the board, set theirs too, or they're black on black in light mode.
 - `--track` and `--area` are the two players' parts of the chances, so in light mode `--track` is nearly black. For an empty bar, use `--field`.
@@ -139,10 +151,16 @@ If something is missing there, use something older or import it from core-js in 
 `README.md` says how they replay Stockfish's answers.
 
 - While a game is being read, the page has a board and an `h2` of its own. Wait with `isExplained` before measuring or reading those.
+- The row under the bar changes by itself until Stockfish has downloaded, even with `holdEngine`. Wait for "Move 1 of 20" before measuring or changing it. A fast computer hides this, and CI doesn't: slow the processor down (`Emulation.setCPUThrottlingRate`) to see it.
 - CI tries a failed test once more, so a green `Website browser tests` can hide a flaky one. Look for `flaky` in its log.
 - To look up real players, use the installed Chrome with a window (`channel: "chrome"`, `headless: false`), and block `**/report` on the live website. Lichess answers 404 to headless browsers and plain `curl` when they ask for a player's games, as if the player didn't exist, and Chess.com refuses headless browsers.
 
 - When you add a page, or a state with colours of its own, call `isReadable` on it in `contrast.spec.js`. It also fails for text that axe-core can't measure: fix the test so that it can, or add to `UNMEASURABLE` only placeholders, the player's own board colours and see-through cards. A check that skips text in silence missed black words on a black background.
+
+## The privacy page
+
+- "Forget everything on this device" asks once more, because it can't be undone. "Cancel" gets the focus, so that pressing Enter twice deletes nothing.
+- What we receive is a list, one fact each (`RECEIVED`). As one block, it was 29 lines on a phone. Add to it when what's sent changes.
 
 ## Counting what's used
 

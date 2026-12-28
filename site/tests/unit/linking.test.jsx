@@ -3,7 +3,7 @@ import path from "node:path";
 import { render, screen } from "@testing-library/react";
 import { SHORTEST_GAME } from "@insights/game.js";
 import { App } from "@/App.jsx";
-import { createText, LANGUAGES } from "@/text/index.js";
+import { createText } from "@/text/index.js";
 import { sendReport } from "@/usage/reports.js";
 import { APP_NAME } from "@/usage/contract.js";
 import { startCounting } from "@/usage/usage.js";
@@ -15,7 +15,7 @@ const EXAMPLES = Array.from(
   GUIDE.matchAll(/^- `https:\/\/chessgameinsights\.com(\/\S+)`$/gm),
   ([, address]) => address,
 );
-const [WHITE, BLACK_IN_RUSSIAN, CHESSCOM] = EXAMPLES;
+const [WHITE, BLACK, CHESSCOM] = EXAMPLES;
 const EXPORT = "https://lichess.org/game/export/abcd1234?clocks=true";
 const ARCHIVES = "https://api.chess.com/pub/player/somebody/games/archives";
 const ARCHIVE = "https://api.chess.com/pub/player/somebody/games/2026/12";
@@ -73,7 +73,7 @@ test("the guide has examples for both sites, with every field", () => {
 
 test.each([
   ["a game imported to Lichess", WHITE, "Lichess. You won as White."],
-  ["the other side of it, in Russian", BLACK_IN_RUSSIAN, "Lichess. Вы проиграли, играя за чёрных."],
+  ["the other side of it", BLACK, "Lichess. You lost as Black."],
   ["a Chess.com game", CHESSCOM, "Chess.com, 3+0. You resigned as Black."],
 ])("the guide's example opens %s", async (_, address, line) => {
   open(address);
@@ -88,7 +88,7 @@ test("an imported game says how it ended when its PGN did", async () => {
 });
 
 test.each([["side=White"], ["side=both"], [""]])("a link with %j for a side still opens the game", async (query) => {
-  open(`/lichess/abcd1234?lang=en&${query}`);
+  open(`/lichess/abcd1234?${query}`);
 
   expect(await screen.findByText(/You (?:won as White|lost as Black)/)).toBeVisible();
 });
@@ -122,12 +122,6 @@ test("every message in the guide is one that the page has", () => {
   expect(GUIDE).toContain(`at least ${SHORTEST_GAME} moves counting both sides`);
 });
 
-test("the guide lists the languages that the website has", () => {
-  const listed = FIELDS.lang.split(".")[0].match(/`(\w+)`/g);
-
-  expect(listed).toEqual(Object.keys(LANGUAGES).map((code) => `\`${code}\``));
-});
-
 test.each([
   ["your-app", true],
   ["ab", true],
@@ -145,7 +139,7 @@ test.each([
 });
 
 test("counts the app that the guide's example names", () => {
-  open(BLACK_IN_RUSSIAN);
+  open(BLACK);
   startCounting();
 
   expect(sendReport).toHaveBeenCalledWith(expect.objectContaining({ type: "visit", from: "your-app" }));

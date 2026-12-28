@@ -83,8 +83,26 @@ export default {
     privacy_keepsText:
       "Your usernames, your games, which of them and of their moves you looked at, what Stockfish found in them, the mistakes you replayed, your answers to “Was this useful?”, whether you came from the extension, when you first and last came, your language and your board’s colours. We only see the answers you send, and the counts below.",
     privacy_receivesTitle: "What we receive",
-    privacy_receivesText:
-      "Counts, without a name or an ID. Once a day: that a browser visited, whether it’s new or how many weeks ago it first came, which website or app linked here, its language, and whether the extension opened it before. Once a day for each site: your rating to within 200 points, and your game’s speed. Then which parts of the website get used and how often in a day, visits from the extension’s card, with the extension’s version and whether Stockfish had read the game or why not, how long reading a game takes, or had taken when you left or switched tabs, with the number of moves, errors in our code, and which site didn’t give us your games and what it answered. Visits, times, errors and failed lookups come with a rough description of your device: the browser’s name and version, the system, such as Windows, the processor’s cores and the memory in GB, each up to 8, whether it’s a phone, and whether a program controls the browser. We never send it with your rating or your answers. If you answer “Was this useful?”, we also get your answer, the reasons you pick, your note, your language, the explanation, and the move and position it was about, but not your name or a link to the game. A position from a public game could in theory be looked up. We keep these for a year, and totals for 15 months.",
+    privacy_receivesText: "Counts, without a name or an ID:",
+    privacy_visitTitle: "Your visit, once a day:",
+    privacy_visitText:
+      "that this browser visited, whether it’s new or how many weeks ago it first came, which website or app linked here, its language, and whether the extension opened it before.",
+    privacy_levelTitle: "Your level, once a day for each site:",
+    privacy_levelText: "your rating to within 200 points, and your game’s speed.",
+    privacy_useTitle: "What gets used:",
+    privacy_useText:
+      "which parts of the website, how often in a day, and visits from the extension’s card, with the extension’s version and whether Stockfish had read the game or why not.",
+    privacy_readingTitle: "Reading a game:",
+    privacy_readingText: "how long it takes, or had taken when you left or switched tabs, with the number of moves.",
+    privacy_problemsTitle: "Problems:",
+    privacy_problemsText: "errors in our code, and which site didn’t give us your games and what it answered.",
+    privacy_deviceTitle: "Your device, roughly:",
+    privacy_deviceText:
+      "the browser’s name and version, the system, such as Windows, the processor’s cores and the memory in GB, each up to 8, whether it’s a phone, and whether a program controls the browser. It comes with visits, times, errors and failed lookups, and never with your rating or your answers.",
+    privacy_answersTitle: "“Was this useful?”, if you answer:",
+    privacy_answersText:
+      "your answer, the reasons you pick, your note, your language, the explanation, and the move and position it was about, but not your name or a link to the game. A position from a public game could in theory be looked up.",
+    privacy_receivesUntil: "We keep these for a year, and totals for 15 months.",
     dontCount: "Don’t count my visits",
     countAgain: "Count my visits again",
     notCounted: "This browser isn’t counted.",
@@ -92,6 +110,9 @@ export default {
     privacy_hostText:
       "Amazon Web Services. Like any web server, it receives your IP address, your browser version and the page’s address with each request. We don’t log these requests. For 60 days, Amazon shows us totals, such as the most requested addresses, countries and browsers.",
     forget: "Forget everything on this device",
+    forgetWarning:
+      "This can’t be undone. This browser will forget your usernames, the mistakes you replayed and what Stockfish found.",
+    forgetAll: "Forget everything",
     forgotten: "Done. This browser has forgotten your usernames, games and results.",
     privacyExtensionTitle: "The Chrome extension",
     privacyExtensionText: "It has",
@@ -599,7 +620,7 @@ export default {
     feedbackReason_somethingElse: "Something else",
     feedbackNote: "Anything else? (optional)",
     feedbackLength: "{length}/{longest}",
-    feedbackCancel: "Cancel",
+    cancel: "Cancel",
     feedbackSend: "Send",
     feedbackThanks: "Thanks, glad it helped.",
     feedbackThanksNo: "Thanks. This helps us improve it.",

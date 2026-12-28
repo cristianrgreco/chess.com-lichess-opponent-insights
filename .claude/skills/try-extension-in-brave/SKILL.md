@@ -1,5 +1,5 @@
 ---
-name: try-in-brave
+name: try-extension-in-brave
 description: Open the user's Brave with the extension built from the current code, in a separate profile that stays signed in. Use when the user wants to try, see or play with a change to the extension themselves, or asks to launch or relaunch Brave with it.
 ---
 
@@ -31,6 +31,6 @@ A running Brave ignores a new build, so the script stops with "The test Brave is
 ## Good to know
 
 - Everything is in `~/.chess-analytics-brave`. The build is copied there because Chrome derives an unpacked extension's ID from its path: one fixed path keeps the extension's sign-in across branches and worktrees. Each copy gets a new version and a new name for its background script. Without both, Brave keeps the previous build's script, and the new panel gets no answers from it. Store updates don't have this problem. The profile holds the user's sign-ins, so don't read it, copy it or delete it without asking.
-- The extension calls the deployed API and its card links to the deployed website, so a change in `api/` or `site/` doesn't show there until it's merged.
+- The extension calls the deployed API and its card links to the deployed website, so a change in `api/` or `site/` doesn't show there until it's merged. To try a change in `site/`, use `try-website-in-brave`, which also says how to make the card open that website.
 - Don't run it with another `HOME`. Brave then can't find the login keychain, and macOS shows a "Keychain Not Found" dialog. If the user sees one, tell them to click Cancel, not "Reset To Defaults".
 - It can't work with Chrome, which has ignored `--load-extension` since version 137. Tried in December 2026: Brave 156 loads the extension, Chrome 159 doesn't. If Brave stops too, the user can load `~/.chess-analytics-brave/extension` once with "Load unpacked" in that profile.
