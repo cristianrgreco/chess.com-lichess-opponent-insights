@@ -44,6 +44,10 @@ Both sites limit how much we can ask for, and all our players share the API's ad
   - It comes after the rating history: it reads the most, and nothing else is asked for after a timeout.
 - Lichess only works out what's in `stat` of `/perf` when someone signed in opens a player's page for that speed, and until then answers 0 for all of it, `count.all` included. Our request doesn't count (`computeIfNeeded` in `lila`). All 40 arena players that we asked for had it (27 December 2026).
 - A game counts for a player only when one side has their name. An archive can name them differently after they change it, and the game would otherwise count as one with black.
+- Leave out games that nobody really played: Chess.com keeps `aborted` ones, rated ones included, and Lichess gives a win when someone never turns up (`noStart`). They were counted as draws, wins and losses, and ended streaks.
+- A Lichess player who goes berserk has half the time and no increment, while `clock` still names the usual ones. The documented `berserk` field was missing from about 290 such games, so only a halved first clock shows it (28 December 2026). With the increment added, their moves in 2+1 looked a second slower than they were.
+- Lichess's `clocks` has one more than there are moves, unless the game ended on the board: the clock when it ended.
+- Lichess's highest rating can also be below the current one, when that is provisional. It's `null` then, as on Chess.com.
 - Lichess gives players a default rating, usually 1500, at speeds they've never played. Check the number of games before counting it as a rating.
 - When parsing data from the sites, such as opening names, try it on a few thousand real games from the public API as well as the recorded ones.
 

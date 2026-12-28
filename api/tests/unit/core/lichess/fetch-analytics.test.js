@@ -281,8 +281,9 @@ describe("accuracy", () => {
   });
 });
 
-test("should exclude games that never started", async () => {
-  mockLichessPlayer({ games: `${neverStartedGame}\n${readFixture("lichess/games.ndjson")}` });
+test("should exclude games that never started, or that the opponent never turned up for", async () => {
+  const noShow = toNdjson([{ ...createLichessGame({ result: "win" }), status: "noStart" }]);
+  mockLichessPlayer({ games: `${neverStartedGame}\n${noShow}${readFixture("lichess/games.ndjson")}` });
 
   const analytics = await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
 

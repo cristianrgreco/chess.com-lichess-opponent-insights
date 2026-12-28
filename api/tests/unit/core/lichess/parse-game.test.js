@@ -46,6 +46,20 @@ test("should return the seconds left after each of the player's moves", () => {
   expect(parseGame(game, "black").clocks).toEqual([60.5, 55, 50]);
 });
 
+test("should leave out the clock when the game ended, because nobody moved then", () => {
+  const game = createGame({ moves: "e4 e5 Nf3", clocks: [6000, 6000, 5900, 1116] });
+
+  expect(parseGame(game, "white").clocks).toEqual([60, 59]);
+  expect(parseGame(game, "black").clocks).toEqual([60]);
+});
+
+test("should add no increment for a player who went berserk, and so had half the time and no increment", () => {
+  const game = createGame({ clock: { initial: 120, increment: 1 }, clocks: [6003, 12003, 5923, 11987] });
+
+  expect(parseGame(game, "white").increment).toEqual(0);
+  expect(parseGame(game, "black").increment).toEqual(1);
+});
+
 test("should return no clocks and no increment for a game without them", () => {
   expect(parseGame(createGame(), "white")).toMatchObject({ clocks: [], increment: 0 });
 });
@@ -54,6 +68,6 @@ test("should parse a real game with an increment", () => {
   const { clocks, increment } = parseGame(lichessGames()[0], "white");
 
   expect(clocks.slice(0, 4)).toEqual([180.03, 180.51, 180.43, 180.99]);
-  expect(clocks).toHaveLength(15);
+  expect(clocks).toHaveLength(14);
   expect(increment).toEqual(2);
 });
