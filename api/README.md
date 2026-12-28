@@ -84,6 +84,8 @@ Any rating is `null` if the site doesn't have it or if the ratings can't be fetc
 
 Chess.com only gives games a month at a time, so the API reads back through the player's 12 most recent months with games until it has 64. From the third month on, 40 are enough, and it stops sooner once it has as many rated games as Chess.com counts for the player at this speed. If some months can't be fetched, it uses the games it found, and the request only fails if none can.
 
+On Lichess, one request gets all 64. If they come slowly, 40 are enough once 5 seconds have passed.
+
 Both streaks are `null` when the newest games may be missing, or when the streak could be longer than the games show:
 
 - **On Chess.com:** when it built its answer for the newest month over 10 seconds earlier, when its ratings show a later game than its months do, or when the streak reaches a month that can't be fetched or wasn't read. It keeps an answer for half an hour or longer, so there's usually no streak for a player who was looked up shortly before, by anyone.

@@ -1,9 +1,9 @@
+import { ENOUGH_GAMES } from "../analytics.js";
 import { fetchFromUpstream, shouldStopAsking, timeouts, UpstreamError } from "../upstream.js";
 import { PLATFORM, playerColour, playerUrl } from "./utils.js";
 
 export const MAX_ARCHIVES = 12;
 export const ARCHIVES_BEFORE_SETTLING = 3;
-export const ENOUGH_GAMES = 40;
 
 const SHORTEST_GAME_MS = 10_000;
 

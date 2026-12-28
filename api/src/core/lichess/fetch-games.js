@@ -1,4 +1,4 @@
-import { NUMBER_OF_GAMES } from "../analytics.js";
+import { ENOUGH_GAMES, NUMBER_OF_GAMES } from "../analytics.js";
 import { parseNdjson } from "../ndjson.js";
 import { fetchFromUpstream, timeouts } from "../upstream.js";
 import { authorisationHeaders, LICHESS_API, PLATFORM } from "./utils.js";
@@ -17,10 +17,16 @@ export async function fetchGames(authorisation, username, gameType, colour) {
     opening: true,
     pgnInJson: true,
   };
+  const started = Date.now();
   const games = [];
   for await (const game of await exportGames(authorisation, username, filters, timeouts.lichessGameExportMs)) {
     games.push(game);
     if (games.length === NUMBER_OF_GAMES) {
+      break;
+    }
+    const waitedMs = Date.now() - started;
+    if (games.length >= ENOUGH_GAMES && waitedMs >= timeouts.lichessSettleMs) {
+      console.log(`Settled for ${games.length} games after ${waitedMs} ms`);
       break;
     }
   }

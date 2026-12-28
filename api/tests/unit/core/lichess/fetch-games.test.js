@@ -1,4 +1,5 @@
 import nock from "nock";
+import { ENOUGH_GAMES } from "@/core/analytics.js";
 import { fetchAnalysedGames, fetchGames } from "@/core/lichess/fetch-games.js";
 import { timeouts } from "@/core/upstream.js";
 import { readFixture } from "../../../support/fixtures.js";
@@ -46,6 +47,54 @@ test("should return 64 games when Lichess sends more, as it does by rounding up 
   const fetched = await fetchGames("Bearer token", "DrNykterstein", "blitz", "white");
 
   expect(fetched.map(({ id }) => id)).toEqual(Array.from({ length: 64 }, (_, i) => i));
+});
+
+describe("when Lichess sends the games slowly", () => {
+  const numbered = (length, from = 0) =>
+    Array.from({ length }, (_, i) => `${JSON.stringify({ id: from + i })}\n`).join("");
+
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  function mockSlowExport(...parts) {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_, { signal }) => {
+      const start = async (controller) => {
+        signal.addEventListener("abort", () => controller.error(signal.reason));
+        for (const { afterMs, games } of parts) {
+          await new Promise((resolve) => setTimeout(resolve, afterMs));
+          controller.enqueue(new TextEncoder().encode(games));
+        }
+      };
+      return new Response(new ReadableStream({ start: (controller) => void start(controller) }));
+    });
+  }
+
+  test("should settle for fewer games, without waiting for the rest", async () => {
+    Object.assign(timeouts, { lichessSettleMs: 50, lichessGameExportMs: 2_000 });
+    mockSlowExport({ afterMs: 0, games: numbered(ENOUGH_GAMES - 1) }, { afterMs: 100, games: numbered(1, 39) });
+
+    const games = await fetchGames("Bearer token", "DrNykterstein", "blitz", "white");
+
+    expect(games.map(({ id }) => id)).toEqual(Array.from({ length: ENOUGH_GAMES }, (_, i) => i));
+    expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^Settled for 40 games after \d+ ms$/));
+  });
+
+  test("should keep every game that arrived before it settles", async () => {
+    Object.assign(timeouts, { lichessSettleMs: 50, lichessGameExportMs: 2_000 });
+    mockSlowExport({ afterMs: 0, games: numbered(50) }, { afterMs: 100, games: numbered(5, 50) });
+
+    expect(await fetchGames("Bearer token", "DrNykterstein", "blitz", "white")).toHaveLength(51);
+  });
+
+  test("should not settle for a few of the player's games", async () => {
+    Object.assign(timeouts, { lichessSettleMs: 0, lichessGameExportMs: 200 });
+    mockSlowExport({ afterMs: 0, games: numbered(ENOUGH_GAMES - 1) });
+
+    await expect(fetchGames("Bearer token", "DrNykterstein", "blitz", "white")).rejects.toMatchObject({
+      name: "TimeoutError",
+    });
+  });
 });
 
 test("should wait longer than for other requests, as Lichess can take ~10s to export some players' games", async () => {

@@ -1,4 +1,5 @@
 export const NUMBER_OF_GAMES = 64;
+export const ENOUGH_GAMES = 40;
 
 export const UNKNOWN_STREAK = { currentLosingStreak: null, currentWinningStreak: null, tilt: false };
 

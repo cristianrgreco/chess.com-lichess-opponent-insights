@@ -108,7 +108,7 @@ What they say is for a glance, by players of any level, so it has to be about ri
 
 How the data is drawn:
 
-- **Results** are a board of 64 squares, one for each game, so the API looks up 64 games (`NUMBER_OF_GAMES` in `api/src/core/analytics.js`). Change them together. Squares stay empty for a player with fewer, and on Chess.com when finding all 64 would keep the player waiting. The board groups the games by result, wins first, then draws, then losses, like the list beside it. Don't go back to the order they were played: it looked like noise at a glance.
+- **Results** are a board of 64 squares, one for each game, so the API looks up 64 games (`NUMBER_OF_GAMES` in `api/src/core/analytics.js`). Change them together. Squares stay empty for a player with fewer, and when getting all 64 would keep the player waiting. The board groups the games by result, wins first, then draws, then losses, like the list beside it. Don't go back to the order they were played: it looked like noise at a glance.
 - **Openings and endings** are proportions, drawn as bars. Every opening's bar has the same width, split into wins, draws and losses, and an ending's bar is as long as its percentage. Don't go back to a square for each game: the squares shrank when there were many, so their size looked as if it meant something.
 - **"What stands out" on Chess.com never repeats what the board beside it says.** It used to have a line about their form, which was the streak again in other words. The rating against their peak is there instead, as on Lichess's Results tab.
 - **The squares on a closed panel's strip** go from wins at the top to losses at the bottom, like the board and every list beside it. Its tooltip says what it opens.

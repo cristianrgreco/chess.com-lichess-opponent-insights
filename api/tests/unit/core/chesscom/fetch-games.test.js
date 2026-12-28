@@ -1,5 +1,6 @@
 import nock from "nock";
-import { ARCHIVES_BEFORE_SETTLING, ENOUGH_GAMES, fetchGames, MAX_ARCHIVES } from "@/core/chesscom/fetch-games.js";
+import { ENOUGH_GAMES } from "@/core/analytics.js";
+import { ARCHIVES_BEFORE_SETTLING, fetchGames, MAX_ARCHIVES } from "@/core/chesscom/fetch-games.js";
 import { timeouts, UpstreamError } from "@/core/upstream.js";
 import { builtSecondsAgo, createGame } from "../../../support/chesscom.js";
 import { stallFetch } from "../../../support/stall-fetch.js";
