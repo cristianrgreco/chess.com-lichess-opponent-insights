@@ -7,7 +7,8 @@ export function findDifferences(before, after) {
     ...before.filter((part) => !pairs.some(([a]) => a === part)).map((part) => [part, null]),
     ...after.filter((part) => !pairs.some(([, b]) => b === part)).map((part) => [null, part]),
   ];
-  const causes = changes.filter((change) => !isOnlyStretched(change, changes));
+  const causes =
+    changes.length > 0 ? changes.filter((change) => !isOnlyStretched(change, changes)) : pairs.filter(isMoved);
   return {
     before: causes.flatMap(([part]) => (part ? [part.box] : [])),
     after: causes.flatMap(([, part]) => (part ? [part.box] : [])),
@@ -36,6 +37,9 @@ function pairUp(before, after) {
 const isSame = (a, b) => a.tag === b.tag && a.words === b.words;
 const isResized = (a, b) => a.size.some((length, i) => Math.abs(length - b.size[i]) > PIXELS_FORGIVEN);
 
+const isMoved = ([a, b]) =>
+  Math.abs(a.box.x - b.box.x) > PIXELS_FORGIVEN || Math.abs(a.box.y - b.box.y) > PIXELS_FORGIVEN;
+
 const isInside = (inner, outer) =>
   inner !== outer &&
   inner.x >= outer.x - PIXELS_FORGIVEN &&
@@ -54,5 +58,9 @@ function describe([before, after]) {
   if (!after) return `${name} is gone`;
   if (!before) return `${name} is new`;
   if (before.style !== after.style) return `${name} looks different`;
+  if (!isResized(before, after)) {
+    const [across, down] = ["x", "y"].map((side) => Math.round(after.box[side] - before.box[side]));
+    return `${name} moved ${across}px across and ${down}px down`;
+  }
   return `${name} is ${before.size.join("x")} before and ${after.size.join("x")} after`;
 }
