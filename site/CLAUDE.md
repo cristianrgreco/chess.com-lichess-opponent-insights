@@ -30,6 +30,8 @@ The extension's card uses files from `src/board`, `src/engine`, `src/game` and `
 - Every text is in `src/text/en.js` and `ru.js`: change both. The snapshots show every sentence for 60 real games, so read the changed lines.
 - **Another language** needs `src/text/<language>.js`, its place in `LANGUAGES` (`src/text/index.js`), a font in `src/styles/tokens.css` if Archivo doesn't have its letters, the `headline` and `why` of each example in `src/pages/examples.json`, a `chesscom-<language>.png` in the extension's `readme/`, and `scripts/store-pictures.js`.
 
+- `puzzle-journey.test.js` plays every legal move in every puzzle of the recorded games, presses "Show me" where it's offered, and reads the card in both languages. When a card gets a new state, or a button that changes what it says, add that to the walk. Tests that only play the listed answer in a few puzzles missed one that failed in production, although the recorded games had it.
+
 ## Reading in the background
 
 The user found it scary to watch it analyse each game (21 December 2026), then asked for patterns without a click. So it reads in the background, showing its progress in a small card at the bottom of the page and on each row still to come ("Analysing…", "Waiting"), with no pause, since it stops when the tab is hidden.

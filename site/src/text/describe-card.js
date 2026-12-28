@@ -283,20 +283,22 @@ function describeVerdict(text, analysis, view) {
   };
 }
 
-function describeStopped(t, { reply, piece, gain = [], price = [] }) {
-  const [only] = gain;
-  const isOnePiece = gain.length === 1 && only.count === 1 && price.length === 0;
-  const threatened = piece ?? (isOnePiece ? only.piece : null);
+function describeStopped(t, { reply, piece, gain, price }) {
+  const isOnePiece = gain?.length === 1 && gain[0].count === 1 && price.length === 0;
+  const threatened = piece ?? (isOnePiece ? gain[0].piece : null);
   return threatened ? t("solution_stopsWinning", { reply, piece: threatened }) : t("solution_stops", { reply });
 }
+
+const findMove = (chess, uci) =>
+  chess.moves({ square: uci.slice(0, 2), verbose: true }).find(({ to }) => to === uci.slice(2, 4));
 
 function describeSolution(text, analysis, { fen, quiz, attempt: { move, chance, reply } }) {
   const { t } = text;
   const after = new Chess(move.fen);
   if (after.isGameOver()) return [t("endsGame")];
-  const { captured } = new Chess(fen).moves({ verbose: true }).find(({ san }) => san === move.san);
+  const { captured } = new Chess(fen).move(move.san);
   const threat = quiz.isReply || quiz.wins?.kind.startsWith("misses") ? null : quiz.wins?.replyUci;
-  const theirMove = threat && after.moves({ verbose: true }).find(({ from, to }) => threat.startsWith(from + to));
+  const theirMove = threat && findMove(after, threat);
   const isStopped = threat && !theirMove;
   const isGuarded = theirMove && quiz.wins.reply.endsWith("#") && !theirMove.san.endsWith("#");
   const sentences = [

@@ -15,6 +15,7 @@ import { isRepeatedByYourMiss, losingMove, slipBehindSuccess } from "@/game/mome
 import { quizOf } from "@/game/quiz.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, recordedGames } from "../../../insights/tests/support/recorded-analysis.js";
+import { GAPS } from "./support/gaps.js";
 
 const GAMES_BY_STORY = {
   thrownAway: "chesscom-031",
@@ -73,7 +74,7 @@ describe.each(Object.keys(LANGUAGES))("in %s", (code) => {
   test("describes every recorded game without gaps", () => {
     for (const { game, analysis } of analysed) {
       for (const sentence of describeEverything(text, game, analysis)) {
-        expect(sentence).not.toMatch(/undefined|null|NaN|\{|\}| {2}/);
+        expect(sentence).not.toMatch(GAPS);
       }
     }
   });
