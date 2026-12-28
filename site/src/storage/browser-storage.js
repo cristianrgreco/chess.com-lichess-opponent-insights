@@ -1,4 +1,4 @@
-const reachable = (find, unsaved = new Map()) => ({
+const reachable = (find, unsaved = new Map(), refused = new Set()) => ({
   get(key) {
     try {
       return unsaved.get(key) ?? find().getItem(key);
@@ -10,12 +10,14 @@ const reachable = (find, unsaved = new Map()) => ({
     try {
       find().setItem(key, value);
       unsaved.delete(key);
+      refused.delete(key);
     } catch (err) {
       unsaved.set(key, String(value));
+      refused.add(key);
       console.log("Couldn't save in the browser", err);
     }
   },
-  isKept: (key) => !unsaved.has(key),
+  isKept: (key) => !refused.has(key),
   readJson(key, fallback) {
     try {
       return JSON.parse(this.get(key)) ?? fallback;
@@ -30,6 +32,7 @@ const reachable = (find, unsaved = new Map()) => ({
     unsaved.clear();
     try {
       find().clear();
+      refused.clear();
     } catch (err) {
       console.log("Couldn't clear the browser's storage", err);
     }

@@ -173,6 +173,7 @@ They also refuse `localStorage`, IndexedDB and `navigator.locks`, by throwing. S
 
 - "Forget everything on this device" asks once more, because it can't be undone. "Cancel" gets the focus, so that pressing Enter twice deletes nothing.
 - What we receive is a list, one fact each (`RECEIVED`). As one block, it was 29 lines on a phone. Add to it when what's sent changes.
+- A browser that's never counted, because it saves nothing or sends Global Privacy Control, gets the reason instead of "Don't count my visits" (the user, 28 December 2026). In a browser that saves nothing, the button came back after each reload, as if the choice had been ignored. Say "isn't counted", not that we receive nothing: an answer to "Was this useful?" is still sent.
 
 ## Counting what's used
 
