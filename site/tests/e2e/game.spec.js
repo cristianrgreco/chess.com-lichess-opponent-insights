@@ -8,6 +8,7 @@ import {
   holdDownload,
   holdEngine,
   isExplained,
+  showMoves,
   playOn,
   test,
   title,
@@ -149,6 +150,7 @@ test("steps through the game with the buttons, the keys, the slider and the move
   await isExplained(page);
   const slider = page.getByRole("slider", { name: "Your chances" });
   const current = page.locator(".move-list [aria-current]");
+  await showMoves(page);
   const [theirs, yours] = [page.locator(".player").first(), page.locator(".player").last()];
   const step = (name) => page.getByRole("button", { name, exact: true }).click();
   await expect(slider).toHaveValue("27");

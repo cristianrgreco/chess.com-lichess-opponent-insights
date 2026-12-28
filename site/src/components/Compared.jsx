@@ -3,6 +3,7 @@ import { keyOf } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { useSeen } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
+import { siteName } from "@/text/describe.js";
 import "./Compared.css";
 
 const FEWEST = 8;
@@ -17,7 +18,7 @@ function judge(accuracy, usual) {
 }
 
 export function Compared({ game, accuracy }) {
-  const { t, tCount } = useText();
+  const { t } = useText();
   const { games, storyOf } = useLibrary();
   const speed = speedOf(game.site, game.timeControl);
   const seen = useSeen("seeCompared");
@@ -29,20 +30,26 @@ export function Compared({ game, accuracy }) {
     .slice(0, MOST);
   if (!speed || others.length < FEWEST || accuracy.you === null || accuracy.opponent === null) return null;
 
+  const usual = (side) => middleOf(others.map((other) => other[side]));
+
   return (
     <section className="compared" ref={seen}>
-      <h2>{t(`compared_${judge(accuracy.you, middleOf(others.map(({ you }) => you)))}`)}</h2>
-      {["you", "opponent"].map((side) => {
-        const usual = others.map((other) => other[side]);
-        const values = { accuracy: accuracy[side], usual: middleOf(usual) };
-        return (
-          <div key={side} className="compared__side">
-            <p>{t(`compared_${side}`, values)}</p>
-            <DotStrip accuracies={usual} accuracy={accuracy[side]} isGood={accuracy[side] >= values.usual} />
-          </div>
-        );
-      })}
-      <p className="small">{tCount("comparedFrom", others.length, { speed: t(`speed_${speed}`).toLowerCase() })}</p>
+      <h2>{t(`compared_${judge(accuracy.you, usual("you"))}`)}</h2>
+      <p>
+        {t("compared_you", {
+          accuracy: accuracy.you,
+          usual: usual("you"),
+          count: others.length,
+          speed: t(`speed_${speed}`).toLowerCase(),
+          site: siteName(game.site),
+        })}
+      </p>
+      <DotStrip
+        accuracies={others.map(({ you }) => you)}
+        accuracy={accuracy.you}
+        isGood={accuracy.you >= usual("you")}
+      />
+      <p>{t("compared_opponent", { accuracy: accuracy.opponent, usual: usual("opponent") })}</p>
     </section>
   );
 }

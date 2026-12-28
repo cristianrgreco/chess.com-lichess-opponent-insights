@@ -1,5 +1,5 @@
 import { createText } from "../../src/text/index.js";
-import { addressOf, card, expect, gameCalled, heading, holdEngine, isExplained, test } from "./fixtures.js";
+import { addressOf, card, expect, gameCalled, heading, holdEngine, isExplained, showMoves, test } from "./fixtures.js";
 import { everythingRead, LISTED, rememberPlayer, rows, showChesscomGames, showGames } from "./player-games.js";
 
 const overflowing = (page) =>
@@ -51,6 +51,7 @@ for (const { lang, locale, looked } of [
         await expect(page.locator("html")).toHaveAttribute("lang", lang);
         await expect(page.locator(".advice")).toBeVisible();
         await expect(page.locator(".moments__note")).toHaveCount(0);
+        await showMoves(page);
 
         for (const width of [320, 390, 768, 900, 1280]) {
           await page.setViewportSize({ width, height: 800 });
@@ -117,7 +118,7 @@ test("on a phone, keeps the board in view as the card changes it, or the text wh
 
 test("keeps every move on one line in the list", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-062")));
-  await expect(page.locator(".move-list__move").first()).toBeVisible();
+  await showMoves(page);
 
   for (const width of [900, 1280, 1492]) {
     await page.setViewportSize({ width, height: 800 });
@@ -152,6 +153,7 @@ test("fills every common window, with the chart under the board", async ({ page 
 test("keeps the board in view beside the whole story", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(addressOf(gameCalled("chesscom-031")));
+  await showMoves(page);
   await page.locator(".move-list__move").last().scrollIntoViewIfNeeded();
   await page.locator(".move-list__move").last().click();
 
