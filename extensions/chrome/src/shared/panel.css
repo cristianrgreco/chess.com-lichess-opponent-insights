@@ -362,6 +362,7 @@
 }
 
 @media (forced-colors: active) {
+  .ca_streak::before,
   .ca_panel
     :is(.ca_square, .ca_bar, .ca_board, .ca_clock, .ca_tiles, .ca_chesscom__handle-file, .ca_postgame__progress) {
     forced-color-adjust: none;

@@ -13,13 +13,14 @@ const PLACES = {
   lichess: "Extension, on Lichess",
 };
 const USAGE = `usage: capture.mjs start <folder>
-       capture.mjs <folder> --title "Two to four words" --about "One sentence" [--side "Option B=<commit>"]... [--quick]`;
+       capture.mjs <folder> --title "Two to four words" --about "One sentence" [--before <commit>] [--side "Option B=<commit>"]... [--quick]`;
 
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     title: { type: "string" },
     about: { type: "string", default: "" },
+    before: { type: "string", default: "origin/main" },
     side: { type: "string", multiple: true, default: [] },
     quick: { type: "boolean", default: false },
   },
@@ -48,7 +49,7 @@ function start() {
 async function capture() {
   const products = Object.keys(PACKAGES).filter((product) => existsSync(path.join(folder, `${product}.spec.mjs`)));
   const sides = [
-    { name: "Before", ref: "origin/main" },
+    { name: "Before", ref: commitOf(options.before) },
     ...(options.side.length > 0 ? options.side.map(readSide) : [{ name: "After", ref: null }]),
   ];
   for (const name of ["shots", "page", "builds"]) rmSync(path.join(folder, name), { recursive: true, force: true });
