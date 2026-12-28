@@ -13,7 +13,7 @@
   align-items: center;
   justify-content: center;
   min-height: 44px;
-  border: 1px solid var(--line);
+  border: 1px solid var(--mute);
   border-radius: 6px;
   padding: 8px 18px;
   background: var(--card);
@@ -23,18 +23,13 @@
   line-height: 1.2;
 }
 
-:is(.card, .patterns, .notice) .button {
-  border-color: transparent;
-  background: var(--field);
-}
-
 .button.button--small {
   min-height: 36px;
   padding: 4px 14px;
 }
 
 .button:hover {
-  background: color-mix(in srgb, var(--field), var(--ink) 8%);
+  background: var(--field);
 }
 
 .button.button--main {
@@ -47,14 +42,17 @@
   background: color-mix(in srgb, var(--good), var(--ink) 14%);
 }
 
-.button.button--quiet {
-  border-color: var(--line);
+.button.button--back {
+  border-color: transparent;
+  padding-inline: 10px;
   background: none;
+  color: var(--text);
   font-weight: 400;
 }
 
-.button.button--quiet:hover {
+.button.button--back:hover {
   background: var(--field);
+  color: var(--ink);
 }
 
 .button:disabled {

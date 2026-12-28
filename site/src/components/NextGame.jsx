@@ -1,3 +1,4 @@
+import { Arrow } from "@/components/Arrow.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { Link } from "@/components/Link.jsx";
 import { applyFilters, readChosen } from "@/library/filters.js";
@@ -67,9 +68,3 @@ export function NextGameLink({ next }) {
     </Link>
   );
 }
-
-const Arrow = () => (
-  <svg className="next-arrow" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="m9 5 7 7-7 7" />
-  </svg>
-);

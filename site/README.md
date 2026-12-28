@@ -48,7 +48,11 @@ Then open http://localhost:5180 and type a username.
 - Every page with a board uses `GameFrame`, so the board has the same size and place while a game is read, reviewed or replayed. It stays in view beside the story, with the chart under it. The board is as big as it can be with the chart still in view: about half of the page, less in a short window. The page grows to 1520px.
 - Text is 13, 15 or 17px, section headings 20px, card headings 22px. The chequered background is only behind the top of the home page and fades out below it: across a whole page it looked amateurish and competed with the board.
 - Buttons do something with the game, or go to the next one. Underlined text goes to another page, such as "Your games" or "Open it on Chess.com". The user found it inconsistent when both did the same kind of thing (27 December 2026).
-- The one teal button is the main thing to do. Other buttons have a border on the page and a fill inside cards. Those that go back, cancel or answer (`button--quiet`) have a border and no fill, so that they don't compete with the button beside them. `button--small` is for what isn't the next thing to do, such as "See move 12".
+- Buttons have three ranks, and each looks the same in cards and on the page:
+  - **Teal (`button--main`):** the next step. A card has one at most.
+  - **A border:** another option, such as "Try it yourself". `button--small` is for those away from the card's row of buttons, such as "See move 12" and the "Next game" at the top.
+  - **No border (`button--back`):** the way back, or "Cancel".
+- An arrow (`Arrow`) after a button's text goes on to another key move or to the next game, and one before it goes back. "Next game" is teal in the card only when the game has nothing left to show. The one at the top always has a border, because the player can skip ahead at any time.
 - Everything that stands on the page as a card or a row has the same edge (`--edge`), and buttons on the page have a border all round.
 
 ## Text
