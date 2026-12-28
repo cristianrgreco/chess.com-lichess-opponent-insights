@@ -72,7 +72,7 @@ describe("when Lichess sends the games slowly", () => {
   }
 
   test("should settle for fewer games, without waiting for the rest", async () => {
-    Object.assign(timeouts, { lichessSettleMs: 50, lichessGameExportMs: 2_000 });
+    Object.assign(timeouts, { lichessSettleMs: 50, lichessGameExportMs: 60_000 });
     mockSlowExport({ afterMs: 0, games: numbered(ENOUGH_GAMES - 1) }, { afterMs: 100, games: numbered(1, 39) });
 
     const games = await fetchGames("Bearer token", "DrNykterstein", "blitz", "white");
@@ -82,7 +82,7 @@ describe("when Lichess sends the games slowly", () => {
   });
 
   test("should return what it has, without waiting for another game, when that is enough", async () => {
-    Object.assign(timeouts, { lichessSettleMs: 50, lichessGameExportMs: 2_000 });
+    Object.assign(timeouts, { lichessSettleMs: 50, lichessGameExportMs: 60_000 });
     mockSlowExport({ afterMs: 0, games: numbered(50) });
 
     expect(await fetchGames("Bearer token", "DrNykterstein", "blitz", "white")).toHaveLength(50);
@@ -90,7 +90,7 @@ describe("when Lichess sends the games slowly", () => {
   });
 
   test("should count the wait for the first game", async () => {
-    Object.assign(timeouts, { lichessSettleMs: 50, lichessGameExportMs: 2_000 });
+    Object.assign(timeouts, { lichessSettleMs: 50, lichessGameExportMs: 60_000 });
     mockSlowExport({ afterMs: 100, games: numbered(90) });
 
     expect(await fetchGames("Bearer token", "DrNykterstein", "blitz", "white")).toHaveLength(ENOUGH_GAMES);
