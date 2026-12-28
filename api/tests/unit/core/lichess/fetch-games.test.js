@@ -71,12 +71,13 @@ test("should give up on an export that takes too long", async () => {
   });
 });
 
-test("should ask for the latest analysed games of the last six months, without their moves", async () => {
+test("should ask for the latest analysed games of a colour, without their moves", async () => {
   vi.spyOn(Date, "now").mockReturnValue(Date.UTC(2026, 11, 27));
   const lichess = nock("https://lichess.org", { reqheaders: { authorization: "Bearer token" } })
     .get("/api/games/user/DrNykterstein")
     .query({
-      max: "20",
+      max: "9",
+      color: "black",
       since: String(Date.UTC(2026, 5, 28)),
       rated: "true",
       perfType: "blitz",
@@ -86,8 +87,55 @@ test("should ask for the latest analysed games of the last six months, without t
     })
     .reply(200, readFixture("lichess/games.ndjson"));
 
-  const games = await fetchAnalysedGames("Bearer token", "DrNykterstein", "blitz");
+  const games = await fetchAnalysedGames("Bearer token", "DrNykterstein", "blitz", { max: 9, color: "black" });
 
   expect(games).toHaveLength(20);
   expect(lichess.isDone()).toBe(true);
+});
+
+describe("when an export stops half way", () => {
+  const TWO_GAMES_AND_A_HALF = '{"id":"first"}\n{"id":"second"}\n{"id":"thi';
+
+  beforeEach(() => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+  });
+
+  function mockExport({ failsAfterMs } = {}) {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_, { signal }) => {
+      const start = (controller) => {
+        controller.enqueue(new TextEncoder().encode(TWO_GAMES_AND_A_HALF));
+        signal.addEventListener("abort", () => controller.error(signal.reason));
+        if (failsAfterMs) {
+          setTimeout(() => controller.error(new TypeError("terminated")), failsAfterMs);
+        }
+      };
+      return new Response(new ReadableStream({ start }));
+    });
+  }
+
+  test("should return the analysed games that arrived in time", async () => {
+    timeouts.lichessAnalysedGamesMs = 20;
+    mockExport();
+
+    const games = await fetchAnalysedGames("Bearer token", "DrNykterstein", "blitz", { max: 15 });
+
+    expect(games.map(({ id }) => id)).toEqual(["first", "second"]);
+  });
+
+  test("should return the analysed games that arrived before the connection was lost", async () => {
+    mockExport({ failsAfterMs: 20 });
+
+    const games = await fetchAnalysedGames("Bearer token", "DrNykterstein", "blitz", { max: 15 });
+
+    expect(games.map(({ id }) => id)).toEqual(["first", "second"]);
+  });
+
+  test("should not pass off a few of the player's games as all of them", async () => {
+    timeouts.lichessGameExportMs = 20;
+    mockExport();
+
+    await expect(fetchGames("Bearer token", "DrNykterstein", "blitz", "white")).rejects.toMatchObject({
+      name: "TimeoutError",
+    });
+  });
 });

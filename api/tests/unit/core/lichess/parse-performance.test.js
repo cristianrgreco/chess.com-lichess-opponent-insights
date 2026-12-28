@@ -10,21 +10,10 @@ test("should parse a real performance response", () => {
     currentRating: 1469.51,
     totalNumberOfGames: 9439,
     totalNumberOfDisconnects: 72,
-    currentLosingStreak: 0,
-    currentWinningStreak: 0,
-    tilt: false,
   });
 });
 
-test("should count the streak from the games shown", () => {
-  expect(parsePerformance(readJsonFixture("lichess/perf-blitz.json"), ["lose", "lose", "lose", "win"])).toMatchObject({
-    currentWinningStreak: 0,
-    currentLosingStreak: 3,
-    tilt: true,
-  });
-});
-
-test("should handle a player who has never played the game type", () => {
+test("should have no ratings when Lichess has not worked out the player's stats, and says 0 for all of them", () => {
   expect(parsePerformance({ perf: {}, stat: { count: { all: 0 } } })).toEqual({
     lowestRating: null,
     lowestRatingDateTime: null,
@@ -33,8 +22,5 @@ test("should handle a player who has never played the game type", () => {
     currentRating: null,
     totalNumberOfGames: 0,
     totalNumberOfDisconnects: 0,
-    currentLosingStreak: 0,
-    currentWinningStreak: 0,
-    tilt: false,
   });
 });

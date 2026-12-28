@@ -1,5 +1,7 @@
 export const NUMBER_OF_GAMES = 64;
 
+export const UNKNOWN_STREAK = { currentLosingStreak: null, currentWinningStreak: null, tilt: false };
+
 export function calculateResultRates(reasons, codes) {
   const rate = (code) =>
     reasons.length === 0 ? null : reasons.filter((reason) => reason === code).length / reasons.length;
@@ -36,7 +38,7 @@ export function valuesForColour(values, colour) {
 export function describeStreak(results, gamesBeforeGap = Infinity) {
   const streak = calculateStreak(results);
   if (Math.abs(streak) >= gamesBeforeGap) {
-    return { currentLosingStreak: null, currentWinningStreak: null, tilt: false };
+    return UNKNOWN_STREAK;
   }
   return {
     currentLosingStreak: Math.max(0, -streak),

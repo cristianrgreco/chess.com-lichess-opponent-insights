@@ -3,12 +3,19 @@ import { parseNdjson } from "../ndjson.js";
 import { fetchFromUpstream, timeouts } from "../upstream.js";
 import { authorisationHeaders, LICHESS_API, PLATFORM } from "./utils.js";
 
-const NUMBER_OF_ANALYSED_GAMES = 20;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const OLDEST_ANALYSED_GAME_MS = 182 * MS_PER_DAY;
 
 export async function fetchGames(authorisation, username, gameType, colour) {
-  const filters = { max: NUMBER_OF_GAMES, perfType: gameType, color: colour, clocks: true, opening: true };
+  const filters = {
+    max: NUMBER_OF_GAMES,
+    perfType: gameType,
+    color: colour,
+    rated: true,
+    clocks: true,
+    accuracy: true,
+    opening: true,
+  };
   const games = [];
   for await (const game of await exportGames(authorisation, username, filters, timeouts.lichessGameExportMs)) {
     games.push(game);
@@ -19,22 +26,35 @@ export async function fetchGames(authorisation, username, gameType, colour) {
   return games;
 }
 
-export async function fetchAnalysedGames(authorisation, username, gameType) {
+export async function fetchAnalysedGames(authorisation, username, gameType, { max, color }) {
   const filters = {
-    max: NUMBER_OF_ANALYSED_GAMES,
+    max,
+    ...(color && { color }),
     since: Date.now() - OLDEST_ANALYSED_GAME_MS,
     perfType: gameType,
+    rated: true,
     analysed: true,
+    accuracy: true,
     moves: false,
   };
-  return Array.fromAsync(await exportGames(authorisation, username, filters, timeouts.lichessAnalysedGamesMs));
+  const games = [];
+  try {
+    for await (const game of await exportGames(authorisation, username, filters, timeouts.lichessAnalysedGamesMs)) {
+      games.push(game);
+    }
+  } catch (err) {
+    if (games.length === 0) {
+      throw err;
+    }
+    console.log(`Continuing with ${games.length} of ${username}'s analysed games: ${err.message}`);
+  }
+  return games;
 }
 
-async function exportGames(authorisation, username, filters, timeoutMs) {
-  const params = new URLSearchParams({ ...filters, rated: true, accuracy: true });
+export async function exportGames(authorisation, username, filters, timeoutMs) {
   const response = await fetchFromUpstream(
     PLATFORM,
-    `${LICHESS_API}/games/user/${encodeURIComponent(username)}?${params}`,
+    `${LICHESS_API}/games/user/${encodeURIComponent(username)}?${new URLSearchParams(filters)}`,
     {
       headers: { ...authorisationHeaders(authorisation), Accept: "application/x-ndjson" },
       timeoutMs,

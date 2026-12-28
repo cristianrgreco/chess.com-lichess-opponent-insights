@@ -71,9 +71,6 @@ describe("ratings", () => {
       currentRating: null,
       totalNumberOfGames: 0,
       totalNumberOfDisconnects: 0,
-      currentLosingStreak: 0,
-      currentWinningStreak: 0,
-      tilt: false,
     });
   });
 });
@@ -86,11 +83,4 @@ test("should count the player's own disconnects over the games analysed", () => 
     totalNumberOfDisconnects: 2,
     totalNumberOfGames: 5,
   });
-});
-
-test("should describe the streak, unless it could be longer than the games fetched", () => {
-  const games = [loss, loss, loss, win];
-
-  expect(parsePerformance(blitz, games)).toMatchObject({ currentLosingStreak: 3, tilt: true });
-  expect(parsePerformance(blitz, games, 3)).toMatchObject({ currentLosingStreak: null, tilt: false });
 });
