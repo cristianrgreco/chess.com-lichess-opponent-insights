@@ -21,7 +21,7 @@ function Material({ pieces, points }) {
   return (
     <span className="player__material" title={points > 0 ? t("materialAhead", { points }) : undefined}>
       {pieces.map((piece, i) => (
-        <i key={i} data-piece={piece} style={{ maskImage: `url("${pictureOf(piece)}")` }} />
+        <i key={i} data-piece={piece} style={{ "--picture": `url("${pictureOf(piece)}")` }} />
       ))}
       {points > 0 && <b>+{points}</b>}
     </span>

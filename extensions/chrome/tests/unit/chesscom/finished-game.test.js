@@ -1,4 +1,4 @@
-import "@/chesscom/page-board.iife.js";
+import "../../page-board.js";
 import { identifyFinishedGame, readFinishedChesscomGame } from "@/chesscom/finished-game.js";
 import { setBoard, THREE_MINUTES } from "../../e2e/chesscom-board.js";
 import { finishedGame, readChesscomClocks, toChesscomBoard, writeChesscomModal } from "../../finished-games.js";

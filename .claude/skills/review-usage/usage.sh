@@ -17,6 +17,8 @@ show "Where they came from" "source, visitors, new" \
   'filter event = "visit" | stats count(*) as n, sum(isNew) by from | sort n desc | limit 30'
 show "Browsers and systems" "browser, system, visitors, of whom new, controlled by a program" \
   'filter event = "visit" | stats count(*) as n, sum(isNew), sum(isAutomated) by browser, system | sort n desc | limit 40'
+show "Browser versions, each browser once a month" "browser, version, browsers, of which with the extension" \
+  'filter event = "visit" and ispresent(browser) and coalesce(isAutomated, 0) = 0 | parse browser /^(?<name>\D+) (?<version>[\d.]+)$/ | stats sum(isFirstThisMonth), sum(isFirstThisMonth and hasExtension) by name, version | sort name, version'
 show "Processor cores" "cores (8 is 8 or more), visitors" \
   'filter event = "visit" and ispresent(cores) | stats count(*) as n by cores | sort cores'
 show "Languages" "language, visitors" \

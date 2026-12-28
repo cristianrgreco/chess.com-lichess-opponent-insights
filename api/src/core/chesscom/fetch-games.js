@@ -9,7 +9,8 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
   const { archives = [] } = await (await fetchFromUpstream(PLATFORM, `${playerUrl(username)}/games/archives`)).json();
   const signal = AbortSignal.timeout(timeouts.chesscomGamesMs);
 
-  const isWanted = (game) => game.rules === "chess" && game.time_class === gameType && playerColour(game, username);
+  const isWanted = (game) =>
+    game.rules === "chess" && game.time_class === gameType && !isAborted(game) && playerColour(game, username);
   const isOfColour = (game) => playerColour(game, username) === colour;
   const gamesInBothColours = [];
   let gamesBeforeGap = Infinity;
@@ -54,6 +55,8 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
     gamesBeforeGap,
   };
 }
+
+const isAborted = ({ white }) => white.result === "aborted";
 
 async function fetchArchive(url, signal) {
   const response = await fetchFromUpstream(PLATFORM, url, { signal });

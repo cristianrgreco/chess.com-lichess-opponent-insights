@@ -1,8 +1,11 @@
 import js from "@eslint/js";
 import prettier from "eslint-config-prettier/flat";
+import baseline from "eslint-plugin-baseline-js";
+import esx from "eslint-plugin-es-x";
 import reactHooks from "eslint-plugin-react-hooks";
 import { defineConfig, globalIgnores } from "eslint/config";
 import globals from "globals";
+import { browserSupport, bugRules } from "../../insights/eslint.shared.js";
 
 export default defineConfig([
   globalIgnores(["dist", "test-results", "playwright-report"]),
@@ -21,6 +24,8 @@ export default defineConfig([
       globals: { ...globals.browser, ...globals.webextensions },
     },
   },
+  bugRules,
+  browserSupport({ esx, baseline, supportedFeatures: ["offscreen-canvas"] }),
   {
     files: ["src/background/**/*.js"],
     languageOptions: {

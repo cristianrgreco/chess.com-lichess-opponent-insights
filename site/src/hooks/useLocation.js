@@ -22,14 +22,19 @@ export function redirect(address) {
   window.dispatchEvent(new Event(MOVED));
 }
 
+const withSign = (sign, params) => {
+  const text = params.toString();
+  return text && `${sign}${text}`;
+};
+
 export function replaceQuery(changes) {
-  const { pathname, searchParams, hash } = new URL(window.location.href);
+  const { pathname, search, hash } = window.location;
+  const query = new URLSearchParams(search);
   for (const [name, value] of Object.entries(changes)) {
-    if (value) searchParams.set(name, value);
-    else searchParams.delete(name);
+    if (value) query.set(name, value);
+    else query.delete(name);
   }
-  const query = searchParams.size ? `?${searchParams}` : "";
-  redirect(`${pathname}${query}${hash}`);
+  redirect(`${pathname}${withSign("?", query)}${hash}`);
 }
 
 export function dropFlags(names) {
@@ -37,7 +42,7 @@ export function dropFlags(names) {
   const flags = new URLSearchParams(hash.slice(1));
   if (!names.some((name) => flags.has(name))) return;
   names.forEach((name) => flags.delete(name));
-  window.history.replaceState(null, "", `${pathname}${search}${flags.size ? `#${flags}` : ""}`);
+  window.history.replaceState(null, "", `${pathname}${search}${withSign("#", flags)}`);
 }
 
 export const addressOf = (game) => `/${game.site}/${game.id}#${encodeGame(game)}`;

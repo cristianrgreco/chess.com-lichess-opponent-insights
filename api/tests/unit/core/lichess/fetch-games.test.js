@@ -11,6 +11,7 @@ const GAMES_PARAMS = {
   clocks: "true",
   accuracy: "true",
   opening: "true",
+  pgnInJson: "true",
 };
 
 test("should return the player's games, forwarding the authorisation", async () => {

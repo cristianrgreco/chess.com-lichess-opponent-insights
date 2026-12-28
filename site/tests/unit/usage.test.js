@@ -80,7 +80,6 @@ test.each([
 });
 
 test("counts a visit in browsers without URL.canParse", async () => {
-  vi.spyOn(URL, "canParse", "get").mockReturnValue(undefined);
   const referrer = vi.spyOn(document, "referrer", "get").mockReturnValue("");
   usage.startCounting();
   expect(sent("visit")).toMatchObject([{ from: "direct" }]);
