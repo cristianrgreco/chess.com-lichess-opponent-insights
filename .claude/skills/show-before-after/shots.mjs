@@ -2,6 +2,9 @@ import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import path from "node:path";
 
+const SURROUNDINGS = 10;
+const MOST_OF_THE_WINDOW = 0.75;
+
 const slug = (name) =>
   name
     .toLowerCase()
@@ -68,10 +71,32 @@ function cropTo(screen, { x, y, width, height }) {
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-async function measure(target) {
-  const root = isWholePage(target) ? target.locator("html") : target;
-  const parts = await root.evaluate(describeParts);
-  return parts.map(({ style, ...part }) => ({ ...part, style: createHash("sha1").update(style).digest("hex") }));
+function addSurroundings({ x, y, width, height }, windowWidth) {
+  const fillsWindow = width > windowWidth * MOST_OF_THE_WINDOW;
+  const left = fillsWindow ? 0 : Math.max(0, x - SURROUNDINGS);
+  const right = fillsWindow ? windowWidth : Math.min(windowWidth, x + width + SURROUNDINGS);
+  return { x: left, y: y - SURROUNDINGS, width: right - left, height: height + 2 * SURROUNDINGS };
+}
+
+async function frameInPage(page, target) {
+  await target.evaluate((element) => element.scrollIntoView({ block: "nearest" }));
+  const box = await target.boundingBox();
+  const { size, scrolled } = await page.evaluate(() => {
+    const { clientWidth, scrollHeight } = document.documentElement;
+    return { size: { width: clientWidth, height: scrollHeight }, scrolled: { x: scrollX, y: scrollY } };
+  });
+  const { x, y, ...rest } = addSurroundings(box, size.width);
+  const frame = cropTo(size, { x: x + scrolled.x, y: y + scrolled.y, ...rest });
+  return { frame, offset: { x: box.x + scrolled.x - frame.x, y: box.y + scrolled.y - frame.y } };
+}
+
+async function measure(target, offset) {
+  const parts = await target.evaluate(describeParts);
+  return parts.map(({ style, box, ...part }) => ({
+    ...part,
+    box: { ...box, x: box.x + offset.x, y: box.y + offset.y },
+    style: createHash("sha1").update(style).digest("hex"),
+  }));
 }
 
 export const withShots = (base) =>
@@ -93,10 +118,15 @@ export const withShots = (base) =>
     shoot: async ({ page, nameShot }, use) => {
       await use(async (target, name) => {
         await page.evaluate(() => document.fonts.ready);
-        const { width, height } = isWholePage(target) ? target.viewportSize() : await target.boundingBox();
         const { file, save } = nameShot(name, "png");
-        save({ width, height, parts: await measure(target) });
-        await target.screenshot({ path: file, animations: "disabled" });
+        const picture = { path: file, animations: "disabled" };
+        if (isWholePage(target)) {
+          save({ ...page.viewportSize(), parts: await measure(page.locator("html"), { x: 0, y: 0 }) });
+          return page.screenshot(picture);
+        }
+        const { frame, offset } = await frameInPage(page, target);
+        save({ width: frame.width, height: frame.height, parts: await measure(target, offset) });
+        await page.screenshot({ ...picture, fullPage: true, clip: frame });
       });
     },
 
@@ -107,7 +137,9 @@ export const withShots = (base) =>
         const { file, save } = nameShot(name, "webm");
         await page.screencast.start({ path: file, size: screen, quality: 100 });
         await action();
-        const seen = isWholePage(target) ? { x: 0, y: 0, ...screen } : cropTo(screen, await target.boundingBox());
+        const seen = isWholePage(target)
+          ? { x: 0, y: 0, ...screen }
+          : cropTo(screen, addSurroundings(await target.boundingBox(), screen.width));
         await page.screencast.stop();
         save({ ...seen, screen, parts: [] });
       });

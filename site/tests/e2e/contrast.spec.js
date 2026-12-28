@@ -1,5 +1,5 @@
 import { AxeBuilder } from "@axe-core/playwright";
-import { addressOf, card, expect, gameCalled, holdEngine, isExplained, playOn, test } from "./fixtures.js";
+import { addressOf, card, expect, gameCalled, holdEngine, isExplained, playOn, showMoves, test } from "./fixtures.js";
 import { everythingRead, json, LISTED, rememberPlayer, rows, showChesscomGames, showGames } from "./player-games.js";
 
 const UNMEASURABLE = [".blank-text", ".board__labels", ".reading-status"];
@@ -99,6 +99,7 @@ for (const colorScheme of ["light", "dark"]) {
       await everythingRead(page);
       await rows(page).first().click();
       await expect(page.locator(".compared")).toBeVisible();
+      await showMoves(page);
       await isReadable(page);
     });
 

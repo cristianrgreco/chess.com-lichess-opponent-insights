@@ -55,6 +55,7 @@ Then open http://localhost:5180 and type a username.
 - An arrow (`Arrow`) at the end of a button or a row goes on to another key move or game, and one before the text goes back. What only changes the page, such as a mistake's card on the games page, has none. "Next game" is teal in the card only when the game has nothing left to show. The one at the top always has a border, because the player can skip ahead at any time.
 - A pill filters the list, and is teal while it's on: the choices above the list, and the number of games on a mistake's card. The dashed one, "Add your Lichess games", is an empty place for a name.
 - Buttons and filters have a clear edge (`--mute`). The usernames on the games page have no box, because they can't be pressed, and looked like the filters when they had one.
+- A list of things to press, such as the key moves, is one card with a line between its rows. The games are cards of their own, because each has a board.
 - Everything that stands on the page as a card or a row has the same edge (`--edge`), and buttons on the page have a border all round.
 
 ## Text
