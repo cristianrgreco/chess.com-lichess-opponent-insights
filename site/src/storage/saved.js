@@ -28,7 +28,7 @@ async function withStore(mode, run) {
   }
 }
 
-const ANALYSIS_VERSION = 5;
+const ANALYSIS_VERSION = 6;
 const ANSWERS_VERSION = 3;
 const LIST_VERSION = 2;
 const HASH_SIZE = 2 ** 32;

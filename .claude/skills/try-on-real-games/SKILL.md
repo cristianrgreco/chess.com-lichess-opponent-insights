@@ -1,6 +1,6 @@
 ---
 name: try-on-real-games
-description: Try an insight, a label, a threshold or a parser on the games of random real players from Chess.com and Lichess, to see how often it shows, how often it's wrong and whether it's only luck. Use before proposing or building an insight, when choosing a threshold, after changing the analysis or what's read from the sites, or when asked whether something is true, useful or common.
+description: Try an insight, a label, a threshold or a parser on the games of random real players from Chess.com and Lichess, to see how often it shows, how often it's wrong and whether it's only luck. Use before proposing or building an insight, when choosing a threshold, after changing the analysis, an explanation, a "Next time" tip or what's read from the sites, when asked whether something is true, useful or common, or when the user pastes a link to a game whose explanation looks wrong.
 ---
 
 # Try it on real games
@@ -12,7 +12,7 @@ node .claude/skills/try-on-real-games/try.mjs "$CLAUDE_JOB_DIR/tmp/<name>" games
 node .claude/skills/try-on-real-games/try.mjs "$CLAUDE_JOB_DIR/tmp/<name>" opponents
 ```
 
-- **`games`** is for what we say about a finished game. It analyses two games of each player with the Stockfish that we ship, and checks every explanation with `insights/tests/support/truth.js`. `npm ci` has to have run in `site`, `insights` and `extensions/chrome`.
+- **`games`** is for what we say about a finished game. It analyses two games of each player with the Stockfish that we ship, and checks every explanation with `insights/tests/support/truth.js`, and every "Next time" tip with `site/tests/support/advice-claims.js`. `npm ci` has to have run in `site`, `insights` and `extensions/chrome`.
 - **`opponents`** is for what the panels say. It looks each player up with the code in `api/`, as the deployed API would, and passes the answer to the panels' code.
 
 The first run takes about a minute, for 16 games or 20 players. It keeps every answer in the folder, so the next runs take seconds, ask the sites nothing, and use the same games. That way, you can compare two thresholds or two versions of the code.
@@ -35,6 +35,34 @@ The first run writes `games.mjs` or `opponents.mjs` in the folder, with an examp
 4. **Is the sample big enough?** 16 games are enough to see something break, not to give a share. `--more 25` adds that many players from each site to the same folder. Each game takes about 12 seconds of one engine, and four run at once, so run larger samples in the background. For a share within about 10 points, you need about 100 answers.
 
 To say how often the explanations are right, use games that no fix was based on, and a larger engine: see "Checking on new games" in `insights/README.md`.
+
+## After changing an explanation or a tip
+
+Keep what the old code says before you change it, then see what's different. Read every changed sentence with its game open.
+
+```bash
+node .claude/skills/try-on-real-games/try.mjs "$CLAUDE_JOB_DIR/tmp/<name>" games --keep before
+node .claude/skills/try-on-real-games/try.mjs "$CLAUDE_JOB_DIR/tmp/<name>" games --against before
+```
+
+- 66 games (`--more 17` on the first run) showed 6 changed explanations in 296. With 16 you may see none.
+- Look for sentences that are true but don't fit. "Look at every capture they have" passed every check while the move was a check, because nobody had written that check. When you find such a sentence, add its claim to `advice-claims.js`.
+
+**When a mistake both loses something and misses a win**, we tell whichever cost more chance. After changing that rule or the reasons that it chooses from, see whether a deeper search chooses the same:
+
+```bash
+node .claude/skills/try-on-real-games/check-causes.mjs "$CLAUDE_JOB_DIR/tmp/<name>"
+```
+
+It uses the games that `try.mjs` has already fetched, and takes about a minute for 20 of them, picked at random. Only 5 to 10 such moves turn up in those, so use `--games 60` in the background for a share. It only shows whether our search is deep enough: it compares the causes in the same way, so read some of the moves too.
+
+## One game that looks wrong
+
+```bash
+node .claude/skills/try-on-real-games/explain-link.mjs "<link>"
+```
+
+It prints every sentence, and the reason, the lines and the position behind each. The link needs everything after its `#`, which is what the extension's card links to. If it's the user's own game, don't make it a fixture: find a public one with the same mistake.
 
 ## Good to know
 

@@ -13,8 +13,8 @@ exports[`chesscom-001 > tells the expected story 1`] = `
 "won by time: savedByClock, plain
 headline: losingButTheyRanOut
 card: closeWin
-accuracy: 57 and 59
-  they 30.Nxd6 17>68 trapped
+accuracy: 57 and 60
+  they 30.Nxd6 15>65 losesMaterial
   you 32…Rxg3 66>14 missesPiece"
 `;
 
@@ -42,8 +42,8 @@ exports[`chesscom-004 > tells the expected story 1`] = `
 "won by resignation: comeback, plain
 headline: comeback 9
 card: whatWon
-accuracy: 85 and 56
-  you 8.Be2 37>18 kingAttack
+accuracy: 86 and 57
+  you 8.Be2 38>20 better
 * they 15…Bc3+ 16>85 pieceMovedIntoDanger"
 `;
 
@@ -321,7 +321,7 @@ headline: inControl 11
 card: longThink
 accuracy: 90 and 79
   they 7.cxd5 39>52 better
-  they 8.Qh5+ 44>58 trapped
+  they 8.Qh5+ 45>60 better
 * they 11.Ne2 68>89 fork"
 `;
 
@@ -479,7 +479,7 @@ accuracy: 75 and 83
   they 4.f3 47>56 missesMaterial
   you 4…Nf6 56>46 ignoredMaterialThreat
   they 6.d5 37>49 missesMaterial
-  you 8…d4 42>29 kingAttack
+  you 8…d4 43>29 better
   you 11…Qa5+ 18>9 betterDefence"
 `;
 
@@ -488,6 +488,26 @@ exports[`chesscom-104 > tells the expected story 1`] = `
 headline: none
 card: none
 accuracy: 88 and 94"
+`;
+
+exports[`chesscom-106 > tells the expected story 1`] = `
+"won by resignation: comeback, plain
+headline: comeback 13
+card: missedMate
+accuracy: 64 and 48
+  they 7…Bd7 36>85 pieceLeft
+  you 10.Qd4 70>13 allowsSacrifice
+* they 10…Ng4 13>87 losesMaterial"
+`;
+
+exports[`chesscom-107 > tells the expected story 1`] = `
+"lost by resignation: thrownAway, plain
+headline: chanceCame 10
+card: theyMissedMate
+accuracy: 48 and 64
+  you 7…Bd7 64>15 pieceLeft
+  they 10.Qd4 30>87 allowsSacrifice
+* you 10…Ng4 87>13 missesSacrifice"
 `;
 
 exports[`lichess-106 > tells the expected story 1`] = `
@@ -550,7 +570,7 @@ exports[`lichess-129 > tells the expected story 1`] = `
 decided, headline: decidedOn 20
 card: longThink
 accuracy: 80 and 88
-  you 7.dxc5 54>35 kingAttack
+  you 7.dxc5 54>35 better
   you 8.cxd6 34>18 betterDefence
   they 9…Bxc3+ 13>46 missesMaterial
 * you 20.Bxb7 51>12 pieceMovedIntoDanger"
