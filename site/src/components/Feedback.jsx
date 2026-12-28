@@ -98,7 +98,7 @@ export function Feedback({ game, ply, kind, sentence }) {
       <div className="feedback__actions">
         <small>{t("feedbackLength", { length: draft.note.length, longest: LONGEST_NOTE })}</small>
         <button type="button" className="button button--back" onClick={cancel}>
-          {t("feedbackCancel")}
+          {t("cancel")}
         </button>
         <button
           type="submit"
