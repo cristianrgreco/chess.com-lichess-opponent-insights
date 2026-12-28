@@ -187,7 +187,34 @@ describe("insights", () => {
     await renderApp();
 
     expect(screen.getByText("Tilt: lost last 4")).toBeInTheDocument();
-    expect(screen.getByText("On tilt")).toBeInTheDocument();
+  });
+
+  test("compares their rating with their peak in what stands out", async () => {
+    api.fetchUserAnalytics.mockResolvedValue(
+      createAnalytics({ performance: { currentRating: 1200, highestRating: 1400, currentLosingStreak: 2 } }),
+    );
+    await renderApp();
+
+    expect(document.querySelector(".ca_stands_out p")).toHaveTextContent("Well below their best200 below peak");
+  });
+
+  test("says which side of the endings is wins, while loading too", async () => {
+    let answer;
+    api.fetchUserAnalytics.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await renderApp();
+    const legend = () =>
+      Array.from(document.querySelectorAll(".ca_endings_legend > span"), ({ textContent, firstChild }) => [
+        textContent,
+        firstChild.className,
+      ]);
+    const sides = [
+      ["wins", "ca_square ca_square--win"],
+      ["losses", "ca_square ca_square--lose"],
+    ];
+
+    expect(legend()).toEqual(sides);
+    await act(async () => answer(createAnalytics()));
+    expect(legend()).toEqual(sides);
   });
 
   test("labels the slowest part of the clock, and says how long a move takes in the others", async () => {

@@ -207,6 +207,16 @@ describe("tabs", () => {
     expect(screen.getByText("5:00 left")).toBeInTheDocument();
   });
 
+  test("says which side of the endings is wins, where there's room", async () => {
+    await signIn();
+    await openTab("Endings");
+    expect(document.querySelector(".ca_endings_legend")).toHaveTextContent("winslosses");
+
+    await resizeTo(192);
+
+    expect(document.querySelector(".ca_endings_legend")).toBeNull();
+  });
+
   test("gives every tab its own insight", async () => {
     await signIn();
     const insights = [];
@@ -267,7 +277,7 @@ describe("while loading", () => {
     expect(texts).toEqual({
       Results: "won as Black",
       Openings: "",
-      Endings: "CheckmateResignationOn timeOther",
+      Endings: "CheckmateResignationOn timeOtherwinslosses",
       Clock: "Time per move0:00",
     });
   });

@@ -1,5 +1,5 @@
+import EndingsHeading from "@/chesscom/components/EndingsHeading.jsx";
 import ShareBar from "@/chesscom/components/ShareBar.jsx";
-import EndingsLegend from "@/shared/components/EndingsLegend.jsx";
 import { percent } from "@/shared/format.js";
 import { t } from "@/shared/i18n.js";
 import { pairEndings } from "@/shared/summary.js";
@@ -7,10 +7,7 @@ import { pairEndings } from "@/shared/summary.js";
 export default function Endings({ summary }) {
   return (
     <section>
-      <header className="ca_endings__heading">
-        <h2>{t("howGamesEnd")}</h2>
-        <EndingsLegend />
-      </header>
+      <EndingsHeading />
       <div className="ca_visually_hidden">{t("endingsOrder")}</div>
       <ul className="ca_endings">
         {pairEndings(summary).map(({ key, label, won, lost }) => (

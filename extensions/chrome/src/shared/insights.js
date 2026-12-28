@@ -13,23 +13,14 @@ const insight = (tone, text, detail) => ({ tone, text, detail });
 
 export function findInsights(summary, gameType) {
   if (summary.games < MIN_GAMES) {
-    return { form: null, results: null, openings: null, endings: null, clock: null };
+    return { results: null, openings: null, endings: null, clock: null };
   }
   return {
-    form: findForm(summary),
     results: findRating(summary),
     openings: findOpening(summary),
     endings: findEnding(summary, gameType),
     clock: findClock(summary),
   };
-}
-
-function findForm({ streak, tilt }) {
-  if (streak === null) return null;
-  if (tilt) return insight("down", t("onTilt"), tCount("lostInARow", -streak));
-  if (streak <= -2) return insight("down", t("outOfForm"), tCount("lostInARow", -streak));
-  if (streak >= 3) return insight("up", t("inForm"), tCount("wonInARow", streak));
-  return null;
 }
 
 function findRating({ rating, peak, draw, games }) {

@@ -82,14 +82,28 @@ function frameEndings(pairs, width) {
 }
 
 function OutlineLabels({ layout: { endings, labelLeft, labelWidth }, width }) {
-  return endings.map(({ key, label, top, barTop }) =>
-    isSlim(width) ? (
-      <RowLabel key={key} top={top} label={label} />
-    ) : (
-      <ViewText key={key} left={labelLeft} top={barTop - 1} width={labelWidth} align="center">
-        {label}
-      </ViewText>
-    ),
+  return (
+    <>
+      {endings.map(({ key, label, top, barTop }) =>
+        isSlim(width) ? (
+          <RowLabel key={key} top={top} label={label} />
+        ) : (
+          <ViewText key={key} left={labelLeft} top={barTop - 1} width={labelWidth} align="center">
+            {label}
+          </ViewText>
+        ),
+      )}
+      <Legend width={width} />
+    </>
+  );
+}
+
+function Legend({ width }) {
+  if (isSlim(width)) return null;
+  return (
+    <ViewText left={width - LEGEND_WIDTH} top={DRAWS_SQUARE.y - 2} width={LEGEND_WIDTH} align="right">
+      <EndingsLegend />
+    </ViewText>
   );
 }
 
@@ -122,11 +136,7 @@ function Labels({ layout, summary: { win, draw, lose }, width }) {
           {tCount("drawn", draw)}
         </ViewText>
       )}
-      {!isSlim(width) && (
-        <ViewText left={width - LEGEND_WIDTH} top={DRAWS_SQUARE.y - 2} width={LEGEND_WIDTH} align="right">
-          <EndingsLegend />
-        </ViewText>
-      )}
+      <Legend width={width} />
     </>
   );
 }
