@@ -117,18 +117,31 @@ function writePage(sides, shots) {
     const [before, ...after] = shotsOfLook.toSorted((a, b) => a.side - b.side);
     const { name, place, theme, language } = before;
     const differences = after.map((shot) => findDifferences(before.parts, shot.parts));
-    report(`${name}. ${PLACES[place]}, ${theme}, ${language}`, sides, before, after, differences);
+    const sizes = after.map((shot) => describeSize(before, shot));
+    const look = `${place}, ${theme}, ${language}`;
     const pictures = [before, ...after].map((shot, i) => ({
       ...shot,
       parts: undefined,
       marks: i === 0 ? differences.flatMap((found) => found.before) : differences[i - 1].after,
     }));
-    return { name, place, theme, language, pictures };
+    return {
+      name,
+      place,
+      theme,
+      language,
+      pictures,
+      findings: differences.map((found, i) => ({ look, size: sizes[i], found })),
+    };
   });
 
+  report(sides, compared);
   const order = Object.keys(PLACES);
   compared.sort((a, b) => order.indexOf(a.place) - order.indexOf(b.place));
-  const data = { sides: sides.map(({ name }) => name), places: PLACES, looks: compared };
+  const data = {
+    sides: sides.map(({ name }) => name),
+    places: PLACES,
+    looks: compared.map((look) => ({ ...look, findings: undefined })),
+  };
   const template = readFileSync(path.join(import.meta.dirname, "page.html"), "utf8");
   const escape = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
   writeFileSync(
@@ -141,16 +154,21 @@ function writePage(sides, shots) {
   console.log(`\nThe page is in ${page}, with ${readdirSync(page).length} files.`);
 }
 
-function report(look, sides, before, after, differences) {
-  console.log(`\n${look}`);
-  for (const [i, { width, height, screen }] of after.entries()) {
-    if (screen) {
-      console.log(`  ${sides[i + 1].name}: recorded. Watch it on the page.`);
-      continue;
+function describeSize(before, after) {
+  if (after.screen) return "recorded, so watch it on the page";
+  const [from, to] = [before, after].map(({ width, height }) => `${Math.round(width)}x${Math.round(height)}`);
+  return from === to ? `${from}, the same size` : `${from} → ${to}`;
+}
+
+function report(sides, compared) {
+  const findings = compared.flatMap(({ name, findings: found }) =>
+    found.map((finding, i) => ({ ...finding, heading: `${name}, ${sides[i + 1].name}` })),
+  );
+  for (const [heading, inScene] of Map.groupBy(findings, (finding) => finding.heading)) {
+    console.log(`\n${heading}`);
+    for (const [changes, alike] of Map.groupBy(inScene, ({ found }) => [...new Set(found.summary)].join("\n    "))) {
+      for (const { look, size } of alike) console.log(`  ${look}: ${size}`);
+      console.log(`    ${changes || "No difference found."}`);
     }
-    const { summary } = differences[i];
-    const size = `${Math.round(before.width)}x${Math.round(before.height)} → ${Math.round(width)}x${Math.round(height)}`;
-    console.log(`  ${sides[i + 1].name}: ${size}. ${summary.length === 0 ? "No difference found." : ""}`);
-    for (const change of new Set(summary)) console.log(`    ${change}`);
   }
 }

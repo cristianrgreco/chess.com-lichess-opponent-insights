@@ -49,7 +49,7 @@ function describeParts(root) {
     const isPicture = PICTURES.includes(tag);
     const words = isPicture ? "" : wordsIn(element);
     if (!words && !isPicture && !hasSurface(style)) return [];
-    const drawing = isPicture ? (element.currentSrc ?? element.outerHTML) : "";
+    const drawing = !isPicture ? "" : element.currentSrc ? new URL(element.currentSrc).pathname : element.outerHTML;
     return {
       tag,
       words,
