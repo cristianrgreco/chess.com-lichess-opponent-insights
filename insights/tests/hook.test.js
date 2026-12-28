@@ -72,6 +72,29 @@ test("doesn't measure thinking time against a clock that started at nothing", ()
   expect(["resignedWithTime", "hugeThink", "longThink"]).not.toContain(findHook(game).kind);
 });
 
+test.each([
+  [90, "third"],
+  [134, "third"],
+  [135, "half"],
+  [164, "half"],
+  [165, "overHalf"],
+])("a think of %i seconds from a clock of 300 is said to be %s of it", (seconds, share) => {
+  const moves = ["e4", "e5", "Nf3", "Nc6", "Bc4", "Nf6", "Ng5", "d5", "exd5", "Na5", "d3", "h6"];
+  const clocks = moves.map((_, ply) => (ply < 4 ? 300 : ply % 2 === 0 ? 300 - seconds : 295));
+  const game = createGame({
+    site: "chesscom",
+    id: "test",
+    side: "white",
+    result: "lost",
+    ending: "checkmate",
+    timeControl: { initial: 300, increment: 0 },
+    moves,
+    clocks,
+  });
+
+  expect(findHook(game)).toMatchObject({ kind: "hugeThink", seconds, share });
+});
+
 test("only states facts when there's no engine to check them", () => {
   const facts = games.map((game) => ({ game, hook: findFact(game) })).filter(({ hook }) => hook);
 
