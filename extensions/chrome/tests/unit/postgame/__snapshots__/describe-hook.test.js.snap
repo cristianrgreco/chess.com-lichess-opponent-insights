@@ -19,7 +19,7 @@ theyMissedPiece
   [See what else happened]
 clockRanOutAhead
   You were +6 when your clock ran out
-  They had 2 seconds left.
+  They had 1 second left.
   [See where the time went]
 closeWin
   You had 7 seconds left
@@ -82,19 +82,19 @@ theyMissedPiece
   [Что ещё случилось]
 clockRanOutAhead
   Время кончилось при +6
-  У соперника оставалось 2 секунды.
+  У соперника оставалась 1 секунда.
   [На что ушло время]
 closeWin
   У вас оставалось 7 секунд
   Едва успели. Посмотрите, куда ушло ваше время.
   [На что ушло время]
 closeLoss
-  Почти: у соперника 1 секунда
+  У соперника оставалась 1 секунда
   Посмотрите, какие ходы заняли больше всего времени.
   [На что ушло время]
 resignedWithTime
   Вы сдались, а на часах 0:46
-  Почти все ваши 1:00. Посмотрите, где стоило подумать.
+  Это больше половины ваших 1:00. Посмотрите, где стоило подумать.
   [Переломный момент]
 lostWithTime
   Вы проиграли, а на часах 3:10

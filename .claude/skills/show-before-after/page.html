@@ -73,6 +73,11 @@
         padding: 3px 0 3px 4px;
         break-inside: avoid;
       }
+      ul {
+        max-width: 75ch;
+        margin: 12px 0 0;
+        padding-left: 22px;
+      }
       a {
         color: inherit;
         text-decoration-color: var(--teal);
@@ -227,7 +232,9 @@
         const WIDE = 640;
         const PLAY_AGAIN_AFTER_MS = 1200;
         const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const LANGUAGES = Object.keys(NAMES).filter((name) => list.some(({ words = [] }) => words.some((row) => row[name])));
+        const LANGUAGES = Object.keys(NAMES).filter((name) =>
+          list.some(({ words = [] }) => words.some((row) => row[name])),
+        );
         const only = (key) => [
           ...new Set([...looks.map((look) => look[key]), ...(key === "language" ? LANGUAGES : [])]),
         ];
@@ -370,10 +377,19 @@
           const visible = looks.filter(({ theme, language }) => theme === chosen.theme && language === chosen.language);
           const names = new Set([...list.map(({ name }) => name), ...visible.map(({ name }) => name)]);
           const sections = [...names].map((name) => {
-            const { why, words = [] } = list.find((item) => item.name === name) ?? {};
+            const { why, words = [], points = [] } = list.find((item) => item.name === name) ?? {};
             return make("section", { id: idOf(name) }, [
               make("h2", { textContent: numberOf(name) + name }),
               ...(why ? [make("p", { textContent: why })] : []),
+              ...(points.length > 0
+                ? [
+                    make(
+                      "ul",
+                      {},
+                      points.map((textContent) => make("li", { textContent })),
+                    ),
+                  ]
+                : []),
               ...drawWords(words),
               ...visible
                 .filter((look) => look.name === name)
