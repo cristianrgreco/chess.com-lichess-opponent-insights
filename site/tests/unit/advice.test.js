@@ -1,7 +1,7 @@
-import { Chess } from "chess.js";
 import { adviceOf, storyAdviceOf } from "@/game/advice.js";
 import { LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, recordedGames } from "../../../insights/tests/support/recorded-analysis.js";
+import { ADVICE_ON_MOVES, checkAdvice } from "../support/advice-claims.js";
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const FREE_ROOK = "r3k3/8/8/8/8/8/8/R3K3 w - - 0 1";
@@ -68,49 +68,18 @@ test("only says that the position was lost when it was", () => {
   expect(storyAdviceOf({ story: { kind: "thrownAway" }, chances: [50, 57] })).toBeNull();
 });
 
-const isCheck = (san) => /[+#]$/.test(san);
-const isForcing = (san) => isCheck(san) || san.includes("x");
-const isTakenBack = (fen, san) => {
-  const chess = new Chess(fen);
-  const { to } = chess.move(san);
-  return chess.moves({ verbose: true }).some((move) => move.to === to);
-};
-const CLAIMS = {
-  danger: ({ reply }) => reply.includes("x"),
-  threat: ({ reply, threat }) => reply === threat,
-  free: ({ best }, fen) => best.includes("x") && !isTakenBack(fen, best),
-  fork: ({ targets }) => targets.length === 2,
-  escape: ({ reply }) => !isForcing(reply),
-  checks: ({ reply }) => reply.endsWith("#"),
-  king: ({ reply }) => isCheck(reply),
-  kingSafety: ({ reply }) => !isCheck(reply),
-  mate: ({ best }) => isCheck(best),
-  yourForcing: ({ best }) => isForcing(best),
-  theirForcing: ({ reply }) => isForcing(reply),
-  yourAttacks: ({ best }) => !isForcing(best),
-  theirAttacks: ({ reply }) => !isForcing(reply),
-  yourDiscovery: ({ isDiscovery }) => isDiscovery,
-  theirDiscovery: ({ isDiscovery }) => isDiscovery,
-  stalemate: ({ reply }) => reply === null,
-};
-
 test("every piece of advice fits its move in the recorded games, in both languages", async () => {
   const analysed = await Promise.all(recordedGames().map(({ id }) => analyseRecorded(id)));
-  const given = new Set();
-  for (const { game, analysis } of analysed) {
-    for (const moment of analysis.moments.filter(({ mine }) => mine)) {
-      const advice = adviceOf(game, moment);
-      if (!advice) continue;
-      given.add(advice);
-      expect(CLAIMS[advice](moment.reason, game.positions[moment.ply]), `${game.id} ${moment.ply} ${advice}`).toBe(
-        true,
-      );
-    }
-  }
+  const given = analysed.flatMap(({ game, analysis }) =>
+    analysis.moments.filter(({ mine }) => mine).map((moment) => adviceOf(game, moment)),
+  );
 
+  expect(
+    analysed.flatMap(({ game, analysis }) => checkAdvice(game, analysis).map((wrong) => `${game.id}: ${wrong}`)),
+  ).toEqual([]);
   expect(given).toContain("yourDiscovery");
   expect(given).toContain("theirDiscovery");
   for (const { messages } of Object.values(LANGUAGES)) {
-    expect(Object.keys(CLAIMS).filter((advice) => !messages[`next_${advice}`])).toEqual([]);
+    expect(ADVICE_ON_MOVES.filter((advice) => !messages[`next_${advice}`])).toEqual([]);
   }
 }, 60_000);

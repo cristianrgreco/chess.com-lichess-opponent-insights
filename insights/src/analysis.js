@@ -185,21 +185,21 @@ async function explainPly(game, engine, evaluations, ply, progress) {
   return isConcrete(backed) || !isConcrete(quick) ? backed : agreeOn(quick, settled);
 }
 
-async function explainCostliest(engine, question, mine) {
+export async function explainCostliest(engine, question, mine, nodes = NODES.read) {
   const reason = explainMove(question);
   const missedWin = mine ? explainMissedWin(question) : null;
   if (!missedWin) return reason;
   const { bestUci, chanceBefore, chanceAfter } = missedWin;
-  const chanceOtherwise = await findChanceWithout(engine, question.fen, bestUci);
+  const chanceOtherwise = await findChanceWithout(engine, question.fen, bestUci, nodes);
   return chanceBefore - chanceOtherwise > chanceOtherwise - chanceAfter ? missedWin : reason;
 }
 
-async function findChanceWithout(engine, fen, uci) {
+async function findChanceWithout(engine, fen, uci, nodes) {
   const moves = new Chess(fen).moves({ verbose: true });
   const best = moves.find((move) => toUci(move) === uci);
   const isSameWin = ({ to }) => Boolean(best.captured) && to === best.to;
   const others = moves.filter((move) => move !== best && !isSameWin(move));
-  const answers = await Promise.all(others.map(({ after }) => evaluatePosition(engine, after, NODES.read)));
+  const answers = await Promise.all(others.map(({ after }) => evaluatePosition(engine, after, nodes)));
   return Math.max(0, ...answers.map((answer) => 100 - winningChance(answer)));
 }
 
