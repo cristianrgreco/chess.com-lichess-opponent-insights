@@ -19,7 +19,7 @@ export async function fetchFinishedLichessGame({ location, opponentColour }, sig
   const options = {
     headers: { Accept: "application/json" },
     credentials: "omit",
-    signal: AbortSignal.any([signal, AbortSignal.timeout(LONGEST_WAIT_MS)]),
+    signal: AbortSignal.timeout(LONGEST_WAIT_MS),
   };
   for (const delay of DELAYS_MS) {
     await wait(delay);
@@ -28,6 +28,7 @@ export async function fetchFinishedLichessGame({ location, opponentColour }, sig
     const response = await fetch(delay === 0 ? address : uncachedAddress, options);
     if (response.status === TOO_MANY_REQUESTS) return null;
     const game = response.ok ? await response.json() : null;
+    if (signal.aborted) return null;
     if (game && !["created", "started"].includes(game.status)) {
       return { site: "lichess", side: otherSide(opponentColour), export: game };
     }

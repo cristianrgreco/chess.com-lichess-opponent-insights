@@ -25,6 +25,7 @@ let tabs;
 beforeEach(() => {
   let isOpen = false;
   offscreen = {
+    Reason: { BLOBS: "BLOBS", WORKERS: "WORKERS" },
     hasDocument: vi.fn(async () => isOpen),
     createDocument: vi.fn(async () => void (isOpen = true)),
     closeDocument: vi.fn(async () => void (isOpen = false)),
@@ -39,6 +40,17 @@ beforeEach(() => {
     runtime: { sendMessage, getManifest, onMessage: { addListener: vi.fn() } },
   });
   vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+test.each([
+  ["workers", { BLOBS: "BLOBS", WORKERS: "WORKERS" }, "WORKERS"],
+  ["blobs before Chrome 113, which has no reason for workers", { BLOBS: "BLOBS" }, "BLOBS"],
+])("opens the engine's page for its %s", async (_, Reason, reason) => {
+  offscreen.Reason = Reason;
+
+  await findCard(payload, PAGE);
+
+  expect(offscreen.createDocument).toHaveBeenCalledWith(expect.objectContaining({ reasons: [reason] }));
 });
 
 test("opens the engine's page for one finished game, then closes it", async () => {

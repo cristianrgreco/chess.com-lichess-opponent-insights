@@ -84,9 +84,9 @@ function createLane({ createWorker, download }) {
     await Promise.race([ask(["uci"], "uciok"), failAfter(START_TIMEOUT_MS)]).finally(() => checkIsWanted(asked));
   }
 
-  async function start(asked) {
+  async function stopIfItFails(asked, step) {
     try {
-      await setUp(asked);
+      await step();
     } catch (err) {
       if (asked === generation) stop();
       throw err;
@@ -95,13 +95,16 @@ function createLane({ createWorker, download }) {
 
   async function search(fen, nodes, asked, onLooked) {
     checkIsWanted(asked);
-    if (!worker) await start(asked);
+    if (!worker) await stopIfItFails(asked, () => setUp(asked));
     let latest = { cp: 0, mate: null, pv: [] };
-    await ask(["ucinewgame", `position fen ${fen}`, `go nodes ${nodes}`], "bestmove", (line) => {
+    const readLine = (line) => {
       latest = parseScore(line) ?? latest;
       const looked = parseNodes(line);
       if (looked !== null) onLooked(looked);
-    });
+    };
+    await stopIfItFails(asked, () =>
+      ask(["ucinewgame", `position fen ${fen}`, `go nodes ${nodes}`], "bestmove", readLine),
+    );
     return latest;
   }
 

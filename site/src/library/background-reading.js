@@ -25,6 +25,19 @@ function nextToRead() {
     .toSorted(lostFirst)[0];
 }
 
+async function inOneTabAtOnce(signal, read) {
+  let isAllowed = false;
+  try {
+    await navigator.locks.request("reading", { signal }, () => {
+      isAllowed = true;
+      return read();
+    });
+  } catch (err) {
+    if (isAllowed || signal.aborted) throw err;
+    await read();
+  }
+}
+
 export async function readInBackground() {
   if (!mayRead() || !nextToRead()) return;
   if (reading) {
@@ -37,8 +50,7 @@ export async function readInBackground() {
   reading = current;
   clearTimeout(closing);
   try {
-    if (navigator.locks) await navigator.locks.request("reading", { signal }, () => readUnread(signal, current));
-    else await readUnread(signal, current);
+    await inOneTabAtOnce(signal, () => readUnread(signal, current));
   } catch (err) {
     if (!signal.aborted) {
       console.error("Couldn't read the games", err);

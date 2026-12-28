@@ -265,7 +265,7 @@ function ListedGame({ game, story, mark, status, isToday }) {
       </span>
       <span className="game-row__details">
         <span>
-          {siteName(game.site)}, {game.timeControl && formatTimeControl(game.timeControl)}
+          {[siteName(game.site), game.timeControl && formatTimeControl(game.timeControl)].filter(Boolean).join(", ")}
         </span>
         <small>
           {tCount("moveCount", Math.ceil(game.moves.length / 2))}, {when}

@@ -84,6 +84,17 @@ test("should leave out games that neither side played under the player's name", 
   expect(gamesInBothColours).toEqual([games[2]]);
 });
 
+test("should leave out aborted games, which nobody drew", async () => {
+  const games = [game(1), game(2, { result: "aborted" })];
+  chesscom.get(ARCHIVES).reply(200, { archives: [archive(10)] });
+  chesscom.get("/pub/player/opponent/games/2024/10").reply(200, { games });
+
+  const answer = await fetchGames(3, "opponent", "blitz", "white");
+
+  expect(answer.games).toEqual([games[0]]);
+  expect(answer.gamesInBothColours).toEqual([games[0]]);
+});
+
 test("should not return chess variants", async () => {
   const games = [game(1, { rules: "chess960" }), game(2), game(3, { rules: "crazyhouse" })];
   chesscom.get(ARCHIVES).reply(200, { archives: [archive(10)] });

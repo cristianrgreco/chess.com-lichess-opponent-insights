@@ -71,6 +71,35 @@ test("reads lost games first, then the newest, and saves each story", async () =
   expect(engine.stop).toHaveBeenCalled();
 });
 
+describe("the lock that keeps two tabs from reading at once", () => {
+  const answerLocks = (request) => vi.stubGlobal("navigator", { ...navigator, locks: { request } });
+  afterEach(() => vi.unstubAllGlobals());
+
+  test("isn't needed, because a browser that blocks cookies refuses it", async () => {
+    answerLocks(async () => {
+      throw new DOMException("The request was denied.", "SecurityError");
+    });
+    openWith(game("a", 1), game("b", 2));
+
+    await readInBackground();
+
+    expect(readIds()).toEqual("ba");
+    expect(getLibrary().engineProblem).toBeNull();
+  });
+
+  test("isn't taken for refused when it's the engine that fails", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    answerLocks((name, options, read) => read());
+    analyseGame.mockRejectedValue(new Error("No engine"));
+    openWith(game("a", 1));
+
+    await readInBackground();
+
+    expect(readIds()).toEqual("a");
+    expect(getLibrary().engineProblem).toEqual("engine");
+  });
+});
+
 test("doesn't ask the engine about a game that was read before", async () => {
   const known = game("k", 1);
   openWith(known);

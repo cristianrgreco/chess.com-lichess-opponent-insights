@@ -45,11 +45,24 @@ function describe(game) {
   };
 }
 
-document.addEventListener("ca-read-board", () => {
-  const game = findGame();
-  const description = game && describe(game);
-  if (description) document.documentElement.dataset.caBoard = JSON.stringify(description);
-});
+function answerQuestions() {
+  document.addEventListener("ca-read-board", () => {
+    const game = findGame();
+    const description = game && describe(game);
+    if (description) document.documentElement.dataset.caBoard = JSON.stringify(description);
+  });
 
-new MutationObserver(followGame).observe(document.body, { childList: true, subtree: true });
-followGame();
+  new MutationObserver(followGame).observe(document.body, { childList: true, subtree: true });
+  followGame();
+}
+
+function moveIntoThePage() {
+  const script = document.createElement("script");
+  script.src = window.chrome.runtime.getURL("src/chesscom/page-board.iife.js");
+  script.addEventListener("load", () => script.remove());
+  document.head.append(script);
+}
+
+const isOutsideThePage = Boolean(window.chrome?.runtime?.id);
+if (isOutsideThePage) moveIntoThePage();
+else answerQuestions();

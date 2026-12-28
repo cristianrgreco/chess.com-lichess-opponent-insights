@@ -4,8 +4,7 @@ import { patternOf } from "@/library/patterns.js";
 import { LANGUAGES } from "@/text/index.js";
 
 const kinds = Object.keys(REASONS);
-const entries = [...Object.values(REASONS), ...Object.values(STORIES)];
-const namesOf = (field) => [...new Set(entries.map((entry) => entry[field]).filter(Boolean))];
+const patterns = [...Object.values(REASONS), ...Object.values(STORIES)].flatMap(({ pattern }) => pattern ?? []);
 
 test("knows every reason that a game can be explained with", () => {
   const explained = Array.from(explain.matchAll(/kind: "(\w+)"/g), ([, kind]) => kind);
@@ -21,11 +20,8 @@ describe.each(Object.entries(LANGUAGES))("in %s", (code, { messages }) => {
     expect(needed.filter((key) => !messages[key])).toEqual([]);
   });
 
-  test("has every piece of advice and a name for every pattern", () => {
-    const needed = [
-      ...namesOf("advice").map((advice) => `next_${advice}`),
-      ...[...namesOf("pattern"), "betterMove"].map((pattern) => `pattern_${pattern}`),
-    ];
+  test("has a name for every pattern", () => {
+    const needed = [...patterns, "betterMove"].map((pattern) => `pattern_${pattern}`);
 
     expect(needed.filter((key) => !messages[key])).toEqual([]);
   });

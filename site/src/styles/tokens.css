@@ -16,7 +16,10 @@
   --mute: #6b7076;
   --faint: #868b91;
   --cursor: #5b9bec;
-  --chosen: color-mix(in srgb, var(--good) 18%, var(--card));
+  --chosen: #273d3c;
+  --good-hover: #6ac8b9;
+  --good-disabled: #2d4d4a;
+  --card-over-page: rgb(30 32 35 / 94%);
   --font-size-detail: 0.9375rem;
   --font-size-lead: 1.0625rem;
   --pill-height: 34px;
@@ -48,6 +51,9 @@
     --mute: #90959a;
     --faint: #5f656b;
     --cursor: #2f74c9;
-    --chosen: color-mix(in srgb, var(--good) 15%, var(--card));
+    --chosen: #dbeae8;
+    --good-hover: #0f665d;
+    --good-disabled: #bcd8d5;
+    --card-over-page: rgb(255 255 255 / 94%);
   }
 }

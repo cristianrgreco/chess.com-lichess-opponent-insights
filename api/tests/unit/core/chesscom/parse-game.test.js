@@ -67,6 +67,15 @@ describe("clocks", () => {
     expect(parseGame({ ...createGame(), pgn }, "black").clocks).toEqual([5398.5]);
   });
 
+  test("should be each player's own when the game starts with a move by black", () => {
+    const initial_setup = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1";
+    const pgn = "1... e5 {[%clk 0:09:59.4]} 2. d4 {[%clk 0:09:57.6]} 2... exd4 {[%clk 0:09:54.7]}";
+    const game = { ...createGame(), initial_setup, pgn };
+
+    expect(parseGame(game, "white").clocks).toEqual([597.6]);
+    expect(parseGame(game, "black").clocks).toEqual([599.4, 594.7]);
+  });
+
   test("should be empty for a game without clocks", () => {
     expect(parseGame({ ...createGame(), pgn: "1. e4 e5 1-0" }, "white").clocks).toEqual([]);
   });

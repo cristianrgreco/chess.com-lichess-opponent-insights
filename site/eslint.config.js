@@ -1,8 +1,11 @@
 import js from "@eslint/js";
 import prettier from "eslint-config-prettier/flat";
+import baseline from "eslint-plugin-baseline-js";
+import esx from "eslint-plugin-es-x";
 import reactHooks from "eslint-plugin-react-hooks";
 import { defineConfig, globalIgnores } from "eslint/config";
 import globals from "globals";
+import { browserSupport, bugRules } from "../insights/eslint.shared.js";
 
 export default defineConfig([
   globalIgnores(["dist", "dist-server", "public", "test-results", "playwright-report"]),
@@ -16,6 +19,8 @@ export default defineConfig([
     extends: [reactHooks.configs.flat.recommended],
     languageOptions: { globals: globals.browser },
   },
+  bugRules,
+  browserSupport({ esx, baseline, supportedFeatures: ["gpc"] }),
   { files: ["src/engine/stockfish-worker.js"], languageOptions: { globals: { STOCKFISH_SCRIPT: "readonly" } } },
   {
     files: ["src/{board,engine,game,text}/**/*.{js,jsx}"],

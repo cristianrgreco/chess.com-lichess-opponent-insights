@@ -1,3 +1,4 @@
+import "@/polyfills.js";
 import { analyseGame } from "@insights/analysis.js";
 import { BAR_FILLS_MS } from "@insights/progress.js";
 import { createBrowserEngine } from "@site/engine/browser-engine.js";

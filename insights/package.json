@@ -10,8 +10,8 @@
   "scripts": {
     "test": "vitest run",
     "record-games": "node scripts/record-games.js && prettier --write tests/fixtures/engine-answers.json",
-    "format": "prettier --write src tests scripts vitest.config.js eslint.config.js README.md",
-    "format:check": "prettier --check src tests scripts vitest.config.js eslint.config.js README.md",
+    "format": "prettier --write src tests scripts *.js README.md",
+    "format:check": "prettier --check src tests scripts *.js README.md",
     "lint": "eslint --max-warnings 0 ."
   },
   "license": "UNLICENSED",
@@ -22,6 +22,8 @@
     "@eslint/js": "^10.0.1",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-baseline-js": "^0.7.8",
+    "eslint-plugin-es-x": "^10.1.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.1",
     "vitest": "^5.1.2"

@@ -1,3 +1,4 @@
+import { DEFAULT_POSITION } from "chess.js";
 import { createGame } from "../game.js";
 
 const DRAWS = new Set(["agreed", "repetition", "stalemate", "insufficient", "50move", "timevsinsufficient"]);
@@ -13,7 +14,7 @@ const ENDINGS = {
 const CLOCKS = /\[%clk (\d+):(\d+):([\d.]+)\]/g;
 
 export function fromChesscom(json, username) {
-  if (json.rules !== "chess" || json.white.result === ABORTED) return null;
+  if (json.rules !== "chess" || startsElsewhere(json) || json.white.result === ABORTED) return null;
   const side = json.white.username.toLowerCase() === username.toLowerCase() ? "white" : "black";
   const [you, opponent] = side === "white" ? [json.white, json.black] : [json.black, json.white];
   const result = you.result === "win" ? "won" : DRAWS.has(you.result) ? "drew" : "lost";
@@ -37,6 +38,7 @@ export function fromChesscom(json, username) {
   });
 }
 
+const startsElsewhere = ({ initial_setup: start }) => Boolean(start) && start !== DEFAULT_POSITION;
 const toPlayer = ({ username, rating }) => ({ name: username, rating });
 
 function parseTimeControl(text) {

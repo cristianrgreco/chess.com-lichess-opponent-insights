@@ -121,7 +121,8 @@ export const withShots = (base) =>
         const { file, save } = nameShot(name, "png");
         const picture = { path: file, animations: "disabled" };
         if (isWholePage(target)) {
-          save({ ...page.viewportSize(), parts: await measure(page.locator("html"), { x: 0, y: 0 }) });
+          const offset = await page.evaluate(() => ({ x: -scrollX, y: -scrollY }));
+          save({ ...page.viewportSize(), parts: await measure(page.locator("html"), offset) });
           return page.screenshot(picture);
         }
         const { frame, offset } = await frameInPage(page, target);

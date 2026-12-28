@@ -1,8 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { App } from "@/App.jsx";
 import { forgetLibrary } from "@/library/library.js";
+import { lasting } from "@/storage/browser-storage.js";
 import { readLanguage, savePlayers } from "@/storage/saved.js";
 import { countUse } from "@/usage/usage.js";
+import { blockStorage } from "./support/block-storage.js";
 
 vi.mock("@/usage/usage.js", async (importOriginal) => ({ ...(await importOriginal()), countUse: vi.fn() }));
 
@@ -13,7 +15,7 @@ const open = (address) => {
 const address = () => window.location.pathname + window.location.search;
 
 beforeEach(() => {
-  localStorage.clear();
+  lasting.clear();
   forgetLibrary();
   countUse.mockClear();
   vi.spyOn(console, "log").mockImplementation(() => {});
@@ -43,10 +45,28 @@ test("sends a player without a username from the list of games to the home page"
   expect(countUse.mock.calls).toEqual([["openHome"]]);
 });
 
-test("opens the list once a username is given, without a link to the page it's on", () => {
-  open("/games");
+const giveUsername = () => {
   fireEvent.change(screen.getByLabelText("Chess.com username"), { target: { value: "somebody" } });
   fireEvent.click(screen.getByRole("button", { name: "Show my games" }));
+};
+
+test("opens the list in a browser that lets no website store anything", () => {
+  blockStorage();
+  open("/");
+  giveUsername();
+
+  expect(address()).toEqual("/games");
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Your games");
+  expect(screen.getByText("somebody")).toBeVisible();
+
+  fireEvent.click(screen.getByRole("link", { name: "About" }));
+  fireEvent.click(screen.getByRole("link", { name: "Your games" }));
+  expect(screen.getByText("somebody")).toBeVisible();
+});
+
+test("opens the list once a username is given, without a link to the page it's on", () => {
+  open("/games");
+  giveUsername();
 
   expect(address()).toEqual("/games");
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Your games");

@@ -31,6 +31,10 @@
     {
       "resources": ["icons/logo_128x128.png"],
       "matches": ["https://lichess.org/*", "https://www.chess.com/*"]
+    },
+    {
+      "resources": ["src/chesscom/page-board.iife.js"],
+      "matches": ["https://www.chess.com/*"]
     }
   ],
   "permissions": ["identity", "offscreen", "storage"],

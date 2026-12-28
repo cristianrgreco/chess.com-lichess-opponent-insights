@@ -26,6 +26,6 @@ test("brings its pieces along, so that it never shows without them", () => {
   expect(drawings.size).toEqual(12);
   expect([...drawings].filter((drawing) => !drawing.startsWith("data:image/svg+xml,"))).toEqual([]);
   for (const piece of container.querySelectorAll("[data-piece]")) {
-    expect(piece.style.maskImage).toMatch(/^url\("data:image\/svg\+xml,/);
+    expect(piece.style.getPropertyValue("--picture")).toMatch(/^url\("data:image\/svg\+xml,/);
   }
 });

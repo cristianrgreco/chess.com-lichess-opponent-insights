@@ -27,8 +27,10 @@ The extension's card uses files from `src/board`, `src/engine`, `src/game` and `
 ## What it says
 
 - When the player found the best answer to a slip, say so ("You took your chance") rather than sending them to look for it.
-- Every text is in `src/text/en.js` and `ru.js`: change both. The snapshots show every sentence for 60 real games, so read the changed lines.
+- Every text is in `src/text/en.js` and `ru.js`: change both. The snapshots show every sentence for 62 real games, so read the changed lines.
+- "Next time" has to fit the move, and not only its reason. The same reason covers a capture, a check and a quiet move, so one sentence for each reason said "look at every capture they have" about a check, and "anything you can take for free" about a trade. `src/game/advice.js` picks it, and `tests/support/advice-claims.js` says what each one claims about the move: add to it for each new sentence. `advice.test.js` checks the recorded games with it, and the `try-on-real-games` skill checks real ones.
 - **Another language** needs `src/text/<language>.js`, its place in `LANGUAGES` (`src/text/index.js`), a font in `src/styles/tokens.css` if Archivo doesn't have its letters, the `headline` and `why` of each example in `src/pages/examples.json`, a `chesscom-<language>.png` in the extension's `readme/`, and `scripts/store-pictures.js`.
+- `puzzle-journey.test.js` plays every legal move in every puzzle of the recorded games, presses "Show me" where it's offered, and reads the card in both languages. It also presses each button that shows a line, at every key move, and compares "You've won…" with the board. When a card gets a new state, or a button that changes what it says, add that to the walk. Tests that only play the listed answer in a few puzzles missed one that failed in production, although the recorded games had it.
 
 ## Reading in the background
 
@@ -139,7 +141,22 @@ So give text an element of its own when it changes, comes or goes, or when somet
 
 ## Older browsers
 
-The website is meant to work from Chrome 109, the last one for Windows 7 and 8, Firefox 115 and Safari 16.4. The build only translates syntax, so an API that those lack leaves the page blank or broken. Check the support of a newer API before using it. If it's missing there, use something older or import it from core-js in `src/polyfills.js`, one module at a time: detecting them automatically (`@vitejs/plugin-legacy`) added 49 KB, against 6 KB for the three we need.
+**Old browsers mustn't hold us back** (the user, 28 December 2026). Chrome 109 is supported because it's cheap to: it had 1.43% of the world's desktop browsing in November 2026 (StatCounter), Lichess supports Chrome from 100, and the store still gives it our extension. So add a fallback when it's a few lines or a small polyfill. If a feature would need more, or would have to be built differently for everyone, don't: let it look plainer there, or propose dropping those versions, as the `review-usage` skill describes.
+
+The website is meant to work from Chrome 109, the last one for Windows 7 and 8, Firefox 115 and Safari 16.4. The build only translates syntax, so an API that those lack leaves the page blank or broken. Two checks find most new parts of JavaScript itself, and many of the browser's. ESLint knows which browsers have what (`browserSupport` in `insights/eslint.shared.js`), and the unit tests of code for the browser run without what came after Chrome 109 (`tests/older-browser.js` in the extension), here and there.
+
+- **Neither check sees a new method of an element or the document,** such as `showPopover()` or `startViewTransition()`, a new value for an older API, or any `chrome.*` API. ESLint can't tell `map.values().map()` or `URLSearchParams.size` from older code either. So look up what you add, and try it in Chromium 109. When a part of JavaScript gets through, add it to the list that the tests delete.
+- ESLint also rejects an API that the code only uses after checking for it, and in the extension one that Chrome has but Safari doesn't. Those belong in `supportedFeatures`. That loosens a rule, so ask the user first.
+
+Styles can disappear too. Chrome 109 and 110 have no `color-mix`, and one with a `var()` in it makes the whole colour transparent, which took the background off the main button. `mixed-colours.test.js` finds those. The website's colours are all its own, so give a new shade its own token in `tokens.css` rather than mixing it. The build adds prefixes such as `-webkit-mask`, which Chrome needs up to 119, but only in style files: a mask set from a component left plain squares. So pass its picture as a custom property (`--picture` in `PlayerRow`).
+
+To try an older version, run the browser tests in it, as the extension's `tests/e2e/CLAUDE.md` says. Then look at each page beside today's Chrome, because those tests don't see any of this.
+
+If something is missing there, use something older or import it from core-js in `src/polyfills.js`, one module at a time: detecting them automatically (`@vitejs/plugin-legacy`) added 49 KB, against 6 KB for the three we need.
+
+## Browsers that block all cookies
+
+They also refuse `localStorage`, IndexedDB and `navigator.locks`, by throwing. So `browser-storage.js` keeps what it can't save until the page is loaded again, and the games are read without the lock that keeps two tabs apart. Nothing is counted in them (`isKept`), or in one with full storage, because each page would look like a new visitor. Before the first two, "Show my games" did nothing and the list said that the engine couldn't start. `blockStorage` in the unit tests refuses storage in the same way, but only a browser shows what else gets refused. To try it, write `{"profile":{"default_content_setting_values":{"cookies":2}}}` to `Default/Preferences` in an empty folder, and open that with Playwright's `launchPersistentContext` and `channel: "chromium"`. The headless shell that the tests use ignores it.
 
 ## Styles
 
@@ -167,6 +184,7 @@ The website is meant to work from Chrome 109, the last one for Windows 7 and 8, 
 
 - "Forget everything on this device" asks once more, because it can't be undone. "Cancel" gets the focus, so that pressing Enter twice deletes nothing.
 - What we receive is a list, one fact each (`RECEIVED`). As one block, it was 29 lines on a phone. Add to it when what's sent changes.
+- A browser that's never counted, because it saves nothing or sends Global Privacy Control, gets the reason instead of "Don't count my visits" (the user, 28 December 2026). In a browser that saves nothing, the button came back after each reload, as if the choice had been ignored. Say "isn't counted", not that we receive nothing: an answer to "Was this useful?" is still sent.
 
 ## Counting what's used
 

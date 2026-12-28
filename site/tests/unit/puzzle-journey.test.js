@@ -1,0 +1,194 @@
+import { Chess } from "chess.js";
+import { answerObjection, askForLine, bestLineOf, continueFrom, replyLineOf } from "@/game/lines.js";
+import { compareTrade } from "@/game/material.js";
+import { answerOf } from "@/game/moments.js";
+import { canContinueFrom, isPlayedOut, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
+import { quizOf } from "@/game/quiz.js";
+import { objectionTo, showLine, showMain, showMoment } from "@/game/view.js";
+import { describeCard, describePracticeCard } from "@/text/describe-card.js";
+import { createText, LANGUAGES } from "@/text/index.js";
+import { analyseRecorded, readableGames } from "../../../insights/tests/support/recorded-analysis.js";
+import { GAPS } from "./support/gaps.js";
+import { sayItIsLosing } from "./support/say-it-is-losing.js";
+
+const SCORES_FOR_THEM = [-1000, 0, 1000];
+const GOOD = { isGood: true, chance: 90, reply: null };
+const texts = Object.keys(LANGUAGES).map(createText);
+
+let analysed;
+let puzzles;
+beforeAll(async () => {
+  analysed = await Promise.all(readableGames().map(({ id }) => analyseRecorded(id)));
+  puzzles = analysed.flatMap(({ game, analysis }) =>
+    [null, ...analysis.moments].flatMap((moment) => {
+      const quiz = quizOf(game, analysis, moment);
+      return quiz ? [{ game, analysis, moment, quiz }] : [];
+    }),
+  );
+}, 60_000);
+
+function legalMoves(fen) {
+  const squares = new Set(new Chess(fen).moves({ verbose: true }).map(({ from }) => from));
+  return Array.from(squares).flatMap((square) => movesFrom(fen, square));
+}
+
+const judgeAs = (score, { game, quiz }, move) =>
+  judge({ evaluate: async (fen) => ({ ...(await sayItIsLosing(fen)), cp: score }) }, game, quiz, move);
+
+const withAttempt = (view, move, verdict) => ({ ...view, attempt: { move, status: "judged", ...verdict } });
+
+function describeEverywhere({ game, analysis, moment, quiz }, view) {
+  const options = { moment, quiz, reply: null, canContinue: canContinueFrom(view) };
+  const isPractised = moment?.isTurn && moment.mine;
+  return texts.flatMap((text) => [
+    describeCard(text, game, analysis, { ...options, view: { ...view, mode: "try" } }),
+    ...(isPractised ? [describePracticeCard(text, game, analysis, { ...options, view })] : []),
+  ]);
+}
+
+const wordsOn = ({ heading, swing = "", sentences, buttons }) => [
+  heading,
+  swing,
+  ...sentences,
+  ...buttons.map(({ label }) => label),
+];
+
+function playUntilQuiet(fen, line, least) {
+  const chess = new Chess(fen);
+  line.every((san, i) => (i < least || san.includes("x")) && chess.move(san));
+  return chess.fen();
+}
+
+test("answers every legal move at every step of every puzzle, in every language", async () => {
+  const problems = [];
+  function read(puzzle, view) {
+    try {
+      const cards = describeEverywhere(puzzle, view);
+      const gaps = cards.flatMap(wordsOn).filter((words) => typeof words !== "string" || GAPS.test(words));
+      if (gaps.length === 0) return cards;
+      problems.push([puzzle.game.id, view.attempt?.move.san, ...gaps]);
+    } catch (err) {
+      problems.push([puzzle.game.id, view.attempt?.move.san, err.message]);
+    }
+    return [];
+  }
+
+  for (const puzzle of puzzles) {
+    let view = startPuzzle(puzzle.quiz);
+    while (view) {
+      const isAnswerOffered = read(puzzle, view)[0]?.buttons.some(({ action }) => action === "showAnswer");
+      if (isAnswerOffered) read(puzzle, { ...view, isShown: true });
+      const [first, ...others] = legalMoves(view.fen);
+      const [good, ...worse] = await Promise.all(SCORES_FOR_THEM.map((score) => judgeAs(score, puzzle, first)));
+      for (const verdict of worse) read(puzzle, withAttempt(view, first, verdict));
+      let next = null;
+      for (const move of [first, ...others]) {
+        const onLine = judgeOnLine(view, move);
+        const tried = withAttempt(view, move, onLine ?? good);
+        read(puzzle, tried);
+        if (onLine && !isPlayedOut(view)) next = playAnswer(tried);
+      }
+      view = next;
+    }
+  }
+
+  expect(problems).toEqual([]);
+}, 60_000);
+
+test("shows a line after every button of every key move, in every language", async () => {
+  const engine = { evaluate: sayItIsLosing };
+  const problems = [];
+  const pressed = new Set();
+
+  async function follow({ game, analysis, moment, quiz }, view) {
+    const reply = view.mode === "game" && moment ? replyLineOf(game, analysis, moment) : null;
+    const objection = objectionTo(game, view);
+    const options = { view, moment, quiz, reply, objection, canContinue: view.mode === "try" && canContinueFrom(view) };
+    const cards = texts.map((text) => describeCard(text, game, analysis, options));
+    const gaps = cards.flatMap(wordsOn).filter((words) => typeof words !== "string" || GAPS.test(words));
+    if (gaps.length > 0) problems.push([game.id, moment?.ply, ...gaps]);
+    const lines = {
+      showBest: () => (moment ? bestLineOf(game, analysis, moment) : askForLine(engine, game, analysis, quiz)),
+      showReply: () => reply,
+      showWhatIf: () => answerObjection(engine, objection),
+      showNext: () => continueFrom(engine, view),
+    };
+    for (const { action } of cards[0].buttons.filter(({ action }) => action in lines)) {
+      pressed.add(action);
+      const line = await lines[action]();
+      await follow({ game, analysis, moment, quiz }, showLine(view, { line, step: 0 }));
+    }
+  }
+
+  for (const { game, analysis } of analysed) {
+    for (const moment of [null, ...analysis.moments]) {
+      const quiz = quizOf(game, analysis, moment);
+      const views = [moment ? showMoment(moment) : showMain(game, analysis)];
+      if (quiz) {
+        const [move] = legalMoves(quiz.fen);
+        const verdict = await judgeAs(SCORES_FOR_THEM[0], { game, quiz }, move);
+        views.push(withAttempt({ ...startPuzzle(quiz), mode: "try" }, move, verdict));
+      }
+      for (const view of views) {
+        await follow({ game, analysis, moment, quiz }, view).catch(({ message }) =>
+          problems.push([game.id, moment?.ply, message]),
+        );
+      }
+    }
+  }
+
+  expect(problems).toEqual([]);
+  expect(Array.from(pressed).sort()).toEqual(["showBest", "showNext", "showReply", "showWhatIf"]);
+}, 60_000);
+
+test("only says that you've won what's still won when the captures are over", () => {
+  const text = createText("en");
+  const claims = [];
+  for (const { game, analysis, moment, quiz } of puzzles.filter(({ quiz }) => quiz.wins && quiz.line.length > 0)) {
+    let view = startPuzzle(quiz);
+    let tried;
+    do {
+      const move = legalMoves(view.fen).find(({ san }) => san === quiz.line[view.step * 2]);
+      tried = withAttempt(view, move, judgeOnLine(view, move));
+      view = isPlayedOut(view) ? null : playAnswer(tried);
+    } while (view);
+    const { sentences } = describeCard(text, game, analysis, { view: { ...tried, mode: "try" }, moment, quiz });
+    const [, claimed] = sentences.join(" ").match(/You’ve won (.*?)\./) ?? [];
+    const settled = playUntilQuiet(quiz.fen, answerOf(moment), Math.max(quiz.line.length, moment.reason.within ?? 0));
+    const shown = text.language.trade(compareTrade(game.positions[moment.ply], settled, game.side));
+    if (claimed) claims.push({ id: game.id, claimed, shown });
+  }
+
+  expect(claims.length).toBeGreaterThan(10);
+  expect(claims.filter(({ claimed, shown }) => shown !== claimed)).toEqual([]);
+});
+
+test("doesn't say that a piece was in danger when the reason isn't about a threat", () => {
+  const isAboutIt = ({ game, moment }) => game.id === "chesscom-092" && moment?.reason.kind === "gainsTime";
+  const { game, analysis, moment, quiz } = puzzles.find(isAboutIt);
+  const after = legalMoves(quiz.fen).filter(({ fen }) => !movesFrom(fen, moment.reason.replyUci.slice(0, 2)).length);
+  const sentences = after.flatMap((move) => {
+    const view = { ...withAttempt(startPuzzle(quiz), move, { ...GOOD, reply: "a6" }), mode: "try" };
+    return describeCard(createText("en"), game, analysis, { view, moment, quiz }).sentences;
+  });
+
+  expect(sentences.join(" ")).toContain("isn’t possible any more");
+  expect(sentences.join(" ")).not.toContain("can’t win your");
+});
+
+test("says that a threat is gone when the searches disagree about what it would have won", () => {
+  const isAboutIt = ({ game, moment }) => game.id === "chesscom-039" && moment?.reason.kind === "ignoredMaterialThreat";
+  const { game, analysis, moment, quiz } = puzzles.find(isAboutIt);
+  const move = legalMoves(quiz.fen).find(({ san }) => san === quiz.answer);
+  const view = withAttempt(startPuzzle(quiz), move, GOOD);
+
+  const { sentences } = describeCard(createText("en"), game, analysis, {
+    view: { ...view, mode: "try" },
+    moment,
+    quiz,
+    reply: null,
+  });
+
+  expect(moment.reason.gain).toBeNull();
+  expect(sentences).toContain(`${moment.reason.reply} isn’t possible any more.`);
+});
