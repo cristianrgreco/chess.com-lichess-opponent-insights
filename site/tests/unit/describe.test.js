@@ -1,7 +1,6 @@
 import { LEVELS } from "@insights/story.js";
 import {
   describeAdvice,
-  describeClock,
   describeDecision,
   describeHeadline,
   describeMoment,
@@ -66,7 +65,6 @@ const describeEverything = (text, game, analysis) => {
     ...sentences,
     describeAdvice(text, game, analysis),
     describeOpening(text, game, analysis),
-    describeClock(text, game),
     ...analysis.moments.map((moment) => describeReason(text, game, moment, analysis.level)),
   ].filter((sentence) => sentence !== null);
 };

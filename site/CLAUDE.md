@@ -104,9 +104,17 @@ Russian text uses each system's own font, and the widest are about 15% wider tha
 
 The card is as tall as its text. It used to keep room for two lines, so that its main button stayed in place from one key move to the next, but the user found the empty line wasteful on every card (27 December 2026). Instead, the main button also takes clicks up to 10px above and below itself (`.button--main::before` in `Card.css`), because it moves by one line at most in nearly every step. In the recorded games, a mouse that stays still then hits it every time, and without it misses in two of three steps.
 
-## Phones
+## Beside the board
 
-The next game comes before the list of moves (`order` in `GameFrame.css`). Below that list, it was 700 to 1,550px further down, because a phone only has room for one column of moves.
+The user found this column cluttered (28 December 2026), so everything under the card follows these rules:
+
+- What can be pressed is a row of one card, and nothing else is in it. Key moves that were boxes of their own, with "Opening" and "Clock" between them, gave the column three left edges.
+- Each section has one chart at most, and its labels stand beside it. A sentence, a chart and a caption for each fact made three charts in a row look like seven parts.
+- The moves are folded, because they took about a third of the column. On a phone, they kept the next game 700 to 1,550px further down.
+- The heading is "Time spent", not "Clock": "You 1:31" under "Clock" reads as the time left, which is what stands beside the board.
+- A button that folds a section is right beside its heading. At the end of the line, it was up to 490px away.
+
+## Phones
 
 The board is above the card, and both rarely fit. Whatever changes the board from the card or the list of key moves calls `showBoard`, which scrolls no further than it takes to see the whole board. Showing the card instead, as on a computer, scrolled the board away, and the better move was then played where nobody saw it. From 360x640 up, that leaves room for all of the text and at least the top of the main button, in both languages. On a phone held sideways the board is taller than the screen, so there the card is shown, as on a computer (`fitsAboveCard`): showing the end of the board pushed the text off the screen after every button. Buttons that stay at the bottom of the screen were tried and covered the text.
 
