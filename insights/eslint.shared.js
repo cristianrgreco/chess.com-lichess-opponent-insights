@@ -1,6 +1,7 @@
 const POLYFILLED = ["array-prototype-toreversed", "array-prototype-tosorted", "map-groupby"];
 const IN_EVERY_SUPPORTED_BROWSER = ["array-prototype-findlast-findlastindex"];
-const NAMED_LIKE_ARRAY_METHODS = /\/no-iterator-prototype-/;
+const NAMED_LIKE_OTHER_METHODS =
+  /\/no-(iterator-prototype-|set-prototype-|arraybuffer-prototype-|resizable-and-growable-|array-prototype-with$)/;
 const ALLOWED = [...POLYFILLED, ...IN_EVERY_SUPPORTED_BROWSER].map((name) => `es-x/no-${name}`);
 
 export const bugRules = {
@@ -23,7 +24,7 @@ export const browserSupport = ({ esx, baseline, supportedFeatures = [] }) => ({
   rules: {
     ...Object.fromEntries(
       Object.entries(esx.configs["flat/restrict-to-es2022"].rules).filter(
-        ([rule]) => !NAMED_LIKE_ARRAY_METHODS.test(rule) && !ALLOWED.includes(rule),
+        ([rule]) => !NAMED_LIKE_OTHER_METHODS.test(rule) && !ALLOWED.includes(rule),
       ),
     ),
     "baseline-js/use-baseline": [

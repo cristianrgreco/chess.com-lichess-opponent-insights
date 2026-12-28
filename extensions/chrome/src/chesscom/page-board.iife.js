@@ -63,6 +63,6 @@ function moveIntoThePage() {
   document.head.append(script);
 }
 
-const isOutsideThePage = Boolean(window.chrome?.runtime?.getURL);
+const isOutsideThePage = Boolean(window.chrome?.runtime?.id);
 if (isOutsideThePage) moveIntoThePage();
 else answerQuestions();

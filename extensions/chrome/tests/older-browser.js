@@ -24,6 +24,7 @@ const NEWER_THAN_CHROME_109 = [
   [globalThis, ["Float16Array", "Temporal", "URLPattern"]],
 ];
 
-for (const [owner, names] of NEWER_THAN_CHROME_109) {
+const isBrowser = Boolean(globalThis.document);
+for (const [owner, names] of isBrowser ? NEWER_THAN_CHROME_109 : []) {
   for (const name of names) if (owner) delete owner[name];
 }
