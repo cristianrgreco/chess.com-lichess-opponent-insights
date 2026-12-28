@@ -160,9 +160,10 @@ test("compares a game with the player's others, without a click", async ({ page 
 
   await rows(page).first().click();
 
-  await expect(page.locator(".compared")).toContainText(/Your accuracy was \d+%. You usually play at \d+%./);
+  await expect(page.locator(".compared")).toContainText(
+    /Your accuracy was \d+%. In your last 9 blitz games on Chess.com it was usually \d+%./,
+  );
   await expect(page.locator(".compared").getByRole("heading")).toHaveText("A typical game for you");
-  await expect(page.locator(".compared")).toContainText("From your last 9");
   const topOf = async (selector) => (await page.locator(selector).boundingBox()).y;
   const tops = [await topOf(".moments"), await topOf(".compared"), await topOf(".move-list")];
   expect(tops).toEqual(tops.toSorted((a, b) => a - b));

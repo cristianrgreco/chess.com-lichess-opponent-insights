@@ -32,9 +32,23 @@
 }
 
 .pace {
+  display: grid;
+  grid-template: auto 25px 25px / auto minmax(0, 1fr);
+  column-gap: 16px;
+}
+
+.pace h2 {
+  grid-column: 1 / -1;
+  margin-bottom: 8px;
+}
+
+.pace__total {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: var(--font-size-detail);
+  font-variant-numeric: tabular-nums;
 }
 
 .chart,
@@ -54,7 +68,8 @@
 }
 
 .times {
-  height: 46px;
+  grid-area: 2 / 2 / span 2;
+  height: 50px;
 }
 
 .checked-moves {

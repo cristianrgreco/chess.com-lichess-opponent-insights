@@ -26,7 +26,9 @@ A scene is a Playwright test. It gets the website to the right moment with `open
 
 The recorded games are in `insights/tests/fixtures`, and the extension's kinds of game in `extensions/chrome/tests/finished-games.js`. `game.panel` and `game.card` are the extension's parts. For anything else, look at how the e2e tests get there: every fixture of theirs works in a scene too.
 
-Choose the game where the change is hardest: the longest text, the most rows.
+Both show a little of what's around the target, and the window's whole width if the target fills most of it. Pictures cut at the target's edge made the user think that phones had no margin. For a whole page of the website, take `page.locator(".page")`, which has its header and footer too.
+
+Choose the game where the change is hardest: the longest text, the most rows. If the layout changes, add a wide window, with `page.setViewportSize({ width: 1920, height: 1080 })` and `test.skip(look.place === "phone")`: the user asked how a button would look there.
 
 ## 3. Take the pictures
 

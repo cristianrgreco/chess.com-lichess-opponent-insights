@@ -39,6 +39,8 @@ export async function isExplained(page) {
   await expect(page.getByText("Working out why")).toHaveCount(0);
 }
 
+export const showMoves = (page) => page.locator(".move-list__heading button").click();
+
 export async function holdEngine(page) {
   const { promise, resolve } = Promise.withResolvers();
   await page.route("**/engine/*.js", async (route) => {

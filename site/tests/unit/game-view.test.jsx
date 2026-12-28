@@ -2,6 +2,7 @@ import { act, fireEvent, screen } from "@testing-library/react";
 import { Chess } from "chess.js";
 import { analyseGame } from "@insights/analysis.js";
 import { toUci } from "@insights/board.js";
+import { formatClock } from "@insights/clocks.js";
 import { createGame } from "@insights/game.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
@@ -34,6 +35,35 @@ test("goes back to the story when the key move that it shows is gone", async () 
   update({ moments: analysis.moments.filter(({ isTurn }) => isTurn) });
 
   expect(heading()).toHaveTextContent("Move 14 decided it");
+});
+
+test("lists the moves when asked, marks the one on the board, and goes to the one pressed", async () => {
+  await open("chesscom-031");
+  const moves = () => screen.queryAllByRole("button", { name: /^(Nb5|Qa4)$/ });
+  expect(moves()).toEqual([]);
+
+  await press("Show all 20");
+  expect(document.querySelector(".move-list [aria-current]")).toHaveTextContent("Nb5");
+  await press("Qa4");
+  expect(heading()).toHaveTextContent("13.Qa4");
+
+  await press("Hide");
+  expect(moves()).toEqual([]);
+});
+
+test("shows the time that each player spent", async () => {
+  const { game } = await open("chesscom-031");
+  const spent = (isMine) => game.moves.filter(({ mine }) => mine === isMine).reduce((sum, move) => sum + move.spent, 0);
+
+  const totals = Array.from(document.querySelectorAll(".pace__total"), ({ textContent }) => textContent);
+
+  expect(totals).toEqual([`You ${formatClock(spent(true))}`, `Them ${formatClock(spent(false))}`]);
+});
+
+test("has no empty card when a game has no key moves", async () => {
+  await open("chesscom-095");
+
+  expect(document.querySelector(".moments__list")).toBeEmptyDOMElement();
 });
 
 describe("when only a part of the game was explained", () => {

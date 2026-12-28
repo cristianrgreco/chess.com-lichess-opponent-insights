@@ -3,7 +3,7 @@ import { Arrow } from "@/components/Arrow.jsx";
 import { MoveText } from "@/components/MoveText.jsx";
 import { isFair, isMissedMate, isPlain, isRepeatedByYourMiss, isSmall, losingMove, toneOf } from "@/game/moments.js";
 import { useText } from "@/hooks/useText.js";
-import { describeClock, describeMoment, describeOpening, describeSwing, moveName } from "@/text/describe.js";
+import { describeMoment, describeOpening, describeSwing, moveName } from "@/text/describe.js";
 import "./Moments.css";
 
 const LOSING_TEXTS = { decided: "decidedIt", letGo: "letItGo", lostLead: "lostTheLead", turned: "turnedIt" };
@@ -17,7 +17,6 @@ export function Moments({ game, analysis, selected, revealed, onSelect, onTryAga
   const small = moments.filter(isSmall).length;
   const shown = showsAll ? moments : moments.filter((moment) => !isSmall(moment));
   const opening = describeOpening(text, game, analysis);
-  const clock = describeClock(text, game);
 
   function describe(moment) {
     if (!moment.isTurn)
@@ -29,55 +28,49 @@ export function Moments({ game, analysis, selected, revealed, onSelect, onTryAga
   return (
     <section className="moments">
       <h2>{t("howItWent")}</h2>
-      {opening && <Fact name={t("opening")}>{opening}</Fact>}
-      {shown.map((moment) => {
-        const isSelected = moment.ply === selected;
-        return (
-          <button
-            key={moment.ply}
-            type="button"
-            className={["moment", isSelected && "moment--selected", moment.isTurn && "moment--turn"]
-              .filter(Boolean)
-              .join(" ")}
-            aria-pressed={isSelected}
-            onClick={() => onSelect(moment)}
-          >
-            <span className="moment__move">
-              <b>{moveName(game, moment.ply)}</b>
-              <small>{t(moment.mine ? "you" : "them")}</small>
-            </span>
-            <span className="moment__text">
-              {isSelected ? <MoveText>{describe(moment)}</MoveText> : describe(moment)}
-            </span>
-            {!isPlain(analysis) && !isFair(moment) && !isMissedMate(moment, analysis) && (
-              <span className={`moment__swing ${toneOf(moment)}`}>{describeSwing(text, moment, analysis.level)}</span>
-            )}
-            <Arrow />
+      {opening && <p className="moments__opening">{opening}</p>}
+      <div className="moments__list">
+        {shown.map((moment) => {
+          const isSelected = moment.ply === selected;
+          return (
+            <button
+              key={moment.ply}
+              type="button"
+              className={["moment", isSelected && "moment--selected", moment.isTurn && "moment--turn"]
+                .filter(Boolean)
+                .join(" ")}
+              aria-pressed={isSelected}
+              onClick={() => onSelect(moment)}
+            >
+              <span className="moment__move">
+                <b>{moveName(game, moment.ply)}</b>
+                <small>{t(moment.mine ? "you" : "them")}</small>
+              </span>
+              <span className="moment__text">
+                {isSelected ? <MoveText>{describe(moment)}</MoveText> : describe(moment)}
+              </span>
+              {!isPlain(analysis) && !isFair(moment) && !isMissedMate(moment, analysis) && (
+                <span className={`moment__swing ${toneOf(moment)}`}>{describeSwing(text, moment, analysis.level)}</span>
+              )}
+              <Arrow />
+            </button>
+          );
+        })}
+        {phase === "explaining" && <p className="moments__note">{t("explaining")}</p>}
+        {phase === "interrupted" && problem === "download" && (
+          <p className="moments__note">
+            <span>{t("problem_download")}</span>
+            <button type="button" className="button button--small" onClick={onTryAgain}>
+              {t("tryRequestAgain")}
+            </button>
+          </p>
+        )}
+        {small > 0 && (
+          <button type="button" className="moments__more" onClick={() => setShowsAll(!showsAll)}>
+            {showsAll ? t("showFewer") : tCount("smallerSlips", small)}
           </button>
-        );
-      })}
-      {phase === "explaining" && <p className="moments__note">{t("explaining")}</p>}
-      {phase === "interrupted" && problem === "download" && (
-        <p className="moments__note">
-          <span>{t("problem_download")}</span>
-          <button type="button" className="button button--small" onClick={onTryAgain}>
-            {t("tryRequestAgain")}
-          </button>
-        </p>
-      )}
-      {small > 0 && (
-        <button type="button" className="button button--small moments__more" onClick={() => setShowsAll(!showsAll)}>
-          {showsAll ? t("showFewer") : tCount("smallerSlips", small)}
-        </button>
-      )}
-      {clock && <Fact name={t("clock")}>{clock}</Fact>}
+        )}
+      </div>
     </section>
   );
 }
-
-const Fact = ({ name, children }) => (
-  <div className="fact">
-    <b>{name}</b>
-    <span>{children}</span>
-  </div>
-);
