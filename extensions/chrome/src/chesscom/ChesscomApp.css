@@ -76,6 +76,12 @@
   background: color-mix(in srgb, var(--ca-field), var(--ca-ink) 12%);
 }
 
+.ca_chesscom__chevron-place {
+  display: grid;
+  width: 8px;
+  height: 14px;
+}
+
 .ca_chesscom__chevron {
   transition: rotate 240ms;
 }
@@ -131,13 +137,10 @@
   overflow-y: auto;
 }
 
-.ca_chesscom--postgame[data-open="true"] .ca_chesscom__handle {
-  justify-content: flex-start;
-  padding-top: 20px;
-}
-
-.ca_chesscom--postgame[data-open="true"] :is(.ca_chesscom__handle-file, .ca_chesscom__handle-alert) {
-  display: none;
+.ca_chesscom__chevron-place--top,
+.ca_chesscom--postgame[data-open="true"] .ca_chesscom__handle[data-chevron="top"] .ca_chesscom__chevron {
+  position: absolute;
+  top: 20px;
 }
 
 .ca_chesscom--postgame[data-open="false"] {
