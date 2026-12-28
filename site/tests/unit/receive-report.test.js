@@ -70,6 +70,7 @@ test.each([
   [{ type: "card", hasStockfish: false }, { CardsWithStockfish: 0 }],
   [{ type: "analysis", ms: 4200 }, { AnalysisTime: 4200 }],
   [ERROR, { WebsiteErrors: 1 }],
+  [{ ...ERROR, message: "DownloadError: … answered 403" }, { WebsiteErrors: 1 }],
   [VISIT, { Visitors: 1 }],
   [{ ...VISIT, isNew: false, weeks: 3 }, { Visitors: 0 }],
   [FEEDBACK, { UsefulExplanations: 0 }],
@@ -79,11 +80,13 @@ test.each([
   expect(recorded()).toEqual([expected]);
 });
 
-test("doesn't count a failed download or a failed analysis as errors, so that they send no email", async () => {
+test("only logs what the visitor's line or device did, so that it sends no email", async () => {
   await send({ ...ERROR, message: "DownloadError: Failed to fetch" });
+  await send({ ...ERROR, message: "DownloadError: … answered 503" });
+  await send({ ...ERROR, message: "CannotRunError: WebAssembly is not defined" });
   await send({ type: "analysis", ms: null });
 
-  expect(logged().map(({ event }) => event)).toEqual(["error", "analysis"]);
+  expect(logged().map(({ event }) => event)).toEqual(["error", "error", "error", "analysis"]);
   expect(recorded()).toEqual([]);
 });
 

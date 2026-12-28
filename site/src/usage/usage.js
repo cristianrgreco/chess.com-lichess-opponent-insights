@@ -1,7 +1,7 @@
 import { speedOf } from "@insights/clocks.js";
 import { readHasExtension, readLanguage } from "@/storage/saved.js";
 import { lasting } from "@/storage/browser-storage.js";
-import { APP_NAME, LONGEST_MESSAGE, RATING_BAND } from "@/usage/contract.js";
+import { APP_NAME, LONGEST_MESSAGE, PAGE, RATING_BAND } from "@/usage/contract.js";
 import { readDevice } from "@/usage/device.js";
 import { sendReport } from "@/usage/reports.js";
 import { detectLanguage } from "@/text/index.js";
@@ -10,7 +10,6 @@ const DAY_MS = 86_400_000;
 const FLUSH_MS = 15_000;
 const MOST_ERRORS = 3;
 const MOST_POSITIONS = 3;
-const FROM_ANOTHER_SITE = "Script error.";
 const USAGE = "usage";
 const UNCOUNTED = "uncounted";
 const BUILD = (import.meta.env.VITE_BUILD ?? "local").slice(0, 7);
@@ -119,21 +118,18 @@ const positionsIn = ({ stack = "" }) =>
 const isPageBlank = () => !document.getElementById("root")?.hasChildNodes();
 
 const wasOnPurpose = (error) => error?.name === "AbortError";
-function isFromElsewhere(error) {
-  const [, scheme = ""] = String(error?.stack ?? "").match(/([a-z-]+):\/\//) ?? [];
-  return error === FROM_ANOTHER_SITE || scheme.endsWith("-extension");
-}
+const isInOurCode = (error) => String(error?.stack).includes(`${window.location.origin}/assets/`);
 
 let errors = 0;
 export function reportError(error) {
-  if (!isCounted() || errors >= MOST_ERRORS || wasOnPurpose(error) || isFromElsewhere(error)) return;
+  if (!isCounted() || errors >= MOST_ERRORS || wasOnPurpose(error)) return;
   errors++;
-  const [where] = window.location.pathname.split("/").filter(Boolean);
+  const [where = "home"] = window.location.pathname.split("/").filter(Boolean);
   const message = withoutAddresses(`${error?.name ?? "Error"}: ${error?.message ?? error}`);
   sendWithDevice({
     type: "error",
     message,
-    where: where ?? "home",
+    where: PAGE.test(where) ? where : "other",
     at: positionsIn(error ?? {}) || null,
     isBlank: isPageBlank(),
     language: languageShown(),
@@ -146,9 +142,14 @@ export function reportProblem(problem, { site, err }) {
   if (err.answer === undefined) reportError(err);
 }
 
+const reportUncaught = (error) => isInOurCode(error) && reportError(error);
+
+export function listenForErrors() {
+  window.addEventListener("error", ({ error }) => reportUncaught(error));
+  window.addEventListener("unhandledrejection", ({ reason }) => reportUncaught(reason));
+}
+
 export function startCounting() {
-  window.addEventListener("error", ({ error, message }) => reportError(error ?? message));
-  window.addEventListener("unhandledrejection", ({ reason }) => reportError(reason));
   document.addEventListener("visibilitychange", () => document.visibilityState === "hidden" && flush());
   reportVisit();
 }

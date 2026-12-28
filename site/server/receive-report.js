@@ -5,6 +5,7 @@ import {
   LONGEST_NOTE,
   MOST_CORES,
   MOST_MEMORY_GB,
+  PAGE,
   RATING_BAND,
   REASONS,
   SYSTEMS,
@@ -21,7 +22,6 @@ const NAME = /^[A-Za-z]{1,40}$/;
 const LANGUAGE = /^[a-z]{2}$/;
 const HOST = /^[a-z0-9.-]{1,80}$/;
 const BUILD = /^[a-z0-9]{1,12}$/;
-const PAGE = /^[a-z]{1,20}$/;
 const POSITIONS = /^\d{1,5}:\d{1,7}(?: \d{1,5}:\d{1,7}){0,2}$/;
 const ANSWER = /^[A-Za-z0-9]{1,30}$/;
 const BROWSER = /^[A-Za-z]{1,20}(?: \d{1,4}(?:\.\d{1,3})?)?$/;
@@ -33,7 +33,7 @@ const MOST_TIMES = 9_999;
 const MOST_MOVES = 1_200;
 const UNKNOWN = "unknown";
 const PROBLEM = "problem_";
-const FAILED_DOWNLOAD = "DownloadError";
+const FAILED_ELSEWHERE = /^(?:DownloadError: (?!.* answered 4\d\d$)|CannotRunError: )/;
 
 const isBoolean = (value) => typeof value === "boolean";
 const isCount = (value, most) => Number.isInteger(value) && value >= 0 && value <= most;
@@ -122,7 +122,7 @@ const REPORTS = {
       isDevice(device),
     record: ({ message, where, at = null, isBlank = null, language = UNKNOWN, ...device }) => {
       log("error", { message, where, at, isBlank, language, ...deviceOf(device) });
-      if (!message.startsWith(FAILED_DOWNLOAD)) recordMetrics({ WebsiteErrors: 1 });
+      if (!FAILED_ELSEWHERE.test(message)) recordMetrics({ WebsiteErrors: 1 });
     },
   },
   problem: {

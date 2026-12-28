@@ -157,7 +157,7 @@ Resources:
     Condition: hasBudgetEmail
     Properties:
       AlarmName: chess-analytics-website-failing
-      AlarmDescription: chessgameinsights.com broke for somebody, because of an error in its own code. The check-production skill lists it under "Errors in the website's code". No other email follows until a day has passed without an error.
+      AlarmDescription: chessgameinsights.com broke for somebody, because of an error in its own code. The check-production skill lists it under "Errors in the website's code". No other email follows until at least a day has passed without an error.
       Namespace: chess-analytics-prod
       MetricName: WebsiteErrors
       Statistic: Sum

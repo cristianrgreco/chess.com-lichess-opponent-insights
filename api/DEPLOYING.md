@@ -29,7 +29,7 @@ With admin credentials for the account, in `api/`:
 
    Five of the six alarms then send their first email, and "OK" means that it's working. On a new account, the three "quiet" ones go off instead, because nobody has used anything yet. Each sends its "OK" after the first lookup on its site, or the first visit to the website.
 
-   `chess-analytics-website-failing` only writes when something breaks. To see that it can, set it off by hand. The email arrives within a minute, and the alarm goes back to "OK" by itself, without another email:
+   `chess-analytics-website-failing` only writes when something breaks. To see that it can, set it off by hand. The email arrives within a minute, and the alarm goes back to "OK" by itself, without another email. If it's already on, nothing comes:
 
    ```bash
    aws cloudwatch set-alarm-state --region eu-west-2 --alarm-name chess-analytics-website-failing --state-value ALARM --state-reason "Trying the email"
@@ -119,7 +119,7 @@ The address from step 1 of the setup hears when a site stops working for players
 - The live tests don't count, so they can't hide a problem or cause an alarm.
 - A lookup answered with 400, 401 or 404 isn't a failure, because that usually means a name that isn't a player's, or an old Lichess token. If a site starts to answer everything that way, the 24-hour alarm still goes off.
 - A change that affects only some players sets nothing off. Look at the dashboard for those.
-- One error on the website is enough, because every kind that was logged in its first week was a real bug, and nobody was told. Failed downloads of Stockfish don't count, and neither does code from the visitor's other extensions.
-- After an error on the website, no other email comes until 24 hours have passed without one. So a bug that many people meet sends one email, and so does someone who posts made-up errors to `/report`. There's no "OK" email, because a quiet day doesn't mean that the bug is fixed.
+- One error on the website is enough, because every kind that was logged in its first week was a real bug, and nobody was told. What doesn't count is a visitor whose line drops while Stockfish downloads, whose browser can't run it, or whose other extensions fail. A server that refuses Stockfish (`answered 403`) does count, because then nobody gets it.
+- After an error on the website, no other email comes until at least a day has passed without one. AWS looks back further than the alarm's 24 hours when most of them have no data, and doesn't say how far. So a bug that many people meet sends one email, and so does someone who posts made-up errors to `/report`. There's no "OK" email, because a quiet day doesn't mean that the bug is fixed.
 
 When one goes off, use the `check-production` skill, then `check-real-sites`. An alarm can't say which error it was: `check.sh` lists them under "Errors in the website's code".

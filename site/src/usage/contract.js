@@ -38,6 +38,7 @@ export const USES = [
   "problem_unknown",
   "problem_engine",
 ];
+export const PAGE = /^[a-z]{1,20}$/;
 export const REASONS = ["wrong", "unclear", "obvious", "notTheReason", "somethingElse"];
 export const WITHOUT_STOCKFISH = ["stopped", "slow", "failed"];
 export const EXTENSION_VERSION = /^\d{1,5}(?:\.\d{1,5}){1,3}$/;

@@ -1,4 +1,4 @@
-import { engineProblemOf } from "@/engine/download.js";
+import { CannotRunError, engineProblemOf } from "@/engine/download.js";
 import { createBrowserEngine, parseScore, readingCapacity } from "@/engine/browser-engine.js";
 
 class FakeWorker {
@@ -15,7 +15,7 @@ class FakeWorker {
     queueMicrotask(() => this.onmessage({ data: line }));
   }
   fail(message) {
-    queueMicrotask(() => this.onerror({ message }));
+    queueMicrotask(() => this.onerror(new ErrorEvent("error", { message })));
   }
   finish(cp) {
     this.say(`info depth 9 score cp ${cp} nodes 10 pv e2e4 e7e5`);
@@ -127,15 +127,30 @@ test("fails at once when Stockfish can't be downloaded, and downloads it when as
 
 test("tells a worker whose file didn't arrive from one that can't run", async () => {
   const engine = start(1);
-  const problemWith = async (event) => {
-    const answer = engine.evaluate("first", 10).catch(engineProblemOf);
+  const failWith = async (options) => {
+    const failure = engine.evaluate("first", 10).catch((err) => err);
     await settle();
+    const event = options
+      ? new ErrorEvent("error", { cancelable: true, ...options })
+      : new Event("error", { cancelable: true });
     FakeWorker.all.at(-1).onerror(event);
-    return answer;
+    expect(event.defaultPrevented).toBe(true);
+    const err = await failure;
+    return [err.name, engineProblemOf(err)];
   };
 
-  expect(await problemWith(new Event("error"))).toEqual("download");
-  expect(await problemWith(new ErrorEvent("error", { message: "out of memory" }))).toEqual("engine");
+  expect(await failWith()).toEqual(["DownloadError", "download"]);
+  for (const message of [
+    "Uncaught NetworkError: Failed to execute 'importScripts' on 'WorkerGlobalScope'",
+    "NetworkError: Load failed",
+    "TypeError: Blob loading failed",
+  ]) {
+    expect(await failWith({ message })).toEqual(["DownloadError", "download"]);
+  }
+  for (const message of ["ReferenceError: WebAssembly is not defined", "RangeError: Out of memory"]) {
+    expect(await failWith({ message })).toEqual(["CannotRunError", "engine"]);
+  }
+  expect(await failWith({ message: "RuntimeError: unreachable" })).toEqual(["Error", "engine"]);
 });
 
 test("gives a slow download its time, and the engine two minutes to start after it", async () => {
@@ -153,7 +168,7 @@ test("gives a slow download its time, and the engine two minutes to start after 
   expect(settled).not.toHaveBeenCalled();
   await vi.advanceTimersByTimeAsync(1000);
 
-  expect(settled).toHaveBeenCalledWith(new Error("The engine took too long to start"));
+  expect(settled).toHaveBeenCalledWith(new CannotRunError("The engine took too long to start"));
 });
 
 test("doesn't blame an engine that was stopped while it started for taking too long", async () => {
