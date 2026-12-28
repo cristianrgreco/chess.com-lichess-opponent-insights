@@ -105,6 +105,8 @@ The card is as tall as its text. It used to keep room for two lines, so that its
 
 ## Phones
 
+The next game comes before the list of moves (`order` in `GameFrame.css`). Below that list, it was 700 to 1,550px further down, because a phone only has room for one column of moves.
+
 The board is above the card, and both rarely fit. Whatever changes the board from the card or the list of key moves calls `showBoard`, which scrolls no further than it takes to see the whole board. Showing the card instead, as on a computer, scrolled the board away, and the better move was then played where nobody saw it. From 360x640 up, that leaves room for all of the text and at least the top of the main button, in both languages. On a phone held sideways the board is taller than the screen, so there the card is shown, as on a computer (`fitsAboveCard`): showing the end of the board pushed the text off the screen after every button. Buttons that stay at the bottom of the screen were tried and covered the text.
 
 ## The board and its buttons
@@ -152,6 +154,11 @@ The website is meant to work from Chrome 109, the last one for Windows 7 and 8, 
 - To look up real players, use the installed Chrome with a window (`channel: "chrome"`, `headless: false`), and block `**/report` on the live website. Lichess answers 404 to headless browsers and plain `curl` when they ask for a player's games, as if the player didn't exist, and Chess.com refuses headless browsers.
 
 - When you add a page, or a state with colours of its own, call `isReadable` on it in `contrast.spec.js`. It also fails for text that axe-core can't measure: fix the test so that it can, or add to `UNMEASURABLE` only placeholders, the player's own board colours and see-through cards. A check that skips text in silence missed black words on a black background.
+
+## The privacy page
+
+- "Forget everything on this device" asks once more, because it can't be undone. "Cancel" gets the focus, so that pressing Enter twice deletes nothing.
+- What we receive is a list, one fact each (`RECEIVED`). As one block, it was 29 lines on a phone. Add to it when what's sent changes.
 
 ## Counting what's used
 

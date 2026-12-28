@@ -84,26 +84,28 @@ export function App() {
           </main>
           <footer className="footer">
             <span>{t("notAffiliated")}</span>
-            <Link href="/about">{t("about")}</Link>
-            <Link href="/privacy">{t("privacy")}</Link>
-            <a href={STORE_URL} onClick={() => countUse("openStore")}>
-              {t("extension")}
-            </a>
-            {otherLanguages(code).map((other) => (
-              <button
-                key={other}
-                type="button"
-                className="link-button"
-                lang={other}
-                onClick={() => {
-                  saveLanguage(other);
-                  setChosen(other);
-                }}
-              >
-                {LANGUAGES[other].name}
-              </button>
-            ))}
-            {IS_LOCAL && <CopyFeedback key={path} />}
+            <div className="footer__links">
+              <Link href="/about">{t("about")}</Link>
+              <Link href="/privacy">{t("privacy")}</Link>
+              <a href={STORE_URL} onClick={() => countUse("openStore")}>
+                {t("extension")}
+              </a>
+              {otherLanguages(code).map((other) => (
+                <button
+                  key={other}
+                  type="button"
+                  className="link-button"
+                  lang={other}
+                  onClick={() => {
+                    saveLanguage(other);
+                    setChosen(other);
+                  }}
+                >
+                  {LANGUAGES[other].name}
+                </button>
+              ))}
+              {IS_LOCAL && <CopyFeedback key={path} />}
+            </div>
           </footer>
         </div>
       </BoardsContext>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { ISSUES_URL, POLICY_URL } from "@/config.js";
 import { forgetLibrary } from "@/library/library.js";
 import { forgetEverything } from "@/storage/saved.js";
@@ -8,6 +8,7 @@ import { useText } from "@/hooks/useText.js";
 import "./AboutPage.css";
 
 const SECTIONS = ["reads", "keeps", "receives", "host"];
+const RECEIVED = ["visit", "level", "use", "reading", "problems", "device", "answers"];
 
 export function PrivacyPage() {
   const { t } = useText();
@@ -36,21 +37,24 @@ export function PrivacyPage() {
         <section key={section}>
           <h2>{t(`privacy_${section}Title`)}</h2>
           <p>{t(`privacy_${section}Text`)}</p>
-          {section === "keeps" &&
-            (isForgotten ? (
-              <p role="status">{t("forgotten")}</p>
-            ) : (
-              <button type="button" className="button" onClick={forget}>
-                {t("forget")}
-              </button>
-            ))}
+          {section === "keeps" && (isForgotten ? <p role="status">{t("forgotten")}</p> : <Forget onForget={forget} />)}
           {section === "receives" && (
-            <p>
-              <button type="button" className="button" onClick={changeCounting}>
-                {t(isUncounted ? "countAgain" : "dontCount")}
-              </button>{" "}
-              <span role="status">{isUncounted && t("notCounted")}</span>
-            </p>
+            <>
+              <ul className="privacy__facts">
+                {RECEIVED.map((fact) => (
+                  <li key={fact}>
+                    <b>{t(`privacy_${fact}Title`)}</b> <span>{t(`privacy_${fact}Text`)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p>{t("privacy_receivesUntil")}</p>
+              <p>
+                <button type="button" className="button" onClick={changeCounting}>
+                  {t(isUncounted ? "countAgain" : "dontCount")}
+                </button>{" "}
+                <span role="status">{isUncounted && t("notCounted")}</span>
+              </p>
+            </>
           )}
         </section>
       ))}
@@ -66,6 +70,41 @@ export function PrivacyPage() {
           {t("privacyQuestionsText")} <a href={ISSUES_URL}>{t("privacyQuestionsLink")}</a>.
         </p>
       </section>
+    </div>
+  );
+}
+
+const focusOnArrival = (button) => button?.focus({ preventScroll: true });
+
+function Forget({ onForget }) {
+  const { t } = useText();
+  const warning = useId();
+  const [step, setStep] = useState("ready");
+
+  if (step !== "asking") {
+    return (
+      <button
+        key="ask"
+        type="button"
+        className="button"
+        ref={step === "cancelled" ? focusOnArrival : null}
+        onClick={() => setStep("asking")}
+      >
+        {t("forget")}
+      </button>
+    );
+  }
+  return (
+    <div className="privacy__warning" role="group" aria-labelledby={warning}>
+      <p id={warning}>{t("forgetWarning")}</p>
+      <div className="buttons">
+        <button type="button" className="button" onClick={onForget}>
+          {t("forgetAll")}
+        </button>
+        <button type="button" className="button button--back" ref={focusOnArrival} onClick={() => setStep("cancelled")}>
+          {t("cancel")}
+        </button>
+      </div>
     </div>
   );
 }

@@ -334,6 +334,7 @@ test("forgets everything when asked, apart from not counting the visits", async 
   await expect(page.getByText("This browser isn’t counted.")).toBeVisible();
 
   await page.getByRole("button", { name: "Forget everything on this device" }).click();
+  await page.getByRole("button", { name: "Forget everything", exact: true }).click();
 
   await expect(page.getByText("This browser has forgotten your usernames")).toBeVisible();
   await expect(page.getByRole("link", { name: "Your games" })).toHaveCount(0);
