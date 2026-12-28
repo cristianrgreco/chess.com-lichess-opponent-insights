@@ -24,7 +24,7 @@ main:has(> .home) + .footer {
 }
 
 .home h1 {
-  font-size: clamp(2.5rem, 1.9rem + 2.6vw, 3.75rem);
+  font-size: clamp(2.5rem, 1.2rem + 3.6vw, 3.75rem);
 }
 
 .home h2 {
@@ -81,7 +81,7 @@ main:has(> .home) + .footer {
 
 .example {
   display: grid;
-  grid-template-columns: 112px minmax(0, 1fr);
+  grid-template-columns: 108px minmax(0, 1fr);
   gap: 14px;
   align-items: center;
   border-radius: 7px;
@@ -137,7 +137,7 @@ main:has(> .home) + .footer {
 
 .example--main {
   grid-column: 1 / -1;
-  grid-template-columns: minmax(0, 58%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 56%) minmax(0, 1fr);
   gap: 24px;
 }
 
@@ -146,7 +146,7 @@ main:has(> .home) + .footer {
 }
 
 .example--main .example__words > b {
-  font-size: 1.625rem;
+  font-size: clamp(1.0625rem, 5cqi, 1.625rem);
   font-weight: 800;
   line-height: 1.12;
 }
@@ -157,7 +157,7 @@ main:has(> .home) + .footer {
   line-height: 1.45;
 }
 
-@container (width < 480px) {
+@container (width < 517px) {
   .home__boards {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -176,6 +176,10 @@ main:has(> .home) + .footer {
 
   .example--main .example__words {
     gap: 10px;
+  }
+
+  .example.example--main .example__words > b {
+    font-size: 1.625rem;
   }
 }
 
@@ -216,7 +220,7 @@ main:has(> .home) + .footer {
   display: flex;
   gap: 18px;
   align-items: center;
-  height: 148px;
+  min-height: 148px;
   margin-bottom: 10px;
   border-radius: 8px;
   padding: 14px;
@@ -226,7 +230,7 @@ main:has(> .home) + .footer {
 .step__picture .board,
 .step-board {
   flex: none;
-  width: 120px;
+  width: min(120px, 36cqi);
 }
 
 .step-board {
@@ -263,7 +267,7 @@ main:has(> .home) + .footer {
 
 .step__words b {
   color: var(--ink);
-  font-size: var(--font-size-lead);
+  font-size: clamp(0.8125rem, 6cqi, var(--font-size-lead));
   text-wrap: balance;
 }
 
@@ -298,17 +302,6 @@ main:has(> .home) + .footer {
 @container (width < 270px) {
   .step__habits .pattern__count {
     display: none;
-  }
-}
-
-@container (width < 252px) {
-  .step__picture .board,
-  .step-board {
-    width: 72px;
-  }
-
-  .step__words b:not(.step__figure) {
-    font-size: var(--font-size-detail);
   }
 }
 

@@ -97,6 +97,8 @@ The first read takes about a second, and checking the key moves takes up to five
 
 The examples follow the width of their column, not of the window, because the column is narrower in a small computer window than on a large phone. There the two small games go under each other, but the big board stays beside its words: with everything under each other, "Show my games" was off the screen. Only on phones does the big board go above its words.
 
+Russian text uses each system's own font, and the widest are about 15% wider than a Mac's. So measure Russian in Verdana too, which is on every Mac, or CI's Linux finds what's cut off only after a push.
+
 ## The card's height
 
 The card is as tall as its text. It used to keep room for two lines, so that its main button stayed in place from one key move to the next, but the user found the empty line wasteful on every card (27 December 2026). Instead, the main button also takes clicks up to 10px above and below itself (`.button--main::before` in `Card.css`), because it moves by one line at most in nearly every step. In the recorded games, a mouse that stays still then hits it every time, and without it misses in two of three steps.
