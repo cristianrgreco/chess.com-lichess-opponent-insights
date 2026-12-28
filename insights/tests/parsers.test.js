@@ -1,3 +1,4 @@
+import { decodeGame, encodeGame } from "../src/handoff.js";
 import { fromChesscom } from "../src/parsers/chesscom.js";
 import { fromLichess } from "../src/parsers/lichess.js";
 
@@ -47,6 +48,13 @@ test("leaves out Chess.com variants", () => {
   expect(fromChesscom({ ...CHESSCOM_GAME, rules: "chess960" }, "player")).toBeNull();
 });
 
+test("leaves out Chess.com games that start from a position of their own, as in some arenas", () => {
+  const from = (setup) => fromChesscom({ ...CHESSCOM_GAME, initial_setup: setup }, "player");
+
+  expect(from("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1").moves).toHaveLength(5);
+  expect(from("r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 4 4")).toBeNull();
+});
+
 test.each([
   ["win", "timeout", "won", "time"],
   ["resigned", "win", "lost", "resignation"],
@@ -74,6 +82,17 @@ test("reads a Lichess game, with the clock that was running at the end", () => {
   expect(
     fromLichess({ ...LICHESS_GAME, clocks: LICHESS_GAME.clocks.slice(0, 5) }, { username: "player" }).finalClock,
   ).toBeNull();
+});
+
+test.each([
+  ["arena", 90],
+  ["swiss", 180],
+])("takes a halved first clock for berserk only where Lichess allows it: %s", (source, initial) => {
+  const clocks = [9003, 18003, 8800, 17800, 8600, 17500];
+  const game = fromLichess({ ...LICHESS_GAME, source, clocks }, { username: "player" });
+
+  expect(game.initial).toEqual(initial);
+  expect(decodeGame({ site: "lichess", id: game.id, hash: encodeGame(game) }).initial).toEqual(initial);
 });
 
 test("can be told which side was yours", () => {

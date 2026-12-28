@@ -76,3 +76,11 @@ test("counts only the games it lists when a common mistake is chosen", async () 
   fireEvent.click(mistake);
   expect(rows()).toHaveLength(LISTED.length);
 });
+
+test("names only the site for a daily game, which has no clock", async () => {
+  const { game } = await analyseRecorded(LISTED[0], { onlyTheStory: true });
+
+  show({ games: [{ ...game, timeControl: null, playedAt: 1_797_000_000_000 }] });
+
+  expect(rows()[0].querySelector(".game-row__details span").textContent).toEqual("Chess.com");
+});

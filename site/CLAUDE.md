@@ -30,6 +30,7 @@ The extension's card uses files from `src/board`, `src/engine`, `src/game` and `
 - Every text is in `src/text/en.js` and `ru.js`: change both. The snapshots show every sentence for 62 real games, so read the changed lines.
 - "Next time" has to fit the move, and not only its reason. The same reason covers a capture, a check and a quiet move, so one sentence for each reason said "look at every capture they have" about a check, and "anything you can take for free" about a trade. `src/game/advice.js` picks it, and `tests/support/advice-claims.js` says what each one claims about the move: add to it for each new sentence. `advice.test.js` checks the recorded games with it, and the `try-on-real-games` skill checks real ones.
 - **Another language** needs `src/text/<language>.js`, its place in `LANGUAGES` (`src/text/index.js`), a font in `src/styles/tokens.css` if Archivo doesn't have its letters, the `headline` and `why` of each example in `src/pages/examples.json`, a `chesscom-<language>.png` in the extension's `readme/`, and `scripts/store-pictures.js`.
+- `puzzle-journey.test.js` plays every legal move in every puzzle of the recorded games, presses "Show me" where it's offered, and reads the card in both languages. It also presses each button that shows a line, at every key move, and compares "You've won…" with the board. When a card gets a new state, or a button that changes what it says, add that to the walk. Tests that only play the listed answer in a few puzzles missed one that failed in production, although the recorded games had it.
 
 ## Reading in the background
 
@@ -153,6 +154,10 @@ To try an older version, run the browser tests in it, as the extension's `tests/
 
 If something is missing there, use something older or import it from core-js in `src/polyfills.js`, one module at a time: detecting them automatically (`@vitejs/plugin-legacy`) added 49 KB, against 6 KB for the three we need.
 
+## Browsers that block all cookies
+
+They also refuse `localStorage`, IndexedDB and `navigator.locks`, by throwing. So `browser-storage.js` keeps what it can't save until the page is loaded again, and the games are read without the lock that keeps two tabs apart. Nothing is counted in them (`isKept`), or in one with full storage, because each page would look like a new visitor. Before the first two, "Show my games" did nothing and the list said that the engine couldn't start. `blockStorage` in the unit tests refuses storage in the same way, but only a browser shows what else gets refused. To try it, write `{"profile":{"default_content_setting_values":{"cookies":2}}}` to `Default/Preferences` in an empty folder, and open that with Playwright's `launchPersistentContext` and `channel: "chromium"`. The headless shell that the tests use ignores it.
+
 ## Styles
 
 - A component's styles sit beside it, and it imports them last. Shared ones are in `src/styles`.
@@ -179,6 +184,7 @@ If something is missing there, use something older or import it from core-js in 
 
 - "Forget everything on this device" asks once more, because it can't be undone. "Cancel" gets the focus, so that pressing Enter twice deletes nothing.
 - What we receive is a list, one fact each (`RECEIVED`). As one block, it was 29 lines on a phone. Add to it when what's sent changes.
+- A browser that's never counted, because it saves nothing or sends Global Privacy Control, gets the reason instead of "Don't count my visits" (the user, 28 December 2026). In a browser that saves nothing, the button came back after each reload, as if the choice had been ignored. Say "isn't counted", not that we receive nothing: an answer to "Was this useful?" is still sent.
 
 ## Counting what's used
 

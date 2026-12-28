@@ -223,3 +223,18 @@ test.each([
 ])("reads in the background with room to spare on %o", (device, capacity) => {
   expect(readingCapacity(device)).toEqual(capacity);
 });
+
+test("starts a new worker after one breaks in the middle of a search", async () => {
+  const engine = start(1);
+  const first = engine.evaluate("first", 10);
+  await settle();
+  FakeWorker.all[0].fail("unreachable");
+  await expect(first).rejects.toThrow("unreachable");
+
+  const again = engine.evaluate("first", 10);
+  await settle();
+  FakeWorker.all[1].finish(40);
+
+  expect(FakeWorker.all[0].isStopped).toBe(true);
+  expect((await again).cp).toEqual(40);
+});

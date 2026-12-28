@@ -11,13 +11,14 @@ import {
   nameMove,
 } from "@/text/describe.js";
 import { bestLineOf } from "@/game/lines.js";
-import { isRepeatedByYourMiss, losingMove, slipBehindSuccess, turnOf } from "@/game/moments.js";
+import { howItTurned, isRepeatedByYourMiss, slipBehindSuccess, turnOf } from "@/game/moments.js";
 import { quizOf } from "@/game/quiz.js";
 import { showLine, showMain, showMoment, showQuiz } from "@/game/view.js";
 import { startLine } from "@/hooks/useLinePlayback.js";
 import { describeCard } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, recordedGames } from "../../../insights/tests/support/recorded-analysis.js";
+import { GAPS } from "./support/gaps.js";
 
 const GAMES_BY_STORY = {
   thrownAway: "chesscom-031",
@@ -75,7 +76,7 @@ describe.each(Object.keys(LANGUAGES))("in %s", (code) => {
   test("describes every recorded game without gaps", () => {
     for (const { game, analysis } of analysed) {
       for (const sentence of describeEverything(text, game, analysis)) {
-        expect(sentence).not.toMatch(/undefined|null|NaN|\{|\}| {2}/);
+        expect(sentence).not.toMatch(GAPS);
       }
     }
   });
@@ -301,9 +302,12 @@ test("points a winner at the biggest slip that they got away with", () => {
 });
 
 test("only says that a move decided the game when the player never got back to level", () => {
-  expect(losingMove({ isFinal: true }, { before: 88 })).toEqual("decided");
-  expect(losingMove({ isFinal: false }, { before: 88 })).toEqual("letGo");
-  expect(losingMove({ isFinal: false }, { before: 72 })).toEqual("lostLead");
+  const headingFor = (isFinal, before) =>
+    howItTurned({ result: "lost" }, { story: { isFinal } }, { mine: true, before });
+
+  expect(headingFor(true, 88)).toEqual("decided");
+  expect(headingFor(false, 88)).toEqual("letGo");
+  expect(headingFor(false, 72)).toEqual("lostLead");
 });
 
 test("a button that goes back names the place, and never gives two places the same name", () => {

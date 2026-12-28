@@ -56,8 +56,8 @@
   transition: scale 0.5s ease;
 }
 
-main:has(.reading-status) {
-  padding-bottom: 120px;
+.page:has(.reading-status) {
+  padding-bottom: 140px;
 }
 
 @keyframes toast-in {

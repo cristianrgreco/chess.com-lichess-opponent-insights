@@ -3,7 +3,7 @@ import { evaluatePosition, NODES } from "@insights/analysis.js";
 import { toMove, toUci } from "@insights/board.js";
 import { winningChance } from "@insights/chances.js";
 import { findTemptingCapture } from "@insights/missed.js";
-import { missesSomething } from "./moments.js";
+import { answerOf, isAboutBetterMove, missesSomething } from "./moments.js";
 import { REASONS } from "./reasons.js";
 
 const BEST_MOVES = { plain: 3, middle: 3, strong: 7 };
@@ -27,21 +27,17 @@ export function pliesToTheEnd({ kind, within, moves }) {
 
 const pliesToThePoint = (reason) => (reason.kind.endsWith("Sacrifice") ? reason.within + 1 : pliesToTheEnd(reason));
 
-function untilQuiet(moves, least) {
+export function untilQuiet(moves, least) {
   let length = Math.min(least, moves.length);
   while (length < Math.min(moves.length, LONGEST_LINE) && moves[length].includes("x")) length++;
   return moves.slice(0, length);
 }
 
 export function bestLineOf(game, { level }, moment) {
-  const { ply, mine, before, after, reason } = moment;
-  const isMissed = missesSomething(moment);
-  const isInstead = mine || isMissed;
+  const { ply, before, after, reason } = moment;
+  const isInstead = isAboutBetterMove(moment);
   const start = isInstead ? ply : ply + 1;
-  const moves = untilQuiet(
-    isInstead ? reason.bestMoves : reason.replyMoves,
-    Math.max(BEST_MOVES[level], pliesToThePoint(reason)),
-  );
+  const moves = untilQuiet(answerOf(moment), Math.max(BEST_MOVES[level], pliesToThePoint(reason)));
   return {
     kind: "best",
     start,
@@ -82,7 +78,8 @@ const capturedOn = (san) => san?.match(/x([a-h][1-8])/)?.[1] ?? null;
 
 export function findObjection(start, fen, move, reply) {
   const tempting = findTemptingCapture(move.fen);
-  const isAnswered = !tempting || tempting.san === reply || capturedOn(tempting.san) === capturedOn(reply);
+  if (!tempting || new Chess(tempting.fen).isGameOver()) return null;
+  const isAnswered = tempting.san === reply || capturedOn(tempting.san) === capturedOn(reply);
   return isAnswered ? null : { start, fen, move, tempting };
 }
 
