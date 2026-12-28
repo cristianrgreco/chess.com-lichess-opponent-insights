@@ -50,8 +50,9 @@
 }
 
 @media (width < 900px) {
-  .next-game {
-    order: 7;
+  .game__rest > *,
+  .chances {
+    margin-top: 10px;
   }
 }
 
@@ -123,6 +124,10 @@
 
   .game__story {
     gap: 14px;
+  }
+
+  .game__rest {
+    gap: 32px;
   }
 
   .game__position {

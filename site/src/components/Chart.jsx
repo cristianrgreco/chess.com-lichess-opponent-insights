@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { formatClock } from "@insights/clocks.js";
 import { hasClocks } from "@insights/game.js";
 import { useText } from "@/hooks/useText.js";
 import { moveName } from "@/text/describe.js";
@@ -112,9 +113,18 @@ export function TimeBars({ game, turn, onMove }) {
   const most = Math.max(1, Math.min(sorted.at(-1), typical * 2.5));
   const pairs = Math.ceil(spent.length / 2);
   const longest = t("secondsPerMove", { longest: Math.round(sorted.at(-1)) });
+  const total = (isMine) =>
+    formatClock(game.moves.filter(({ mine }) => mine === isMine).reduce((sum, move) => sum + move.spent, 0));
 
   return (
     <section className="pace">
+      <h2>{t("clock")}</h2>
+      <p className="pace__total">
+        {t("you")} <b>{total(true)}</b>
+      </p>
+      <p className="pace__total">
+        {t("them")} <b>{total(false)}</b>
+      </p>
       <svg
         className="times"
         viewBox={`0 0 ${WIDTH} ${BARS_HEIGHT}`}
@@ -138,7 +148,6 @@ export function TimeBars({ game, turn, onMove }) {
           );
         })}
       </svg>
-      <p className="small">{longest}</p>
     </section>
   );
 }
