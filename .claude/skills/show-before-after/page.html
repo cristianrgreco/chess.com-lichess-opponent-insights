@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    <meta
+      name="claude:search"
+      content="{{about}} Before and after pictures of a chess website and browser extension, side by side, taken from the real interface. Buttons switch between dark and light mode and between English and Russian, and mark what differs. A design comparison or visual diff."
+    />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#e4e5e1, #17181b);
+        --surface: light-dark(#fff, #26282c);
+        --ink: light-dark(#17181b, #f1f1ee);
+        --soft: light-dark(#4a4d52, #b9bbbe);
+        --teal: light-dark(#0c6b60, #6cc7b9);
+        --on-teal: light-dark(#fff, #17181b);
+        --mark: #ff4f9a;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.5 Archivo,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      header,
+      nav,
+      main {
+        padding-inline: max(16px, (100vw - 1400px) / 2);
+      }
+      header {
+        padding-block: clamp(24px, 4vw, 44px) 12px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: clamp(32px, 5vw, 46px);
+        font-weight: 800;
+        line-height: 1.05;
+        text-wrap: balance;
+      }
+      h2 {
+        margin: 0;
+        font-size: 24px;
+        line-height: 1.2;
+      }
+      h3 {
+        margin: 24px 0 10px;
+        font-size: 16px;
+      }
+      p {
+        margin: 0;
+        max-width: 65ch;
+        color: var(--soft);
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        padding-block: 10px;
+        background: var(--bg);
+      }
+      nav div {
+        display: flex;
+        border-radius: 8px;
+        background: var(--surface);
+      }
+      button {
+        min-height: 44px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--surface);
+        color: var(--ink);
+        font: inherit;
+        cursor: pointer;
+      }
+      button[aria-pressed="true"] {
+        background: var(--teal);
+        color: var(--on-teal);
+        font-weight: 600;
+      }
+      :focus-visible {
+        outline: 3px solid var(--teal);
+        outline-offset: 2px;
+      }
+      main {
+        padding-bottom: 64px;
+      }
+      section {
+        margin-top: 32px;
+      }
+      .pair {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 20px;
+      }
+      figure {
+        flex: 0 1 auto;
+        max-width: 100%;
+        margin: 0;
+      }
+      .pair--wide figure {
+        flex: 1 1 max(calc(50% - 10px), 300px);
+      }
+      figcaption {
+        margin-bottom: 6px;
+        font-weight: 600;
+      }
+      figcaption span {
+        color: var(--soft);
+        font-weight: 400;
+      }
+      .picture {
+        position: relative;
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        min-height: 0;
+        padding: 0;
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .picture img,
+      .picture video {
+        display: block;
+        position: absolute;
+        max-width: none;
+      }
+      .picture i {
+        position: absolute;
+        border: 2px solid var(--mark);
+        border-radius: 4px;
+      }
+      body:not([data-marks]) .picture i {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>{{title}}</h1>
+      <p>{{about}} Click a picture to swap it for the other version.</p>
+    </header>
+    <nav id="controls"></nav>
+    <main id="looks"></main>
+    <script type="application/json" id="data">
+      {{data}}
+    </script>
+    <script>
+      {
+        const { sides, places, looks } = JSON.parse(document.getElementById("data").textContent);
+        const NAMES = { dark: "Dark", light: "Light", en: "English", ru: "Russian" };
+        const WIDE = 640;
+        const PLAY_AGAIN_AFTER_MS = 1200;
+        const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const only = (key) => [...new Set(looks.map((look) => look[key]))];
+        const chosen = { theme: only("theme").sort()[0], language: only("language").sort()[0] };
+        const percent = (part, whole) => `${(100 * part) / whole}%`;
+
+        const make = (tag, properties = {}, children = []) => {
+          const element = Object.assign(document.createElement(tag), properties);
+          element.append(...children);
+          return element;
+        };
+
+        const controls = document.getElementById("controls");
+        for (const key of ["theme", "language"]) {
+          if (only(key).length < 2) continue;
+          const buttons = only(key)
+            .sort()
+            .map((value) => {
+              const button = make("button", { type: "button", id: `show-${value}`, textContent: NAMES[value] });
+              button.onclick = () => {
+                chosen[key] = value;
+                for (const other of buttons) other.ariaPressed = String(other === button);
+                show();
+              };
+              button.ariaPressed = String(chosen[key] === value);
+              return button;
+            });
+          controls.append(make("div", {}, buttons));
+        }
+        const marks = make("button", { type: "button", id: "show-marks", textContent: "Mark the differences" });
+        marks.ariaPressed = "false";
+        marks.onclick = () => {
+          const isOn = document.body.toggleAttribute("data-marks");
+          marks.ariaPressed = String(isOn);
+        };
+        if (looks.some(({ pictures }) => pictures.some((picture) => picture.marks.length > 0))) controls.append(marks);
+
+        function drawPicture(picture) {
+          const { file, width, height, x = 0, y = 0, screen } = picture;
+          const isVideo = file.endsWith(".webm");
+          const media = isVideo
+            ? make("video", { src: file, muted: true, playsInline: true })
+            : make("img", { src: file, alt: "" });
+          Object.assign(media.style, {
+            width: percent(screen?.width ?? width, width),
+            left: percent(-x, width),
+            top: percent(-y, height),
+          });
+          const boxes = picture.marks.map((box) => {
+            const mark = make("i");
+            Object.assign(mark.style, {
+              left: percent(box.x, width),
+              top: percent(box.y, height),
+              width: percent(box.width, width),
+              height: percent(box.height, height),
+            });
+            return mark;
+          });
+          return [media, ...boxes];
+        }
+
+        function describeSize(picture, before) {
+          const change = Math.round(picture.height - before.height);
+          if (picture === before || change === 0) return "";
+          return `, ${Math.abs(change)}px ${change < 0 ? "shorter" : "taller"}`;
+        }
+
+        function drawSide(pictures, side) {
+          let shown = side;
+          const caption = make("figcaption");
+          const button = make("button", { type: "button", className: "picture" });
+          const draw = () => {
+            const picture = pictures[shown];
+            button.style.aspectRatio = `${picture.width} / ${picture.height}`;
+            button.style.width = `${picture.width}px`;
+            button.replaceChildren(...drawPicture(picture));
+            button.ariaLabel = `${sides[shown]}. Show the next version`;
+            caption.replaceChildren(sides[shown], make("span", { textContent: describeSize(picture, pictures[0]) }));
+          };
+          button.onclick = () => {
+            shown = (shown + 1) % pictures.length;
+            draw();
+            playTogether(button.closest(".pair"));
+          };
+          draw();
+          return make("figure", {}, [caption, button]);
+        }
+
+        function playTogether(pair) {
+          const videos = [...pair.querySelectorAll("video")];
+          if (videos.length === 0) return;
+          let playing = videos.length;
+          for (const video of videos) {
+            video.onended = () => {
+              playing--;
+              if (playing === 0 && !isStill) setTimeout(() => pair.isConnected && playTogether(pair), PLAY_AGAIN_AFTER_MS);
+            };
+            video.currentTime = 0;
+            video.play().catch(() => (video.controls = true));
+          }
+        }
+
+        function show() {
+          const visible = looks.filter(({ theme, language }) => theme === chosen.theme && language === chosen.language);
+          const sections = [...new Set(visible.map(({ name }) => name))].map((name) =>
+            make("section", {}, [
+              make("h2", { textContent: name }),
+              ...visible
+                .filter((look) => look.name === name)
+                .flatMap(({ place, pictures }) => [
+                  make("h3", { textContent: places[place] }),
+                  make(
+                    "div",
+                    { className: pictures.some(({ width }) => width > WIDE) ? "pair pair--wide" : "pair" },
+                    pictures.map((_, side) => drawSide(pictures, side)),
+                  ),
+                ]),
+            ]),
+          );
+          document.getElementById("looks").replaceChildren(...sections);
+          if (isStill) return;
+          for (const pair of document.querySelectorAll(".pair")) playTogether(pair);
+        }
+        show();
+      }
+    </script>
+  </body>
+</html>

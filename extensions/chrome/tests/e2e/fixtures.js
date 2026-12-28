@@ -81,14 +81,14 @@ class MockApi {
 export const test = base.extend({
   mockApi: [true, { option: true }],
   extensionLanguage: ["en", { option: true }],
+  extensionBuild: [path.join(EXTENSION_FOLDER, "dist"), { option: true }],
 
-  extensionPath: async ({ extensionLanguage }, use) => {
-    const build = path.join(EXTENSION_FOLDER, "dist");
-    if (!fs.existsSync(path.join(build, "manifest.json"))) {
+  extensionPath: async ({ extensionLanguage, extensionBuild }, use) => {
+    if (!fs.existsSync(path.join(extensionBuild, "manifest.json"))) {
       throw new Error('dist is missing: run "npm run build" before the e2e tests');
     }
     const copy = fs.mkdtempSync(path.join(os.tmpdir(), "extension-"));
-    fs.cpSync(build, copy, { recursive: true });
+    fs.cpSync(extensionBuild, copy, { recursive: true });
     keepOneLanguage(copy, extensionLanguage);
     await use(copy);
     fs.rmSync(copy, { recursive: true });
