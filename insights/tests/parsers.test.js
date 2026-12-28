@@ -47,6 +47,13 @@ test("leaves out Chess.com variants", () => {
   expect(fromChesscom({ ...CHESSCOM_GAME, rules: "chess960" }, "player")).toBeNull();
 });
 
+test("leaves out Chess.com games that start from a position of their own, as in some arenas", () => {
+  const from = (setup) => fromChesscom({ ...CHESSCOM_GAME, initial_setup: setup }, "player");
+
+  expect(from("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1").moves).toHaveLength(5);
+  expect(from("r1bqkb1r/pppp1ppp/2n2n2/4p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R w KQkq - 4 4")).toBeNull();
+});
+
 test.each([
   ["win", "timeout", "won", "time"],
   ["resigned", "win", "lost", "resignation"],
