@@ -8,13 +8,13 @@ export function parseGame(game, colour) {
     ending: game.status,
     opening: parseOpeningName(game.opening.name),
     accuracy: parseAccuracy(game, colour),
-    clocks: valuesForColour(game.clocks ?? [], colour).map((centiseconds) => centiseconds / 100),
-    increment: game.clock?.increment ?? 0,
+    clocks: valuesForColour(clocksAfterMoves(game), colour).map((centiseconds) => centiseconds / 100),
+    increment: wentBerserk(game, colour) ? 0 : (game.clock?.increment ?? 0),
   };
 }
 
-export function hasStarted(game) {
-  return Boolean(game.opening);
+export function didBothMove(game) {
+  return Boolean(game.opening) && countMoves(game) > 1;
 }
 
 export function parseAccuracy(game, colour) {
@@ -26,6 +26,18 @@ export function parseResult({ winner }, colour) {
     return "draw";
   }
   return winner === colour ? "win" : "lose";
+}
+
+function countMoves({ moves }) {
+  return moves.split(" ").length;
+}
+
+function clocksAfterMoves(game) {
+  return (game.clocks ?? []).slice(0, countMoves(game));
+}
+
+function wentBerserk({ pgn }, colour) {
+  return pgn.includes(colour === "white" ? '[WhiteBerserk "true"]' : '[BlackBerserk "true"]');
 }
 
 function parseOpeningName(openingName) {

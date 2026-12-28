@@ -6,7 +6,7 @@ import { fetchAnalysedGames, fetchGames } from "./fetch-games.js";
 import { fetchPerformance } from "./fetch-performance.js";
 import { fetchRatingHistory } from "./fetch-rating-history.js";
 import { fetchStreak } from "./fetch-streak.js";
-import { ENDING_CODES, hasStarted, parseGame } from "./parse-game.js";
+import { ENDING_CODES, didBothMove, parseGame } from "./parse-game.js";
 import { parsePerformance } from "./parse-performance.js";
 import { parsePuzzleRating } from "./parse-puzzle-rating.js";
 import { userUrl } from "./utils.js";
@@ -31,7 +31,7 @@ export async function fetchAnalytics(authorisation, username, gameType, colour) 
     );
   const accuracy = await fetchAccuracy(fetchAnalysedGamesIfPossible, latestGames, username, colour);
 
-  const games = latestGames.filter(hasStarted).map((game) => parseGame(game, colour));
+  const games = latestGames.filter(didBothMove).map((game) => parseGame(game, colour));
   return {
     games: { ...analyseGames(games, ENDING_CODES), accuracy },
     performance: { ...parsePerformance(performance), ...streak },

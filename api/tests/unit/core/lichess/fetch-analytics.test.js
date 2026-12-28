@@ -5,7 +5,12 @@ import { readFixture } from "../../../support/fixtures.js";
 import { createLichessGame, mockLichessPlayer, toNdjson } from "../../../support/lichess.js";
 import { stallFetch } from "../../../support/stall-fetch.js";
 
-const neverStartedGame = JSON.stringify({ id: "noStart1", status: "noStart", players: { white: {}, black: {} } });
+const neverStartedGame = JSON.stringify({
+  id: "noStart1",
+  status: "noStart",
+  moves: "",
+  players: { white: {}, black: {} },
+});
 
 test("should return analytics for the player's games", async () => {
   const { lichess } = mockLichessPlayer();
@@ -193,7 +198,7 @@ describe("accuracy", () => {
   const accuracyInTheGames = { average: 65.5, numberOfGames: 2 };
   const player = { user: { name: "DrNykterstein", id: "drnykterstein" } };
   const analysed = (accuracy) => ({ analysis: { accuracy } });
-  const game = (id, players) => ({ id, status: "mate", winner: "white", opening: { name: "Ruy Lopez" }, players });
+  const game = (id, players) => ({ ...createLichessGame({ result: "win" }), id, players });
   const games = toNdjson([
     game("first", { white: { ...player, ...analysed(61) }, black: analysed(99) }),
     game("second", { white: { ...player, ...analysed(70) }, black: analysed(99) }),
@@ -281,8 +286,11 @@ describe("accuracy", () => {
   });
 });
 
-test("should exclude games that never started", async () => {
-  mockLichessPlayer({ games: `${neverStartedGame}\n${readFixture("lichess/games.ndjson")}` });
+test("should exclude games that never started, or that the opponent never turned up for", async () => {
+  const noShows = toNdjson(
+    ["noStart", "outoftime"].map((status) => ({ ...createLichessGame({ result: "win", moves: "e4" }), status })),
+  );
+  mockLichessPlayer({ games: `${neverStartedGame}\n${noShows}${readFixture("lichess/games.ndjson")}` });
 
   const analytics = await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
 

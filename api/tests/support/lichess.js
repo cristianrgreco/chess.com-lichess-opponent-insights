@@ -14,6 +14,7 @@ export function createLichessGame({
   createdAt = Date.parse(LAST_PLAYED) - 300_000,
   lastMoveAt = Date.parse(LAST_PLAYED),
   opening = { name: "Ruy Lopez" },
+  moves = "e4 e5 Nf3 Nc6 Bb5",
   user = { name: "DrNykterstein", id: "drnykterstein" },
   rival = { user: { name: "rival", id: "rival" } },
 } = {}) {
@@ -27,6 +28,8 @@ export function createLichessGame({
     status: winner ? "mate" : "draw",
     winner,
     opening,
+    moves,
+    pgn: "",
     players: { [colour]: { user }, [flipColour(colour)]: rival },
   };
 }

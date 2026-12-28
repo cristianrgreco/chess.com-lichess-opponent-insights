@@ -1,7 +1,7 @@
 import { describeStreak, UNKNOWN_STREAK } from "../analytics.js";
 import { timeouts } from "../upstream.js";
 import { exportGames } from "./fetch-games.js";
-import { hasStarted, parseResult } from "./parse-game.js";
+import { didBothMove, parseResult } from "./parse-game.js";
 import { playerColour } from "./utils.js";
 
 const MAX_NEWER_GAMES = 30;
@@ -13,7 +13,7 @@ export async function fetchStreak(authorisation, username, gameType, { lastPlaye
   const readResults = (filters) => readResultsUntilTheyDiffer(authorisation, username, gameType, filters);
   const isLastPlayed = (game) => game?.lastMoveAt >= Date.parse(lastPlayed);
 
-  const [latest, ...older] = latestGames.filter(hasStarted);
+  const [latest, ...older] = latestGames.filter(didBothMove);
   const lastOtherResult = older.find((game) => parseResult(game, colour) !== parseResult(latest, colour));
   const listed = await readResults({
     perfType: gameType,
@@ -34,7 +34,7 @@ export async function fetchStreak(authorisation, username, gameType, { lastPlaye
 }
 
 async function readResultsUntilTheyDiffer(authorisation, username, gameType, filters) {
-  const allFilters = { ...filters, opening: true, moves: false };
+  const allFilters = { ...filters, opening: true };
   const results = [];
   let newestGame;
   let gamesRead = 0;
@@ -45,7 +45,7 @@ async function readResultsUntilTheyDiffer(authorisation, username, gameType, fil
     }
     newestGame ??= game;
     const colour = playerColour(game, username);
-    if (!game.rated || !hasStarted(game) || !colour) {
+    if (!game.rated || !didBothMove(game) || !colour) {
       continue;
     }
     results.push(parseResult(game, colour));

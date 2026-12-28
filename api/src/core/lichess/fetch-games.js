@@ -15,6 +15,7 @@ export async function fetchGames(authorisation, username, gameType, colour) {
     clocks: true,
     accuracy: true,
     opening: true,
+    pgnInJson: true,
   };
   const games = [];
   for await (const game of await exportGames(authorisation, username, filters, timeouts.lichessGameExportMs)) {
