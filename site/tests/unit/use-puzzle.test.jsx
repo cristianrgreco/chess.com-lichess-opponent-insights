@@ -1,5 +1,6 @@
 import { act, render, renderHook } from "@testing-library/react";
 import { useState } from "react";
+import { DownloadError } from "@/engine/download.js";
 import { startPuzzle } from "@/game/puzzle.js";
 import { usePracticeSession } from "@/hooks/usePracticeSession.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
@@ -38,7 +39,7 @@ describe("replaying mistakes", () => {
   function Puzzle({ engine, quiz, onSolved }) {
     const [view, setView] = useState(() => startPuzzle(quiz));
     puzzle = usePuzzle({ engine, game: GAME, view, setView, isActive: true, onSolved });
-    return view.attempt?.status ?? "waiting";
+    return [view.attempt?.status ?? "waiting", view.attempt?.problem].join(" ");
   }
 
   function Practice({ engine }) {
@@ -73,6 +74,24 @@ describe("replaying mistakes", () => {
     expect(container).toHaveTextContent("judged");
     expect(session.done).toEqual([{ key: "first", result: "first" }]);
     expect(counted("solveFirst")).toEqual(1);
+  });
+
+  test("judges the same move when asked again after Stockfish couldn't be downloaded", async () => {
+    vi.spyOn(console, "error").mockReturnValue();
+    const container = playFirstMove();
+    await act(async () => answer.reject(new DownloadError("Failed to fetch")));
+    expect(container).toHaveTextContent("failed download");
+    expect(counted("miss")).toEqual(0);
+
+    answer = Promise.withResolvers();
+    act(() => {
+      puzzle.checkAgain();
+    });
+    expect(container).toHaveTextContent("checking");
+    await act(async () => answer.resolve(GOOD_MOVE));
+
+    expect(container).toHaveTextContent("judged");
+    expect(session.done).toEqual([{ key: "first", result: "first" }]);
   });
 
   test("leaves a skipped puzzle behind, even if the move being checked was good", async () => {

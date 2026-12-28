@@ -3,7 +3,6 @@
     "paths": {
       "@/*": ["./src/*"],
       "@insights/*": ["../../insights/src/*"],
-      "@pieces/*": ["../../site/public/pieces/*"],
       "@site/*": ["../../site/src/*"]
     },
     "jsx": "react-jsx",

@@ -5,7 +5,7 @@ export const ENDING_CODES = { mate: "checkmated", resign: "resigned", outOfTime:
 
 export function parseGame(game, colour) {
   return {
-    ...parseResult(game[colour].result, game[flipColour(colour)].result),
+    ...parseResult(game, colour),
     opening: { name: parseOpeningName(game) },
     clocks: valuesForColour(parseClocks(game.pgn), colour),
     increment: parseIncrement(game),
@@ -16,7 +16,9 @@ export function parseAccuracy(game, colour) {
   return game.accuracies?.[colour];
 }
 
-function parseResult(playerCode, rivalCode) {
+export function parseResult(game, colour) {
+  const playerCode = game[colour].result;
+  const rivalCode = game[flipColour(colour)].result;
   if (playerCode === "win") {
     return { result: "win", ending: rivalCode };
   }

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { columnOf, followPieces, readPieces, rowOf, squareName } from "@/board/pieces.js";
 import { ARROWS, drawArrow, inkOn, MARKS } from "@/board/colours.js";
+import { pictureOf } from "@/board/pictures.js";
 import { useBoardColours } from "@/hooks/useBoards.js";
 import { useText } from "@/hooks/useText.js";
 import "./Board.css";
@@ -19,8 +20,6 @@ const MARK_COLOURS = Object.fromEntries(
     [`--mark-${tone}-dark`, dark],
   ]),
 );
-
-const pictureOf = (code) => `/pieces/${code === code.toUpperCase() ? "w" : "b"}${code.toUpperCase()}.svg`;
 
 function usePieces(fen) {
   const [followed, setFollowed] = useState(() => ({ fen, pieces: followPieces([], readPieces(fen)) }));

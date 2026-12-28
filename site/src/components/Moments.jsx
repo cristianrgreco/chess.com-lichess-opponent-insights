@@ -7,11 +7,11 @@ import "./Moments.css";
 
 const LOSING_TEXTS = { decided: "decidedIt", letGo: "letItGo", lostLead: "lostTheLead" };
 
-export function Moments({ game, analysis, selected, revealed, onSelect }) {
+export function Moments({ game, analysis, selected, revealed, onSelect, onTryAgain }) {
   const text = useText();
   const { t, tCount } = text;
   const [showsAll, setShowsAll] = useState(false);
-  const { phase } = analysis;
+  const { phase, problem } = analysis;
   const moments = analysis.moments.filter((moment) => !isRepeatedByYourMiss(moment, analysis.moments));
   const small = moments.filter(isSmall).length;
   const shown = showsAll ? moments : moments.filter((moment) => !isSmall(moment));
@@ -58,6 +58,14 @@ export function Moments({ game, analysis, selected, revealed, onSelect }) {
         );
       })}
       {phase === "explaining" && <p className="moments__note">{t("explaining")}</p>}
+      {phase === "interrupted" && problem === "download" && (
+        <p className="moments__note">
+          <span>{t("problem_download")}</span>
+          <button type="button" className="button button--small" onClick={onTryAgain}>
+            {t("tryRequestAgain")}
+          </button>
+        </p>
+      )}
       {small > 0 && (
         <button type="button" className="button button--small moments__more" onClick={() => setShowsAll(!showsAll)}>
           {showsAll ? t("showFewer") : tCount("smallerSlips", small)}

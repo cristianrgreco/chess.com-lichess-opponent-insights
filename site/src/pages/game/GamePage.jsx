@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { decodeGame } from "@insights/handoff.js";
 import { Message } from "@/components/Message.jsx";
+import { EngineProblem, Problem } from "@/components/Problem.jsx";
+import { prepareStockfish } from "@/engine/stockfish-files.js";
 import { openLibrary } from "@/library/library.js";
 import { isReadable } from "@/library/lists.js";
 import { readPlayers, saveHasExtension, savePlayers, saveViewed } from "@/storage/saved.js";
@@ -19,7 +21,6 @@ const ARRIVAL_FLAGS = ["from", "card", "move", "version", "why"];
 const SIDES = ["white", "black"];
 const NOT_FETCHED = {
   players: { you: {}, opponent: {} },
-  side: "white",
   moves: [],
   positions: ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"],
 };
@@ -80,15 +81,18 @@ export function GamePage({ site, id }) {
       site={site}
       id={id}
       username={username}
-      side={[query.get("side"), side].find((asked) => SIDES.includes(asked))}
+      side={[site === "lichess" && query.get("side"), side].find((asked) => SIDES.includes(asked))}
     />
   );
 }
 
 function FetchedGame({ site, id, username, side }) {
-  const { t } = useText();
   const [attempt, setAttempt] = useState(0);
   const [{ game, problem }, setState] = useState({});
+
+  useEffect(() => {
+    prepareStockfish();
+  }, []);
 
   useEffect(() => {
     let isCurrent = true;
@@ -111,20 +115,10 @@ function FetchedGame({ site, id, username, side }) {
     setAttempt(attempt + 1);
   }
 
-  if (game) return <ReadyGame game={game} />;
-  if (!problem) return <Reading game={{ ...NOT_FETCHED, site }} />;
-  return (
-    <Message
-      title={t(`problem_${problem}`)}
-      action={
-        <button type="button" className="button button--main" onClick={tryAgain}>
-          {t("tryRequestAgain")}
-        </button>
-      }
-    >
-      {t(`problem_${problem}Why`)}
-    </Message>
-  );
+  const fetching = <Reading game={{ ...NOT_FETCHED, site, side: side ?? "white" }} />;
+  if (game) return <ReadyGame game={game} meanwhile={fetching} />;
+  if (!problem) return fetching;
+  return <Problem name={problem} onTryAgain={tryAgain} />;
 }
 
 const originalAddress = ({ site, id, side, speed }) =>
@@ -154,7 +148,7 @@ function GameLine({ game, isExample }) {
   );
 }
 
-function ReadyGame({ game, isFromCard = false, focus = null, isExample = false }) {
+function ReadyGame({ game, isFromCard = false, focus = null, isExample = false, meanwhile = null }) {
   const { t, tCount } = useText();
   const line = <GameLine game={game} isExample={isExample} />;
 
@@ -174,17 +168,42 @@ function ReadyGame({ game, isFromCard = false, focus = null, isExample = false }
       </>
     );
   }
-  const key = `${game.site}/${game.id}/${game.side}`;
-  return <AnalysedGame key={key} game={game} line={line} isFromCard={isFromCard} focus={focus} />;
+  return (
+    <AnalysedGame
+      key={[game.site, game.id, game.side].join("/")}
+      game={game}
+      line={line}
+      isFromCard={isFromCard}
+      focus={focus}
+      isExample={isExample}
+      meanwhile={meanwhile}
+    />
+  );
 }
 
-function AnalysedGame({ game, line, isFromCard, focus }) {
-  const { t } = useText();
-  const analysis = useFillingBar(useAnalysis(game, { startsWithHook: isFromCard, focus }));
+function AnalysedGame({ game, line, isFromCard, focus, isExample, meanwhile }) {
+  const {
+    analysis: latest,
+    needsStockfish,
+    tryAgain,
+  } = useAnalysis(game, { startsWithHook: isFromCard, focus, isExample });
+  const analysis = useFillingBar(latest);
 
-  if (analysis.phase === "failed") return <Message title={t("problem_engine")}>{t("problem_engineWhy")}</Message>;
+  if (analysis.phase === "recalling") return meanwhile;
+  if (analysis.phase === "failed") return <EngineProblem name={analysis.problem} onTryAgain={tryAgain} />;
   if (analysis.phase === "reading") {
-    return <Reading game={game} line={line} chances={analysis.chances} focus={focus} deeper={analysis} />;
+    return (
+      <Reading
+        game={game}
+        line={line}
+        chances={analysis.chances}
+        focus={focus}
+        deeper={analysis}
+        needsStockfish={needsStockfish}
+      />
+    );
   }
-  return <GameView game={game} analysis={analysis} line={line} isFromCard={isFromCard} focus={focus} />;
+  return (
+    <GameView game={game} analysis={analysis} line={line} isFromCard={isFromCard} focus={focus} onTryAgain={tryAgain} />
+  );
 }

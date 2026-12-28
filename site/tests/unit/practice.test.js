@@ -87,6 +87,19 @@ test("asks each question without giving the answer away, in every language", () 
   }
 });
 
+test.each([
+  ["download", ["checkAgain", "skip"]],
+  ["engine", ["skip"]],
+])("after a move that couldn't be judged because of the %s, offers %j", (problem, expected) => {
+  const [{ game, analysis, moment, quiz }] = puzzles;
+  const attempt = { move: { san: "a3" }, status: "failed", problem };
+  const text = createText("en");
+  const card = describePracticeCard(text, game, analysis, { view: { ...startPuzzle(quiz), attempt }, moment });
+
+  expect(card.heading).toEqual(text.t(`problem_${problem}`));
+  expect(card.buttons.map(({ action }) => action)).toEqual(expected);
+});
+
 test("shows the answer on the board, and the opponent's last move until then", () => {
   for (const { game, moment, quiz } of puzzles) {
     const view = startPuzzle(quiz);

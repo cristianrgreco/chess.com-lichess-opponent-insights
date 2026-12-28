@@ -5,8 +5,13 @@ import { readJsonFixture } from "./fixtures.js";
 export const CHESSCOM_PLAYER = "leanbeansteenmachine";
 const PLAYER_URL = `https://api.chess.com/pub/player/${CHESSCOM_PLAYER}`;
 
+export function builtSecondsAgo(seconds) {
+  const now = Date.now();
+  return { Date: new Date(now).toUTCString(), "Last-Modified": new Date(now - seconds * 1000).toUTCString() };
+}
+
 export function mockChesscomPlayer({ hasStats = true, missingMonths = [] } = {}) {
-  const chesscom = nock(PLAYER_URL);
+  const chesscom = nock(PLAYER_URL).defaultReplyHeaders(builtSecondsAgo(0));
   if (hasStats) {
     chesscom.get("/stats").reply(200, readJsonFixture("chesscom/stats.json"));
   }
@@ -22,8 +27,8 @@ export function mockChesscomPlayer({ hasStats = true, missingMonths = [] } = {})
   return chesscom;
 }
 
-export function mockChesscomGames(games, stats = {}) {
-  const chesscom = nock(PLAYER_URL);
+export function mockChesscomGames(games, stats = {}, secondsOld = 0) {
+  const chesscom = nock(PLAYER_URL).defaultReplyHeaders(builtSecondsAgo(secondsOld));
   chesscom.get("/stats").reply(200, stats);
   chesscom.get("/games/archives").reply(200, { archives: [`${PLAYER_URL}/games/2026/01`] });
   chesscom.get("/games/2026/01").reply(200, { games });

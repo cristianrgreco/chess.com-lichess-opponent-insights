@@ -1,8 +1,10 @@
 import { arrowOf, turnOf } from "@/game/moments.js";
+import { readExampleAnswers } from "@/library/example-answers.js";
 import EXAMPLES from "@/pages/examples.json";
 import { describeHeadline, describeReason, moveName } from "@/text/describe.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
+import { answersFor, readExample } from "../../scripts/record-examples.js";
 
 const idOf = ({ address }) => address.match(/^\/\w+\/([\w-]+)/)[1];
 
@@ -26,6 +28,13 @@ test.each(EXAMPLES.map((example) => [idOf(example), example]))(
       after: Math.round(turn.after),
       fen: game.positions[turn.ply + 1],
     });
+  },
+);
+
+test.each(EXAMPLES.map((example) => [idOf(example), readExample(example)]))(
+  "Stockfish's answers for %s are the ones last recorded",
+  async (_, game) => {
+    expect(await readExampleAnswers(game), 'Run "npm run record-examples"').toEqual(await answersFor(game));
   },
 );
 

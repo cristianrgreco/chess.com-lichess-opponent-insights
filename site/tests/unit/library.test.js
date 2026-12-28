@@ -1,17 +1,21 @@
+import { prepareStockfish } from "@/engine/stockfish-files.js";
+import { isConnectionFast } from "@/library/connection.js";
 import { forgetLibrary, loadOlder, openLibrary, retry, showSavedGames } from "@/library/library.js";
 import { hasOlder, shownGames } from "@/library/lists.js";
 import { readInBackground } from "@/library/background-reading.js";
 import { PROBLEMS, readGames, SiteError } from "@/library/sites.js";
 import { getLibrary, subscribe } from "@/library/store.js";
-import { keyOf, readList, readStory, saveList } from "@/storage/saved.js";
+import { keyOf, readAnalysis, readList, saveList } from "@/storage/saved.js";
 
+vi.mock("@/engine/stockfish-files.js", () => ({ prepareStockfish: vi.fn() }));
+vi.mock("@/library/connection.js", () => ({ isConnectionFast: vi.fn(() => true) }));
 vi.mock("@/library/sites.js", async (original) => ({ ...(await original()), readGames: vi.fn() }));
 vi.mock("@/library/background-reading.js", async (original) => ({ ...(await original()), readInBackground: vi.fn() }));
 vi.mock("@/storage/saved.js", async (original) => ({
   ...(await original()),
   readList: vi.fn(async () => undefined),
   saveList: vi.fn(async () => {}),
-  readStory: vi.fn(async () => undefined),
+  readAnalysis: vi.fn(async () => undefined),
 }));
 
 const game = (id, playedAt, site = "chesscom") => ({
@@ -46,7 +50,7 @@ describe("reading a player's games", () => {
   test("never shows a saved game without its saved story", async () => {
     const [known, late] = [game("a", 1), game("b", 2)];
     readList.mockResolvedValueOnce({ games: [known], next: null });
-    readStory.mockImplementation(async (read) => ({ story: { kind: read.id } }));
+    readAnalysis.mockImplementation(async (read) => ({ story: { kind: read.id } }));
     readGames.mockResolvedValue({ games: [late, known], next: null });
     const seen = [];
     const stop = subscribe(() => {
@@ -55,7 +59,7 @@ describe("reading a player's games", () => {
     });
     await openLibrary({ chesscom: "somebody" });
     stop();
-    readStory.mockImplementation(async () => undefined);
+    readAnalysis.mockImplementation(async () => undefined);
 
     expect(seen).toContainEqual(["a"]);
     expect(seen.at(-1)).toEqual(["b", "a"]);
@@ -97,6 +101,37 @@ describe("reading a player's games", () => {
 
     expect(readInBackground.mock.calls.length).toBeGreaterThan(reading);
     expect(getLibrary()).toMatchObject({ asking: new Set(), isChecking: false });
+  });
+
+  test("downloads Stockfish while a site is asked for a player's first games", async () => {
+    const latest = Promise.withResolvers();
+    readGames.mockReturnValue(latest.promise);
+    const opened = openLibrary({ chesscom: "somebody" });
+    await vi.waitFor(() => expect(readGames).toHaveBeenCalled());
+
+    expect(prepareStockfish).toHaveBeenCalledTimes(1);
+    latest.resolve({ games: [], next: null });
+    await opened;
+  });
+
+  test.each([
+    ["the connection is slow, so the games come first", { isFast: false, list: undefined }],
+    ["the player's games are saved, because there may be nothing to read", { isFast: true, list: { games: [] } }],
+  ])("leaves Stockfish until it's needed when %s", async (_, { isFast, list }) => {
+    isConnectionFast.mockReturnValueOnce(isFast);
+    readList.mockResolvedValueOnce(list);
+    readGames.mockResolvedValue({ games: [], next: null });
+    await openLibrary({ chesscom: "somebody" });
+
+    expect(prepareStockfish).not.toHaveBeenCalled();
+  });
+
+  test("leaves Stockfish until it's needed when only one of the sites never gave a list", async () => {
+    readList.mockResolvedValueOnce({ games: [game("a", 1)], next: null }).mockResolvedValueOnce(undefined);
+    readGames.mockRejectedValue(new SiteError(PROBLEMS.notFound));
+    await openLibrary({ chesscom: "somebody", lichess: "nobody" });
+
+    expect(prepareStockfish).not.toHaveBeenCalled();
   });
 
   test("shows saved games without asking the sites", async () => {

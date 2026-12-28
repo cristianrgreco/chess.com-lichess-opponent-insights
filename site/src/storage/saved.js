@@ -19,7 +19,7 @@ function openDatabase() {
 async function withStore(mode, run) {
   try {
     const database = await openDatabase();
-    const result = await toPromise(run(database.transaction(STORE, mode).objectStore(STORE)));
+    const result = await run(database.transaction(STORE, mode).objectStore(STORE));
     database.close();
     return result;
   } catch (err) {
@@ -42,19 +42,30 @@ const nameOf = ({ site, id, side, result, ending, moves }) =>
   [site, id, side, hashOf([result, ending, ...moves.map(({ uci }) => uci)]).toString(36)].join("/");
 export const keyOf = (game) => `${ANALYSIS_VERSION}/${nameOf(game)}`;
 
-const put = (key, value) => withStore("readwrite", (store) => store.put(value, key));
-const get = (key) => withStore("readonly", (store) => store.get(key));
-
-export const saveAnalysis = (game, analysis) => put(keyOf(game), analysis);
-export const readAnalysis = (game) => get(keyOf(game));
+const put = (key, value) => withStore("readwrite", (store) => toPromise(store.put(value, key)));
+const get = (key) => withStore("readonly", (store) => toPromise(store.get(key)));
 
 const storyKeyOf = (game) => `story/${keyOf(game)}`;
-export const saveStory = (game, story) => put(storyKeyOf(game), story);
-export const readStory = (game) => get(storyKeyOf(game));
+export const saveAnalysis = (game, analysis) =>
+  put(analysis.phase === "complete" ? keyOf(game) : storyKeyOf(game), analysis);
+export const readAnalysis = (game) =>
+  withStore("readonly", async (store) => {
+    const whole = await toPromise(store.get(keyOf(game)));
+    if (whole) return whole;
+    const story = await toPromise(store.get(storyKeyOf(game)));
+    return story && { ...story, phase: "explaining" };
+  });
 
 const answersKeyOf = (game) => `answers/${ANSWERS_VERSION}/${nameOf(game)}`;
-export const saveAnswers = (game, answers) => put(answersKeyOf(game), answers);
 export const readAnswers = (game) => get(answersKeyOf(game));
+export async function saveAnswers(game, answers) {
+  if (Object.keys(answers).length === 0) return;
+  const key = answersKeyOf(game);
+  await withStore("readwrite", async (store) => {
+    const saved = await toPromise(store.get(key));
+    return toPromise(store.put({ ...saved, ...answers }, key));
+  });
+}
 
 const listKeyOf = (site, username) => `games/${LIST_VERSION}/${site}/${username.toLowerCase()}`;
 export const saveList = (site, username, list) => put(listKeyOf(site, username), list);

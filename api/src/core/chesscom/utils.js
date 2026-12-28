@@ -5,6 +5,10 @@ export function playerUrl(username) {
   return `${CHESSCOM_API}/player/${encodeURIComponent(username)}`;
 }
 
+export function playerColour(game, username) {
+  return ["white", "black"].find((colour) => game[colour].username.toLowerCase() === username.toLowerCase());
+}
+
 export function flipColour(colour) {
   return colour === "white" ? "black" : "white";
 }

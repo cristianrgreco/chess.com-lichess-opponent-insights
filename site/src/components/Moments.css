@@ -92,6 +92,10 @@
 }
 
 .moments__note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
   font-size: var(--font-size-detail);
 }
 

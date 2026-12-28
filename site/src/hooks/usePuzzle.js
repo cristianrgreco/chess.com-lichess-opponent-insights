@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { isPlayedOut, isYourPiece, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
+import { engineProblemOf } from "@/engine/download.js";
 import { countUse } from "@/usage/usage.js";
 
 const ANSWER_MS = 1000;
@@ -80,13 +81,14 @@ export function usePuzzle({ engine, game, view, setView, isActive, onSolved }) {
       settle({ status: "judged", ...verdict });
     } catch (err) {
       console.error("Couldn't judge the move", err);
-      settle({ status: "failed" });
+      settle({ status: "failed", problem: engineProblemOf(err) });
     }
   }
 
   return {
     pick: isActive ? pick : null,
     canDrag: (square) => isActive && !view.attempt && isYourPiece(view.fen, square),
+    checkAgain: () => attempt(view.attempt.move),
     takeBack: () => setView({ ...view, picked: null, attempt: null }),
     startAgain: () => setView({ ...view, ...startPuzzle(view.quiz) }),
     showAnswer: () => {

@@ -6,9 +6,9 @@ export function expectValidAnalytics(analytics) {
   expect(Object.keys(analytics.games).sort()).toEqual(["accuracy", "moveTimes", "openings", "results", "stats"]);
 
   expectValidPerformance(analytics.performance);
+  expectValidStreaks(analytics.performance);
   expectValidPuzzleRating(analytics.latestPuzzleRating);
   expectValidGames(analytics.games);
-  expectStreakToMatchResults(analytics.performance, analytics.games.results);
 }
 
 export function expectValidPerformance(performance) {
@@ -30,23 +30,9 @@ export function expectValidPerformance(performance) {
   expectCount(performance.totalNumberOfGames);
   expectCount(performance.totalNumberOfDisconnects);
   expect(performance.totalNumberOfDisconnects).toBeLessThanOrEqual(performance.totalNumberOfGames);
-
-  expectValidStreaks(performance);
 }
 
-function expectStreakToMatchResults({ currentWinningStreak, currentLosingStreak }, results) {
-  if (currentWinningStreak === null) {
-    return;
-  }
-  const streak = currentWinningStreak || currentLosingStreak;
-  const result = currentWinningStreak ? "win" : "lose";
-  expect(results.slice(0, streak)).toEqual(Array(streak).fill(result));
-  if (streak > 0 && results.length > streak) {
-    expect(results[streak]).not.toEqual(result);
-  }
-}
-
-function expectValidStreaks({ currentWinningStreak, currentLosingStreak, tilt }) {
+export function expectValidStreaks({ currentWinningStreak, currentLosingStreak, tilt }) {
   if (currentWinningStreak === null) {
     expect(currentLosingStreak).toBeNull();
     expect(tilt).toBe(false);

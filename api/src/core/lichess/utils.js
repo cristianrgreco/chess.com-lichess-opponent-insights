@@ -6,7 +6,11 @@ export function userUrl(username) {
 }
 
 export function playerColour(game, username) {
-  return game.players.white.user?.id === username.toLowerCase() ? "white" : "black";
+  return ["white", "black"].find((colour) => game.players[colour].user?.id === username.toLowerCase());
+}
+
+export function flipColour(colour) {
+  return colour === "white" ? "black" : "white";
 }
 
 export function authorisationHeaders(authorisation) {

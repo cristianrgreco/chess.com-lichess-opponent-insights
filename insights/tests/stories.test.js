@@ -2,6 +2,8 @@ import { isConcrete } from "../src/explain.js";
 import { notation } from "../src/board.js";
 import { findHook } from "../src/hook.js";
 import { tellStory } from "../src/story.js";
+import { engineChecksum } from "../scripts/engine.js";
+import { readAnswers } from "./support/games.js";
 import { analyseRecorded, recordedGames } from "./support/recorded-analysis.js";
 import { checkHeadline, checkReason } from "./support/truth.js";
 
@@ -29,6 +31,10 @@ describe.each(recordedGames().map(({ id }) => id))("%s", (id) => {
       expect(after).toBeLessThanOrEqual(100);
     }
   });
+});
+
+test("replays answers from the engine that the website and the extension ship", () => {
+  expect(readAnswers().engine, 'Run "npm run record-games"').toEqual(engineChecksum());
 });
 
 test("tells every game truthfully when nobody knows how it ended", async () => {

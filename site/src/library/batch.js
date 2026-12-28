@@ -11,8 +11,8 @@ export function describeBatch(games, { stories, batch }) {
   return {
     id: batch.id,
     toRead: toRead.map(keyOf),
-    read: justRead.length,
-    total: toRead.length + justRead.length,
+    read: batch.read.size,
+    total: toRead.length + batch.read.size,
     isNew: [...toRead, ...justRead].every(isNew),
   };
 }
