@@ -118,7 +118,7 @@ export function TimeBars({ game, turn, onMove }) {
 
   return (
     <section className="pace">
-      <h2>{t("clock")}</h2>
+      <h2>{t("timeSpent")}</h2>
       <p className="pace__total">
         {t("you")} <b>{total(true)}</b>
       </p>

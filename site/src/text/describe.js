@@ -401,9 +401,3 @@ export function describeOpening({ t }, { moves }, { chances }) {
   if (chance > 43) return t("openingLevel");
   return t(chance > 30 ? "openingBehind" : "openingWellBehind");
 }
-
-export function describeClock({ t }, game) {
-  if (!hasClocks(game)) return null;
-  const total = (mine) => game.moves.filter((move) => move.mine === mine).reduce((sum, { spent }) => sum + spent, 0);
-  return t("clockText", { yours: formatClock(total(true)), theirs: formatClock(total(false)) });
-}
