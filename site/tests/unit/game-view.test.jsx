@@ -45,7 +45,7 @@ test.each([
   ["drew", 85, "Move 14 let the win go", "The move that let the win go"],
   ["drew", 50, "Move 14 was the turning point", "The turning point"],
 ])(
-  "a game that the player %s from %d%% says the same on the card and in the list",
+  "the card and the list agree about the turning move of a game that the player %s, from %d",
   async (result, before, title, row) => {
     const { story, moments } = (await analyseRecorded("chesscom-031")).analysis;
     await open("chesscom-031", {
