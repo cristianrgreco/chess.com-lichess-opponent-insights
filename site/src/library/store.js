@@ -1,3 +1,5 @@
+import { createStore } from "@/engine/create-store.js";
+
 const EMPTY = {
   players: [],
   lists: {},
@@ -9,23 +11,8 @@ const EMPTY = {
   olderProblem: null,
   beingRead: new Set(),
   batch: { id: 0, read: new Set() },
-  hasFailed: false,
+  engineProblem: null,
 };
-
-function createStore(state) {
-  const listeners = new Set();
-  return {
-    get: () => state,
-    set(next) {
-      state = next;
-      listeners.forEach((listener) => listener());
-    },
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  };
-}
 
 const library = createStore(EMPTY);
 export const { get: getLibrary, subscribe } = library;

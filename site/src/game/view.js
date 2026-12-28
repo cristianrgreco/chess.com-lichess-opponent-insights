@@ -15,6 +15,8 @@ export const showMoment = ({ ply, isTurn }) => ({ mode: "game", selected: isTurn
 export const showQuiz = (view, quiz) => ({ ...view, mode: "try", line: null, ...startPuzzle(quiz) });
 export const showLine = (view, { line, step }) => ({ ...view, mode: "line", line, step });
 
+export const isSameView = (one, other) => one === other || Boolean(one?.line && one.line === other?.line);
+
 export function openingView(game, analysis, { isFromCard, focus }) {
   const focused = focus === null ? null : analysis.moments.find(({ ply }) => ply === focus);
   const moment = focused ?? (isFromCard ? openingMoment(analysis) : null);

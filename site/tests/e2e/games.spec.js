@@ -9,6 +9,7 @@ import {
   showGames,
   status,
 } from "./player-games.js";
+import { answerOnlyTheStory } from "./recorded-engine.js";
 
 const boardsAsking = (page) => page.locator(".player-pill__squares--asking");
 
@@ -65,6 +66,32 @@ test("shows the games, their headlines and patterns at once on the next visit, a
 
   await rows(page).first().click();
   await expect(title(page)).toHaveText(headline);
+});
+
+test("keeps the story of a game that was left before the rest was explained, and opens on it", async ({ page }) => {
+  const headline = "Winning twice, then lost";
+  await answerOnlyTheStory(page, "chesscom-031");
+  await showChesscomGames(page, ["chesscom-031"]);
+  await rememberPlayer(page);
+  await page.goto(addressOf({ ...gameCalled("chesscom-031"), id: "1" }));
+  await expect(title(page)).toHaveText(headline);
+  await expect(page.getByText("Working out why…")).toBeVisible();
+  await page.route("**/engine/**", () => {});
+
+  await page.getByRole("link", { name: "Your games", exact: true }).click();
+  await expect(rows(page).first()).toContainText(headline);
+  await page.reload();
+  await expect(rows(page).first()).toContainText(headline);
+  await page.evaluate(() => {
+    window.titles = [];
+    const observer = new MutationObserver(() => window.titles.push(document.querySelector("h1")?.textContent));
+    observer.observe(document.body, { subtree: true, childList: true });
+  });
+  await rows(page).first().click();
+
+  await expect(title(page)).toHaveText(headline);
+  await expect(page.getByText("Working out why…")).toBeVisible();
+  expect(await page.evaluate(() => window.titles)).not.toContain("Reading your game");
 });
 
 test("says which games the player has viewed, and not which ones have been read", async ({ page }) => {
@@ -185,9 +212,22 @@ test("filters the games, and keeps the filters on the way back", async ({ page }
   await expect(rows(page)).toHaveCount(2);
 });
 
+function countSavedLists() {
+  return new Promise((resolve, reject) => {
+    const opening = indexedDB.open("games");
+    opening.onerror = () => reject(opening.error);
+    opening.onsuccess = () => {
+      const store = opening.result.transaction("analyses").objectStore("analyses");
+      const counting = store.count(IDBKeyRange.bound("games/", "games0"));
+      counting.onsuccess = () => resolve(counting.result);
+      opening.result.close();
+    };
+  });
+}
+
 test("keeps showing the saved games when a site can't be reached", async ({ page }) => {
   await showGames(page, LISTED);
-  await expect(rows(page)).toHaveCount(LISTED.length);
+  await expect.poll(() => page.evaluate(countSavedLists)).toBeGreaterThan(0);
   await page.route("https://api.chess.com/**", (route) => route.abort());
 
   await page.reload();
@@ -243,13 +283,17 @@ test("introduces the extension, and asks only those who don't have it to get it"
   );
 });
 
-test("opens an example from the home page", async ({ page }) => {
+test("opens an example from the home page, without Stockfish", async ({ page }) => {
+  const engine = [];
+  page.on("request", (request) => request.url().includes("/engine/") && engine.push(request.url()));
   await page.goto("/?lang=en");
 
   await page.getByRole("link", { name: /14\.Nb5/ }).click();
 
   await expect(page.getByText("Example game.")).toBeVisible();
   await expect(title(page)).toHaveText("Winning twice, then lost");
+  await isExplained(page);
+  expect(engine).toEqual([]);
 });
 
 test("goes straight to the games of a player it knows", async ({ page }) => {

@@ -1,10 +1,44 @@
-import { screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
+import { createBrowserEngine } from "@/engine/browser-engine.js";
+import { DownloadError } from "@/engine/download.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
+import { readAgain } from "@/library/background-reading.js";
 import { PracticePage } from "@/pages/PracticePage.jsx";
 import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
+import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
+vi.mock("@/engine/browser-engine.js", async (original) => ({ ...(await original()), createBrowserEngine: vi.fn() }));
 vi.mock("@/hooks/useLibrary.js", () => ({ useLibrary: vi.fn() }));
+
+vi.mock("@/library/background-reading.js", async (original) => ({ ...(await original()), readAgain: vi.fn() }));
+
+beforeEach(() => {
+  sessionStorage.clear();
+  createBrowserEngine.mockReturnValue({ evaluate: sayItIsLosing, stop: vi.fn() });
+});
+
+test("offers another try, beside the next position, when Stockfish can't be downloaded for what comes next", async () => {
+  vi.spyOn(console, "error").mockReturnValue();
+  const evaluate = vi.fn(sayItIsLosing);
+  createBrowserEngine.mockReturnValue({ evaluate, stop: vi.fn() });
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
+  renderInEnglish(<PracticePage />);
+  const heading = () => document.querySelector(".card h2");
+  const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+  await screen.findByRole("button", { name: /^a4\b/ });
+  await press(/^a4\b/);
+  await press(/^c2\b/);
+  evaluate.mockRejectedValueOnce(new DownloadError("Failed to fetch"));
+
+  await press("See what comes next");
+  expect(heading()).toHaveTextContent("Couldn’t download Stockfish");
+  expect(screen.getByRole("button", { name: "See how you did" })).toBeVisible();
+  await press("Try again");
+
+  expect(heading()).toHaveTextContent("14.Qxc2");
+});
 
 test("has nothing to replay without lost games", async () => {
   const { game, analysis } = await analyseRecorded("chesscom-037", { onlyTheStory: true });
@@ -15,4 +49,25 @@ test("has nothing to replay without lost games", async () => {
 
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Nothing to replay yet");
   expect(screen.getByRole("link", { name: "All your games" })).toHaveAttribute("href", "/games");
+});
+
+describe("when Stockfish couldn't read the games", () => {
+  const open = (engineProblem) => {
+    useLibrary.mockReturnValue({ games: [], storyOf: () => undefined, read: 0, readable: 1, engineProblem });
+    renderInEnglish(<PracticePage />);
+    return screen.getByRole("heading", { level: 1 });
+  };
+
+  test("offers another try after a failed download, and doesn't say that there's nothing to replay", () => {
+    expect(open("download")).toHaveTextContent("Couldn’t download Stockfish");
+
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    expect(readAgain).toHaveBeenCalledOnce();
+  });
+
+  test("says when this browser can't run it", () => {
+    expect(open("engine")).toHaveTextContent("The engine couldn’t start");
+    expect(screen.queryByRole("button")).toBeNull();
+  });
 });

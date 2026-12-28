@@ -1,7 +1,11 @@
+import { act } from "react";
 import { screen } from "@testing-library/react";
+import { download } from "@/engine/download.js";
 import { Reading } from "@/pages/game/Reading.jsx";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
+
+vi.mock("@/motion.js", () => ({ prefersStillness: () => true }));
 
 const GAME = recordedGame("chesscom-031");
 const CHANCES = GAME.positions.map(() => 50);
@@ -13,6 +17,12 @@ const marks = ({ container }, kind) => container.querySelectorAll(`.checked-move
 const piecesOn = ({ container }) => container.querySelector(".board").innerHTML;
 const done = () => screen.getByRole("progressbar").value;
 const title = () => screen.getByRole("heading", { level: 1 }).textContent;
+
+const receive = (share) => act(() => download.set({ share, isReady: false }));
+const finishDownload = () => act(() => download.set({ share: null, isReady: true }));
+const row = ({ container }) => container.querySelector(".reading__step").textContent;
+
+beforeEach(() => download.set({ share: null, isReady: false }));
 
 test("counts the moves during the first read", () => {
   const page = show(CHANCES.slice(0, 5), { deeper: { looked: 50_000 } });
@@ -72,4 +82,46 @@ test("counts nothing until the engine has started", () => {
   show([]);
 
   expect(screen.queryByText(/positions/)).toBeNull();
+});
+
+describe("while Stockfish downloads", () => {
+  const nextFrames = () => act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+  const settled = async (value) => {
+    await nextFrames();
+    expect(done()).toBeCloseTo(value);
+  };
+
+  test("says how much has arrived, then names the first move", async () => {
+    const page = show([], { needsStockfish: true });
+    expect(row(page).trim()).toEqual("");
+
+    receive(0.5);
+    expect(row(page)).toEqual("Downloading Stockfish0.92 MB");
+    await settled(0.25);
+
+    finishDownload();
+    expect(row(page)).toEqual("Move 1 of 20");
+    await settled(0.5);
+  });
+
+  test("never moves the bar back for a game that was begun before", async () => {
+    const page = show(CHANCES, { deeper: DIG, needsStockfish: true });
+    const before = done();
+
+    receive(0.1);
+    expect(row(page)).toEqual("Downloading Stockfish0.18 MB");
+    expect(done()).toEqual(before);
+
+    finishDownload();
+    expect(row(page)).toEqual("Looking 10 moves ahead10.12M positions");
+    await settled(0.8);
+  });
+
+  test("doesn't mention it for a game that doesn't need it", async () => {
+    const page = show([]);
+    receive(0.5);
+
+    expect(row(page)).toEqual("Move 1 of 20");
+    await settled(0);
+  });
 });

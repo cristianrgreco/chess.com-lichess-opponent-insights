@@ -3,7 +3,7 @@ import os from "node:os";
 import { analyseGame } from "../src/analysis.js";
 import { ENGINE_ANSWERS, readGames, toGame } from "../tests/support/games.js";
 import { nameOf, pack } from "../tests/support/recorded-engine.js";
-import { startEngine } from "./engine.js";
+import { engineChecksum, startEngine } from "./engine.js";
 
 const ENGINES = Math.max(1, Math.floor(os.availableParallelism() / 2));
 
@@ -30,7 +30,8 @@ async function recordGames() {
 }
 
 await Promise.all(Array.from({ length: ENGINES }, recordGames));
-const lines = Object.entries(recordings)
-  .toSorted(([a], [b]) => a.localeCompare(b))
-  .map(([id, answers]) => `${JSON.stringify(id)}:${JSON.stringify(answers)}`);
+const lines = [
+  ["engine", engineChecksum()],
+  ...Object.entries(recordings).toSorted(([a], [b]) => a.localeCompare(b)),
+].map(([name, value]) => `${JSON.stringify(name)}:${JSON.stringify(value)}`);
 writeFileSync(ENGINE_ANSWERS, `{\n${lines.join(",\n")}\n}\n`);

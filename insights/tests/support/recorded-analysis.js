@@ -12,10 +12,11 @@ const analyses = new Map();
 export const recordedGames = () => GAMES;
 export const readableGames = () => GAMES.filter(({ moves }) => moves.length >= SHORTEST_GAME);
 export const recordedGame = (id) => GAMES.find((game) => game.id === id);
+export const recordedEngine = (game) => createRecordedEngine(game, ANSWERS[game.id]);
 
 async function analyse(id, options) {
   const game = recordedGame(id);
-  return { game, analysis: await analyseGame(game, createRecordedEngine(game, ANSWERS[id]), options) };
+  return { game, analysis: await analyseGame(game, recordedEngine(game), options) };
 }
 
 export function analyseRecorded(id, options = {}) {

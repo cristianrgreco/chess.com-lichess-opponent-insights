@@ -1,13 +1,14 @@
+import { prepareStockfish } from "@/engine/stockfish-files.js";
 import { readInBackground, startBatch, stopReading } from "@/library/background-reading.js";
+import { isConnectionFast } from "@/library/connection.js";
 import { hasOlder, joinLists, leastReadPlayer, shownGames } from "@/library/lists.js";
-import { problemOf, readGames } from "@/library/sites.js";
+import { FRESH_MS, problemOf, readGames } from "@/library/sites.js";
 import { emptyLibrary, getLibrary, updateLibrary } from "@/library/store.js";
-import { keyOf, readList, readStory, saveList } from "@/storage/saved.js";
+import { keyOf, readAnalysis, readList, saveList } from "@/storage/saved.js";
 import { countUse, reportPlayer, reportProblem } from "@/usage/usage.js";
 
 const PAGE = 30;
 const MOST_SAVED = 300;
-const FRESH_MS = 60_000;
 
 const checkedAt = new Map();
 
@@ -16,7 +17,7 @@ const isOpen = (players) => getLibrary().players === players;
 
 async function readStories(games) {
   const unknown = games.filter((game) => !getLibrary().stories.has(keyOf(game)));
-  const saved = await Promise.all(unknown.map(async (game) => [keyOf(game), await readStory(game)]));
+  const saved = await Promise.all(unknown.map(async (game) => [keyOf(game), await readAnalysis(game)]));
   return saved.filter(([, story]) => story);
 }
 
@@ -97,6 +98,7 @@ export async function openLibrary(usernames) {
   await showSaved(players);
   if (!isOpen(players)) return;
   readInBackground();
+  if (players.every(isMissing) && isConnectionFast()) prepareStockfish();
   const asked = players.filter((player) => !isFresh(player));
   setAsking(asked.map(([site]) => site));
   await Promise.all(

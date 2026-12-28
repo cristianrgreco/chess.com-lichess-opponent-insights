@@ -1,3 +1,4 @@
+import { pictureOf } from "@/board/pictures.js";
 import { useText } from "@/hooks/useText.js";
 import { formatClock } from "@insights/clocks.js";
 import "./PlayerRow.css";
@@ -20,7 +21,7 @@ function Material({ pieces, points }) {
   return (
     <span className="player__material" title={points > 0 ? t("materialAhead", { points }) : undefined}>
       {pieces.map((piece, i) => (
-        <i key={i} data-piece={piece} style={{ maskImage: `url(/pieces/b${piece.toUpperCase()}.svg)` }} />
+        <i key={i} data-piece={piece} style={{ maskImage: `url("${pictureOf(piece)}")` }} />
       ))}
       {points > 0 && <b>+{points}</b>}
     </span>

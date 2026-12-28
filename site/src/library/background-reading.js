@@ -1,10 +1,11 @@
-import { analyseGame } from "@insights/analysis.js";
 import { shareRead } from "@insights/progress.js";
 import { createBrowserEngine, readingCapacity } from "@/engine/browser-engine.js";
+import { download, engineProblemOf } from "@/engine/download.js";
 import { createRememberingEngine } from "@/engine/remembering-engine.js";
+import { analyse, recall } from "@/library/analyses.js";
 import { isReadable, shownGames } from "@/library/lists.js";
 import { getLibrary, sharesRead, updateLibrary } from "@/library/store.js";
-import { keyOf, readAnalysis, readStory, saveAnswers, saveStory } from "@/storage/saved.js";
+import { keyOf, readAnswers } from "@/storage/saved.js";
 
 const DONE_SHOWS_MS = 1000;
 
@@ -12,7 +13,7 @@ let reading = null;
 let holds = 0;
 let closing = null;
 
-const mayRead = () => holds === 0 && !getLibrary().hasFailed && document.visibilityState === "visible";
+const mayRead = () => holds === 0 && !getLibrary().engineProblem && document.visibilityState === "visible";
 
 const lostFirst = (a, b) => (b.result === "lost") - (a.result === "lost") || b.playedAt - a.playedAt;
 
@@ -40,13 +41,21 @@ export async function readInBackground() {
   } catch (err) {
     if (!signal.aborted) {
       console.error("Couldn't read the games", err);
-      updateLibrary({ hasFailed: true });
+      updateLibrary({ engineProblem: engineProblemOf(err) });
+      controller.abort();
     }
   } finally {
     forget(current);
   }
   closing = setTimeout(() => !reading && !nextToRead() && startBatch(), DONE_SHOWS_MS);
 }
+
+export function readAgain() {
+  updateLibrary({ engineProblem: null });
+  readInBackground();
+}
+
+download.subscribe(() => download.get().isReady && getLibrary().engineProblem === "download" && readAgain());
 
 function forget(session) {
   if (reading === session) reading = null;
@@ -67,7 +76,8 @@ export function holdReading() {
     if (!isHeld) return;
     isHeld = false;
     holds--;
-    readInBackground();
+    if (nextToRead()) readInBackground();
+    else startBatch();
   };
 }
 
@@ -110,33 +120,22 @@ const untilStopped = (signal) =>
 async function readOne(game, { engine, signal, stopped }) {
   const key = keyOf(game);
   const showShare = (share) => sharesRead.set(new Map(sharesRead.get()).set(key, share));
-  let story = null;
   updateLibrary({ beingRead: new Set(getLibrary().beingRead).add(key) });
   try {
-    story = await Promise.race([findStory(game, { engine, signal, showShare }), stopped]);
-    await saveStory(game, story);
+    await Promise.race([findStory(game, { engine, signal, showShare }), stopped]);
   } finally {
-    const { stories, batch, beingRead } = getLibrary();
-    updateLibrary({
-      ...(story && {
-        stories: new Map(stories).set(key, story),
-        batch: { ...batch, read: new Set(batch.read).add(key) },
-      }),
-      beingRead: new Set([...beingRead].filter((other) => other !== key)),
-    });
+    updateLibrary({ beingRead: new Set([...getLibrary().beingRead].filter((other) => other !== key)) });
     sharesRead.set(new Map([...sharesRead.get()].filter(([other]) => other !== key)));
   }
 }
 
 async function findStory(game, { engine, signal, showShare }) {
-  const saved = (await readStory(game)) ?? (await readAnalysis(game));
-  if (saved) return saved;
+  if (await recall(game)) return;
+  const remembering = createRememberingEngine(engine, await readAnswers(game));
   signal.throwIfAborted();
-  const remembering = createRememberingEngine(engine);
-  const story = await analyseGame(game, remembering, {
+  await analyse(game, remembering, {
+    signal,
     onlyTheStory: true,
     onUpdate: (progress) => showShare(progress.phase === "reading" ? shareRead(progress) : 1),
   });
-  await saveAnswers(game, remembering.answers);
-  return story;
 }

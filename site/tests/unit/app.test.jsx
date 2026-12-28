@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { App } from "@/App.jsx";
 import { forgetLibrary } from "@/library/library.js";
-import { savePlayers } from "@/storage/saved.js";
+import { readLanguage, savePlayers } from "@/storage/saved.js";
 import { countUse } from "@/usage/usage.js";
 
 vi.mock("@/usage/usage.js", async (importOriginal) => ({ ...(await importOriginal()), countUse: vi.fn() }));
@@ -51,6 +51,16 @@ test("opens the list once a username is given, without a link to the page it's o
   expect(address()).toEqual("/games");
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Your games");
   expect(screen.queryByRole("link", { name: "Your games" })).toBeNull();
+});
+
+test("changes the language on a link that names one, and keeps the rest of the address", () => {
+  open("/lichess/abcd1234?side=black&lang=ru&ref=your-app#moves");
+
+  fireEvent.click(screen.getByRole("button", { name: "English" }));
+
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Reading your game");
+  expect(address() + window.location.hash).toEqual("/lichess/abcd1234?side=black&ref=your-app#moves");
+  expect(readLanguage()).toEqual("en");
 });
 
 test("keeps a player whose username it knows on the list, and links to it from other pages", () => {
