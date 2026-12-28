@@ -856,7 +856,7 @@ lichess-204
   95% to 56%
   You could have won a knight here. You played 9.Qa4+.
   Your move took 2 seconds.
-  At the start of every move, look for anything you can take for free.
+  Before each move, look at every check and capture you have.
   After 10 moves you were well behind.
   You spent 0:59 on your moves, and they spent 0:44.
   7…⁠Bg4 was their slip, and you found the best answer, 8.d5.
@@ -1742,7 +1742,7 @@ lichess-204
   95% → 56%
   Здесь можно было выиграть коня. Вы сыграли 9.Qa4+.
   Ваш ход занял 2 секунды.
-  В начале каждого хода ищите, что можно взять бесплатно.
+  Перед каждым ходом смотрите на все свои шахи и взятия.
   После 10 ходов вы сильно отставали.
   Вы потратили на ходы 0:59, соперник 0:44.
   7…⁠Bg4 был ошибкой соперника, и вы нашли лучший ответ: 8.d5.

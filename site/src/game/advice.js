@@ -1,3 +1,4 @@
+import { PIECE_VALUES } from "@insights/board.js";
 import { Chess } from "chess.js";
 
 const isCheck = (san) => /[+#]$/.test(san ?? "");
@@ -22,10 +23,12 @@ const yourTactic = ({ isDiscovery, best }, fen) => adviceOnTactic("your", fen, b
 const theirTactic = ({ isDiscovery, reply }, fen, next) => adviceOnTactic("their", next, reply, isDiscovery);
 const nearYourKing = ({ reply }) => (isCheck(reply) ? "king" : "kingSafety");
 
-function isFree(fen, san) {
+function isFree(fen, [best, answer]) {
   const chess = new Chess(fen);
-  const { to } = chess.move(san);
-  return chess.moves({ verbose: true }).every((move) => move.to !== to);
+  const { to, captured } = chess.move(best);
+  if (chess.moves({ verbose: true }).some((move) => move.to === to)) return false;
+  const takenElsewhere = answer && chess.move(answer).captured;
+  return !takenElsewhere || PIECE_VALUES[takenElsewhere] < PIECE_VALUES[captured];
 }
 
 const LEVEL = 45;
@@ -43,7 +46,7 @@ const AFTER_A_MOVE = {
   allowsMate: (reason) => (reason.moves === 1 ? "checks" : nearYourKing(reason)),
   kingAttack: nearYourKing,
   perpetualCheck: nearYourKing,
-  missesPiece: ({ best }, fen) => (isFree(fen, best) ? "free" : "yourForcing"),
+  missesPiece: ({ bestMoves }, fen) => (isFree(fen, bestMoves) ? "free" : "yourForcing"),
   missesMaterial: yourTactic,
   missesSacrifice: yourTactic,
   missesMate: ({ best }) => (isCheck(best) ? "mate" : null),

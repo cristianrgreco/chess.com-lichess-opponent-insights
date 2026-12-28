@@ -39,10 +39,20 @@ test("only talks about attacks when the quiet move attacks something new", () =>
 });
 
 test("only calls a piece free when nothing can take back", () => {
-  const reason = { kind: "missesPiece", best: "Rxa8+" };
+  const take = (bestMoves) => ({ kind: "missesPiece", bestMoves });
+  const guarded = "4k3/8/3p4/4n3/8/5N2/8/4K3 w - - 0 1";
 
-  expect(adviceFor(reason, { fen: FREE_ROOK })).toEqual("free");
-  expect(adviceFor({ ...reason, best: "Nxe5" }, { fen: "4k3/8/3p4/4n3/8/5N2/8/4K3 w - - 0 1" })).toEqual("yourForcing");
+  expect(adviceFor(take(["Rxa8+", "Kd7"]), { fen: FREE_ROOK })).toEqual("free");
+  expect(adviceFor(take(["Nxe5", "dxe5"]), { fen: guarded })).toEqual("yourForcing");
+});
+
+test("only calls a piece free when the answer doesn't take something worth as much", () => {
+  const take = (bestMoves) => ({ kind: "missesPiece", bestMoves });
+  const queenHangs = "4k3/8/8/4n3/6b1/5N2/8/3QK3 w - - 0 1";
+  const pawnHangs = "4k3/8/8/4n3/6b1/5N1P/8/4K3 w - - 0 1";
+
+  expect(adviceFor(take(["Nxe5", "Bxd1"]), { fen: queenHangs })).toEqual("yourForcing");
+  expect(adviceFor(take(["Nxe5", "Bxh3"]), { fen: pawnHangs })).toEqual("free");
 });
 
 test("only warns about stalemate when it was one", () => {
