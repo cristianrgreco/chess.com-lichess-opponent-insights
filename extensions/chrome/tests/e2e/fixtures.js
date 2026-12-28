@@ -119,7 +119,7 @@ export const test = base.extend({
 
   serviceWorker: async ({ context }, use) => {
     const serviceWorker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
-    await expect.poll(() => serviceWorker.evaluate(() => Boolean(globalThis.chrome?.storage))).toBe(true);
+    await untilStarted(serviceWorker);
     await use(serviceWorker);
   },
 
@@ -138,6 +138,9 @@ export const test = base.extend({
     await use(page);
   },
 });
+
+const untilStarted = (serviceWorker) =>
+  expect.poll(() => serviceWorker.evaluate(() => Boolean(globalThis.chrome?.identity))).toBe(true);
 
 function keepOneLanguage(extensionPath, language) {
   const manifestPath = path.join(extensionPath, "manifest.json");
@@ -199,6 +202,7 @@ export async function setRatingRequest(serviceWorker, ratingRequest) {
 }
 
 export async function answerLichessSignIn(serviceWorker, { approve }) {
+  await untilStarted(serviceWorker);
   await serviceWorker.evaluate((isApproved) => {
     chrome.identity.launchWebAuthFlow = async ({ url }) => {
       if (!isApproved) {

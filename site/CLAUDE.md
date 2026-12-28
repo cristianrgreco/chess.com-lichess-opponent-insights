@@ -133,6 +133,10 @@ So give text an element of its own when it changes, comes or goes, or when somet
 
 The website is meant to work from Chrome 109, the last one for Windows 7 and 8, Firefox 115 and Safari 16.4. The build only translates syntax, so an API that those lack leaves the page blank or broken. Two checks find most of those. ESLint knows which browsers have what (`browserSupport` in `insights/eslint.shared.js`), and the unit tests run without what came after Chrome 109 (`tests/older-browser.js` in the extension), here and there. Neither knows everything: ESLint can't tell `map.values().map()` or a property such as `URLSearchParams.size` from older code, so when a newer one gets through, add it to the list that the tests delete.
 
+Styles can disappear too. Chrome 109 and 110 have no `color-mix`, and one with a `var()` in it makes the whole colour transparent, which took the background off the main button. `mixed-colours.test.js` finds those. The website's colours are all its own, so give a new shade its own token in `tokens.css` rather than mixing it.
+
+To try an older version, run the browser tests in it, as the extension's `tests/e2e/CLAUDE.md` says.
+
 If something is missing there, use something older or import it from core-js in `src/polyfills.js`, one module at a time: detecting them automatically (`@vitejs/plugin-legacy`) added 49 KB, against 6 KB for the three we need.
 
 ## Styles
