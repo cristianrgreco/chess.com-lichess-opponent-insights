@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { columnOf, followPieces, readPieces, rowOf, squareName } from "@/board/pieces.js";
-import { ARROWS, drawArrow, inkOn, MARKS } from "@/board/colours.js";
+import { ARROWS, drawArrow, inkOn, MARKS, POINTED } from "@/board/colours.js";
 import { pictureOf } from "@/board/pictures.js";
 import { useBoardColours } from "@/hooks/useBoards.js";
 import { useText } from "@/hooks/useText.js";
@@ -104,6 +104,8 @@ export function Board({
         "--ink-on-light": inkOn(light),
         "--ink-on-dark": inkOn(dark),
         ...MARK_COLOURS,
+        "--pointed-edge": POINTED.edge,
+        "--pointed-fill": POINTED.fill,
       }}
       onPointerDown={(event) => {
         if (prompt) setReadPrompt(prompt.key);

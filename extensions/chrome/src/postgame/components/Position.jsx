@@ -1,9 +1,19 @@
-import { ARROWS, drawArrow, MARKS } from "@site/board/colours.js";
+import { ARROWS, drawArrow, MARKS, POINTED } from "@site/board/colours.js";
 import { pictureOf } from "@site/board/pictures.js";
 import { columnOf, readPieces, rowOf } from "@site/board/pieces.js";
 import { t } from "@/shared/i18n.js";
 
-export default function Position({ fen, side, site, colours: [light, dark], played = null, arrow = null }) {
+const POINTED_EDGE = 0.13;
+
+export default function Position({
+  fen,
+  side,
+  site,
+  colours: [light, dark],
+  played = null,
+  arrow = null,
+  pointed = null,
+}) {
   const turn = (coordinate) => (side === "black" ? 7 - coordinate : coordinate);
   return (
     <svg className="ca_position" viewBox="0 0 8 8" role="img" aria-label={t("hookPosition")}>
@@ -23,6 +33,7 @@ export default function Position({ fen, side, site, colours: [light, dark], play
           height="1"
         />
       ))}
+      {pointed && <Pointed square={pointed} turn={turn} />}
       {arrow && <Arrow arrow={arrow} site={site} turn={turn} />}
     </svg>
   );
@@ -35,6 +46,20 @@ function Played({ move: { uci, tone }, turn }) {
       <rect key={square} fill={MARKS[tone][(column + row) % 2]} x={turn(column)} y={turn(row)} width="1" height="1" />
     );
   });
+}
+
+function Pointed({ square, turn }) {
+  return (
+    <rect
+      fill={POINTED.fill}
+      stroke={POINTED.edge}
+      strokeWidth={POINTED_EDGE}
+      x={turn(columnOf(square)) + POINTED_EDGE / 2}
+      y={turn(rowOf(square)) + POINTED_EDGE / 2}
+      width={1 - POINTED_EDGE}
+      height={1 - POINTED_EDGE}
+    />
+  );
 }
 
 function Arrow({ arrow: { uci, tone }, site, turn }) {

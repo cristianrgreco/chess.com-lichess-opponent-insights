@@ -24,6 +24,8 @@ A scene is a Playwright test. It gets the website to the right moment with `open
 - `shoot(target, name)`: a picture of a locator, or of the whole window with `page`. A scene can take several, each with its own name. The names are the page's headings.
 - `record(action, target, name)`: a video of what `action` does, at its real speed. Use it for anything that moves or changes. Only what's in the window gets recorded, so scroll there first. The videos have fewer pixels than the pictures, so take a picture too when the text matters.
 
+Neither shows the mouse. When a change is about pointing at something, call `showPointer()` first, which draws one, and move it with `page.mouse.move(x, y, { steps: 30 })` so that the video shows it on its way.
+
 The recorded games are in `insights/tests/fixtures`, and the extension's kinds of game in `extensions/chrome/tests/finished-games.js`. `game.panel` and `game.card` are the extension's parts. For anything else, look at how the e2e tests get there: every fixture of theirs works in a scene too.
 
 Both show a little of what's around the target, and the window's whole width if the target fills most of it. Pictures cut at the target's edge made the user think that phones had no margin. For a whole page of the website, take `page.locator(".page")`, which has its header and footer too.
