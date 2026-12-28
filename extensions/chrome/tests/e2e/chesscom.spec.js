@@ -248,7 +248,7 @@ test.describe("while loading", () => {
 
   test.describe("for an opponent with three insights, two openings and three kinds of ending", () => {
     test.beforeEach(({ api }) => {
-      const { games, performance } = analytics;
+      const { games } = analytics;
       const withoutOtherEndings = (rates) => ({ ...rates, resignRate: 1 - rates.mateRate - rates.outOfTimeRate });
       api.userAnalytics.body = {
         ...analytics,
