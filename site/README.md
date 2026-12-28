@@ -48,12 +48,19 @@ Then open http://localhost:5180 and type a username.
 - Every page with a board uses `GameFrame`, so the board has the same size and place while a game is read, reviewed or replayed. It stays in view beside the story, with the chart under it. The board is as big as it can be with the chart still in view: about half of the page, less in a short window. The page grows to 1520px.
 - Text is 13, 15 or 17px, section headings 20px, card headings 22px. The chequered background is only behind the top of the home page and fades out below it: across a whole page it looked amateurish and competed with the board.
 - Buttons do something with the game, or go to the next one. Underlined text goes to another page, such as "Your games" or "Open it on Chess.com". The user found it inconsistent when both did the same kind of thing (27 December 2026).
-- The one teal button is the main thing to do. Other buttons have a border on the page and a fill inside cards. Those that go back, cancel or answer (`button--quiet`) have a border and no fill, so that they don't compete with the button beside them. `button--small` is for what isn't the next thing to do, such as "See move 12".
+- Buttons have three ranks, and each looks the same in cards and on the page:
+  - **Teal (`button--main`):** the next step. A card has one at most.
+  - **A border:** another option, such as "Try it yourself". `button--small` is for those away from the card's row of buttons, such as "See move 12" and the "Next game" at the top.
+  - **No border (`button--back`):** the way back, or "Cancel".
+- An arrow (`Arrow`) at the end of a button or a row goes on to another key move or game, and one before the text goes back. What only changes the page, such as a mistake's card on the games page, has none. "Next game" is teal in the card only when the game has nothing left to show. The one at the top always has a border, because the player can skip ahead at any time.
+- A pill filters the list, and is teal while it's on: the choices above the list, and the number of games on a mistake's card. The dashed one, "Add your Lichess games", is an empty place for a name.
+- Buttons and filters have a clear edge (`--mute`). The usernames on the games page have no box, because they can't be pressed, and looked like the filters when they had one.
+- A list of things to press, such as the key moves, is one card with a line between its rows. The games are cards of their own, because each has a board.
 - Everything that stands on the page as a card or a row has the same edge (`--edge`), and buttons on the page have a border all round.
 
 ## Text
 
-All of it is in `src/text/en.js` and `src/text/ru.js`. Numbers are there as facts, and each language chooses its own words, cases and plurals. `npx vitest run -u` writes every sentence for 60 real games to a snapshot: read the changes there.
+All of it is in `src/text/en.js` and `src/text/ru.js`. Numbers are there as facts, and each language chooses its own words, cases and plurals. `npx vitest run -u` writes every sentence for 62 real games to a snapshot: read the changes there.
 
 ## Only in the local version
 
@@ -73,7 +80,7 @@ To count something new, add its name to `src/usage/contract.js` and call `countU
 - `npm test`: text in both languages, reading games, puzzles, usage counts and the engine's workers.
 - `npm run test:e2e`: the built site in a real browser, under the hosted site's security policy, from 320px wide to 1280px. `contrast.spec.js` measures every text's contrast in light and dark mode with [axe-core](https://github.com/dequelabs/axe-core): run just that with `npm run test:contrast`. Anything that the policy blocks fails the test, and so does any uncaught error.
 
-Stockfish is slow, so the browser tests replay its answers: `tests/e2e/recorded-engine-worker.js` stands in for Stockfish.js, with the answers that `../insights` recorded for 60 real games. It starts the real engine for a position that isn't among them. Only `engine.spec.js` always uses the real engine, in a Playwright project of its own with longer timeouts. To run just those tests, build first, then run `npx playwright test --project "real engine"`.
+Stockfish is slow, so the browser tests replay its answers: `tests/e2e/recorded-engine-worker.js` stands in for Stockfish.js, with the answers that `../insights` recorded for 62 real games. It starts the real engine for a position that isn't among them. Only `engine.spec.js` always uses the real engine, in a Playwright project of its own with longer timeouts. To run just those tests, build first, then run `npx playwright test --project "real engine"`.
 
 - Use one of the recorded games in a new test, or it'll be slow. They have `"recorded": true` in `../insights/tests/fixtures/games.json`.
 - The recorded engine answers at once. To see the page while it's still reading, hold the engine back with `holdEngine`. To see it while Stockfish is still downloading, or when that fails, use `holdDownload`. To see a story while the other moves are still being explained, use `answerOnlyTheStory`.

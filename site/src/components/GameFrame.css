@@ -49,6 +49,13 @@
   order: 9;
 }
 
+@media (width < 900px) {
+  .game__rest > *,
+  .chances {
+    margin-top: 10px;
+  }
+}
+
 .game__position {
   display: grid;
   grid-template-columns: 10px minmax(0, 1fr);
@@ -117,6 +124,10 @@
 
   .game__story {
     gap: 14px;
+  }
+
+  .game__rest {
+    gap: 32px;
   }
 
   .game__position {

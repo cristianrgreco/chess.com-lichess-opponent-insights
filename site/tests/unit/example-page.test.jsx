@@ -10,7 +10,7 @@ afterEach(() => vi.unstubAllGlobals());
 test.each(EXAMPLES)("opens $address from the answers that come with it, and doesn't count it", async (example) => {
   const Worker = vi.fn();
   vi.stubGlobal("Worker", Worker);
-  window.history.replaceState(null, "", example.address.replace("#", "?lang=en#"));
+  window.history.replaceState(null, "", example.address);
 
   render(<App />);
 

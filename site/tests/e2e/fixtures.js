@@ -25,9 +25,9 @@ export const test = base.extend({
 
 export const gameCalled = (id) => toGame(readGames().find((game) => game.id === id));
 
-export function addressOf(game, { card = false, move = null, lang = "en" } = {}) {
+export function addressOf(game, { card = false, move = null } = {}) {
   const fromCard = card ? `&from=card${move === null ? "" : `&move=${move}`}` : "";
-  return `/${game.site}/${game.id}?lang=${lang}#${encodeGame(game)}${fromCard}`;
+  return `/${game.site}/${game.id}#${encodeGame(game)}${fromCard}`;
 }
 
 export const card = (page) => page.locator(".card").first();
@@ -38,6 +38,8 @@ export async function isExplained(page) {
   await expect(page.locator(".advice")).toBeVisible();
   await expect(page.getByText("Working out why")).toHaveCount(0);
 }
+
+export const showMoves = (page) => page.locator(".move-list__heading button").click();
 
 export async function holdEngine(page) {
   const { promise, resolve } = Promise.withResolvers();

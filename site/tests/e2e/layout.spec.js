@@ -1,5 +1,5 @@
 import { createText } from "../../src/text/index.js";
-import { addressOf, card, expect, gameCalled, heading, holdEngine, isExplained, test } from "./fixtures.js";
+import { addressOf, card, expect, gameCalled, heading, holdEngine, isExplained, showMoves, test } from "./fixtures.js";
 import { everythingRead, LISTED, rememberPlayer, rows, showChesscomGames, showGames } from "./player-games.js";
 
 const overflowing = (page) =>
@@ -9,53 +9,82 @@ const overflowing = (page) =>
       .map(({ tagName, className }) => `${tagName} ${className}`),
   );
 
-for (const id of ["chesscom-031", "chesscom-047", "chesscom-062", "lichess-113"]) {
-  test(`fits ${id} at every width, in both languages`, async ({ page }) => {
-    await page.goto(addressOf(gameCalled(id)));
-    await expect(page.locator(".advice")).toBeVisible();
-    await expect(page.locator(".moments__note")).toHaveCount(0);
+const tooTall = (elements) =>
+  elements.evaluateAll((all) =>
+    all.filter(({ scrollHeight, clientHeight }) => scrollHeight > clientHeight).map(({ textContent }) => textContent),
+  );
 
-    for (const lang of ["en", "ru"]) {
-      await page.goto(addressOf(gameCalled(id), { lang }));
-      await expect(page.locator("html")).toHaveAttribute("lang", lang);
-      await expect(page.locator(".advice")).toBeVisible();
-      for (const width of [320, 390, 768, 900, 1280]) {
-        await page.setViewportSize({ width, height: 800 });
-        expect(await overflowing(page), `${lang} at ${width}`).toEqual([]);
+for (const { lang, locale, looked } of [
+  { lang: "en", locale: "en-GB", looked: "12.34" },
+  { lang: "ru", locale: "ru-RU", looked: "12,34" },
+]) {
+  test.describe(`in ${lang}`, () => {
+    test.use({ locale });
+
+    test("fits the about and privacy pages at every width", async ({ page }) => {
+      for (const path of ["/about", "/privacy"]) {
+        await page.goto(path);
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        for (const width of [320, 360, 390, 430, 768, 1280]) {
+          await page.setViewportSize({ width, height: 800 });
+          expect(await overflowing(page), `${path} at ${width}`).toEqual([]);
+        }
       }
+    });
+
+    test("fits the home page at every width", async ({ page }) => {
+      await page.goto("/");
+      await expect(page.locator(".example")).toHaveCount(3);
+      await page.evaluate(() => document.fonts.ready);
+
+      for (const width of [320, 340, 360, 430, 500, 768, 900, 1024, 1100, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        expect(await overflowing(page), `at ${width}`).toEqual([]);
+        expect(await tooTall(page.locator(".step__picture")), `at ${width}`).toEqual([]);
+      }
+    });
+
+    for (const id of ["chesscom-031", "chesscom-047", "chesscom-062", "lichess-113"]) {
+      test(`fits ${id} at every width`, async ({ page }) => {
+        await page.goto(addressOf(gameCalled(id)));
+        await expect(page.locator("html")).toHaveAttribute("lang", lang);
+        await expect(page.locator(".advice")).toBeVisible();
+        await expect(page.locator(".moments__note")).toHaveCount(0);
+        await showMoves(page);
+
+        for (const width of [320, 390, 768, 900, 1280]) {
+          await page.setViewportSize({ width, height: 800 });
+          expect(await overflowing(page), `at ${width}`).toEqual([]);
+        }
+      });
     }
+
+    test("keeps what Stockfish is doing on one row while it reads a game, on phones too", async ({ page }) => {
+      await holdEngine(page);
+      const { t } = createText(lang);
+      await page.goto(addressOf(gameCalled("chesscom-031")));
+      const step = page.locator(".reading__step");
+      await expect(step).toHaveText(t("readingMove", { move: 1, total: 20 }));
+      await step.evaluate(
+        (row, [ahead, count]) => {
+          row.firstElementChild.textContent = ahead;
+          row.insertAdjacentHTML("beforeend", `<p>${count}</p>`);
+        },
+        [t("movesAhead", { movesAhead: 10 }), t("lookedAt", { looked })],
+      );
+
+      for (const width of [360, 390, 430, 768, 900, 1000, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        const tops = await step
+          .locator("p")
+          .evaluateAll((texts) => texts.map((text) => text.getBoundingClientRect().top));
+        expect(new Set(tops).size, `at ${width}`).toEqual(1);
+        expect(await overflowing(page), `at ${width}`).toEqual([]);
+      }
+    });
   });
 }
-
-test("keeps what Stockfish is doing on one row while it reads a game, on phones too", async ({ page }) => {
-  await holdEngine(page);
-
-  for (const [lang, looked] of [
-    ["en", "12.34"],
-    ["ru", "12,34"],
-  ]) {
-    const { t } = createText(lang);
-    await page.goto(addressOf(gameCalled("chesscom-031"), { lang }));
-    const step = page.locator(".reading__step");
-    await expect(step).toBeVisible();
-    await step.evaluate(
-      (row, [ahead, count]) => {
-        row.firstElementChild.textContent = ahead;
-        row.insertAdjacentHTML("beforeend", `<p>${count}</p>`);
-      },
-      [t("movesAhead", { movesAhead: 10 }), t("lookedAt", { looked })],
-    );
-
-    for (const width of [360, 390, 430, 768, 900, 1000, 1280]) {
-      await page.setViewportSize({ width, height: 800 });
-      const tops = await step
-        .locator("p")
-        .evaluateAll((texts) => texts.map((text) => text.getBoundingClientRect().top));
-      expect(new Set(tops).size, `${lang} at ${width}`).toEqual(1);
-      expect(await overflowing(page), `${lang} at ${width}`).toEqual([]);
-    }
-  }
-});
 
 test("on a phone, keeps the board in view as the card changes it, or the text when the phone is held sideways", async ({
   page,
@@ -89,7 +118,7 @@ test("on a phone, keeps the board in view as the card changes it, or the text wh
 
 test("keeps every move on one line in the list", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-062")));
-  await expect(page.locator(".move-list__move").first()).toBeVisible();
+  await showMoves(page);
 
   for (const width of [900, 1280, 1492]) {
     await page.setViewportSize({ width, height: 800 });
@@ -124,6 +153,7 @@ test("fills every common window, with the chart under the board", async ({ page 
 test("keeps the board in view beside the whole story", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(addressOf(gameCalled("chesscom-031")));
+  await showMoves(page);
   await page.locator(".move-list__move").last().scrollIntoViewIfNeeded();
   await page.locator(".move-list__move").last().click();
 
@@ -173,7 +203,7 @@ test("keeps the most common mistakes in one row on phones, so that a game shows 
   await page.setViewportSize({ width: 390, height: 844 });
   await showChesscomGames(page, [...LISTED, "chesscom-061", "chesscom-000", "chesscom-033"]);
   await rememberPlayer(page);
-  await page.goto("/games?lang=en");
+  await page.goto("/games");
   await everythingRead(page);
 
   const mistakes = page.locator(".pattern");
@@ -193,7 +223,7 @@ test("shows an outline while the games load, with the rows where they'll be", as
     await release.promise;
     await route.fallback();
   });
-  await page.goto("/games?lang=en");
+  await page.goto("/games");
   await expect(page.getByRole("status")).toHaveText("Reading your games…");
   const topOf = async (locator) => Math.round((await locator.first().boundingBox()).y);
   const outline = await topOf(rows(page));
@@ -208,7 +238,7 @@ test("shows an outline while the games load, with the rows where they'll be", as
 });
 
 test("draws the home page's boards with equal squares", async ({ page }) => {
-  await page.goto("/?lang=en");
+  await page.goto("/");
   await expect(page.locator(".example")).toHaveCount(3);
 
   const uneven = await page.locator(".home .board").evaluateAll((boards) =>

@@ -1,5 +1,6 @@
 .moments {
   --moment-name-width: 80px;
+  --moment-edge: 18px;
 
   display: flex;
   flex-direction: column;
@@ -7,60 +8,68 @@
 }
 
 .moments h2 {
-  margin-bottom: 6px;
+  margin-bottom: 2px;
 }
 
-.fact,
-.moment {
-  display: grid;
-  grid-template-columns: var(--moment-name-width) minmax(0, 1fr);
-  gap: 2px 12px;
-  padding: 8px 14px;
+.moments__opening {
+  margin-bottom: 10px;
   font-size: var(--font-size-detail);
-  line-height: 1.4;
+}
+
+.moments__list {
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--edge);
+  overflow: hidden;
+}
+
+.moments__list:empty {
+  display: none;
+}
+
+.moment,
+.moments__more {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  padding: 11px var(--moment-edge);
+  background: none;
+  font-size: var(--font-size-detail);
+  text-align: left;
 }
 
 .moment {
   position: relative;
+  display: grid;
+  grid-template-columns: var(--moment-name-width) minmax(0, 1fr);
   align-items: start;
-  width: 100%;
-  min-height: 44px;
-  margin-bottom: 6px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 9px 36px 9px 13px;
-  background: var(--card);
-  box-shadow: var(--edge);
-  text-align: left;
+  gap: 2px 12px;
+  padding-right: 36px;
+  line-height: 1.4;
 }
 
-.moment:hover {
+.moment:hover,
+.moments__more:hover {
   background: var(--field);
 }
 
 .moment--selected,
 .moment--selected:hover {
-  border-color: var(--good);
   background: var(--chosen);
   color: var(--ink);
 }
 
-.moment__arrow {
+.moment > .arrow-sign {
   position: absolute;
-  top: calc(50% - 9px);
-  right: 10px;
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: var(--faint);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  top: calc(50% - 10px);
+  right: 9px;
+  margin: 0;
+  color: var(--faint);
 }
 
-.moment:hover .moment__arrow,
-.moment--selected .moment__arrow {
-  stroke: var(--ink);
+.moment:hover > .arrow-sign,
+.moment--selected > .arrow-sign {
+  color: var(--ink);
 }
 
 .moment--turn .moment__text {
@@ -81,14 +90,9 @@
   white-space: nowrap;
 }
 
-.moments__more,
-.moments__note {
-  margin-left: calc(14px + var(--moment-name-width) + 12px);
-}
-
 .moments__more {
-  align-self: start;
-  margin-bottom: 6px;
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .moments__note {
@@ -96,15 +100,24 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
+  padding: 11px var(--moment-edge);
   font-size: var(--font-size-detail);
+}
+
+.moments__list > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.moments__list > :focus-visible {
+  outline-offset: -3px;
 }
 
 @media (width >= 1150px) {
   .moments {
     --moment-name-width: 92px;
+    --moment-edge: 22px;
   }
 
-  .fact,
   .moment {
     grid-template-columns: var(--moment-name-width) minmax(0, 1fr) auto;
   }

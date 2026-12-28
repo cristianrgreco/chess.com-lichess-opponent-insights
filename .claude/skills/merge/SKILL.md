@@ -40,4 +40,6 @@ GitHub refuses a draft. Run `gh pr ready <number>` first.
 3. After an API or website change, check production with the `check-production` skill.
 4. If the merge changed `extensions/chrome/readme/hero.png`, ask the user to upload it as the repo's social preview: see the `update-pictures` skill.
 
+5. Remove the worktrees that the pull request came from: its own, and those of any subagents whose work went into it. Claude Code keeps them for 30 days or longer, at about 400 MB each, because after a squash merge git still sees the branch's commits as unmerged. Find them with `git worktree list`, and leave any that a session is still working in (`ListAgents`). For the one that this session made, use `ExitWorktree`. For the others, run `git worktree remove <path>` from the main checkout, never with `--force`: without it, git refuses when there are changes that aren't committed. Tell the user about any that it refuses.
+
 Then tell the user what's live, and what's waiting for the next release.

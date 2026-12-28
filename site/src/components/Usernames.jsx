@@ -3,23 +3,23 @@ import { Link } from "@/components/Link.jsx";
 import { useBoardColours } from "@/hooks/useBoards.js";
 import { useText } from "@/hooks/useText.js";
 import { siteName } from "@/text/describe.js";
-import "./PlayerPills.css";
+import "./Usernames.css";
 
 const SITES = ["chesscom", "lichess"];
 const CHANGE = "/?change=1";
 
-export function PlayerPills({ usernames, asking }) {
+export function Usernames({ usernames, asking }) {
   const { t } = useText();
   return (
-    <div className="players">
+    <div className="usernames">
       {SITES.map((site) =>
         usernames[site] ? (
-          <span key={site} className="player-pill">
+          <span key={site} className="username">
             <Squares site={site} isAsking={asking.has(site)} />
             {siteName(site)} <b>{usernames[site]}</b>
           </span>
         ) : (
-          <Link key={site} className="player-pill player-pill--missing" href={CHANGE}>
+          <Link key={site} className="username username--missing" href={CHANGE}>
             {t("addPlayer", { site: siteName(site) })}
           </Link>
         ),
@@ -36,9 +36,9 @@ function Squares({ site, isAsking }) {
   return (
     <svg
       className={[
-        "player-pill__squares",
-        isAsking && "player-pill__squares--asking",
-        isTurning && "player-pill__squares--turning",
+        "username__squares",
+        isAsking && "username__squares--asking",
+        isTurning && "username__squares--turning",
       ]
         .filter(Boolean)
         .join(" ")}

@@ -1,3 +1,4 @@
+import { Arrow } from "@/components/Arrow.jsx";
 import { Board } from "@/components/Board.jsx";
 import { Link } from "@/components/Link.jsx";
 import { addressOf } from "@/hooks/useLocation.js";
@@ -31,6 +32,7 @@ export function GameRow({ game, story, mark = null, className = "", children }) 
         </span>
       </span>
       {children}
+      <Arrow />
     </Link>
   );
 }

@@ -1,5 +1,5 @@
 import { AxeBuilder } from "@axe-core/playwright";
-import { addressOf, card, expect, gameCalled, holdEngine, isExplained, playOn, test } from "./fixtures.js";
+import { addressOf, card, expect, gameCalled, holdEngine, isExplained, playOn, showMoves, test } from "./fixtures.js";
 import { everythingRead, json, LISTED, rememberPlayer, rows, showChesscomGames, showGames } from "./player-games.js";
 
 const UNMEASURABLE = [".blank-text", ".board__labels", ".reading-status"];
@@ -33,12 +33,12 @@ for (const colorScheme of ["light", "dark"]) {
     test.use({ colorScheme });
 
     test("on the home, about and privacy pages", async ({ page }) => {
-      await page.goto("/?lang=en");
+      await page.goto("/");
       await expect(page.locator(".example")).toHaveCount(3);
       await isReadable(page);
-      await page.goto("/about?lang=en");
+      await page.goto("/about");
       await isReadable(page);
-      await page.goto("/privacy?lang=en");
+      await page.goto("/privacy");
       await page.getByRole("button", { name: "Don’t count my visits" }).click();
       await isReadable(page);
     });
@@ -66,7 +66,7 @@ for (const colorScheme of ["light", "dark"]) {
     test("when a player isn't found", async ({ page }) => {
       await page.route("https://api.chess.com/**", (route) => route.fulfill(json("", 404)));
       await rememberPlayer(page);
-      await page.goto("/games?lang=en");
+      await page.goto("/games");
       await expect(page.locator(".notice")).toBeVisible();
       await isReadable(page);
     });
@@ -94,11 +94,12 @@ for (const colorScheme of ["light", "dark"]) {
     test("beside the player's other games", async ({ page }) => {
       await showChesscomGames(page, Array(10).fill("chesscom-003"));
       await rememberPlayer(page);
-      await page.goto("/games?lang=en");
+      await page.goto("/games");
       await expect(rows(page)).toHaveCount(10);
       await everythingRead(page);
       await rows(page).first().click();
       await expect(page.locator(".compared")).toBeVisible();
+      await showMoves(page);
       await isReadable(page);
     });
 

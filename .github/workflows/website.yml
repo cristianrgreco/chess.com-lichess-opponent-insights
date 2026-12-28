@@ -183,7 +183,7 @@ jobs:
           curl -fsSI "$URL/" | grep -qi "^strict-transport-security:"
           curl -fsSI "$URL/engine/stockfish-19-lite-single.wasm" | grep -qi "^content-type: application/wasm"
           test "$(curl -s -o /dev/null -w '%{http_code}' "http://${URL#https://}/")" = "301"
-          test "$(curl -s -o /dev/null -w '%{redirect_url}' "https://www.${URL#https://}/games?lang=ru")" = "$URL/games?lang=ru"
+          test "$(curl -s -o /dev/null -w '%{redirect_url}' "https://www.${URL#https://}/games?result=lost")" = "$URL/games?result=lost"
       - name: Check that reports arrive
         env:
           URL: https://chessgameinsights.com

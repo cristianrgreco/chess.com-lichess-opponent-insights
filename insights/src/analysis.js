@@ -1,7 +1,7 @@
 import { Chess } from "chess.js";
-import { passTurn, toMove } from "./board.js";
+import { passTurn, toMove, toUci } from "./board.js";
 import { accuracyOf, winningChance } from "./chances.js";
-import { agreeOn, explainMove, isConcrete } from "./explain.js";
+import { agreeOn, explainMissedWin, explainMove, isConcrete } from "./explain.js";
 import { isMine } from "./game.js";
 import { findHook, isAboutOneMove, isMissedPiece } from "./hook.js";
 import { countPositions, followProgress } from "./progress.js";
@@ -168,8 +168,9 @@ async function explainPly(game, engine, evaluations, ply, progress) {
   evaluations[ply] = before;
   evaluations[ply + 1] = after;
 
-  const quick = explainMove({ fen, san, before: quickBefore, after: quickAfter, threat });
-  const careful = explainMove({ fen, san, before, after, threat });
+  const explain = (was, is) =>
+    explainCostliest(engine, { fen, san, before: was, after: is, threat }, isMine(game, ply));
+  const [quick, careful] = await Promise.all([explain(quickBefore, quickAfter), explain(before, after)]);
   const agreed = agreeOn(quick, careful);
   if (isConcrete(agreed)) return agreed;
 
@@ -179,9 +180,27 @@ async function explainPly(game, engine, evaluations, ply, progress) {
   ]);
   evaluations[ply] = settledBefore;
   evaluations[ply + 1] = settledAfter;
-  const settled = explainMove({ fen, san, before: settledBefore, after: settledAfter, threat });
+  const settled = await explain(settledBefore, settledAfter);
   const backed = agreeOn(careful, settled);
   return isConcrete(backed) || !isConcrete(quick) ? backed : agreeOn(quick, settled);
+}
+
+export async function explainCostliest(engine, question, mine, nodes = NODES.read) {
+  const reason = explainMove(question);
+  const missedWin = mine ? explainMissedWin(question) : null;
+  if (!missedWin) return reason;
+  const { bestUci, chanceBefore, chanceAfter } = missedWin;
+  const chanceOtherwise = await findChanceWithout(engine, question.fen, bestUci, nodes);
+  return chanceBefore - chanceOtherwise > chanceOtherwise - chanceAfter ? missedWin : reason;
+}
+
+async function findChanceWithout(engine, fen, uci, nodes) {
+  const moves = new Chess(fen).moves({ verbose: true });
+  const best = moves.find((move) => toUci(move) === uci);
+  const isSameWin = ({ to }) => Boolean(best.captured) && to === best.to;
+  const others = moves.filter((move) => move !== best && !isSameWin(move));
+  const answers = await Promise.all(others.map(({ after }) => evaluatePosition(engine, after, nodes)));
+  return Math.max(0, ...answers.map((answer) => 100 - winningChance(answer)));
 }
 
 async function findThreat(engine, fen) {

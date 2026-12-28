@@ -8,6 +8,7 @@ import {
   holdDownload,
   holdEngine,
   isExplained,
+  showMoves,
   playOn,
   test,
   title,
@@ -41,7 +42,7 @@ test("plays through a better move with the buttons, then their reply", async ({ 
   await expect.poll(placement).not.toEqual(end);
   await page.getByRole("button", { name: "Next move", exact: true }).click();
   await expect.poll(placement).toEqual(end);
-  await page.getByRole("button", { name: "Back to the game" }).click();
+  await page.getByRole("button", { name: "Back to 14.Nb5" }).click();
   await page.getByRole("button", { name: "What it allows" }).click();
 
   await expect(heading(page)).toContainText("After 14.Nb5");
@@ -84,7 +85,7 @@ test("keeps the answer to itself until it's asked for", async ({ page }) => {
 
   await page.getByRole("button", { name: "Show a better move" }).click();
   await expect(card(page)).toContainText("15…\u2060Nc6 wins a pawn within 2 moves.");
-  await page.getByRole("button", { name: "Back to the game" }).click();
+  await page.getByRole("button", { name: /^Back to 15…/ }).click();
 
   await expect(card(page)).toContainText("15…\u2060Nc6 wins a pawn within 2 moves.");
   await expect(page.locator(".arrow")).toHaveCount(1);
@@ -149,6 +150,7 @@ test("steps through the game with the buttons, the keys, the slider and the move
   await isExplained(page);
   const slider = page.getByRole("slider", { name: "Your chances" });
   const current = page.locator(".move-list [aria-current]");
+  await showMoves(page);
   const [theirs, yours] = [page.locator(".player").first(), page.locator(".player").last()];
   const step = (name) => page.getByRole("button", { name, exact: true }).click();
   await expect(slider).toHaveValue("27");
@@ -231,7 +233,7 @@ test("answers the capture that looks good against a better move", async ({ page 
 
   await expect(heading(page)).toHaveText(whatIf);
   await expect(card(page)).toContainText(/Your answer is 53\.\S+\. The engine’s line: 52\.cxb6 Bxb6 53\./);
-  await card(page).getByRole("button", { name: "Back to the game" }).getByText("Back to the game").hover();
+  await title(page).hover();
   await expect(page.locator(".pointed")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /^What if/ })).toHaveCount(0);
 });
@@ -364,7 +366,7 @@ test("says when it's your turn, marks a wrong and a right move, and counts how i
   expect(reports[0].counts).toMatchObject({ startTry: 1, miss: 1, solveLater: 1 });
   expect(reports[0].counts).not.toHaveProperty("solveFirst");
 
-  await page.getByRole("button", { name: "Back to the game" }).click();
+  await page.getByRole("button", { name: /^Back to \d/ }).click();
   await expect(card(page)).not.toContainText("Your turn");
   await page.getByRole("button", { name: "Find the mate" }).click();
   await play("e5", "d5");

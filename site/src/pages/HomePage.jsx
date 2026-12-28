@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Arrow } from "@/components/Arrow.jsx";
 import { Board } from "@/components/Board.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PlayerForm } from "@/components/PlayerForm.jsx";
@@ -149,18 +150,35 @@ function Example({ isMain, href, site, fen, isFlipped, move, uci, arrow, isGood,
       />
       <span className="example__words">
         <b>{headline}</b>
-        {isMain ? <span className="example__why">{why}</span> : <span>{outcome}</span>}
-        {swing && (
-          <span>
-            {isMain && !isInWords && `${t("chancesWere")} `}
-            <span className={isGood ? "good" : "bad"}>{swing}</span>
-          </span>
+        {isMain ? (
+          <>
+            <span className="example__why">{why}</span>
+            {swing && (
+              <span>
+                {!isInWords && `${t("chancesWere")} `}
+                <Swing isGood={isGood}>{swing}</Swing>
+              </span>
+            )}
+            <span className="button example__more">
+              {t("seeWholeGame")}
+              <Arrow />
+            </span>
+          </>
+        ) : (
+          <>
+            <span>{outcome}</span>
+            <span className="example__go">
+              {swing && <Swing isGood={isGood}>{swing}</Swing>}
+              <Arrow />
+            </span>
+          </>
         )}
-        {isMain && <span className="button example__more">{t("seeWholeGame")}</span>}
       </span>
     </Link>
   );
 }
+
+const Swing = ({ isGood, children }) => <span className={isGood ? "good" : "bad"}>{children}</span>;
 
 const RESULTS = [
   ["won", 36],

@@ -4,6 +4,12 @@
   gap: 8px;
 }
 
+.move-list__heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
 .move-list ol {
   column-width: 190px;
   column-gap: 16px;

@@ -15,7 +15,7 @@
   align-items: baseline;
   gap: 6px;
   min-height: var(--pill-height);
-  border: 1px solid var(--line);
+  border: 1px solid var(--mute);
   border-radius: calc(var(--pill-height) / 2);
   padding: 5px 13px;
   background: var(--card);
@@ -59,7 +59,7 @@
 
 .choices__menu {
   min-height: var(--pill-height);
-  border: 1px solid var(--line);
+  border: 1px solid var(--mute);
   border-radius: calc(var(--pill-height) / 2);
   padding: 5px 34px 5px 13px;
   background: var(--card);

@@ -16,6 +16,7 @@ export default defineConfig({
   plugins: [react()],
   resolve,
   define: workerConstants,
+  server: { fs: { allow: [path.resolve(import.meta.dirname, "..")] } },
   test: {
     testTimeout: 30_000,
     globals: true,

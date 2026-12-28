@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { moveNumber } from "@insights/board.js";
+import { Arrow } from "@/components/Arrow.jsx";
 import { Card } from "@/components/Card.jsx";
 import { Chart, TimeBars } from "@/components/Chart.jsx";
 import { Compared } from "@/components/Compared.jsx";
@@ -233,7 +234,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                     <p>{describeAdvice(text, game, analysis)}</p>
                     {slip && (
                       <button type="button" className="button button--small" onClick={() => select(slip)}>
-                        {text.t("goToMove", { number: moveNumber(slip.ply) })}
+                        <span>{text.t("goToMove", { number: moveNumber(slip.ply) })}</span>
+                        <Arrow />
                       </button>
                     )}
                   </section>

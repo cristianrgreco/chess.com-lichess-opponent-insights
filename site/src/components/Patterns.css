@@ -48,7 +48,7 @@
 
 .pattern {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
   align-content: start;
   width: 100%;
@@ -68,30 +68,37 @@
 }
 
 .pattern[aria-pressed="true"] {
+  grid-template-columns: minmax(0, 1fr) auto auto;
   border-color: var(--good);
   background: var(--chosen);
 }
 
 .pattern__count {
-  color: var(--text);
+  align-self: start;
+  margin-block: -1px;
+  border: 1px solid var(--mute);
+  border-radius: 14px;
+  padding: 0 10px;
+  background: var(--card);
+  font-size: var(--font-size-detail);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.pattern__sign {
-  margin-top: 4px;
+.pattern[aria-pressed="true"] .pattern__count {
+  border-color: var(--good);
+  background: var(--chosen);
+}
+
+.pattern__cross {
   width: 16px;
   height: 16px;
-  margin-right: -4px;
+  margin: 4px -4px 0 0;
   fill: none;
-  stroke: var(--faint);
+  stroke: var(--ink);
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-.pattern:hover .pattern__sign,
-.pattern[aria-pressed="true"] .pattern__sign {
-  stroke: var(--ink);
 }
 
 .pattern__bar {
