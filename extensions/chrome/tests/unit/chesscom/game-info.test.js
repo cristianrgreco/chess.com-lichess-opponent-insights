@@ -1,4 +1,4 @@
-import "@/chesscom/page-board.iife.js";
+import "../../page-board.js";
 import { getChesscomGameInfo, isSameGameInfo } from "@/chesscom/game-info.js";
 import { setBoard, TEN_MINUTES } from "../../e2e/chesscom-board.js";
 

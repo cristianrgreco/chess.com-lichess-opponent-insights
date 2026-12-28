@@ -546,3 +546,19 @@
     clip-path: inset(0);
   }
 }
+
+@supports not (color: color-mix(in srgb, red, red)) {
+  .ca_lichess {
+    --ca-lose: var(--c-bad, #c33);
+    --ca-draw: rgba(128, 128, 128, 0.75);
+    --ca-draw-dark: rgba(128, 128, 128, 0.65);
+    --ca-field: rgba(128, 128, 128, 0.18);
+    --ca-field-soft: rgba(128, 128, 128, 0.08);
+    --ca-button: #446c17;
+  }
+
+  .ca_tile--shade {
+    background: var(--ca-ink);
+    opacity: calc(0.07 + var(--ca-shade) * 0.83);
+  }
+}

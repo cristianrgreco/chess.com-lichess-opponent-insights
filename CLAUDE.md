@@ -90,7 +90,7 @@ The skill takes both sides from the real components, on a computer and a phone, 
 
 Go through it as a player would, from beginning to end, in every place that it shows, and not only the part that you changed. On Chess.com that's the opponent, the end of the game, the card and the next opponent, in each of its modes. A fix for Focus mode was once called ready because the panel worked there, while the card had never shown in it.
 
-- Start the report with anything that doesn't work, even if it's an old problem or in another feature. "It's the same in the released version" explains a gap and doesn't close it: fix it, or let the user decide.
+- Start the report with anything that doesn't work, even if it's an old problem or in another feature. "It's the same in the released version" explains a gap and doesn't close it, and neither does "it's rare" or "only in old browsers": try to fix each one before you report it, including those that a subagent found. Only list a gap that's left after trying, with what you tried and what closing it would take, so that the user can decide. Four gaps were once listed as "still not working" without a word about that, and all four could be fixed.
 - Say which steps were seen working for real and which only in tests. If a step needs the user, such as a live game, it isn't ready until they've tried it.
 
 ## Pull requests, merging and releases

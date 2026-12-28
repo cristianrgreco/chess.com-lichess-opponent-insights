@@ -1,7 +1,7 @@
 // @vitest-environment-options { "url": "https://www.chess.com/play/online" }
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
-import "@/chesscom/page-board.iife.js";
+import "../../page-board.js";
 import { mountOnChesscom } from "@/chesscom/mount.jsx";
 import * as api from "@/shared/api.js";
 import { createAnalytics } from "../../analytics.js";

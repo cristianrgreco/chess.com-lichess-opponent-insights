@@ -9,6 +9,9 @@ export const FONTS_FOLDER = path.join(EXTENSION_FOLDER, "node_modules", "@fontso
 export const HEADLINE_FONT = path.join(FONTS_FOLDER, "archivo", "files", "archivo-latin-wdth-normal.woff2");
 const API_URL = "https://rlabb3msg0.execute-api.eu-west-2.amazonaws.com/prod";
 
+const { OLDER_CHROMIUM } = process.env;
+const BROWSER = OLDER_CHROMIUM ? { executablePath: OLDER_CHROMIUM, headless: false } : { channel: "chromium" };
+
 export const LICHESS_GAME_URL = "https://lichess.org/game/abcd1234";
 export const CHESSCOM_GAME_URL = "https://www.chess.com/game/live/123456789";
 
@@ -96,8 +99,12 @@ export const test = base.extend({
 
   context: async ({ viewport, deviceScaleFactor, locale, timezoneId, extensionPath, api }, use) => {
     const context = await chromium.launchPersistentContext("", {
-      channel: "chromium",
-      args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
+      ...BROWSER,
+      args: [
+        ...(OLDER_CHROMIUM ? ["--headless=new"] : []),
+        `--disable-extensions-except=${extensionPath}`,
+        `--load-extension=${extensionPath}`,
+      ],
       viewport,
       deviceScaleFactor,
       locale,
@@ -112,6 +119,7 @@ export const test = base.extend({
 
   serviceWorker: async ({ context }, use) => {
     const serviceWorker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+    await expect.poll(() => serviceWorker.evaluate(() => Boolean(globalThis.chrome?.storage))).toBe(true);
     await use(serviceWorker);
   },
 
