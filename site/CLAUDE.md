@@ -90,7 +90,14 @@ The first read takes about a second, and checking the key moves takes up to five
 
 - Without a username, `/games` goes to the home page, which explains the website, asks for one and has the examples. The user preferred that to a second form on the games page (27 December 2026).
 - On phones, the most common mistakes are in one row to swipe. Under each other they filled the screen, so pressing one filtered a list that the player couldn't see.
+- On phones, a game's arrow stands at the end of its last line, in the row's own margin. Beside the title, it cut titles short, and with room of its own it made most rows a line taller.
 - The number beside a filter is how many games would be listed after pressing it, or how many are listed if it's on (`choicesOf`). A chosen mistake counts too, or "Lost 13" stands above a list of four.
+
+## The home page
+
+The examples follow the width of their column, not of the window, because the column is narrower in a small computer window than on a large phone. There the two small games go under each other, but the big board stays beside its words: with everything under each other, "Show my games" was off the screen. Only on phones does the big board go above its words.
+
+Russian text uses each system's own font, and the widest are about 15% wider than a Mac's. So measure Russian in Verdana too, which is on every Mac, or CI's Linux finds what's cut off only after a push.
 
 ## The card's height
 
@@ -109,7 +116,8 @@ The board is above the card, and both rarely fit. Whatever changes the board fro
 - Don't copy either site's pieces: Chess.com's aren't free to use, and many of Lichess's forbid commercial use.
 - The pieces' drawings come inside the script (`pictureOf`), so a board never shows without them. As files of their own, they were only found once the page had rendered, and checked again every day, which left boards empty for half a second on a slow line. The extension's card uses the same ones.
 - "Show a better move" is the main button, and "Try it yourself" comes second: the user pointed out that players who knew the better move would have played it.
-- Links that go somewhere else say where ("Back to 13.Qa4"), and there's only ever one. A key move's card has no link back to the turning point, because the user found "See the turning point" confusing: the game opens on it, and its row in the list goes back to it.
+- Don't give a second kind of button a grey fill. "Try it yourself" had one, and it stood out less from the card (1.23:1) than the thin border of "Back to the game" (1.33:1), so the ranks were upside down. In light mode it also looked disabled. The user chose the three ranks in `README.md` on 28 December 2026. The border is `--mute`, about 3:1.
+- Buttons that go back say where to ("Back to 13.Qa4"), and there's only ever one. "Back to the game" is only for the whole game's story, in a game without a turning point: it used to name the key move as well, so pressing it twice went to two places. A key move's card has no button back to the turning point, because the user found "See the turning point" confusing: the game opens on it, and its row in the list goes back to it.
 - Move names in buttons light up their square on hover, like those in sentences.
 - A better move has to stand up to the obvious objection. The site shows its line until the captures are over, so it never stops in the middle of an exchange or before a sacrifice pays off, and offers "What if" for the most tempting capture against it (`findObjection`). The user asked for both.
 
@@ -128,6 +136,7 @@ The website is meant to work from Chrome 109, the last one for Windows 7 and 8, 
 - A component's styles sit beside it, and it imports them last. Shared ones are in `src/styles`.
 - They must not depend on the order in which files load. To override something, use a more specific selector.
 - Some classes are used outside their own component, such as `.game-row` in `PracticePage` and `.pattern` in `HomePage`. Search for them before deleting or renaming one.
+- `container-type` also restarts CSS counters inside its element: on the cards of "How the two work together", it numbered every step 1. Put it on something inside or around what's counted.
 - Look at every change in light and dark mode, because most mistakes only show in one of the two. `contrast.spec.js` measures the text in both, but not shapes, such as a white bar on a white page.
 - `b`, headings and links take `--ink` from `base.css`, not their parent's colour. On something that's dark in both modes, such as the words on the board, set theirs too, or they're black on black in light mode.
 - `--track` and `--area` are the two players' parts of the chances, so in light mode `--track` is nearly black. For an empty bar, use `--field`.

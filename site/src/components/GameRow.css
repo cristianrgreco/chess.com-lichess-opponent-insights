@@ -16,6 +16,15 @@
   background: var(--field);
 }
 
+.game-row > .arrow-sign {
+  margin: 0;
+  color: var(--faint);
+}
+
+.game-row:hover > .arrow-sign {
+  color: var(--ink);
+}
+
 .game-row--good {
   border-left-color: var(--good);
 }
@@ -164,8 +173,25 @@
   opacity: 0.5;
 }
 
+@media (width < 900px) {
+  .game-row {
+    position: relative;
+  }
+
+  .game-row__details {
+    padding-right: 3px;
+  }
+
+  .game-row__details ~ .arrow-sign {
+    position: absolute;
+    right: 0;
+    bottom: 11px;
+  }
+}
+
 @media (width >= 900px) {
   .game-row {
+    padding-right: 10px;
     grid-auto-columns: auto;
     grid-auto-flow: column;
     grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1fr);

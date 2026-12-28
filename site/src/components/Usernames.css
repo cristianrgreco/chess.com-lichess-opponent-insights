@@ -1,45 +1,41 @@
-.players {
+.usernames {
   display: flex;
   flex: 1 0 100%;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: 8px 20px;
 }
 
-.players > a:last-child {
+.usernames > a:last-child {
   flex: none;
 }
 
-.player-pill {
+.username {
   display: inline-flex;
   gap: 7px;
   align-items: center;
   min-height: var(--pill-height);
   min-width: 0;
   max-width: 100%;
-  border: 1px solid var(--line);
-  border-radius: calc(var(--pill-height) / 2);
-  padding: 5px 14px 5px 10px;
   white-space: nowrap;
-  background: var(--card);
   font-size: var(--font-size-detail);
 }
 
-.player-pill b {
+.username b {
   overflow: hidden;
   color: var(--ink);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.player-pill__squares {
+.username__squares {
   flex: none;
   width: 16px;
   height: 16px;
   border-radius: 3px;
 }
 
-.player-pill__squares--turning {
+.username__squares--turning {
   animation: turn-board 1.3s ease-in-out infinite;
 }
 
@@ -61,24 +57,24 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .player-pill__squares--asking {
+  .username__squares--asking {
     opacity: 0.4;
   }
 }
 
-.player-pill--missing {
-  border-style: dashed;
-  padding-left: 14px;
-  background: none;
+.username--missing {
+  border: 1px dashed var(--mute);
+  border-radius: calc(var(--pill-height) / 2);
+  padding: 5px 14px;
   text-decoration: none;
 }
 
-.player-pill--missing:hover {
+.username--missing:hover {
   background: var(--field);
 }
 
 @media (width >= 1150px) {
-  .players {
+  .usernames {
     flex: 0 1 auto;
     flex-wrap: nowrap;
     min-width: 0;

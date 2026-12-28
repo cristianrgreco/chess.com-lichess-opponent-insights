@@ -5,7 +5,7 @@ import { GameRow } from "@/components/GameRow.jsx";
 import { GamesOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
 import { Patterns } from "@/components/Patterns.jsx";
-import { PlayerPills } from "@/components/PlayerPills.jsx";
+import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, changesOf, choicesOf, FILTERS, readChosen } from "@/library/filters.js";
 import { countPatterns, ENOUGH_LOST, FEWEST_LOST } from "@/library/patterns.js";
@@ -40,7 +40,7 @@ export function GamesPage() {
     <div className="games">
       <div className="games__heading">
         <h1>{t("yourGames")}</h1>
-        <PlayerPills usernames={usernames} asking={asking} />
+        <Usernames usernames={usernames} asking={asking} />
       </div>
       {asking.size > 0 && !isFirstTime && (
         <p className="visually-hidden" role="status">
