@@ -5,7 +5,7 @@ description: Check the built Chrome extension on the live Chess.com and Lichess 
 
 # Check the extension on the real sites
 
-Both sites may show a bot check to automated browsers. If one appears, the user completes it. Never try to get around it.
+Both sites may show a bot check to automated browsers. If one appears, the user completes it. Never try to get around it. Lichess's can also clear by itself after two minutes, so a Lichess test that took 2.2 minutes waited for that, not for Stockfish.
 
 ## Run it
 

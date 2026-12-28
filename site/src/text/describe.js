@@ -159,12 +159,14 @@ const SPECIAL_DECISIONS = {
   winningDraw: describeWinningDraw,
 };
 
+const plyOfAnswer = (game, ply) => Math.min(ply + 1, game.moves.length - 1);
+
 function describeTurn(text, game, analysis, isRevealed) {
   const { t } = text;
   const { story, level, moments } = analysis;
   const moment = moments.find(({ isTurn }) => isTurn);
-  const number = moveNumber(story.turn);
   const isChance = game.result === "won" && story.kind !== "comeback";
+  const number = moveNumber(isChance ? plyOfAnswer(game, story.turn) : story.turn);
   const heading = !isChance
     ? howItTurned(game, analysis, moment)
     : isFound(game, moment)

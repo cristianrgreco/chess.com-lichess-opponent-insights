@@ -28,7 +28,7 @@ chesscom-001
 chesscom-002
   You won on time as White.
   In control from move 10
-  You took your chance on move 10
+  You took your chance on move 11
   Even to winning
   10…⁠Nxd5 was their slip, and you found the best answer, 11.Qf3.
   It took you 2 seconds.
@@ -76,7 +76,7 @@ chesscom-005
 chesscom-006
   You won by checkmate as White.
   In control from move 30
-  You took your chance on move 30
+  You took your chance on move 31
   Losing to winning
   Their 30…⁠Kh6 allows 31.Bf4+, which wins a rook for a bishop within 2 moves.
   You found the best answer.
@@ -192,7 +192,7 @@ chesscom-014
 chesscom-017
   You won by resignation as White.
   In control from move 17
-  You took your chance on move 17
+  You took your chance on move 18
   Even to winning
   You were already threatening Ne4, which wins a bishop for a pawn. 17…⁠Rf3 didn’t stop it.
   You found the best answer.
@@ -205,7 +205,7 @@ chesscom-017
 chesscom-021
   You won by checkmate as White.
   In control from move 15
-  You took your chance on move 15
+  You took your chance on move 16
   Even to winning
   Their move let you checkmate them straight away.
   You found the best answer.
@@ -310,7 +310,7 @@ chesscom-034
 chesscom-035
   You won by resignation as White.
   In control from move 12
-  Move 12 was your chance
+  Move 13 was your chance
   69% to 93%
   Their 12…⁠Bg4 left a bishop that you could take.
   You played Qg3.
@@ -340,7 +340,7 @@ chesscom-036
 chesscom-037
   You won by checkmate as White.
   In control from move 10
-  You took your chance on move 10
+  You took your chance on move 11
   66% to 90%
   Their 10…⁠Be6 allows 11.d5, which attacks their knight and bishop at the same time.
   You found the best answer.
@@ -852,7 +852,7 @@ chesscom-001
 chesscom-002
   Вы выиграли по времени, играя за белых.
   Всё под контролем с 10-⁠го хода
-  Вы использовали шанс на 10-⁠м ходу
+  Вы использовали шанс на 11-⁠м ходу
   Равно → выигрыш
   10…⁠Nxd5 был ошибкой соперника, и вы нашли лучший ответ: 11.Qf3.
   На ответ ушло 2 секунды.
@@ -900,7 +900,7 @@ chesscom-005
 chesscom-006
   Вы поставили мат, играя за белых.
   Всё под контролем с 30-⁠го хода
-  Вы использовали шанс на 30-⁠м ходу
+  Вы использовали шанс на 31-⁠м ходу
   Проигрыш → выигрыш
   30…⁠Kh6 допускает 31.Bf4+, и вы в течение 2 ходов выигрываете ладью за слона.
   Вы нашли лучший ход.
@@ -1016,7 +1016,7 @@ chesscom-014
 chesscom-017
   Соперник сдался, вы играли за белых.
   Всё под контролем с 17-⁠го хода
-  Вы использовали шанс на 17-⁠м ходу
+  Вы использовали шанс на 18-⁠м ходу
   Равно → выигрыш
   Вы уже грозили ходом Ne4, выигрывая слона за пешку. 17…⁠Rf3 этому не мешает.
   Вы нашли лучший ход.
@@ -1029,7 +1029,7 @@ chesscom-017
 chesscom-021
   Вы поставили мат, играя за белых.
   Всё под контролем с 15-⁠го хода
-  Вы использовали шанс на 15-⁠м ходу
+  Вы использовали шанс на 16-⁠м ходу
   Равно → выигрыш
   После хода соперника вы могли сразу поставить мат.
   Вы нашли лучший ход.
@@ -1134,7 +1134,7 @@ chesscom-034
 chesscom-035
   Соперник сдался, вы играли за белых.
   Всё под контролем с 12-⁠го хода
-  Ваш шанс на 12-⁠м ходу
+  Ваш шанс на 13-⁠м ходу
   69% → 93%
   После 12…⁠Bg4 вы могли забрать слона соперника.
   Вы сыграли Qg3.
@@ -1164,7 +1164,7 @@ chesscom-036
 chesscom-037
   Вы поставили мат, играя за белых.
   Всё под контролем с 10-⁠го хода
-  Вы использовали шанс на 10-⁠м ходу
+  Вы использовали шанс на 11-⁠м ходу
   66% → 90%
   10…⁠Be6 допускает 11.d5, двойной удар по коню и слону.
   Вы нашли лучший ход.

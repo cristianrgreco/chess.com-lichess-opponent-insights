@@ -108,6 +108,20 @@ test("the recorded games tell every story, and every kind of card", () => {
   expect(new Set(Object.keys(GAMES_BY_STORY))).toEqual(told);
 });
 
+test("names the player's own move as the chance, and not the slip that gave it", () => {
+  const text = createText("en");
+  const read = (id) => analysed.find(({ game }) => game.id === id);
+  const headingOf = ({ game, analysis }) => describeDecision(text, game, analysis).heading;
+  const asWhite = read("chesscom-006");
+  const { turn } = asWhite.analysis.story;
+  const resignedAtOnce = { ...asWhite.game, moves: asWhite.game.moves.slice(0, turn + 1) };
+
+  expect(headingOf(asWhite)).toEqual("You took your chance on move 31");
+  expect(headingOf(read("chesscom-035"))).toEqual("Move 13 was your chance");
+  expect(headingOf(read("chesscom-005"))).toEqual("You took your chance on move 4");
+  expect(headingOf({ ...asWhite, game: resignedAtOnce })).toEqual("Move 30 was your chance");
+});
+
 test.each([
   ["won", "steadyWin", "wonLevel", "Level at the end, but you won", /^Nothing to fix/],
   [
