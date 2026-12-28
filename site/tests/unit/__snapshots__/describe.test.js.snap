@@ -443,7 +443,7 @@ chesscom-054
   Before each move, look at every check and capture you have.
   After 10 moves you were level.
   21.Rd1 puts your rook where the rook can take it.
-  They missed 21…⁠Rxd1+, which wins your rook.
+  They missed 21…⁠Rxd1+, which wins a bishop within 2 moves.
   29…⁠e5+ let their advantage go, and the game was level again.
   31.Bc6 allows 31…⁠f5, which wins a pawn within 2 moves.
   They missed 31…⁠f5, which wins a pawn within 2 moves.
@@ -793,7 +793,7 @@ lichess-204
   You lost on time as White.
   Your chance came on move 9
   Move 9 let the win go
-  95% to 56%
+  95% to 55%
   You could have won a knight here. You played 9.Qa4+.
   Your move took 2 seconds.
   Before each move, look at every check and capture you have.
@@ -1267,7 +1267,7 @@ chesscom-054
   Перед каждым ходом смотрите на все свои шахи и взятия.
   После 10 ходов позиция была равной.
   21.Rd1 ставит вашу ладью под удар ладьи.
-  Соперник не заметил 21…⁠Rxd1+ с выигрышем вашей ладьи.
+  Соперник не заметил 21…⁠Rxd1+, что выигрывает слона в течение 2 ходов.
   29…⁠e5+ упускает преимущество соперника: игра снова равна.
   31.Bc6 допускает 31…⁠f5, и соперник выигрывает пешку в течение 2 ходов.
   Соперник не заметил 31…⁠f5, что выигрывает пешку в течение 2 ходов.
@@ -1617,7 +1617,7 @@ lichess-204
   Вы просрочили время, играя за белых.
   Ваш шанс был на 9-м ходу
   Выигрыш упущен на 9-м ходу
-  95% → 56%
+  95% → 55%
   Здесь можно было выиграть коня. Вы сыграли 9.Qa4+.
   Ваш ход занял 2 секунды.
   Перед каждым ходом смотрите на все свои шахи и взятия.

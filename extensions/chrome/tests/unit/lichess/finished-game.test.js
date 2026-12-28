@@ -108,6 +108,19 @@ test("gives up on an answer that never comes", async () => {
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
+test("gives no game to a page that went away while Lichess was answering", async () => {
+  const controller = new AbortController();
+  fetch.mockImplementation(async () => {
+    controller.abort();
+    return answer(toLichessExport(finishedGame("missedMate")));
+  });
+
+  const finished = fetchGame(controller.signal);
+  await vi.runAllTimersAsync();
+
+  expect(await finished).toBeNull();
+});
+
 test("doesn't ask after the page is gone", async () => {
   const controller = new AbortController();
   const finished = fetchGame(controller.signal);

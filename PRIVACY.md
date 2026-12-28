@@ -63,7 +63,7 @@ It sends our website's server:
 
 The visits, times, errors and failed lookups come with a rough description of your device, so that we can find what's broken or slow on devices like it: the browser's name and version, the system, such as Windows, the processor's cores and the memory in GB, each up to 8, whether it's a phone, and whether a program controls the browser. We never send it with your rating or your answers.
 
-Nothing we receive has an ID that says which of it came from the same person. It never includes your username, your opponent's username or the game's address. A position from a public game could in theory be looked up, so an answer isn't completely anonymous. It's kept for a year, and totals for 15 months. To keep a browser out of the counts, press "Don't count my visits" on the website's [privacy page](https://chessgameinsights.com/privacy), or turn on Global Privacy Control in your browser.
+Nothing we receive has an ID that says which of it came from the same person. It never includes your username, your opponent's username or the game's address. A position from a public game could in theory be looked up, so an answer isn't completely anonymous. It's kept for a year, and totals for 15 months. To keep a browser out of the counts, press "Don't count my visits" on the website's [privacy page](https://chessgameinsights.com/privacy), or turn on Global Privacy Control in your browser. A browser that doesn't let our website save anything isn't counted either.
 
 Your usernames, results, which games and moves you've looked at, and the dates of your first and last visit stay in your browser's storage. The website has no cookies and no third-party trackers.
 

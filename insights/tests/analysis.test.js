@@ -1,4 +1,6 @@
+import { Chess } from "chess.js";
 import { analyseGame, NODES } from "../src/analysis.js";
+import { toUci } from "../src/board.js";
 import { countPositions } from "../src/progress.js";
 import { readAnswers } from "./support/games.js";
 import { readableGames } from "./support/recorded-analysis.js";
@@ -105,4 +107,28 @@ test("says which moves it's checking, and which it has finished with", async () 
     }
   }
   expect(mostChecked).toBeGreaterThan(0);
+});
+
+test("explains the move that the story ends up on, even when each deeper search changed it", async () => {
+  const [{ positions, moves, ...rest }] = GAMES.filter(({ moves }) => moves.length >= 40);
+  const game = { ...rest, positions, moves, result: "lost", ending: "resignation" };
+  const slips = moves.filter(({ mine, ply }) => mine && ply >= 4).map(({ ply }) => ply);
+  const seven = slips.filter((_, i) => i % 2 === 0).slice(0, 7);
+  const follows = (some, ply) => some.includes(ply - 1);
+  const quickChance = (ply) => (follows(seven, ply) ? 38 : ply > seven.at(-1) + 1 ? 15 : 56);
+  const chanceAt = (ply, nodes) => (nodes >= NODES.reason && follows(seven.slice(1), ply) ? 47 : quickChance(ply));
+  const engine = {
+    async evaluate(fen, nodes) {
+      const [move] = new Chess(fen).moves({ verbose: true });
+      const ply = positions.indexOf(fen);
+      const chance = ply < 0 ? 50 : chanceAt(ply, nodes);
+      const ofMover = fen.split(" ")[1] === game.colour ? chance : 100 - chance;
+      return { cp: Math.log(ofMover / (100 - ofMover)) / 0.00368208, mate: null, pv: [toUci(move)] };
+    },
+  };
+
+  const { story, moments } = await analyseGame(game, engine);
+
+  expect(story.turn).not.toBeNull();
+  expect(moments.filter(({ isTurn }) => isTurn).map(({ ply }) => ply)).toEqual([story.turn]);
 });

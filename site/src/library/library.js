@@ -58,8 +58,11 @@ async function addGames([site, username], found, join) {
 
 const addOlderThan =
   (before) =>
-  (known, { games, next }) =>
-    known.next === before ? { ...known, games: [...known.games, ...games], next } : known;
+  (known, { games, next }) => {
+    if (known.next !== before) return known;
+    const listed = new Set(known.games.map(keyOf));
+    return { ...known, games: [...known.games, ...games.filter((game) => !listed.has(keyOf(game)))], next };
+  };
 
 async function check(player) {
   const [site, username] = player;

@@ -309,3 +309,15 @@ describe("reading a player's games", () => {
     expect(idsOf(shownGames(getLibrary().lists))).toEqual("dc");
   });
 });
+
+test("lists a game once when a site sends it again with the older ones", async () => {
+  forgetLibrary();
+  const [newer, last, older] = [game("c", 3, "lichess"), game("b", 2, "lichess"), game("a", 1, "lichess")];
+  readGames.mockResolvedValueOnce({ games: [newer, last], next: 2 });
+  await openLibrary({ lichess: "somebody" });
+  readGames.mockResolvedValueOnce({ games: [last, older], next: null });
+
+  await loadOlder();
+
+  expect(idsOf(shownGames(getLibrary().lists))).toEqual("cba");
+});

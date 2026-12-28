@@ -12,6 +12,7 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     channel: process.env.CI ? "chrome" : undefined,
+    launchOptions: { executablePath: process.env.OLDER_CHROMIUM },
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
     viewport: { width: 1280, height: 800 },

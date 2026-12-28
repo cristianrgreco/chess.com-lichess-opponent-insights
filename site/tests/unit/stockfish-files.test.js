@@ -1,3 +1,5 @@
+// @vitest-environment node
+
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { SCRIPT, WASM, WASM_BYTES } from "@/engine/stockfish-address.js";

@@ -1,9 +1,13 @@
 import { act, fireEvent, screen } from "@testing-library/react";
+import { Chess } from "chess.js";
+import { analyseGame } from "@insights/analysis.js";
+import { toUci } from "@insights/board.js";
 import { formatClock } from "@insights/clocks.js";
+import { createGame } from "@insights/game.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
 import { GameView } from "@/pages/game/GameView.jsx";
-import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
+import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
@@ -13,9 +17,10 @@ const onTryAgain = vi.fn();
 const heading = () => document.querySelector(".card h2");
 const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
 
-async function open(id, { evaluate = vi.fn(), ...changes } = {}) {
+async function open(id, { evaluate = vi.fn(), result, ...changes } = {}) {
   createBrowserEngine.mockReturnValue({ evaluate, stop: vi.fn() });
-  const { game, analysis } = await analyseRecorded(id);
+  const { game: recorded, analysis } = await analyseRecorded(id);
+  const game = { ...recorded, result: result ?? recorded.result };
   const view = (more) => (
     <GameView game={game} analysis={{ ...analysis, ...more }} line={null} onTryAgain={onTryAgain} />
   );
@@ -32,6 +37,27 @@ test("goes back to the story when the key move that it shows is gone", async () 
 
   expect(heading()).toHaveTextContent("Move 14 decided it");
 });
+
+test.each([
+  ["lost", 85, "Move 14 let the win go", "The move that let the win go"],
+  ["lost", 65, "Move 14 gave up your lead", "The move that gave up your lead"],
+  ["lost", 50, "Move 14 was the turning point", "The turning point"],
+  ["drew", 85, "Move 14 let the win go", "The move that let the win go"],
+  ["drew", 50, "Move 14 was the turning point", "The turning point"],
+])(
+  "the card and the list agree about the turning move of a game that the player %s, from %d",
+  async (result, before, title, row) => {
+    const { story, moments } = (await analyseRecorded("chesscom-031")).analysis;
+    await open("chesscom-031", {
+      result,
+      story: { ...story, isFinal: false },
+      moments: moments.map((moment) => (moment.isTurn ? { ...moment, before } : moment)),
+    });
+
+    expect(heading()).toHaveTextContent(title);
+    expect(document.querySelector(".moment--turn .moment__text")).toHaveTextContent(row);
+  },
+);
 
 test("lists the moves when asked, marks the one on the board, and goes to the one pressed", async () => {
   await open("chesscom-031");
@@ -134,4 +160,23 @@ describe("when Stockfish can't be downloaded for the move that the player asks a
 
     expect(heading()).toHaveTextContent(before);
   });
+});
+
+test("offers no better move when the opponent's last move stalemated a losing player", async () => {
+  createBrowserEngine.mockReturnValue({ evaluate: vi.fn(), stop: vi.fn() });
+  const { moves, ...rest } = recordedGame("lichess-149");
+  const game = createGame({ ...rest, side: "white", timeControl: null, moves: moves.map(({ san }) => san) });
+  const blackIsWinning = {
+    async evaluate(fen) {
+      const [move] = new Chess(fen).moves({ verbose: true });
+      return { cp: fen.includes(" w ") ? -1000 : 1000, mate: null, pv: [toUci(move)] };
+    },
+  };
+  const analysis = await analyseGame(game, blackIsWinning);
+  expect(analysis.moments.at(-1)).toMatchObject({ isTurn: true, mine: false, reason: { kind: "stalemate" } });
+
+  renderInEnglish(<GameView game={game} analysis={analysis} line={null} />);
+
+  expect(document.querySelector(".card")).toHaveTextContent("is a draw at once");
+  expect(screen.queryByRole("button", { name: /^Show the move|^Show why/ })).toBeNull();
 });
