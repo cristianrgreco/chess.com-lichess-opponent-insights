@@ -25,5 +25,6 @@ export default defineConfig({
     include: ["tests/unit/**/*.test.{js,jsx}"],
     clearMocks: true,
     silent: "passed-only",
+    pool: "vmThreads",
   },
 });

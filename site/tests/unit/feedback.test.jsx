@@ -1,3 +1,4 @@
+import { webcrypto } from "node:crypto";
 import { createHash } from "node:crypto";
 import { fireEvent, screen } from "@testing-library/react";
 import { Feedback } from "@/components/Feedback.jsx";
@@ -13,6 +14,7 @@ afterEach(() => vi.unstubAllGlobals());
 test("sends what wasn't useful about an explanation, and says when it can't", async () => {
   const game = recordedGame("chesscom-031");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+  vi.stubGlobal("crypto", webcrypto);
   renderInEnglish(<Feedback game={game} ply={26} kind="ignoredThreat" sentence="They were already threatening it." />);
 
   press("No");

@@ -1,6 +1,6 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
-import "@/chesscom/page-board.iife.js";
+import "../../page-board.js";
 import ChesscomPageWrapper from "@/chesscom/ChesscomPageWrapper.jsx";
 import { readSavedOpen } from "@/chesscom/hooks/useSavedOpen.js";
 import * as api from "@/shared/api.js";
