@@ -7,7 +7,8 @@ export function findDifferences(before, after) {
     ...before.filter((part) => !pairs.some(([a]) => a === part)).map((part) => [part, null]),
     ...after.filter((part) => !pairs.some(([, b]) => b === part)).map((part) => [null, part]),
   ];
-  const causes = changes.length > 0 ? changes.filter((change) => !isOnlyStretched(change, changes)) : pairs.filter(isMoved);
+  const causes =
+    changes.length > 0 ? changes.filter((change) => !isOnlyStretched(change, changes)) : pairs.filter(isMoved);
   return {
     before: causes.flatMap(([part]) => (part ? [part.box] : [])),
     after: causes.flatMap(([, part]) => (part ? [part.box] : [])),
