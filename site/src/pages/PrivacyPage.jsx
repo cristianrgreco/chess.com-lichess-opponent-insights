@@ -48,10 +48,10 @@ export function PrivacyPage() {
                 ))}
               </ul>
               <p>{t("privacy_receivesUntil")}</p>
-              <p>
+              <p className="buttons">
                 <button type="button" className="button" onClick={changeCounting}>
                   {t(isUncounted ? "countAgain" : "dontCount")}
-                </button>{" "}
+                </button>
                 <span role="status">{isUncounted && t("notCounted")}</span>
               </p>
             </>

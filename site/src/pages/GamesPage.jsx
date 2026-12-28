@@ -4,7 +4,7 @@ import { ChoiceMenu, Choices } from "@/components/Choices.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { GamesOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
-import { Patterns } from "@/components/Patterns.jsx";
+import { Patterns, PatternsOutline } from "@/components/Patterns.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, changesOf, choicesOf, FILTERS, readChosen } from "@/library/filters.js";
@@ -81,6 +81,7 @@ function GameList({ library }) {
   const lost = games.filter((game) => game.result === "lost" && isReadable(game));
   const lostStories = lost.map(storyOf).filter(Boolean);
   const isTelling = lostStories.length >= FEWEST_LOST && lostStories.length >= Math.min(lost.length, ENOUGH_LOST);
+  const willTell = !isTelling && lost.length >= FEWEST_LOST && !library.engineProblem;
   const patterns = isTelling ? countPatterns(lostStories) : [];
   const chosen = readChosen(query);
   const shown = applyFilters(games, chosen, storyOf);
@@ -115,6 +116,7 @@ function GameList({ library }) {
 
   return (
     <>
+      {willTell && <PatternsOutline />}
       {patterns.length > 0 && (
         <Patterns
           patterns={patterns}
@@ -149,7 +151,7 @@ function GameList({ library }) {
             />
           );
         })}
-        {lostStories.length > 0 && (
+        {lost.length > 0 && (
           <ChoiceMenu
             label={t("sort")}
             all={t("sort_newest")}

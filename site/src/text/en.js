@@ -53,7 +53,7 @@ export default {
     extensionTitle: "Know your next opponent, too",
     extensionText:
       "Opponent Insights, our free Chrome extension, adds a panel beside the board when a game starts on Chess.com or Lichess. It shows how your opponent has been doing, which openings they play, how their games end and where they slow down.",
-    extensionNote: "Free. During a game, it never looks at your position or suggests moves.",
+    extensionNote: "Free, for Chrome on a computer. During a game, it never looks at your position or suggests moves.",
     extensionPicture:
       "A game on Chess.com with the extension’s panel beside the board, showing the opponent’s results, openings, endings and time per move",
     getExtension: "Get the Chrome extension",
@@ -167,8 +167,8 @@ export default {
     filter_speed: "Speed",
     filterAll: "All",
     filterAnyEnding: "Any",
-    filterBothSites: "Both",
-    filterAnySpeed: "Any",
+    filterBothSites: "Both sites",
+    filterAnySpeed: "Any speed",
     filter_lost: "Lost",
     filter_won: "Won",
     filter_drew: "Drawn",
@@ -183,7 +183,7 @@ export default {
     speed_classical: "Classical",
     speed_untimed: "No clock",
     sort: "Sort by",
-    sort_newest: "Newest",
+    sort_newest: "Newest first",
     sort_lessons: "Most to learn",
     row_won_checkmate: "Won by checkmate",
     row_won_resignation: "Won by resignation",

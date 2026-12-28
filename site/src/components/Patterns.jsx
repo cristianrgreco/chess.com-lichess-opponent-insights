@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import { Link } from "@/components/Link.jsx";
 import { useSeen } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
@@ -17,9 +18,46 @@ const ADVICE = {
 };
 const MOST_SHOWN = 4;
 
+export function PatternsOutline() {
+  const { t } = useText();
+  return (
+    <section className="patterns patterns--outline">
+      <div className="patterns__heading">
+        <h2>{t("patterns")}</h2>
+        <span className="blank patterns__blank-button" aria-hidden="true">
+          {t("practice")}
+        </span>
+      </div>
+      <ul aria-hidden="true">
+        {Array.from({ length: MOST_SHOWN }, (_, i) => (
+          <li key={i} className="pattern">
+            <b>
+              <span className="blank-text">{t("pattern_danger")}</span>
+            </b>
+            <span className="blank pattern__blank-count" />
+            <span className="pattern__bar" />
+            <span className="pattern__advice">
+              <span className="blank-text">{t("next_danger")}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Patterns({ patterns, lost, chosen, practice, due, onChoose }) {
   const { t, tCount } = useText();
   const seen = useSeen("seePatterns");
+  const row = useRef(null);
+  const hasSwiped = useRef(false);
+  const shown = patterns.slice(0, MOST_SHOWN);
+  const order = shown.map(({ pattern }) => pattern).join();
+  const keepPlace = () => (hasSwiped.current = true);
+
+  useLayoutEffect(() => {
+    if (!hasSwiped.current) row.current.scrollLeft = 0;
+  }, [order]);
 
   return (
     <section className="patterns" ref={seen}>
@@ -36,8 +74,8 @@ export function Patterns({ patterns, lost, chosen, practice, due, onChoose }) {
           </span>
         )}
       </div>
-      <ul>
-        {patterns.slice(0, MOST_SHOWN).map(({ pattern, count }) => (
+      <ul ref={row} onPointerDown={keepPlace} onWheel={keepPlace}>
+        {shown.map(({ pattern, count }) => (
           <li key={pattern}>
             <button
               type="button"

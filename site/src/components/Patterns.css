@@ -30,6 +30,23 @@
   letter-spacing: 0;
 }
 
+.patterns--outline .pattern {
+  background: var(--card);
+  cursor: default;
+}
+
+.patterns__blank-button {
+  padding: 11px 20px;
+  color: transparent;
+  font-weight: 600;
+}
+
+.pattern__blank-count {
+  width: 72px;
+  height: 22px;
+  border-radius: 14px;
+}
+
 .patterns__practice {
   display: inline-flex;
   flex-wrap: wrap;

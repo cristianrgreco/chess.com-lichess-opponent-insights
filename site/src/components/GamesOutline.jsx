@@ -1,7 +1,8 @@
 import { useText } from "@/hooks/useText.js";
 
 const ROWS = 9;
-const CHOICES = { result: [44, 80, 78], speed: [52, 84, 78, 84] };
+const RESULTS = [44, 80, 78, 84];
+const MENUS = [118, 128, 136];
 
 const Blank = ({ width }) => <span className="blank" style={{ width, height: "0.8em" }} />;
 
@@ -13,13 +14,13 @@ export function GamesOutline() {
         {t("readingGames")}
       </p>
       <div className="games__filters sweep" aria-hidden="true">
-        {Object.entries(CHOICES).map(([filter, widths]) => (
-          <div key={filter} className="choices">
-            <span className="choices__label">{t(`filter_${filter}`)}</span>
-            {widths.map((width, i) => (
-              <span key={i} className="blank blank--choice" style={{ width }} />
-            ))}
-          </div>
+        <div className="choices">
+          {RESULTS.map((width) => (
+            <span key={width} className="blank blank--choice" style={{ width }} />
+          ))}
+        </div>
+        {MENUS.map((width) => (
+          <span key={width} className="blank blank--choice" style={{ width }} />
         ))}
       </div>
       <section className="games__group" aria-hidden="true">

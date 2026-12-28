@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Arrow } from "@/components/Arrow.jsx";
 import { Board } from "@/components/Board.jsx";
 import { Card } from "@/components/Card.jsx";
@@ -21,6 +21,7 @@ import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { PointerContext } from "@/hooks/usePointer.js";
 import { usePracticeSession } from "@/hooks/usePracticeSession.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
+import { useShowBoard } from "@/hooks/useShowBoard.js";
 import { useText } from "@/hooks/useText.js";
 import { countUse } from "@/usage/usage.js";
 import { prefersStillness } from "@/motion.js";
@@ -113,6 +114,13 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
   const [isTheirMove, setIsTheirMove] = useState(() => moment.ply > 0 && !prefersStillness());
   const [shownLine, setShownLine] = useState(null);
   const { ask, failure } = useAsking(view);
+  const { boardArea, card: cardArea, showBoard } = useShowBoard();
+  const { done } = session;
+
+  const openNext = useEffectEvent(() => done.length > 0 && showBoard());
+  useEffect(() => {
+    openNext();
+  }, []);
 
   useLinePlayback(shownLine, setShownLine);
 
@@ -122,7 +130,6 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
     return () => clearTimeout(timer);
   }, [isTheirMove]);
 
-  const { done } = session;
   const number = done.length + (done.some(({ key }) => key === session.current.key) ? 0 : 1);
   const puzzle = usePuzzle({
     engine,
@@ -152,6 +159,7 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
       () => continueFrom(engine, view),
       (line) => setShownLine(startLine(line, 1)),
     );
+    showBoard();
   }
 
   const date = new Date(game.playedAt).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" });
@@ -160,10 +168,12 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
     takeBack: () => {
       setTries({ ...tries, hasFailed: true });
       puzzle.takeBack();
+      showBoard();
     },
     showAnswer: () => {
       setTries({ ...tries, wasShown: true });
       puzzle.showAnswer();
+      showBoard();
     },
     showNext,
     skip: session.skip,
@@ -183,20 +193,23 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
           <>
             <h1>{t("practice")}</h1>
             <Progress done={done} total={total} number={number} />
-            <Card {...card} actions={actions} takesFocus={done.length > 0}>
-              {isDone && (
-                <section className="advice">
-                  <h3>{t("nextTime")}</h3>
-                  <p>{describeAdvice(text, game, analysis)}</p>
-                </section>
-              )}
-            </Card>
+            <div className="game__card" ref={cardArea}>
+              <Card {...card} actions={actions} takesFocus={done.length > 0}>
+                {isDone && (
+                  <section className="advice">
+                    <h3>{t("nextTime")}</h3>
+                    <p>{describeAdvice(text, game, analysis)}</p>
+                  </section>
+                )}
+              </Card>
+            </div>
             <p className="small practice__from">
               {t("practiceFrom", { opponent: describeOpponent(text, game), date })}{" "}
               {isDone && <Link href={addressOf(game)}>{t("practiceWholeGame")}</Link>}
             </p>
           </>
         }
+        boardRef={boardArea}
         board={
           <PlayedBoard
             {...board}
@@ -207,7 +220,7 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
             label={t("board")}
             onPick={shownLine ? null : puzzle.pick}
             canDrag={shownLine ? () => false : puzzle.canDrag}
-            prompt={isTheirMove || shownLine ? null : describePrompt(text, view)}
+            prompt={isTheirMove || shownLine || view.isShown ? null : describePrompt(text, view)}
           />
         }
       />

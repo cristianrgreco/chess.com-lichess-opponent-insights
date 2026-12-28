@@ -13,7 +13,7 @@ export function ReadingStatus({ library: { engineProblem, batch } }) {
   const { id, read, total } = batch;
   if (engineProblem) {
     return (
-      <Toast title={t(`problem_${engineProblem}`)}>
+      <Toast title={t(`problem_${engineProblem}`)} detail={<span>{t(`problem_${engineProblem}Why`)}</span>}>
         {engineProblem === "download" && (
           <button type="button" className="button button--small" onClick={readAgain}>
             {t("tryRequestAgain")}

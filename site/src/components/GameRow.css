@@ -178,6 +178,15 @@
     position: relative;
   }
 
+  .game-row__text {
+    overflow-wrap: anywhere;
+  }
+
+  .game-row__text > b {
+    text-wrap: balance;
+    white-space: normal;
+  }
+
   .game-row__details {
     padding-right: 3px;
   }

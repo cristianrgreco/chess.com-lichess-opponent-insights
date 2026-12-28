@@ -79,7 +79,8 @@ export default {
     extensionTitle: "И узнайте следующего соперника",
     extensionText:
       "Наше бесплатное расширение «Аналитика соперника» показывает панель рядом с доской, когда начинается партия на Chess.com или Lichess. На ней видно, как играет соперник: последние результаты, дебюты, чем кончаются его партии и где он думает дольше всего.",
-    extensionNote: "Бесплатно. Во время партии оно не смотрит на вашу позицию и не подсказывает ходы.",
+    extensionNote:
+      "Бесплатно, для Chrome на компьютере. Во время партии оно не смотрит на вашу позицию и не подсказывает ходы.",
     extensionPicture:
       "Партия на Chess.com, рядом с доской панель расширения: результаты соперника, дебюты, чем кончаются партии и время на ход",
     getExtension: "Установить расширение",
@@ -191,8 +192,8 @@ export default {
     filter_speed: "Контроль",
     filterAll: "Все",
     filterAnyEnding: "Любой исход",
-    filterBothSites: "Оба",
-    filterAnySpeed: "Любой",
+    filterBothSites: "Оба сайта",
+    filterAnySpeed: "Любой контроль",
     filter_lost: "Поражения",
     filter_won: "Победы",
     filter_drew: "Ничьи",
@@ -207,7 +208,7 @@ export default {
     speed_classical: "Классика",
     speed_untimed: "Без часов",
     sort: "Порядок",
-    sort_newest: "Сначала новые",
+    sort_newest: "По дате",
     sort_lessons: "Сначала полезные",
     row_won_checkmate: "Победа матом",
     row_won_resignation: "Соперник сдался",

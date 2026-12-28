@@ -39,8 +39,9 @@ export function App() {
   const isPlayerKnown = players.length > 0 || hasPlayers();
   const location = useLocation();
   const { hash } = location;
-  const isListWithoutPlayer = location.path === "/games" && !isPlayerKnown;
-  const path = isListWithoutPlayer ? "/" : location.path;
+  const address = location.path.replace(/(?<=.)\/$/, "");
+  const isListWithoutPlayer = address === "/games" && !isPlayerKnown;
+  const path = isListWithoutPlayer ? "/" : address;
   const boards = useBoards({ path, hash });
   const [chosen, setChosen] = useState(readLanguage);
   const code = isLanguage(chosen) ? chosen : detectLanguage();
