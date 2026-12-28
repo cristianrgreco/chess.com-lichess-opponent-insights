@@ -549,16 +549,21 @@
 
 @supports not (color: color-mix(in srgb, red, red)) {
   .ca_lichess {
-    --ca-lose: var(--c-bad, #c33);
+    --ca-lose: #cd5f58;
     --ca-draw: rgba(128, 128, 128, 0.75);
     --ca-draw-dark: rgba(128, 128, 128, 0.65);
     --ca-field: rgba(128, 128, 128, 0.18);
     --ca-field-soft: rgba(128, 128, 128, 0.08);
     --ca-button: #446c17;
+    --ca-bar: 204, 204, 204;
+  }
+
+  .light .ca_lichess {
+    --ca-lose: #ac423d;
+    --ca-bar: 31, 31, 31;
   }
 
   .ca_tile--shade {
-    background: var(--ca-ink);
-    opacity: calc(0.07 + var(--ca-shade) * 0.83);
+    background: rgba(var(--ca-bar), calc(0.07 + var(--ca-shade) * 0.83));
   }
 }

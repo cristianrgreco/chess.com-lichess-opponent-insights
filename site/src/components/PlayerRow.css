@@ -29,7 +29,7 @@
   width: 20px;
   height: 20px;
   background: currentcolor;
-  mask-size: contain;
+  mask: var(--picture) 0 0 / contain;
 }
 
 .player__material i + i {

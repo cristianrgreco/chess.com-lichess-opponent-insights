@@ -518,11 +518,14 @@
 }
 
 @supports not (color: color-mix(in srgb, red, red)) {
-  .ca_chesscom,
-  .light-mode .ca_chesscom {
-    --ca-lose: var(--color-icon-loss, #fa412d);
+  .ca_chesscom {
+    --ca-lose: #ec7764;
     --ca-draw: rgba(128, 128, 128, 0.75);
     --ca-draw-dark: rgba(128, 128, 128, 0.65);
+  }
+
+  .light-mode .ca_chesscom {
+    --ca-lose: #ce3d36;
   }
 
   .ca_chesscom::before {
