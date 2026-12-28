@@ -2,7 +2,7 @@
 
 Chess Game Insights, at chessgameinsights.com: it finds the turning point of the player's own finished games, and explains it. `README.md` says how each part works, so read what it says about the part you're changing. `DEPLOYING.md` says how it's hosted.
 
-- The user decided on 21 December 2026 that nothing is gated: a change is live as soon as it's merged, because everything can be tested locally first. So test it locally before asking to merge.
+- The user decided on 21 December 2026 that nothing is gated: a change is live as soon as it's merged, because everything can be tested locally first. So test it locally before asking to merge, and offer to open it for the user with the `try-website-in-brave` skill.
 - When the extension needs something new from the website, the website goes live first. The other way round, cards from older extensions keep linking here for days: see `insights/CLAUDE.md`.
 - The extension keeps its own name, because it's about opponents and the website is about the player's own games. The website's name leaves out Chess.com and Lichess, but its title and description say that it works with them, because that's what people search for.
 

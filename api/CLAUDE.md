@@ -45,7 +45,7 @@ Both sites limit how much we can ask for, and all our players share the API's ad
 - Lichess only works out what's in `stat` of `/perf` when someone signed in opens a player's page for that speed, and until then answers 0 for all of it, `count.all` included. Our request doesn't count (`computeIfNeeded` in `lila`). All 40 arena players that we asked for had it (27 December 2026).
 - A game counts for a player only when one side has their name. An archive can name them differently after they change it, and the game would otherwise count as one with black.
 - Lichess gives players a default rating, usually 1500, at speeds they've never played. Check the number of games before counting it as a rating.
-- When parsing data from the sites, such as opening names, try it on a few thousand real games from the public API as well as the recorded ones.
+- When parsing data from the sites, such as opening names, try it on a few thousand real games from the public API as well as the recorded ones. The `try-on-real-games` skill gets them, 50 or so for each player.
 
 ## Changing what it returns
 
