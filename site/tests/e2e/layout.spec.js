@@ -34,9 +34,8 @@ for (const { lang, locale, looked } of [
       await holdEngine(page);
       const { t } = createText(lang);
       await page.goto(addressOf(gameCalled("chesscom-031")));
-      await expect(page.locator("html")).toHaveAttribute("lang", lang);
       const step = page.locator(".reading__step");
-      await expect(step).toBeVisible();
+      await expect(step).toHaveText(t("readingMove", { move: 1, total: 20 }));
       await step.evaluate(
         (row, [ahead, count]) => {
           row.firstElementChild.textContent = ahead;

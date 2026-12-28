@@ -138,6 +138,7 @@ The website is meant to work from Chrome 109, the last one for Windows 7 and 8, 
 `README.md` says how they replay Stockfish's answers.
 
 - While a game is being read, the page has a board and an `h2` of its own. Wait with `isExplained` before measuring or reading those.
+- The row under the bar changes by itself until Stockfish has downloaded, even with `holdEngine`. Wait for "Move 1 of 20" before measuring or changing it. A fast computer hides this, and CI doesn't: slow the processor down (`Emulation.setCPUThrottlingRate`) to see it.
 - CI tries a failed test once more, so a green `Website browser tests` can hide a flaky one. Look for `flaky` in its log.
 - To look up real players, use the installed Chrome with a window (`channel: "chrome"`, `headless: false`), and block `**/report` on the live website. Lichess answers 404 to headless browsers and plain `curl` when they ask for a player's games, as if the player didn't exist, and Chess.com refuses headless browsers.
 
