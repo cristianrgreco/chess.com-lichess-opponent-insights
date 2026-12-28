@@ -13,11 +13,15 @@ export function parseGame(game, colour) {
   };
 }
 
+export function hasStarted(game) {
+  return Boolean(game.opening);
+}
+
 export function parseAccuracy(game, colour) {
   return game.players[colour]?.analysis?.accuracy;
 }
 
-function parseResult({ winner }, colour) {
+export function parseResult({ winner }, colour) {
   if (!winner) {
     return "draw";
   }

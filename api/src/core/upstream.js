@@ -12,6 +12,7 @@ export class UpstreamError extends Error {
 export const timeouts = {
   requestMs: 10_000,
   lichessGameExportMs: 15_000,
+  lichessStatsMs: 3_000,
   lichessAnalysedGamesMs: 3_000,
   chesscomStatsMs: 3_000,
   chesscomGamesMs: 10_000,
@@ -28,6 +29,10 @@ export function withDeadline(fn) {
 
 export function isTimeout(err) {
   return err?.name === "TimeoutError" || (err instanceof UpstreamError && err.status === 504);
+}
+
+export function shouldStopAsking(err) {
+  return isTimeout(err) || (err instanceof UpstreamError && err.status === 429);
 }
 
 export async function fetchFromUpstream(platform, url, { timeoutMs = timeouts.requestMs, ...options } = {}) {
