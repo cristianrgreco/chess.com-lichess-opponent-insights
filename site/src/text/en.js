@@ -169,7 +169,7 @@ export default {
     filter_site: "Site",
     filter_speed: "Speed",
     filterAll: "All",
-    filterAnyEnding: "Any",
+    filterAnyEnding: "Any ending",
     filterBothSites: "Both sites",
     filterAnySpeed: "Any speed",
     filter_lost: "Lost",

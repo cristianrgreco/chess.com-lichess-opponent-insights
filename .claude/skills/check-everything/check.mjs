@@ -36,7 +36,9 @@ const states = readdirSync(pictures)
   .map((name) => JSON.parse(readFileSync(path.join(pictures, name), "utf8")));
 reportProblems(states);
 await drawSheets(states, folder);
-console.log(`\n${states.length} pictures are in ${pictures}, and together on the sheets in ${path.join(folder, "sheets")}.`);
+console.log(
+  `\n${states.length} pictures are in ${pictures}, and together on the sheets in ${path.join(folder, "sheets")}.`,
+);
 if (codes.some(Boolean)) console.log("Some states failed: see above. Nobody has looked at those.");
 process.exit(codes.some(Boolean) ? 1 : 0);
 
@@ -49,7 +51,7 @@ function visitEveryState(product) {
     folder,
     isQuick: options.quick,
     build: version.extension,
-    address: server && `http://localhost:${server.port}`,
+    address: server ? `http://localhost:${server.port}` : undefined,
   };
   const only = options.only ? ["--grep", options.only] : [];
   const run = spawn(process.execPath, [playwright, "test", "--config", config, ...only], {

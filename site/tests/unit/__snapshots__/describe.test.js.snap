@@ -442,7 +442,7 @@ chesscom-054
   Your move took 1 second.
   Before each move, look at every check and capture you have.
   After 10 moves you were level.
-  21.Rd1 puts your rook where the rook can take it.
+  21.Rd1 puts your rook where their rook can take it.
   They missed 21…⁠Rxd1+, which wins a bishop within 2 moves.
   29…⁠e5+ let their advantage go, and the game was level again.
   31.Bc6 allows 31…⁠f5, which wins a pawn within 2 moves.
@@ -1266,8 +1266,8 @@ chesscom-054
   Ваш ход занял 1 секунду.
   Перед каждым ходом смотрите на все свои шахи и взятия.
   После 10 ходов позиция была равной.
-  21.Rd1 ставит вашу ладью под удар ладьи.
-  Соперник не заметил 21…⁠Rxd1+, что выигрывает слона в течение 2 ходов.
+  21.Rd1 ставит вашу ладью под удар ладьи соперника.
+  Соперник не заметил 21…⁠Rxd1+: этот ход выигрывает слона в течение 2 ходов.
   29…⁠e5+ упускает преимущество соперника: игра снова равна.
   31.Bc6 допускает 31…⁠f5, и соперник в течение 2 ходов выигрывает пешку.
   Соперник не заметил 31…⁠f5: этот ход выигрывает пешку в течение 2 ходов.

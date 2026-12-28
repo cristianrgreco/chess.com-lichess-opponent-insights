@@ -37,7 +37,7 @@ export default {
   testMatch: `${product}.spec.mjs`,
   outputDir: `${folder}/results-${product}`,
   fullyParallel: true,
-  workers: 4,
+  workers: 3,
   timeout: 120_000,
   expect: { timeout: 45_000 },
   reporter: "line",

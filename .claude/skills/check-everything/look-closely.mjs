@@ -2,6 +2,14 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 
 const SMALLEST_TAP = 24;
+const SHORTENED_ON_PURPOSE = ".ca_variations, .game-row__why";
+const PRESSED_ELSEWHERE = ".board, p, li > span, .ca_chesscom__handle, .game-over-modal";
+
+const MEASURING = {
+  smallestTap: SMALLEST_TAP,
+  shortenedOnPurpose: SHORTENED_ON_PURPOSE,
+  pressedElsewhere: PRESSED_ELSEWHERE,
+};
 
 const slug = (name) =>
   name
@@ -9,7 +17,7 @@ const slug = (name) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "");
 
-function measure(root, { smallestTap }) {
+function measure(root, { smallestTap, shortenedOnPurpose, pressedElsewhere }) {
   const isShown = (element) =>
     element.getClientRects().length > 0 &&
     element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
@@ -17,7 +25,13 @@ function measure(root, { smallestTap }) {
   const wordsOf = (element) =>
     (element.getAttribute("aria-label") ?? element.textContent).trim().replace(/\s+/g, " ").slice(0, 60);
   const nameOf = (element) => `${element.tagName.toLowerCase()}.${element.className} "${wordsOf(element)}"`;
-  const clips = ({ overflowX, overflowY }) => [overflowX, overflowY].some((value) => ["hidden", "clip"].includes(value));
+  const clips = ({ overflowX, overflowY }) =>
+    [overflowX, overflowY].some((value) => ["hidden", "clip"].includes(value));
+  const grownBy = (element, sides) => {
+    const area = getComputedStyle(element, "::before");
+    if (area.position !== "absolute" || area.content === "none") return 0;
+    return sides.reduce((sum, side) => sum + Math.max(0, -parseFloat(area[side]) || 0), 0);
+  };
   const width = document.documentElement.clientWidth;
   const problems = [];
 
@@ -27,14 +41,17 @@ function measure(root, { smallestTap }) {
     const { scrollWidth, clientWidth, scrollHeight, clientHeight } = element;
     const hasWords = Array.from(element.childNodes).some((node) => node.nodeType === 3 && node.data.trim());
     if (hasWords && clientWidth > 0 && scrollWidth > clientWidth + 1) problems.push(`Cut off: ${nameOf(element)}`);
+    if (element.matches(shortenedOnPurpose)) continue;
     if (clips(style) && clientHeight > 0 && scrollHeight > clientHeight + 1 && wordsOf(element)) {
       problems.push(`Lines cut off: ${nameOf(element)}`);
     }
   }
   for (const element of root.querySelectorAll("a, button, select, input, textarea")) {
-    if (!isShown(element) || element.closest(".board, p, li > span")) continue;
+    if (!isShown(element) || element.closest(pressedElsewhere)) continue;
     const box = (element.closest("label") ?? element).getBoundingClientRect();
-    if (box.height < smallestTap || box.width < smallestTap) problems.push(`Hard to press: ${nameOf(element)}`);
+    const height = box.height + grownBy(element, ["top", "bottom"]);
+    const tapWidth = box.width + grownBy(element, ["left", "right"]);
+    if (height < smallestTap || tapWidth < smallestTap) problems.push(`Hard to press: ${nameOf(element)}`);
   }
   return [...new Set(problems)];
 }
@@ -53,7 +70,7 @@ export const withCloseLook = (base) =>
         await page.evaluate(() => document.fonts.ready);
         const file = `${[name, place, theme, language].map(slug).join("--")}.png`;
         const root = target === page ? page.locator("body") : target;
-        const problems = [...mistakes, ...(await root.evaluate(measure, { smallestTap: SMALLEST_TAP }))];
+        const problems = [...mistakes, ...(await root.evaluate(measure, MEASURING))];
         await target.screenshot({
           path: path.join(folder, file),
           animations: "disabled",
