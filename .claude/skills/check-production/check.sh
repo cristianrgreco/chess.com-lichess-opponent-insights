@@ -65,7 +65,8 @@ show "Slowest responses to real players" "request, when, site, speed, status, ms
   | stats earliest(@timestamp) as t, earliest(platform) as site, earliest(player) as who, earliest(type) as game_type, max(status) as code, max(ms) as duration by @requestId
   | filter not (who =~ $test_players)
   | sort duration desc
-  | display @requestId, t, site, game_type, code, duration
+  | fields fromMillis(t) as at
+  | display @requestId, at, site, game_type, code, duration
   | limit 10"
 show "Requests to Chess.com and Lichess" "a timeout counts as the time when we gave up; games/2 is a month of Chess.com games; with the live tests" \
   'filter @message like /answered \d+ in|timed out after/

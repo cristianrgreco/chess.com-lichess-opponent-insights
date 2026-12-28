@@ -9,7 +9,7 @@ What you find stays in the conversation. The logs hold players' usernames and th
 
 ## Run the check
 
-`check.sh <start> [end]` in this folder gathers everything at once: the releases, the version in the store, the live tests, the deploys, the metrics for each day, and the queries on the API's logs. Start with it, and only write a query of your own for what it leaves open. Times are ISO 8601 in UTC, such as `2026-12-09T20:30:00Z`. "AWS" below says how to give it the key.
+`check.sh <start> [end]` in this folder gathers everything in about 10 seconds: the releases, the version in the store, the live tests, the deploys, the metrics for each day, and the queries on the API's logs. Start with it, and only write a query of your own for what it leaves open. Times are ISO 8601 in UTC, such as `2026-12-09T20:30:00Z`. "AWS" below says how to give it the key.
 
 Start from the deploy or release that you're checking. If a change might matter, run it again for the window before, rather than comparing whole days.
 
