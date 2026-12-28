@@ -1,6 +1,6 @@
 import { decodeGame } from "@insights/handoff.js";
 import { findHook } from "@insights/hook.js";
-import { createFactCard, createHookCard } from "@/postgame/create-card.js";
+import { createFactCard, createHookCard, createSettledCard } from "@/postgame/create-card.js";
 import { readGame } from "@/postgame/read-game.js";
 import { FINISHED_GAMES, finishedGame, toLichessExport } from "../../finished-games.js";
 
@@ -62,6 +62,39 @@ test.each(FINISHED_GAMES.map((game) => [game.kind, game]))(
     }
   },
 );
+
+describe("without waiting for Stockfish", () => {
+  const MISSED_BY_THE_OPPONENT = 26;
+  const settledKind = (request) => createSettledCard(readGame(request))?.hook.kind ?? null;
+  const theirChance = toChesscomRequest(finishedGame("theyMissedMate"));
+  const afterTheirChance = {
+    ...theirChance,
+    moves: theirChance.moves.slice(0, 2 * MISSED_BY_THE_OPPONENT),
+    clocks: theirChance.clocks.slice(0, 2 * MISSED_BY_THE_OPPONENT),
+    ending: "resignation",
+  };
+
+  test.each(FINISHED_GAMES.map((game) => [game.kind, game]))(
+    "decides nothing about %s but your missed mate",
+    (kind, game) => {
+      expect(settledKind(toLichessRequest(game))).toEqual(kind === "missedMate" ? kind : null);
+    },
+  );
+
+  test.each([
+    ["won", "theyMissedMate"],
+    ["drew", "theyMissedMate"],
+    ["lost", null],
+  ])("tells a player who %s about the mate that the opponent missed: %s", (result, kind) => {
+    expect(settledKind({ ...afterTheirChance, result })).toEqual(kind);
+  });
+
+  test("shows the card that Stockfish's answer would have given", () => {
+    const request = toLichessRequest(finishedGame("missedMate"));
+
+    expect(createSettledCard(readGame(request))).toEqual(createCheckedCard(request));
+  });
+});
 
 test("works without clocks", () => {
   const request = { ...toChesscomRequest(finishedGame("whereTurned")), clocks: [] };

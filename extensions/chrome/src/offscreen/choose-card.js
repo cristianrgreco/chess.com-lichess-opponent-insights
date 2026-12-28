@@ -8,12 +8,10 @@ const CLEARLY_BETTER = 15;
 const STILL_FINE = 50;
 const TELLING_WITHOUT_A_TURN = ["closeWin", "closeLoss", "hugeThink", "resignedWithTime", "theyThoughtThenLost"];
 
-function isHookWorthShowing(game, analysis) {
+function isHookWorthShowing(analysis) {
   const { hook, chances, story } = analysis;
   if (!hook) return false;
   const { kind, ply, chance } = hook;
-  if (kind === "missedMate") return true;
-  if (kind === "theyMissedMate") return game.result !== "lost";
   if (kind === "missedPiece") return isBigEnough(chance - chances[ply + 1], ply, analysis);
   if (kind === "theyMissedPiece") return isBigEnough(chances[ply + 1] - chance, ply, analysis);
   if (kind === "clockRanOutAhead") return chances.at(-1) >= STILL_FINE;
@@ -27,7 +25,7 @@ function isBigEnough(gain, ply, analysis) {
 }
 
 export function chooseCard(game, analysis, language) {
-  if (isHookWorthShowing(game, analysis)) return createHookCard(game, analysis.hook);
+  if (isHookWorthShowing(analysis)) return createHookCard(game, analysis.hook);
   const text = createText(language);
   const turn = turnOf(analysis);
   const [reason] = describeDecision(text, game, analysis).sentences;

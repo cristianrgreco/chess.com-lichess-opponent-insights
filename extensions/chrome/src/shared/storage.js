@@ -8,6 +8,14 @@ export async function readStored(area, key, fallback) {
   }
 }
 
+export async function forget(area, key) {
+  try {
+    await chrome.storage[area].remove(key);
+  } catch (err) {
+    console.log(`Couldn't forget ${key}`, err);
+  }
+}
+
 export async function store(area, key, value) {
   try {
     await chrome.storage[area].set({ [key]: value });

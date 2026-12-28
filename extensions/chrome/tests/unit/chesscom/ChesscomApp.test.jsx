@@ -1,9 +1,8 @@
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import ChesscomApp from "@/chesscom/ChesscomApp.jsx";
 import * as api from "@/shared/api.js";
 import { createAnalytics, createAnalyticsWithoutGames, createOpening } from "../../analytics.js";
-import { createStorageArea } from "../chrome-storage.js";
 
 vi.mock("@/shared/api", () => ({
   fetchUserAnalytics: vi.fn(),
@@ -12,12 +11,8 @@ vi.mock("@/shared/api", () => ({
 const gameInfo = { user: "me", opponent: "opponent", opponentColour: "white", gameType: "blitz" };
 const NO_RATINGS = { lowestRating: null, highestRating: null, highestRatingDateTime: null, currentRating: null };
 const NO_STREAK = { currentLosingStreak: null, currentWinningStreak: null, tilt: false };
-const { i18n } = chrome;
-let storage;
 
 beforeEach(() => {
-  storage = createStorageArea();
-  vi.stubGlobal("chrome", { i18n, storage: { local: storage } });
   api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
 });
 
@@ -27,7 +22,7 @@ const handle = () => document.querySelector(".ca_chesscom__handle");
 const clickHandle = () => act(async () => handle().click());
 
 async function renderApp(props) {
-  render(<ChesscomApp gameInfo={gameInfo} {...props} />);
+  render(<ChesscomApp gameInfo={gameInfo} savedOpen saveOpen={() => {}} {...props} />);
   await act(async () => {});
 }
 
@@ -269,45 +264,12 @@ describe("opening and closing", () => {
     expect(isOpen()).toEqual(true);
   });
 
-  test("stays closed on the next page if it was closed", async () => {
-    await renderApp();
-    await clickHandle();
-    expect(isOpen()).toEqual(false);
-
-    cleanup();
-    await renderApp();
+  test("stays closed, with the results on its handle, if it was closed before", async () => {
+    await renderApp({ savedOpen: false });
 
     expect(isOpen()).toEqual(false);
     expect(handle()).toHaveAccessibleName("Show insights about opponent");
     expect(document.querySelector(".ca_chesscom__handle-file .ca_square--win")).toBeInTheDocument();
-  });
-
-  test("opens on the next page if it was opened again", async () => {
-    await renderApp();
-    await clickHandle();
-    await clickHandle();
-
-    cleanup();
-    await renderApp();
-
-    expect(isOpen()).toEqual(true);
-  });
-
-  test("stays closed until it knows whether it was closed before", async () => {
-    storage.get = () => new Promise(() => {});
-    await renderApp();
-
-    expect(isOpen()).toEqual(false);
-  });
-
-  test("opens and closes when the browser's storage isn't available", async () => {
-    vi.stubGlobal("chrome", { i18n });
-    await renderApp();
-    expect(isOpen()).toEqual(true);
-
-    await clickHandle();
-
-    expect(isOpen()).toEqual(false);
   });
 
   test("describes the handle and takes the closed panel out of reach", async () => {

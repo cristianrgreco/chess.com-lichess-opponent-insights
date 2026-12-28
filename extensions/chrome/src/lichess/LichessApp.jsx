@@ -23,7 +23,6 @@ import { locale, t } from "@/shared/i18n.js";
 import { findInsights } from "@/shared/insights.js";
 import { summarise } from "@/shared/summary.js";
 
-const PANEL_LABEL = t("panelLabel");
 const POSTGAME = { key: "POSTGAME", label: t("postgame") };
 const ROOM_FOR_FIVE_NAMES = 250;
 const SIGN_IN_HEIGHT = 284;
@@ -31,13 +30,13 @@ const SLIM_SIGN_IN_HEIGHT = 300;
 const PREVIEW_TOP = 106;
 const SIGNED_OUT = new Set([CONNECTION.connect, CONNECTION.waiting, CONNECTION.refused, CONNECTION.expired]);
 
-export default function LichessApp({ gameInfo }) {
-  const [chosenTab, chooseTab] = useSavedTab();
+export default function LichessApp({ gameInfo, savedConnection, savedTab }) {
+  const [chosenTab, chooseTab] = useSavedTab(savedTab);
   const [leftPostgame, setLeftPostgame] = useState(false);
   const [viewRef, width] = useWidth();
   const panelId = useId();
 
-  const { connection, accessToken, connect, expire } = useLichessAuth({ user: gameInfo.user });
+  const { connection, accessToken, connect, expire } = useLichessAuth({ user: gameInfo.user, savedConnection });
   const { userAnalytics, failed, retry } = useUserAnalyticsData({
     platform: "lichess",
     gameInfo,
@@ -75,7 +74,7 @@ export default function LichessApp({ gameInfo }) {
   return (
     <section
       className={classOf({ slim: isSlim(width), postgame: showsPostgame })}
-      aria-label={PANEL_LABEL}
+      aria-label={t("panelLabel")}
       lang={locale}
     >
       {!signedOut && <Tabs tabs={tabs} currentTab={currentTab} onChange={changeTab} panelId={panelId} />}

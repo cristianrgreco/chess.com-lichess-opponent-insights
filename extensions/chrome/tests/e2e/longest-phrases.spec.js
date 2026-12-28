@@ -486,9 +486,13 @@ for (const extensionLanguage of LANGUAGES) {
 
 async function holdAnalysis(serviceWorker) {
   await serviceWorker.evaluate(() => {
-    chrome.runtime.sendMessage = ({ payload }) => {
+    chrome.runtime.sendMessage = ({ payload: { page } }) => {
       self.tellProgress = (progress) =>
-        chrome.tabs.sendMessage(payload.tabId, { action: "POSTGAME_PROGRESS", ...progress });
+        chrome.tabs.sendMessage(
+          page.tabId,
+          { action: "POSTGAME_PROGRESS", ...progress },
+          { documentId: page.documentId },
+        );
       return new Promise(() => {});
     };
   });

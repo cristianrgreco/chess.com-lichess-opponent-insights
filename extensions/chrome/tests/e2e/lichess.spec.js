@@ -410,11 +410,7 @@ test.describe("when connected", () => {
 
   test("asks to reconnect when Lichess rejects the access token", async ({ page, api, serviceWorker }) => {
     api.userAnalytics = { status: 401, body: { message: "Unauthorised" } };
-    const release = api.hold();
     await page.goto(LICHESS_GAME_URL);
-    await expect.poll(() => api.requestsTo("/user-analytics")).toHaveLength(1);
-    await stopBackgroundWorker(page);
-    release();
 
     const panel = page.locator(".ca_lichess");
     await expect(panel.getByRole("button", { name: "Reconnect with Lichess" })).toBeVisible();

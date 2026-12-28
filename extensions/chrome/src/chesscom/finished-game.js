@@ -12,12 +12,19 @@ const ENDINGS = {
 };
 
 export const getChesscomGameId = (location) => location.pathname.match(/(\d+)\/?$/)?.[1] ?? null;
-export const isChesscomGameOver = (document) => Boolean(readBoard(document)?.finished);
+export const identifyFinishedGame = (document) => identify(readBoard(document));
 
-export function readFinishedChesscomGame(document, location) {
+export function numberFinishedGame(last, { id, game }) {
+  if (game === null) return null;
+  if (last === null) return { id, game };
+  if (id !== last.id) return game === last.game ? last : { id, game };
+  const hasOnlySettled = game.startsWith(last.game) || last.game.startsWith(game);
+  return hasOnlySettled ? { id, game } : last;
+}
+
+export function readFinishedChesscomGame(document, { id, game }) {
   const board = readBoard(document);
-  const id = getChesscomGameId(location);
-  if (!board?.finished || !board.isYourGame || id === null) return null;
+  if (!board?.finished || !board.isYourGame || identify(board) !== game) return null;
 
   const { you, opponent } = board;
   const { result: score, ...played } = board.finished;
@@ -34,6 +41,13 @@ export function readFinishedChesscomGame(document, location) {
     ...played,
     finalClock,
   };
+}
+
+function identify(board) {
+  if (!board?.finished) return null;
+  const { you, opponent, finished } = board;
+  const [white, black] = you.side === "white" ? [you, opponent] : [opponent, you];
+  return [white.name, black.name, ...finished.moves].join(" ");
 }
 
 const withoutSide = ({ name, rating }) => ({ name, rating });

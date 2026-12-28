@@ -11,7 +11,7 @@ vi.mock("@/chesscom/hooks/usePostgameCard.js", () => ({ default: vi.fn() }));
 
 const GAME = { opponent: "opponent", opponentColour: "white", gameType: "blitz" };
 const { i18n } = chrome;
-let storage;
+let savedOpen;
 let view;
 
 const createCard = (title) => ({
@@ -25,18 +25,17 @@ const createCard = (title) => ({
 });
 
 beforeEach(() => {
-  storage = createStorageArea();
   vi.stubGlobal("chrome", {
     i18n,
     runtime: { onMessage: { addListener: vi.fn(), removeListener: vi.fn() } },
-    storage: { local: storage, sync: createStorageArea() },
+    storage: { sync: createStorageArea() },
   });
   api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
 });
 
 async function show(card) {
   usePostgameCard.mockReturnValue(card);
-  const app = <ChesscomApp gameInfo={GAME} />;
+  const app = <ChesscomApp gameInfo={GAME} savedOpen={savedOpen} saveOpen={() => {}} />;
   if (view) view.rerender(app);
   else view = render(app);
   await act(async () => {});
@@ -44,7 +43,7 @@ async function show(card) {
 
 async function playWith({ panelOpen }, card) {
   view = null;
-  await storage.set({ chesscomPanelOpen: panelOpen });
+  savedOpen = panelOpen;
   await show(null);
   await show(card);
 }
