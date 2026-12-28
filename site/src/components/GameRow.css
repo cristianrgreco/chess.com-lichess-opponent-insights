@@ -140,6 +140,10 @@
   color: var(--faint);
 }
 
+.game-row:hover .game-row__status--waiting {
+  color: inherit;
+}
+
 .game-row__status-icon {
   flex: none;
   width: 12px;

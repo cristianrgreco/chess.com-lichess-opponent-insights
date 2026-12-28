@@ -86,7 +86,11 @@ export function App() {
               <img src="/logo.png" alt="" width="32" height="32" />
               {t("name")}
             </Link>
-            {isPlayerKnown && <nav>{path !== "/games" && <Link href={gamesAddress()}>{t("yourGames")}</Link>}</nav>}
+            {isPlayerKnown && path !== "/games" && (
+              <nav>
+                <Link href={gamesAddress()}>{t("yourGames")}</Link>
+              </nav>
+            )}
           </header>
           <OpenPage />
           <main ref={main}>

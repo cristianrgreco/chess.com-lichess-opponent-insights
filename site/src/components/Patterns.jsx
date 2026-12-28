@@ -25,7 +25,7 @@ export function PatternsOutline() {
       <div className="patterns__heading">
         <h2>{t("patterns")}</h2>
         <span className="blank patterns__blank-button" aria-hidden="true">
-          {t("practice")}
+          <span className="blank-text">{t("practice")}</span>
         </span>
       </div>
       <ul aria-hidden="true">

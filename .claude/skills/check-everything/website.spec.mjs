@@ -259,11 +259,13 @@ test("A game, was this useful", async ({ page, see, openGame, press, t }) => {
   await see("answered");
 });
 
-test("Replaying mistakes", async ({ page, see, press }) => {
+test("Replaying mistakes", async ({ page, see, press, t }) => {
   await showChesscomGames(page, ["chesscom-031", "chesscom-014", "chesscom-003"]);
   await rememberPlayer(page);
   await page.goto("/practice");
   await expect(boardOf(page)).toBeVisible();
+  await see("looking for positions");
+  await expect(page.getByRole("button", { name: t("showMe") })).toBeVisible();
   await see("your turn");
   await press("showMe");
   await see("shown");
