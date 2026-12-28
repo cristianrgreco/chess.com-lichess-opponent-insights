@@ -72,7 +72,9 @@ export function describeReason(text, game, moment, level, { isRevealed = false }
     move,
     best: reason.best && nameMove(ply, reason.best),
     reply: reason.reply && nameMove(ply + 1, reason.reply),
-    ...("gain" in reason && { trade: reason.gain ? language.trade(reason) : t("material") }),
+    ...("gain" in reason && {
+      trade: reason.gain ? language.trade(reason, { isPlain: isPlain(level) }) : t("material"),
+    }),
     ...(reason.within && { within: language.within(reason.within) }),
     ...(reason.targets && { targets: language.targets(reason.targets, mine) }),
     ...(reason.moves && { movesCount: language.countMoves(reason.moves) }),
@@ -121,10 +123,10 @@ export function formatMoves(start, moves) {
 }
 
 export function describeChance({ t }, chance) {
-  if (chance >= 75) return t("winning");
+  if (chance >= 70) return t("winning");
   if (chance >= 60) return t("better");
   if (chance > 40) return t("even");
-  return t(chance > 25 ? "worse" : "losing");
+  return t(chance > 30 ? "worse" : "losing");
 }
 
 export function describeSwing(text, { before, after }, level) {
@@ -233,8 +235,8 @@ function describeLostOnTime(text, game, { chances }) {
       .toSorted((a, b) => a.ply - b.ply);
     sentences.push(
       t("threeThinks", {
-        seconds: round(thinks.reduce((total, { spent }) => total + spent, 0)),
-        initial: game.initial,
+        spent: formatClock(round(thinks.reduce((total, { spent }) => total + spent, 0))),
+        initial: formatClock(game.initial),
         moves: thinks.map(({ ply }) => moveName(game, ply)).join(", "),
       }),
     );
@@ -398,7 +400,7 @@ export function describeOpening({ t }, { moves }, { chances }) {
   if (moves.length < SHORTEST_WITH_OPENING) return null;
   const chance = chances[OPENING_PLIES];
   if (chance >= 70) return t("openingWellAhead");
-  if (chance >= 57) return t("openingAhead");
-  if (chance > 43) return t("openingLevel");
+  if (chance >= 60) return t("openingAhead");
+  if (chance > 40) return t("openingLevel");
   return t(chance > 30 ? "openingBehind" : "openingWellBehind");
 }

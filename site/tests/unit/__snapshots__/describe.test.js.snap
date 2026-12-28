@@ -3,13 +3,13 @@
 exports[`in en > reads well 1`] = `
 "chesscom-000
   You resigned as Black.
-  Level until move 14
+  It came down to move 14
   Move 14 decided it
   Even to losing
   They were already threatening cxd6, which wins a pawn. 14…⁠O-⁠O didn’t stop it.
   Your move took 2 seconds.
   After each of their moves, ask what they want to do next.
-  After 10 moves you were a little worse.
+  After 10 moves you were level.
   They were already threatening cxd6, which wins a pawn. 14…⁠O-⁠O didn’t stop it.
   They missed 17.Bb3, which wins material within 2 moves.
 
@@ -57,7 +57,7 @@ chesscom-004
   Move 15 was the turning point
   Losing to winning
   They put their bishop on c3, where your knight could take it.
-  You found it.
+  You found the best answer.
   It took you 2 seconds.
   You got away with 8.Be2. Try the move again, and compare the two on the board.
   After 10 moves you were well behind.
@@ -77,15 +77,15 @@ chesscom-006
   You won by checkmate as White.
   In control from move 30
   You took your chance on move 30
-  Worse to winning
-  Their 30…⁠Kh6 allows 31.Bf4+, which wins the exchange within 2 moves.
-  You found it.
+  Losing to winning
+  Their 30…⁠Kh6 allows 31.Bf4+, which wins a rook for a bishop within 2 moves.
+  You found the best answer.
   It took you 6 seconds.
   You got away with 27.c3. After each of their moves, ask what they want to do next.
   After 10 moves you were well ahead.
   Their 2…⁠Bc5 allows 3.Qxe5+, which attacks their king and bishop at the same time.
   They were about to take your bishop, and you didn’t stop it.
-  Their 30…⁠Kh6 allows 31.Bf4+, which wins the exchange within 2 moves.
+  Their 30…⁠Kh6 allows 31.Bf4+, which wins a rook for a bishop within 2 moves.
 
 chesscom-007
   You won on time as Black.
@@ -106,7 +106,7 @@ chesscom-008
   Move 20 was the turning point
   Losing to winning
   Their move let you checkmate them in 2 moves.
-  You found it.
+  You found the best answer.
   It took you 3 seconds.
   You kept playing from a losing position. It paid off here.
   After 10 moves you were level.
@@ -131,7 +131,7 @@ chesscom-010
   Move 23 was the turning point
   Losing to even
   23.Bxb5 didn’t deal with your threat, Bxa3.
-  You found it.
+  You found the best answer.
   It took you 17 seconds.
   You got away with 12…⁠Rxd8. It took you 1 second, with 8:11 left. Before a move like this, look twice.
   After 10 moves you were well behind.
@@ -157,7 +157,7 @@ chesscom-012
   Move 30 was the turning point
   Losing to winning
   Their move let you checkmate them straight away.
-  You found it.
+  You found the best answer.
   It took you 2 seconds.
   You got away with 29.Qg5. It took you 4 seconds, with 1:50 left. Before a move like this, look twice.
   After 10 moves you were well behind.
@@ -172,7 +172,7 @@ chesscom-013
   Even to losing
   35…⁠Re5 let them checkmate you in 7 moves.
   Your move took 13 seconds.
-  When your king is short of cover, check their checks first.
+  When your king is short of cover, look at their checks first.
   After 10 moves you were level.
   35…⁠Re5 let them checkmate you in 7 moves.
 
@@ -180,7 +180,7 @@ chesscom-014
   You resigned as Black.
   It came down to move 15
   Move 15 decided it
-  Even to worse
+  Even to losing
   You could have won a pawn within 2 moves. You played 15…⁠Bh6.
   Your move took 3 seconds.
   Before each move, look at what you could attack next.
@@ -195,7 +195,7 @@ chesscom-017
   You took your chance on move 17
   Even to winning
   You were already threatening Ne4, which wins a bishop for a pawn. 17…⁠Rf3 didn’t stop it.
-  You found it.
+  You found the best answer.
   It took you 15 seconds.
   You took over and kept it. Nothing big to fix here.
   After 10 moves you were a little better.
@@ -208,7 +208,7 @@ chesscom-021
   You took your chance on move 15
   Even to winning
   Their move let you checkmate them straight away.
-  You found it.
+  You found the best answer.
   It took you 4 seconds.
   You got away with 15.c4. Before each move, look at every check and capture they have.
   After 10 moves you were well ahead.
@@ -274,7 +274,7 @@ chesscom-031
   9…⁠Bxc2 was their slip, and a chance for you.
   Their 10…⁠O-⁠O-⁠O let you win a pawn at once.
   You could have won a pawn at once. You played 11.Re1.
-  13.Qa4 puts your queen where the bishop can take it.
+  13.Qa4 puts your queen where their bishop can take it.
   You were already threatening their bishop, and 13…⁠Nf6 didn’t stop it.
   They were already threatening Bxa4, taking your queen. 14.Nb5 didn’t stop it.
 
@@ -282,7 +282,7 @@ chesscom-033
   You resigned as Black.
   You were winning until move 14
   Move 14 decided it
-  Better to losing
+  Winning to losing
   They were already threatening Bg5+, which wins a queen. 14…⁠d6 didn’t stop it.
   Your move took 4 seconds.
   After each of their moves, ask what they want to do next.
@@ -299,7 +299,7 @@ chesscom-034
   They were already threatening Qxb1+, taking your rook. 21.Qa5 didn’t stop it.
   Your move took 3 seconds.
   After each of their moves, ask what they want to do next.
-  After 10 moves you were a little better.
+  After 10 moves you were level.
   15…⁠c5 was their slip, and a chance for you.
   Their 16…⁠Na4 let you win a knight within 2 moves.
   You could have won a knight within 2 moves. You played 17.Bc3.
@@ -343,7 +343,7 @@ chesscom-037
   You took your chance on move 10
   66% to 90%
   Their 10…⁠Be6 allows 11.d5, which attacks their knight and bishop at the same time.
-  You found it.
+  You found the best answer.
   It took you 2 seconds.
   After that you never dropped below 69%.
   You got away with 12.Qd4. Before each move, look at every check and capture you have.
@@ -391,11 +391,11 @@ chesscom-047
   94% when time ran out
   You were +4 in material when your clock ran out on move 40.
   They had less than a second left.
-  Three moves took 15 of your 60 seconds: 20.Rd3, 24.Rd6, 25.Ne2.
+  Three moves took 0:15 of your 1:00 (20.Rd3, 24.Rd6, 25.Ne2).
   When your time is low, play the simplest safe move you see.
   After 10 moves you were well ahead.
   Their 2…⁠Nc6 puts the knight where your pawn can take it.
-  24.Rd6 leaves your knight on c3, and the bishop can take it.
+  24.Rd6 leaves your knight on c3, and their bishop can take it.
   They missed 24…⁠Bxc3, which wins your knight.
   30.Kh2 allows 30…⁠Be5+, which attacks your king and rook at the same time.
   They missed 30…⁠Be5+, which wins material within 3 moves.
@@ -406,7 +406,7 @@ chesscom-048
   Move 29 was the turning point
   11% to 50%
   Their 29…⁠Qxc2 lets you save the game with endless checks, starting with 30.Qb6+.
-  You found it.
+  You found the best answer.
   It took you 1 second.
   11.Bg5 got you into trouble first. It took you 4 seconds, with 2:30 left. Before a move like this, look twice.
   After 10 moves you were a little better.
@@ -424,7 +424,7 @@ chesscom-053
   You took your chance on move 11
   68% to 89%
   Their 11.Ne2 allows 11…⁠fxe4, which attacks their queen and bishop at the same time.
-  You found it.
+  You found the best answer.
   It took you 5 seconds.
   After that you never dropped below 80%.
   You spotted a move that attacks two pieces at once. Keep looking for those.
@@ -442,7 +442,7 @@ chesscom-054
   Your move took 1 second.
   Before each move, look at every check and capture you have.
   After 10 moves you were level.
-  21.Rd1 puts your rook where the rook can take it.
+  21.Rd1 puts your rook where their rook can take it.
   They missed 21…⁠Rxd1+, which wins your rook.
   29…⁠e5+ let their advantage go, and the game was level again.
   31.Bc6 allows 31…⁠f5, which wins a pawn within 2 moves.
@@ -472,7 +472,7 @@ chesscom-062
   84% to 50%
   29.Rff7 lets them save the game with endless checks, starting with 29…⁠Qe1+.
   Your move took 3 seconds.
-  When your king is short of cover, check their checks first.
+  When your king is short of cover, look at their checks first.
   After 10 moves you were well ahead.
   9.Bg5 let your advantage go, and the game was level again.
   Their 9…⁠Bg4 let you win a pawn at once.
@@ -484,21 +484,21 @@ chesscom-062
 
 chesscom-071
   You resigned as White.
-  Level until move 8
+  It came down to move 8
   Move 8 decided it
   43% to 9%
-  8.Nc3 puts your knight where the knight can take it.
+  8.Nc3 puts your knight where their knight can take it.
   Your move took 10 seconds.
   Before you let go of a piece, check what their pieces can take.
   6.Qe2 was a slip. The best answer to it was 6…⁠d3.
   6…⁠Nd5 was their slip, and you found the best answer, 7.cxd4.
-  8.Nc3 puts your knight where the knight can take it.
+  8.Nc3 puts your knight where their knight can take it.
 
 chesscom-073
   You resigned as Black.
   No single move lost this one
   It slipped a little at a time
-  You went from 47% on move 2 to 23% on move 7 and 8% on move 11.
+  Your chances went from 47% on move 2 to 23% on move 7 and 8% on move 11.
   You played at 90% accuracy, and they played at 96%.
   No single move lost this one. Find where your chances start to drop, and compare your move there.
   After 10 moves you were well behind.
@@ -511,7 +511,7 @@ chesscom-076
   50% to 2%
   48.Qg2 allows 48…⁠Rxg1+, the start of a run of checks on your king.
   Your move took 3 seconds.
-  When your king is short of cover, check their checks first.
+  When your king is short of cover, look at their checks first.
   After 10 moves you were level.
   26…⁠Rg4 let their advantage go, and the game was level again.
   Their 35…⁠Rf8 let you start a run of checks on their king.
@@ -524,7 +524,7 @@ chesscom-077
   You drew as Black.
   A close game, and a draw
   Nobody broke through
-  You never went above 52% or below 32%.
+  Your chances stayed between 32% and 52%.
   You played at 93% accuracy, and they played at 94%.
   25…⁠g6 got you into trouble first. Try the move again, and compare the two on the board.
   After 10 moves you were level.
@@ -576,7 +576,7 @@ chesscom-087
   Move 68 was the turning point
   4% to 50%
   68…⁠g3 let their advantage go, and the game was level again.
-  You found it.
+  You found the best answer.
   It took you 2 seconds.
   You were losing, and you held on. Keep making it hard for them.
   After 10 moves you were level.
@@ -601,7 +601,7 @@ chesscom-095
   You drew as Black.
   An even game from start to finish
   Nobody broke through
-  You never went above 53% or below 44%.
+  Your chances stayed between 44% and 53%.
   You played at 98% accuracy, and they played at 97%.
   Nothing to fix from this one.
   After 10 moves you were level.
@@ -610,7 +610,7 @@ chesscom-097
   You drew as Black.
   A draw, but they had the better chances
   Nobody broke through
-  You never went above 63% or below 19%.
+  Your chances stayed between 19% and 63%.
   You played at 92% accuracy, and they played at 94%.
   25…⁠Rc8 got you into trouble first. Try the move again, and compare the two on the board.
   After 10 moves you were level.
@@ -621,7 +621,7 @@ chesscom-099
   You resigned as Black.
   No single move lost this one
   It slipped a little at a time
-  You went from 47% on move 7 to 34% on move 9 and 9% on move 11.
+  Your chances went from 47% on move 7 to 34% on move 9 and 9% on move 11.
   You played at 75% accuracy, and they played at 83%.
   No single move lost this one. Find where your chances start to drop, and compare your move there.
   They missed 4.Nxe4, which wins a pawn within 2 moves.
@@ -683,7 +683,7 @@ lichess-108
   You resigned as Black.
   No single move lost this one
   It slipped a little at a time
-  You went from 47% on move 8 to 13% on move 14 and 7% on move 20.
+  Your chances went from 47% on move 8 to 13% on move 14 and 7% on move 20.
   You played at 88% accuracy, and they played at 96%.
   No single move lost this one. Find where your chances start to drop, and compare your move there.
   After 10 moves you were well behind.
@@ -696,7 +696,7 @@ lichess-109
   87% when time ran out
   You were +3 in material when your clock ran out on move 37.
   They had 23 seconds left.
-  Three moves took 23 of your 60 seconds: 19…⁠Bd6, 22…⁠e5, 26…⁠Rxc1.
+  Three moves took 0:23 of your 1:00 (19…⁠Bd6, 22…⁠e5, 26…⁠Rxc1).
   When your time is low, play the simplest safe move you see.
   After 10 moves you were a little better.
   You were already threatening their bishop, and 10.e3 didn’t stop it.
@@ -713,9 +713,9 @@ lichess-113
   98% when time ran out
   Your clock ran out on move 35.
   They had 4 seconds left.
-  Three moves took 14 of your 60 seconds: 14…⁠Ne5, 19…⁠Ng6, 22…⁠Nh5.
+  Three moves took 0:14 of your 1:00 (14…⁠Ne5, 19…⁠Ng6, 22…⁠Nh5).
   When your time is low, play the simplest safe move you see.
-  After 10 moves you were a little worse.
+  After 10 moves you were level.
   29…⁠Qd7 let your advantage go, and the game was level again.
   Their 32.Bh3 allows 32…⁠Nf2+, which attacks their king and bishop at the same time.
   You could have won a queen here. You played 33…⁠Bxh3.
@@ -738,21 +738,21 @@ lichess-129
   It came down to move 20
   Move 20 decided it
   51% to 12%
-  20.Bxb7 puts your bishop where the rook can take it.
+  20.Bxb7 puts your bishop where their rook can take it.
   Your move took 1 second.
   Before you let go of a piece, check what their pieces can take.
   After 10 moves you were level.
   7.dxc5 was a slip. The best answer to it was 7…⁠Nxe4.
   8.cxd6 didn’t deal with their threat, Nxc3.
   They missed 9…⁠Qxc3+, which wins material within 3 moves.
-  20.Bxb7 puts your bishop where the rook can take it.
+  20.Bxb7 puts your bishop where their rook can take it.
 
 lichess-130
   You resigned as Black.
   You resigned an even game
   The position on move 25
   49%
-  You had a 49% chance when you resigned, with 3:02 on your clock.
+  Your chances were 49% when you resigned, with 3:02 on your clock.
   Before you resign, look for one move that keeps you in the game.
   After 10 moves you were level.
   13.f4 was their slip, and a chance for you.
@@ -766,7 +766,7 @@ lichess-131
   You resigned an even game
   The position on move 34
   49%
-  You had a 49% chance when you resigned, with 2:29 on your clock.
+  Your chances were 49% when you resigned, with 2:29 on your clock.
   Before you resign, look for one move that keeps you in the game.
   After 10 moves you were level.
 
@@ -801,7 +801,7 @@ lichess-204
   7…⁠Bg4 was their slip, and you found the best answer, 8.d5.
   Their 8…⁠Ne5 left a knight that you could take.
   You could have won a knight here. You played 9.Qa4+.
-  10.Nxe5 leaves your queen on a4, and the bishop can take it.
+  10.Nxe5 leaves your queen on a4, and their bishop can take it.
   12…⁠O-⁠O-⁠O was their slip, and a chance for you.
   17.Bb5 was a slip. The best answer to it was 17…⁠Bb4.
   They were already threatening Rxc3, taking your bishop. 23.Bf5 didn’t stop it.
@@ -813,7 +813,7 @@ lichess-205
   93% when time ran out
   You were +6 in material when your clock ran out on move 35.
   They had 2 seconds left.
-  Three moves took 19 of your 60 seconds: 13…⁠Nd3+, 15…⁠Bg4, 29…⁠Qc2+.
+  Three moves took 0:19 of your 1:00 (13…⁠Nd3+, 15…⁠Bg4, 29…⁠Qc2+).
   When your time is low, play the simplest safe move you see.
   After 10 moves you were level.
   9…⁠Nd7 was a slip. A better move attacked their queen.
@@ -827,15 +827,15 @@ lichess-205
 exports[`in ru > reads well 1`] = `
 "chesscom-000
   Вы сдались, играя за чёрных.
-  Равная игра до 14-го хода
+  Партия решилась на 14-м ходу
   Всё решил 14-й ход
   Равно → проигрыш
   Соперник уже грозил ходом cxd6, выигрывая пешку. 14…⁠O-⁠O этому не мешает.
   Ваш ход занял 2 секунды.
   После каждого хода соперника спросите себя, чего он хочет.
-  После 10 ходов у вас было немного хуже.
+  После 10 ходов позиция была равной.
   Соперник уже грозил ходом cxd6, выигрывая пешку. 14…⁠O-⁠O этому не мешает.
-  Соперник не заметил 17.Bb3, что выигрывает материал в течение 2 ходов.
+  Соперник не заметил 17.Bb3: этот ход выигрывает материал в течение 2 ходов.
 
 chesscom-001
   Вы выиграли по времени, играя за чёрных.
@@ -846,7 +846,7 @@ chesscom-001
   У вас оставалось 4 секунды.
   Здесь выиграли часы, а не позиция. Посмотрите, где она ухудшилась.
   После 10 ходов позиция была равной.
-  30.Nxd6 допускает 30…⁠Rb2+, и вы выигрываете коня за пешку в течение 4 ходов.
+  30.Nxd6 допускает 30…⁠Rb2+, и вы в течение 4 ходов выигрываете коня за пешку.
   Можно было просто взять коня соперника.
 
 chesscom-002
@@ -858,8 +858,8 @@ chesscom-002
   На ответ ушло 2 секунды.
   9.Ng5 сошёл вам с рук. Перед каждым ходом смотрите на все свои шахи и взятия.
   После 10 ходов вы были намного впереди.
-  8…⁠Na5 позволяет вам выиграть пешку в течение 2 ходов.
-  Можно было выиграть пешку в течение 2 ходов. Вы сыграли 9.Ng5.
+  8…⁠Na5 позволяет вам в течение 2 ходов выиграть пешку.
+  Можно было в течение 2 ходов выиграть пешку. Вы сыграли 9.Ng5.
   10…⁠Nxd5 был ошибкой соперника, и вы нашли лучший ответ: 11.Qf3.
 
 chesscom-003
@@ -881,7 +881,7 @@ chesscom-004
   Перелом на 15-м ходу
   Проигрыш → выигрыш
   Соперник поставил слона на c3, под удар вашего коня.
-  Вы его нашли.
+  Вы нашли лучший ход.
   На ответ ушло 2 секунды.
   8.Be2 сошёл вам с рук. Сыграйте этот ход ещё раз и сравните оба варианта на доске.
   После 10 ходов вы сильно отставали.
@@ -893,36 +893,36 @@ chesscom-005
   Всё под контролем с 4-го хода
   Вы использовали шанс на 4-м ходу
   Равно → выигрыш
-  Соперник не заметил 4.Ne2, что выигрывает пешку в течение 2 ходов.
+  Соперник не заметил 4.Ne2: этот ход выигрывает пешку в течение 2 ходов.
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
-  Соперник не заметил 4.Ne2, что выигрывает пешку в течение 2 ходов.
+  Соперник не заметил 4.Ne2: этот ход выигрывает пешку в течение 2 ходов.
 
 chesscom-006
   Вы поставили мат, играя за белых.
   Всё под контролем с 30-го хода
   Вы использовали шанс на 30-м ходу
-  Хуже → выигрыш
-  30…⁠Kh6 допускает 31.Bf4+, и вы выигрываете качество в течение 2 ходов.
-  Вы его нашли.
+  Проигрыш → выигрыш
+  30…⁠Kh6 допускает 31.Bf4+, и вы в течение 2 ходов выигрываете ладью за слона.
+  Вы нашли лучший ход.
   На ответ ушло 6 секунд.
   27.c3 сошёл вам с рук. После каждого хода соперника спросите себя, чего он хочет.
   После 10 ходов вы были намного впереди.
   2…⁠Bc5 допускает 3.Qxe5+, двойной удар по королю и слону.
   Соперник собирался взять вашего слона, а вы этому не помешали.
-  30…⁠Kh6 допускает 31.Bf4+, и вы выигрываете качество в течение 2 ходов.
+  30…⁠Kh6 допускает 31.Bf4+, и вы в течение 2 ходов выигрываете ладью за слона.
 
 chesscom-007
   Вы выиграли по времени, играя за чёрных.
   Всё под контролем с 20-го хода
   Ваш шанс на 20-м ходу
   Равно → выигрыш
-  20.Bh3 позволяет вам выиграть пешку сразу.
+  20.Bh3 позволяет вам сразу выиграть пешку.
   Вы сыграли Qb5.
   18…⁠Qc6 сошёл вам с рук. Прежде чем отпустить фигуру, проверьте, что может взять соперник.
   После 10 ходов вы были намного впереди.
   8.Nd5 был ошибкой соперника, и вы нашли лучший ответ: 8…⁠Nxd5.
   Вы поставили ферзя на c6, под удар пешки соперника.
-  20.Bh3 позволяет вам выиграть пешку сразу.
+  20.Bh3 позволяет вам сразу выиграть пешку.
 
 chesscom-008
   Вы поставили мат, играя за белых.
@@ -930,7 +930,7 @@ chesscom-008
   Перелом на 20-м ходу
   Проигрыш → выигрыш
   После хода соперника вы могли поставить мат за 2 хода.
-  Вы его нашли.
+  Вы нашли лучший ход.
   На ответ ушло 3 секунды.
   Вы продолжали играть в проигранной позиции, и это окупилось.
   После 10 ходов позиция была равной.
@@ -938,7 +938,7 @@ chesscom-008
 
 chesscom-009
   Вы просрочили время, играя за белых.
-  Впереди 25 ходов, равная игра после 27-го хода
+  25 ходов с перевесом, равная игра на 27-м
   Выигрыш упущен на 27-м ходу
   Выигрыш → равно
   Вы поставили ладью на e7, под удар короля соперника.
@@ -947,7 +947,7 @@ chesscom-009
   После 10 ходов вы были намного впереди.
   2…⁠g6 допускает 3.Qxe5+, двойной удар по королю и ладье.
   Вы поставили ладью на e7, под удар короля соперника.
-  29.e5 допускает 29…⁠Re8, и соперник выигрывает пешку в течение 2 ходов.
+  29.e5 допускает 29…⁠Re8, и соперник в течение 2 ходов выигрывает пешку.
 
 chesscom-010
   Вы поставили мат, играя за чёрных.
@@ -955,7 +955,7 @@ chesscom-010
   Перелом на 23-м ходу
   Проигрыш → равно
   23.Bxb5 не защищает от вашей угрозы Bxa3.
-  Вы его нашли.
+  Вы нашли лучший ход.
   На ответ ушло 17 секунд.
   12…⁠Rxd8 сошёл вам с рук. На этот ход ушла 1 секунда, а на часах было 8:11. Перед таким ходом посмотрите дважды.
   После 10 ходов вы сильно отставали.
@@ -968,12 +968,12 @@ chesscom-011
   Вы выигрывали до 9-го хода
   Выигрыш упущен на 9-м ходу
   Выигрыш → равно
-  9.d5 допускает 9…⁠cxd5, и соперник выигрывает пешку сразу.
+  9.d5 допускает 9…⁠cxd5, и соперник сразу выигрывает пешку.
   Ваш ход занял 8 секунд.
   Перед каждым ходом смотрите на все шахи и взятия соперника.
   После 10 ходов вы сильно отставали.
-  9.d5 допускает 9…⁠cxd5, и соперник выигрывает пешку сразу.
-  10.e6 допускает 10…⁠dxe6, и соперник выигрывает пешку сразу.
+  9.d5 допускает 9…⁠cxd5, и соперник сразу выигрывает пешку.
+  10.e6 допускает 10…⁠dxe6, и соперник сразу выигрывает пешку.
 
 chesscom-012
   Вы поставили мат, играя за белых.
@@ -981,7 +981,7 @@ chesscom-012
   Перелом на 30-м ходу
   Проигрыш → выигрыш
   После хода соперника вы могли сразу поставить мат.
-  Вы его нашли.
+  Вы нашли лучший ход.
   На ответ ушло 2 секунды.
   29.Qg5 сошёл вам с рук. На этот ход ушло 4 секунды, а на часах было 1:50. Перед таким ходом посмотрите дважды.
   После 10 ходов вы сильно отставали.
@@ -1004,14 +1004,14 @@ chesscom-014
   Вы сдались, играя за чёрных.
   Партия решилась на 15-м ходу
   Всё решил 15-й ход
-  Равно → хуже
-  Можно было выиграть пешку в течение 2 ходов. Вы сыграли 15…⁠Bh6.
+  Равно → проигрыш
+  Можно было в течение 2 ходов выиграть пешку. Вы сыграли 15…⁠Bh6.
   Ваш ход занял 3 секунды.
   Перед каждым ходом смотрите, на что вы можете напасть.
   После 10 ходов вы сильно отставали.
   5…⁠Be6 был ошибкой. Лучший ответ на него: 6.Bxe6.
-  15.g3 позволяет вам выиграть пешку в течение 2 ходов.
-  Можно было выиграть пешку в течение 2 ходов. Вы сыграли 15…⁠Bh6.
+  15.g3 позволяет вам в течение 2 ходов выиграть пешку.
+  Можно было в течение 2 ходов выиграть пешку. Вы сыграли 15…⁠Bh6.
 
 chesscom-017
   Соперник сдался, вы играли за белых.
@@ -1019,11 +1019,11 @@ chesscom-017
   Вы использовали шанс на 17-м ходу
   Равно → выигрыш
   Вы уже грозили ходом Ne4, выигрывая слона за пешку. 17…⁠Rf3 этому не мешает.
-  Вы его нашли.
+  Вы нашли лучший ход.
   На ответ ушло 15 секунд.
   Вы взяли игру в свои руки. Серьёзных ошибок нет.
   После 10 ходов у вас было немного лучше.
-  Соперник не заметил 8…⁠Qa5+, что выигрывает пешку в течение 2 ходов.
+  Соперник не заметил 8…⁠Qa5+: этот ход выигрывает пешку в течение 2 ходов.
   Вы уже грозили ходом Ne4, выигрывая слона за пешку. 17…⁠Rf3 этому не мешает.
 
 chesscom-021
@@ -1032,12 +1032,12 @@ chesscom-021
   Вы использовали шанс на 15-м ходу
   Равно → выигрыш
   После хода соперника вы могли сразу поставить мат.
-  Вы его нашли.
+  Вы нашли лучший ход.
   На ответ ушло 4 секунды.
   15.c4 сошёл вам с рук. Перед каждым ходом смотрите на все шахи и взятия соперника.
   После 10 ходов вы были намного впереди.
   10…⁠Nxc3 был ошибкой соперника, и вы нашли лучший ответ: 11.bxc3.
-  15.c4 допускает 15…⁠Qxd4, и соперник выигрывает слона в течение 3 ходов.
+  15.c4 допускает 15…⁠Qxd4, и соперник в течение 3 ходов выигрывает слона.
   После хода соперника вы могли сразу поставить мат.
 
 chesscom-022
@@ -1096,9 +1096,9 @@ chesscom-031
   После каждого хода соперника спросите себя, чего он хочет.
   После 10 ходов вы были намного впереди.
   9…⁠Bxc2 был ошибкой соперника и шансом для вас.
-  10…⁠O-⁠O-⁠O позволяет вам выиграть пешку сразу.
-  Можно было выиграть пешку сразу. Вы сыграли 11.Re1.
-  13.Qa4 ставит вашего ферзя под удар слона.
+  10…⁠O-⁠O-⁠O позволяет вам сразу выиграть пешку.
+  Можно было сразу выиграть пешку. Вы сыграли 11.Re1.
+  13.Qa4 ставит вашего ферзя под удар слона соперника.
   Вы уже грозили забрать слона соперника, и 13…⁠Nf6 этому не мешает.
   Соперник уже грозил ходом Bxa4, забирая вашего ферзя. 14.Nb5 этому не мешает.
 
@@ -1106,27 +1106,27 @@ chesscom-033
   Вы сдались, играя за чёрных.
   Вы выигрывали до 14-го хода
   Всё решил 14-й ход
-  Лучше → проигрыш
+  Выигрыш → проигрыш
   Соперник уже грозил ходом Bg5+, выигрывая ферзя. 14…⁠d6 этому не мешает.
   Ваш ход занял 4 секунды.
   После каждого хода соперника спросите себя, чего он хочет.
   После 10 ходов вы сильно отставали.
   9…⁠g3 был ошибкой. Лучший ответ на него: 10.fxg3.
-  12.Qh5 позволяет вам выиграть материал в течение 3 ходов.
+  12.Qh5 позволяет вам в течение 3 ходов выиграть материал.
   Соперник уже грозил ходом Bg5+, выигрывая ферзя. 14…⁠d6 этому не мешает.
 
 chesscom-034
   Вы сдались, играя за белых.
-  Впереди 5 ходов, поражение на 21-м ходу
+  5 ходов с перевесом, поражение на 21-м
   Всё решил 21-й ход
   73% → 10%
   Соперник уже грозил ходом Qxb1+, забирая вашу ладью. 21.Qa5 этому не мешает.
   Ваш ход занял 3 секунды.
   После каждого хода соперника спросите себя, чего он хочет.
-  После 10 ходов у вас было немного лучше.
+  После 10 ходов позиция была равной.
   15…⁠c5 был ошибкой соперника и шансом для вас.
-  16…⁠Na4 позволяет вам выиграть коня в течение 2 ходов.
-  Можно было выиграть коня в течение 2 ходов. Вы сыграли 17.Bc3.
+  16…⁠Na4 позволяет вам в течение 2 ходов выиграть коня.
+  Можно было в течение 2 ходов выиграть коня. Вы сыграли 17.Bc3.
   17…⁠Rab8 не защищает от вашей угрозы.
   18.Rfb1 был ошибкой. Лучший ответ на него: 18…⁠Nxc3.
   Соперник уже грозил ходом Qxb1+, забирая вашу ладью. 21.Qa5 этому не мешает.
@@ -1141,7 +1141,7 @@ chesscom-035
   После этого шансы не опускались ниже 76%.
   6.e3 сошёл вам с рук. Перед каждым ходом смотрите на все свои шахи и взятия.
   После 10 ходов вы были намного впереди.
-  Можно было выиграть пешку в течение 2 ходов. Вы сыграли 6.e3.
+  Можно было в течение 2 ходов выиграть пешку. Вы сыграли 6.e3.
   8…⁠Ng6 был ошибкой соперника и шансом для вас.
   11…⁠Qe7 был ошибкой соперника и шансом для вас.
   После 12…⁠Bg4 вы могли забрать слона соперника.
@@ -1167,7 +1167,7 @@ chesscom-037
   Вы использовали шанс на 10-м ходу
   66% → 90%
   10…⁠Be6 допускает 11.d5, двойной удар по коню и слону.
-  Вы его нашли.
+  Вы нашли лучший ход.
   На ответ ушло 2 секунды.
   После этого шансы не опускались ниже 69%.
   12.Qd4 сошёл вам с рук. Перед каждым ходом смотрите на все свои шахи и взятия.
@@ -1185,12 +1185,12 @@ chesscom-039
   У вас оставалось 33 секунды.
   Здесь выиграли часы, а не позиция. Посмотрите, где она ухудшилась.
   После 10 ходов позиция была равной.
-  28.Kc2 допускает 28…⁠Nxe3+, и вы выигрываете пешку сразу.
+  28.Kc2 допускает 28…⁠Nxe3+, и вы сразу выигрываете пешку.
   Соперник уже грозил ходом Kxe3, забирая вашего коня. 31…⁠g6 этому не мешает.
   Соперник не заметил 32.Kxe3 с выигрышем вашего коня.
   Соперник уже грозил ходом Rxg6+, выигрывая материал. 32…⁠Nf5 этому не мешает.
   41.g7 был ошибкой соперника, и вы нашли лучший ответ: 41…⁠Nxg7.
-  61…⁠a3 пропускает пешку соперника: она превращается на d8 в течение 2 ходов.
+  61…⁠a3 пропускает пешку соперника: она в течение 2 ходов превращается на d8.
 
 chesscom-046
   Вы выиграли по времени, играя за белых.
@@ -1205,7 +1205,7 @@ chesscom-046
   29…⁠Ng4 не защищает от вашей угрозы.
   41.Re1 не защищает от угрозы Rxf1+.
   42.Qc3 упускает ваше преимущество: игра снова равна.
-  Можно было выиграть пешку сразу. Вы сыграли 54.Kc2.
+  Можно было сразу выиграть пешку. Вы сыграли 54.Kc2.
   58.Kd3 был ошибкой. Лучший ответ на него: 58…⁠Kf2.
 
 chesscom-047
@@ -1215,14 +1215,14 @@ chesscom-047
   94% в конце
   У вас было +4 по материалу, когда на 40-м ходу кончилось время.
   У соперника оставалось меньше секунды.
-  Три хода заняли 15 из ваших 60 секунд: 20.Rd3, 24.Rd6, 25.Ne2.
+  Три хода заняли 0:15 из ваших 1:00 (20.Rd3, 24.Rd6, 25.Ne2).
   При нехватке времени играйте самый простой безопасный ход.
   После 10 ходов вы были намного впереди.
   2…⁠Nc6 ставит коня соперника под удар вашей пешки.
-  24.Rd6 оставляет вашего коня на c3 под ударом слона.
+  24.Rd6 оставляет вашего коня на c3 под ударом слона соперника.
   Соперник не заметил 24…⁠Bxc3 с выигрышем вашего коня.
   30.Kh2 допускает 30…⁠Be5+, двойной удар по королю и ладье.
-  Соперник не заметил 30…⁠Be5+, что выигрывает материал в течение 3 ходов.
+  Соперник не заметил 30…⁠Be5+: этот ход выигрывает материал в течение 3 ходов.
 
 chesscom-048
   Ничья, вы играли за белых.
@@ -1230,7 +1230,7 @@ chesscom-048
   Перелом на 29-м ходу
   11% → 50%
   29…⁠Qxc2 позволяет вам спастись вечным шахом, начиная с 30.Qb6+.
-  Вы его нашли.
+  Вы нашли лучший ход.
   На ответ ушла 1 секунда.
   Сначала вас подвёл ход 11.Bg5. На этот ход ушло 4 секунды, а на часах было 2:30. Перед таким ходом посмотрите дважды.
   После 10 ходов у вас было немного лучше.
@@ -1248,7 +1248,7 @@ chesscom-053
   Вы использовали шанс на 11-м ходу
   68% → 89%
   11.Ne2 допускает 11…⁠fxe4, двойной удар по ферзю и слону.
-  Вы его нашли.
+  Вы нашли лучший ход.
   На ответ ушло 5 секунд.
   После этого шансы не опускались ниже 80%.
   Вы нашли двойной удар. Ищите их и дальше.
@@ -1262,20 +1262,20 @@ chesscom-054
   Партия решилась на 52-м ходу
   Всё решил 52-й ход
   43% → 20%
-  Можно было выиграть пешку сразу. Вы сыграли 52.c6.
+  Можно было сразу выиграть пешку. Вы сыграли 52.c6.
   Ваш ход занял 1 секунду.
   Перед каждым ходом смотрите на все свои шахи и взятия.
   После 10 ходов позиция была равной.
-  21.Rd1 ставит вашу ладью под удар ладьи.
+  21.Rd1 ставит вашу ладью под удар ладьи соперника.
   Соперник не заметил 21…⁠Rxd1+ с выигрышем вашей ладьи.
   29…⁠e5+ упускает преимущество соперника: игра снова равна.
-  31.Bc6 допускает 31…⁠f5, и соперник выигрывает пешку в течение 2 ходов.
-  Соперник не заметил 31…⁠f5, что выигрывает пешку в течение 2 ходов.
-  Можно было выиграть пешку сразу. Вы сыграли 52.c6.
+  31.Bc6 допускает 31…⁠f5, и соперник в течение 2 ходов выигрывает пешку.
+  Соперник не заметил 31…⁠f5: этот ход выигрывает пешку в течение 2 ходов.
+  Можно было сразу выиграть пешку. Вы сыграли 52.c6.
 
 chesscom-061
   Вы сдались, играя за белых.
-  Впереди 13 ходов, равная игра после 36-го хода
+  13 ходов с перевесом, равная игра на 36-м
   Выигрыш упущен на 36-м ходу
   90% → 51%
   Соперник уже грозил ходом Rxc5, забирая вашего коня. 36.b3 этому не мешает.
@@ -1299,7 +1299,7 @@ chesscom-062
   Когда ваш король открыт, сначала проверяйте шахи соперника.
   После 10 ходов вы были намного впереди.
   9.Bg5 упускает ваше преимущество: игра снова равна.
-  9…⁠Bg4 позволяет вам выиграть пешку сразу.
+  9…⁠Bg4 позволяет вам сразу выиграть пешку.
   Здесь можно было выиграть коня. Вы сыграли 21.Rf3.
   21…⁠Rg8 был ошибкой соперника и шансом для вас.
   22.Rbf1 был ошибкой. Лучший ответ на него: 22…⁠Nd2.
@@ -1308,21 +1308,21 @@ chesscom-062
 
 chesscom-071
   Вы сдались, играя за белых.
-  Равная игра до 8-го хода
+  Партия решилась на 8-м ходу
   Всё решил 8-й ход
   43% → 9%
-  8.Nc3 ставит вашего коня под удар коня.
+  8.Nc3 ставит вашего коня под удар коня соперника.
   Ваш ход занял 10 секунд.
   Прежде чем отпустить фигуру, проверьте, что может взять соперник.
   6.Qe2 был ошибкой. Лучший ответ на него: 6…⁠d3.
   6…⁠Nd5 был ошибкой соперника, и вы нашли лучший ответ: 7.cxd4.
-  8.Nc3 ставит вашего коня под удар коня.
+  8.Nc3 ставит вашего коня под удар коня соперника.
 
 chesscom-073
   Вы сдались, играя за чёрных.
-  Решил не один ход
+  Партию решил не один ход
   Позиция ухудшалась понемногу
-  2-й ход: 47%, 7-й ход: 23%, 11-й ход: 8%.
+  Ваши шансы: 47% на 2-м ходу, 23% на 7-м и 8% на 11-м.
   Ваша точность 90%, точность соперника 96%.
   Здесь не было одной решающей ошибки. Найдите, где шансы начали падать, и сравните там свой ход.
   После 10 ходов вы сильно отставали.
@@ -1347,7 +1347,7 @@ chesscom-076
 chesscom-077
   Ничья, вы играли за чёрных.
   Упорная игра и ничья
-  Никто не получил перевеса
+  Решающего перевеса не было
   Ваши шансы держались между 32% и 52%.
   Ваша точность 93%, точность соперника 94%.
   Сначала вас подвёл ход 25…⁠g6. Сыграйте этот ход ещё раз и сравните оба варианта на доске.
@@ -1364,7 +1364,7 @@ chesscom-080
   При большом перевесе проверяйте, есть ли у соперника ход.
   После 10 ходов позиция была равной.
   33…⁠Rc5 даёт вам двойной удар по королю и ладье.
-  Можно было выиграть материал в течение 2 ходов. Вы сыграли 34.Be4.
+  Можно было в течение 2 ходов выиграть материал. Вы сыграли 34.Be4.
   77.Bd3 сразу ведёт к ничьей.
 
 chesscom-082
@@ -1400,7 +1400,7 @@ chesscom-087
   Перелом на 68-м ходу
   4% → 50%
   68…⁠g3 упускает преимущество соперника: игра снова равна.
-  Вы его нашли.
+  Вы нашли лучший ход.
   На ответ ушло 2 секунды.
   Вы проигрывали, но удержались. И дальше не сдавайтесь без боя.
   После 10 ходов позиция была равной.
@@ -1424,7 +1424,7 @@ chesscom-092
 chesscom-095
   Ничья, вы играли за чёрных.
   Равная игра от начала до конца
-  Никто не получил перевеса
+  Решающего перевеса не было
   Ваши шансы держались между 44% и 53%.
   Ваша точность 98%, точность соперника 97%.
   Здесь нечего исправлять.
@@ -1433,7 +1433,7 @@ chesscom-095
 chesscom-097
   Ничья, вы играли за чёрных.
   Ничья, но шансы были у соперника
-  Никто не получил перевеса
+  Решающего перевеса не было
   Ваши шансы держались между 19% и 63%.
   Ваша точность 92%, точность соперника 94%.
   Сначала вас подвёл ход 25…⁠Rc8. Сыграйте этот ход ещё раз и сравните оба варианта на доске.
@@ -1443,14 +1443,14 @@ chesscom-097
 
 chesscom-099
   Вы сдались, играя за чёрных.
-  Решил не один ход
+  Партию решил не один ход
   Позиция ухудшалась понемногу
-  7-й ход: 47%, 9-й ход: 34%, 11-й ход: 9%.
+  Ваши шансы: 47% на 7-м ходу, 34% на 9-м и 9% на 11-м.
   Ваша точность 75%, точность соперника 83%.
   Здесь не было одной решающей ошибки. Найдите, где шансы начали падать, и сравните там свой ход.
-  Соперник не заметил 4.Nxe4, что выигрывает пешку в течение 2 ходов.
+  Соперник не заметил 4.Nxe4: этот ход выигрывает пешку в течение 2 ходов.
   Соперник уже грозил ходом fxe4, выигрывая пешку. 4…⁠Nf6 этому не мешает.
-  Соперник не заметил 6.dxe5, что выигрывает пешку в течение 2 ходов.
+  Соперник не заметил 6.dxe5: этот ход выигрывает пешку в течение 2 ходов.
   8…⁠d4 был ошибкой. Лучший ответ на него: 9.Nxe5.
   11…⁠Qa5+ не защищает от угрозы Nxd7.
 
@@ -1466,13 +1466,13 @@ chesscom-106
   Вы отыгрались и выиграли
   Перелом на 10-м ходу
   Проигрыш → выигрыш
-  10…⁠Ng4 позволяет вам выиграть пешку сразу.
+  10…⁠Ng4 позволяет вам сразу выиграть пешку.
   Вы сыграли Be2.
   10.Qd4 сошёл вам с рук. Остерегайтесь вскрытых нападений: одна фигура соперника отходит, а та, что за ней, нападает.
   После 10 ходов вы были намного впереди.
   Соперник оставил коня на d4 под ударом вашего ферзя.
   10.Qd4 допускает 10…⁠Bg3+: соперник отдаёт слона, но выигрывает вашего ферзя в течение 2 ходов.
-  10…⁠Ng4 позволяет вам выиграть пешку сразу.
+  10…⁠Ng4 позволяет вам сразу выиграть пешку.
 
 chesscom-107
   Вы сдались, играя за чёрных.
@@ -1492,7 +1492,7 @@ lichess-106
   Дважды выигрывали, но проиграли
   Всё решил 48-й ход
   92% → 9%
-  48.f7 пропускает пешку соперника: она превращается на f1 сразу.
+  48.f7 пропускает пешку соперника: она сразу превращается на f1.
   Ваш ход занял 1 секунду.
   На этот ход ушла 1 секунда, а на часах было 2:24. Перед таким ходом посмотрите дважды.
   После 10 ходов позиция была равной.
@@ -1501,13 +1501,13 @@ lichess-106
   36.h5+ был ошибкой. Лучший ответ на него: 36…⁠Kg5.
   44.Rxh6 упускает ваше преимущество: игра снова равна.
   44…⁠Rf7 был ошибкой соперника, и вы нашли лучший ответ: 45.g5.
-  48.f7 пропускает пешку соперника: она превращается на f1 сразу.
+  48.f7 пропускает пешку соперника: она сразу превращается на f1.
 
 lichess-108
   Вы сдались, играя за чёрных.
-  Решил не один ход
+  Партию решил не один ход
   Позиция ухудшалась понемногу
-  8-й ход: 47%, 14-й ход: 13%, 20-й ход: 7%.
+  Ваши шансы: 47% на 8-м ходу, 13% на 14-м и 7% на 20-м.
   Ваша точность 88%, точность соперника 96%.
   Здесь не было одной решающей ошибки. Найдите, где шансы начали падать, и сравните там свой ход.
   После 10 ходов вы сильно отставали.
@@ -1520,7 +1520,7 @@ lichess-109
   87% в конце
   У вас было +3 по материалу, когда на 37-м ходу кончилось время.
   У соперника оставалось 23 секунды.
-  Три хода заняли 23 из ваших 60 секунд: 19…⁠Bd6, 22…⁠e5, 26…⁠Rxc1.
+  Три хода заняли 0:23 из ваших 1:00 (19…⁠Bd6, 22…⁠e5, 26…⁠Rxc1).
   При нехватке времени играйте самый простой безопасный ход.
   После 10 ходов у вас было немного лучше.
   Вы уже грозили забрать слона соперника, и 10.e3 этому не мешает.
@@ -1537,15 +1537,15 @@ lichess-113
   98% в конце
   Ваше время кончилось на 35-м ходу.
   У соперника оставалось 4 секунды.
-  Три хода заняли 14 из ваших 60 секунд: 14…⁠Ne5, 19…⁠Ng6, 22…⁠Nh5.
+  Три хода заняли 0:14 из ваших 1:00 (14…⁠Ne5, 19…⁠Ng6, 22…⁠Nh5).
   При нехватке времени играйте самый простой безопасный ход.
-  После 10 ходов у вас было немного хуже.
+  После 10 ходов позиция была равной.
   29…⁠Qd7 упускает ваше преимущество: игра снова равна.
   32.Bh3 допускает 32…⁠Nf2+, двойной удар по королю и слону.
   Здесь можно было выиграть ферзя. Вы сыграли 33…⁠Bxh3.
-  34.Bf4 даёт вам мат за 6 ходов.
-  Здесь у вас был мат за 6 ходов. Вы сыграли 34…⁠Bg4.
-  35.Ne4 позволяет вам выиграть ферзя в течение 2 ходов.
+  34.Bf4 даёт вам мат в 6 ходов.
+  Здесь у вас был мат в 6 ходов. Вы сыграли 34…⁠Bg4.
+  35.Ne4 позволяет вам в течение 2 ходов выиграть ферзя.
 
 lichess-117
   Вам поставили мат, вы играли за чёрных.
@@ -1562,14 +1562,14 @@ lichess-129
   Партия решилась на 20-м ходу
   Всё решил 20-й ход
   51% → 12%
-  20.Bxb7 ставит вашего слона под удар ладьи.
+  20.Bxb7 ставит вашего слона под удар ладьи соперника.
   Ваш ход занял 1 секунду.
   Прежде чем отпустить фигуру, проверьте, что может взять соперник.
   После 10 ходов позиция была равной.
   7.dxc5 был ошибкой. Лучший ответ на него: 7…⁠Nxe4.
   8.cxd6 не защищает от угрозы Nxc3.
-  Соперник не заметил 9…⁠Qxc3+, что выигрывает материал в течение 3 ходов.
-  20.Bxb7 ставит вашего слона под удар ладьи.
+  Соперник не заметил 9…⁠Qxc3+: этот ход выигрывает материал в течение 3 ходов.
+  20.Bxb7 ставит вашего слона под удар ладьи соперника.
 
 lichess-130
   Вы сдались, играя за чёрных.
@@ -1625,7 +1625,7 @@ lichess-204
   7…⁠Bg4 был ошибкой соперника, и вы нашли лучший ответ: 8.d5.
   После 8…⁠Ne5 вы могли забрать коня соперника.
   Здесь можно было выиграть коня. Вы сыграли 9.Qa4+.
-  10.Nxe5 оставляет вашего ферзя на a4 под ударом слона.
+  10.Nxe5 оставляет вашего ферзя на a4 под ударом слона соперника.
   12…⁠O-⁠O-⁠O был ошибкой соперника и шансом для вас.
   17.Bb5 был ошибкой. Лучший ответ на него: 17…⁠Bb4.
   Соперник уже грозил ходом Rxc3, забирая вашего слона. 23.Bf5 этому не мешает.
@@ -1637,13 +1637,13 @@ lichess-205
   93% в конце
   У вас было +6 по материалу, когда на 35-м ходу кончилось время.
   У соперника оставалось 2 секунды.
-  Три хода заняли 19 из ваших 60 секунд: 13…⁠Nd3+, 15…⁠Bg4, 29…⁠Qc2+.
+  Три хода заняли 0:19 из ваших 1:00 (13…⁠Nd3+, 15…⁠Bg4, 29…⁠Qc2+).
   При нехватке времени играйте самый простой безопасный ход.
   После 10 ходов позиция была равной.
   9…⁠Nd7 был ошибкой. Был ход с нападением на ферзя соперника.
   11.Qe4 не защищает от вашей угрозы.
   13.Qc2 не защищает от вашей угрозы Nxe4.
   18.Rd1 даёт вам двойной удар по двум ладьям.
-  Можно было выиграть материал в течение 4 ходов. Вы сыграли 19…⁠Qd7.
+  Можно было в течение 4 ходов выиграть материал. Вы сыграли 19…⁠Qd7.
   20.Be3 был ошибкой соперника, и вы нашли лучший ответ: 20…⁠Qh3+."
 `;

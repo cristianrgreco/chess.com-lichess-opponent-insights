@@ -6,7 +6,7 @@
     "message": "Chess.com/Lichess Opponent Insights"
   },
   "extensionDescription": {
-    "message": "Opponent stats as your game starts: openings, form, clock habits. When it's over, a free analysis of the move that decided it."
+    "message": "Opponent stats as your game starts: openings, form, clock habits. When it’s over, a free analysis of the move that decided it."
   },
   "panelLabel": {
     "message": "Opponent insights"
@@ -760,6 +760,9 @@
       }
     }
   },
+  "hookClockRanOutAheadTextLess": {
+    "message": "They had less than a second left."
+  },
   "hookClockButton": {
     "message": "See where the time went"
   },
@@ -779,6 +782,9 @@
       }
     }
   },
+  "hookCloseWinTitleLess": {
+    "message": "You had less than a second left"
+  },
   "hookCloseWinText": {
     "message": "That was close. See where your time went."
   },
@@ -797,6 +803,9 @@
         "content": "$1"
       }
     }
+  },
+  "hookCloseLossTitleLess": {
+    "message": "So close: they had less than a second"
   },
   "hookCloseLossText": {
     "message": "See the moves that cost you the most time."
@@ -887,6 +896,14 @@
     "message": "$TIME$ on one move",
     "placeholders": {
       "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookOverHalfOfClockText": {
+    "message": "Move $NUMBER$ took over half of your clock. Was it worth it?",
+    "placeholders": {
+      "number": {
         "content": "$1"
       }
     }

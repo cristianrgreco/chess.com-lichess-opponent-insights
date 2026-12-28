@@ -863,6 +863,9 @@
       }
     }
   },
+  "hookClockRanOutAheadTextLess": {
+    "message": "У соперника оставалось меньше секунды."
+  },
   "hookClockButton": {
     "message": "На что ушло время"
   },
@@ -890,11 +893,14 @@
       }
     }
   },
+  "hookCloseWinTitleLess": {
+    "message": "У вас оставалось меньше секунды"
+  },
   "hookCloseWinText": {
     "message": "Едва успели. Посмотрите, куда ушло ваше время."
   },
   "hookCloseLossTitle_one": {
-    "message": "Почти: у соперника $COUNT$ секунда",
+    "message": "У соперника оставалась $COUNT$ секунда",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -902,7 +908,7 @@
     }
   },
   "hookCloseLossTitle_few": {
-    "message": "Почти: у соперника $COUNT$ секунды",
+    "message": "У соперника оставалось $COUNT$ секунды",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -910,12 +916,15 @@
     }
   },
   "hookCloseLossTitle_many": {
-    "message": "Почти: у соперника $COUNT$ секунд",
+    "message": "У соперника оставалось $COUNT$ секунд",
     "placeholders": {
       "count": {
         "content": "$1"
       }
     }
+  },
+  "hookCloseLossTitleLess": {
+    "message": "У соперника оставалось меньше секунды"
   },
   "hookCloseLossText": {
     "message": "Посмотрите, какие ходы заняли больше всего времени."
@@ -937,7 +946,7 @@
     }
   },
   "hookMostOfYourTimeText": {
-    "message": "Почти все ваши $INITIAL$. Посмотрите, где стоило подумать.",
+    "message": "Это больше половины ваших $INITIAL$. Посмотрите, где стоило подумать.",
     "placeholders": {
       "initial": {
         "content": "$1"
@@ -1025,6 +1034,14 @@
     "message": "$TIME$ на один ход",
     "placeholders": {
       "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "hookOverHalfOfClockText": {
+    "message": "$NUMBER$-й ход занял больше половины вашего времени. Не зря ли?",
+    "placeholders": {
+      "number": {
         "content": "$1"
       }
     }

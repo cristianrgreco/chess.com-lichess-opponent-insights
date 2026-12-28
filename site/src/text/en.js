@@ -8,10 +8,15 @@ function listPieces(pieces) {
   return pieces.map(countPieces).join(" and ");
 }
 
-function trade({ gain, price }) {
+function trade({ gain, price }, { isPlain }) {
   if (price.length === 0) return listPieces(gain);
   const isExchange =
-    gain.length === 1 && gain[0].piece === "r" && gain[0].count === 1 && price.length === 1 && isMinor(price[0]);
+    !isPlain &&
+    gain.length === 1 &&
+    gain[0].piece === "r" &&
+    gain[0].count === 1 &&
+    price.length === 1 &&
+    isMinor(price[0]);
   return isExchange ? "the exchange" : `${listPieces(gain)} for ${listPieces(price)}`;
 }
 
@@ -67,7 +72,8 @@ export default {
       "Your games list shows the habits behind your losses, like leaving a piece in danger. Replay those positions until you find the right move.",
     homePromises: "Fair, private and open",
     promise_fairTitle: "Never during a game",
-    promise_fairText: "Stockfish only reads games that have finished. Nothing here helps with a game in progress.",
+    promise_fairText:
+      "Stockfish only reads games that have finished. This website doesn’t help with a game in progress.",
     promise_privateTitle: "Your games stay with you",
     promise_privateText: "This website reads them in your browser and keeps them there, not on a server of ours.",
     promise_openTitle: "Open source",
@@ -86,7 +92,7 @@ export default {
     privacy_receivesText: "Counts, without a name or an ID:",
     privacy_visitTitle: "Your visit, once a day:",
     privacy_visitText:
-      "that this browser visited, whether it’s new or how many weeks ago it first came, which website or app linked here, its language, and whether the extension opened it before.",
+      "that this browser visited, whether it’s new or how many weeks ago it first came, whether it’s the first visit that week or month, which website or app linked here, its language, and whether the extension opened it before.",
     privacy_levelTitle: "Your level, once a day for each site:",
     privacy_levelText: "your rating to within 200 points, and your game’s speed.",
     privacy_useTitle: "What gets used:",
@@ -292,12 +298,12 @@ export default {
     thoughtFor_other: "Your move took {count} seconds and left you with {left}.",
     foundIt_one: "It took you {count} second.",
     foundIt_other: "It took you {count} seconds.",
-    foundItUntimed: "You found it.",
+    foundItUntimed: "You found the best answer.",
     youPlayed: "You played {move}.",
     neverBelow: "After that you never dropped below {low}%.",
     theyResigned: "They resigned before you could play it.",
-    tooLate_one: "You played {move} one move later, when it was too late.",
-    tooLate_other: "You played {move} {count} moves later, when it was too late.",
+    tooLate_one: "You did play {move} one move later, when it was too late.",
+    tooLate_other: "You did play {move}, {count} moves later, when it was too late.",
     yourClock: "Your clock",
     theirClock: "Their clock",
     ranOut: "{chance}% when time ran out",
@@ -308,23 +314,23 @@ export default {
     theyHad_other: "They had {count} seconds left.",
     youHad_one: "You had {count} second left.",
     youHad_other: "You had {count} seconds left.",
-    threeThinks: "Three moves took {seconds} of your {initial} seconds: {moves}.",
+    threeThinks: "Three moves took {spent} of your {initial} ({moves}).",
     positionOnMove: "The position on move {number}",
-    resignedAt: "You had a {chance}% chance when you resigned.",
-    resignedAtClock: "You had a {chance}% chance when you resigned, with {left} on your clock.",
-    gaveUpAt: "You had a {chance}% chance when they gave up on move {number}.",
-    endedAt: "You had a {chance}% chance when the game ended on move {number}.",
-    drawnAt: "You had a {chance}% chance when the game ended in a draw on move {number}.",
+    resignedAt: "Your chances were {chance}% when you resigned.",
+    resignedAtClock: "Your chances were {chance}% when you resigned, with {left} on your clock.",
+    gaveUpAt: "Your chances were {chance}% when they gave up on move {number}.",
+    endedAt: "Your chances were {chance}% when the game ended on move {number}.",
+    drawnAt: "Your chances were {chance}% when the game ended in a draw on move {number}.",
     slipped: "It slipped a little at a time",
     slippedText:
-      "You went from {first}% on move {firstMove} to {second}% on move {secondMove} and {third}% on move {thirdMove}.",
+      "Your chances went from {first}% on move {firstMove} to {second}% on move {secondMove} and {third}% on move {thirdMove}.",
     nobodyBroke: "Nobody broke through",
-    evenText: "You never went above {peak}% or below {low}%.",
+    evenText: "Your chances stayed between {low}% and {peak}%.",
     noSingleMoment: "No single moment",
     accuracies: "You played at {yours}% accuracy, and they played at {theirs}%.",
 
-    why_pieceMovedIntoDanger: "{move} puts your {piece:name} where the {by:name} can take it.",
-    why_pieceLeft: "{move} leaves your {piece:name} on {square}, and the {by:name} can take it.",
+    why_pieceMovedIntoDanger: "{move} puts your {piece:name} where their {by:name} can take it.",
+    why_pieceLeft: "{move} leaves your {piece:name} on {square}, and their {by:name} can take it.",
     why_ignoredThreat: "They were already threatening {threat}, taking your {piece:name}. {move} didn’t stop it.",
     why_ignoredMaterialThreat: "They were already threatening {threat}, which wins {trade}. {move} didn’t stop it.",
     why_ignoredMateThreat: "They were already threatening mate with {threat}. {move} didn’t stop it.",
@@ -345,13 +351,13 @@ export default {
     why_missesMaterial: "{best} wins {trade} {within}. You played {move}.",
     why_wrongRecapture: "Taking with the {betterPiece:name}, {best}, was better than taking with the {piece:name}.",
     why_kingAttack: "{move} allows {reply}, the start of a run of checks on your king.",
-    why_shouldCastle: "{best} was the moment to castle. You played {move}.",
+    why_shouldCastle: "It was time to castle: {best}. You played {move}.",
     why_gainsTime: "{best} was better than {move}. It attacks their {piece:name}, so they have to react.",
     why_betterDefence: "{best} was better than {move}. Their threat was {threat}.",
     why_lostAdvantage: "{best} keeps your advantage. After {move} the game is level.",
     why_better: "{best} was better than {move}, which allows {reply}.",
     why_better_noReply: "{best} was better than {move}.",
-    why_notAMistake: "{move} was a fair move.",
+    why_notAMistake: "{move} was a reasonable move.",
 
     their_pieceMovedIntoDanger: "Their {move} puts the {piece:name} where your {by:name} can take it.",
     their_pieceLeft: "Their {move} leaves the {piece:name} on {square}, and your {by:name} can take it.",
@@ -380,7 +386,7 @@ export default {
     their_better: "{move} was their slip. The best answer was {reply}.",
     their_better_found: "{move} was their slip, and you found the best answer, {reply}.",
     their_better_noReply: "{move} was their slip.",
-    their_notAMistake: "{move} was a fair move.",
+    their_notAMistake: "{move} was a reasonable move.",
 
     plain_pieceMovedIntoDanger: "You put your {piece:name} on {square}, where their {by:name} could take it.",
     plain_pieceLeft: "You left your {piece:name} on {square}, where their {by:name} could take it.",
@@ -463,8 +469,8 @@ export default {
     solution_guards: "{reply} isn’t mate any more.",
     helps: "{move} helps, but there’s better",
     solution_compared: "You’re at {chance}%. {played} left you at {after}%.",
-    solution_compared_plain: "That’s {chance}. {played} was {after}.",
-    nowAt_plain: "That’s {chance}.",
+    solution_compared_plain: "After {played} you were {after}. Now you’re {chance}.",
+    nowAt_plain: "You’re {chance}.",
     theyHadLess: "They had less than a second left.",
     youHadLess: "You had less than a second left.",
     changeUsername: "Change the username",
@@ -504,7 +510,7 @@ export default {
     next_escape: "Before each move, make sure your pieces still have a safe square to go to.",
     next_checks: "Before each move, look for any check of theirs that would be mate.",
     next_kingSafety: "Before each move, check that your king is still safe.",
-    next_king: "When your king is short of cover, check their checks first.",
+    next_king: "When your king is short of cover, look at their checks first.",
     next_mate: "When their king is short of cover, look at every check before anything else.",
     next_fork: "Watch for squares where one of their pieces hits two of yours.",
     next_compare: "Try the move again, and compare the two on the board.",
@@ -593,7 +599,7 @@ export default {
     bestLine: "The engine’s line: {moves}. That gives you {chance}%.",
     whatIfLine: "Your answer is {answer}. The engine’s line: {moves}. That gives you {chance}%.",
     whatIfLine_plain: "Your answer is {answer}.",
-    bestLine_plain: "This was the move.",
+    bestLine_plain: "The better move is on the board.",
     replyLine: "The engine expects {moves}. That leaves you with {chance}%.",
     replyLine_plain: "This is what they could do next.",
     afterMove: "After {move}",
@@ -605,7 +611,7 @@ export default {
     showMoves: "Show all {count}",
     hideMoves: "Hide",
     start: "Start",
-    opponentFallback: "Your opponent",
+    opponentFallback: "Anonymous",
     youFallback: "You",
     board: "Chess board",
     square: "{square}, {piece}, {side}",
@@ -656,7 +662,8 @@ export default {
     problem_engineWhy: "This browser may be too old. Try a recent version.",
     tryRequestAgain: "Try again",
 
-    aboutIntro: "It reads your finished public games from Chess.com and Lichess and explains what decided them.",
+    aboutIntro:
+      "This website reads your finished public games from Chess.com and Lichess and explains what decided them.",
     aboutEngine:
       "The analysis runs in your browser with Stockfish 19 (the “lite” build of Stockfish.js 19.0.2), which is free software under the GPL 3.0 licence.",
     aboutHowTitle: "How it works",

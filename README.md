@@ -64,7 +64,7 @@ A Chrome extension that shows how your opponent plays when a game starts, and a 
   <tr>
     <td>
       <h3>The turning point of your game</h3>
-      <p>When it's over, a card shows the move that mattered most, and why. Stockfish finds it on your computer in a couple of seconds. One click opens the whole game on <a href="#the-website">the website</a>.</p>
+      <p>When it's over, a card shows the move that mattered most, and why. Stockfish finds it on your computer in a few seconds. One click opens the whole game on <a href="#the-website">the website</a>.</p>
     </td>
     <td><img src="extensions/chrome/readme/postgame.png" alt="You were winning until move 14: they were already threatening Bg5+, which wins a queen"></td>
   </tr>

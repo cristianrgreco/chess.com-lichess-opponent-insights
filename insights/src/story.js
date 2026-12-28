@@ -193,7 +193,7 @@ function headlineOfLoss(turn, number, game, chances) {
   }
   if (turn.before >= EVEN.high) return { kind: "doingWellUntil", number };
   if (turn.before < EVEN.low) return { kind: "harderFrom", number };
-  const wasLevel = chances.slice(0, turn.ply + 1).every((chance) => chance > CLEARLY_BEHIND && chance < CLEARLY_AHEAD);
+  const wasLevel = chances.slice(0, turn.ply + 1).every((chance) => chance > LEVEL.low && chance < LEVEL.high);
   return { kind: wasLevel ? "levelUntil" : "decidedOn", number };
 }
 

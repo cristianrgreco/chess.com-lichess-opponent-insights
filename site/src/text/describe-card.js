@@ -234,9 +234,9 @@ function describeWin(text, analysis, { quiz, attempt }) {
   const { t, language } = text;
   const { kind, gain, square, piece } = quiz.wins;
   if (attempt.move.san.endsWith("#")) return t("endsGame");
-  if (quiz.won?.gain.length > 0) return t("wonIt", { trade: language.trade(quiz.won) });
+  if (quiz.won?.gain.length > 0) return t("wonIt", { trade: language.trade(quiz.won, { isPlain: isPlain(analysis) }) });
   if (piece && REASONS[kind].winsPiece) return t("wonPiece", { piece });
-  if (gain) return t("wonIt", { trade: language.trade(quiz.wins) });
+  if (gain) return t("wonIt", { trade: language.trade(quiz.wins, { isPlain: isPlain(analysis) }) });
   if (attempt.move.san.includes("=")) return t("promotedIt", { square });
   return isPlain(analysis)
     ? t("nowAt_plain", { chance: describeChance(text, quiz.top) })
