@@ -1,3 +1,4 @@
+import { Arrow } from "@/components/Arrow.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { Link } from "@/components/Link.jsx";
 import { applyFilters, readChosen } from "@/library/filters.js";
@@ -39,9 +40,7 @@ export function NextGame({ next }) {
             story={next.story}
             mark={findMarks([next.game]).get(next.game)}
             className="game-row--next"
-          >
-            <Arrow />
-          </GameRow>
+          />
         </>
       )}
       <div className="buttons">
@@ -67,9 +66,3 @@ export function NextGameLink({ next }) {
     </Link>
   );
 }
-
-const Arrow = () => (
-  <svg className="next-arrow" viewBox="0 0 24 24" aria-hidden="true">
-    <path d="m9 5 7 7-7 7" />
-  </svg>
-);

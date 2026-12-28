@@ -49,8 +49,8 @@ test("turns the board of each site that it's asking, and covers no games", async
     asking: new Set(["lichess"]),
   });
 
-  const boards = [...document.querySelectorAll(".player-pill__squares")];
-  expect(boards.map(({ classList }) => classList.contains("player-pill__squares--turning"))).toEqual([false, true]);
+  const boards = [...document.querySelectorAll(".username__squares")];
+  expect(boards.map(({ classList }) => classList.contains("username__squares--turning"))).toEqual([false, true]);
   expect(screen.getByRole("status")).toHaveTextContent("Checking for new games…");
   expect(screen.getByRole("status")).toHaveClass("visually-hidden");
 });

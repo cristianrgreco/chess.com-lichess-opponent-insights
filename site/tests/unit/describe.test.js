@@ -11,8 +11,12 @@ import {
   formatTimeControl,
   nameMove,
 } from "@/text/describe.js";
-import { isRepeatedByYourMiss, losingMove, slipBehindSuccess } from "@/game/moments.js";
+import { bestLineOf } from "@/game/lines.js";
+import { isRepeatedByYourMiss, losingMove, slipBehindSuccess, turnOf } from "@/game/moments.js";
 import { quizOf } from "@/game/quiz.js";
+import { showLine, showMain, showMoment, showQuiz } from "@/game/view.js";
+import { startLine } from "@/hooks/useLinePlayback.js";
+import { describeCard } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, recordedGames } from "../../../insights/tests/support/recorded-analysis.js";
 
@@ -303,4 +307,31 @@ test("only says that a move decided the game when the player never got back to l
   expect(losingMove({ isFinal: true }, { before: 88 })).toEqual("decided");
   expect(losingMove({ isFinal: false }, { before: 88 })).toEqual("letGo");
   expect(losingMove({ isFinal: false }, { before: 72 })).toEqual("lostLead");
+});
+
+test("a button that goes back names the place, and never gives two places the same name", () => {
+  const text = createText("en");
+  for (const { game, analysis } of analysed) {
+    const places = new Map();
+    for (const chosen of [null, ...analysis.moments]) {
+      const { selected } = chosen ? showMoment(chosen) : showMain(game, analysis);
+      const moment = selected === null ? turnOf(analysis) : chosen;
+      const quiz = quizOf(game, analysis, moment);
+      const start = { mode: "game", selected };
+      const states = [
+        { view: start },
+        { view: start, isElsewhere: moment !== null },
+        { view: start, failure: { action: "showBest", problem: "download" } },
+        quiz && { view: showQuiz(start, quiz) },
+        moment?.reason.bestMoves && { view: showLine(start, startLine(bestLineOf(game, analysis, moment))) },
+      ].filter(Boolean);
+      for (const state of states) {
+        const { link } = describeCard(text, game, analysis, { moment, quiz, reply: null, isRevealed: true, ...state });
+        if (!link) continue;
+        const place = link.action === "backToMoment" && moment ? moment.ply : "game";
+        expect(places.get(link.label) ?? place, `${game.id}: ${link.label}`).toEqual(place);
+        places.set(link.label, place);
+      }
+    }
+  }
 });

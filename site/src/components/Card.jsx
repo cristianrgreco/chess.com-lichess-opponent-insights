@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Arrow } from "@/components/Arrow.jsx";
 import { Mark } from "@/components/Board.jsx";
 import { MoveText } from "@/components/MoveText.jsx";
 import { useText } from "@/hooks/useText.js";
@@ -52,7 +53,7 @@ export function Card({
       </div>
       {(buttons.length > 0 || link) && (
         <div className="buttons" ref={row}>
-          {buttons.map(({ action, label, isMain }) => (
+          {buttons.map(({ action, label, isMain, isOnward }) => (
             <button
               key={action}
               type="button"
@@ -65,11 +66,15 @@ export function Card({
               <span>
                 <MoveText>{label}</MoveText>
               </span>
+              {isOnward && <Arrow />}
             </button>
           ))}
           {link && (
-            <button type="button" className="button button--quiet" onClick={actions[link.action]}>
-              <MoveText>{link.label}</MoveText>
+            <button type="button" className="button button--back" onClick={actions[link.action]}>
+              <Arrow isBack />
+              <span>
+                <MoveText>{link.label}</MoveText>
+              </span>
             </button>
           )}
         </div>
