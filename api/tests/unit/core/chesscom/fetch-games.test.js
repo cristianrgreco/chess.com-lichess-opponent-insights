@@ -1,5 +1,6 @@
 import nock from "nock";
-import { ARCHIVES_BEFORE_SETTLING, ENOUGH_GAMES, fetchGames, MAX_ARCHIVES } from "@/core/chesscom/fetch-games.js";
+import { ENOUGH_GAMES, FEWEST_GAMES } from "@/core/analytics.js";
+import { ARCHIVES_BEFORE_SETTLING, fetchGames, MAX_ARCHIVES } from "@/core/chesscom/fetch-games.js";
 import { timeouts, UpstreamError } from "@/core/upstream.js";
 import { builtSecondsAgo, createGame } from "../../../support/chesscom.js";
 import { stallFetch } from "../../../support/stall-fetch.js";
@@ -180,18 +181,38 @@ describe("when older months would add little", () => {
   });
 
   test("should stop once it has every rated game of the player, in either colour", async () => {
-    mockMonths([...gamesOf(12, 2), ...gamesOf(12, 3, { rated: false })], gamesOf(11, 2, { colour: "black" }));
+    mockMonths(
+      [...gamesOf(12, FEWEST_GAMES - 3), ...gamesOf(12, 3, { rated: false })],
+      gamesOf(11, 2, { colour: "black" }),
+    );
 
-    const { games, gamesInBothColours } = await fetchGames(64, "opponent", "blitz", "white", 4);
+    const { games, gamesInBothColours, gamesBeforeGap } = await fetchGames(
+      64,
+      "opponent",
+      "blitz",
+      "white",
+      FEWEST_GAMES - 1,
+    );
 
-    expect(games).toHaveLength(5);
-    expect(gamesInBothColours).toHaveLength(7);
+    expect(games).toHaveLength(FEWEST_GAMES);
+    expect(gamesInBothColours).toHaveLength(FEWEST_GAMES + 2);
+    expect(gamesBeforeGap).toEqual(FEWEST_GAMES + 2);
   });
 
-  test("should stop after the newest month for a player without rated games", async () => {
-    mockMonths(gamesOf(12, 1, { rated: false }));
+  test("should look for casual games when the rated ones are too few to say much", async () => {
+    mockMonths([], gamesOf(11, FEWEST_GAMES - 1, { rated: false }), gamesOf(10, 1, { rated: false }));
 
-    expect(await fetchGames(64, "opponent", "blitz", "white", 0)).toMatchObject({ gamesBeforeGap: 1 });
+    expect(await gamesFrom(64, "opponent", "blitz", "white", 0)).toHaveLength(FEWEST_GAMES);
+  });
+
+  test("should still know that the newest games can be missing when it stops early", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    chesscom.get(ARCHIVES).reply(200, { archives: [archive(11), archive(12)] });
+    chesscom
+      .get("/pub/player/opponent/games/2024/12")
+      .reply(200, { games: gamesOf(12, FEWEST_GAMES) }, builtSecondsAgo(300));
+
+    expect(await fetchGames(64, "opponent", "blitz", "white", FEWEST_GAMES)).toMatchObject({ gamesBeforeGap: 0 });
   });
 
   test("should know that a streak is whole when no month is left to read", async () => {

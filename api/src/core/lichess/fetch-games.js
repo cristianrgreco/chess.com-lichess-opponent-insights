@@ -1,4 +1,4 @@
-import { NUMBER_OF_GAMES } from "../analytics.js";
+import { ENOUGH_GAMES, NUMBER_OF_GAMES } from "../analytics.js";
 import { parseNdjson } from "../ndjson.js";
 import { fetchFromUpstream, timeouts } from "../upstream.js";
 import { authorisationHeaders, LICHESS_API, PLATFORM } from "./utils.js";
@@ -17,12 +17,44 @@ export async function fetchGames(authorisation, username, gameType, colour) {
     opening: true,
     pgnInJson: true,
   };
+  const started = Date.now();
   const games = [];
-  for await (const game of await exportGames(authorisation, username, filters, timeouts.lichessGameExportMs)) {
-    games.push(game);
-    if (games.length === NUMBER_OF_GAMES) {
-      break;
+  const settling = new AbortController();
+  let gamesNeeded = NUMBER_OF_GAMES;
+  const timer = setTimeout(() => {
+    gamesNeeded = ENOUGH_GAMES;
+    if (games.length >= gamesNeeded) {
+      settling.abort();
     }
+  }, timeouts.lichessSettleMs);
+
+  let isCut = false;
+  try {
+    const { lichessGameExportMs } = timeouts;
+    for await (const game of await exportGames(
+      authorisation,
+      username,
+      filters,
+      lichessGameExportMs,
+      settling.signal,
+    )) {
+      games.push(game);
+      if (games.length >= gamesNeeded) {
+        isCut = games.length < NUMBER_OF_GAMES;
+        break;
+      }
+    }
+  } catch (err) {
+    if (games.length < ENOUGH_GAMES) {
+      throw err;
+    }
+    isCut = true;
+  } finally {
+    clearTimeout(timer);
+  }
+
+  if (isCut) {
+    console.log(`Settled for ${games.length} games after ${Date.now() - started} ms`);
   }
   return games;
 }
@@ -52,13 +84,14 @@ export async function fetchAnalysedGames(authorisation, username, gameType, { ma
   return games;
 }
 
-export async function exportGames(authorisation, username, filters, timeoutMs) {
+export async function exportGames(authorisation, username, filters, timeoutMs, signal) {
   const response = await fetchFromUpstream(
     PLATFORM,
     `${LICHESS_API}/games/user/${encodeURIComponent(username)}?${new URLSearchParams(filters)}`,
     {
       headers: { ...authorisationHeaders(authorisation), Accept: "application/x-ndjson" },
       timeoutMs,
+      signal,
     },
   );
   return parseNdjson(response.body);
