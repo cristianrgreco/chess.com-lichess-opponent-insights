@@ -2,6 +2,7 @@ import { LEVELS } from "@insights/story.js";
 import { STORIES } from "./reasons.js";
 
 const WINNING = 80;
+const AHEAD = 60;
 const REAL_SLIP = 10;
 
 export const isPlain = ({ level }) => level === LEVELS.plain;
@@ -11,6 +12,8 @@ export const openingMoment = ({ moments }) => moments.find(({ isOnCard }) => isO
 export const isFound = (game, { ply, mine, reason }) => !mine && game.moves[ply + 1]?.uci === reason.replyUci;
 export const isFair = ({ reason }) => reason.kind === "notAMistake";
 export const missesSomething = ({ reason }) => reason.kind.startsWith("misses");
+export const isAboutBetterMove = (moment) => moment.mine || missesSomething(moment);
+export const answerOf = (moment) => (isAboutBetterMove(moment) ? moment.reason.bestMoves : moment.reason.replyMoves);
 export const toneOf = ({ before, after }) => (after >= before ? "good" : "bad");
 export const toneOfMark = (moment) => (isFair(moment) ? "on" : toneOf(moment));
 export const isSmall = ({ isTurn, isOnCard, reason }) => !isTurn && !isOnCard && reason.kind === "better";
@@ -33,9 +36,11 @@ export function arrowOf(moment) {
   return { uci, tone: isMissed === moment.mine ? "good" : "bad" };
 }
 
-export function losingMove({ isFinal }, { before }) {
-  if (isFinal) return "decided";
-  return before >= WINNING ? "letGo" : "lostLead";
+export function howItTurned({ result }, { story }, { mine, before }) {
+  if (result === "won" || (result === "drew" && !mine)) return "turned";
+  if (story.isFinal) return "decided";
+  if (before >= WINNING) return "letGo";
+  return before >= AHEAD ? "lostLead" : "turned";
 }
 
 export function slipBehindSuccess(game, analysis) {

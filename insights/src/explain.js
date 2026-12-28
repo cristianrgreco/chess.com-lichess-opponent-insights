@@ -15,6 +15,8 @@ const LONGEST_ATTACK = 8;
 const LINE_LENGTH = 20;
 const BIG_PIECES = "nbrq";
 
+const COMMON_FACTS = ["best", "bestUci", "reply", "replyUci", "bestMoves", "replyMoves", "chanceBefore", "chanceAfter"];
+
 const isCheck = (san) => /[+#]/.test(san);
 
 export const isConcrete = (reason) => !reason.soft && reason.kind !== "better" && reason.kind !== "notAMistake";
@@ -40,7 +42,7 @@ const keyMoveOf = ({ kind, bestUci, replyUci }) => (ABOUT_THE_BEST_MOVE.includes
 export function agreeOn(quick, careful) {
   if (!isConcrete(careful) || PROVEN.includes(careful.kind)) return careful;
   const isBacked = familyOf(quick.kind) === familyOf(careful.kind) && keyMoveOf(quick) === keyMoveOf(careful);
-  if (!isBacked) return { ...careful, kind: "better" };
+  if (!isBacked) return { kind: "better", ...Object.fromEntries(COMMON_FACTS.map((fact) => [fact, careful[fact]])) };
   const isExact = !careful.gain || (isSimple(careful) && worthOf(quick) === worthOf(careful));
   return isExact ? careful : { ...careful, gain: null, price: null };
 }
@@ -332,16 +334,19 @@ const listPieces = (counts) =>
     .filter(([, count]) => count > 0)
     .map(([piece, count]) => ({ piece, count }));
 
-function findMissedPiece({ best, played, missed, swing }) {
+function findMissedPiece({ best, bestLine, played, mover, missed, swing }) {
   const isPiece = best?.captured && BIG_PIECES.includes(best.captured);
   const tookItAnyway = played.captured && played.to === best?.to;
-  return isPiece && missed >= 2 && swing >= 2 && !tookItAnyway ? { kind: "missesPiece", piece: best.captured } : null;
+  if (!isPiece || missed < 2 || swing < 2 || tookItAnyway) return null;
+  const isKept = tally(bestLine, mover).won.some(({ piece }) => piece === best.captured);
+  return isKept ? { kind: "missesPiece", piece: best.captured } : null;
 }
 
-function findMissedCapture({ best, played, missed, chanceBefore, chanceAfter }) {
+function findMissedCapture({ best, bestLine, played, missed, chanceBefore, chanceAfter }) {
   const takesPiece = best?.captured && BIG_PIECES.includes(best.captured) && played.to !== best.to;
   const isWorthIt = missed === null && chanceBefore - chanceAfter >= CLEAR_LOSS;
-  return takesPiece && isWorthIt ? { kind: "missesPiece", piece: best.captured } : null;
+  const isKept = takesPiece && Math.min(...bestLine.gains.slice(-2)) >= PIECE_VALUES[best.captured];
+  return isKept && isWorthIt ? { kind: "missesPiece", piece: best.captured } : null;
 }
 
 const missesSomething = ({ missed, swing, taken }) => missed !== null && missed >= 1 && swing >= 1 && taken < missed;

@@ -121,3 +121,10 @@ test.each([
   expect(story).toMatchObject({ turn: null, headline: { kind: headline } });
   expect(lies).toEqual([]);
 });
+
+test("doesn't call a draw a win until the move that lost a level position", () => {
+  const slowlyBack = { 5: 65, 7: 81, 9: 70, 11: 60, 13: 50, 15: 47 };
+  const { story } = tell({ ...slowlyBack, 16: 31, 20: 45 }, { result: "drew", ending: "agreement" });
+
+  expect(story).toMatchObject({ turn: 16, headline: { kind: "drawYouWereBetter" } });
+});

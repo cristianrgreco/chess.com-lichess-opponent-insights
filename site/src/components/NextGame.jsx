@@ -2,6 +2,7 @@ import { Arrow } from "@/components/Arrow.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { Link } from "@/components/Link.jsx";
 import { applyFilters, readChosen } from "@/library/filters.js";
+import { isReadable } from "@/library/lists.js";
 import { hasPuzzles } from "@/library/practice.js";
 import { findMarks, keyOf } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
@@ -13,8 +14,8 @@ import "./NextGame.css";
 function findNext(games, game, chosen, storyOf) {
   const listed = applyFilters(games, chosen, storyOf);
   const index = listed.findIndex((other) => keyOf(other) === keyOf(game));
-  if (index >= 0) return listed.slice(index + 1).find(({ moves }) => moves.length > 0) ?? null;
-  return games.find((other) => other.result === "lost" && keyOf(other) !== keyOf(game)) ?? null;
+  if (index >= 0) return listed.slice(index + 1).find(isReadable) ?? null;
+  return games.find((other) => other.result === "lost" && isReadable(other) && keyOf(other) !== keyOf(game)) ?? null;
 }
 
 export function useNextGame(game) {

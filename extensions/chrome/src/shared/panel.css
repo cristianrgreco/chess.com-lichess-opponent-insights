@@ -372,3 +372,11 @@
     forced-color-adjust: none;
   }
 }
+
+@supports not (color: color-mix(in srgb, red, red)) {
+  .ca_panel {
+    --ca-win-dark: linear-gradient(rgba(0, 0, 0, 0.16) 0 0), var(--ca-win);
+    --ca-lose-dark: linear-gradient(rgba(0, 0, 0, 0.16) 0 0), var(--ca-lose);
+    --ca-button-hover: linear-gradient(rgba(255, 255, 255, 0.1) 0 0), var(--ca-button);
+  }
+}

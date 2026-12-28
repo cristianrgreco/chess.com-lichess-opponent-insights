@@ -157,7 +157,7 @@ function findHeadline(kind, turn, game, chances, { low, peak, end }) {
   if (kind === "comeback") return { kind: "comeback", low };
   if (!turn) return { kind: findHeadlineWithoutTurn(game, chances, { peak, low, end }) };
   if (game.result === "won") return headlineOfWin(turn, number, chances);
-  return headlineOfLoss(turn, number, game, chances);
+  return headlineOfLoss(turn, number, game, chances, { peak, low });
 }
 
 function findDrawHeadline(peak, low) {
@@ -180,11 +180,13 @@ function headlineOfWin(turn, number, chances) {
   return { kind: turn.after >= 60 ? "gotTheLead" : "doorOpened", number };
 }
 
-function headlineOfLoss(turn, number, game, chances) {
+function headlineOfLoss(turn, number, game, chances, { peak, low }) {
   if (countWinningSpells(chances.slice(0, -1)) >= 2) return { kind: "winningTwice", result: game.result };
   const wasBetter = YOUR_MOVES_BEFORE.every((plies) => (chances[turn.ply - plies] ?? 0) >= LEVEL.high);
   if (turn.before >= EVEN.high && !wasBetter) return { kind: "chanceCame", number };
-  if (game.result === "drew") return { kind: "winUntil", number };
+  if (game.result === "drew") {
+    return turn.before >= AHEAD ? { kind: "winUntil", number } : { kind: findDrawHeadline(peak, low) };
+  }
   if (turn.before >= 70) {
     const moves = chances.filter((chance, ply) => ply <= turn.ply && isMine(game, ply) && chance >= 70).length;
     if (moves < 5) return { kind: "winningUntil", number };

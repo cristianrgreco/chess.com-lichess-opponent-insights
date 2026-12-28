@@ -24,7 +24,7 @@ export function findMisplacedText(panel, { mayWrap = false, longOpeningName = ""
       const ROUNDING = 1;
 
       const isShown = (element) =>
-        element.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
+        element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) &&
         !element.closest(options.notShown) &&
         !isOnAHiddenLine(element);
       const isOnAHiddenLine = (element) => {

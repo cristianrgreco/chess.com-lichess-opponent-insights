@@ -112,6 +112,9 @@ export default {
     dontCount: "Don’t count my visits",
     countAgain: "Count my visits again",
     notCounted: "This browser isn’t counted.",
+    neverCounted_storage: "This browser isn’t counted, because it doesn’t save anything for this website.",
+    neverCounted_signal:
+      "This browser isn’t counted, because it asks websites not to sell or share your data (Global Privacy Control).",
     privacy_hostTitle: "Who serves the website",
     privacy_hostText:
       "Amazon Web Services. Like any web server, it receives your IP address, your browser version and the page’s address with each request. We don’t log these requests. For 60 days, Amazon shows us totals, such as the most requested addresses, countries and browsers.",
@@ -439,7 +442,6 @@ export default {
     teaseTheir_betterDefence: "{move} didn’t deal with your threat.",
     teaseTheir_pieceMovedIntoDanger: "Their {move} left a {piece:name} that you could take.",
     teaseTheir_pieceLeft: "Their {move} left a {piece:name} that you could take.",
-    wonPiece: "You’ve won a {piece:name}.",
     chancesWere: "Your chances:",
     next_gotAway: "You got away with {move}.",
     next_beforeSaved: "{move} got you into trouble first.",

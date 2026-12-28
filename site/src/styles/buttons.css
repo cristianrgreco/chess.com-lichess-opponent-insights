@@ -39,7 +39,7 @@
 }
 
 .button.button--main:hover {
-  background: color-mix(in srgb, var(--good), var(--ink) 14%);
+  background: var(--good-hover);
 }
 
 .button.button--back {
@@ -61,7 +61,7 @@
 }
 
 .button.button--main:disabled {
-  background: color-mix(in srgb, var(--good) 28%, var(--card));
+  background: var(--good-disabled);
   color: var(--text);
 }
 

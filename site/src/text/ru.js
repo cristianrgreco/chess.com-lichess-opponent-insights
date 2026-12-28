@@ -138,6 +138,9 @@ export default {
     dontCount: "Не считать мои визиты",
     countAgain: "Снова считать мои визиты",
     notCounted: "Этот браузер не учитывается.",
+    neverCounted_storage: "Этот браузер не учитывается, потому что ничего не сохраняет для этого сайта.",
+    neverCounted_signal:
+      "Этот браузер не учитывается, потому что просит сайты не продавать и не передавать ваши данные (Global Privacy Control).",
     privacy_hostTitle: "Где размещён сайт",
     privacy_hostText:
       "На Amazon Web Services. Как любой сервер, он получает с каждым запросом ваш IP-адрес, версию браузера и адрес страницы. Мы эти запросы не записываем. Amazon показывает нам общие цифры за 60 дней: самые частые адреса, страны и браузеры.",
@@ -473,7 +476,6 @@ export default {
     teaseTheir_betterDefence: "{move} не защищает от вашей угрозы.",
     teaseTheir_pieceMovedIntoDanger: "После {move} вы могли забрать {piece:acc} соперника.",
     teaseTheir_pieceLeft: "После {move} вы могли забрать {piece:acc} соперника.",
-    wonPiece: "Вы выиграли {piece:acc}.",
     chancesWere: "Ваши шансы:",
     next_gotAway: "{move} сошёл вам с рук.",
     next_beforeSaved: "Сначала вас подвёл ход {move}.",

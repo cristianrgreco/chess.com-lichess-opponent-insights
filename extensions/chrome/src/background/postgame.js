@@ -18,12 +18,17 @@ const whenStopped = (signal) =>
 
 const onPage = (step) => (pageSteps = pageSteps.then(step, step));
 
+const reasonToOpenIt = () => {
+  const { WORKERS, BLOBS } = chrome.offscreen.Reason;
+  return WORKERS ?? BLOBS;
+};
+
 const openAnalysisPage = () =>
   onPage(async () => {
     if (await chrome.offscreen.hasDocument()) return;
     await chrome.offscreen.createDocument({
       url: ANALYSIS_PAGE,
-      reasons: ["WORKERS"],
+      reasons: [reasonToOpenIt()],
       justification: "Analyses a game once it has finished",
     });
   });

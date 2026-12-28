@@ -7,13 +7,22 @@ export { SHORTEST_GAME } from "./board.js";
 const UCI = /^[a-h][1-8][a-h][1-8][nbrq]?$/;
 const SETTLING_PLIES = 4;
 
-export function createGame({ moves, clocks = [], finalClock = null, timeControl = null, side, site, ...details }) {
+export function createGame({
+  moves,
+  clocks = [],
+  finalClock = null,
+  timeControl = null,
+  side,
+  site,
+  mayBerserk = site === "lichess",
+  ...details
+}) {
   const replayed = replay(moves);
   if (!replayed) return null;
 
   const colour = side === "white" ? "w" : "b";
   const hasClocks = timeControl !== null && clocks.length === moves.length && moves.length > 0;
-  const { initial = null, spent = [] } = hasClocks ? timeSpent(clocks, timeControl, side, site) : {};
+  const { initial = null, spent = [] } = hasClocks ? timeSpent(clocks, timeControl, { side, site, mayBerserk }) : {};
 
   return {
     ...details,
@@ -21,6 +30,7 @@ export function createGame({ moves, clocks = [], finalClock = null, timeControl 
     side,
     colour,
     timeControl,
+    mayBerserk,
     initial,
     finalClock: hasClocks ? finalClock : null,
     positions: replayed.positions,

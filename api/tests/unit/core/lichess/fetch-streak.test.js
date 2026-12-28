@@ -50,7 +50,7 @@ test("should ask for every game of that type since the latest of this colour tha
     ],
   });
 
-  expect(queriesOf(fetch)).toEqual([{ perfType: "blitz", since: "100", opening: "true", moves: "false" }]);
+  expect(queriesOf(fetch)).toEqual([{ perfType: "blitz", since: "100", opening: "true" }]);
 });
 
 test("should count every game that Lichess sends when none of them ended differently", async () => {
@@ -107,8 +107,8 @@ describe("when Lichess's search does not have their last game yet", () => {
 
     expect(await streak()).toEqual({ currentWinningStreak: 0, currentLosingStreak: 3, tilt: true });
     expect(queriesOf(fetch)).toEqual([
-      { perfType: "blitz", opening: "true", moves: "false" },
-      { max: "30", since: "201", opening: "true", moves: "false" },
+      { perfType: "blitz", opening: "true" },
+      { max: "30", since: "201", opening: "true" },
     ]);
   });
 

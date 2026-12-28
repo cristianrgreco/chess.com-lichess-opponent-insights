@@ -4,7 +4,7 @@ import { focusOnArrival } from "@/focus.js";
 import { forgetLibrary } from "@/library/library.js";
 import { forgetEverything } from "@/storage/saved.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
-import { forgetUsage, readIsUncounted, saveIsUncounted } from "@/usage/usage.js";
+import { forgetUsage, readIsUncounted, saveIsUncounted, whyNeverCounted } from "@/usage/usage.js";
 import { useText } from "@/hooks/useText.js";
 import "./AboutPage.css";
 
@@ -16,6 +16,7 @@ export function PrivacyPage() {
   usePageTitle(t("privacy"));
   const [isForgotten, setIsForgotten] = useState(false);
   const [isUncounted, setIsUncounted] = useState(readIsUncounted);
+  const [neverCounted] = useState(whyNeverCounted);
 
   async function forget() {
     forgetLibrary();
@@ -56,12 +57,16 @@ export function PrivacyPage() {
                 ))}
               </ul>
               <p>{t("privacy_receivesUntil")}</p>
-              <p className="buttons">
-                <button type="button" className="button" onClick={changeCounting}>
-                  {t(isUncounted ? "countAgain" : "dontCount")}
-                </button>
-                <span role="status">{isUncounted && t("notCounted")}</span>
-              </p>
+              {neverCounted ? (
+                <p>{t(`neverCounted_${neverCounted}`)}</p>
+              ) : (
+                <p className="buttons">
+                  <button type="button" className="button" onClick={changeCounting}>
+                    {t(isUncounted ? "countAgain" : "dontCount")}
+                  </button>
+                  <span role="status">{isUncounted && t("notCounted")}</span>
+                </p>
+              )}
             </>
           )}
         </section>

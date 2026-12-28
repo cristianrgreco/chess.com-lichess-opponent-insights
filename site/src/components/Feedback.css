@@ -50,7 +50,7 @@
 
 .feedback__reason:has(input:checked) {
   border-color: var(--good);
-  background: color-mix(in srgb, var(--good) 16%, transparent);
+  background: var(--chosen);
   color: var(--ink);
 }
 

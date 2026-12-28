@@ -25,6 +25,7 @@ import { usePracticeSession } from "@/hooks/usePracticeSession.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
 import { useShowBoard } from "@/hooks/useShowBoard.js";
 import { useText } from "@/hooks/useText.js";
+import { hasPlayers } from "@/storage/saved.js";
 import { countUse } from "@/usage/usage.js";
 import { prefersStillness } from "@/motion.js";
 import { describePracticeCard, describePracticeLine, describePrompt } from "@/text/describe-card.js";
@@ -46,7 +47,7 @@ export function PracticePage() {
 
 function Practice({ pattern }) {
   const { t } = useText();
-  const { games, storyOf, read, readable, isChecking, engineProblem } = useLibrary();
+  const { games, storyOf, read, readable, isChecking, areStoriesReady, engineProblem } = useLibrary();
   const puzzles = findPuzzles(games, storyOf, pattern);
   const session = usePracticeSession(pattern, puzzles);
   const [engine] = useState(() => createBrowserEngine());
@@ -55,7 +56,8 @@ function Practice({ pattern }) {
 
   const { done, current, waiting } = session;
   const hasUnread = read < readable;
-  const isStillReading = isChecking || (hasUnread && !engineProblem);
+  const isOpening = hasPlayers() && !areStoriesReady;
+  const isStillReading = isOpening || isChecking || (hasUnread && !engineProblem);
   if (current) {
     const isRecorded = done.some(({ key }) => key === current.key);
     const total = isStillReading ? SET_SIZE : Math.min(SET_SIZE, done.length + (isRecorded ? 0 : 1) + waiting);

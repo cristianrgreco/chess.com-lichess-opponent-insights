@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, webcrypto } from "node:crypto";
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { Feedback } from "@/components/Feedback.jsx";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
@@ -11,6 +11,7 @@ const press = (name) => fireEvent.click(screen.getByRole("button", { name }));
 afterEach(() => vi.unstubAllGlobals());
 
 test("takes the focus along from the question to the form and the answer, and back", async () => {
+  vi.stubGlobal("crypto", webcrypto);
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
   renderInEnglish(<Feedback game={recordedGame("chesscom-014")} ply={null} kind="lostOnTime" sentence="Why" />);
   const part = () => document.querySelector(".feedback");
@@ -33,6 +34,7 @@ test("takes the focus along from the question to the form and the answer, and ba
 test("sends what wasn't useful about an explanation, and says when it can't", async () => {
   const game = recordedGame("chesscom-031");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+  vi.stubGlobal("crypto", webcrypto);
   renderInEnglish(<Feedback game={game} ply={26} kind="ignoredThreat" sentence="They were already threatening it." />);
 
   press("No");

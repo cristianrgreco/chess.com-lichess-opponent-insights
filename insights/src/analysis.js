@@ -71,6 +71,7 @@ export async function analyseGame(
     await Promise.all(unchecked.map(explain));
     story = tellStory(game, chancesOf(game, evaluations));
   }
+  if (story.turn !== null) await explain(story.turn);
   const level = levelOf(game.players?.you.rating ?? null);
   const hook = await checkHook(game, engine, findHook(game));
   const shown = focus ?? (startsWithHook && isAboutOneMove(hook) ? hook.ply : null);

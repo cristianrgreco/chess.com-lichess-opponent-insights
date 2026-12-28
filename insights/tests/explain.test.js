@@ -1,5 +1,5 @@
 import { analyseGame } from "../src/analysis.js";
-import { explainMissedWin, explainMove } from "../src/explain.js";
+import { agreeOn, explainMissedWin, explainMove } from "../src/explain.js";
 import { createGame } from "../src/game.js";
 import { findTemptingCapture } from "../src/missed.js";
 
@@ -47,6 +47,36 @@ test("finds the capture that looks good at first sight", () => {
 
   expect(findTemptingCapture(loosePawn)).toMatchObject({ san: "Qxc6", uci: "c4c6" });
   expect(findTemptingCapture(AFTER_CASTLING)).toBeNull();
+});
+
+const QUEENS_CAN_BE_TRADED = "4qbk1/8/8/8/4Q3/N2P4/8/6K1 b - - 0 1";
+const explainTheQuietMove = (bestLine) =>
+  explainMove({
+    fen: QUEENS_CAN_BE_TRADED,
+    san: "Kh8",
+    before: evaluation(300, bestLine),
+    after: evaluation(300, ["g1h1"]),
+  });
+
+test("doesn't say that a trade of queens wins the queen", () => {
+  const trade = ["e8e4", "d3e4", "g8g7", "g1g2", "f8a3"];
+
+  expect(explainTheQuietMove(trade).kind).not.toEqual("missesPiece");
+});
+
+test("keeps nothing of a reason that the searches disagree on", () => {
+  const facts = {
+    best: "a4",
+    bestUci: "a2a4",
+    reply: "Nxc4",
+    replyUci: "e5c4",
+    bestMoves: ["a4"],
+    replyMoves: ["Nxc4"],
+  };
+  const quick = { kind: "kingAttack", checks: true, ...facts };
+  const careful = { kind: "losesMaterial", gain: [{ piece: "n", count: 1 }], price: [], within: 3, ...facts };
+
+  expect(agreeOn(quick, careful)).toEqual({ kind: "better", ...facts });
 });
 
 const QUEENS_FACE_EACH_OTHER = "r1b1kb1r/pp2pppp/5n2/3p4/3q1B2/1P1B4/P1P2PPP/RN1QK2R w KQkq - 0 9";

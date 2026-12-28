@@ -2,12 +2,12 @@ import { useState } from "react";
 import { Arrow } from "@/components/Arrow.jsx";
 import { MoveText } from "@/components/MoveText.jsx";
 import { PassingButton } from "@/components/PassingButton.jsx";
-import { isFair, isMissedMate, isPlain, isRepeatedByYourMiss, isSmall, losingMove, toneOf } from "@/game/moments.js";
+import { howItTurned, isFair, isMissedMate, isPlain, isRepeatedByYourMiss, isSmall, toneOf } from "@/game/moments.js";
 import { useText } from "@/hooks/useText.js";
 import { describeMoment, describeOpening, describeSwing, moveName } from "@/text/describe.js";
 import "./Moments.css";
 
-const LOSING_TEXTS = { decided: "decidedIt", letGo: "letItGo", lostLead: "lostTheLead" };
+const TURNING_TEXTS = { decided: "decidedIt", letGo: "letItGo", lostLead: "lostTheLead", turned: "turnedIt" };
 
 export function Moments({ game, analysis, selected, revealed, onSelect, onTryAgain }) {
   const text = useText();
@@ -22,8 +22,7 @@ export function Moments({ game, analysis, selected, revealed, onSelect, onTryAga
   function describe(moment) {
     if (!moment.isTurn)
       return describeMoment(text, game, analysis, moment, { isRevealed: revealed.has(moment.ply) }).join(" ");
-    if (game.result === "lost") return t(LOSING_TEXTS[losingMove(analysis.story, moment)]);
-    return t(game.result === "drew" && moment.mine ? "letItGo" : "turnedIt");
+    return t(TURNING_TEXTS[howItTurned(game, analysis, moment)]);
   }
 
   return (

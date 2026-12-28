@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import { moveNumber } from "@insights/board.js";
-import { isFair, isFound, isPlain, toneOf, turnOf } from "../game/moments.js";
+import { answerOf, isFair, isFound, isPlain, toneOf, turnOf } from "../game/moments.js";
 import { expectedMove, isPlayedOut, isSolved } from "../game/puzzle.js";
 import { REASONS } from "../game/reasons.js";
 import {
@@ -75,7 +75,7 @@ function answerLabel(game, moment) {
 }
 
 function momentButtons({ t }, game, moment, quiz, reply) {
-  const hasAnswer = (moment ? !isFair(moment) : quiz) && !quiz?.isMate;
+  const hasAnswer = (moment ? !isFair(moment) && answerOf(moment).length > 0 : quiz) && !quiz?.isMate;
   return [
     hasAnswer && {
       action: "showBest",
@@ -232,12 +232,10 @@ export const describePracticeLine = (text, game, analysis, line, isLast) => ({
 
 function describeWin(text, analysis, { quiz, attempt }) {
   const { t, language } = text;
-  const { kind, gain, square, piece } = quiz.wins;
-  if (attempt.move.san.endsWith("#")) return t("endsGame");
-  if (quiz.won?.gain.length > 0) return t("wonIt", { trade: language.trade(quiz.won, { isPlain: isPlain(analysis) }) });
-  if (piece && REASONS[kind].winsPiece) return t("wonPiece", { piece });
-  if (gain) return t("wonIt", { trade: language.trade(quiz.wins, { isPlain: isPlain(analysis) }) });
-  if (attempt.move.san.includes("=")) return t("promotedIt", { square });
+  const { move } = attempt;
+  if (move.san.endsWith("#")) return t("endsGame");
+  if (move.san.includes("=")) return t("promotedIt", { square: move.uci.slice(2, 4) });
+  if (quiz.won) return t("wonIt", { trade: language.trade(quiz.won, { isPlain: isPlain(analysis) }) });
   return isPlain(analysis)
     ? t("nowAt_plain", { chance: describeChance(text, quiz.top) })
     : t("nowAt", { chance: Math.round(quiz.top) });
@@ -276,20 +274,23 @@ function describeVerdict(text, analysis, view) {
   };
 }
 
-function describeStopped(t, { reply, piece, gain = [], price = [] }) {
-  const [only] = gain;
-  const isOnePiece = gain.length === 1 && only.count === 1 && price.length === 0;
-  const threatened = piece ?? (isOnePiece ? only.piece : null);
+function describeStopped(t, { kind, reply, piece, gain, price }) {
+  const isOnePiece = gain?.length === 1 && gain[0].count === 1 && price.length === 0;
+  const isThreat = Boolean(REASONS[kind].pattern);
+  const threatened = isThreat ? (piece ?? (isOnePiece ? gain[0].piece : null)) : null;
   return threatened ? t("solution_stopsWinning", { reply, piece: threatened }) : t("solution_stops", { reply });
 }
+
+const findMove = (chess, uci) =>
+  chess.moves({ square: uci.slice(0, 2), verbose: true }).find(({ to }) => to === uci.slice(2, 4));
 
 function describeSolution(text, analysis, { fen, quiz, attempt: { move, chance, reply } }) {
   const { t } = text;
   const after = new Chess(move.fen);
   if (after.isGameOver()) return [t("endsGame")];
-  const { captured } = new Chess(fen).moves({ verbose: true }).find(({ san }) => san === move.san);
+  const { captured } = new Chess(fen).move(move.san);
   const threat = quiz.isReply || quiz.wins?.kind.startsWith("misses") ? null : quiz.wins?.replyUci;
-  const theirMove = threat && after.moves({ verbose: true }).find(({ from, to }) => threat.startsWith(from + to));
+  const theirMove = threat && findMove(after, threat);
   const isStopped = threat && !theirMove;
   const isGuarded = theirMove && quiz.wins.reply.endsWith("#") && !theirMove.san.endsWith("#");
   const sentences = [
