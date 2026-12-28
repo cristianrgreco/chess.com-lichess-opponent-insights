@@ -120,7 +120,9 @@ So give text an element of its own when it changes, comes or goes, or when somet
 
 ## Older browsers
 
-The website is meant to work from Chrome 109, the last one for Windows 7 and 8, Firefox 115 and Safari 16.4. The build only translates syntax, so an API that those lack leaves the page blank or broken. Check the support of a newer API before using it. If it's missing there, use something older or import it from core-js in `src/polyfills.js`, one module at a time: detecting them automatically (`@vitejs/plugin-legacy`) added 49 KB, against 6 KB for the three we need.
+The website is meant to work from Chrome 109, the last one for Windows 7 and 8, Firefox 115 and Safari 16.4. The build only translates syntax, so an API that those lack leaves the page blank or broken. Two checks find most of those. ESLint knows which browsers have what (`browserSupport` in `insights/eslint.shared.js`), and the unit tests run without what came after Chrome 109 (`tests/older-browser.js` in the extension), here and there. Neither knows everything: ESLint can't tell `map.values().map()` or a property such as `URLSearchParams.size` from older code, so when a newer one gets through, add it to the list that the tests delete.
+
+If something is missing there, use something older or import it from core-js in `src/polyfills.js`, one module at a time: detecting them automatically (`@vitejs/plugin-legacy`) added 49 KB, against 6 KB for the three we need.
 
 ## Styles
 
