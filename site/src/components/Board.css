@@ -17,6 +17,7 @@
 
 .board__squares {
   display: grid;
+  isolation: isolate;
   grid-template: repeat(8, minmax(0, 1fr)) / repeat(8, minmax(0, 1fr));
   width: 100%;
   height: 100%;

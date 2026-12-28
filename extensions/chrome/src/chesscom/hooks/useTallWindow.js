@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 
-const TALL_WINDOW = "(min-height: 860px)";
+const TALL_WINDOW = "(min-height: 900px)";
 
 export default function useTallWindow() {
   return useSyncExternalStore(subscribe, () => window.matchMedia(TALL_WINDOW).matches);

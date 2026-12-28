@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`finds something to say about every game in en 1`] = `
-"chesscom-000 Level until move 14
+"chesscom-000 It came down to move 14
   They were already threatening cxd6, which wins a pawn. 14…⁠O-⁠O didn’t stop it.
   [See move 14]
 chesscom-001 (closeWin)
@@ -16,7 +16,7 @@ chesscom-005 In control from move 4
   They missed 4.Ne2, which wins a pawn within 2 moves.
   [See how it went]
 chesscom-006 In control from move 30
-  Their 30…⁠Kh6 allows 31.Bf4+, which wins the exchange within 2 moves.
+  Their 30…⁠Kh6 allows 31.Bf4+, which wins a rook for a bishop within 2 moves.
   [See how it went]
 chesscom-007 In control from move 20
   Their 20.Bh3 let you win a pawn at once.
@@ -77,7 +77,7 @@ chesscom-046 Losing, but they ran out of time
   Their clock ran out on move 72.
   [See how it went]
 chesscom-047 (clockRanOutAhead)
-chesscom-048 Down to 8%, and you saved a draw
+chesscom-048 Chances fell to 8%, and you saved a draw
   Their 29…⁠Qxc2 lets you save the game with endless checks, starting with 30.Qb6+.
   [See how it went]
 chesscom-053 In control from move 11
@@ -92,17 +92,17 @@ chesscom-061 Ahead for 13 moves, level after move 36
 chesscom-062 Winning twice, but only a draw
   29.Rff7 lets them save the game with endless checks, starting with 29…⁠Qe1+.
   [See move 29]
-chesscom-071 Level until move 8
-  8.Nc3 puts your knight where the knight can take it.
+chesscom-071 It came down to move 8
+  8.Nc3 puts your knight where their knight can take it.
   [See move 8]
 chesscom-073 No single move lost this one
-  You went from 47% on move 2 to 23% on move 7 and 8% on move 11.
+  Your chances went from 47% on move 2 to 23% on move 7 and 8% on move 11.
   [See how it went]
 chesscom-076 It came down to move 48
   48.Qg2 allows 48…⁠Rxg1+, the start of a run of checks on your king.
   [See move 48]
 chesscom-077 A close game, and a draw
-  You never went above 52% or below 34%.
+  Your chances stayed between 34% and 52%.
   [See how it went]
 chesscom-080 A win until move 77, then a draw
   77.Bd3 is a draw at once.
@@ -110,23 +110,23 @@ chesscom-080 A win until move 77, then a draw
 chesscom-082 Your chance came on move 30
   30.Bxe4 let your advantage go, and the game was level again.
   [See move 30]
-chesscom-084 Down to 16%, and you saved a draw
+chesscom-084 Chances fell to 16%, and you saved a draw
   25.a4 was their slip, and you found the best answer, 25…⁠bxa4.
   [See how it went]
-chesscom-087 Down to 4%, and you saved a draw
+chesscom-087 Chances fell to 4%, and you saved a draw
   68…⁠g3 let their advantage go, and the game was level again.
   [See how it went]
 chesscom-092 It came down to move 41
   41…⁠Nc5 was a slip. The best answer to it was 42.gxf3.
   [See move 41]
 chesscom-095 An even game from start to finish
-  You never went above 53% or below 44%.
+  Your chances stayed between 44% and 53%.
   [See how it went]
 chesscom-097 A draw, but they had the better chances
-  You never went above 63% or below 24%.
+  Your chances stayed between 24% and 63%.
   [See how it went]
 chesscom-099 No single move lost this one
-  You went from 47% on move 7 to 34% on move 9 and 9% on move 11.
+  Your chances went from 47% on move 7 to 34% on move 9 and 9% on move 11.
   [See how it went]
 chesscom-106 (missedMate)
 chesscom-107 Your chance came on move 10
@@ -142,13 +142,13 @@ lichess-117 Move 6 made it much harder
   They were about to take your bishop, and you didn’t stop it.
   [See move 6]
 lichess-129 It came down to move 20
-  20.Bxb7 puts your bishop where the rook can take it.
+  20.Bxb7 puts your bishop where their rook can take it.
   [See move 20]
 lichess-130 You resigned an even game
-  You had a 49% chance when you resigned, with 3:02 on your clock.
+  Your chances were 49% when you resigned, with 3:02 on your clock.
   [See how it went]
 lichess-131 You resigned an even game
-  You had a 49% chance when you resigned, with 2:29 on your clock.
+  Your chances were 49% when you resigned, with 2:29 on your clock.
   [See how it went]
 lichess-149 A win until move 52, then a draw
   52…⁠f3 is a draw at once.
@@ -160,122 +160,122 @@ lichess-205 (missedMate)"
 `;
 
 exports[`finds something to say about every game in ru 1`] = `
-"chesscom-000 Равная игра до 14-го хода
+"chesscom-000 Партия решилась на 14-⁠м ходу
   Соперник уже грозил ходом cxd6, выигрывая пешку. 14…⁠O-⁠O этому не мешает.
   [Показать ход 14]
 chesscom-001 (closeWin)
-chesscom-002 Всё под контролем с 10-го хода
+chesscom-002 Всё под контролем с 10-⁠го хода
   10…⁠Nxd5 был ошибкой соперника, и вы нашли лучший ответ: 11.Qf3.
   [Посмотреть партию]
 chesscom-003 (missedPiece)
 chesscom-004 Вы отыгрались и выиграли
   Соперник поставил слона на c3, под удар вашего коня.
   [Посмотреть партию]
-chesscom-005 Всё под контролем с 4-го хода
-  Соперник не заметил 4.Ne2, что выигрывает пешку в течение 2 ходов.
+chesscom-005 Всё под контролем с 4-⁠го хода
+  Соперник не заметил 4.Ne2: этот ход выигрывает пешку в течение 2 ходов.
   [Посмотреть партию]
-chesscom-006 Всё под контролем с 30-го хода
-  30…⁠Kh6 допускает 31.Bf4+, и вы выигрываете качество в течение 2 ходов.
+chesscom-006 Всё под контролем с 30-⁠го хода
+  30…⁠Kh6 допускает 31.Bf4+, и вы в течение 2 ходов выигрываете ладью за слона.
   [Посмотреть партию]
-chesscom-007 Всё под контролем с 20-го хода
-  20.Bh3 позволяет вам выиграть пешку сразу.
+chesscom-007 Всё под контролем с 20-⁠го хода
+  20.Bh3 позволяет вам сразу выиграть пешку.
   [Показать ход 20]
 chesscom-008 Вы отыгрались и выиграли
   После хода соперника вы могли поставить мат за 2 хода.
   [Посмотреть партию]
-chesscom-009 Впереди 25 ходов, равная игра после 27-го хода
+chesscom-009 25 ходов с перевесом, равная игра на 27-⁠м
   Вы поставили ладью на e7, под удар короля соперника.
   [Показать ход 27]
 chesscom-010 (theyMissedPiece)
-chesscom-011 Вы выигрывали до 9-го хода
-  9.d5 допускает 9…⁠cxd5, и соперник выигрывает пешку сразу.
+chesscom-011 Вы выигрывали до 9-⁠го хода
+  9.d5 допускает 9…⁠cxd5, и соперник сразу выигрывает пешку.
   [Показать ход 9]
 chesscom-012 Вы отыгрались и выиграли
   После хода соперника вы могли сразу поставить мат.
   [Посмотреть партию]
-chesscom-013 Партия решилась на 35-м ходу
+chesscom-013 Партия решилась на 35-⁠м ходу
   После 35…⁠Re5 соперник мог поставить мат за 7 ходов.
   [Показать ход 35]
-chesscom-014 Партия решилась на 15-м ходу
-  Можно было выиграть пешку в течение 2 ходов. Вы сыграли 15…⁠Bh6.
+chesscom-014 Партия решилась на 15-⁠м ходу
+  Можно было в течение 2 ходов выиграть пешку. Вы сыграли 15…⁠Bh6.
   [Показать ход 15]
-chesscom-017 Всё под контролем с 17-го хода
+chesscom-017 Всё под контролем с 17-⁠го хода
   Вы уже грозили ходом Ne4, выигрывая слона за пешку. 17…⁠Rf3 этому не мешает.
   [Посмотреть партию]
-chesscom-021 Всё под контролем с 15-го хода
+chesscom-021 Всё под контролем с 15-⁠го хода
   После хода соперника вы могли сразу поставить мат.
   [Посмотреть партию]
-chesscom-022 Партия решилась на 13-м ходу
+chesscom-022 Партия решилась на 13-⁠м ходу
   Вы оставили слона на c5 под ударом коня соперника.
   [Показать ход 13]
-chesscom-023 Всё под контролем с 14-го хода
+chesscom-023 Всё под контролем с 14-⁠го хода
   14.b3 был ошибкой соперника, и вы нашли лучший ответ: 14…⁠b5.
   [Посмотреть партию]
-chesscom-028 Всё под контролем с 5-го хода
+chesscom-028 Всё под контролем с 5-⁠го хода
   5.f5 был ошибкой соперника, и вы нашли лучший ответ: 5…⁠d5.
   [Посмотреть партию]
-chesscom-030 7-й ход всё осложнил
+chesscom-030 7-⁠й ход всё осложнил
   7…⁠Nf6 допускает 8.e5, двойной удар по слону и коню.
   [Показать ход 7]
 chesscom-031 Дважды выигрывали, но проиграли
   Соперник уже грозил ходом Bxa4, забирая вашего ферзя. 14.Nb5 этому не мешает.
   [Показать ход 14]
-chesscom-033 Вы выигрывали до 14-го хода
+chesscom-033 Вы выигрывали до 14-⁠го хода
   Соперник уже грозил ходом Bg5+, выигрывая ферзя. 14…⁠d6 этому не мешает.
   [Показать ход 14]
-chesscom-034 Впереди 5 ходов, поражение на 21-м ходу
+chesscom-034 5 ходов с перевесом, поражение на 21-⁠м
   Соперник уже грозил ходом Qxb1+, забирая вашу ладью. 21.Qa5 этому не мешает.
   [Показать ход 21]
-chesscom-035 Всё под контролем с 12-го хода
+chesscom-035 Всё под контролем с 12-⁠го хода
   После 12…⁠Bg4 вы могли забрать слона соперника.
   [Показать ход 12]
 chesscom-036 (missedPiece)
 chesscom-037 (missedMate)
 chesscom-039 (theyMissedPiece)
 chesscom-046 Вас спасли часы соперника
-  Время соперника кончилось на 72-м ходу.
+  Время соперника кончилось на 72-⁠м ходу.
   [Посмотреть партию]
 chesscom-047 (clockRanOutAhead)
-chesscom-048 Было 8%, и вы спасли ничью
+chesscom-048 Шанс был 8%, но вы спасли ничью
   29…⁠Qxc2 позволяет вам спастись вечным шахом, начиная с 30.Qb6+.
   [Посмотреть партию]
-chesscom-053 Всё под контролем с 11-го хода
+chesscom-053 Всё под контролем с 11-⁠го хода
   11.Ne2 допускает 11…⁠fxe4, двойной удар по ферзю и слону.
   [Посмотреть партию]
-chesscom-054 Партия решилась на 52-м ходу
-  Можно было выиграть пешку сразу. Вы сыграли 52.c6.
+chesscom-054 Партия решилась на 52-⁠м ходу
+  Можно было сразу выиграть пешку. Вы сыграли 52.c6.
   [Показать ход 52]
-chesscom-061 Впереди 13 ходов, равная игра после 36-го хода
+chesscom-061 13 ходов с перевесом, равная игра на 36-⁠м
   Соперник уже грозил ходом Rxc5, забирая вашего коня. 36.b3 этому не мешает.
   [Показать ход 36]
 chesscom-062 Дважды выигрывали, но ничья
   29.Rff7 позволяет сопернику спастись вечным шахом, начиная с 29…⁠Qe1+.
   [Показать ход 29]
-chesscom-071 Равная игра до 8-го хода
-  8.Nc3 ставит вашего коня под удар коня.
+chesscom-071 Партия решилась на 8-⁠м ходу
+  8.Nc3 ставит вашего коня под удар коня соперника.
   [Показать ход 8]
-chesscom-073 Решил не один ход
-  2-й ход: 47%, 7-й ход: 23%, 11-й ход: 8%.
+chesscom-073 Партию решил не один ход
+  Ваши шансы: 47% на 2-⁠м ходу, 23% на 7-⁠м и 8% на 11-⁠м.
   [Посмотреть партию]
-chesscom-076 Партия решилась на 48-м ходу
+chesscom-076 Партия решилась на 48-⁠м ходу
   48.Qg2 допускает 48…⁠Rxg1+ и серию шахов вашему королю.
   [Показать ход 48]
 chesscom-077 Упорная игра и ничья
   Ваши шансы держались между 34% и 52%.
   [Посмотреть партию]
-chesscom-080 Выигрыш до 77-го хода, потом ничья
+chesscom-080 Выигрыш до 77-⁠го хода, потом ничья
   77.Bd3 сразу ведёт к ничьей.
   [Показать ход 77]
-chesscom-082 Ваш шанс был на 30-м ходу
+chesscom-082 Ваш шанс был на 30-⁠м ходу
   30.Bxe4 упускает ваше преимущество: игра снова равна.
   [Показать ход 30]
-chesscom-084 Было 16%, и вы спасли ничью
+chesscom-084 Шанс был 16%, но вы спасли ничью
   25.a4 был ошибкой соперника, и вы нашли лучший ответ: 25…⁠bxa4.
   [Посмотреть партию]
-chesscom-087 Было 4%, и вы спасли ничью
+chesscom-087 Шанс был 4%, но вы спасли ничью
   68…⁠g3 упускает преимущество соперника: игра снова равна.
   [Посмотреть партию]
-chesscom-092 Партия решилась на 41-м ходу
+chesscom-092 Партия решилась на 41-⁠м ходу
   41…⁠Nc5 был ошибкой. Лучший ответ на него: 42.gxf3.
   [Показать ход 41]
 chesscom-095 Равная игра от начала до конца
@@ -284,24 +284,24 @@ chesscom-095 Равная игра от начала до конца
 chesscom-097 Ничья, но шансы были у соперника
   Ваши шансы держались между 24% и 63%.
   [Посмотреть партию]
-chesscom-099 Решил не один ход
-  7-й ход: 47%, 9-й ход: 34%, 11-й ход: 9%.
+chesscom-099 Партию решил не один ход
+  Ваши шансы: 47% на 7-⁠м ходу, 34% на 9-⁠м и 9% на 11-⁠м.
   [Посмотреть партию]
 chesscom-106 (missedMate)
-chesscom-107 Ваш шанс был на 10-м ходу
+chesscom-107 Ваш шанс был на 10-⁠м ходу
   Можно было отдать фигуру и выиграть ферзя в течение 2 ходов. Вы сыграли 10…⁠Ng4.
   [Показать ход 10]
 lichess-106 Дважды выигрывали, но проиграли
-  48.f7 пропускает пешку соперника: она превращается на f1 сразу.
+  48.f7 пропускает пешку соперника: она сразу превращается на f1.
   [Показать ход 48]
 lichess-108 (resignedWithTime)
 lichess-109 (clockRanOutAhead)
 lichess-113 (missedPiece)
-lichess-117 6-й ход всё осложнил
+lichess-117 6-⁠й ход всё осложнил
   Соперник собирался взять вашего слона, а вы этому не помешали.
   [Показать ход 6]
-lichess-129 Партия решилась на 20-м ходу
-  20.Bxb7 ставит вашего слона под удар ладьи.
+lichess-129 Партия решилась на 20-⁠м ходу
+  20.Bxb7 ставит вашего слона под удар ладьи соперника.
   [Показать ход 20]
 lichess-130 Вы сдались в равной позиции
   Когда вы сдались, ваши шансы были 49%, а на часах оставалось 3:02.
@@ -309,10 +309,10 @@ lichess-130 Вы сдались в равной позиции
 lichess-131 Вы сдались в равной позиции
   Когда вы сдались, ваши шансы были 49%, а на часах оставалось 2:29.
   [Посмотреть партию]
-lichess-149 Выигрыш до 52-го хода, потом ничья
+lichess-149 Выигрыш до 52-⁠го хода, потом ничья
   52…⁠f3 сразу ведёт к ничьей.
   [Показать ход 52]
-lichess-204 Ваш шанс был на 9-м ходу
+lichess-204 Ваш шанс был на 9-⁠м ходу
   Здесь можно было выиграть коня. Вы сыграли 9.Qa4+.
   [Показать ход 9]
 lichess-205 (missedMate)"

@@ -30,7 +30,6 @@ export function AboutPage() {
           <a href={ENGINE_SOURCE}>{t("aboutEngineSource")}</a>.
         </p>
         <p>{t("aboutPieces")}</p>
-        <p>{t("notAffiliated")}</p>
       </section>
     </div>
   );

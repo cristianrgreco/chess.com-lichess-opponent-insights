@@ -89,7 +89,7 @@ function thinkingHooks(game) {
       ply: yourThink.ply,
       number: moveNumber(yourThink.ply),
       seconds: yourThink.spent,
-      ...(share >= 0.3 && { share: share >= 0.45 ? "half" : "third" }),
+      ...(share >= 0.3 && { share: share >= 0.55 ? "overHalf" : share >= 0.45 ? "half" : "third" }),
     });
   }
   const theirThink = longestThink(moves, false);

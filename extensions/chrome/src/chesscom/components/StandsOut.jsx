@@ -2,7 +2,7 @@ import Insight from "@/shared/components/Insight.jsx";
 import { t } from "@/shared/i18n.js";
 
 export default function StandsOut({ insights }) {
-  const found = [insights.results, insights.openings, insights.endings, insights.clock].filter(Boolean);
+  const found = [insights.rating, insights.openings, insights.endings, insights.clock].filter(Boolean);
   return (
     <section>
       <h2>{t("standsOut")}</h2>

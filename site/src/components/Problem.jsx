@@ -1,4 +1,5 @@
 import { Message } from "@/components/Message.jsx";
+import { PassingButton } from "@/components/PassingButton.jsx";
 import { useText } from "@/hooks/useText.js";
 
 export function Problem({ name, onTryAgain = null }) {
@@ -8,9 +9,9 @@ export function Problem({ name, onTryAgain = null }) {
       title={t(`problem_${name}`)}
       action={
         onTryAgain && (
-          <button type="button" className="button button--main" onClick={onTryAgain}>
+          <PassingButton className="button button--main" onClick={onTryAgain}>
             {t("tryRequestAgain")}
-          </button>
+          </PassingButton>
         )
       }
     >

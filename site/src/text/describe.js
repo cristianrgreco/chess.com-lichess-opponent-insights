@@ -5,7 +5,7 @@ import { LEVELS } from "@insights/story.js";
 import { adviceOf, storyAdviceOf } from "../game/advice.js";
 import { howItTurned, isFair, isFound, missesSomething, slipBehindSuccess } from "../game/moments.js";
 import { REASONS } from "../game/reasons.js";
-import { keepMovesWhole, sentenceCase } from "./index.js";
+import { keepWhole, sentenceCase } from "./index.js";
 
 const OPENING_PLIES = 20;
 const SHORTEST_WITH_OPENING = 26;
@@ -22,7 +22,7 @@ const formatMinutes = (seconds) => {
 };
 export const formatTimeControl = ({ initial, increment }) => `${formatMinutes(initial)}+${increment}`;
 export const siteName = (site) => (site === "lichess" ? "Lichess" : "Chess.com");
-export const nameMove = (ply, san) => keepMovesWhole(notation(ply, san));
+export const nameMove = (ply, san) => keepWhole(notation(ply, san));
 export const moveName = (game, ply) => nameMove(ply, game.moves[ply].san);
 const round = Math.round;
 const isPlain = (level) => level === LEVELS.plain;
@@ -40,7 +40,8 @@ export const describeResult = ({ t }, { result, ending }) =>
 
 export function describeOpponent({ t }, { players: { opponent } }) {
   const { name, rating } = opponent;
-  return t("against", { opponent: `${name || t("opponentFallback")}${rating ? ` (${rating})` : ""}` });
+  if (!name) return t("againstAnonymous");
+  return t("against", { opponent: `${name}${rating ? ` (${rating})` : ""}` });
 }
 
 export function describeHeadline(text, game, { story, level, moments }) {
@@ -72,7 +73,9 @@ export function describeReason(text, game, moment, level, { isRevealed = false }
     move,
     best: reason.best && nameMove(ply, reason.best),
     reply: reason.reply && nameMove(ply + 1, reason.reply),
-    ...("gain" in reason && { trade: reason.gain ? language.trade(reason) : t("material") }),
+    ...("gain" in reason && {
+      trade: reason.gain ? language.trade(reason, { isPlain: isPlain(level) }) : t("material"),
+    }),
     ...(reason.within && { within: language.within(reason.within) }),
     ...(reason.targets && { targets: language.targets(reason.targets, mine) }),
     ...(reason.moves && { movesCount: language.countMoves(reason.moves) }),
@@ -121,10 +124,10 @@ export function formatMoves(start, moves) {
 }
 
 export function describeChance({ t }, chance) {
-  if (chance >= 75) return t("winning");
+  if (chance >= 70) return t("winning");
   if (chance >= 60) return t("better");
   if (chance > 40) return t("even");
-  return t(chance > 25 ? "worse" : "losing");
+  return t(chance > 30 ? "worse" : "losing");
 }
 
 export function describeSwing(text, { before, after }, level) {
@@ -226,8 +229,8 @@ function describeLostOnTime(text, game, { chances }) {
       .toSorted((a, b) => a.ply - b.ply);
     sentences.push(
       t("threeThinks", {
-        seconds: round(thinks.reduce((total, { spent }) => total + spent, 0)),
-        initial: game.initial,
+        spent: formatClock(round(thinks.reduce((total, { spent }) => total + spent, 0))),
+        initial: formatClock(game.initial),
         moves: thinks.map(({ ply }) => moveName(game, ply)).join(", "),
       }),
     );
@@ -391,7 +394,7 @@ export function describeOpening({ t }, { moves }, { chances }) {
   if (moves.length < SHORTEST_WITH_OPENING) return null;
   const chance = chances[OPENING_PLIES];
   if (chance >= 70) return t("openingWellAhead");
-  if (chance >= 57) return t("openingAhead");
-  if (chance > 43) return t("openingLevel");
+  if (chance >= 60) return t("openingAhead");
+  if (chance > 40) return t("openingLevel");
   return t(chance > 30 ? "openingBehind" : "openingWellBehind");
 }

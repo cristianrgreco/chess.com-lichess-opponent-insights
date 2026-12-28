@@ -4,9 +4,6 @@ import "./Choices.css";
 export function Choices({ label, all, options, value, onChoose }) {
   return (
     <div className="choices" role="group" aria-label={label}>
-      <span className="choices__label" aria-hidden="true">
-        {label}
-      </span>
       {[{ value: null, name: all }, ...options].map((option) => (
         <button
           key={option.value ?? "all"}
@@ -27,7 +24,7 @@ export function ChoiceMenu({ label, all, options, value, onChoose }) {
   const id = useId();
   return (
     <span className="choices">
-      <label className="choices__label" htmlFor={id}>
+      <label className="visually-hidden" htmlFor={id}>
         {label}
       </label>
       <span className="choices__select">

@@ -140,6 +140,10 @@
   color: var(--faint);
 }
 
+.game-row:hover .game-row__status--waiting {
+  color: inherit;
+}
+
 .game-row__status-icon {
   flex: none;
   width: 12px;
@@ -176,6 +180,15 @@
 @media (width < 900px) {
   .game-row {
     position: relative;
+  }
+
+  .game-row__text {
+    overflow-wrap: anywhere;
+  }
+
+  .game-row__text > b {
+    text-wrap: balance;
+    white-space: normal;
   }
 
   .game-row__details {

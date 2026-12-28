@@ -235,7 +235,7 @@ function describeWin(text, analysis, { quiz, attempt }) {
   const { move } = attempt;
   if (move.san.endsWith("#")) return t("endsGame");
   if (move.san.includes("=")) return t("promotedIt", { square: move.uci.slice(2, 4) });
-  if (quiz.won) return t("wonIt", { trade: language.trade(quiz.won) });
+  if (quiz.won) return t("wonIt", { trade: language.trade(quiz.won, { isPlain: isPlain(analysis) }) });
   return isPlain(analysis)
     ? t("nowAt_plain", { chance: describeChance(text, quiz.top) })
     : t("nowAt", { chance: Math.round(quiz.top) });

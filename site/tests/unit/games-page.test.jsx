@@ -1,10 +1,12 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { useLibrary } from "@/hooks/useLibrary.js";
+import { loadOlder, retry } from "@/library/library.js";
 import { GamesPage } from "@/pages/GamesPage.jsx";
 import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 
 vi.mock("@/hooks/useLibrary.js", () => ({ useLibrary: vi.fn() }));
+vi.mock("@/library/library.js", async (original) => ({ ...(await original()), loadOlder: vi.fn(), retry: vi.fn() }));
 vi.mock("@/hooks/useSeen.js", () => ({ useSeen: () => undefined }));
 
 const LIBRARY = {
@@ -21,7 +23,7 @@ const LISTED = ["chesscom-031", "chesscom-014", "chesscom-047", "chesscom-061", 
 
 const show = (library) => {
   useLibrary.mockReturnValue({ ...LIBRARY, ...library });
-  renderInEnglish(<GamesPage />);
+  return renderInEnglish(<GamesPage />);
 };
 const rows = () => [...document.querySelectorAll(".game-row")];
 
@@ -53,6 +55,67 @@ test("turns the board of each site that it's asking, and covers no games", async
   expect(boards.map(({ classList }) => classList.contains("username__squares--turning"))).toEqual([false, true]);
   expect(screen.getByRole("status")).toHaveTextContent("Checking for new games…");
   expect(screen.getByRole("status")).toHaveClass("visually-hidden");
+});
+
+test("shows from the start what comes above the list, so that no game moves while they're read", async () => {
+  const analysed = await Promise.all(LISTED.map((id) => analyseRecorded(id, { onlyTheStory: true })));
+  const stories = new Map(analysed.map(({ game, analysis }) => [game.id, analysis]));
+  const games = analysed.map(({ game }, i) => ({ ...game, playedAt: 1_797_000_000_000 - i }));
+  const players = [["chesscom", "somebody"]];
+  const above = () => ["Your most common mistakes", "Sort by"].map((name) => document.body.textContent.includes(name));
+  const { rerender } = show({ games, players });
+  expect(above()).toEqual([true, true]);
+  expect(document.querySelectorAll(".pattern")).toHaveLength(4);
+  expect(screen.queryByRole("button", { name: /games?$/ })).toBeNull();
+
+  useLibrary.mockReturnValue({ ...LIBRARY, games, players, storyOf: ({ id }) => stories.get(id) });
+  rerender(<GamesPage />);
+
+  expect(above()).toEqual([true, true]);
+  expect(document.querySelector(".patterns--outline")).toBeNull();
+});
+
+test("keeps no place for mistakes that nothing will find", async () => {
+  const { game } = await analyseRecorded(LISTED[0], { onlyTheStory: true });
+  const games = [1, 2, 3].map((id) => ({ ...game, id: String(id), playedAt: 1_797_000_000_000 - id }));
+
+  show({ games, players: [["chesscom", "somebody"]], engineProblem: "engine" });
+
+  expect(screen.queryByRole("heading", { name: /most common mistakes/ })).toBeNull();
+});
+
+test("keeps the focus on a button that's busy, and moves it to the page once the button is gone", async () => {
+  const { game } = await analyseRecorded(LISTED[0], { onlyTheStory: true });
+  const library = { games: [{ ...game, playedAt: 1_797_000_000_000 }], players: [["chesscom", "somebody"]] };
+  const problems = [{ site: "lichess", problem: "busy" }];
+  const page = () => (
+    <main>
+      <GamesPage />
+    </main>
+  );
+  const update = (changes) => {
+    useLibrary.mockReturnValue({ ...LIBRARY, ...library, ...changes });
+    rerender(page());
+  };
+  useLibrary.mockReturnValue({ ...LIBRARY, ...library, hasOlder: true, problems });
+  const { rerender } = renderInEnglish(page());
+
+  for (const [name, busy, action] of [
+    ["Show older games", { hasOlder: true, isLoadingOlder: true, problems }, loadOlder],
+    ["Try again", { hasOlder: false, isChecking: true, problems }, retry],
+  ]) {
+    const button = screen.getByRole("button", { name });
+    button.focus();
+    fireEvent.click(button);
+    update(busy);
+    if (busy.isLoadingOlder) {
+      expect(button).toHaveFocus();
+      fireEvent.click(button);
+    }
+    expect(action).toHaveBeenCalledOnce();
+    update({ problems: busy.isLoadingOlder ? problems : [] });
+    expect(screen.getByRole("main")).toHaveFocus();
+  }
 });
 
 test("counts only the games it lists when a common mistake is chosen", async () => {

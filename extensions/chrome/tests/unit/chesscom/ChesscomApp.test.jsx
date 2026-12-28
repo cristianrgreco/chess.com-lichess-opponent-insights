@@ -49,7 +49,7 @@ describe("insights", () => {
     expect(screen.getByRole("img", { name: "30 won, 6 drawn, 24 lost" })).toBeInTheDocument();
     expect(screen.getByText("Won last 2")).toBeInTheDocument();
     expect(screen.getByText("1800")).toBeInTheDocument();
-    expect(screen.getByText("5.0%")).toBeInTheDocument();
+    expect(screen.getByText("5%")).toBeInTheDocument();
   });
 
   test("draws one square for every game", async () => {
@@ -150,7 +150,7 @@ describe("insights", () => {
     await renderApp();
 
     const facts = Array.from(document.querySelectorAll(".ca_facts__fact"), ({ textContent }) => textContent);
-    expect(facts).toEqual(["Rating–", "Peak–", "Puzzles–", "Accuracy–", "Disconnects5.0%"]);
+    expect(facts).toEqual(["Rating–", "Peak–", "Puzzles–", "Accuracy–", "Disconnects5%"]);
     expect(screen.getByText("Last 60 blitz games as White")).toBeInTheDocument();
     expect(screen.getByText("Won last 2")).toBeInTheDocument();
     for (const section of ["What stands out", "Openings", "How games end", "Time per move"]) {
@@ -196,6 +196,14 @@ describe("insights", () => {
     await renderApp();
 
     expect(document.querySelector(".ca_stands_out p")).toHaveTextContent("Well below their best200 below peak");
+  });
+
+  test("leaves the line about their rating out when the peak isn't known", async () => {
+    api.fetchUserAnalytics.mockResolvedValue(createAnalytics({ performance: { highestRating: null } }));
+    await renderApp();
+
+    expect(screen.queryByText(/draws$/)).not.toBeInTheDocument();
+    expect(screen.getByText("Italian Game", { selector: ".ca_insight b" })).toBeInTheDocument();
   });
 
   test("says which side of the endings is wins, while loading too", async () => {
@@ -296,7 +304,22 @@ describe("opening and closing", () => {
 
     expect(isOpen()).toEqual(false);
     expect(handle()).toHaveAccessibleName("Show insights about opponent");
-    expect(document.querySelector(".ca_chesscom__handle-file .ca_square--win")).toBeInTheDocument();
+    expect(handle()).toHaveAttribute("title", "Show insights about opponent");
+    expect(Array.from(document.querySelectorAll(".ca_chesscom__handle-file i"), ({ className }) => className)).toEqual([
+      ...Array(4).fill("ca_square--win"),
+      "ca_square--draw",
+      ...Array(3).fill("ca_square--lose"),
+    ]);
+  });
+
+  test("only opens for an opponent without games when it's asked to", async () => {
+    api.fetchUserAnalytics.mockResolvedValue(createAnalyticsWithoutGames());
+    await renderApp();
+    expect(isOpen()).toEqual(false);
+
+    await clickHandle();
+
+    expect(isOpen()).toEqual(true);
   });
 
   test("describes the handle and takes the closed panel out of reach", async () => {
@@ -331,5 +354,17 @@ describe("failing to load", () => {
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(screen.getByText("Last 60 blitz games as White")).toBeInTheDocument();
+  });
+
+  test("keeps the focus in the panel when the button that had it goes away", async () => {
+    api.fetchUserAnalytics.mockRejectedValueOnce(new Error("Failed"));
+    await renderApp();
+    await clickHandle();
+    const button = screen.getByRole("button", { name: "Try again" });
+    button.focus();
+
+    await act(async () => button.click());
+
+    expect(panel()).toHaveFocus();
   });
 });

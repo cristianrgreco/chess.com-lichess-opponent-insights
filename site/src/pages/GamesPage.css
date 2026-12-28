@@ -29,7 +29,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 24px;
+  gap: 10px;
   margin-top: 18px;
 }
 
@@ -68,5 +68,16 @@
 
   .games__heading > :not(.players) {
     flex: none;
+  }
+}
+
+@media (width < 700px) {
+  .games__heading {
+    justify-content: flex-start;
+    gap: 4px 12px;
+  }
+
+  .games__filters {
+    gap: 10px 6px;
   }
 }

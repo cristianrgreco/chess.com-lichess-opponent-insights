@@ -1,9 +1,15 @@
 import { formatClock } from "@insights/clocks.js";
+import { LONGEST_COUNTED_SECONDS } from "@/shared/format.js";
 import { t, tCount } from "@/shared/i18n.js";
 
-const LONGEST_COUNTED_SECONDS = 90;
+const SHARE_OF_CLOCK = {
+  overHalf: "hookOverHalfOfClockText",
+  half: "hookHalfOfClockText",
+  third: "hookThirdOfClockText",
+};
 
 const countSeconds = (seconds) => Math.max(1, Math.round(seconds));
+const countTimeLeft = (message, seconds) => (seconds < 1 ? t(`${message}Less`) : tCount(message, Math.floor(seconds)));
 const seeMove = ({ number }) => t("hookSeeMoveButton", number);
 
 function describeThink(kind, { seconds, number }) {
@@ -45,16 +51,16 @@ const DESCRIPTIONS = {
   }),
   clockRanOutAhead: ({ material, seconds }) => ({
     title: t("hookClockRanOutAheadTitle", material),
-    text: tCount("hookClockRanOutAheadText", countSeconds(seconds)),
+    text: countTimeLeft("hookClockRanOutAheadText", seconds),
     button: t("hookClockButton"),
   }),
   closeWin: ({ seconds }) => ({
-    title: tCount("hookCloseWinTitle", countSeconds(seconds)),
+    title: countTimeLeft("hookCloseWinTitle", seconds),
     text: t("hookCloseWinText"),
     button: t("hookClockButton"),
   }),
   closeLoss: ({ seconds }) => ({
-    title: tCount("hookCloseLossTitle", countSeconds(seconds)),
+    title: countTimeLeft("hookCloseLossTitle", seconds),
     text: t("hookCloseLossText"),
     button: t("hookClockButton"),
   }),
@@ -70,7 +76,7 @@ const DESCRIPTIONS = {
   }),
   hugeThink: (hook) => ({
     title: describeThink("hookHugeThink", hook),
-    text: t(hook.share === "half" ? "hookHalfOfClockText" : "hookThirdOfClockText", hook.number),
+    text: t(SHARE_OF_CLOCK[hook.share], hook.number),
     button: seeMove(hook),
   }),
   longThink: (hook) => ({

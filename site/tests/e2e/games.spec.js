@@ -144,9 +144,9 @@ test("turns the eye into a check once a game has nothing left to teach", async (
 test("groups the games by time, and gets older ones when asked", async ({ page }) => {
   const daysAgo = (days) => Math.floor(Date.now() / 1000) - days * 86_400;
   const [today, longAgo] = [daysAgo(0), daysAgo(400)];
-  await showChesscomGames(page, [...Array(30).fill("chesscom-003"), ...Array(4).fill("chesscom-047")], (i) =>
-    i < 30 ? today - i : longAgo - i,
-  );
+  await showChesscomGames(page, [...Array(30).fill("chesscom-003"), ...Array(4).fill("chesscom-047")], {
+    endedAt: (i) => (i < 30 ? today - i : longAgo - i),
+  });
   await rememberPlayer(page);
   await page.goto("/games");
   await expect(rows(page)).toHaveCount(30);

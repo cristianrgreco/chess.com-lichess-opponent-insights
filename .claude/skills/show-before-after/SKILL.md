@@ -28,7 +28,23 @@ The recorded games are in `insights/tests/fixtures`, and the extension's kinds o
 
 Both show a little of what's around the target, and the window's whole width if the target fills most of it. Pictures cut at the target's edge made the user think that phones had no margin. For a whole page of the website, take `page.locator(".page")`, which has its header and footer too.
 
+For an opponent with other results, pass `game.open("whereTurned", { analytics: createAnalytics({ … }) })`, from `extensions/chrome/tests/analytics.js`. Never give a sample player the name of a real one.
+
 Choose the game where the change is hardest: the longest text, the most rows. If the layout changes, add a wide window, with `page.setViewportSize({ width: 1920, height: 1080 })` and `test.skip(look.place === "phone")`: the user asked how a button would look there.
+
+### Several changes on one page
+
+Put a `list.json` in the folder, with the changes in order of importance. The page then numbers them and starts with a table of contents:
+
+```json
+[
+  { "name": "The heading of a scene", "why": "One or two plain sentences." },
+  { "name": "Wording", "words": [{ "en": ["Before", "After"] }, { "ru": ["До", "После"] }] },
+  { "name": "What a picture can't show", "points": ["One sentence each."] }
+]
+```
+
+A `name` that a scene also uses gets its pictures. Fill in the examples in `words`, because nobody can judge `{move} allows {reply}`. Show one change only once: when it's also visible in another one's pictures, say so in `why`.
 
 ## 3. Take the pictures
 
@@ -37,6 +53,7 @@ node .claude/skills/show-before-after/capture.mjs <folder> --title "Two to four 
 ```
 
 - `--quick` takes only dark mode in English, for while you're still trying things.
+- `--before <commit>` compares with something other than `origin/main`. Use it when the change builds on a pull request that the user has already agreed to, or its changes show up as new ones.
 - `--side "Rounder=<commit>"` replaces "After" with a side of that name, as often as you like. `--side "Rounder="` is the code in the worktree.
 
 It prints each part that differs and the sizes, in English and Russian. Read that before the pictures: **"No difference found" means that the scene doesn't show the change**, and a part that you didn't expect is a side effect. Then look at a few of the pictures yourself, with the Russian ones among them.

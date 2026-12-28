@@ -7,7 +7,7 @@ const insightsFor = (analytics, gameType = "blitz") => findInsights(summarise(cr
 test("finds nothing with fewer than ten games", () => {
   const insights = insightsFor({ openings: [createOpening("Italian Game", { win: 9 })] });
 
-  expect(Object.values(insights)).toEqual([null, null, null, null]);
+  expect(Object.values(insights)).toEqual([null, null, null, null, null]);
 });
 
 describe("results", () => {
@@ -26,12 +26,13 @@ describe("results", () => {
     [{ win: 10, draw: 1, lose: 9 }, "Rarely draws", "1 of 20 games"],
     [{ win: 8, draw: 5, lose: 7 }, "Often draws", "5 of 20 games"],
   ])("describes draws when there is no rating", (totals, text, detail) => {
-    const { results } = insightsFor({
+    const { results, rating } = insightsFor({
       openings: [createOpening("Italian Game", totals)],
       performance: { currentRating: null, highestRating: null },
     });
 
     expect(results).toMatchObject({ text, detail });
+    expect(rating).toBeNull();
   });
 });
 
@@ -77,6 +78,14 @@ describe("openings", () => {
     expect(openings).toEqual({ tone: "note", text: "Scotch Game", detail: "in 20 of 20 games" });
   });
 
+  test("never names an opening that has no name", () => {
+    const { openings } = insightsFor({
+      openings: [createOpening("Undefined", { win: 18, lose: 2 }), createOpening("Scotch Game", { win: 5, lose: 5 })],
+    });
+
+    expect(openings).toMatchObject({ text: "Scotch Game" });
+  });
+
   test("ignores openings with too few games to judge", () => {
     const openings = ["Scotch Game", "Pirc Defense", "Ruy Lopez"].map((name) => createOpening(name, { win: 4 }));
 
@@ -105,6 +114,10 @@ describe("endings", () => {
 
     expect(endingsFor(usual)).toBeNull();
     expect(endingsFor(unusual)).toMatchObject({ text: "Can be beaten on time" });
+  });
+
+  test("doesn't call half of the losses most of them", () => {
+    expect(insightsFor({ lose: { mateRate: 0.3, resignRate: 0.5, outOfTimeRate: 0.2 } }).endings).toBeNull();
   });
 
   test("says nothing with too few losses", () => {

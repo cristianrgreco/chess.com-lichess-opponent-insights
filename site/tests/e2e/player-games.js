@@ -17,14 +17,18 @@ const toPgn = ({ moves }) =>
     )
     .join(" ")} 0-1`;
 
-export async function showChesscomGames(page, ids, endedAt = (i) => 1_797_000_000 - i * 3600) {
+export async function showChesscomGames(
+  page,
+  ids,
+  { endedAt = (i) => 1_797_000_000 - i * 3600, nameOf = (i) => `Opponent${i}` } = {},
+) {
   const games = ids.map((id, i) => {
     const game = gameCalled(id);
     const yours = game.result === "won" ? "win" : ENDINGS[game.ending];
     const theirs = game.result === "won" ? ENDINGS[game.ending] : "win";
     const player = (username, rating, result) => ({ username, rating, result });
     const you = player("Somebody", 1052, yours);
-    const them = player(`Opponent${i}`, 1064 + i, theirs);
+    const them = player(nameOf(i), 1064 + i, theirs);
     return {
       url: `https://www.chess.com/game/live/${i + 1}`,
       rules: "chess",
@@ -57,8 +61,8 @@ export async function showGames(page, ids) {
   await expect(page.getByText("Too many requests")).toBeVisible();
 }
 
-export const rememberPlayer = (page) =>
-  page.addInitScript(() => localStorage.setItem("players", JSON.stringify({ chesscom: "somebody" })));
+export const rememberPlayer = (page, players = { chesscom: "somebody" }) =>
+  page.addInitScript((saved) => localStorage.setItem("players", saved), JSON.stringify(players));
 
 export const rows = (page) => page.locator(".game-row");
 export const status = (page) => page.locator(".reading-status");

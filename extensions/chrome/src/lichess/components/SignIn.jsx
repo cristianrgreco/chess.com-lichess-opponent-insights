@@ -1,4 +1,5 @@
 import { CONNECTION } from "@/lichess/hooks/useLichessAuth.js";
+import PassingButton from "@/shared/components/PassingButton.jsx";
 import { t } from "@/shared/i18n.js";
 import { LOGO_URL } from "@/shared/installed.js";
 
@@ -43,9 +44,9 @@ export default function SignIn({ connection, onConnect, preview }) {
         ))}
       </ul>
       <div className="ca_sign_in__action">
-        <button type="button" className="ca_button" onClick={onConnect} disabled={waiting}>
+        <PassingButton className="ca_button" aria-disabled={waiting} onClick={() => !waiting && onConnect()}>
           {button}
-        </button>
+        </PassingButton>
         <small>{t("noPermissions")}</small>
       </div>
     </div>

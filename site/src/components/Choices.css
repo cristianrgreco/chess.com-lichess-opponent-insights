@@ -5,11 +5,6 @@
   gap: 6px;
 }
 
-.choices__label {
-  margin-right: 4px;
-  font-size: var(--font-size-detail);
-}
-
 .choices__option {
   display: inline-flex;
   align-items: baseline;
@@ -77,4 +72,20 @@
 .choices__menu--chosen {
   border-color: var(--good);
   background: var(--chosen);
+}
+
+@media (width < 700px) {
+  .choices__menu {
+    field-sizing: content;
+    padding: 5px 24px 5px 9px;
+  }
+
+  .choices__option {
+    gap: 4px;
+    padding-inline: 9px;
+  }
+
+  .choices__select::after {
+    right: 11px;
+  }
 }

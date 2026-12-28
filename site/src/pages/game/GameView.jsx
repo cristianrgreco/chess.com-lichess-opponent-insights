@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { moveNumber } from "@insights/board.js";
 import { Arrow } from "@/components/Arrow.jsx";
 import { Card } from "@/components/Card.jsx";
@@ -37,10 +37,10 @@ import { navigate } from "@/hooks/useLocation.js";
 import { useNextInsight } from "@/hooks/useNextInsight.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
+import { useShowBoard } from "@/hooks/useShowBoard.js";
 import { readLearned, saveFinished, saveLearned } from "@/storage/saved.js";
 import { useText } from "@/hooks/useText.js";
 import { countUse } from "@/usage/usage.js";
-import { prefersStillness } from "@/motion.js";
 import { describeAdvice, describeHeadline, moveName } from "@/text/describe.js";
 import { describeCard, describeOnward, describePrompt } from "@/text/describe-card.js";
 
@@ -57,8 +57,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const { moments, chances } = analysis;
   const view = isStillThere(chosenView, moments) ? chosenView : openingView(game, analysis, { isFromCard, focus });
   const { ask, failure } = useAsking(chosenView);
-  const story = useRef(null);
-  const boardArea = useRef(null);
+  const { boardArea, card: cardArea, showBoard, showBoardOrCard } = useShowBoard();
   const next = useNextGame(game);
 
   useEffect(() => () => engine.stop(), [engine]);
@@ -72,24 +71,10 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const quiz = quizOf(game, analysis, moment);
   const reply = moment && replyLineOf(game, analysis, moment);
 
-  const scrollTo = (part, block) =>
-    part.current.scrollIntoView({ block, behavior: prefersStillness() ? "auto" : "smooth" });
-
-  function fitsAboveCard() {
-    const { height, bottom } = boardArea.current.getBoundingClientRect();
-    return height <= window.innerHeight && bottom <= story.current.getBoundingClientRect().top;
-  }
-
-  function showBoard() {
-    if (fitsAboveCard()) scrollTo(boardArea, "nearest");
-  }
-
   function select(next) {
     if (next) countUse("selectMoment");
     setView(next ? showMoment(next) : showMain(game, analysis));
-    if (fitsAboveCard()) return showBoard();
-    const { top, bottom } = story.current.getBoundingClientRect();
-    if (top < 0 || bottom > window.innerHeight) scrollTo(story, "start");
+    showBoardOrCard();
   }
 
   function scrub(position) {
@@ -226,7 +211,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
               {next && <NextGameLink next={next} />}
             </div>
             <h1>{headline}</h1>
-            <div className="game__card" ref={story}>
+            <div className="game__card" ref={cardArea}>
               <Card {...card} isAboutChances={view.mode === "game" && !isPlain(analysis)} actions={actions}>
                 {isExplaining && view.selected === null && (
                   <section className="advice">
@@ -267,13 +252,20 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
               }
               onPick={puzzle.pick}
               canDrag={puzzle.canDrag}
-              prompt={view.mode === "try" ? describePrompt(text, view) : null}
+              prompt={view.mode === "try" && !view.isShown ? describePrompt(text, view) : null}
             />
             <StepButtons {...walk} />
           </>
         }
         chart={
-          <Chart game={game} analysis={analysis} position={shownPosition} onMove={scrub} isPlain={isPlain(analysis)} />
+          <Chart
+            game={game}
+            analysis={analysis}
+            position={shownPosition}
+            onMove={scrub}
+            onRelease={showBoard}
+            isPlain={isPlain(analysis)}
+          />
         }
       >
         <Moments
@@ -284,9 +276,17 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
           onSelect={select}
           onTryAgain={onTryAgain}
         />
-        <TimeBars game={game} turn={analysis.story.turn} onMove={scrub} />
+        <TimeBars game={game} turn={analysis.story.turn} onMove={scrub} onRelease={showBoard} />
         <Compared game={game} accuracy={analysis.accuracy} />
-        <MoveList game={game} analysis={analysis} position={shownPosition} onMove={scrub} />
+        <MoveList
+          game={game}
+          analysis={analysis}
+          position={shownPosition}
+          onMove={(position) => {
+            scrub(position);
+            showBoard();
+          }}
+        />
         <NextGame next={next} />
       </GameFrame>
     </PointerContext>

@@ -73,6 +73,28 @@ test("opens the list once a username is given, without a link to the page it's o
   expect(screen.queryByRole("link", { name: "Your games" })).toBeNull();
 });
 
+test("ignores a slash at the end of an address", () => {
+  open("/about/");
+
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("About");
+});
+
+test("takes the focus to the next page, and tells a screen reader which one it is", () => {
+  open("/about");
+  const announced = document.querySelector(".page > [aria-live]");
+  expect(announced).toHaveTextContent(/^About$/);
+  expect(document.body).toHaveFocus();
+  const link = screen.getByRole("contentinfo").querySelector('[href="/privacy"]');
+  link.focus();
+
+  fireEvent.click(link);
+
+  expect(screen.getByRole("main")).toHaveFocus();
+  expect(announced).toHaveTextContent(/^Privacy$/);
+  fireEvent.blur(screen.getByRole("main"));
+  expect(screen.getByRole("main")).not.toHaveAttribute("tabindex");
+});
+
 test("keeps the language that the player switches to on the next page, and leaves the address as it was", () => {
   vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB", "ru"]);
   open("/lichess/abcd1234?side=black&ref=your-app#moves");

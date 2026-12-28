@@ -1,7 +1,7 @@
 import { Chess } from "chess.js";
 import { answerObjection, askForLine, bestLineOf, continueFrom, replyLineOf } from "@/game/lines.js";
 import { compareTrade } from "@/game/material.js";
-import { answerOf } from "@/game/moments.js";
+import { answerOf, isPlain } from "@/game/moments.js";
 import { canContinueFrom, isPlayedOut, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
 import { quizOf } from "@/game/quiz.js";
 import { objectionTo, showLine, showMain, showMoment } from "@/game/view.js";
@@ -155,7 +155,9 @@ test("only says that you've won what's still won when the captures are over", ()
     const { sentences } = describeCard(text, game, analysis, { view: { ...tried, mode: "try" }, moment, quiz });
     const [, claimed] = sentences.join(" ").match(/You’ve won (.*?)\./) ?? [];
     const settled = playUntilQuiet(quiz.fen, answerOf(moment), Math.max(quiz.line.length, moment.reason.within ?? 0));
-    const shown = text.language.trade(compareTrade(game.positions[moment.ply], settled, game.side));
+    const shown = text.language.trade(compareTrade(game.positions[moment.ply], settled, game.side), {
+      isPlain: isPlain(analysis),
+    });
     if (claimed) claims.push({ id: game.id, claimed, shown });
   }
 

@@ -32,7 +32,7 @@ test("asks once more before it forgets everything", async () => {
 
   press("Forget everything");
 
-  expect(await screen.findByText(/This browser has forgotten/)).toBeVisible();
+  expect(await screen.findByText(/This browser has forgotten/)).toHaveFocus();
   expect(readPlayers()).toEqual({});
 });
 

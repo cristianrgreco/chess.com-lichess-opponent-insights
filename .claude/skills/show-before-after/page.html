@@ -60,6 +60,61 @@
         font-size: 24px;
         line-height: 1.2;
       }
+      h2 + p {
+        margin-top: 6px;
+      }
+      ol {
+        columns: 2 340px;
+        gap: 32px;
+        margin: 20px 0 0;
+        padding-left: 28px;
+      }
+      li {
+        padding: 3px 0 3px 4px;
+        break-inside: avoid;
+      }
+      ul {
+        max-width: 75ch;
+        margin: 12px 0 0;
+        padding-left: 22px;
+      }
+      a {
+        color: inherit;
+        text-decoration-color: var(--teal);
+        text-underline-offset: 3px;
+      }
+      section {
+        scroll-margin-top: 84px;
+      }
+      dl {
+        display: grid;
+        gap: 2px;
+        max-width: 1000px;
+        margin: 16px 0 0;
+      }
+      dl div {
+        display: grid;
+        grid-template-columns: repeat(var(--sides), 1fr);
+        gap: 20px;
+        padding: 12px 16px;
+        background: var(--surface);
+      }
+      dl div:first-child {
+        border-radius: 8px 8px 0 0;
+      }
+      dl div:last-child {
+        border-radius: 0 0 8px 8px;
+      }
+      dt {
+        font-weight: 600;
+      }
+      dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      dd:first-child {
+        color: var(--soft);
+      }
       h3 {
         margin: 24px 0 10px;
         font-size: 16px;
@@ -108,6 +163,9 @@
       }
       section {
         margin-top: 32px;
+      }
+      [data-list] section {
+        margin-top: 64px;
       }
       .pair {
         display: flex;
@@ -169,12 +227,17 @@
     </script>
     <script>
       {
-        const { sides, places, looks } = JSON.parse(document.getElementById("data").textContent);
+        const { sides, places, list, looks } = JSON.parse(document.getElementById("data").textContent);
         const NAMES = { dark: "Dark", light: "Light", en: "English", ru: "Russian" };
         const WIDE = 640;
         const PLAY_AGAIN_AFTER_MS = 1200;
         const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const only = (key) => [...new Set(looks.map((look) => look[key]))];
+        const LANGUAGES = Object.keys(NAMES).filter((name) =>
+          list.some(({ words = [] }) => words.some((row) => row[name])),
+        );
+        const only = (key) => [
+          ...new Set([...looks.map((look) => look[key]), ...(key === "language" ? LANGUAGES : [])]),
+        ];
         const chosen = { theme: only("theme").sort()[0], language: only("language").sort()[0] };
         const percent = (part, whole) => `${(100 * part) / whole}%`;
 
@@ -275,11 +338,59 @@
           }
         }
 
+        function drawWords(words) {
+          const rows = words.map((row) => row[chosen.language]).filter(Boolean);
+          if (rows.length === 0) return [];
+          const lines = rows.map((texts) =>
+            make(
+              "div",
+              {},
+              texts.map((textContent) => make("dd", { textContent })),
+            ),
+          );
+          const titles = make(
+            "div",
+            {},
+            sides.map((textContent) => make("dt", { textContent })),
+          );
+          const table = make("dl", {}, [titles, ...lines]);
+          table.style.setProperty("--sides", sides.length);
+          return [table];
+        }
+
+        function numberOf(name) {
+          const rank = list.findIndex((item) => item.name === name);
+          return rank === -1 ? "" : `${rank + 1}. `;
+        }
+
+        const idOf = (name) => `change-${numberOf(name) ? parseInt(numberOf(name)) : "other"}`;
+
+        if (list.length > 0) {
+          document.body.dataset.list = "";
+          const links = list.map(({ name }) =>
+            make("li", {}, [make("a", { href: `#${idOf(name)}`, textContent: name })]),
+          );
+          document.querySelector("header").append(make("ol", {}, links));
+        }
+
         function show() {
           const visible = looks.filter(({ theme, language }) => theme === chosen.theme && language === chosen.language);
-          const sections = [...new Set(visible.map(({ name }) => name))].map((name) =>
-            make("section", {}, [
-              make("h2", { textContent: name }),
+          const names = new Set([...list.map(({ name }) => name), ...visible.map(({ name }) => name)]);
+          const sections = [...names].map((name) => {
+            const { why, words = [], points = [] } = list.find((item) => item.name === name) ?? {};
+            return make("section", { id: idOf(name) }, [
+              make("h2", { textContent: numberOf(name) + name }),
+              ...(why ? [make("p", { textContent: why })] : []),
+              ...(points.length > 0
+                ? [
+                    make(
+                      "ul",
+                      {},
+                      points.map((textContent) => make("li", { textContent })),
+                    ),
+                  ]
+                : []),
+              ...drawWords(words),
               ...visible
                 .filter((look) => look.name === name)
                 .flatMap(({ place, pictures }) => [
@@ -290,8 +401,8 @@
                     pictures.map((_, side) => drawSide(pictures, side)),
                   ),
                 ]),
-            ]),
-          );
+            ]);
+          });
           document.getElementById("looks").replaceChildren(...sections);
           if (isStill) return;
           for (const pair of document.querySelectorAll(".pair")) playTogether(pair);

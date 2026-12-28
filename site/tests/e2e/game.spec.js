@@ -100,7 +100,7 @@ test("explains each move that mattered, and keeps that while stepping away from 
   await expect(queenMove).toHaveAttribute("aria-pressed", "true");
   await expect(queenMove.locator(".move-text").first()).toBeVisible();
   await expect(heading(page)).toHaveText("13.Qa4");
-  await expect(card(page)).toContainText("13.Qa4 puts your queen where the bishop can take it.");
+  await expect(card(page)).toContainText("13.Qa4 puts your queen where their bishop can take it.");
   await expect(card(page).getByRole("button", { name: /^Back to/ })).toHaveCount(0);
 
   await page.getByRole("button", { name: "First move", exact: true }).click();

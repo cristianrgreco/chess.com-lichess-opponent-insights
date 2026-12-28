@@ -38,6 +38,17 @@ describe.each(LANGUAGES)("in %s", (language) => {
     expect(cards.join("\n")).toMatchSnapshot();
   });
 
+  test("never says that a player had more time left than the clock shows", async () => {
+    const describeHook = await loadIn(language);
+    const describe = (kind, seconds) => Object.values(describeHook({ kind, seconds, material: 3 })).join(" ");
+
+    for (const kind of ["clockRanOutAhead", "closeWin", "closeLoss"]) {
+      expect(describe(kind, 1.9)).toEqual(describe(kind, 1));
+      expect(describe(kind, 2)).not.toEqual(describe(kind, 1));
+      expect(describe(kind, 0.4)).toMatch(/less than a second|меньше секунды/i);
+    }
+  });
+
   test.each(["n", "b", "r", "q"])("names a missed %s, taken by any piece", async (piece) => {
     const describeHook = await loadIn(language);
 

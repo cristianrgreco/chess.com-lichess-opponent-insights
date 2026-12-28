@@ -10,6 +10,7 @@ import { findWorthALook } from "@/library/worth-a-look.js";
 import { hasPlayers, keyOf, readHasExtension } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { addressOf, useLocation } from "@/hooks/useLocation.js";
+import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { useText } from "@/hooks/useText.js";
 import EXAMPLES from "@/pages/examples.json";
 import { countUse } from "@/usage/usage.js";
@@ -34,6 +35,7 @@ const pictureOf = (code) => Object.entries(PICTURES).find(([path]) => path.endsW
 
 export function HomePage() {
   const { t } = useText();
+  usePageTitle();
   const [isKnown] = useState(hasPlayers);
   const [hasExtension] = useState(readHasExtension);
   const { query } = useLocation();

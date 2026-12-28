@@ -114,9 +114,18 @@ export function Board({
       onPointerCancel={() => setDragging(null)}
     >
       {onPick ? (
-        <PlayableSquares squares={squares} pieces={pieces} marks={marks} onPick={onPick} canDrag={canDrag} />
+        <PlayableSquares
+          squares={squares}
+          pieces={pieces}
+          marks={marks}
+          onPick={(square) => {
+            if (prompt) setReadPrompt(prompt.key);
+            onPick(square);
+          }}
+          canDrag={canDrag}
+        />
       ) : (
-        <div className="board__squares" role="img" aria-label={label}>
+        <div className="board__squares" role={label ? "img" : undefined} aria-label={label || undefined}>
           {squares.map((square) => (
             <span key={square.name} className={classOf(square, marks)} />
           ))}

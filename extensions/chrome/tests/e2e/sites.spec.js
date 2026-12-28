@@ -116,6 +116,7 @@ test.describe("@sites", () => {
     release();
     await expect(rating(panel)).toHaveText(/^\d{3,4}$/, { timeout: LOADING_TIMEOUT_MS });
     await checkEveryLichessTab(page, panel, "lichess");
+    await stepBackAfterClickingATab(page, panel);
 
     for (const theme of ["light", "dark", "transp"]) {
       await useTheme(page, ["light", "dark", "transp"], theme);
@@ -180,6 +181,21 @@ async function checkEveryLichessTab(page, panel, screenshotName) {
       expect(await findMisplacedText(panel)).toEqual([]);
     }
   }
+}
+
+async function stepBackAfterClickingATab(page, panel) {
+  const openings = panel.getByRole("tab").nth(1);
+  const lastMove = () =>
+    page
+      .locator("cg-board square.last-move")
+      .evaluateAll((squares) => squares.map(({ style }) => style.transform).join(" "));
+  await openings.click();
+  await expect(async () => {
+    const shown = await lastMove();
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(lastMove, { timeout: 2000 }).not.toEqual(shown);
+  }).toPass({ timeout: LOADING_TIMEOUT_MS });
+  await expect(openings).toHaveAttribute("aria-selected", "true");
 }
 
 async function declineCookies(page) {

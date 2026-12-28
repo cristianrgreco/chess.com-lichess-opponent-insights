@@ -12,6 +12,7 @@ import {
   updateExtension,
 } from "./fixtures.js";
 import {
+  chartColours,
   expectNothingMoved,
   lowestTextContrast,
   pauseAnimations,
@@ -68,6 +69,18 @@ test("shows insights about the opponent", async ({ page }) => {
   await expect(page).toHaveScreenshot("panel.png");
 });
 
+test("keeps the colours of its charts in Windows' high-contrast mode", async ({ page }) => {
+  await page.goto(CHESSCOM_GAME_URL);
+  const panel = panelWithInsights(page);
+  await expect(panel).toBeVisible();
+  const usual = await chartColours(panel);
+  expect(new Set(usual).size).toBeGreaterThan(5);
+
+  await page.emulateMedia({ forcedColors: "active" });
+
+  expect(await chartColours(panel)).toEqual(usual);
+});
+
 test.describe("themes", () => {
   test("follows Chess.com's light theme", async ({ page }) => {
     await routeModifiedPage(page, CHESSCOM_GAME_URL, "chesscom-game.html", (html) =>
@@ -100,6 +113,18 @@ test.describe("themes", () => {
 });
 
 test.describe("window sizes", () => {
+  test("fits every window from 720px tall without scrolling", async ({ page }) => {
+    await page.goto(CHESSCOM_GAME_URL);
+    const content = panelWithInsights(page).locator(".ca_chesscom__content");
+    await expect(content).toBeVisible();
+
+    for (const height of [720, 859, 860, 899, 900, 911, 930, 960, 1000]) {
+      await page.setViewportSize({ width: 1280, height });
+      const hidden = () => content.evaluate((element) => element.scrollHeight - element.clientHeight);
+      await expect.poll(hidden, `at ${height}px`).toBeLessThanOrEqual(0);
+    }
+  });
+
   test.describe("720px tall", () => {
     test.use({ viewport: { width: 1280, height: 720 } });
 

@@ -3,7 +3,7 @@ import { vi } from "vitest";
 import ChesscomApp from "@/chesscom/ChesscomApp.jsx";
 import usePostgameCard from "@/chesscom/hooks/usePostgameCard.js";
 import * as api from "@/shared/api.js";
-import { createAnalytics } from "../../analytics.js";
+import { createAnalytics, createAnalyticsWithoutGames } from "../../analytics.js";
 import { createStorageArea } from "../chrome-storage.js";
 
 vi.mock("@/shared/api", () => ({ fetchUserAnalytics: vi.fn() }));
@@ -84,6 +84,27 @@ test("shows the card when the opponent's games can't be loaded, because the pane
   await playWith({ panelOpen: true }, createCard("Level until move 14"));
 
   expect(floating()).toHaveTextContent("Level until move 14");
+});
+
+test("shows the card beside an opponent without games, because the panel doesn't open then either", async () => {
+  api.fetchUserAnalytics.mockResolvedValue(createAnalyticsWithoutGames());
+  await playWith({ panelOpen: true }, createCard("Level until move 14"));
+
+  expect(floating()).toHaveTextContent("Level until move 14");
+});
+
+test("tells a screen reader that the game is being read, then what the card found", async () => {
+  const announced = () => document.querySelector(".ca_visually_hidden[aria-live]:not([inert] *)");
+  await playWith({ panelOpen: false }, null);
+  const line = announced();
+  expect(line).toBeEmptyDOMElement();
+
+  await show({ isReading: true });
+  expect(line).toHaveTextContent(/^Reading your game$/);
+
+  await show(createCard("Level until move 14"));
+  expect(line).toHaveTextContent(/^Level until move 14$/);
+  expect(announced()).toBe(line);
 });
 
 test("waits for a panel that's about to open", async () => {

@@ -12,6 +12,7 @@ import useWidth from "@/lichess/hooks/useWidth.js";
 import { layOutPreview } from "@/lichess/preview-layout.js";
 import { isSlim, VIEW_HEIGHT } from "@/lichess/tiles.js";
 import { VIEWS } from "@/lichess/views/index.js";
+import CardAnnouncement from "@/postgame/components/CardAnnouncement.jsx";
 import PostgameCard from "@/postgame/components/PostgameCard.jsx";
 import useRatingRequest from "@/postgame/hooks/useRatingRequest.js";
 import Facts from "@/shared/components/Facts.jsx";
@@ -96,7 +97,7 @@ export default function LichessApp({ gameInfo, savedConnection, savedTab }) {
             {signedOut && <SignIn connection={connection} onConnect={connect} preview={layout} />}
             {waiting && <view.OutlineLabels {...labels} />}
             {hasLoaded && !isEmpty && <view.Labels summary={summary} {...labels} />}
-            {isEmpty && <p className="ca_view__empty">{t("nothingToShow")}</p>}
+            {isEmpty && <p className="ca_view__empty">{t(summary?.games > 0 ? "noClockTimes" : "nothingToShow")}</p>}
           </>
         )}
       </div>
@@ -127,6 +128,7 @@ export default function LichessApp({ gameInfo, savedConnection, savedTab }) {
           />
         </div>
       )}
+      <CardAnnouncement card={card} />
     </section>
   );
 }
