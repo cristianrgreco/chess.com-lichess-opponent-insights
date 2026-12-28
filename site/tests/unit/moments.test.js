@@ -222,7 +222,8 @@ test("counts what the opponent took first, and what they take back", () => {
 
 test("asks for no move when a lost game ended in a position that was a draw already", async () => {
   const { game, analysis } = await analyseRecorded("chesscom-047");
-  const positions = game.positions.with(-1, game.positions.at(-1).replace(/\d+ (\d+)$/, "100 $1"));
+  const drawn = game.positions.at(-1).replace(/\d+ (\d+)$/, "100 $1");
+  const positions = [...game.positions.slice(0, -1), drawn];
 
   expect(quizOf({ ...game, positions }, analysis, null)).toBeNull();
 });
