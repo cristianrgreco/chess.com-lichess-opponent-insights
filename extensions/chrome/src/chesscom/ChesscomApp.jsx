@@ -32,6 +32,7 @@ export default function ChesscomApp({ gameInfo, savedOpen, saveOpen }) {
   const card = usePostgameCard();
   const { asksForRating, closeRatingRequest } = useRatingRequest(card);
   const [seenCard, setSeenCard] = useState(null);
+  const [floatedCard, setFloatedCard] = useState(null);
   const content = useRef(null);
   const hasCard = card !== null;
 
@@ -43,7 +44,8 @@ export default function ChesscomApp({ gameInfo, savedOpen, saveOpen }) {
   const cardFloats = isUnseen && !open && (staysClosed || failed);
 
   function toggle() {
-    if (open) setSeenCard(card);
+    if (cardFloats) setFloatedCard(card);
+    if (open && floatedCard !== card) setSeenCard(card);
     togglePanel();
   }
 
