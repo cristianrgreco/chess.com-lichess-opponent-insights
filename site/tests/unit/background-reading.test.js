@@ -1,8 +1,10 @@
 import { analyseGame } from "@insights/analysis.js";
 import { createBrowserEngine, readingCapacity } from "@/engine/browser-engine.js";
-import { holdReading, readInBackground, startBatch, stopReading } from "@/library/background-reading.js";
+import { download, DownloadError } from "@/engine/download.js";
+import { recall } from "@/library/analyses.js";
+import { holdReading, readAgain, readInBackground, startBatch, stopReading } from "@/library/background-reading.js";
 import { emptyLibrary, getLibrary, sharesRead, updateLibrary } from "@/library/store.js";
-import { keyOf, readStory, saveAnswers, saveStory } from "@/storage/saved.js";
+import { keyOf, readAnalysis, readAnswers, saveAnalysis, saveAnswers } from "@/storage/saved.js";
 
 vi.mock("@insights/analysis.js", () => ({ analyseGame: vi.fn() }));
 vi.mock("@/engine/browser-engine.js", () => ({
@@ -11,9 +13,9 @@ vi.mock("@/engine/browser-engine.js", () => ({
 }));
 vi.mock("@/storage/saved.js", async (original) => ({
   ...(await original()),
-  readStory: vi.fn(async () => undefined),
   readAnalysis: vi.fn(async () => undefined),
-  saveStory: vi.fn(async () => {}),
+  readAnswers: vi.fn(async () => undefined),
+  saveAnalysis: vi.fn(async () => {}),
   saveAnswers: vi.fn(async () => {}),
 }));
 
@@ -25,7 +27,11 @@ const game = (id, playedAt, result = "lost", length = 20) => ({
   moves: Array(length).fill({ uci: "e2e4" }),
   playedAt,
 });
-const storyOf = ({ id }) => ({ story: { kind: id } });
+const storyOf = ({ id }) => ({ phase: "explaining", story: { kind: id } });
+async function tellStory(read, _, { onUpdate }) {
+  onUpdate(storyOf(read));
+  return { ...storyOf(read), phase: "complete" };
+}
 const engine = { evaluate: vi.fn(), stop: vi.fn() };
 let isVisible;
 
@@ -46,7 +52,7 @@ beforeEach(() => {
   vi.spyOn(document, "visibilityState", "get").mockImplementation(() => (isVisible ? "visible" : "hidden"));
   createBrowserEngine.mockReturnValue(engine);
   readingCapacity.mockReturnValue({ workers: 2, games: 1 });
-  analyseGame.mockImplementation(async (read) => storyOf(read));
+  analyseGame.mockImplementation(tellStory);
 });
 
 test("reads lost games first, then the newest, and saves each story", async () => {
@@ -57,7 +63,7 @@ test("reads lost games first, then the newest, and saves each story", async () =
 
   expect(readIds()).toEqual("low");
   expect(getLibrary().stories.get(keyOf(lost))).toEqual(storyOf(lost));
-  expect(saveStory.mock.calls.map(([{ id }]) => id).join("")).toEqual("low");
+  expect(saveAnalysis.mock.calls).toEqual([lost, old, won].map((read) => [read, storyOf(read)]));
   expect(saveAnswers).toHaveBeenCalledTimes(3);
   expect(getLibrary().beingRead.size).toBe(0);
   expect(engine.stop).toHaveBeenCalled();
@@ -66,7 +72,7 @@ test("reads lost games first, then the newest, and saves each story", async () =
 test("doesn't ask the engine about a game that was read before", async () => {
   const known = game("k", 1);
   openWith(known);
-  readStory.mockResolvedValueOnce(storyOf(known));
+  readAnalysis.mockResolvedValueOnce(storyOf(known));
 
   await readInBackground();
 
@@ -93,7 +99,7 @@ test("makes way for the game that's open, and goes on once every hold is release
   const [release, releaseOther] = [holdReading(), holdReading()];
   await stopped;
   expect(engine.stop).toHaveBeenCalled();
-  expect(getLibrary()).toMatchObject({ hasFailed: false, beingRead: new Set() });
+  expect(getLibrary()).toMatchObject({ engineProblem: null, beingRead: new Set() });
 
   release();
   release();
@@ -122,15 +128,63 @@ test("gives up when the engine fails, and says so", async () => {
   await readInBackground();
   await readInBackground();
 
-  expect(getLibrary()).toMatchObject({ hasFailed: true, beingRead: new Set() });
+  expect(getLibrary()).toMatchObject({ engineProblem: "engine", beingRead: new Set() });
   expect(readIds()).toEqual("f");
+});
+
+describe("when Stockfish can't be downloaded", () => {
+  const unread = game("u", 1);
+  beforeEach(async () => {
+    download.set({ share: null, isReady: false });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    openWith(unread);
+    analyseGame.mockRejectedValueOnce(new DownloadError("Failed to fetch"));
+    await readInBackground();
+    await readInBackground();
+    expect(getLibrary().engineProblem).toEqual("download");
+    expect(readIds()).toEqual("u");
+  });
+
+  test("reads the games when the player tries again", async () => {
+    readAgain();
+
+    expect(getLibrary().engineProblem).toBeNull();
+    await isDone(unread);
+  });
+
+  test("reads every game when the player tries again, also one that was still waiting for an answer", async () => {
+    const [stuck, failing] = [game("s", 3), game("f", 2)];
+    stopReading();
+    updateLibrary({ engineProblem: null });
+    readingCapacity.mockReturnValue({ workers: 2, games: 2 });
+    openWith(stuck, failing);
+    analyseGame
+      .mockReturnValueOnce(new Promise(() => {}))
+      .mockRejectedValueOnce(new DownloadError("The worker didn't arrive"));
+    await readInBackground();
+    await vi.waitFor(() => expect(getLibrary()).toMatchObject({ engineProblem: "download", beingRead: new Set() }));
+
+    readAgain();
+
+    await isDone(stuck, failing);
+  });
+
+  test("reads them by itself once another page has it", async () => {
+    download.set({ share: 0.5, isReady: false });
+    expect(getLibrary().engineProblem).toEqual("download");
+
+    download.set({ share: null, isReady: true });
+
+    expect(getLibrary().engineProblem).toBeNull();
+    await isDone(unread);
+  });
 });
 
 test("reads a game that arrives while another is being read, without waiting for it", async () => {
   readingCapacity.mockReturnValue({ workers: 2, games: 2 });
   const [first, late] = [game("f", 1), game("l", 2)];
   const story = Promise.withResolvers();
-  analyseGame.mockReturnValueOnce(story.promise);
+  analyseGame.mockImplementationOnce((...asked) => story.promise.then(() => tellStory(...asked)));
   openWith(first);
   const reading = readInBackground();
   await vi.waitFor(() => expect(readIds()).toEqual("f"));
@@ -141,7 +195,7 @@ test("reads a game that arrives while another is being read, without waiting for
 
   expect(createBrowserEngine).toHaveBeenCalledTimes(1);
   expect(engine.stop).not.toHaveBeenCalled();
-  story.resolve(storyOf(first));
+  story.resolve();
   await reading;
   await isDone(late, first);
   expect(engine.stop).toHaveBeenCalled();
@@ -151,14 +205,14 @@ test("reports how far each game is while Stockfish reads it", async () => {
   const known = game("k", 1);
   openWith(known);
   const story = Promise.withResolvers();
-  analyseGame.mockImplementationOnce((_, __, { onUpdate }) => {
-    onUpdate({ phase: "reading", read: 10, total: 20 });
-    return story.promise;
+  analyseGame.mockImplementationOnce((game, engine, options) => {
+    options.onUpdate({ phase: "reading", read: 10, total: 20 });
+    return story.promise.then(() => tellStory(game, engine, options));
   });
   const reading = readInBackground();
   await vi.waitFor(() => expect(sharesRead.get()).toEqual(new Map([[keyOf(known), 0.1]])));
 
-  story.resolve(storyOf(known));
+  story.resolve();
   await reading;
 
   expect(sharesRead.get()).toEqual(new Map());
@@ -186,7 +240,7 @@ test("keeps counting after it made way for a game that's open", async () => {
   vi.useFakeTimers();
   const [first, second] = [game("f", 2), game("s", 1)];
   openWith(first, second);
-  analyseGame.mockResolvedValueOnce(storyOf(first)).mockReturnValueOnce(new Promise(() => {}));
+  analyseGame.mockImplementationOnce(tellStory).mockReturnValueOnce(new Promise(() => {}));
   const stopped = readInBackground();
   await vi.waitFor(() => expect(readIds()).toEqual("fs"));
 
@@ -202,28 +256,51 @@ test("keeps counting after it made way for a game that's open", async () => {
   vi.useRealTimers();
 });
 
-test("ends when it's stopped while its last story is being saved", async () => {
-  const known = game("k", 1);
-  openWith(known);
-  const saved = Promise.withResolvers();
-  saveStory.mockReturnValueOnce(saved.promise);
-  const reading = readInBackground();
-  await vi.waitFor(() => expect(saveStory).toHaveBeenCalled());
+test("counts a game that was read on its own page, unless it was the last one", async () => {
+  const [first, second] = [game("f", 2), game("s", 1)];
+  openWith(first, second);
+  analyseGame.mockReturnValue(new Promise(() => {}));
+
+  let release = holdReading();
+  readAnalysis.mockResolvedValueOnce(storyOf(first));
+  await recall(first);
+  release();
+  expect(getLibrary().batch.read).toEqual(new Set([keyOf(first)]));
+
+  release = holdReading();
+  readAnalysis.mockResolvedValueOnce(storyOf(second));
+  await recall(second);
+  release();
+  expect(getLibrary().batch.read.size).toBe(0);
+});
+
+test("goes on from the answers that it had when it was stopped", async () => {
+  const unread = game("u", 1);
+  openWith(unread);
+  engine.evaluate.mockResolvedValue({ cp: 20 });
+  analyseGame.mockImplementationOnce(async (_, { evaluate }) => {
+    await evaluate("fen", 10);
+    return new Promise(() => {});
+  });
+  readInBackground();
+  await vi.waitFor(() => expect(engine.evaluate).toHaveBeenCalled());
 
   stopReading();
-  saved.resolve();
-  await reading;
-  await isDone(known);
 
-  expect(engine.stop).toHaveBeenCalledTimes(1);
+  const answers = { "10 fen": { cp: 20 } };
+  expect(saveAnswers).toHaveBeenCalledExactlyOnceWith(unread, answers);
+  readAnswers.mockResolvedValueOnce(answers);
+  await readInBackground();
+  expect(analyseGame.mock.lastCall[1].answers).toEqual(answers);
+  expect(engine.evaluate).toHaveBeenCalledTimes(1);
 });
 
 test("doesn't start a stopped engine once a saved story has been looked for", async () => {
   openWith(game("k", 1));
   const saved = Promise.withResolvers();
-  readStory.mockReturnValueOnce(saved.promise);
+  readAnalysis.mockReturnValueOnce(saved.promise);
   const reading = readInBackground();
-  await vi.waitFor(() => expect(readStory).toHaveBeenCalled());
+  await vi.waitFor(() => expect(readAnalysis).toHaveBeenCalled());
 
   stopReading();
   await reading;

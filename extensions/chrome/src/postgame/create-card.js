@@ -1,5 +1,5 @@
 import { encodeGame } from "@insights/handoff.js";
-import { findFact, isAboutOneMove, isMissedPiece } from "@insights/hook.js";
+import { findFact, findHook, isAboutOneMove, isMissedPiece } from "@insights/hook.js";
 
 const STOCKFISH = "stockfish";
 const RULES = "rules";
@@ -30,6 +30,14 @@ export function createHookCard(game, hook) {
     side: game.side,
     address: `${linkTo(game, STOCKFISH)}&from=card`,
   };
+}
+
+const isSettledByTheRules = (hook, { result }) =>
+  hook?.kind === "missedMate" || (hook?.kind === "theyMissedMate" && result !== "lost");
+
+export function createSettledCard(game) {
+  const hook = findHook(game);
+  return isSettledByTheRules(hook, game) ? createHookCard(game, hook) : null;
 }
 
 export function createFactCard(game) {

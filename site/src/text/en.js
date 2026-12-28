@@ -208,6 +208,8 @@ export default {
     readingMove: "Move {move} of {total}",
     explaining: "Working out why…",
     movesAhead: "Looking {movesAhead} moves ahead",
+    downloading: "Downloading Stockfish",
+    downloaded: "{received} MB",
     lookedAt: "{looked}M positions",
 
     headline_aheadThenLost: "Ahead for {movesCount}, lost on move {number}",
@@ -624,6 +626,8 @@ export default {
     problem_tooShort: "Too short to learn from",
     problem_tooShortWhy_one: "This game ended after {count} move.",
     problem_tooShortWhy_other: "This game ended after {count} moves.",
+    problem_download: "Couldn’t download Stockfish",
+    problem_downloadWhy: "Check your connection, then try again.",
     problem_engine: "The engine couldn’t start",
     problem_engineWhy: "This browser may be too old. Try a recent version.",
     tryRequestAgain: "Try again",

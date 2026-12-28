@@ -1,12 +1,14 @@
 import {
   CORS_HEADERS,
   expect,
+  FINISHED_LICHESS_URL,
   fixture,
   LIVE_CHESSCOM_GAME_URL,
   LIVE_LICHESS_URL,
   setLichessAccessToken,
   test,
   turnSpectatorIntoPlayer,
+  turnVisitorIntoPlayerOfFinishedGame,
 } from "./fixtures.js";
 import { findMisplacedText } from "./measure.js";
 
@@ -119,6 +121,22 @@ test.describe("@sites", () => {
       await useTheme(page, ["light", "dark", "transp"], theme);
       await page.screenshot({ path: `${SCREENSHOTS}/lichess-${theme}.png` });
     }
+  });
+
+  test("keeps the card on a real Lichess analysis page, which replaces the column that it's in", async ({
+    context,
+    serviceWorker,
+  }) => {
+    await setLichessAccessToken(serviceWorker);
+    const page = await context.newPage();
+    await page.addInitScript(turnVisitorIntoPlayerOfFinishedGame);
+    await page.goto(FINISHED_LICHESS_URL);
+    const card = page.locator(".analyse__side .ca_lichess--finished");
+    await expect(card).toBeVisible({ timeout: BOT_CHECK_TIMEOUT_MS });
+    await expect(page.locator(".analyse__board piece").first()).toBeVisible({ timeout: LOADING_TIMEOUT_MS });
+    await expect(card.getByRole("link").first()).toBeVisible({ timeout: LOADING_TIMEOUT_MS });
+    await page.screenshot({ path: `${SCREENSHOTS}/lichess-analysis.png` });
+    expect(await findMisplacedText(card, { mayWrap: true })).toEqual([]);
   });
 });
 

@@ -20,6 +20,6 @@ Explains a finished game, for the website and for the extension's card. `README.
 4. Add it to `REASONS` in `site/src/game/reasons.js`, with its pattern, its advice and whether it wins something. A test in `site/` fails while it or one of its messages is missing.
 5. Update the snapshots with `npx vitest run -u` here, in `site/` and in `extensions/chrome/`, and read every changed line. The extension's card shows the reason too, so its longest text has to fit there: see "The card after a game" in `extensions/chrome/CLAUDE.md`.
 
-If a change asks the engine something new, the tests here fail and say so: run `npm run record-games`. The website's browser tests replay the same answers, and don't fail without them: they ask the real Stockfish instead, and become slow.
+If a change asks the engine something new, or replaces the engine, the tests here fail and say so: run `npm run record-games`, then `npm run record-examples` in `site/`, because the home page's examples ship with their answers. The website's browser tests replay the same answers, and don't fail without them: they ask the real Stockfish instead, and become slow.
 
 When results that browsers have already saved should be replaced, raise `ANALYSIS_VERSION` in `site/src/storage/saved.js`.

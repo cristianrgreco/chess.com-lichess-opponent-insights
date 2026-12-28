@@ -6,10 +6,13 @@ import { Link } from "@/components/Link.jsx";
 import { Message } from "@/components/Message.jsx";
 import { PlayedBoard } from "@/components/PlayedBoard.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
+import { EngineProblem } from "@/components/Problem.jsx";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { continueFrom } from "@/game/lines.js";
+import { readAgain } from "@/library/background-reading.js";
 import { findPuzzles, lessonOf, RESULTS, SET_SIZE } from "@/library/practice.js";
 import { canContinueFrom, describeLineBoard, describePuzzleBoard, isSolved, startPuzzle } from "@/game/puzzle.js";
+import { useAsking } from "@/hooks/useAsking.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
 import { addressOf, gamesAddress, useLocation } from "@/hooks/useLocation.js";
@@ -39,14 +42,15 @@ export function PracticePage() {
 
 function Practice({ pattern }) {
   const { t } = useText();
-  const { games, storyOf, read, readable, isChecking, hasFailed } = useLibrary();
+  const { games, storyOf, read, readable, isChecking, engineProblem } = useLibrary();
   const puzzles = findPuzzles(games, storyOf, pattern);
   const session = usePracticeSession(pattern, puzzles);
   const [engine] = useState(() => createBrowserEngine());
   useEffect(() => () => engine.stop(), [engine]);
 
   const { done, current, waiting } = session;
-  const isStillReading = isChecking || (read < readable && !hasFailed);
+  const hasUnread = read < readable;
+  const isStillReading = isChecking || (hasUnread && !engineProblem);
   if (current) {
     const isRecorded = done.some(({ key }) => key === current.key);
     const total = isStillReading ? SET_SIZE : Math.min(SET_SIZE, done.length + (isRecorded ? 0 : 1) + waiting);
@@ -54,6 +58,7 @@ function Practice({ pattern }) {
   }
   if (done.length < SET_SIZE && isStillReading) return <Searching done={done} />;
   if (done.length > 0) return <Summary session={session} puzzles={puzzles} />;
+  if (hasUnread && engineProblem) return <EngineProblem name={engineProblem} onTryAgain={readAgain} />;
   const title = puzzles.length > 0 ? "practiceEnough" : "practiceNone";
   return (
     <Message title={t(title)} action={<GamesLink />}>
@@ -106,6 +111,7 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
   const [pointed, setPointed] = useState(null);
   const [isTheirMove, setIsTheirMove] = useState(() => moment.ply > 0 && !prefersStillness());
   const [shownLine, setShownLine] = useState(null);
+  const { ask, failure } = useAsking(view);
 
   useLinePlayback(shownLine, setShownLine);
 
@@ -135,15 +141,16 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
         isDone,
         isLast,
         canContinue: isSolved(view) && canContinueFrom(view),
+        failure,
       });
 
-  async function showNext() {
+  function showNext() {
     countUse("showNext");
-    try {
-      setShownLine(startLine(await continueFrom(engine, view), 1));
-    } catch (err) {
-      console.error("Couldn't go on from that move", err);
-    }
+    ask(
+      "showNext",
+      () => continueFrom(engine, view),
+      (line) => setShownLine(startLine(line, 1)),
+    );
   }
 
   const date = new Date(game.playedAt).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" });

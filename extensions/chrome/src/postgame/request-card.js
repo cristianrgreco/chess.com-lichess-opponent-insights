@@ -5,17 +5,43 @@ import { locale } from "@/shared/i18n.js";
 
 export const canRequestCards = () => Boolean(chrome.runtime?.id);
 
+const CAME_BACK = Symbol("came back");
+
 let requested = 0;
 
-export async function requestCard(game) {
+async function askBackground(message) {
+  const listening = new AbortController();
+  const comeBack = new Promise((resolve) => {
+    const listener = ({ persisted }) => persisted && resolve(CAME_BACK);
+    window.addEventListener("pageshow", listener, { signal: listening.signal });
+  });
+  try {
+    const answer = await Promise.race([chrome.runtime.sendMessage(message), comeBack]);
+    return answer === CAME_BACK ? askBackground(message) : answer;
+  } finally {
+    listening.abort();
+  }
+}
+
+async function askForCard(game, onReading) {
+  const { onMessage } = chrome.runtime;
+  const listener = ({ action }) => {
+    if (action === "POSTGAME_READING") onReading();
+  };
+  onMessage.addListener(listener);
+  try {
+    return await askBackground({ action: "FIND_POSTGAME_CARD", payload: { game, language: locale } });
+  } finally {
+    onMessage.removeListener(listener);
+  }
+}
+
+export async function requestCard(game, onReading) {
   requested++;
   try {
-    const [card, colours] = await Promise.all([
-      chrome.runtime.sendMessage({ action: "FIND_POSTGAME_CARD", payload: { game, language: locale } }),
-      readBoardColours(game.site),
-    ]);
+    const [card, colours] = await Promise.all([askForCard(game, onReading), readBoardColours(game.site)]);
     if (!card) return null;
-    const asksForRating = await shouldAskForRating();
+    const asksForRating = await shouldAskForRating(card);
     return colours
       ? { ...card, asksForRating, colours, address: `${card.address}&board=${toFlag(colours)}` }
       : { ...card, asksForRating, colours: USUAL_COLOURS[game.site] };

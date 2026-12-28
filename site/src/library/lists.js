@@ -17,6 +17,8 @@ export function joinLists(known, latest) {
 }
 
 const allGames = (lists) => Object.values(lists).flatMap(({ games }) => games ?? []);
+export const isListed = (lists, game) =>
+  allGames(lists).some((other) => other.id === game.id && keyOf(other) === keyOf(game));
 
 export function horizonOf(lists) {
   const unfinished = Object.values(lists).filter(({ games, next }) => games?.length && next);

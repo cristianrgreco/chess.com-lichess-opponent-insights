@@ -2,33 +2,29 @@ import { act, render } from "@testing-library/react";
 import { vi } from "vitest";
 import { createText } from "@site/text/index.js";
 import { createI18n, LANGUAGES } from "../../chrome-messages.js";
+import { CHROME_AFTER_AN_UPDATE } from "../chrome-after-an-update.js";
+import { createEvent } from "../chrome-event.js";
 
 const READING = { isReading: true };
 
 async function renderOutline(language) {
-  const listeners = new Set();
+  const onMessage = createEvent();
   vi.resetModules();
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   vi.stubGlobal("chrome", {
     i18n: createI18n(language),
-    runtime: {
-      onMessage: {
-        addListener: (listener) => listeners.add(listener),
-        removeListener: (listener) => listeners.delete(listener),
-      },
-    },
+    runtime: { onMessage },
   });
   const { default: PostgameCard } = await import("@/postgame/components/PostgameCard.jsx");
-  const { container } = render(<PostgameCard card={READING} site="chesscom" />);
-  const tell = (progress) =>
-    act(() => listeners.forEach((listener) => listener({ action: "POSTGAME_PROGRESS", ...progress })));
+  const { container, unmount } = render(<PostgameCard card={READING} site="chesscom" />);
+  const tell = (progress) => act(() => onMessage.tell({ action: "POSTGAME_PROGRESS", ...progress }));
   const shown = () => [
     container.querySelector("h2").textContent,
     container.querySelector(".ca_postgame__step").textContent,
     container.querySelector(".ca_postgame__progress span").style.width,
   ];
   const counted = () => container.querySelector(".ca_postgame__looked").textContent;
-  return { tell, shown, counted };
+  return { tell, shown, counted, unmount };
 }
 
 const COUNTS = { en: "3.81", ru: "3,81" };
@@ -66,4 +62,12 @@ test.each(LANGUAGES)("says how far Stockfish has got, in the website's words, in
   expect(website("checkingMove", { move: 20 })).toEqual(titles.move);
   expect(website("movesAhead", { movesAhead: 10 })).toContain(`10 ${ahead}`);
   expect(counted()).toEqual(website("lookedAt", { looked: COUNTS[language] }));
+});
+
+test("goes away without an error when the extension was updated while it read the game", async () => {
+  const { unmount } = await renderOutline("en");
+
+  vi.stubGlobal("chrome", CHROME_AFTER_AN_UPDATE);
+
+  expect(unmount).not.toThrow();
 });

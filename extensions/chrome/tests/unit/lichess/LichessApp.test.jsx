@@ -1,10 +1,13 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import LichessApp from "@/lichess/LichessApp.jsx";
+import { CONNECTION } from "@/lichess/hooks/useLichessAuth.js";
 import * as api from "@/shared/api.js";
 import { ApiError } from "@/shared/api.js";
 import { createAnalytics, createAnalyticsWithoutGames, createOpening } from "../../analytics.js";
 import { finishedGame, toLichessExport } from "../../finished-games.js";
+import { CHROME_AFTER_AN_UPDATE } from "../chrome-after-an-update.js";
+import { createEvent } from "../chrome-event.js";
 import { createStorageArea } from "../chrome-storage.js";
 
 vi.mock("@/shared/api", async (importOriginal) => ({
@@ -23,13 +26,14 @@ let resizeTo;
 vi.stubGlobal(
   "ResizeObserver",
   class {
-    constructor(callback) {
-      this.callback = callback;
+    constructor(onResize) {
+      resizeTo = (newWidth) =>
+        act(async () => {
+          width = newWidth;
+          onResize();
+        });
     }
-    observe() {
-      resizeTo = (newWidth) => act(async () => this.callback([{ contentRect: { width: newWidth } }]));
-      this.callback([{ contentRect: { width } }]);
-    }
+    observe() {}
     disconnect() {}
   },
 );
@@ -42,7 +46,8 @@ function createBackground() {
   };
 }
 
-const openPanel = () => render(<LichessApp gameInfo={gameInfo} />);
+const openPanel = (savedConnection, savedTab = null) =>
+  act(async () => render(<LichessApp gameInfo={gameInfo} savedConnection={savedConnection} savedTab={savedTab} />));
 
 beforeEach(() => {
   width = 316;
@@ -54,11 +59,11 @@ beforeEach(() => {
     storage: { sync: storage },
   });
   api.fetchUserAnalytics.mockResolvedValue(createAnalytics());
-  openPanel();
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(() => ({ width }));
 });
 
-const signIn = () => background.answer("GET_LICHESS_ACCESS_TOKEN", { accessToken: { value: "token" } });
-const signOut = ({ expired = false } = {}) => background.answer("GET_LICHESS_ACCESS_TOKEN", { expired });
+const signIn = (savedTab) => openPanel({ state: CONNECTION.connected, accessToken: "token" }, savedTab);
+const signOut = ({ expired = false } = {}) => openPanel({ state: expired ? CONNECTION.expired : CONNECTION.connect });
 const tab = (name) => screen.getByRole("tab", { name });
 const openTab = (name) => act(async () => tab(name).click());
 const selectedTab = () => screen.getByRole("tab", { selected: true }).textContent;
@@ -67,12 +72,6 @@ const visibleTiles = () =>
 const tiles = (tone) => document.querySelectorAll(`.ca_tile--${tone}`).length;
 
 describe("signing in", () => {
-  test("doesn't ask to sign in before knowing whether it is needed", () => {
-    expect(screen.queryByRole("button", { name: /connect/i })).not.toBeInTheDocument();
-    expect(screen.getByText("Looking up their games")).toBeInTheDocument();
-    expect(background.sendMessage).toHaveBeenCalledWith({ action: "GET_LICHESS_ACCESS_TOKEN" });
-  });
-
   test("previews the tabs when there is no access token", async () => {
     await signOut();
 
@@ -118,22 +117,17 @@ describe("signing in", () => {
   });
 
   test("asks to reconnect when Lichess rejects the access token", async () => {
+    storage.items.lichessAccessToken = '{"value":"token"}';
     api.fetchUserAnalytics.mockRejectedValue(new ApiError(401));
     await signIn();
 
     expect(screen.getByRole("heading", { name: "Time to reconnect" })).toBeInTheDocument();
-    expect(background.sendMessage).toHaveBeenCalledWith({ action: "CLEAR_LICHESS_ACCESS_TOKEN" });
+    expect(storage.items).toEqual({});
   });
 
   test("offers to try again on a page left open while the extension was updated", async () => {
     await signOut();
-    const invalidated = () => {
-      throw new Error("Extension context invalidated.");
-    };
-    vi.stubGlobal("chrome", {
-      i18n: { getMessage: invalidated },
-      runtime: { getURL: invalidated, sendMessage: invalidated },
-    });
+    vi.stubGlobal("chrome", CHROME_AFTER_AN_UPDATE);
 
     await act(async () => screen.getByRole("button", { name: "Connect with Lichess" }).click());
 
@@ -150,6 +144,17 @@ describe("tabs", () => {
     expect(screen.getByText("50%", { selector: "strong" })).toBeInTheDocument();
     expect(screen.getByText("won as Black")).toBeInTheDocument();
     expect([tiles("win"), tiles("draw"), tiles("lose")]).toEqual([30, 6, 24]);
+  });
+
+  test("open on a page left open while the extension was updated", async () => {
+    await signIn();
+    vi.stubGlobal("chrome", CHROME_AFTER_AN_UPDATE);
+
+    for (const name of ["Openings", "Endings", "Clock", "Results"]) {
+      await openTab(name);
+      expect(selectedTab()).toEqual(name);
+    }
+    expect(screen.getByText("won as Black")).toBeInTheDocument();
   });
 
   test("keeps every game on the board when changing tab", async () => {
@@ -218,28 +223,15 @@ describe("tabs", () => {
     ]);
   });
 
-  test("opens the last used tab on the next page", async () => {
-    await signIn();
-    await openTab("Endings");
-    cleanup();
+  test.each([
+    ["the last used tab", "ENDINGS", "Endings"],
+    ["the results when the last used tab, STATS, no longer exists", "STATS", "Results"],
+    ["the results when the last used tab, NOTES, no longer exists", "NOTES", "Results"],
+  ])("opens %s", async (_, savedTab, name) => {
+    await signIn(savedTab);
 
-    openPanel();
-    await signIn();
-
-    expect(selectedTab()).toEqual("Endings");
+    expect(selectedTab()).toEqual(name);
   });
-
-  test.each(["STATS", "NOTES"])(
-    "shows the results when the remembered tab is %s, which no longer exists",
-    async (key) => {
-      cleanup();
-      storage.items.preferences = JSON.stringify({ currentTab: key });
-      openPanel();
-      await signIn();
-
-      expect(selectedTab()).toEqual("Results");
-    },
-  );
 
   test("moves between tabs with the arrow keys", async () => {
     await signIn();
@@ -363,6 +355,7 @@ describe("without insights", () => {
 });
 
 describe("after a game", () => {
+  const SCHOLARS_MATE = "e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#";
   const game = finishedGame("missedMate");
   const card = {
     words: { title: "You missed checkmate", text: "You had mate in one.", button: "Find the mate" },
@@ -371,6 +364,7 @@ describe("after a game", () => {
     address: "https://chessgameinsights.com/lichess/abcd1234#side=white",
   };
   let sendMessage;
+  let onMessage;
 
   const finish = () =>
     act(async () => {
@@ -384,7 +378,7 @@ describe("after a game", () => {
     vi.useFakeTimers();
     window.history.replaceState(null, "", "/game/abcd1234");
     sendMessage = vi.fn(async () => card);
-    const onMessage = { addListener() {}, removeListener() {} };
+    onMessage = createEvent();
     vi.stubGlobal("chrome", { ...chrome, runtime: { ...chrome.runtime, id: "extension", onMessage, sendMessage } });
     vi.stubGlobal(
       "fetch",
@@ -412,6 +406,42 @@ describe("after a game", () => {
       expect.stringMatching(/\/game\/export\/abcd1234\?/),
       expect.objectContaining({ headers: { Accept: "application/json" } }),
     );
+  });
+
+  test("opens its tab once Stockfish starts, and says that it's reading the game", async () => {
+    const answers = [Promise.withResolvers(), Promise.withResolvers()];
+    fetch.mockReturnValue(answers[0].promise);
+    sendMessage.mockReturnValue(answers[1].promise);
+    await signIn();
+    await finish();
+    await waitForLichess();
+    expect(screen.queryByRole("tab", { name: "Review" })).not.toBeInTheDocument();
+    expect(sendMessage).not.toHaveBeenCalled();
+
+    await act(async () => answers[0].resolve(Response.json(toLichessExport(game))));
+    expect(screen.queryByRole("tab", { name: "Review" })).not.toBeInTheDocument();
+
+    await act(async () => onMessage.tell({ action: "POSTGAME_READING" }));
+    expect(selectedTab()).toEqual("Review");
+    expect(screen.getByRole("status")).toHaveTextContent("Reading your game");
+
+    await act(async () => answers[1].resolve(card));
+    expect(link()).toHaveTextContent("Find the mate");
+  });
+
+  test("never opens a tab for a game that's too short to say something about", async () => {
+    const opened = vi.fn();
+    const watcher = new MutationObserver(() => screen.queryByRole("tab", { name: "Review" }) && opened());
+    watcher.observe(document.body, { childList: true, subtree: true });
+    fetch.mockImplementation(async () => Response.json({ ...toLichessExport(game), moves: SCHOLARS_MATE }));
+    await signIn();
+    await finish();
+    await waitForLichess();
+    watcher.disconnect();
+
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(opened).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalled();
   });
 
   test.each([

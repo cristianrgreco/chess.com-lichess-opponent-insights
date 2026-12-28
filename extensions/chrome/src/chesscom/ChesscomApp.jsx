@@ -21,10 +21,14 @@ import { locale, t, tCount, tSide } from "@/shared/i18n.js";
 import { findInsights } from "@/shared/insights.js";
 import { summarise } from "@/shared/summary.js";
 
-export default function ChesscomApp({ gameInfo }) {
+export default function ChesscomApp({ gameInfo, savedOpen, saveOpen }) {
   const { userAnalytics, failed, retry } = useUserAnalyticsData({ platform: "chesscom", gameInfo });
   const summary = useMemo(() => userAnalytics && summarise(userAnalytics), [userAnalytics]);
-  const { open, openWhileLoading, staysClosed, togglePanel } = usePanelOpen({ hasInsights: summary !== null });
+  const { open, openWhileLoading, staysClosed, togglePanel } = usePanelOpen({
+    hasInsights: summary !== null,
+    savedOpen,
+    saveOpen,
+  });
   const card = usePostgameCard();
   const { asksForRating, closeRatingRequest } = useRatingRequest(card);
   const [seenCard, setSeenCard] = useState(null);

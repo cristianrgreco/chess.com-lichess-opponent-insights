@@ -1,18 +1,34 @@
-import { useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
+import { Downloaded } from "@/components/Downloaded.jsx";
+import { readAgain } from "@/library/background-reading.js";
 import { shareOf } from "@/library/batch.js";
 import { sharesRead } from "@/library/store.js";
+import { useDownload, useWholeWait } from "@/hooks/useDownload.js";
 import { useText } from "@/hooks/useText.js";
 import "./ReadingStatus.css";
 
-export function ReadingStatus({ library: { hasFailed, batch } }) {
+export function ReadingStatus({ library: { engineProblem, batch } }) {
   const { t } = useText();
-  const { id, read, total, isNew } = batch;
-  if (hasFailed) return <Toast title={t("problem_engine")} />;
+  const { share } = useDownload();
+  const { id, read, total } = batch;
+  if (engineProblem) {
+    return (
+      <Toast title={t(`problem_${engineProblem}`)}>
+        {engineProblem === "download" && (
+          <button type="button" className="button button--small" onClick={readAgain}>
+            {t("tryRequestAgain")}
+          </button>
+        )}
+      </Toast>
+    );
+  }
   if (total === 0) return null;
-  const detail =
-    total === 1 ? t(isNew ? "readingNewOne" : "readingOne") : t(isNew ? "readingNewCount" : "readingCount", batch);
   return (
-    <Toast title={t("readingShort")} detail={detail} isDone={read === total}>
+    <Toast
+      title={t("readingShort")}
+      detail={share === null ? <Count key="count" batch={batch} /> : <Downloading key="downloading" share={share} />}
+      isDone={read === total}
+    >
       <Bar key={id} batch={batch} />
     </Toast>
   );
@@ -22,18 +38,33 @@ const Toast = ({ title, detail = null, isDone = false, children = null }) => (
   <div className={`reading-status ${isDone ? "reading-status--done" : ""}`.trim()} role="status">
     <span className="reading-status__text">
       <b>{title}</b>
-      {detail && <span>{detail}</span>}
+      {detail}
     </span>
     {children}
   </div>
 );
 
+function Count({ batch }) {
+  const { t } = useText();
+  const { total, isNew } = batch;
+  if (total === 1) return <span>{t(isNew ? "readingNewOne" : "readingOne")}</span>;
+  return <span>{t(isNew ? "readingNewCount" : "readingCount", batch)}</span>;
+}
+
+function Downloading({ share }) {
+  const { t } = useText();
+  return (
+    <span>
+      {t("downloading")}: <Downloaded share={share} />
+    </span>
+  );
+}
+
 function Bar({ batch }) {
   const { t } = useText();
   const { read, total } = batch;
-  const share = shareOf(batch, useSyncExternalStore(sharesRead.subscribe, sharesRead.get));
-  const [shown, setShown] = useState(share);
-  if (share > shown) setShown(share);
+  const ofGames = shareOf(batch, useSyncExternalStore(sharesRead.subscribe, sharesRead.get));
+  const share = useWholeWait(ofGames, { games: total });
   return (
     <span
       className="reading-status__bar"
@@ -43,7 +74,7 @@ function Bar({ batch }) {
       aria-valuemax={total}
       aria-valuenow={read}
     >
-      <span style={{ scale: `${shown} 1` }} />
+      <span style={{ scale: `${share} 1` }} />
     </span>
   );
 }

@@ -1,4 +1,5 @@
 import { Board } from "@/components/Board.jsx";
+import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 
 const EMPTY = "8/8/8/8/8/8/8/8 w - - 0 1";
@@ -11,4 +12,20 @@ test.each([
 
   expect(container.querySelector(".board__files")).toHaveTextContent(files);
   expect(container.querySelector(".board__ranks")).toHaveTextContent(ranks);
+});
+
+test("brings its pieces along, so that it never shows without them", () => {
+  const { container } = renderInEnglish(
+    <>
+      <Board fen="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" label="Board" />
+      <PlayerRow name="You" ahead={{ pieces: ["q", "p"], points: 10 }} />
+    </>,
+  );
+  const drawings = new Set(Array.from(container.querySelectorAll(".piece"), ({ src }) => src));
+
+  expect(drawings.size).toEqual(12);
+  expect([...drawings].filter((drawing) => !drawing.startsWith("data:image/svg+xml,"))).toEqual([]);
+  for (const piece of container.querySelectorAll("[data-piece]")) {
+    expect(piece.style.maskImage).toMatch(/^url\("data:image\/svg\+xml,/);
+  }
 });

@@ -6,11 +6,13 @@ The pages in `pages` copy the sites' base styles. If a site changes, update the 
 - The mock API answers in every tab of the browser. The copies of the sites' pages come with the `page` fixture, so a test that only takes `context` opens the real sites.
 - It answers with an empty player until the test sets `api.userAnalytics`, for example to `createAnalytics()`. Without that, the panel shows no insights.
 - Never start two Playwright runs in the same folder at once: the second one empties `test-results`, and the first fails for no real reason.
+- Every test game has the same number, so finishing the same moves twice in one test shows the card that was kept from the first time, without Stockfish. `answerAnalysisWith` forgets the kept cards, so that a new answer shows.
 - Run a new test with `--repeat-each 2` to catch flakiness. Before removing one, break the code that it protects, and see another test fail.
 - The panels animate when data arrives and when the tab changes. A test that measures positions or sizes must call `page.emulateMedia({ reducedMotion: "reduce" })` first; screenshot assertions already stop animations.
 - The Lichess page here has a 340px column, which is too narrow for the card's title to go beside the board. Pass `width: LICHESS_WIDEST_COLUMN` to test that layout.
 - An outline has the same headings, labels and classes as the insights, so a test can't wait for those. Wait for `loadedPanel`, which looks for the ratings.
 - Signed out, the Lichess panel sends no requests at all, so a test that expects no request must sign in first with `setLichessAccessToken`.
+- `chrome.runtime.reload()` leaves the extension off here, because Chromium only turns it on again in developer mode. So use `updateExtension` for an update, and `turnOffExtension` for the other.
 - Each test loads a copy of the build with only one language in it, set with `test.use({ extensionLanguage: "ru" })`, because Chromium on macOS ignores language flags.
 - After a game with the Chess.com panel closed, the page has the card twice: beside the panel, and in the panel, out of sight. Name the one you mean, `.ca_chesscom__floating-card` or `.ca_chesscom__postgame`.
 - `longest-phrases.spec.js` widens the text to match the sites' fonts, which are wider than the ones here.

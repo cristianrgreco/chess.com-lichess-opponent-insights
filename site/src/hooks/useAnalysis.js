@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { analyseGame } from "@insights/analysis.js";
+import { isAboutOneMove } from "@insights/hook.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
+import { engineProblemOf } from "@/engine/download.js";
 import { createRememberingEngine } from "@/engine/remembering-engine.js";
+import { openingMoment } from "@/game/moments.js";
+import { analyse, analysisOf, hasStory, recall, saysLess } from "@/library/analyses.js";
 import { holdReading } from "@/library/background-reading.js";
-import { readAnalysis, readAnswers, saveAnalysis } from "@/storage/saved.js";
+import { readExampleAnswers } from "@/library/example-answers.js";
+import { isListed } from "@/library/lists.js";
+import { getLibrary } from "@/library/store.js";
+import { readAnswers } from "@/storage/saved.js";
 import { countUse, reportAnalysis, reportError } from "@/usage/usage.js";
+
+const RECALLING = { phase: "recalling" };
+const READING = { phase: "reading", read: 0, chances: [] };
 
 const isShowing = () => document.visibilityState === "visible";
 function subscribeToShowing(onChange) {
@@ -12,34 +21,68 @@ function subscribeToShowing(onChange) {
   return () => document.removeEventListener("visibilitychange", onChange);
 }
 
-const hasStory = ({ phase }) => phase !== "reading";
+function hasCardsMove(analysis, { startsWithHook, focus }) {
+  if (focus !== null) return analysis.moments.some(({ ply }) => ply === focus);
+  return !startsWithHook || !isAboutOneMove(analysis.hook) || openingMoment(analysis) !== null;
+}
 
-export function useAnalysis(game, { startsWithHook, focus = null }) {
-  const [state, setState] = useState({ phase: "reading", read: 0, chances: [] });
+function findOpening(game, card) {
+  const known = analysisOf(game);
+  if (known && hasCardsMove(known, card)) return known;
+  return isListed(getLibrary().lists, game) ? READING : RECALLING;
+}
+
+function follow(shown, next) {
+  if (next === READING) return shown.phase === "recalling" ? next : shown;
+  if (!hasStory(shown)) return next;
+  return hasStory(next) && !saysLess(next, shown) ? next : shown;
+}
+
+function giveUp(shown, known, problem) {
+  const story = hasStory(shown) ? shown : known;
+  if (!story) return { phase: "failed", problem };
+  return story.phase === "complete" ? story : { ...story, phase: "interrupted", problem };
+}
+
+const startAgain = (shown) => (hasStory(shown) ? { ...shown, phase: "explaining" } : READING);
+
+export function useAnalysis(game, { startsWithHook, focus = null, isExample = false }) {
+  const [state, setState] = useState(() => findOpening(game, { startsWithHook, focus }));
+  const [needsStockfish, setNeedsStockfish] = useState(!isExample);
+  const [attempt, setAttempt] = useState(0);
   const isVisible = useSyncExternalStore(subscribeToShowing, isShowing);
   const answers = useRef(null);
-  const isFinished = useRef(false);
+  const isFinished = useRef(state.phase === "complete");
 
   useEffect(() => {
     if (!isVisible || isFinished.current) return undefined;
     const engine = createBrowserEngine();
     const moves = game.moves.length;
     const release = holdReading();
-    let isCurrent = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     let countLeaving = () => {};
-    const update = (next) => isCurrent && setState((shown) => (hasStory(shown) && !hasStory(next) ? shown : next));
+    const update = (next) => !signal.aborted && setState((shown) => follow(shown, next));
     function finish(last) {
       isFinished.current = true;
       update(last);
     }
 
-    async function analyse() {
-      const saved = await readAnalysis(game);
-      if (saved) return isCurrent && finish(saved);
-      const known = answers.current ?? (await readAnswers(game));
+    async function read() {
+      const card = { startsWithHook, focus };
+      const readKnown = isExample ? readExampleAnswers : readAnswers;
+      const readingKnown = answers.current ?? readKnown(game);
+      const recalled = await recall(game);
+      if (signal.aborted) return;
+      const kept = recalled && hasCardsMove(recalled, card) ? recalled : null;
+      if (kept?.phase === "complete") return finish(kept);
+      update(kept ?? READING);
+      const known = await readingKnown;
+      if (signal.aborted) return;
+      if (!known) setNeedsStockfish(true);
       const remembering = createRememberingEngine(engine, known);
-      if (!isCurrent) return;
       answers.current = remembering.answers;
+      const isNew = !recalled && !known;
       const started = performance.now();
       const elapsed = () => Math.round(performance.now() - started);
       let storyMs = null;
@@ -47,23 +90,26 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
         if (hasStory(next)) storyMs ??= elapsed();
         update(next);
       }
-      if (!known) {
+      if (isNew) {
         countLeaving = () => reportAnalysis({ moves, storyMs, leftMs: elapsed() });
       }
-      const analysis = await analyseGame(game, remembering, { onUpdate, startsWithHook, focus });
-      if (!isCurrent) return;
-      if (!known) reportAnalysis({ moves, ms: elapsed(), storyMs });
+      const analysis = await analyse(game, remembering, { signal, onUpdate, ...card });
+      if (signal.aborted) return;
+      if (isNew) reportAnalysis({ moves, ms: elapsed(), storyMs });
       finish(analysis);
-      await saveAnalysis(game, analysis);
     }
-    analyse()
+    read()
       .catch((err) => {
-        if (!isCurrent) return;
+        if (signal.aborted) return;
         console.error("Couldn't analyse the game", err);
         reportAnalysis({ moves });
         reportError(err);
-        countUse("problem_engine");
-        finish({ phase: "failed" });
+        const problem = engineProblemOf(err);
+        if (problem === "engine") countUse("problem_engine");
+        const known = analysisOf(game);
+        countLeaving = () => {};
+        isFinished.current = true;
+        setState((shown) => giveUp(shown, known, problem));
       })
       .finally(() => {
         engine.stop();
@@ -72,11 +118,17 @@ export function useAnalysis(game, { startsWithHook, focus = null }) {
 
     return () => {
       if (!isFinished.current) countLeaving();
-      isCurrent = false;
+      controller.abort();
       engine.stop();
       release();
     };
-  }, [game, startsWithHook, focus, isVisible]);
+  }, [game, startsWithHook, focus, isExample, isVisible, attempt]);
 
-  return state;
+  function tryAgain() {
+    isFinished.current = false;
+    setState(startAgain);
+    setAttempt(attempt + 1);
+  }
+
+  return { analysis: state, needsStockfish, tryAgain };
 }

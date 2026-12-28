@@ -14,6 +14,7 @@ export const CHESSCOM_GAME_URL = "https://www.chess.com/game/live/123456789";
 
 export const LIVE_CHESSCOM_GAME_URL = "https://www.chess.com/game/live/189582245626";
 export const LIVE_LICHESS_URL = process.env.LICHESS_GAME_URL ?? "https://lichess.org/tv";
+export const FINISHED_LICHESS_URL = "https://lichess.org/q7ZvsdUF";
 
 export const fixture = (...segments) => path.join(import.meta.dirname, ...segments);
 export const readJson = (...segments) => JSON.parse(fs.readFileSync(fixture(...segments), "utf8"));
@@ -176,6 +177,15 @@ export function turnSpectatorIntoPlayer() {
   });
 }
 
+export function turnVisitorIntoPlayerOfFinishedGame() {
+  document.addEventListener("DOMContentLoaded", () => {
+    const player = document.querySelector(".analyse__side .game__meta .player .user-link");
+    if (!player) return;
+    const name = player.getAttribute("href").split("/").pop();
+    document.body.insertAdjacentHTML("afterbegin", `<a id="user_tag" href="/@/${name}" hidden>${name}</a>`);
+  });
+}
+
 export async function setRatingRequest(serviceWorker, ratingRequest) {
   await serviceWorker.evaluate((saved) => chrome.storage.sync.set({ ratingRequest: saved }), ratingRequest);
 }
@@ -210,6 +220,26 @@ export async function restartBackgroundWorker(page, serviceWorker) {
   const session = await stopBackgroundWorker(page);
   await session.send("ServiceWorker.startWorker", { scopeURL: new URL("/", serviceWorker.url()).href });
 }
+
+async function changeOnExtensionsPage(context, change) {
+  const extensions = await context.newPage();
+  await extensions.goto("chrome://extensions");
+  await extensions.evaluate(change);
+  await extensions.close();
+}
+
+export const updateExtension = (context) =>
+  changeOnExtensionsPage(context, async () => {
+    await chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true });
+    const [{ id }] = await chrome.developerPrivate.getExtensionsInfo();
+    await chrome.developerPrivate.reload(id);
+  });
+
+export const turnOffExtension = (context) =>
+  changeOnExtensionsPage(context, async () => {
+    const [{ id }] = await chrome.developerPrivate.getExtensionsInfo();
+    await chrome.management.setEnabled(id, false);
+  });
 
 export const loadedPanel = (page, site) => page.locator(`.ca_${site}:has(.ca_facts dd:not(:empty))`);
 

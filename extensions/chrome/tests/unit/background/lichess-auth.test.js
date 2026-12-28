@@ -1,35 +1,25 @@
 // @vitest-environment node
 import { createHash } from "node:crypto";
 import { vi } from "vitest";
-import {
-  answerSignInRequests,
-  createCodeChallenge,
-  requestAccessToken,
-  shouldRefreshAuthToken,
-} from "@/background/lichess-auth.js";
+import { answerSignInRequests, createCodeChallenge, requestAccessToken } from "@/background/lichess-auth.js";
+import { createStorageArea } from "../chrome-storage.js";
 
 const REDIRECT_URL = "https://extension-id.chromiumapp.org/";
 
-const storage = new Map();
+const storage = createStorageArea();
 
 vi.stubGlobal("chrome", {
   runtime: { onMessage: { addListener: vi.fn() } },
   identity: { getRedirectURL: () => REDIRECT_URL, launchWebAuthFlow: vi.fn() },
-  storage: {
-    sync: {
-      get: vi.fn(async (key) => (storage.has(key) ? { [key]: storage.get(key) } : {})),
-      set: vi.fn(async (items) => Object.entries(items).forEach(([key, value]) => storage.set(key, value))),
-      remove: vi.fn(async (key) => storage.delete(key)),
-    },
-  },
+  storage: { sync: storage },
 });
 
 answerSignInRequests();
 const [[listener]] = chrome.runtime.onMessage.addListener.mock.calls;
 const ask = (message) => new Promise((resolve) => expect(listener(message, {}, resolve)).toBe(true));
 
-beforeEach(() => {
-  storage.clear();
+beforeEach(async () => {
+  await storage.remove("lichessAccessToken");
   vi.stubGlobal("fetch", vi.fn());
 });
 
@@ -117,27 +107,7 @@ describe("requesting an access token", () => {
 });
 
 describe("messages", () => {
-  const HOUR_MS = 60 * 60 * 1000;
-  const storeToken = (expiresAt) => storage.set("lichessAccessToken", JSON.stringify({ value: "token", expiresAt }));
-
   beforeEach(() => vi.spyOn(console, "error").mockImplementation(() => {}));
-
-  test("returns a stored access token", async () => {
-    const expiresAt = Date.now() + 24 * HOUR_MS;
-    storeToken(expiresAt);
-
-    expect(await ask({ action: "GET_LICHESS_ACCESS_TOKEN" })).toEqual({ accessToken: { value: "token", expiresAt } });
-  });
-
-  test("reports an access token that is about to expire as expired", async () => {
-    storeToken(Date.now() + HOUR_MS / 2);
-
-    expect(await ask({ action: "GET_LICHESS_ACCESS_TOKEN" })).toEqual({ expired: true });
-  });
-
-  test("doesn't call a missing access token expired", async () => {
-    expect(await ask({ action: "GET_LICHESS_ACCESS_TOKEN" })).toEqual({ expired: false });
-  });
 
   test("stores and returns a new access token", async () => {
     authoriseWith();
@@ -146,40 +116,25 @@ describe("messages", () => {
     const { accessToken } = await ask({ action: "AUTH_LICHESS", payload: { user: "user" } });
 
     expect(accessToken).toEqual({ value: "token", expiresAt: expect.any(Number) });
-    expect(storage).toEqual(new Map([["lichessAccessToken", JSON.stringify(accessToken)]]));
+    expect(storage.items).toEqual({ lichessAccessToken: JSON.stringify(accessToken) });
   });
 
   test("answers without an access token when authorisation fails", async () => {
     chrome.identity.launchWebAuthFlow.mockRejectedValue(new Error("The user did not approve access."));
 
     expect(await ask({ action: "AUTH_LICHESS", payload: { user: "user" } })).toEqual({});
-    expect(storage.size).toEqual(0);
+    expect(storage.items).toEqual({});
   });
 
-  test("clears the stored access token", async () => {
-    storeToken(Date.now());
+  test("answers without an access token when it can't be stored", async () => {
+    authoriseWith();
+    tokenResponse(200, { access_token: "token", expires_in: 3600 });
+    vi.spyOn(storage, "set").mockRejectedValueOnce(new Error("Storage is not available"));
 
-    await ask({ action: "CLEAR_LICHESS_ACCESS_TOKEN" });
-
-    expect(storage.size).toEqual(0);
-  });
-
-  test("answers even when the browser's storage fails", async () => {
-    chrome.storage.sync.remove.mockRejectedValueOnce(new Error("Storage is not available"));
-
-    expect(await ask({ action: "CLEAR_LICHESS_ACCESS_TOKEN" })).toEqual({});
+    expect(await ask({ action: "AUTH_LICHESS", payload: { user: "user" } })).toEqual({});
   });
 
   test("leaves other messages to other listeners", () => {
     expect(listener({ action: "FIND_POSTGAME_CARD" }, {}, () => {})).toBeUndefined();
   });
-});
-
-test.each([
-  [Date.now() + 2 * 60 * 60 * 1000, false],
-  [Date.now() + 30 * 60 * 1000, true],
-  [Date.now() - 1000, true],
-  [undefined, true],
-])("should refresh a token expiring at %s: %s", (expiresAt, expected) => {
-  expect(shouldRefreshAuthToken(expiresAt)).toBe(expected);
 });

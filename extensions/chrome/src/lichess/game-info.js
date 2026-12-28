@@ -37,7 +37,7 @@ export function readOwnFinishedGame(document) {
   const you = findYouInFinishedGame(document, "main.analyse");
   const gameType = getGameType(document.querySelector(".game__meta .header .setup"));
   if (!you || !gameType) return null;
-  return { user: readUser(document), opponentColour: otherSide(you.colour) };
+  return { opponentColour: otherSide(you.colour) };
 }
 
 export function getLichessGameInfo(document) {

@@ -12,6 +12,8 @@ Chess Game Insights, at chessgameinsights.com: it finds the turning point of the
 
 - It covers games that Chess.com or Lichess have, because Lichess already imports any PGN. A link that carries a PGN itself was discussed on 24 December 2026 and left open: ask the user before adding one, because a pasted game can't show that it's over.
 - Lichess gives an imported game the status `unknownFinish` when its PGN has a winner but no `Termination`. It's finished, and its `ending` is `unknown`. The page never guesses how, because a resignation and a loss on time leave the same moves behind. When the final position doesn't explain the result, the story is `lostUnexplained`, or a headline such as `wonLevel`, and the card says that Lichess has no record of how it ended. Don't say that in the line above the headline: the user found it cramped there, and the ending rarely matters.
+- A Chess.com game's ID can't show that the game isn't shared yet, so `findChesscomGame` looks through all six months. Live IDs seem to rise with time, but Chess.com numbers its games in more than one series, and tournament games were weeks ahead of the others. In one busy player's months, "higher than every ID in the newest month" was wrong for 248 of the 587 games of November on 2 December 2026. In those months the odd and the even IDs each did rise, but nothing says that they always will: tournament games moved from the odd to the even ones around 1 December. Daily games have numbers of their own.
+- Chess.com's months don't end at midnight UTC: a game that ended on 1 December at 03:46 UTC is in November's. So `isSettled` waits two days before it trusts that a month is complete.
 - To try the website with real imports, open `/lichess/9gFZXLl5?side=white` (no `Termination`) and `/lichess/MXt2gLLs?side=white` (`Normal`). They're the same famous game, so only the first line should differ.
 
 ## Code that the extension ships too
@@ -33,11 +35,45 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 
 - Don't use shimmering placeholders: the user found that they made a minute's reading feel slow, and asked for the card and the row states instead.
 - The card at the bottom is only for Stockfish's work. While a site is asked for new games, the little board beside its name turns, and nothing covers the list: it happens on every visit, and there's usually nothing that the player has to do about it. The board finishes its turn after the answer, because it would jump back otherwise.
-- The card counts what's being read now, such as "0 of 2 new games analysed", not every game listed: a returning player would see a bar that starts nearly full. The bar follows Stockfish through each game, and never goes back when the other site's games arrive.
+- The card counts what's being read now, such as "0 of 2 new games analysed", not every game listed: a returning player would see a bar that starts nearly full. It keeps counting a game that has left the list, because the other site's games can hide older ones on a first visit, and the count would go down. The bar follows Stockfish through each game, and never goes back when the other site's games arrive.
 - Saved games and their stories are shown in one update (`showSaved`, `addGames`). If the list comes first, each visit starts by saying that no game is analysed.
 - A site's answer is only for the list that asked for it (`isOpen`), and older games only follow the list that they were asked for (`addOlderThan`). A short answer saved over a long list loses its games for good, because `since` never asks for them again.
 - `sharesRead` is a store of its own so that Stockfish's reports, many for each game, render the bar and not the whole list.
 - A row only dims, with an eye on its board, once the player has opened that game. The eye becomes a check when the game has nothing left to teach (`isAllLearned`). That's enough: don't add counts such as "2 of 5", or a filter, because they would make the list look like homework.
+
+## What's kept of a game
+
+`src/library/analyses.js` reads games and keeps what was found, for the game's page and the background. Don't save or show a story anywhere else, or the list and the page disagree about the same game.
+
+- A story that isn't the whole analysis has the phase `explaining`, never `complete`: "Next game", the check in the list and the end of "Working out why…" all go by it. `analyseGame` says `complete` even for `onlyTheStory`, and older versions saved stories like that, so `analyse` and `readAnalysis` put it right.
+- The game's page shows what the library has from the first frame. When the library doesn't list the game, the browser's storage is asked first, and until it answers, a few milliseconds later, the page stays empty or keeps saying that it's getting the game. "Reading your game" used to flash there, and the page jumped.
+- A story never takes the place of one that says more, on the page or in the library (`saysLess`). A game that's read again starts from one key move, so the others disappeared, and the page broke if the player had chosen one of them.
+- A chosen key move can still go: the move that a card was about is in the list, but the whole analysis leaves it out if it isn't a key move. `GameView` then goes back to the story (`isStillThere`).
+- A card's link has to open on its move, so a kept analysis without that move isn't shown first (`hasCardsMove`). If the move can't be read, the kept analysis is shown after all.
+- If the engine fails once there's a story, the story stays (`interrupted`), without "Working out why…". After a failed download, "Couldn't download Stockfish" and "Try again" stand there instead, because two of six key moves looked like all of them. After any other failure nothing does: the only words for it say that the engine couldn't start, and it did.
+- Every change in the library renders `GameView` again, and there are several as a page opens. So anything in it that plays out moves needs `useMemo`, as in `useNextInsight`: without it, a game that's already read took half a second to open on a slow phone.
+- A closed tab keeps its story but not what was explained after it, nor the answers of a game without a story: it's gone before the browser's storage has opened.
+
+## Getting Stockfish to the browser
+
+Stockfish is 1.15 MB, by far the largest file on the website. The page downloads it once (`src/engine/stockfish-files.js`) and hands it to every worker.
+
+- Don't let each worker download it, as Stockfish.js does on its own. Safari then downloads it once for each worker, all at the same time, and Firefox gets slower too.
+- `stockfish-worker.js` answers Stockfish.js's own `fetch` with that file, because Stockfish.js has no other way in that works here. It would also take a `blob:` address after a `#`, but that needs `blob:` in the policy's `connect-src`. A worker obeys the policy that came with its own file, not the page's, and browsers keep that policy as long as they keep the file: a day. So the engine would have stopped for everyone who had been here the day before. If a worker ever does need a change to the policy, give its file a new address in the same change.
+- Stockfish's address is only in `stockfish-address.js`. The worker gets it when the website and the extension are built (`define` in both `vite.config.js` files). It can't import it, because Vite's dev server gives a classic worker its imports as they are, and Stockfish.js needs a classic worker. Don't send it in a message either: CodeQL reports a script address that comes from one.
+- The script comes first and the large file after it, both with a low `priority`. When the large file was asked for with the page, a slow line showed the pieces up to seven seconds late, and the font too in Firefox.
+- It starts as soon as it's certain to be needed: with a game that a site is asked for, and with a player's first games, but then only if the page itself arrived quickly (`isConnectionFast`). On a slow line it would hold back the list. One site without a saved list doesn't make them the first games: with a mistyped name for one site, visits downloaded it with nothing to read.
+- A failed download is forgotten, so that whatever asks next tries again.
+- When one game in the background fails, the others have to be stopped too (`controller.abort`). A stopped worker never answers, so their rows would say "Analysing…" until the page was loaded again.
+
+What the player sees of it (the user chose this on 27 December 2026):
+
+- "Downloading Stockfish" and the megabytes so far take the place of "Move 1 of 20", and of the count in the list's card, until it has arrived. The bar counts the whole wait, with the download as much as reading one game: half of it on the game's page, one part of 31 for a list of 30 games. So a percentage beside it would disagree with it, and a bar for the download alone would start again from nothing when the reading begins (`useWholeWait`).
+- The megabytes are of the unpacked file, and so is `WASM_BYTES`, because that's all the browser tells the page.
+- The first 0.3 seconds aren't mentioned (`SHOWN_AFTER_MS`), or it would flash on every visit that has the file already. The row stays empty until then, because no move is being read.
+- Only a page that waits for it mentions it (`needsStockfish`). An example doesn't, although the list may be downloading it at that moment. A kept story stays as it is while Stockfish downloads.
+- A failed download is a `DownloadError`, and offers "Try again" wherever the player waited for it: instead of a game, under the key moves so far, after a move that it should have judged, and after a button such as "What if" (`useAsking`). Anything else is `problem_engine`, "This browser may be too old", without a button. The list goes on by itself once another page has downloaded it.
+- Only `isReady` may render the list, and not each number, as with `sharesRead`. A screen reader hears that it's downloading, and not the numbers.
 
 ## While a game is read
 
@@ -59,6 +95,10 @@ The first read takes about a second, and checking the key moves takes up to five
 
 The card is as tall as its text. It used to keep room for two lines, so that its main button stayed in place from one key move to the next, but the user found the empty line wasteful on every card (27 December 2026). Instead, the main button also takes clicks up to 10px above and below itself (`.button--main::before` in `Card.css`), because it moves by one line at most in nearly every step. In the recorded games, a mouse that stays still then hits it every time, and without it misses in two of three steps.
 
+## Phones
+
+The board is above the card, and both rarely fit. Whatever changes the board from the card or the list of key moves calls `showBoard`, which scrolls no further than it takes to see the whole board. Showing the card instead, as on a computer, scrolled the board away, and the better move was then played where nobody saw it. From 360x640 up, that leaves room for all of the text and at least the top of the main button, in both languages. On a phone held sideways the board is taller than the screen, so there the card is shown, as on a computer (`fitsAboveCard`): showing the end of the board pushed the text off the screen after every button. Buttons that stay at the bottom of the screen were tried and covered the text.
+
 ## The board and its buttons
 
 - When the board takes moves, it says so: "Your turn" on the card, and words on the board that fade after two seconds. It has no frame, because the user didn't like a teal one. A move is marked with a check or a cross as well as a colour.
@@ -66,6 +106,7 @@ The card is as tall as its text. It used to keep room for two lines, so that its
 - Arrows are each site's own, in colour and shape (`ARROWS` in `src/board/colours.js`), because players are used to them. They were read from Chess.com's board and Lichess's chessground on 21 December 2026. The user didn't like an outline or a shadow around them.
 - The arrow for a missed chance can start from an empty square, when the better move was with the piece that moved. The square is marked as part of the move played, so both moves can be seen at once. The user chose this on 25 December 2026 over going back to the board before the move, which also moves the clock and the chart, and loses the move played. The extension's card does the same.
 - Don't copy either site's pieces: Chess.com's aren't free to use, and many of Lichess's forbid commercial use.
+- The pieces' drawings come inside the script (`pictureOf`), so a board never shows without them. As files of their own, they were only found once the page had rendered, and checked again every day, which left boards empty for half a second on a slow line. The extension's card uses the same ones.
 - "Show a better move" is the main button, and "Try it yourself" comes second: the user pointed out that players who knew the better move would have played it.
 - Links that go somewhere else say where ("Back to 13.Qa4"), and there's only ever one. A key move's card has no link back to the turning point, because the user found "See the turning point" confusing: the game opens on it, and its row in the list goes back to it.
 - Move names in buttons light up their square on hover, like those in sentences.
@@ -106,8 +147,10 @@ The website is meant to work from Chrome 109, the last one for Windows 7 and 8, 
 The website counts visits, ratings in bands of 200, which parts get used, cards opened, analysis times, errors, and answers to "Was this useful?", through `receiveReport` in `server/`. The user decided not to release without this.
 
 - There's no ID in any of it, on purpose. `readDevice` describes the device roughly, for debugging: it goes with visits, analyses, errors and problems, and never with ratings or feedback, which say something about the player. Keep it rough, such as cores up to 8, and never send the whole user agent.
+- A failed download of Stockfish isn't in the counts, because the privacy texts don't mention it. It's among the errors as `DownloadError`, which they do. `problem_engine` is only for browsers that can't run it.
 - When something goes wrong for a player, send what's needed to find out why. `reportProblem` is for a site that gave no games, and `reportError` for our own code.
 - Counting starts before the page renders, so an error in `startCounting` leaves the page blank.
+- An example sends no analysis report: its answers come with the website, so it would look like a very fast analysis.
 - An analysis sends one report, when it ends or when the player leaves. Reports sent as the page goes away do arrive, but Playwright's `route` never sees them. To check one, serve `dist` from a small server that takes `/report` itself.
 - All 10 free metrics are taken, so anything new belongs in the logs.
 - When what's counted changes, change the `review-usage` skill too, which turns it into what works and what to change, and the privacy texts that the root `CLAUDE.md` names.

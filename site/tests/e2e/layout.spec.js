@@ -57,6 +57,36 @@ test("keeps what Stockfish is doing on one row while it reads a game, on phones 
   }
 });
 
+test("on a phone, keeps the board in view as the card changes it, or the text when the phone is held sideways", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.goto(addressOf(gameCalled("chesscom-062")));
+  await isExplained(page);
+  const board = page.getByRole("img", { name: /^After / });
+
+  for (const [button, move] of [
+    ["Show a better move", "29.Qc7"],
+    ["Next: move 21", "21.Rf3"],
+    ["Show a better move", "21.Qxe4"],
+    ["Next: move 26", "26…\u2060b6"],
+  ]) {
+    await card(page).getByRole("button", { name: button }).click();
+    await expect(heading(page)).toHaveText(move);
+    await expect(board, `after ${button}`).toBeInViewport({ ratio: 1 });
+    await expect(card(page).locator(".button--main"), `after ${button}`).toBeInViewport();
+  }
+
+  await page.locator("button.moment").last().click();
+  await expect(board).toBeInViewport({ ratio: 1 });
+
+  await page.setViewportSize({ width: 740, height: 330 });
+  await page.locator("button.moment").nth(1).click();
+  await expect(heading(page)).toBeInViewport({ ratio: 1 });
+  await card(page).locator(".button--main").click();
+  await expect(heading(page)).toBeInViewport({ ratio: 1 });
+});
+
 test("keeps every move on one line in the list", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-062")));
   await expect(page.locator(".move-list__move").first()).toBeVisible();

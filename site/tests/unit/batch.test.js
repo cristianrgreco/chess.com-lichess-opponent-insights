@@ -20,6 +20,12 @@ test("counts only the games that weren't read before", () => {
   });
 });
 
+test("still counts a game that left the list when the other site's games arrived", () => {
+  const { read, total } = batchOf([d, c], { read: [a] });
+
+  expect({ read, total }).toEqual({ read: 1, total: 3 });
+});
+
 test.each([
   ["on a first visit", [d, c], {}],
   ["when some were left from last time", [d, c, b], { known: [c] }],

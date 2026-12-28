@@ -6,6 +6,7 @@ import { markMove } from "@site/game/puzzle.js";
 import { describeBoard, showMoment } from "@site/game/view.js";
 import { LANGUAGES } from "@site/text/index.js";
 import { chooseCard } from "@/offscreen/choose-card.js";
+import { createSettledCard } from "@/postgame/create-card.js";
 import { listHeadlines } from "../../headlines.js";
 import { analyseRecorded, readableGames } from "../../../../../insights/tests/support/recorded-analysis.js";
 
@@ -16,11 +17,12 @@ beforeAll(async () => {
   analysed = await Promise.all(readableGames().map(({ id }) => analyseRecorded(id, { onlyTheStory: true })));
 }, 60_000);
 
+const findCard = (game, analysis, language) => createSettledCard(game) ?? chooseCard(game, analysis, language);
 const describeHookCard = ({ kind }) => `(${kind})`;
 
 test.each(["en", "ru"])("finds something to say about every game in %s", (language) => {
   const cards = analysed.map(({ game, analysis }) => {
-    const { words, hook } = chooseCard(game, analysis, language);
+    const { words, hook } = findCard(game, analysis, language);
     return `${game.id} ${words ? `${words.title}\n  ${words.text}\n  [${words.button}]` : describeHookCard(hook)}`;
   });
 
