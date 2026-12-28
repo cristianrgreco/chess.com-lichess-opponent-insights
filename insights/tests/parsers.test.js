@@ -1,3 +1,4 @@
+import { decodeGame, encodeGame } from "../src/handoff.js";
 import { fromChesscom } from "../src/parsers/chesscom.js";
 import { fromLichess } from "../src/parsers/lichess.js";
 
@@ -81,6 +82,17 @@ test("reads a Lichess game, with the clock that was running at the end", () => {
   expect(
     fromLichess({ ...LICHESS_GAME, clocks: LICHESS_GAME.clocks.slice(0, 5) }, { username: "player" }).finalClock,
   ).toBeNull();
+});
+
+test.each([
+  ["arena", 90],
+  ["swiss", 180],
+])("takes a halved first clock for berserk only where Lichess allows it: %s", (source, initial) => {
+  const clocks = [9003, 18003, 8800, 17800, 8600, 17500];
+  const game = fromLichess({ ...LICHESS_GAME, source, clocks }, { username: "player" });
+
+  expect(game.initial).toEqual(initial);
+  expect(decodeGame({ site: "lichess", id: game.id, hash: encodeGame(game) }).initial).toEqual(initial);
 });
 
 test("can be told which side was yours", () => {

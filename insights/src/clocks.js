@@ -1,10 +1,10 @@
 export const formatClock = (seconds) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
-export function timeSpent(remaining, { initial, increment }, side, site) {
+export function timeSpent(remaining, { initial, increment }, { side, site, mayBerserk }) {
   const offset = side === "white" ? 0 : 1;
   const start = [0, 1].map((colour) =>
-    site === "lichess" && wentBerserk(remaining[colour], initial)
+    mayBerserk && wentBerserk(remaining[colour], initial)
       ? { initial: initial / 2, increment: 0 }
       : { initial, increment },
   );
