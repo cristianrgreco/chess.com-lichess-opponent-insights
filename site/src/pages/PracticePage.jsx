@@ -183,13 +183,14 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
           <>
             <h1>{t("practice")}</h1>
             <Progress done={done} total={total} number={number} />
-            <Card {...card} actions={actions} takesFocus={done.length > 0} />
-            {isDone && (
-              <section className="advice">
-                <h2>{t("nextTime")}</h2>
-                <p>{describeAdvice(text, game, analysis)}</p>
-              </section>
-            )}
+            <Card {...card} actions={actions} takesFocus={done.length > 0}>
+              {isDone && (
+                <section className="advice">
+                  <h3>{t("nextTime")}</h3>
+                  <p>{describeAdvice(text, game, analysis)}</p>
+                </section>
+              )}
+            </Card>
             <p className="small practice__from">
               {t("practiceFrom", { opponent: describeOpponent(text, game), date })}{" "}
               {isDone && <Link href={addressOf(game)}>{t("practiceWholeGame")}</Link>}

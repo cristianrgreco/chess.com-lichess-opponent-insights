@@ -392,6 +392,14 @@
   --ca-outline-height: calc(4 * (var(--ca-row-height) - 2px) + 3 * var(--ca-row-gap));
 }
 
+.ca_chesscom .ca_endings__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  font-size: 12px;
+}
+
 .ca_endings__ending {
   display: grid;
   grid-template-columns: 34px minmax(0, 1fr) 74px minmax(0, 1fr) 34px;

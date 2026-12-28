@@ -508,6 +508,12 @@
   "howGamesEnd": {
     "message": "How games end"
   },
+  "wins": {
+    "message": "wins"
+  },
+  "losses": {
+    "message": "losses"
+  },
   "endingsOrder": {
     "message": "Share of wins, how the game ended, share of losses"
   },
