@@ -2,6 +2,8 @@
 
 Keep the guidance up to date as you work: this file, the packages' own, `.claude/rules` and the skills in `.claude/skills`. When you find something the next session would need, such as a rule, a trap or a better way to check a change, add it in the same pull request. Put it where the work is, and here only if it has to be known before opening a file there. Write the rule and its reason, and leave the history to the pull request. Correct anything that turns out to be wrong.
 
+When you've done a lot of work up front that another session would have to do again, such as writing a script, setting something up or working out a check with several steps, suggest to the user that it becomes a skill. Do it before you finish, because the script goes with the session's temporary folder. Look in `.claude/skills` first: adding to a skill that's already there may be enough. Keep the script beside its `SKILL.md`, and say in the description when to use it, because that's all a session sees before it opens the skill.
+
 ## Where things are
 
 - `extensions/chrome/`: the Chrome extension, with the panels during a game and the card after it.
