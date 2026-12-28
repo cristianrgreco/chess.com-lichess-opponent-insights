@@ -128,6 +128,10 @@ chesscom-097 A draw, but they had the better chances
 chesscom-099 No single move lost this one
   You went from 47% on move 7 to 34% on move 9 and 9% on move 11.
   [See how it went]
+chesscom-106 (missedMate)
+chesscom-107 Your chance came on move 10
+  You could have given up a piece to win their queen within 2 moves. You played 10…⁠Ng4.
+  [See move 10]
 lichess-106 Winning twice, then lost
   48.f7 lets their pawn through: it promotes on f1 at once.
   [See move 48]
@@ -283,6 +287,10 @@ chesscom-097 Ничья, но шансы были у соперника
 chesscom-099 Решил не один ход
   7-й ход: 47%, 9-й ход: 34%, 11-й ход: 9%.
   [Посмотреть партию]
+chesscom-106 (missedMate)
+chesscom-107 Ваш шанс был на 10-м ходу
+  Можно было отдать фигуру и выиграть ферзя в течение 2 ходов. Вы сыграли 10…⁠Ng4.
+  [Показать ход 10]
 lichess-106 Дважды выигрывали, но проиграли
   48.f7 пропускает пешку соперника: она превращается на f1 сразу.
   [Показать ход 48]

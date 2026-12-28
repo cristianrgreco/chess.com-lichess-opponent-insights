@@ -1,27 +1,26 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { createI18n } from "../../../extensions/chrome/tests/chrome-messages.js";
 import { keepAnswers } from "./ask-sites.mjs";
+import { compareSentences, isKept, keepSentences } from "./compare-sentences.mjs";
+import { prepareExplaining } from "./explain-game.mjs";
 import { FINDERS, shuffle } from "./find-players.mjs";
+import { openCode, REPO } from "./open-code.mjs";
 import { report } from "./report.mjs";
 import { runEngines } from "./run-engines.mjs";
 
-const REPO = path.resolve(import.meta.dirname, "../../..");
-const EXTENSION = path.join(REPO, "extensions/chrome");
 const GAMES_PER_PLAYER = 2;
 const LATEST_GAMES = 20;
 const DEALS = 50;
 const TELL_EVERY = 10;
 const FIRST_PLAYERS_PER_SITE = { games: 4, opponents: 10 };
 const KINDS = Object.keys(FIRST_PLAYERS_PER_SITE);
-const USAGE = `usage: try.mjs <folder> ${KINDS.join("|")} [--more <players per site>]`;
+const USAGE = `usage: try.mjs <folder> ${KINDS.join("|")} [--more <players per site>] [--keep <name>] [--against <name>]`;
 
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,
-  options: { more: { type: "string" } },
+  options: { more: { type: "string" }, keep: { type: "string" }, against: { type: "string" } },
 });
 const [folderName, kind] = positionals;
 if (!folderName || !KINDS.includes(kind)) {
@@ -37,6 +36,12 @@ if (folder.startsWith(`${REPO}${path.sep}`)) {
   process.exit(2);
 }
 mkdirSync(folder, { recursive: true });
+if (options.against && !isKept(folder, options.against)) {
+  console.error(
+    `Nothing was kept as "${options.against}". Run the code to compare with first, with --keep ${options.against}.`,
+  );
+  process.exit(2);
+}
 const questionFile = path.join(folder, `${kind}.mjs`);
 if (!existsSync(questionFile)) copyFileSync(path.join(import.meta.dirname, "questions", `${kind}.mjs`), questionFile);
 const { ask } = await import(pathToFileURL(questionFile));
@@ -46,18 +51,7 @@ const players = existsSync(playersFile) ? JSON.parse(readFileSync(playersFile, "
 const wantedPerSite = Number(options.more ?? (players.length > 0 ? 0 : FIRST_PLAYERS_PER_SITE[kind]));
 
 const sites = keepAnswers(path.join(folder, "answers"));
-globalThis.chrome = { i18n: createI18n("en") };
-const { createServer } = createRequire(path.join(EXTENSION, "package.json"))("vite");
-const { resolve } = await import(path.join(EXTENSION, "vite.config.js"));
-const vite = await createServer({
-  root: EXTENSION,
-  configFile: false,
-  resolve,
-  appType: "custom",
-  logLevel: "error",
-  server: { middlewareMode: true, watch: null, ws: false },
-});
-const load = (file) => vite.ssrLoadModule(path.join(REPO, file));
+const { load, close } = await openCode();
 
 const tryPlayer = { games: await prepareGames(), opponents: await prepareOpponents() }[kind];
 const answers = [];
@@ -67,9 +61,11 @@ console.log = () => {};
 await Promise.all(Object.keys(FINDERS).map(trySite));
 console.log = log;
 await tryPlayer.stop();
-await vite.close();
+await close();
 writeFileSync(playersFile, JSON.stringify(players, null, 2));
 report({ answers, problems, players, requests: sites.requests() });
+if (options.keep) keepSentences(folder, options.keep, answers);
+if (options.against) compareSentences(folder, options.against, answers);
 process.exit(0);
 
 async function trySite(site) {
@@ -121,14 +117,8 @@ async function addPlayers(site, attempt) {
 async function prepareGames() {
   if (kind !== "games") return null;
   const engines = await runEngines(folder);
-  const [{ readGames }, { analyseGame }, { createText }, text, truth] = await Promise.all([
-    load("site/src/library/sites.js"),
-    load("insights/src/analysis.js"),
-    load("site/src/text/index.js"),
-    load("site/src/text/describe.js"),
-    import(path.join(REPO, "insights/tests/support/truth.js")),
-  ]);
-  const english = createText("en");
+  const { readGames } = await load("site/src/library/sites.js");
+  const explain = await prepareExplaining(load);
   const SHORTEST = 10;
   return {
     async read({ site, username }) {
@@ -136,21 +126,10 @@ async function prepareGames() {
       return games.filter(({ moves }) => moves.length >= SHORTEST).slice(0, GAMES_PER_PLAYER);
     },
     async work(player, game) {
-      const analysis = await engines.use((engine) => analyseGame(game, engine));
-      const checks = [
-        ...truth.checkHeadline(game, analysis),
-        ...analysis.moments.flatMap((moment) => truth.checkReason(game, moment)),
-        ...(analysis.hook ? truth.checkHook(game, analysis.hook) : []),
-      ];
-      const sentences = [
-        `${text.describeHeadline(english, game, analysis)}.`,
-        ...analysis.moments.map(
-          (moment) =>
-            `${text.moveName(game, moment.ply)}: ${text.describeMoment(english, game, analysis, moment).join(" ")}`,
-        ),
-      ];
+      const { analysis, checks, sentences } = await engines.use((engine) => explain(game, engine));
       return {
         ...ask({ game, analysis, sentences, checks, player }),
+        sentences,
         site: game.site,
         rating: game.players.you.rating,
         link: linkTo(game),
@@ -182,8 +161,10 @@ async function prepareOpponents() {
     },
     async work(player, answer) {
       const { site, username, gameType, colour, rating } = player;
+      const asked = askAbout(answer, player);
       return {
-        ...askAbout(answer, player),
+        ...asked,
+        sentences: [asked.detail ?? "(nothing)"],
         byLuck: Array.from({ length: DEALS }, () => askAbout(dealResults(answer), player).says),
         site,
         rating,

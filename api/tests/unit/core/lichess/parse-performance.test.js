@@ -13,6 +13,19 @@ test("should parse a real performance response", () => {
   });
 });
 
+test.each([
+  [1500.9, 1500, 1500],
+  [2565.75, 2525, null],
+])("with a rating of %d and a highest of %d, should return %j as the highest", (rating, highest, expected) => {
+  const { highestRating, highestRatingDateTime } = parsePerformance({
+    perf: { glicko: { rating } },
+    stat: { highest: { int: highest, at: "2021-02-10T11:33:59.752Z" } },
+  });
+
+  expect(highestRating).toEqual(expected);
+  expect(highestRatingDateTime).toEqual(expected && "2021-02-10T11:33:59.752Z");
+});
+
 test("should have no ratings when Lichess has not worked out the player's stats, and says 0 for all of them", () => {
   expect(parsePerformance({ perf: {}, stat: { count: { all: 0 } } })).toEqual({
     lowestRating: null,
