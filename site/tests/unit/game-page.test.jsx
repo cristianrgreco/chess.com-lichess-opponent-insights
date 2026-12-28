@@ -27,7 +27,7 @@ function open(address) {
 }
 function openCarried(id) {
   const game = recordedGame(id);
-  open(`/${game.site}/${id}?lang=en#${encodeGame(game)}`);
+  open(`/${game.site}/${id}#${encodeGame(game)}`);
 }
 
 beforeEach(() => {
@@ -66,7 +66,7 @@ test.each([
   ["&version=somebody&why=somebody", { version: null, why: null }],
 ])("counts a card without Stockfish with %s, and tidies the address", (origin, expected) => {
   const game = recordedGame("lichess-193");
-  open(`/lichess/${game.id}?lang=en#${encodeGame(game)}&card=rules&from=card${origin}`);
+  open(`/lichess/${game.id}#${encodeGame(game)}&card=rules&from=card${origin}`);
 
   expect(sendReport).toHaveBeenCalledWith({ type: "card", hasStockfish: false, ...expected });
   expect(window.location.hash).toEqual(`#${encodeGame(game)}`);
@@ -146,7 +146,7 @@ test("downloads Stockfish while the site is asked for the game, says why it can'
     "fetch",
     vi.fn().mockImplementation(async () => Response.json(STARTED)),
   );
-  open("/lichess/abcd1234?as=somebody&lang=en");
+  open("/lichess/abcd1234?as=somebody");
   expect(prepareStockfish).toHaveBeenCalledTimes(1);
   expect(await title("This game isn’t over yet")).toBeVisible();
 
@@ -165,7 +165,7 @@ test("is never empty between getting a game and reading it", async () => {
     "fetch",
     vi.fn(async () => Response.json({ ...FINISHED, moves })),
   );
-  open("/lichess/abcd1234?as=somebody&lang=en");
+  open("/lichess/abcd1234?as=somebody");
   const main = screen.getByRole("main");
   expect(main).toHaveTextContent("Getting the game from Lichess");
   const parts = [];

@@ -52,7 +52,7 @@ test("replays the player's own mistakes, says why each answer works, and sums up
 test("starts replaying with the first position found, without waiting for the rest", async ({ page }) => {
   await keepStockfishFromStarting(page);
   await showGames(page, [...PRACTICE, UNRECORDED]);
-  await page.goto("/practice?lang=en");
+  await page.goto("/practice");
 
   await expect(heading(page)).toHaveText("What would you play?");
   expect(await status(page).count()).toEqual(0);
