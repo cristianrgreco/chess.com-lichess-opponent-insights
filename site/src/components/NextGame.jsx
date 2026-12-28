@@ -40,9 +40,7 @@ export function NextGame({ next }) {
             story={next.story}
             mark={findMarks([next.game]).get(next.game)}
             className="game-row--next"
-          >
-            <Arrow />
-          </GameRow>
+          />
         </>
       )}
       <div className="buttons">

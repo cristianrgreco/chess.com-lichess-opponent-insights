@@ -90,6 +90,7 @@ The first read takes about a second, and checking the key moves takes up to five
 
 - Without a username, `/games` goes to the home page, which explains the website, asks for one and has the examples. The user preferred that to a second form on the games page (27 December 2026).
 - On phones, the most common mistakes are in one row to swipe. Under each other they filled the screen, so pressing one filtered a list that the player couldn't see.
+- On phones, a game's arrow stands at the end of its last line, in the row's own margin. Beside the title, it cut titles short, and with room of its own it made most rows a line taller.
 - The number beside a filter is how many games would be listed after pressing it, or how many are listed if it's on (`choicesOf`). A chosen mistake counts too, or "Lost 13" stands above a list of four.
 
 ## The card's height

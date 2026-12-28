@@ -45,22 +45,17 @@
   color: var(--ink);
 }
 
-.moment__arrow {
+.moment > .arrow-sign {
   position: absolute;
-  top: calc(50% - 9px);
-  right: 10px;
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: var(--faint);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  top: calc(50% - 10px);
+  right: 9px;
+  margin: 0;
+  color: var(--faint);
 }
 
-.moment:hover .moment__arrow,
-.moment--selected .moment__arrow {
-  stroke: var(--ink);
+.moment:hover > .arrow-sign,
+.moment--selected > .arrow-sign {
+  color: var(--ink);
 }
 
 .moment--turn .moment__text {

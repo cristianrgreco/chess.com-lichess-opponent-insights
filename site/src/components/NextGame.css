@@ -9,11 +9,6 @@
   grid-template-columns: 60px minmax(0, 1fr) auto;
 }
 
-.game-row--next .arrow-sign {
-  margin: 0;
-  color: var(--ink);
-}
-
 .button.next-link {
   margin-block: -6px;
 }
