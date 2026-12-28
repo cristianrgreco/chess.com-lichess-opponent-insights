@@ -11,9 +11,9 @@ const LONGEST_FOR_PAWNS = 4;
 const LONGEST_SACRIFICE = 11;
 const REAL_SACRIFICE = 2;
 const MOST_PIECES_NAMED = 2;
+const LONGEST_ATTACK = 8;
 const LINE_LENGTH = 20;
 const BIG_PIECES = "nbrq";
-const FILES = "abcdefgh";
 
 const isCheck = (san) => /[+#]/.test(san);
 
@@ -49,14 +49,30 @@ const worthOf = ({ gain = [], price = [] }) => sumUp(gain) - sumUp(price);
 const sumUp = (pieces) => pieces.reduce((total, { piece, count }) => total + PIECE_VALUES[piece] * count, 0);
 const isSimple = ({ gain, price }) => gain.length + price.length <= MOST_PIECES_NAMED;
 
-export function explainMove({ fen, san, before, after, threat = null }) {
+const findFirst = (finders, context) => finders.reduce((found, find) => found ?? find(context), null);
+
+export function explainMove(question) {
+  const context = readMove(question);
+  return tellReason(context, findFirst(REASONS, context) ?? { kind: "better" });
+}
+
+export function explainMissedWin(question) {
+  const context = readMove(question);
+  const { swing, missed, net } = context;
+  const isBigger = swing !== null && missed > -net;
+  if (!isBigger || !MATERIAL_LOSSES.includes(findFirst(REASONS, context)?.kind)) return null;
+  const reason = findFirst(MISSED_WINS, context);
+  return reason && tellReason(context, reason);
+}
+
+function readMove({ fen, san, before, after, threat = null }) {
   const chess = new Chess(fen);
   const mover = chess.turn();
   const played = chess.move(san);
   const position = chess.fen();
   const lossesLine = followLine(position, after.pv, mover);
   const bestLine = followLine(fen, before.pv, mover);
-  const context = {
+  return {
     fen,
     position,
     mover,
@@ -73,18 +89,40 @@ export function explainMove({ fen, san, before, after, threat = null }) {
     chanceAfter: 100 - winningChance(after),
     ...compareMaterial(played, lossesLine, bestLine),
   };
-  const reason = REASONS.reduce((found, findReason) => found ?? findReason(context), null) ?? { kind: "better" };
+}
+
+function tellReason({ best, reply, bestLine, lossesLine, chanceBefore, chanceAfter }, reason) {
   return {
     ...reason,
-    best: context.best?.san ?? null,
-    bestUci: context.best ? toUci(context.best) : null,
-    reply: context.reply?.san ?? null,
-    replyUci: context.reply ? toUci(context.reply) : null,
+    isDiscovery: opensAttack(ABOUT_THE_BEST_MOVE.includes(reason.kind) ? bestLine : lossesLine),
+    best: best?.san ?? null,
+    bestUci: best ? toUci(best) : null,
+    reply: reply?.san ?? null,
+    replyUci: reply ? toUci(reply) : null,
     bestMoves: bestLine.moves.map(({ san: move }) => move),
     replyMoves: lossesLine.moves.map(({ san: move }) => move),
-    chanceBefore: context.chanceBefore,
-    chanceAfter: context.chanceAfter,
+    chanceBefore,
+    chanceAfter,
   };
+}
+
+function opensAttack({ moves, positions, settledAt }) {
+  const [first] = moves;
+  if (!first) return false;
+  const [before, after] = positions.map((fen) => new Chess(fen));
+  const foe = opposite(first.color);
+  const isOpened = (from, to) =>
+    from !== first.to &&
+    after.attackers(to, first.color).includes(from) &&
+    !before.attackers(to, first.color).includes(from);
+  const [king] = after.findPiece({ type: "k", color: foe });
+  const isDiscoveredCheck = after.attackers(king, first.color).some((from) => isOpened(from, king));
+  const takesWhatItOpened = ({ color, captured, from, to }) => {
+    const target = after.get(to);
+    const isSamePiece = target?.color === foe && target.type === captured;
+    return color === first.color && BIG_PIECES.includes(captured) && isSamePiece && isOpened(from, to);
+  };
+  return isDiscoveredCheck || moves.slice(1, settledAt ?? LONGEST_TRADE).some(takesWhatItOpened);
 }
 
 function followLine(fen, pv, colour) {
@@ -122,6 +160,7 @@ function compareMaterial({ captured }, lossesLine, bestLine) {
   return { taken, net, missed, swing: net === null || missed === null ? null : missed - net };
 }
 
+const MISSED_WINS = [findMissedSacrifice, findMissedPiece, findMissedPromotion, findMissedMaterial];
 const REASONS = [
   ({ best, played }) => (best && toUci(best) === toUci(played) ? { kind: "notAMistake" } : null),
   ({ chanceBefore, chanceAfter, after }) =>
@@ -136,10 +175,7 @@ const REASONS = [
   findTrappedPiece,
   findAllowedSacrifice,
   findMaterialLoss,
-  findMissedSacrifice,
-  findMissedPiece,
-  findMissedPromotion,
-  findMissedMaterial,
+  ...MISSED_WINS,
   findMateThreat,
   findMissedCapture,
   findWrongRecapture,
@@ -196,6 +232,13 @@ function canBeTakenBack(chess, { to, piece }, mover, foe) {
   return takers.some((move) => move.color === mover && (!isDefended || PIECE_VALUES[move.piece] < PIECE_VALUES[piece]));
 }
 
+function canBeWon(chess, square, mover, foe) {
+  const attackers = chess.attackers(square, foe).map((from) => chess.get(from).type);
+  const worth = PIECE_VALUES[chess.get(square).type];
+  const isDefended = chess.isAttacked(square, mover);
+  return attackers.some((type) => !isDefended || (type !== "k" && PIECE_VALUES[type] < worth));
+}
+
 const rankOf = (type) => (type === "k" ? 99 : PIECE_VALUES[type]);
 const isWorthAttacking = (chess, { type, square, by, mover }) =>
   type === "k" ||
@@ -213,13 +256,13 @@ function findPromotion(context) {
 
 function findTrappedPiece(context) {
   const { position, reply, lossesLine, mover, foe } = context;
-  if (!losesSomething(context) || reply.captured) return null;
+  if (!losesSomething(context) || reply.captured || isCheck(reply.san)) return null;
   const chess = new Chess(position);
   chess.move(reply.san);
   const capture = lossesLine.moves.slice(1, 5).find(({ color, captured, to }) => {
     return color === foe && captured && BIG_PIECES.includes(captured) && chess.get(to)?.color === mover;
   });
-  if (!capture || chess.attackers(capture.to, foe).length === 0) return null;
+  if (!capture || !canBeWon(chess, capture.to, mover, foe)) return null;
   const { type } = chess.get(capture.to);
   const hasEscape = chess.moves({ square: capture.to, verbose: true }).some((move) => {
     const next = new Chess(chess.fen());
@@ -235,7 +278,9 @@ function followSacrifice({ moves, gains }, sign) {
   if (!offer || capture?.to !== offer.to || !capture.captured || won[2] > -REAL_SACRIFICE) return null;
   const index = moves.findIndex(({ color, captured }, i) => {
     const isBigger = captured && PIECE_VALUES[captured] > PIECE_VALUES[offer.piece];
-    const isKept = won.length > i + SETTLED_PLIES && Math.min(...won.slice(i + 1)) >= REAL_SACRIFICE;
+    const later = won.slice(i + 1);
+    const isRegained = (gain, ply) => Math.max(gain, later[ply + 1] ?? gain) >= REAL_SACRIFICE;
+    const isKept = later.length >= SETTLED_PLIES && later.every(isRegained);
     return i > 1 && i < LONGEST_SACRIFICE && color === offer.color && isBigger && isKept;
   });
   return index < 0 ? null : { given: offer.piece, piece: moves[index].captured, within: index + 1 };
@@ -330,23 +375,14 @@ function findWrongRecapture({ played, best }) {
     : null;
 }
 
-function findKingAttack({ fen, lossesLine, foe, mover }) {
-  const checks = lossesLine.moves.filter(({ color }) => color === foe).slice(0, 4);
-  if (checks.filter(({ san }) => isCheck(san)).length >= 3) return { kind: "kingAttack", checks: true };
-  const later = lossesLine.positions[3];
-  if (!later || attackedAroundKing(later, mover, foe) - attackedAroundKing(fen, mover, foe) < 3) return null;
-  return { kind: "kingAttack", checks: false };
+function findKingAttack({ lossesLine: { moves, positions }, foe }) {
+  const checks = moves.slice(0, LONGEST_ATTACK).filter(({ color, san }) => color === foe && isCheck(san));
+  const end = positions.at(LONGEST_ATTACK) ?? positions.at(-1);
+  const isTradedOff = hasQueen(positions[0], foe) && !hasQueen(end, foe);
+  return checks.length >= 3 && !isTradedOff ? { kind: "kingAttack" } : null;
 }
 
-function attackedAroundKing(fen, colour, foe) {
-  const chess = new Chess(fen);
-  const [king] = chess.findPiece({ type: "k", color: colour });
-  const file = FILES.indexOf(king[0]);
-  const rank = Number(king[1]);
-  return [-1, 0, 1]
-    .flatMap((across) => [-1, 0, 1].map((up) => `${FILES[file + across]}${rank + up}`))
-    .filter((square) => /^[a-h][1-8]$/.test(square) && chess.isAttacked(square, foe)).length;
-}
+const hasQueen = (fen, colour) => new Chess(fen).findPiece({ type: "q", color: colour }).length > 0;
 
 function findCastling({ best }) {
   return best?.san.startsWith("O-O") ? { kind: "shouldCastle" } : null;

@@ -247,7 +247,6 @@ const KINDS = Object.keys(LANGUAGES.en.messages).flatMap((key) => key.match(/^wh
 const VARIANTS = {
   allowsMate: [{ moves: 1 }, { moves: 3 }],
   missesMate: [{ moves: 1 }, { moves: 3 }],
-  kingAttack: [{ checks: true }, { checks: false }],
   better: [{}, { reply: null }],
 };
 const ANSWER = "e8=Q#";

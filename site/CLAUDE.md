@@ -27,7 +27,8 @@ The extension's card uses files from `src/board`, `src/engine`, `src/game` and `
 ## What it says
 
 - When the player found the best answer to a slip, say so ("You took your chance") rather than sending them to look for it.
-- Every text is in `src/text/en.js` and `ru.js`: change both. The snapshots show every sentence for 60 real games, so read the changed lines.
+- Every text is in `src/text/en.js` and `ru.js`: change both. The snapshots show every sentence for 62 real games, so read the changed lines.
+- "Next time" has to fit the move, and not only its reason. The same reason covers a capture, a check and a quiet move, so one sentence for each reason said "look at every capture they have" about a check, and "anything you can take for free" about a trade. `src/game/advice.js` picks it, and `advice.test.js` checks each claim against the recorded games: add a check there for each new sentence.
 - **Another language** needs `src/text/<language>.js`, its place in `LANGUAGES` (`src/text/index.js`), a font in `src/styles/tokens.css` if Archivo doesn't have its letters, the `headline` and `why` of each example in `src/pages/examples.json`, a `chesscom-<language>.png` in the extension's `readme/`, and `scripts/store-pictures.js`.
 
 ## Reading in the background

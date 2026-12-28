@@ -24,7 +24,7 @@ chesscom-001
   Your clock won this one, not the position. Look at where it went wrong as well.
   After 10 moves you were level.
   You spent 0:55 on your moves, and they spent 0:58.
-  Their 30.Nxd6 allows 30…⁠Rb2+, and their knight on d6 has no safe square.
+  Their 30.Nxd6 allows 30…⁠Rb2+, which wins a knight for a pawn within 4 moves.
   Their knight was free to take.
 
 chesscom-002
@@ -34,7 +34,7 @@ chesscom-002
   Even to winning
   10…⁠Nxd5 was their slip, and you found the best answer, 11.Qf3.
   It took you 2 seconds.
-  You got away with 9.Ng5. Before a quiet move, look at your captures first.
+  You got away with 9.Ng5. Before each move, look at every check and capture you have.
   After 10 moves you were well ahead.
   You spent 2:53 on your moves, and they spent 2:59.
   Their 8…⁠Na5 let you win a pawn within 2 moves.
@@ -63,10 +63,10 @@ chesscom-004
   They put their bishop on c3, where your knight could take it.
   You found it.
   It took you 2 seconds.
-  You got away with 8.Be2. When your king is short of cover, check their checks first.
+  You got away with 8.Be2. Try the move again, and compare the two on the board.
   After 10 moves you were well behind.
   You spent 2:22 on your moves, and they spent 4:17.
-  8.Be2 lets them get at your king, starting with 8…⁠dxe4.
+  8.Be2 was a slip. The best answer to it was 8…⁠dxe4.
   They put their bishop on c3, where your knight could take it.
 
 chesscom-005
@@ -157,7 +157,7 @@ chesscom-011
   Winning to even
   9.d5 allows 9…⁠cxd5, which wins a pawn at once.
   Your move took 8 seconds.
-  Before each move, look at every capture they have.
+  Before each move, look at every check and capture they have.
   After 10 moves you were well behind.
   You spent 6:39 on your moves, and they spent 1:57.
   9.d5 allows 9…⁠cxd5, which wins a pawn at once.
@@ -185,7 +185,7 @@ chesscom-013
   Even to losing
   35…⁠Re5 let them checkmate you in 7 moves.
   Your move took 13 seconds.
-  Before each move, look for any check that would be mate.
+  When your king is short of cover, check their checks first.
   After 10 moves you were level.
   You spent 1:35 on your moves, and they spent 1:50.
   35…⁠Re5 let them checkmate you in 7 moves.
@@ -197,7 +197,7 @@ chesscom-014
   Even to worse
   You could have won a pawn within 2 moves. You played 15…⁠Bh6.
   Your move took 3 seconds.
-  Before a quiet move, look at your captures first.
+  Before each move, look at what you could attack next.
   After 10 moves you were well behind.
   You spent 1:31 on your moves, and they spent 1:35.
   5…⁠Be6 was a slip. The best answer to it was 6.Bxe6.
@@ -226,7 +226,7 @@ chesscom-021
   Their move let you checkmate them straight away.
   You found it.
   It took you 4 seconds.
-  You got away with 15.c4. Before each move, look at every capture they have.
+  You got away with 15.c4. Before each move, look at every check and capture they have.
   After 10 moves you were well ahead.
   You spent 0:16 on your moves, and they spent 0:40.
   10…⁠Nxc3 was their slip, and you found the best answer, 11.bxc3.
@@ -339,7 +339,7 @@ chesscom-035
   Their 12…⁠Bg4 left a bishop that you could take.
   You played Qg3.
   After that you never dropped below 76%.
-  You got away with 6.e3. Before a quiet move, look at your captures first.
+  You got away with 6.e3. Before each move, look at every check and capture you have.
   After 10 moves you were well ahead.
   You spent 0:12 on your moves, and they spent 0:11.
   You could have won a pawn within 2 moves. You played 6.e3.
@@ -356,7 +356,7 @@ chesscom-036
   75% to 13%
   You could have won a queen here. You played 17.dxc5.
   Your move took 3 seconds.
-  At the start of every move, look for anything you can take for free.
+  Before each move, look at every check and capture you have.
   After 10 moves you were well behind.
   You spent 0:51 on your moves, and they spent 0:52.
   They were already threatening Bxd1, taking your queen. 5.Bb5 didn’t stop it.
@@ -372,7 +372,7 @@ chesscom-037
   You found it.
   It took you 2 seconds.
   After that you never dropped below 69%.
-  You got away with 12.Qd4. At the start of every move, look for anything you can take for free.
+  You got away with 12.Qd4. Before each move, look at every check and capture you have.
   After 10 moves you were well ahead.
   You spent 5:00 on your moves, and they spent 8:04.
   Their 10…⁠Be6 allows 11.d5, which attacks their knight and bishop at the same time.
@@ -421,7 +421,7 @@ chesscom-047
   You were +4 in material when your clock ran out on move 40.
   They had less than a second left.
   Three moves took 15 of your 60 seconds: 20.Rd3, 24.Rd6, 25.Ne2.
-  With a won position and little time, play the simplest safe move you see.
+  When your time is low, play the simplest safe move you see.
   After 10 moves you were well ahead.
   You spent 0:59 on your moves, and they spent 0:59.
   Their 2…⁠Nc6 puts the knight where your pawn can take it.
@@ -462,7 +462,7 @@ chesscom-053
   After 10 moves you were a little better.
   You spent 3:35 on your moves, and they spent 3:32.
   7.cxd5 was their slip, and a chance for you.
-  Their 8.Qh5+ allows 8…⁠g6, and their knight on c3 has no safe square.
+  8.Qh5+ was their slip, and you found the best answer, 8…⁠g6.
   Their 11.Ne2 allows 11…⁠fxe4, which attacks their queen and bishop at the same time.
 
 chesscom-054
@@ -472,7 +472,7 @@ chesscom-054
   43% to 20%
   You could have won a pawn at once. You played 52.c6.
   Your move took 1 second.
-  Before a quiet move, look at your captures first.
+  Before each move, look at every check and capture you have.
   After 10 moves you were level.
   You spent 3:39 on your moves, and they spent 4:30.
   21.Rd1 puts your rook where the rook can take it.
@@ -674,7 +674,7 @@ chesscom-099
   They missed 4.Nxe4, which wins a pawn within 2 moves.
   They were already threatening fxe4, which wins a pawn. 4…⁠Nf6 didn’t stop it.
   They missed 6.dxe5, which wins a pawn within 2 moves.
-  8…⁠d4 lets them get at your king, starting with 9.Nxe5.
+  8…⁠d4 was a slip. The best answer to it was 9.Nxe5.
   11…⁠Qa5+ didn’t deal with their threat, Nxd7.
 
 chesscom-104
@@ -684,6 +684,34 @@ chesscom-104
   You played at 88% accuracy, and they played at 94%.
   Nothing to fix from this one.
   You spent 0:38 on your moves, and they spent 0:03.
+
+chesscom-106
+  You won by resignation as White.
+  Losing, and you still won
+  Move 10 was the turning point
+  Losing to winning
+  Their 10…⁠Ng4 let you win a pawn at once.
+  You played Be2.
+  You got away with 10.Qd4. Watch for discovered attacks: one of their pieces moves away, and the one behind it attacks.
+  After 10 moves you were well ahead.
+  You spent 6:21 on your moves, and they spent 6:18.
+  They left their knight on d4, where your queen could take it.
+  10.Qd4 allows 10…⁠Bg3+, which gives up a bishop to win your queen within 2 moves.
+  Their 10…⁠Ng4 let you win a pawn at once.
+
+chesscom-107
+  You resigned as Black.
+  Your chance came on move 10
+  Move 10 let the win go
+  Winning to losing
+  You could have given up a piece to win their queen within 2 moves. You played 10…⁠Ng4.
+  Your move took 14 seconds.
+  Look for discovered attacks: one of your pieces moves away, and the one behind it attacks.
+  After 10 moves you were well behind.
+  You spent 6:18 on your moves, and they spent 6:21.
+  You left your knight on d4, where their queen could take it.
+  Their 10.Qd4 let you give up a piece to win their queen within 2 moves.
+  You could have given up a piece to win their queen within 2 moves. You played 10…⁠Ng4.
 
 lichess-106
   You were checkmated as White.
@@ -721,7 +749,7 @@ lichess-109
   You were +3 in material when your clock ran out on move 37.
   They had 23 seconds left.
   Three moves took 23 of your 60 seconds: 19…⁠Bd6, 22…⁠e5, 26…⁠Rxc1.
-  With a won position and little time, play the simplest safe move you see.
+  When your time is low, play the simplest safe move you see.
   After 10 moves you were a little better.
   You spent 1:27 on your moves, and they spent 1:13.
   You were already threatening their bishop, and 10.e3 didn’t stop it.
@@ -739,7 +767,7 @@ lichess-113
   Your clock ran out on move 35.
   They had 4 seconds left.
   Three moves took 14 of your 60 seconds: 14…⁠Ne5, 19…⁠Ng6, 22…⁠Nh5.
-  With a won position and little time, play the simplest safe move you see.
+  When your time is low, play the simplest safe move you see.
   After 10 moves you were a little worse.
   You spent 0:59 on your moves, and they spent 0:56.
   29…⁠Qd7 let your advantage go, and the game was level again.
@@ -770,7 +798,7 @@ lichess-129
   Before you let go of a piece, check what their pieces can take.
   After 10 moves you were level.
   You spent 1:57 on your moves, and they spent 4:05.
-  7.dxc5 lets them get at your king, starting with 7…⁠Nxe4.
+  7.dxc5 was a slip. The best answer to it was 7…⁠Nxe4.
   8.cxd6 didn’t deal with their threat, Nxc3.
   They missed 9…⁠Qxc3+, which wins material within 3 moves.
   20.Bxb7 puts your bishop where the rook can take it.
@@ -847,7 +875,7 @@ lichess-205
   You were +6 in material when your clock ran out on move 35.
   They had 2 seconds left.
   Three moves took 19 of your 60 seconds: 13…⁠Nd3+, 15…⁠Bg4, 29…⁠Qc2+.
-  With a won position and little time, play the simplest safe move you see.
+  When your time is low, play the simplest safe move you see.
   After 10 moves you were level.
   You spent 1:00 on your moves, and they spent 0:58.
   9…⁠Nd7 was a slip. A better move attacked their queen.
@@ -882,7 +910,7 @@ chesscom-001
   Здесь выиграли часы, а не позиция. Посмотрите, где она ухудшилась.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 0:55, соперник 0:58.
-  30.Nxd6 допускает 30…⁠Rb2+, и коню соперника на d6 некуда отступить.
+  30.Nxd6 допускает 30…⁠Rb2+, и вы выигрываете коня за пешку в течение 4 ходов.
   Можно было просто взять коня соперника.
 
 chesscom-002
@@ -892,7 +920,7 @@ chesscom-002
   Равно → выигрыш
   10…⁠Nxd5 был ошибкой соперника, и вы нашли лучший ответ: 11.Qf3.
   На ответ ушло 2 секунды.
-  9.Ng5 сошёл вам с рук. Перед тихим ходом сначала посмотрите на свои взятия.
+  9.Ng5 сошёл вам с рук. Перед каждым ходом смотрите на все свои шахи и взятия.
   После 10 ходов вы были намного впереди.
   Вы потратили на ходы 2:53, соперник 2:59.
   8…⁠Na5 позволяет вам выиграть пешку в течение 2 ходов.
@@ -921,10 +949,10 @@ chesscom-004
   Соперник поставил слона на c3, под удар вашего коня.
   Вы его нашли.
   На ответ ушло 2 секунды.
-  8.Be2 сошёл вам с рук. Когда ваш король открыт, сначала проверяйте шахи соперника.
+  8.Be2 сошёл вам с рук. Сыграйте этот ход ещё раз и сравните оба варианта на доске.
   После 10 ходов вы сильно отставали.
   Вы потратили на ходы 2:22, соперник 4:17.
-  8.Be2 открывает дорогу к вашему королю, начиная с 8…⁠dxe4.
+  8.Be2 был ошибкой. Лучший ответ на него: 8…⁠dxe4.
   Соперник поставил слона на c3, под удар вашего коня.
 
 chesscom-005
@@ -1015,7 +1043,7 @@ chesscom-011
   Выигрыш → равно
   9.d5 допускает 9…⁠cxd5, и соперник выигрывает пешку сразу.
   Ваш ход занял 8 секунд.
-  Перед каждым ходом смотрите на все взятия соперника.
+  Перед каждым ходом смотрите на все шахи и взятия соперника.
   После 10 ходов вы сильно отставали.
   Вы потратили на ходы 6:39, соперник 1:57.
   9.d5 допускает 9…⁠cxd5, и соперник выигрывает пешку сразу.
@@ -1043,7 +1071,7 @@ chesscom-013
   Равно → проигрыш
   После 35…⁠Re5 соперник мог поставить мат за 7 ходов.
   Ваш ход занял 13 секунд.
-  Перед каждым ходом ищите шах, который поставил бы вам мат.
+  Когда ваш король открыт, сначала проверяйте шахи соперника.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 1:35, соперник 1:50.
   После 35…⁠Re5 соперник мог поставить мат за 7 ходов.
@@ -1055,7 +1083,7 @@ chesscom-014
   Равно → хуже
   Можно было выиграть пешку в течение 2 ходов. Вы сыграли 15…⁠Bh6.
   Ваш ход занял 3 секунды.
-  Перед тихим ходом сначала посмотрите на свои взятия.
+  Перед каждым ходом смотрите, на что вы можете напасть.
   После 10 ходов вы сильно отставали.
   Вы потратили на ходы 1:31, соперник 1:35.
   5…⁠Be6 был ошибкой. Лучший ответ на него: 6.Bxe6.
@@ -1084,7 +1112,7 @@ chesscom-021
   После хода соперника вы могли сразу поставить мат.
   Вы его нашли.
   На ответ ушло 4 секунды.
-  15.c4 сошёл вам с рук. Перед каждым ходом смотрите на все взятия соперника.
+  15.c4 сошёл вам с рук. Перед каждым ходом смотрите на все шахи и взятия соперника.
   После 10 ходов вы были намного впереди.
   Вы потратили на ходы 0:16, соперник 0:40.
   10…⁠Nxc3 был ошибкой соперника, и вы нашли лучший ответ: 11.bxc3.
@@ -1197,7 +1225,7 @@ chesscom-035
   После 12…⁠Bg4 вы могли забрать слона соперника.
   Вы сыграли Qg3.
   После этого шансы не опускались ниже 76%.
-  6.e3 сошёл вам с рук. Перед тихим ходом сначала посмотрите на свои взятия.
+  6.e3 сошёл вам с рук. Перед каждым ходом смотрите на все свои шахи и взятия.
   После 10 ходов вы были намного впереди.
   Вы потратили на ходы 0:12, соперник 0:11.
   Можно было выиграть пешку в течение 2 ходов. Вы сыграли 6.e3.
@@ -1214,7 +1242,7 @@ chesscom-036
   75% → 13%
   Здесь можно было выиграть ферзя. Вы сыграли 17.dxc5.
   Ваш ход занял 3 секунды.
-  В начале каждого хода ищите, что можно взять бесплатно.
+  Перед каждым ходом смотрите на все свои шахи и взятия.
   После 10 ходов вы сильно отставали.
   Вы потратили на ходы 0:51, соперник 0:52.
   Соперник уже грозил ходом Bxd1, забирая вашего ферзя. 5.Bb5 этому не мешает.
@@ -1230,7 +1258,7 @@ chesscom-037
   Вы его нашли.
   На ответ ушло 2 секунды.
   После этого шансы не опускались ниже 69%.
-  12.Qd4 сошёл вам с рук. В начале каждого хода ищите, что можно взять бесплатно.
+  12.Qd4 сошёл вам с рук. Перед каждым ходом смотрите на все свои шахи и взятия.
   После 10 ходов вы были намного впереди.
   Вы потратили на ходы 5:00, соперник 8:04.
   10…⁠Be6 допускает 11.d5, двойной удар по коню и слону.
@@ -1279,7 +1307,7 @@ chesscom-047
   У вас было +4 по материалу, когда на 40-м ходу кончилось время.
   У соперника оставалось меньше секунды.
   Три хода заняли 15 из ваших 60 секунд: 20.Rd3, 24.Rd6, 25.Ne2.
-  В выигранной позиции при нехватке времени играйте самый простой безопасный ход.
+  При нехватке времени играйте самый простой безопасный ход.
   После 10 ходов вы были намного впереди.
   Вы потратили на ходы 0:59, соперник 0:59.
   2…⁠Nc6 ставит коня соперника под удар вашей пешки.
@@ -1320,7 +1348,7 @@ chesscom-053
   После 10 ходов у вас было немного лучше.
   Вы потратили на ходы 3:35, соперник 3:32.
   7.cxd5 был ошибкой соперника и шансом для вас.
-  8.Qh5+ допускает 8…⁠g6, и коню соперника на c3 некуда отступить.
+  8.Qh5+ был ошибкой соперника, и вы нашли лучший ответ: 8…⁠g6.
   11.Ne2 допускает 11…⁠fxe4, двойной удар по ферзю и слону.
 
 chesscom-054
@@ -1330,7 +1358,7 @@ chesscom-054
   43% → 20%
   Можно было выиграть пешку сразу. Вы сыграли 52.c6.
   Ваш ход занял 1 секунду.
-  Перед тихим ходом сначала посмотрите на свои взятия.
+  Перед каждым ходом смотрите на все свои шахи и взятия.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 3:39, соперник 4:30.
   21.Rd1 ставит вашу ладью под удар ладьи.
@@ -1532,7 +1560,7 @@ chesscom-099
   Соперник не заметил 4.Nxe4, что выигрывает пешку в течение 2 ходов.
   Соперник уже грозил ходом fxe4, выигрывая пешку. 4…⁠Nf6 этому не мешает.
   Соперник не заметил 6.dxe5, что выигрывает пешку в течение 2 ходов.
-  8…⁠d4 открывает дорогу к вашему королю, начиная с 9.Nxe5.
+  8…⁠d4 был ошибкой. Лучший ответ на него: 9.Nxe5.
   11…⁠Qa5+ не защищает от угрозы Nxd7.
 
 chesscom-104
@@ -1542,6 +1570,34 @@ chesscom-104
   Ваша точность 88%, точность соперника 94%.
   Здесь нечего исправлять.
   Вы потратили на ходы 0:38, соперник 0:03.
+
+chesscom-106
+  Соперник сдался, вы играли за белых.
+  Вы отыгрались и выиграли
+  Перелом на 10-м ходу
+  Проигрыш → выигрыш
+  10…⁠Ng4 позволяет вам выиграть пешку сразу.
+  Вы сыграли Be2.
+  10.Qd4 сошёл вам с рук. Остерегайтесь вскрытых нападений: одна фигура соперника отходит, а та, что за ней, нападает.
+  После 10 ходов вы были намного впереди.
+  Вы потратили на ходы 6:21, соперник 6:18.
+  Соперник оставил коня на d4 под ударом вашего ферзя.
+  10.Qd4 допускает 10…⁠Bg3+: соперник отдаёт слона, но выигрывает вашего ферзя в течение 2 ходов.
+  10…⁠Ng4 позволяет вам выиграть пешку сразу.
+
+chesscom-107
+  Вы сдались, играя за чёрных.
+  Ваш шанс был на 10-м ходу
+  Выигрыш упущен на 10-м ходу
+  Выигрыш → проигрыш
+  Можно было отдать фигуру и выиграть ферзя в течение 2 ходов. Вы сыграли 10…⁠Ng4.
+  Ваш ход занял 14 секунд.
+  Ищите вскрытые нападения: одна ваша фигура отходит, а та, что за ней, нападает.
+  После 10 ходов вы сильно отставали.
+  Вы потратили на ходы 6:18, соперник 6:21.
+  Вы оставили коня на d4 под ударом ферзя соперника.
+  10.Qd4 позволяет вам отдать фигуру и выиграть ферзя в течение 2 ходов.
+  Можно было отдать фигуру и выиграть ферзя в течение 2 ходов. Вы сыграли 10…⁠Ng4.
 
 lichess-106
   Вам поставили мат, вы играли за белых.
@@ -1579,7 +1635,7 @@ lichess-109
   У вас было +3 по материалу, когда на 37-м ходу кончилось время.
   У соперника оставалось 23 секунды.
   Три хода заняли 23 из ваших 60 секунд: 19…⁠Bd6, 22…⁠e5, 26…⁠Rxc1.
-  В выигранной позиции при нехватке времени играйте самый простой безопасный ход.
+  При нехватке времени играйте самый простой безопасный ход.
   После 10 ходов у вас было немного лучше.
   Вы потратили на ходы 1:27, соперник 1:13.
   Вы уже грозили забрать слона соперника, и 10.e3 этому не мешает.
@@ -1597,7 +1653,7 @@ lichess-113
   Ваше время кончилось на 35-м ходу.
   У соперника оставалось 4 секунды.
   Три хода заняли 14 из ваших 60 секунд: 14…⁠Ne5, 19…⁠Ng6, 22…⁠Nh5.
-  В выигранной позиции при нехватке времени играйте самый простой безопасный ход.
+  При нехватке времени играйте самый простой безопасный ход.
   После 10 ходов у вас было немного хуже.
   Вы потратили на ходы 0:59, соперник 0:56.
   29…⁠Qd7 упускает ваше преимущество: игра снова равна.
@@ -1628,7 +1684,7 @@ lichess-129
   Прежде чем отпустить фигуру, проверьте, что может взять соперник.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 1:57, соперник 4:05.
-  7.dxc5 открывает дорогу к вашему королю, начиная с 7…⁠Nxe4.
+  7.dxc5 был ошибкой. Лучший ответ на него: 7…⁠Nxe4.
   8.cxd6 не защищает от угрозы Nxc3.
   Соперник не заметил 9…⁠Qxc3+, что выигрывает материал в течение 3 ходов.
   20.Bxb7 ставит вашего слона под удар ладьи.
@@ -1705,7 +1761,7 @@ lichess-205
   У вас было +6 по материалу, когда на 35-м ходу кончилось время.
   У соперника оставалось 2 секунды.
   Три хода заняли 19 из ваших 60 секунд: 13…⁠Nd3+, 15…⁠Bg4, 29…⁠Qc2+.
-  В выигранной позиции при нехватке времени играйте самый простой безопасный ход.
+  При нехватке времени играйте самый простой безопасный ход.
   После 10 ходов позиция была равной.
   Вы потратили на ходы 1:00, соперник 0:58.
   9…⁠Nd7 был ошибкой. Был ход с нападением на ферзя соперника.

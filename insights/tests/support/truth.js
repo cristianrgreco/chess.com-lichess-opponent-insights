@@ -103,7 +103,10 @@ export function checkReason(game, { ply, reason }) {
     allowsSacrifice: () => isSacrifice(game.positions[ply + 1], reason.replyMoves, reason),
   };
   const isLegal = (!reason.reply || reply) && (!reason.best || best);
-  const isTrue = isLegal && (checks[reason.kind]?.() ?? true);
+  const isAboutBest = reason.kind.startsWith("misses");
+  const line = isAboutBest ? reason.bestMoves : reason.replyMoves;
+  const isDiscoveryTrue = !reason.isDiscovery || isDiscovery(game.positions[isAboutBest ? ply : ply + 1], line);
+  const isTrue = isLegal && isDiscoveryTrue && (checks[reason.kind]?.() ?? true);
   return isTrue ? [] : [`${san}: "${reason.kind}" isn't true`];
 }
 
@@ -112,6 +115,24 @@ function isSacrifice(fen, line, { given, piece, within }) {
   const [offer, capture, ...later] = line.slice(0, within).map((san) => chess.move(san));
   return offer.piece === given && capture.captured === given && later.at(-1).captured === piece;
 }
+
+function isDiscovery(fen, [first, ...later]) {
+  const chess = new Chess(fen);
+  const canReach = new Set(chess.moves({ verbose: true }).map(({ from, to }) => from + to));
+  const opening = chess.move(first);
+  const checkers = chess.isCheck() ? chess.attackers(kingOf(chess), opening.color) : [];
+  return (
+    checkers.some((square) => square !== opening.to) ||
+    later
+      .map((san) => chess.move(san))
+      .some(
+        ({ color, captured, from, to }) =>
+          color === opening.color && captured && from !== opening.to && !canReach.has(from + to),
+      )
+  );
+}
+
+const kingOf = (chess) => chess.findPiece({ type: "k", color: chess.turn() })[0];
 
 const isGain = ({ gain, price }) => gain === null || (gain.length > 0 && worth(gain) > worth(price));
 const worth = (pieces) => pieces.reduce((total, { piece, count }) => total + PIECE_VALUES[piece] * count, 0);
