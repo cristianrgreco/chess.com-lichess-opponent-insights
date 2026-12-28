@@ -293,13 +293,21 @@ test.describe("on Chess.com", () => {
         [id, style],
       );
     const uncover = (id) => page.evaluate((id) => document.getElementById(id).remove(), id);
+    const ad = `top: ${TOP_OF_CHESSCOMS_AD}px; right: 368px; width: 300px; height: 282px; background: #262421`;
     const usualTop = await topOfArrow();
+
+    await cover("ad", ad);
+    await expect(arrowAt("top")).toBeVisible();
+    await expect(card(page)).toHaveCount(0);
+    expect(await topOfArrow()).toEqual(20);
+    await uncover("ad");
+    await expect(arrowAt("middle")).toBeVisible();
 
     await finishChesscomGame(page, finishedGame("theyMissedPiece"));
     await expect(card(page).getByRole("link")).toBeVisible();
     expect(await topOfArrow()).toEqual(usualTop);
 
-    await cover("ad", `top: ${TOP_OF_CHESSCOMS_AD}px; right: 368px; width: 300px; height: 282px; background: #262421`);
+    await cover("ad", ad);
     await expect(arrowAt("top")).toBeVisible();
     expect(await topOfArrow()).toEqual(20);
     await expect(panel).toHaveScreenshot("chesscom-ad.png");

@@ -138,7 +138,7 @@
 }
 
 .ca_chesscom__chevron-place--top,
-.ca_chesscom--postgame[data-open="true"] .ca_chesscom__handle[data-chevron="top"] .ca_chesscom__chevron {
+.ca_chesscom[data-open="true"] .ca_chesscom__handle[data-chevron="top"] .ca_chesscom__chevron {
   position: absolute;
   top: 20px;
 }
