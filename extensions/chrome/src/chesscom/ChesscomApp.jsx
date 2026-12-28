@@ -25,7 +25,7 @@ export default function ChesscomApp({ gameInfo, savedOpen, saveOpen }) {
   const { userAnalytics, failed, retry } = useUserAnalyticsData({ platform: "chesscom", gameInfo });
   const summary = useMemo(() => userAnalytics && summarise(userAnalytics), [userAnalytics]);
   const { open, openWhileLoading, staysClosed, togglePanel } = usePanelOpen({
-    hasInsights: summary !== null,
+    hasInsights: summary?.games > 0,
     savedOpen,
     saveOpen,
   });
@@ -40,7 +40,7 @@ export default function ChesscomApp({ gameInfo, savedOpen, saveOpen }) {
   }, [hasCard]);
 
   const isUnseen = hasCard && !card.isReading && seenCard !== card;
-  const cardFloats = isUnseen && !open && (staysClosed || failed);
+  const cardFloats = isUnseen && !open && (staysClosed || failed || summary?.games === 0);
 
   function toggle() {
     if (open) setSeenCard(card);
