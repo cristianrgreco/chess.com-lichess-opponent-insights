@@ -1,4 +1,6 @@
+import { useState } from "react";
 import "@/postgame/postgame.css";
+import MoveText from "@/postgame/components/MoveText.jsx";
 import Position from "@/postgame/components/Position.jsx";
 import RatingRequest from "@/postgame/components/RatingRequest.jsx";
 import useAnalysisProgress from "@/postgame/hooks/useAnalysisProgress.js";
@@ -12,16 +14,13 @@ const inMillions = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, max
 
 export default function PostgameCard({ card, site, stacks = "never", isShort = false, onCloseRating = null }) {
   if (card.isReading) return <PostgameOutline isStacked={stacks === "always"} />;
-  const { position, side, played, arrow, address, colours, isLink } = card;
+  const { address, isLink } = card;
   const { title, text, button } = describeCard(card);
   const isStacked = stacks === "always" || (stacks === "when-long" && !fitsBesideTheBoard({ title, text }, locale));
   return (
     <div className={`ca_postgame ${isLink ? "ca_postgame--link" : isStacked ? "ca_postgame--stacked" : ""}`}>
       <h2>{title}</h2>
-      <div className="ca_postgame__body">
-        {!isLink && <Position fen={position} side={side} site={site} colours={colours} played={played} arrow={arrow} />}
-        <p>{text}</p>
-      </div>
+      <Explanation key={address} card={card} site={site} text={text} />
       <a className="ca_button" href={address} target="_blank" rel="noopener">
         <span>{button}</span>
         <svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true">
@@ -36,6 +35,28 @@ export default function PostgameCard({ card, site, stacks = "never", isShort = f
         </svg>
       </a>
       {onCloseRating && <RatingRequest isShort={isShort} onClose={onCloseRating} />}
+    </div>
+  );
+}
+
+function Explanation({ card: { position, side, played, arrow, colours, isLink }, site, text }) {
+  const [pointed, setPointed] = useState(null);
+  return (
+    <div className="ca_postgame__body">
+      {!isLink && (
+        <Position
+          fen={position}
+          side={side}
+          site={site}
+          colours={colours}
+          played={played}
+          arrow={arrow}
+          pointed={pointed}
+        />
+      )}
+      <p>
+        <MoveText onPoint={setPointed}>{text}</MoveText>
+      </p>
     </div>
   );
 }

@@ -36,6 +36,8 @@ export const MARKS = {
   bad: ["#f19a84", "#cd6c55"],
 };
 
+export const POINTED = { edge: "#d97706", fill: "rgb(217 119 6 / 25%)" };
+
 export const ARROWS = {
   chesscom: {
     colours: { good: "#9fcf3f", bad: "#f8553f" },

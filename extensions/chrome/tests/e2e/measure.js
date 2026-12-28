@@ -47,8 +47,14 @@ export function findMisplacedText(panel, { mayWrap = false, longOpeningName = ""
         });
         const { textOverflow, lineHeight } = getComputedStyle(element);
         const shortened = textOverflow === "ellipsis";
-        const right = Math.max(...rects.map((rect) => rect.right));
+        const end = shortened ? element.getBoundingClientRect().right : Infinity;
         const outsideLine = Math.max(0, (rects[0].height - (parseFloat(lineHeight) || Infinity)) / 2);
+        const boxes = rects.map(({ left, right, top, bottom }) => ({
+          left,
+          right: Math.min(right, end),
+          top: top + outsideLine,
+          bottom: bottom - outsideLine,
+        }));
         return {
           element,
           text: element.textContent,
@@ -56,12 +62,13 @@ export function findMisplacedText(panel, { mayWrap = false, longOpeningName = ""
             shortened &&
             (element.textContent.includes(options.longOpeningName) || element.closest(options.oneLineOfMany)),
           lines: new Set(rects.map(({ bottom }) => Math.round(bottom))).size,
-          left: Math.min(...rects.map((rect) => rect.left)),
-          right: shortened ? Math.min(right, element.getBoundingClientRect().right) : right,
-          top: Math.min(...rects.map((rect) => rect.top)) + outsideLine,
-          bottom: Math.max(...rects.map((rect) => rect.bottom)) - outsideLine,
+          boxes,
+          left: Math.min(...boxes.map(({ left }) => left)),
+          right: Math.max(...boxes.map(({ right }) => right)),
         };
       };
+
+      const covers = (text, boxes) => text.boxes.some((line) => boxes.some((box) => overlap(line, box)));
 
       const texts = Array.from(root.querySelectorAll("*"))
         .filter((element) => textNodesOf(element).length > 0 && isShown(element))
@@ -78,8 +85,8 @@ export function findMisplacedText(panel, { mayWrap = false, longOpeningName = ""
           !options.mayWrap && text.lines > 1 && "wraps",
           !text.mayBeShortened && clientWidth > 0 && scrollWidth > clientWidth && "is cut off",
           (text.left < panelBox.left || text.right > panelBox.right) && "leaves the panel",
-          texts.slice(i + 1).some((other) => overlap(text, other)) && "overlaps other text",
-          obstacles.some((obstacle) => overlap(text, obstacle)) && "overlaps a picture",
+          texts.slice(i + 1).some((other) => covers(text, other.boxes)) && "overlaps other text",
+          covers(text, obstacles) && "overlaps a picture",
         ]
           .filter(Boolean)
           .map((problem) => `"${text.text}" ${problem}`);

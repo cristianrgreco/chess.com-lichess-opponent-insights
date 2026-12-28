@@ -138,8 +138,8 @@
 .pointed::after {
   position: absolute;
   inset: 0;
-  border: 3px solid #d97706;
-  background: rgb(217 119 6 / 25%);
+  border: 3px solid var(--pointed-edge);
+  background: var(--pointed-fill);
   content: "";
 }
 

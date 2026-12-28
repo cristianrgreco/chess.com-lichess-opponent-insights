@@ -212,6 +212,11 @@
     display: none;
   }
 
+  .ca_chesscom__floating-card .ca_move {
+    text-decoration: none;
+    cursor: auto;
+  }
+
   .ca_panel .ca_chesscom__floating-card h2 {
     padding-right: 18px;
   }

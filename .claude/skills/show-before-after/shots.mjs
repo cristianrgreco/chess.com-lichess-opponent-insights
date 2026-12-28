@@ -63,6 +63,16 @@ function describeParts(root) {
   });
 }
 
+function drawPointer() {
+  const pointer = document.createElement("div");
+  pointer.innerHTML =
+    '<svg width="20" height="24" viewBox="0 0 20 24"><path d="M2 1v18l4.6-4.3 3 7 3.2-1.4-3-6.8H16z" fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  pointer.style.cssText = "position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;line-height:0";
+  document.documentElement.append(pointer);
+  const follow = ({ clientX, clientY }) => (pointer.style.translate = `${clientX - 2}px ${clientY - 1}px`);
+  addEventListener("pointermove", follow, true);
+}
+
 const isWholePage = (target) => typeof target.goto === "function";
 
 function cropTo(screen, { x, y, width, height }) {
@@ -113,6 +123,10 @@ export const withShots = (base) =>
           save: (data) => writeFileSync(path.join(folder, `${file}.json`), JSON.stringify({ ...shot, ...data })),
         };
       });
+    },
+
+    showPointer: async ({ page }, use) => {
+      await use(() => page.evaluate(drawPointer));
     },
 
     shoot: async ({ page, nameShot }, use) => {

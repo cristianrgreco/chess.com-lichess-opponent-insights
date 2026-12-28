@@ -1,5 +1,5 @@
 import { render } from "@testing-library/react";
-import { MARKS } from "@site/board/colours.js";
+import { MARKS, POINTED } from "@site/board/colours.js";
 import Position from "@/postgame/components/Position.jsx";
 
 const PAWN_ON_E4 = "4k3/8/8/8/4P3/8/8/4K3 b - - 0 1";
@@ -32,6 +32,23 @@ test.each([
   ],
 ])("marks the squares of the last move from %s's side", (side, squares) => {
   expect(marksFor({ side, played: PLAYED })).toEqual(squares);
+});
+
+const pointedAt = (props) => {
+  const { container } = render(
+    <Position fen={PAWN_ON_E4} site="lichess" colours={["#ffffff", "#000000"]} {...props} />,
+  );
+  return Array.from(container.querySelectorAll(`[stroke="${POINTED.edge}"]`)).map((square) =>
+    ["x", "y"].map((name) => Math.floor(square.getAttribute(name))),
+  );
+};
+
+test.each([
+  ["white", [[4, 4]]],
+  ["black", [[3, 3]]],
+])("shows the square that the player points at from %s's side", (side, squares) => {
+  expect(pointedAt({ side, pointed: "e4" })).toEqual(squares);
+  expect(pointedAt({ side })).toEqual([]);
 });
 
 test("marks nothing without a last move", () => {

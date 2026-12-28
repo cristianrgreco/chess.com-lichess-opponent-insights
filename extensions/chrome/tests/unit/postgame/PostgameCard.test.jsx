@@ -1,5 +1,6 @@
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { vi } from "vitest";
+import { POINTED } from "@site/board/colours.js";
 import { createText } from "@site/text/index.js";
 import { createI18n, LANGUAGES } from "../../chrome-messages.js";
 import { CHROME_AFTER_AN_UPDATE } from "../chrome-after-an-update.js";
@@ -70,4 +71,66 @@ test("goes away without an error when the extension was updated while it read th
   vi.stubGlobal("chrome", CHROME_AFTER_AN_UPDATE);
 
   expect(unmount).not.toThrow();
+});
+
+describe("pointing at a move in the sentence", () => {
+  const CARD = {
+    words: {
+      title: "Down from move 14",
+      text: "14.Bxa6 leaves your queen on c2. You played O-O.",
+      button: "See move 14",
+    },
+    position: "r3k2r/5ppp/B1nqpnb1/3p4/1p1P4/1PP1PN2/2QN1PPP/R4RK1 b kq - 0 14",
+    played: { uci: "d3a6", tone: "bad" },
+    arrow: { uci: "g6c2", tone: "bad" },
+    side: "white",
+    colours: ["#ffffff", "#000000"],
+    address: "https://chessgameinsights.com/chesscom/1",
+  };
+  const NEXT_CARD = { ...CARD, address: "https://chessgameinsights.com/chesscom/2" };
+
+  async function renderCard() {
+    vi.resetModules();
+    vi.stubGlobal("chrome", { i18n: createI18n("en") });
+    const { default: PostgameCard } = await import("@/postgame/components/PostgameCard.jsx");
+    const { container, rerender } = render(<PostgameCard card={CARD} site="chesscom" />);
+    const pointed = () =>
+      Array.from(container.querySelectorAll(`[stroke="${POINTED.edge}"]`), (square) =>
+        ["x", "y"].map((name) => Math.floor(square.getAttribute(name))),
+      );
+    return { container, pointed, showCard: (card) => rerender(<PostgameCard card={card} site="chesscom" />) };
+  }
+
+  test("shows where it goes on the board, until the pointer leaves", async () => {
+    const { pointed } = await renderCard();
+    expect(pointed()).toEqual([]);
+
+    fireEvent.pointerEnter(screen.getByText("14.Bxa6"));
+    expect(pointed()).toEqual([[0, 2]]);
+
+    fireEvent.pointerLeave(screen.getByText("14.Bxa6"));
+    expect(pointed()).toEqual([]);
+
+    fireEvent.pointerEnter(screen.getByText("c2"));
+    expect(pointed()).toEqual([[2, 6]]);
+  });
+
+  test("marks only the words whose square is certain, and changes none", async () => {
+    const { container } = await renderCard();
+
+    expect(Array.from(container.querySelectorAll(".ca_move"), ({ textContent }) => textContent)).toEqual([
+      "14.Bxa6",
+      "c2",
+    ]);
+    expect(container.querySelector("p").textContent).toEqual(CARD.words.text);
+  });
+
+  test("forgets the square when the next game's card takes its place", async () => {
+    const { pointed, showCard } = await renderCard();
+    fireEvent.pointerEnter(screen.getByText("c2"));
+
+    showCard(NEXT_CARD);
+
+    expect(pointed()).toEqual([]);
+  });
 });
