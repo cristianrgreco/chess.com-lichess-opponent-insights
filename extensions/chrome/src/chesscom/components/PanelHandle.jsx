@@ -9,6 +9,7 @@ export default function PanelHandle({ open, opponent, summary, failed, onClick }
   const middle = useRef(null);
   const top = useRef(null);
   const usesTop = useSparePlace(middle, top);
+  const label = t(handleMessage(open, failed), opponent);
 
   return (
     <button
@@ -16,7 +17,8 @@ export default function PanelHandle({ open, opponent, summary, failed, onClick }
       className="ca_chesscom__handle"
       data-chevron={usesTop ? "top" : "middle"}
       aria-expanded={open}
-      aria-label={t(handleMessage(open, failed), opponent)}
+      aria-label={label}
+      title={label}
       onClick={onClick}
     >
       <HandleSummary summary={summary} failed={failed} />
@@ -71,5 +73,5 @@ function shareOutSquares(summary) {
   const win = Math.round((summary.win / summary.games) * SQUARES);
   const lose = Math.min(SQUARES - win, Math.round((summary.lose / summary.games) * SQUARES));
   const counts = { win, lose, draw: SQUARES - win - lose };
-  return RESULTS.toReversed().flatMap((result) => Array(counts[result]).fill(result));
+  return RESULTS.flatMap((result) => Array(counts[result]).fill(result));
 }

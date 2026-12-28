@@ -46,9 +46,9 @@ export const test = withShots(base).extend({
       panel: loadedPanel(page, place),
       card: page.locator(".ca_postgame").first(),
 
-      async open(kind = "whereTurned", { width = LICHESS_WIDEST_COLUMN } = {}) {
+      async open(kind = "whereTurned", { width = LICHESS_WIDEST_COLUMN, analytics } = {}) {
         game = finishedGame(kind);
-        api.userAnalytics = { status: 200, body: readJson("data", `${place}-analytics.json`) };
+        api.userAnalytics = { status: 200, body: analytics ?? readJson("data", `${place}-analytics.json`) };
         await setLichessAccessToken(serviceWorker);
         await page.emulateMedia({ reducedMotion: "reduce" });
         await SITES[place].open(page, { theme, game, width });

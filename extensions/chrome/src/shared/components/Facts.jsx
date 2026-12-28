@@ -14,7 +14,7 @@ export default function Facts({ summary, waiting = false }) {
       {facts.map(({ label, value, title }) => (
         <div key={label} className="ca_facts__fact" title={title}>
           <dt>{label}</dt>
-          <dd className={summary ? "" : `ca_facts__blank ${waiting ? "ca_shine" : ""}`}>{summary && (value ?? "–")}</dd>
+          <dd className={waiting ? "ca_facts__blank ca_shine" : ""}>{waiting ? null : (value ?? "–")}</dd>
         </div>
       ))}
     </dl>

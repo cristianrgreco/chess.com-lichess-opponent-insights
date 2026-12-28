@@ -96,7 +96,7 @@ export default function LichessApp({ gameInfo, savedConnection, savedTab }) {
             {signedOut && <SignIn connection={connection} onConnect={connect} preview={layout} />}
             {waiting && <view.OutlineLabels {...labels} />}
             {hasLoaded && !isEmpty && <view.Labels summary={summary} {...labels} />}
-            {isEmpty && <p className="ca_view__empty">{t("nothingToShow")}</p>}
+            {isEmpty && <p className="ca_view__empty">{t(summary?.games > 0 ? "noClockTimes" : "nothingToShow")}</p>}
           </>
         )}
       </div>

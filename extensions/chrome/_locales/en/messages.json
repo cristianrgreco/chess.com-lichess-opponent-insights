@@ -158,6 +158,9 @@
   "noGames": {
     "message": "No recent games"
   },
+  "noClockTimes": {
+    "message": "No clock times for these games."
+  },
   "nothingToShow": {
     "message": "No recent games to show."
   },

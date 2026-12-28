@@ -9,6 +9,8 @@ export default function Tabs({ tabs, currentTab, onChange, panelId }) {
 
   function onKeyDown(e) {
     if (!STEPS[e.key]) return;
+    e.preventDefault();
+    e.stopPropagation();
     const next = (currentIndex + STEPS[e.key] + tabs.length) % tabs.length;
     onChange(tabs[next].key);
     tabList.current.children[next].focus();
@@ -35,6 +37,7 @@ export default function Tabs({ tabs, currentTab, onChange, panelId }) {
           aria-label={icon && label}
           title={icon && label}
           tabIndex={key === currentTab ? 0 : -1}
+          onMouseDown={(e) => e.preventDefault()}
           onClick={() => onChange(key)}
         >
           {icon ?? label}

@@ -134,12 +134,19 @@ function writePage(sides, shots) {
     };
   });
 
+  const list = readList();
+  const rankOf = ({ name }) => {
+    const rank = list.findIndex((item) => item.name === name);
+    return rank === -1 ? list.length : rank;
+  };
+
   report(sides, compared);
   const order = Object.keys(PLACES);
-  compared.sort((a, b) => order.indexOf(a.place) - order.indexOf(b.place));
+  compared.sort((a, b) => rankOf(a) - rankOf(b) || order.indexOf(a.place) - order.indexOf(b.place));
   const data = {
     sides: sides.map(({ name }) => name),
     places: PLACES,
+    list,
     looks: compared.map((look) => ({ ...look, findings: undefined })),
   };
   const template = readFileSync(path.join(import.meta.dirname, "page.html"), "utf8");
@@ -152,6 +159,11 @@ function writePage(sides, shots) {
       .replace("{{data}}", () => JSON.stringify(data).replaceAll("<", "\\u003c")),
   );
   console.log(`\nThe page is in ${page}, with ${readdirSync(page).length} files.`);
+}
+
+function readList() {
+  const file = path.join(folder, "list.json");
+  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : [];
 }
 
 function describeSize(before, after) {

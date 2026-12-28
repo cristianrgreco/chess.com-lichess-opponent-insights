@@ -180,6 +180,9 @@
   "noGames": {
     "message": "Нет партий"
   },
+  "noClockTimes": {
+    "message": "Для этих партий нет данных о времени."
+  },
   "nothingToShow": {
     "message": "Нет недавних партий."
   },
