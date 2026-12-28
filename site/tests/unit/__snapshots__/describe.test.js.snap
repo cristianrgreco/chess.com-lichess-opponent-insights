@@ -402,7 +402,7 @@ chesscom-047
 
 chesscom-048
   You drew as White.
-  Down to 8%, and you saved a draw
+  Chances fell to 8%, and you saved a draw
   Move 29 was the turning point
   11% to 50%
   Their 29…⁠Qxc2 lets you save the game with endless checks, starting with 30.Qb6+.
@@ -560,7 +560,7 @@ chesscom-082
 
 chesscom-084
   You drew as Black.
-  Down to 16%, and you saved a draw
+  Chances fell to 16%, and you saved a draw
   Move 25 was the turning point
   16% to 38%
   25.a4 was their slip, and you found the best answer, 25…⁠bxa4.
@@ -572,7 +572,7 @@ chesscom-084
 
 chesscom-087
   You drew as White.
-  Down to 4%, and you saved a draw
+  Chances fell to 4%, and you saved a draw
   Move 68 was the turning point
   4% to 50%
   68…⁠g3 let their advantage go, and the game was level again.
@@ -1226,7 +1226,7 @@ chesscom-047
 
 chesscom-048
   Ничья, вы играли за белых.
-  Было 8%, и вы спасли ничью
+  Шанс был 8%, но вы спасли ничью
   Перелом на 29-м ходу
   11% → 50%
   29…⁠Qxc2 позволяет вам спастись вечным шахом, начиная с 30.Qb6+.
@@ -1384,7 +1384,7 @@ chesscom-082
 
 chesscom-084
   Ничья, вы играли за чёрных.
-  Было 16%, и вы спасли ничью
+  Шанс был 16%, но вы спасли ничью
   Перелом на 25-м ходу
   16% → 38%
   25.a4 был ошибкой соперника, и вы нашли лучший ответ: 25…⁠bxa4.
@@ -1396,7 +1396,7 @@ chesscom-084
 
 chesscom-087
   Ничья, вы играли за белых.
-  Было 4%, и вы спасли ничью
+  Шанс был 4%, но вы спасли ничью
   Перелом на 68-м ходу
   4% → 50%
   68…⁠g3 упускает преимущество соперника: игра снова равна.

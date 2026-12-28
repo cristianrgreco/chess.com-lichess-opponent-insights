@@ -2,7 +2,7 @@
 
 exports[`chesscom-000 > tells the expected story 1`] = `
 "lost by resignation: lostInOneMove, plain
-decided, headline: levelUntil 14
+decided, headline: decidedOn 14
 card: theyMissedMate
 accuracy: 84 and 93
 * you 14…O-O 51>12 ignoredMaterialThreat
@@ -367,7 +367,7 @@ accuracy: 65 and 67
 
 exports[`chesscom-071 > tells the expected story 1`] = `
 "lost by resignation: lostEarly, middle
-decided, headline: levelUntil 8
+decided, headline: decidedOn 8
 card: resignedWithTime
 accuracy: 53 and 84
   you 6.Qe2 56>35 better

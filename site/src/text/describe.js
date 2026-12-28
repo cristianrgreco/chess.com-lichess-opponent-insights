@@ -40,7 +40,8 @@ export const describeResult = ({ t }, { result, ending }) =>
 
 export function describeOpponent({ t }, { players: { opponent } }) {
   const { name, rating } = opponent;
-  return t("against", { opponent: `${name || t("opponentFallback")}${rating ? ` (${rating})` : ""}` });
+  if (!name) return t("againstAnonymous");
+  return t("against", { opponent: `${name}${rating ? ` (${rating})` : ""}` });
 }
 
 export function describeHeadline(text, game, { story, level, moments }) {

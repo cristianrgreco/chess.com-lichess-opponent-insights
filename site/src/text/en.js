@@ -150,6 +150,7 @@ export default {
     loadOlder: "Show older games",
     loadingOlder: "Getting older games…",
     against: "vs {opponent}",
+    againstAnonymous: "against an anonymous player",
     record: "{won} won, {lost} lost",
     recordDrawn: ", {drew} drawn",
     group_today: "Today",
