@@ -166,7 +166,8 @@ The website counts visits, ratings in bands of 200, which parts get used, cards 
 
 - There's no ID in any of it, on purpose. `readDevice` describes the device roughly, for debugging: it goes with visits, analyses, errors and problems, and never with ratings or feedback, which say something about the player. Keep it rough, such as cores up to 8, and never send the whole user agent.
 - A failed download of Stockfish isn't in the counts, because the privacy texts don't mention it. It's among the errors as `DownloadError`, which they do. `problem_engine` is only for browsers that can't run it.
-- When something goes wrong for a player, send what's needed to find out why. `reportProblem` is for a site that gave no games, and `reportError` for our own code.
+- When something goes wrong for a player, send what's needed to find out why. `reportProblem` is for a site that gave no games, and `reportError` for our own code. Call it wherever an error is caught and the player sees that something failed: "The engine couldn't start" on the list, and a puzzle move that couldn't be judged, were only written to the console, so nobody knew.
+- **An error in our own code sends the user an email** (`chess-analytics-website-failing`, `api/DEPLOYING.md`), so report only real ones. `reportError` leaves out an `AbortError`, such as an engine that was stopped because the player left, and code from other extensions. The server doesn't count a `DownloadError`.
 - Counting starts before the page renders, so an error in `startCounting` leaves the page blank.
 - An example sends no analysis report: its answers come with the website, so it would look like a very fast analysis.
 - An analysis sends one report, when it ends or when the player leaves. Reports sent as the page goes away do arrive, but Playwright's `route` never sees them. To check one, serve `dist` from a small server that takes `/report` itself.

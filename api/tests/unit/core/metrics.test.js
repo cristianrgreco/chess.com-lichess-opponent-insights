@@ -84,10 +84,11 @@ test("the alarms watch metrics that exist, and stay within the free allowance", 
 
   expect(watched("SampleCount")).toEqual(["ChesscomLookupTime", "LichessLookupTime", "Visitors"]);
   expect(watched("Average")).toEqual(["ChesscomFailures", "LichessFailures"]);
+  expect(watched("Sum")).toEqual(["WebsiteErrors"]);
   expect(alarms.length).toBeLessThanOrEqual(FREE.alarms);
   for (const alarm of alarms) {
     expect(METRICS).toHaveProperty(alarm.MetricName);
     expect(alarm.Namespace).toEqual(NAMESPACE);
-    expect(alarm.TreatMissingData).toEqual(alarm.Statistic === "Average" ? "notBreaching" : "breaching");
+    expect(alarm.TreatMissingData).toEqual(alarm.Statistic === "SampleCount" ? "breaching" : "notBreaching");
   }
 });

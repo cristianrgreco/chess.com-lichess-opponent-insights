@@ -6,6 +6,7 @@ import { analyse, recall } from "@/library/analyses.js";
 import { isReadable, shownGames } from "@/library/lists.js";
 import { getLibrary, sharesRead, updateLibrary } from "@/library/store.js";
 import { keyOf, readAnswers } from "@/storage/saved.js";
+import { reportError } from "@/usage/usage.js";
 
 const DONE_SHOWS_MS = 1000;
 
@@ -41,6 +42,7 @@ export async function readInBackground() {
   } catch (err) {
     if (!signal.aborted) {
       console.error("Couldn't read the games", err);
+      reportError(err);
       updateLibrary({ engineProblem: engineProblemOf(err) });
       controller.abort();
     }

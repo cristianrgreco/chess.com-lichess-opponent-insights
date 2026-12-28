@@ -9,7 +9,7 @@ export const METRICS = {
   Visitors: "None",
   CardsWithStockfish: "None",
   AnalysisTime: "Milliseconds",
-  AnalysisFailures: "Count",
+  WebsiteErrors: "Count",
   UsefulExplanations: "None",
 };
 

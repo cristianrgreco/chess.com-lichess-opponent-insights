@@ -66,7 +66,7 @@ function createLane({ createWorker, download }) {
   }
 
   function checkIsWanted(asked) {
-    if (asked !== generation) throw new Error("The engine was stopped");
+    if (asked !== generation) throw new DOMException("The engine was stopped", "AbortError");
   }
 
   async function setUp(asked) {
@@ -77,7 +77,7 @@ function createLane({ createWorker, download }) {
     });
     checkIsWanted(asked);
     worker.postMessage(wasm);
-    await Promise.race([ask(["uci"], "uciok"), failAfter(START_TIMEOUT_MS)]);
+    await Promise.race([ask(["uci"], "uciok"), failAfter(START_TIMEOUT_MS)]).finally(() => checkIsWanted(asked));
   }
 
   async function start(asked) {

@@ -152,6 +152,24 @@ Resources:
       OKActions:
         - Ref: alerts
 
+  websiteIsFailing:
+    Type: AWS::CloudWatch::Alarm
+    Condition: hasBudgetEmail
+    Properties:
+      AlarmName: chess-analytics-website-failing
+      AlarmDescription: chessgameinsights.com broke for somebody, because of an error in its own code. The check-production skill lists it under "Errors in the website's code". No other email follows until a day has passed without an error.
+      Namespace: chess-analytics-prod
+      MetricName: WebsiteErrors
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 24
+      DatapointsToAlarm: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - Ref: alerts
+
   gitHubOidcProvider:
     Type: AWS::IAM::OIDCProvider
     Properties:

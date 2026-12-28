@@ -209,6 +209,29 @@ test("reports a few errors in our own code, without the address that they happen
   });
 });
 
+const STACK =
+  "TypeError: x is null\n    at a (%s://abcd/inject.js:1:2)\n    at b (https://chessgameinsights.com/assets/index-a1.js:3:4)";
+const thrownIn = (scheme) => Object.assign(new TypeError("x is null"), { stack: STACK.replace("%s", scheme) });
+
+test.each([
+  ["another extension's code in Chrome", thrownIn("chrome-extension")],
+  ["another extension's code in Safari", thrownIn("safari-web-extension")],
+  ["a script from another site", "Script error."],
+  ["an engine that was stopped", new DOMException("The engine was stopped", "AbortError")],
+])("doesn't report %s", (_, error) => {
+  usage.reportError(error);
+
+  expect(sent("error")).toEqual([]);
+});
+
+test("reports our own code when it fails under an extension's", () => {
+  const error = thrownIn("https");
+  error.stack += "\n    at c (chrome-extension://abcd/inject.js:5:6)";
+  usage.reportError(error);
+
+  expect(sent("error")).toHaveLength(1);
+});
+
 const [WINDOWS, LINUX] = ["Windows NT 6.1; Win64; x64", "X11; Linux x86_64"];
 const WEBKIT = "AppleWebKit/537.36 (KHTML, like Gecko)";
 test.each([

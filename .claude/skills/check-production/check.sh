@@ -45,6 +45,8 @@ show "Failed requests from real players" "site, status, player, speed, how many"
   | sort n desc"
 show "Errors in our code, newest first" "when, request, message" \
   'filter @message like /ERROR/ | sort @timestamp desc | display @timestamp, @requestId, @message | limit 10'
+LOG_FUNCTION=chess-analytics-site-prod-receiveReport show "Errors in the website's code" "message, page, browser, blank page, times, where in the script, latest build, last seen" \
+  'filter event = "error" | stats count(*) as n, latest(at), latest(build), latest(@timestamp) by message, where, browser, isBlank | sort n desc | limit 20'
 show "Upstream problems" "kind, how many; with the live tests" \
   'filter @message like /timed out|responded with|Continuing without|ERROR/
   | parse @message /(?<kind>timed out|responded with \d+|Continuing without|ERROR)/

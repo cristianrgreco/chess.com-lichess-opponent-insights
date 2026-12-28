@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { isPlayedOut, isYourPiece, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
 import { engineProblemOf } from "@/engine/download.js";
-import { countUse } from "@/usage/usage.js";
+import { countUse, reportError } from "@/usage/usage.js";
 
 const ANSWER_MS = 1000;
 const NEW_TRY = { hasMissed: false, wasShown: false, isCounted: false };
@@ -81,6 +81,7 @@ export function usePuzzle({ engine, game, view, setView, isActive, onSolved }) {
       settle({ status: "judged", ...verdict });
     } catch (err) {
       console.error("Couldn't judge the move", err);
+      reportError(err);
       settle({ status: "failed", problem: engineProblemOf(err) });
     }
   }

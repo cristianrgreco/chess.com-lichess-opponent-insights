@@ -142,12 +142,9 @@ export const widgets = [
     ],
   }),
   graph({
-    title: "Answers and failed analyses, per day",
+    title: "Answers and errors in the website's code, per day",
     isBars: true,
-    metrics: [
-      ours("UsefulExplanations", "Answers", { stat: "SampleCount" }),
-      ours("AnalysisFailures", "Failed analyses"),
-    ],
+    metrics: [ours("UsefulExplanations", "Answers", { stat: "SampleCount" }), ours("WebsiteErrors", "Errors")],
   }),
   graph({
     title: "How long analysing a game takes",

@@ -33,6 +33,7 @@ const MOST_TIMES = 9_999;
 const MOST_MOVES = 1_200;
 const UNKNOWN = "unknown";
 const PROBLEM = "problem_";
+const FAILED_DOWNLOAD = "DownloadError";
 
 const isBoolean = (value) => typeof value === "boolean";
 const isCount = (value, most) => Number.isInteger(value) && value >= 0 && value <= most;
@@ -119,8 +120,10 @@ const REPORTS = {
       isMissingOr(isBlank, isBoolean) &&
       isMissingOr(language, () => isMatch(language, LANGUAGE)) &&
       isDevice(device),
-    record: ({ message, where, at = null, isBlank = null, language = UNKNOWN, ...device }) =>
-      log("error", { message, where, at, isBlank, language, ...deviceOf(device) }),
+    record: ({ message, where, at = null, isBlank = null, language = UNKNOWN, ...device }) => {
+      log("error", { message, where, at, isBlank, language, ...deviceOf(device) });
+      if (!message.startsWith(FAILED_DOWNLOAD)) recordMetrics({ WebsiteErrors: 1 });
+    },
   },
   problem: {
     isValid: ({ problem, site, answer, ...device }) =>
@@ -139,7 +142,6 @@ const REPORTS = {
     record: ({ ms, storyMs = null, leftMs = null, moves = null, ...device }) => {
       log("analysis", { ms, storyMs, leftMs, moves, ...deviceOf(device) });
       if (ms !== null) recordMetrics({ AnalysisTime: ms });
-      else if (leftMs === null) recordMetrics({ AnalysisFailures: 1 });
     },
   },
   feedback: {

@@ -10,6 +10,7 @@ const DAY_MS = 86_400_000;
 const FLUSH_MS = 15_000;
 const MOST_ERRORS = 3;
 const MOST_POSITIONS = 3;
+const FROM_ANOTHER_SITE = "Script error.";
 const USAGE = "usage";
 const UNCOUNTED = "uncounted";
 const BUILD = (import.meta.env.VITE_BUILD ?? "local").slice(0, 7);
@@ -117,9 +118,15 @@ const positionsIn = ({ stack = "" }) =>
     .join(" ");
 const isPageBlank = () => !document.getElementById("root")?.hasChildNodes();
 
+const wasOnPurpose = (error) => error?.name === "AbortError";
+function isFromElsewhere(error) {
+  const [, scheme = ""] = String(error?.stack ?? "").match(/([a-z-]+):\/\//) ?? [];
+  return error === FROM_ANOTHER_SITE || scheme.endsWith("-extension");
+}
+
 let errors = 0;
 export function reportError(error) {
-  if (!isCounted() || errors >= MOST_ERRORS) return;
+  if (!isCounted() || errors >= MOST_ERRORS || wasOnPurpose(error) || isFromElsewhere(error)) return;
   errors++;
   const [where] = window.location.pathname.split("/").filter(Boolean);
   const message = withoutAddresses(`${error?.name ?? "Error"}: ${error?.message ?? error}`);

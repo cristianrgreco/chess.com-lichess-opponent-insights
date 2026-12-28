@@ -156,6 +156,20 @@ test("gives a slow download its time, and the engine two minutes to start after 
   expect(settled).toHaveBeenCalledWith(new Error("The engine took too long to start"));
 });
 
+test("doesn't blame an engine that was stopped while it started for taking too long", async () => {
+  vi.useFakeTimers();
+  vi.spyOn(FakeWorker.prototype, "postMessage").mockReturnValue();
+  const engine = start(1);
+  const settled = vi.fn();
+  engine.evaluate("first", 10).catch(settled);
+  await vi.advanceTimersByTimeAsync(1000);
+
+  engine.stop();
+  await vi.advanceTimersByTimeAsync(120_000);
+
+  expect(settled).toHaveBeenCalledWith(expect.objectContaining({ name: "AbortError" }));
+});
+
 test("starts nothing when it's stopped before the files arrive", async () => {
   const file = Promise.withResolvers();
   download.mockReturnValue(file.promise);
