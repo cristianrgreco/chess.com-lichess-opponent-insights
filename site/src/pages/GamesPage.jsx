@@ -4,6 +4,7 @@ import { ChoiceMenu, Choices } from "@/components/Choices.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { GamesOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
+import { PassingButton } from "@/components/PassingButton.jsx";
 import { Patterns, PatternsOutline } from "@/components/Patterns.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
@@ -60,9 +61,9 @@ export function GamesPage() {
               {t("changeUsername")}
             </Link>
           ) : (
-            <button type="button" className="button" disabled={isChecking} onClick={retry}>
+            <PassingButton className="button" aria-disabled={isChecking} onClick={() => !isChecking && retry()}>
               {t("retry")}
-            </button>
+            </PassingButton>
           )}
         </div>
       ))}
@@ -180,9 +181,13 @@ function GameList({ library }) {
         ))
       )}
       {hasOlder && (
-        <button type="button" className="button games__older" disabled={isLoadingOlder} onClick={loadOlder}>
+        <PassingButton
+          className="button games__older"
+          aria-disabled={isLoadingOlder}
+          onClick={() => !isLoadingOlder && loadOlder()}
+        >
           {t(isLoadingOlder ? "loadingOlder" : "loadOlder")}
-        </button>
+        </PassingButton>
       )}
       {olderProblem && !isLoadingOlder && <p role="alert">{t(`problem_${olderProblem}`)}</p>}
       <ReadingStatus library={library} />

@@ -55,7 +55,7 @@
   color: var(--ink);
 }
 
-.button:disabled {
+.button:is(:disabled, [aria-disabled="true"]) {
   color: var(--text);
   cursor: not-allowed;
 }

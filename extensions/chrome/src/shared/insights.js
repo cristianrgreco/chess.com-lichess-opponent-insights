@@ -1,5 +1,6 @@
 import { clockTime, percent, secondsPerMove } from "@/shared/format.js";
 import { t, tCount } from "@/shared/i18n.js";
+import { UNKNOWN_OPENING } from "@/shared/opening-name.js";
 
 const MIN_GAMES = 10;
 const MIN_LOSSES = 10;
@@ -15,9 +16,10 @@ export function findInsights(summary, gameType) {
   if (summary.games < MIN_GAMES) {
     return { rating: null, results: null, openings: null, endings: null, clock: null };
   }
+  const rating = findRating(summary);
   return {
-    rating: findRating(summary),
-    results: findRating(summary) ?? findDraws(summary),
+    rating,
+    results: rating ?? findDraws(summary),
     openings: findOpening(summary),
     endings: findEnding(summary, gameType),
     clock: findClock(summary),
@@ -38,7 +40,7 @@ function findRating({ rating, peak }) {
 
 function findOpening({ openings, winRate, games }) {
   const rate = (opening) => opening.win / opening.games;
-  const common = openings.filter(({ games, name }) => games >= MIN_GAMES_IN_AN_OPENING && name !== t("unknownOpening"));
+  const common = openings.filter(({ games, name }) => games >= MIN_GAMES_IN_AN_OPENING && name !== UNKNOWN_OPENING);
   if (!common.length) return null;
 
   const best = common.reduce((a, b) => (rate(b) > rate(a) ? b : a));

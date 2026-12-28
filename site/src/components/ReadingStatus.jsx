@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { Downloaded } from "@/components/Downloaded.jsx";
+import { PassingButton } from "@/components/PassingButton.jsx";
 import { readAgain } from "@/library/background-reading.js";
 import { shareOf } from "@/library/batch.js";
 import { sharesRead } from "@/library/store.js";
@@ -15,9 +16,9 @@ export function ReadingStatus({ library: { engineProblem, batch } }) {
     return (
       <Toast title={t(`problem_${engineProblem}`)} detail={<span>{t(`problem_${engineProblem}Why`)}</span>}>
         {engineProblem === "download" && (
-          <button type="button" className="button button--small" onClick={readAgain}>
+          <PassingButton className="button button--small" onClick={readAgain}>
             {t("tryRequestAgain")}
-          </button>
+          </PassingButton>
         )}
       </Toast>
     );

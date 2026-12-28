@@ -1,14 +1,16 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ErrorBoundary } from "@/components/ErrorBoundary.jsx";
 import { Link } from "@/components/Link.jsx";
 import { Message } from "@/components/Message.jsx";
 import { CopyFeedback } from "@/components/Feedback.jsx";
 import { IS_LOCAL, STORE_URL } from "@/config.js";
+import { focusOn } from "@/focus.js";
 import { openLibrary, showSavedGames } from "@/library/library.js";
 import { hasPlayers, readLanguage, readPlayers, saveLanguage } from "@/storage/saved.js";
 import { BoardsContext, useBoards } from "@/hooks/useBoards.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { gamesAddress, redirect, useLocation } from "@/hooks/useLocation.js";
+import { useOpenPage } from "@/hooks/usePageTitle.js";
 import { TextContext, useText } from "@/hooks/useText.js";
 import { AboutPage } from "@/pages/AboutPage.jsx";
 import { GamePage } from "@/pages/game/GamePage.jsx";
@@ -47,6 +49,14 @@ export function App() {
   const code = isLanguage(chosen) ? chosen : detectLanguage();
   const text = useMemo(() => createText(code), [code]);
   const { t } = text;
+  const main = useRef(null);
+  const shownPath = useRef(path);
+
+  useLayoutEffect(() => {
+    if (shownPath.current === path) return;
+    shownPath.current = path;
+    if (!main.current.contains(document.activeElement)) focusOn(main.current);
+  }, [path]);
 
   useLayoutEffect(() => {
     if (isListWithoutPlayer) redirect("/");
@@ -78,7 +88,8 @@ export function App() {
             </Link>
             {isPlayerKnown && <nav>{path !== "/games" && <Link href={gamesAddress()}>{t("yourGames")}</Link>}</nav>}
           </header>
-          <main>
+          <OpenPage />
+          <main ref={main}>
             <ErrorBoundary key={path} fallback={<Failure />}>
               <PageAt path={path} />
             </ErrorBoundary>
@@ -113,6 +124,12 @@ export function App() {
     </TextContext>
   );
 }
+
+const OpenPage = () => (
+  <p className="visually-hidden" aria-live="polite">
+    {useOpenPage()}
+  </p>
+);
 
 function Failure() {
   const { t } = useText();

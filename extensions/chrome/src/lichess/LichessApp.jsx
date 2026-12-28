@@ -12,6 +12,7 @@ import useWidth from "@/lichess/hooks/useWidth.js";
 import { layOutPreview } from "@/lichess/preview-layout.js";
 import { isSlim, VIEW_HEIGHT } from "@/lichess/tiles.js";
 import { VIEWS } from "@/lichess/views/index.js";
+import CardAnnouncement from "@/postgame/components/CardAnnouncement.jsx";
 import PostgameCard from "@/postgame/components/PostgameCard.jsx";
 import useRatingRequest from "@/postgame/hooks/useRatingRequest.js";
 import Facts from "@/shared/components/Facts.jsx";
@@ -127,6 +128,7 @@ export default function LichessApp({ gameInfo, savedConnection, savedTab }) {
           />
         </div>
       )}
+      <CardAnnouncement card={card} />
     </section>
   );
 }

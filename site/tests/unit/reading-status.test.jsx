@@ -46,7 +46,7 @@ test("shows nothing when every game was read before", () => {
 test("says when Stockfish couldn't start", () => {
   renderInEnglish(show({ toRead: ["a"] }, "engine"));
 
-  expect(status()).toHaveTextContent(/^The engine couldn’t start$/);
+  expect(status()).toHaveTextContent(/^The engine couldn’t startThis browser may be too old/);
   expect(screen.queryByRole("progressbar")).toBeNull();
   expect(screen.queryByRole("button")).toBeNull();
 });

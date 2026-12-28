@@ -1,6 +1,6 @@
 import { locale, t } from "@/shared/i18n.js";
 
-const LONGEST_COUNTED_SECONDS = 90;
+export const LONGEST_COUNTED_SECONDS = 90;
 const atMostOneDecimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
 
 export const percent = (share) => `${Math.round(share * 100)}%`;

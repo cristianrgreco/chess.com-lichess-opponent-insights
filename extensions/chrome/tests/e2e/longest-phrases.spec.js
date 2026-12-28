@@ -193,7 +193,7 @@ const findTitlesUnderTheCross = (floating, cards) =>
         const range = document.createRange();
         range.selectNodeContents(heading);
         return Array.from(range.getClientRects()).some(
-          ({ right, top }) => right > cross.left - 4 && top < cross.bottom,
+          ({ right, top }) => right > cross.left - 8 && top < cross.bottom,
         );
       });
     },
@@ -359,7 +359,7 @@ for (const extensionLanguage of LANGUAGES) {
       await widenText(page, "lichess");
       await finishLichessGame(page, ANY_GAME);
       const panel = page.locator(".ca_lichess");
-      const outline = panel.locator(".ca_postgame[role='status']");
+      const outline = panel.locator(".ca_postgame--outline");
       await expect(outline).toBeVisible();
       const barTops = {};
 

@@ -103,7 +103,7 @@ test.describe("on Lichess", () => {
     await finishLichessGame(page, game);
 
     await expect(postgameTab(page)).toHaveAttribute("aria-selected", "true");
-    const outline = page.locator(".ca_postgame[role='status']");
+    const outline = page.locator(".ca_postgame--outline");
     await expect(outline).toContainText("Starting Stockfish");
     await expect.poll(() => serviceWorker.evaluate(() => typeof self.answerAnalysis)).toEqual("function");
     await serviceWorker.evaluate(() => {

@@ -11,6 +11,7 @@ import ResultsBoard from "@/chesscom/components/ResultsBoard.jsx";
 import StandsOut from "@/chesscom/components/StandsOut.jsx";
 import usePanelOpen from "@/chesscom/hooks/usePanelOpen.js";
 import usePostgameCard from "@/chesscom/hooks/usePostgameCard.js";
+import CardAnnouncement from "@/postgame/components/CardAnnouncement.jsx";
 import PostgameCard from "@/postgame/components/PostgameCard.jsx";
 import useRatingRequest from "@/postgame/hooks/useRatingRequest.js";
 import Facts from "@/shared/components/Facts.jsx";
@@ -74,6 +75,7 @@ export default function ChesscomApp({ gameInfo, savedOpen, saveOpen }) {
           <Insights summary={summary} gameInfo={gameInfo} replacesVisibleOutline={openWhileLoading} />
         )}
       </div>
+      <CardAnnouncement card={card} />
     </aside>
   );
 }

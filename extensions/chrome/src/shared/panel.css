@@ -32,6 +32,10 @@
   font-style: normal;
 }
 
+.ca_panel:focus {
+  outline: none;
+}
+
 .ca_square {
   display: inline-block;
   width: 10px;
@@ -262,7 +266,7 @@
   background: var(--ca-button-hover);
 }
 
-.ca_panel .ca_button:disabled {
+.ca_panel .ca_button[aria-disabled="true"] {
   opacity: 0.75;
   cursor: default;
 }

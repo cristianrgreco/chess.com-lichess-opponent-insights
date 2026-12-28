@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Arrow } from "@/components/Arrow.jsx";
 import { MoveText } from "@/components/MoveText.jsx";
+import { PassingButton } from "@/components/PassingButton.jsx";
 import { isFair, isMissedMate, isPlain, isRepeatedByYourMiss, isSmall, losingMove, toneOf } from "@/game/moments.js";
 import { useText } from "@/hooks/useText.js";
 import { describeMoment, describeOpening, describeSwing, moveName } from "@/text/describe.js";
@@ -60,9 +61,9 @@ export function Moments({ game, analysis, selected, revealed, onSelect, onTryAga
         {phase === "interrupted" && problem === "download" && (
           <p className="moments__note">
             <span>{t("problem_download")}</span>
-            <button type="button" className="button button--small" onClick={onTryAgain}>
+            <PassingButton className="button button--small" onClick={onTryAgain}>
               {t("tryRequestAgain")}
-            </button>
+            </PassingButton>
           </p>
         )}
         {small > 0 && (

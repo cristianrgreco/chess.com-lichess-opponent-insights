@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import { ISSUES_URL, POLICY_URL } from "@/config.js";
+import { focusOnArrival } from "@/focus.js";
 import { forgetLibrary } from "@/library/library.js";
 import { forgetEverything } from "@/storage/saved.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
@@ -37,7 +38,14 @@ export function PrivacyPage() {
         <section key={section}>
           <h2>{t(`privacy_${section}Title`)}</h2>
           <p>{t(`privacy_${section}Text`)}</p>
-          {section === "keeps" && (isForgotten ? <p role="status">{t("forgotten")}</p> : <Forget onForget={forget} />)}
+          {section === "keeps" &&
+            (isForgotten ? (
+              <p role="status" ref={focusOnArrival}>
+                {t("forgotten")}
+              </p>
+            ) : (
+              <Forget onForget={forget} />
+            ))}
           {section === "receives" && (
             <>
               <ul className="privacy__facts">
@@ -73,8 +81,6 @@ export function PrivacyPage() {
     </div>
   );
 }
-
-const focusOnArrival = (button) => button?.focus({ preventScroll: true });
 
 function Forget({ onForget }) {
   const { t } = useText();

@@ -1,3 +1,4 @@
+import PassingButton from "@/shared/components/PassingButton.jsx";
 import { t } from "@/shared/i18n.js";
 
 export default function LoadError({ site, onRetry }) {
@@ -7,9 +8,9 @@ export default function LoadError({ site, onRetry }) {
         <b>{t("loadFailed")}</b>
         <span>{t("siteBusy", site)}</span>
       </p>
-      <button type="button" className="ca_button" onClick={onRetry}>
+      <PassingButton className="ca_button" onClick={onRetry}>
         {t("tryAgain")}
-      </button>
+      </PassingButton>
     </div>
   );
 }

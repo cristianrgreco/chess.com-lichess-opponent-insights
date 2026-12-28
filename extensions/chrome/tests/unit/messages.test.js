@@ -98,7 +98,9 @@ describe("Russian grammar", () => {
 test("English keeps its decimal point", async () => {
   const { precisePercent, secondsPerMove } = await loadIn("en", "@/shared/format.js");
 
-  expect(precisePercent(0)).toEqual("0.0%");
+  expect(precisePercent(0)).toEqual("0%");
+  expect(precisePercent(0.0165)).toEqual("1.7%");
   expect(secondsPerMove(8)).toEqual("8s");
   expect(secondsPerMove(12.4)).toEqual("12s");
+  expect(secondsPerMove(125)).toEqual("2:05");
 });

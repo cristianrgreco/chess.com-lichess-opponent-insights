@@ -1,5 +1,5 @@
 import { createAnalyticsWithoutGames } from "../analytics.js";
-import { CHESSCOM_GAME_URL, expect, fact, readJson, setLichessAccessToken, test } from "./fixtures.js";
+import { CHESSCOM_GAME_URL, expect, fact, loadedPanel, readJson, setLichessAccessToken, test } from "./fixtures.js";
 import { openLichessGame } from "./games.js";
 
 const TABS = [
@@ -51,7 +51,9 @@ test("says so when there are no games on Chess.com", async ({ page, api }) => {
   await page.goto(CHESSCOM_GAME_URL);
 
   const panel = page.locator(".ca_chesscom");
-  await expect(panel.getByText("Нет недавних партий в блиц за белых")).toBeVisible();
+  await expect(loadedPanel(page, "chesscom")).toHaveAttribute("data-open", "false");
+  await panel.locator(".ca_chesscom__handle").click();
+  await expect(panel.getByText("Нет недавних партий в блиц за белых")).toBeInViewport();
   await expect(panel).toHaveScreenshot("chesscom-no-games.png");
 });
 

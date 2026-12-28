@@ -43,7 +43,7 @@ export default function PostgameCard({ card, site, stacks = "never", isShort = f
 function PostgameOutline({ isStacked }) {
   const progress = useAnalysisProgress();
   return (
-    <div className={`ca_postgame ca_postgame--outline ${isStacked ? "ca_postgame--stacked" : ""}`} role="status">
+    <div className={`ca_postgame ca_postgame--outline ${isStacked ? "ca_postgame--stacked" : ""}`}>
       <h2>{progress?.move ? t("postgameCheckingMove", progress.move) : t("postgameReading")}</h2>
       <div className="ca_postgame__body">
         <span className="ca_position ca_position--blank ca_shine" />

@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { focusOnArrival } from "@/focus.js";
 import { readVerdicts, saveVerdicts } from "@/storage/saved.js";
 import { useText } from "@/hooks/useText.js";
 import { LONGEST_NOTE, REASONS } from "@/usage/contract.js";
@@ -12,6 +13,8 @@ export function Feedback({ game, ply, kind, sentence }) {
   const [saved, setSaved] = useState(() => readVerdicts()[key] ?? null);
   const [draft, setDraft] = useState(null);
   const [hasFailed, setHasFailed] = useState(false);
+  const [hasAnswered, setHasAnswered] = useState(false);
+  const arrival = hasAnswered ? focusOnArrival : null;
 
   async function save({ isUseful, reasons, note = "" }) {
     const move = game.moves[ply]?.san ?? null;
@@ -21,13 +24,14 @@ export function Feedback({ game, ply, kind, sentence }) {
     setHasFailed(!isSent);
     if (!isSent) return;
     saveVerdicts({ ...readVerdicts(), [key]: entry });
-    setSaved(entry);
-    setDraft(null);
+    answer(entry);
   }
 
-  function cancel() {
-    setDraft(null);
+  function answer(next, nextDraft = null) {
+    setSaved(next);
+    setDraft(nextDraft);
     setHasFailed(false);
+    setHasAnswered(true);
   }
 
   const toggle = (reason) =>
@@ -40,9 +44,9 @@ export function Feedback({ game, ply, kind, sentence }) {
 
   if (saved && !draft) {
     return (
-      <div className="feedback" role="status">
+      <div key="saved" className="feedback" role="status" ref={arrival}>
         <span>{t(saved.isUseful ? "feedbackThanks" : "feedbackThanksNo")}</span>
-        <button type="button" className="button button--small" onClick={() => setSaved(null)}>
+        <button type="button" className="button button--small" onClick={() => answer(null)}>
           {t("feedbackChange")}
         </button>
       </div>
@@ -51,12 +55,12 @@ export function Feedback({ game, ply, kind, sentence }) {
 
   if (!draft) {
     return (
-      <div className="feedback" role="group" aria-label={t("feedbackQuestion")}>
+      <div key="question" className="feedback" role="group" aria-label={t("feedbackQuestion")} ref={arrival}>
         <span>{t("feedbackQuestion")}</span>
         <button type="button" className="button button--small" onClick={() => save({ isUseful: true, reasons: [] })}>
           {t("feedbackYes")}
         </button>
-        <button type="button" className="button button--small" onClick={() => setDraft({ reasons: [], note: "" })}>
+        <button type="button" className="button button--small" onClick={() => answer(saved, { reasons: [], note: "" })}>
           {t("feedbackNo")}
         </button>
         {hasFailed && <span role="alert">{t("feedbackFailed")}</span>}
@@ -67,6 +71,8 @@ export function Feedback({ game, ply, kind, sentence }) {
   return (
     <form
       className="feedback feedback--details"
+      aria-label={t("feedbackQuestion")}
+      ref={arrival}
       onSubmit={(event) => {
         event.preventDefault();
         save({ isUseful: false, reasons: draft.reasons, note: draft.note.trim() });
@@ -97,7 +103,7 @@ export function Feedback({ game, ply, kind, sentence }) {
       {hasFailed && <p role="alert">{t("feedbackFailed")}</p>}
       <div className="feedback__actions">
         <small>{t("feedbackLength", { length: draft.note.length, longest: LONGEST_NOTE })}</small>
-        <button type="button" className="button button--back" onClick={cancel}>
+        <button type="button" className="button button--back" onClick={() => answer(saved)}>
           {t("cancel")}
         </button>
         <button

@@ -1,8 +1,10 @@
 import { LEVELS } from "@insights/story.js";
 import {
   describeAdvice,
+  describeChance,
   describeDecision,
   describeHeadline,
+  describeOpponent,
   describeMoment,
   describeOpening,
   describeOutcome,
@@ -128,7 +130,7 @@ test.each([
 
   expect(describeHeadline(text, game, analysis)).toEqual(title);
   expect(describeDecision(text, game, analysis).sentences).toEqual([
-    `You had a 55% chance when the game ended on move ${move}.`,
+    `Your chances were 55% when the game ended on move ${move}.`,
     "Lichess has no record of how it ended.",
   ]);
   expect(describeDecision(text, { ...game, ending: "other" }, analysis).sentences).toHaveLength(1);
@@ -144,6 +146,26 @@ test.each([
   const story = { kind, turn: null, headline: { kind: headline, low: 5 } };
 
   expect(describeAdvice(createText("en"), { ...game, result }, { ...read, moments: [], story })).toMatch(advice);
+});
+
+test.each([
+  [70, "winning"],
+  [69, "better"],
+  [60, "better"],
+  [59, "even"],
+  [41, "even"],
+  [40, "worse"],
+  [31, "worse"],
+  [30, "losing"],
+])("calls a chance of %i in 100 %s, as the headlines do", (chance, word) => {
+  expect(describeChance(createText("en"), chance)).toEqual(word);
+});
+
+test("names an opponent without an account in each language", () => {
+  const game = { players: { opponent: { name: null, rating: null } } };
+
+  expect(describeOpponent(createText("en"), game)).toEqual("against an anonymous player");
+  expect(describeOpponent(createText("ru"), game)).toEqual("в партии с анонимом");
 });
 
 test("both languages have the same messages, with the same details", () => {
