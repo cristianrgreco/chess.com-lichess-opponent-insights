@@ -19,7 +19,7 @@ test("shows the board while an example's answers download on a slow line, and sa
   readExampleAnswers.mockReturnValue(answers.promise);
   vi.stubGlobal("Worker", vi.fn());
   const [example] = EXAMPLES;
-  window.history.replaceState(null, "", example.address.replace("#", "?lang=en#"));
+  window.history.replaceState(null, "", example.address);
 
   render(<App />);
   expect(await screen.findByRole("heading", { level: 1, name: "Reading your game" })).toBeVisible();
@@ -45,7 +45,7 @@ test("says that Stockfish downloads for an example whose answers didn't arrive",
   );
   vi.stubGlobal("fetch", () => new Promise(() => {}));
   const [example] = EXAMPLES;
-  window.history.replaceState(null, "", example.address.replace("#", "?lang=en#"));
+  window.history.replaceState(null, "", example.address);
 
   render(<App />);
   await screen.findByRole("heading", { level: 1, name: "Reading your game" });

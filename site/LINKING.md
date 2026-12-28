@@ -3,14 +3,14 @@
 Any app or website can open a finished game on [Chess Game Insights](https://chessgameinsights.com) with a link. There's no key, sign-up or request to make first: the page gets the game from Lichess or Chess.com in the player's browser, and explains it there.
 
 ```
-https://chessgameinsights.com/lichess/{id}?side={side}&ref={ref}&lang={lang}
-https://chessgameinsights.com/chesscom/{id}?as={as}&ref={ref}&lang={lang}
+https://chessgameinsights.com/lichess/{id}?side={side}&ref={ref}
+https://chessgameinsights.com/chesscom/{id}?as={as}&ref={ref}
 ```
 
 For example:
 
 - `https://chessgameinsights.com/lichess/abcd1234?side=white`
-- `https://chessgameinsights.com/lichess/abcd1234?side=black&lang=ru&ref=your-app`
+- `https://chessgameinsights.com/lichess/abcd1234?side=black&ref=your-app`
 - `https://chessgameinsights.com/chesscom/123456789?as=somebody&ref=your-app`
 
 ## Fields
@@ -21,7 +21,6 @@ For example:
 | `side` | Query | Required   | Ignored   | `white` or `black`, in lowercase: the player to explain the game to, who the page calls "you". Without it, or with anything else, the page has to guess.                                              |
 | `as`   | Query | Not needed | Required  | The Chess.com username of the player to explain the game to. Capitals don't matter. Chess.com only lists games by player, so the game can't be found without it.                                      |
 | `ref`  | Query | Optional   | Optional  | Your app's name, so that we know where players come from: 2 to 40 lowercase letters, digits or hyphens, but not `card` or `direct`. Anything else is ignored. It must name the app, never the player. |
-| `lang` | Query | Optional   | Optional  | `en` or `ru`. Without it, or with anything else, the page uses the language that the player chose before, or their browser's.                                                                         |
 
 Encode values as in any URL. Fields that aren't listed here are ignored or are for our own use, including everything after a `#`.
 
