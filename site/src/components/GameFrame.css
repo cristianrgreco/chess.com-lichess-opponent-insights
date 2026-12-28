@@ -10,6 +10,10 @@
   display: contents;
 }
 
+:where(.game__story > h1 ~ *, .game__rest > *) {
+  order: 4;
+}
+
 .game__story > h1 {
   order: 1;
 }

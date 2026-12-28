@@ -284,47 +284,6 @@
   "tooFewGames": {
     "message": "Too few games to spot a pattern."
   },
-  "onTilt": {
-    "message": "On tilt"
-  },
-  "outOfForm": {
-    "message": "Out of form"
-  },
-  "inForm": {
-    "message": "In form"
-  },
-  "lostInARow_one": {
-    "message": "lost the last $COUNT$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "lostInARow_other": {
-    "message": "lost the last $COUNT$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "wonInARow_one": {
-    "message": "won the last $COUNT$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "wonInARow_other": {
-    "message": "won the last $COUNT$",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "rarelyDraws": {
     "message": "Rarely draws"
   },
@@ -507,6 +466,12 @@
   },
   "howGamesEnd": {
     "message": "How games end"
+  },
+  "wins": {
+    "message": "wins"
+  },
+  "losses": {
+    "message": "losses"
   },
   "endingsOrder": {
     "message": "Share of wins, how the game ended, share of losses"

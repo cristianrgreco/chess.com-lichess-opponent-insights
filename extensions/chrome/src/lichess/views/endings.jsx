@@ -10,6 +10,7 @@ import {
   mergeIntoBar,
   SHORTEST_BAR,
 } from "@/lichess/tiles.js";
+import EndingsLegend from "@/shared/components/EndingsLegend.jsx";
 import { percent } from "@/shared/format.js";
 import { t, tCount } from "@/shared/i18n.js";
 import { ENDING_NAMES, pairEndings } from "@/shared/summary.js";
@@ -19,6 +20,7 @@ const ENDING_LABEL_WIDTH = 92;
 const ENDING_RATE_WIDTH = 36;
 const SLIM_ENDINGS_GAP = 8;
 const DRAWS_SQUARE = { x: 0, y: ENDINGS_HEIGHT + 11, width: 10, height: 10 };
+const LEGEND_WIDTH = 170;
 const BLANK_RATES_WIDTH = 56;
 const BLANK_DRAWS_WIDTH = 44;
 
@@ -80,14 +82,28 @@ function frameEndings(pairs, width) {
 }
 
 function OutlineLabels({ layout: { endings, labelLeft, labelWidth }, width }) {
-  return endings.map(({ key, label, top, barTop }) =>
-    isSlim(width) ? (
-      <RowLabel key={key} top={top} label={label} />
-    ) : (
-      <ViewText key={key} left={labelLeft} top={barTop - 1} width={labelWidth} align="center">
-        {label}
-      </ViewText>
-    ),
+  return (
+    <>
+      {endings.map(({ key, label, top, barTop }) =>
+        isSlim(width) ? (
+          <RowLabel key={key} top={top} label={label} />
+        ) : (
+          <ViewText key={key} left={labelLeft} top={barTop - 1} width={labelWidth} align="center">
+            {label}
+          </ViewText>
+        ),
+      )}
+      <Legend width={width} />
+    </>
+  );
+}
+
+function Legend({ width }) {
+  if (isSlim(width)) return null;
+  return (
+    <ViewText left={width - LEGEND_WIDTH} top={DRAWS_SQUARE.y - 2} width={LEGEND_WIDTH} align="right">
+      <EndingsLegend />
+    </ViewText>
   );
 }
 
@@ -120,6 +136,7 @@ function Labels({ layout, summary: { win, draw, lose }, width }) {
           {tCount("drawn", draw)}
         </ViewText>
       )}
+      <Legend width={width} />
     </>
   );
 }

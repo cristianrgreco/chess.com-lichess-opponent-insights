@@ -30,6 +30,7 @@ test("offers another try, beside the next position, when Stockfish can't be down
   await screen.findByRole("button", { name: /^a4\b/ });
   await press(/^a4\b/);
   await press(/^c2\b/);
+  expect(screen.getByRole("heading", { name: "Next time" }).closest(".card")).not.toBeNull();
   evaluate.mockRejectedValueOnce(new DownloadError("Failed to fetch"));
 
   await press("See what comes next");

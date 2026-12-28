@@ -7,25 +7,7 @@ const insightsFor = (analytics, gameType = "blitz") => findInsights(summarise(cr
 test("finds nothing with fewer than ten games", () => {
   const insights = insightsFor({ openings: [createOpening("Italian Game", { win: 9 })] });
 
-  expect(Object.values(insights)).toEqual([null, null, null, null, null]);
-});
-
-describe("form", () => {
-  test.each([
-    [{ currentWinningStreak: 0, currentLosingStreak: 4, tilt: true }, "On tilt", "lost the last 4"],
-    [{ currentWinningStreak: 0, currentLosingStreak: 2 }, "Out of form", "lost the last 2"],
-    [{ currentWinningStreak: 3, currentLosingStreak: 0 }, "In form", "won the last 3"],
-  ])("describes %o", (performance, text, detail) => {
-    expect(insightsFor({ performance }).form).toMatchObject({ text, detail });
-  });
-
-  test.each([
-    [{ currentWinningStreak: 2, currentLosingStreak: 0 }],
-    [{ currentWinningStreak: 0, currentLosingStreak: 1 }],
-    [{ currentWinningStreak: null, currentLosingStreak: null }],
-  ])("says nothing about %o", (performance) => {
-    expect(insightsFor({ performance }).form).toBeNull();
-  });
+  expect(Object.values(insights)).toEqual([null, null, null, null]);
 });
 
 describe("results", () => {

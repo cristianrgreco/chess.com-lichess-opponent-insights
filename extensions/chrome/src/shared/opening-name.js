@@ -8,6 +8,9 @@ const FAMILY_PATTERN = new RegExp(
 const CATCH_ALL_FAMILY_PATTERN = /^(?:Queens|Kings) Pawn (?:Opening|Game)$/;
 const NAMED_LINE_PATTERN = new RegExp(`(?:${FAMILY_WORDS}|Accepted|Declined)$`);
 const MOVES_PATTERN = /(?: with)?(?: \d|\.\.\.).*$/;
+const OWNERS = /\b(Alekhine|Anderssen|Bird|Bishop|From|King|Owen|Petrov|Queen)s\b/g;
+const PREFIXES = /\b(Anglo|Anti|Bogo|Neo|Nimzo|Pseudo|Semi) (?=[A-Z])/g;
+const SHARED_NAMES = /\b(Blackmar|Caro|Nimzowitsch|Richter) (Diemer|Kann|Larsen|Veresov)\b/g;
 const UNNAMED = new Set(["", "Undefined"]);
 
 export const familyKey = (family) =>
@@ -32,8 +35,10 @@ export function parseOpeningName(name) {
     return { family: t("unknownOpening"), line: null };
   }
   const { family, line } = splitOpeningName(name);
-  return { family: translatedFamilies.get(familyKey(family)) ?? family, line };
+  return { family: translatedFamilies.get(familyKey(family)) ?? punctuate(family), line: line && punctuate(line) };
 }
+
+const punctuate = (name) => name.replace(OWNERS, "$1's").replace(PREFIXES, "$1-").replace(SHARED_NAMES, "$1-$2");
 
 function splitOpeningName(name) {
   const nameWithoutMoves = name.replace(MOVES_PATTERN, "");

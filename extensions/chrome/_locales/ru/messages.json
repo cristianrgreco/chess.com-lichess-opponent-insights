@@ -338,63 +338,6 @@
   "tooFewGames": {
     "message": "Слишком мало партий для выводов."
   },
-  "onTilt": {
-    "message": "В тильте"
-  },
-  "outOfForm": {
-    "message": "Не в форме"
-  },
-  "inForm": {
-    "message": "В форме"
-  },
-  "lostInARow_one": {
-    "message": "$COUNT$ поражение подряд",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "lostInARow_few": {
-    "message": "$COUNT$ поражения подряд",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "lostInARow_many": {
-    "message": "$COUNT$ поражений подряд",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "wonInARow_one": {
-    "message": "$COUNT$ победа подряд",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "wonInARow_few": {
-    "message": "$COUNT$ победы подряд",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
-  "wonInARow_many": {
-    "message": "$COUNT$ побед подряд",
-    "placeholders": {
-      "count": {
-        "content": "$1"
-      }
-    }
-  },
   "rarelyDraws": {
     "message": "Редко играет вничью"
   },
@@ -618,6 +561,12 @@
   },
   "howGamesEnd": {
     "message": "Как заканчиваются партии"
+  },
+  "wins": {
+    "message": "победы"
+  },
+  "losses": {
+    "message": "поражения"
   },
   "endingsOrder": {
     "message": "Доля побед, чем закончилась партия, доля поражений"

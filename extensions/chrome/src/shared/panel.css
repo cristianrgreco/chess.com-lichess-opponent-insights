@@ -103,6 +103,18 @@
   line-height: 1.35;
 }
 
+.ca_panel .ca_endings_legend {
+  display: inline-flex;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.ca_panel .ca_endings_legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .ca_panel .ca_streak {
   margin-top: 8px;
   color: var(--ca-ink);
