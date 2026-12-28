@@ -35,16 +35,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("sends a player without a username from the list of games to the home page, in the same language", () => {
-  open("/games?lang=ru");
+test("sends a player without a username from the list of games to the home page", () => {
+  open("/games?result=lost");
 
-  expect(address()).toEqual("/?lang=ru");
-  expect(screen.getByLabelText("Имя на Chess.com")).toBeVisible();
+  expect(address()).toEqual("/");
+  expect(screen.getByLabelText("Chess.com username")).toBeVisible();
   expect(countUse.mock.calls).toEqual([["openHome"]]);
 });
 
 test("opens the list once a username is given, without a link to the page it's on", () => {
-  open("/games?lang=en");
+  open("/games");
   fireEvent.change(screen.getByLabelText("Chess.com username"), { target: { value: "somebody" } });
   fireEvent.click(screen.getByRole("button", { name: "Show my games" }));
 
@@ -53,21 +53,31 @@ test("opens the list once a username is given, without a link to the page it's o
   expect(screen.queryByRole("link", { name: "Your games" })).toBeNull();
 });
 
-test("changes the language on a link that names one, and keeps the rest of the address", () => {
-  open("/lichess/abcd1234?side=black&lang=ru&ref=your-app#moves");
+test("keeps the language that the player switches to on the next page, and leaves the address as it was", () => {
+  vi.spyOn(navigator, "languages", "get").mockReturnValue(["en-GB", "ru"]);
+  open("/lichess/abcd1234?side=black&ref=your-app#moves");
 
-  fireEvent.click(screen.getByRole("button", { name: "English" }));
-
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Reading your game");
+  fireEvent.click(screen.getByRole("button", { name: "Русский" }));
+  expect(document.documentElement).toHaveAttribute("lang", "ru");
   expect(address() + window.location.hash).toEqual("/lichess/abcd1234?side=black&ref=your-app#moves");
-  expect(readLanguage()).toEqual("en");
+  expect(readLanguage()).toEqual("ru");
+
+  fireEvent.click(screen.getByRole("link", { name: "О сайте" }));
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("О сайте");
+  expect(screen.getByRole("button", { name: "English" })).toBeVisible();
+});
+
+test("takes the language from the browser, and never from a link", () => {
+  open("/about?lang=ru");
+
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("About");
 });
 
 test("keeps a player whose username it knows on the list, and links to it from other pages", () => {
   savePlayers({ lichess: "somebody" });
-  open("/games?lang=en");
-  expect(address()).toEqual("/games?lang=en");
+  open("/games?result=lost");
+  expect(address()).toEqual("/games?result=lost");
 
   fireEvent.click(screen.getByRole("link", { name: "About" }));
-  expect(screen.getByRole("link", { name: "Your games" })).toHaveAttribute("href", "/games?lang=en");
+  expect(screen.getByRole("link", { name: "Your games" })).toHaveAttribute("href", "/games?result=lost");
 });
