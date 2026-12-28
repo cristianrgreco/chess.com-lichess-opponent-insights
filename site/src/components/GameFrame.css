@@ -10,7 +10,7 @@
   display: contents;
 }
 
-:where(.game__story > *, .game__rest > *) {
+:where(.game__story > h1 ~ *, .game__rest > *) {
   order: 4;
 }
 

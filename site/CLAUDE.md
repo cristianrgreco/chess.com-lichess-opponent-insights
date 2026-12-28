@@ -114,7 +114,7 @@ The user found this column cluttered (28 December 2026), so everything under the
 - The moves are folded, because they took about a third of the column. On a phone, they kept the next game 700 to 1,550px further down.
 - The heading is "Time spent", not "Clock": "You 1:31" under "Clock" reads as the time left, which is what stands beside the board.
 - A button that folds a section is right beside its heading. At the end of the line, it was up to 490px away.
-- `GameFrame.css` places each part with `order`, because the board stands between them on a phone. A part without one goes under the card. Before that was the default, it went above the title: the replay page's "Next time" was there from the start, and the tests only checked that it was visible.
+- `GameFrame.css` places each part with `order`, because the board stands between them on a phone. A part after the title without one goes under the card. Before that was the default, it went above the title: the replay page's "Next time" was there from the start, and the tests only checked that it was visible.
 
 ## Phones
 

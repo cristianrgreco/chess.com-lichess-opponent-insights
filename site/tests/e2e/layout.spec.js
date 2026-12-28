@@ -116,6 +116,23 @@ test("on a phone, keeps the board in view as the card changes it, or the text wh
   await expect(heading(page)).toBeInViewport({ ratio: 1 });
 });
 
+test("keeps the line about the game above its title, while the game is read and after", async ({ page }) => {
+  const start = await holdEngine(page);
+  await page.goto(addressOf(gameCalled("chesscom-031")));
+  const line = page.locator(".game-line");
+  const isAboveTheTitle = async (width) => {
+    await page.setViewportSize({ width, height: 800 });
+    const [text, title] = [await line.boundingBox(), await page.locator("h1").boundingBox()];
+    return text.y + text.height <= title.y;
+  };
+
+  await expect(page.getByText("Move 1 of 20")).toBeVisible();
+  for (const width of [390, 1280]) expect(await isAboveTheTitle(width), `while reading, at ${width}`).toBe(true);
+  start();
+  await isExplained(page);
+  for (const width of [390, 1280]) expect(await isAboveTheTitle(width), `after, at ${width}`).toBe(true);
+});
+
 test("keeps every move on one line in the list", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-062")));
   await showMoves(page);
