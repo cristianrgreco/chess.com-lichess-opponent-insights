@@ -31,6 +31,7 @@ test("says which games are being read and which are waiting, with the progress i
   await expect(rows(page).getByText("Analysing…")).not.toHaveCount(0);
   await expect(rows(page).getByText("Waiting", { exact: true })).not.toHaveCount(0);
   await expect(status(page)).toContainText("0 of 6 games analysed");
+  await page.getByRole("link", { name: "Privacy" }).click({ trial: true });
   release();
   await everythingRead(page);
   await expect(page.locator(".game-row__status")).toHaveCount(0);

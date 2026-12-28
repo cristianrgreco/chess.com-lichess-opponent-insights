@@ -134,6 +134,10 @@ So give text an element of its own when it changes, comes or goes, or when somet
 
 The website is meant to work from Chrome 109, the last one for Windows 7 and 8, Firefox 115 and Safari 16.4. The build only translates syntax, so an API that those lack leaves the page blank or broken. Check the support of a newer API before using it. If it's missing there, use something older or import it from core-js in `src/polyfills.js`, one module at a time: detecting them automatically (`@vitejs/plugin-legacy`) added 49 KB, against 6 KB for the three we need.
 
+## Browsers that block all cookies
+
+They also refuse `localStorage`, IndexedDB and `navigator.locks`, by throwing. So `browser-storage.js` keeps what it can't save until the page is loaded again, and the games are read without the lock that keeps two tabs apart. Before both, "Show my games" did nothing and the list said that the engine couldn't start. `blockStorage` in the unit tests refuses storage in the same way, but only a browser shows what else gets refused. To try it, write `{"profile":{"default_content_setting_values":{"cookies":2}}}` to `Default/Preferences` in an empty folder, and open that with Playwright's `launchPersistentContext` and `channel: "chromium"`. The headless shell that the tests use ignores it.
+
 ## Styles
 
 - A component's styles sit beside it, and it imports them last. Shared ones are in `src/styles`.

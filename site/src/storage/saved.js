@@ -119,7 +119,11 @@ export const saveBoards = (boards) => lasting.saveJson(BOARDS, boards);
 export async function forgetEverything() {
   lasting.clear();
   passing.clear();
-  await toPromise(indexedDB.deleteDatabase(DATABASE)).catch((err) => console.log("Couldn't clear the storage", err));
+  try {
+    await toPromise(indexedDB.deleteDatabase(DATABASE));
+  } catch (err) {
+    console.log("Couldn't clear the storage", err);
+  }
 }
 
 const VERDICTS = "verdicts";

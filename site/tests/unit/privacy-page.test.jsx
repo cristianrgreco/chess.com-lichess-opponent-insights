@@ -1,13 +1,15 @@
 import { fireEvent, screen } from "@testing-library/react";
 import { PrivacyPage } from "@/pages/PrivacyPage.jsx";
+import { lasting } from "@/storage/browser-storage.js";
 import { readPlayers, savePlayers } from "@/storage/saved.js";
+import { blockStorage } from "./support/block-storage.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 
 const button = (name) => screen.getByRole("button", { name });
 const press = (name) => fireEvent.click(button(name));
 
 beforeEach(() => {
-  localStorage.clear();
+  lasting.clear();
   savePlayers({ chesscom: "somebody" });
   vi.stubGlobal("indexedDB", {
     deleteDatabase() {
@@ -18,13 +20,28 @@ beforeEach(() => {
   });
   renderInEnglish(<PrivacyPage />);
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 test("asks once more before it forgets everything", async () => {
   press("Forget everything on this device");
   expect(screen.getByRole("group", { name: /can’t be undone/ })).toBeVisible();
   expect(readPlayers()).toEqual({ chesscom: "somebody" });
 
+  press("Forget everything");
+
+  expect(await screen.findByText(/This browser has forgotten/)).toBeVisible();
+  expect(readPlayers()).toEqual({});
+});
+
+test("forgets what a browser without storage only knew for now", async () => {
+  blockStorage();
+  savePlayers({ lichess: "somebody" });
+  expect(readPlayers()).toEqual({ lichess: "somebody" });
+
+  press("Forget everything on this device");
   press("Forget everything");
 
   expect(await screen.findByText(/This browser has forgotten/)).toBeVisible();

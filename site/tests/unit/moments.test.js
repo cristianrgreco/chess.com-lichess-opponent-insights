@@ -197,7 +197,7 @@ test("says where a pawn promoted, whatever the reason was", async () => {
   const [move] = movesFrom(fen, "e7");
   const view = { ...startPuzzle(quiz), mode: "try", attempt: { move, status: "judged", isGood: true, isOnLine: true } };
 
-  const { sentences } = describeCard(createText("en"), game, analysis, { view, moment: { reason }, quiz });
+  const { sentences } = describeCard(createText("en"), game, analysis, { view, moment: { ply: 0, reason }, quiz });
 
   expect(sentences).toEqual(["Your pawn promoted on e8."]);
 });

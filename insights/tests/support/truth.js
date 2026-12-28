@@ -18,12 +18,15 @@ export function checkHeadline(game, { story, chances }) {
   const isOnTime = game.ending === "time";
   const isUnexplained = ["other", "unknown"].includes(game.ending);
   const isOutForGood = turn === null || chances.slice(turn + 1).every((chance) => chance > 20);
+  const isWinning = (chance) => chance >= 80;
+  const sinceWinning = chances.slice(chances.findIndex(isWinning) + 1);
+  const isWinningAgain = sinceWinning.slice(sinceWinning.findIndex((chance) => chance < 60) + 1).some(isWinning);
   const claims = {
     aheadThenLost:
       isLost && story.isFinal && before >= 70 && untilTurn.filter((chance) => chance >= 70).length >= headline.moves,
     aheadThenLevel: isLost && before >= 70 && after >= 40 && later.some((chance) => chance >= 40),
     winningUntil: isLost && before >= 70 && after < before && chances[turn - 2] >= 60 && chances[turn - 4] >= 60,
-    winningTwice: !isWon && peak >= 80 && chances.some((chance, ply) => chance < 60 && ply > chances.indexOf(peak) - 1),
+    winningTwice: !isWon && isWinningAgain,
     winUntil: isDrawn && before >= 58 && after < before && chances[turn - 2] >= 60,
     doingWellUntil: !isWon && before >= 58 && after < before,
     levelUntil: isLost && untilTurn.every((chance) => chance > 30 && chance < 70),

@@ -1,7 +1,7 @@
-const reachable = (find) => ({
+const reachable = (find, unsaved = new Map()) => ({
   get(key) {
     try {
-      return find().getItem(key);
+      return unsaved.get(key) ?? find().getItem(key);
     } catch {
       return null;
     }
@@ -9,7 +9,9 @@ const reachable = (find) => ({
   set(key, value) {
     try {
       find().setItem(key, value);
+      unsaved.delete(key);
     } catch (err) {
+      unsaved.set(key, String(value));
       console.log("Couldn't save in the browser", err);
     }
   },
@@ -24,6 +26,7 @@ const reachable = (find) => ({
     this.set(key, JSON.stringify(value));
   },
   clear() {
+    unsaved.clear();
     try {
       find().clear();
     } catch (err) {
