@@ -4,16 +4,19 @@ import { fetchFromUpstream, timeouts } from "../upstream.js";
 import { PLATFORM, playerColour, playerUrl } from "./utils.js";
 import { fetchGames } from "./fetch-games.js";
 import { ENDING_CODES, parseAccuracy, parseGame } from "./parse-game.js";
-import { parsePerformance } from "./parse-performance.js";
+import { countRatedGames, parsePerformance } from "./parse-performance.js";
 import { parsePuzzleRating } from "./parse-puzzle-rating.js";
 import { parseStreak } from "./parse-streak.js";
 
+const UNKNOWN_STATS = {};
+
 export async function fetchAnalytics(username, gameType, colour) {
   const stats = await fetchStats(username);
-  const archived = await fetchGames(NUMBER_OF_GAMES, username, gameType, colour);
+  const performance = stats[`chess_${gameType}`];
+  const numberOfRatedGames = stats === UNKNOWN_STATS ? Infinity : countRatedGames(performance);
+  const archived = await fetchGames(NUMBER_OF_GAMES, username, gameType, colour, numberOfRatedGames);
   const games = archived.games.map((game) => parseGame(game, colour));
   const accuracies = archived.gamesInBothColours.map((game) => parseAccuracy(game, playerColour(game, username)));
-  const performance = stats[`chess_${gameType}`];
   const lastPlayed = gameType === "daily" ? undefined : performance?.last?.date;
 
   return {
@@ -32,6 +35,6 @@ async function fetchStats(username) {
     return await (await fetchFromUpstream(PLATFORM, url, { timeoutMs: timeouts.chesscomStatsMs })).json();
   } catch (err) {
     console.log(`Continuing without ${url}: ${err.message}`);
-    return {};
+    return UNKNOWN_STATS;
   }
 }

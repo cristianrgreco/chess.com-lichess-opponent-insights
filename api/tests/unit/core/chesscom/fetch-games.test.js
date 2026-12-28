@@ -1,5 +1,5 @@
 import nock from "nock";
-import { fetchGames, MAX_ARCHIVES } from "@/core/chesscom/fetch-games.js";
+import { ARCHIVES_BEFORE_SETTLING, ENOUGH_GAMES, fetchGames, MAX_ARCHIVES } from "@/core/chesscom/fetch-games.js";
 import { timeouts, UpstreamError } from "@/core/upstream.js";
 import { builtSecondsAgo, createGame } from "../../../support/chesscom.js";
 import { stallFetch } from "../../../support/stall-fetch.js";
@@ -45,7 +45,7 @@ test("should fetch archives newest first until X games are found, returning game
   const { games, gamesBeforeGap } = await fetchGames(3, "opponent", "blitz", "white");
 
   expect(games.map((aGame) => aGame.end_time)).toEqual([6, 5, 4]);
-  expect(gamesBeforeGap).toEqual(Infinity);
+  expect(gamesBeforeGap).toEqual(4);
 });
 
 test("should fetch all archives if there are fewer than X games", async () => {
@@ -152,6 +152,54 @@ test("should only look at the most recent archives", async () => {
 
   expect(games.map((aGame) => aGame.end_time)).toEqual(months.slice(1).reverse());
   expect(gamesBeforeGap).toEqual(Infinity);
+});
+
+describe("when older months would add little", () => {
+  const NEWEST = 12;
+  const gamesOf = (month, count, options) =>
+    Array.from({ length: count }, (_, i) => game(month * 1000 + i, { result: i % 2 ? "win" : "resigned", ...options }));
+
+  function mockMonths(...months) {
+    chesscom.get(ARCHIVES).reply(200, { archives: [7, 8, 9, 10, 11, NEWEST].map(archive) });
+    for (const [i, games] of months.entries()) {
+      chesscom.get(`/pub/player/opponent/games/2024/${NEWEST - i}`).reply(200, { games });
+    }
+  }
+
+  test("should settle for fewer games from the third month", async () => {
+    mockMonths(gamesOf(12, ENOUGH_GAMES), gamesOf(11, 1), gamesOf(10, 1));
+
+    expect(await gamesFrom(64, "opponent", "blitz", "white")).toHaveLength(ENOUGH_GAMES + 2);
+    expect(ARCHIVES_BEFORE_SETTLING).toEqual(3);
+  });
+
+  test("should read on after the third month until there are enough games of the colour", async () => {
+    mockMonths(gamesOf(12, ENOUGH_GAMES - 2), gamesOf(11, 1), gamesOf(10, 30, { colour: "black" }), [], gamesOf(8, 1));
+
+    expect(await gamesFrom(64, "opponent", "blitz", "white")).toHaveLength(ENOUGH_GAMES);
+  });
+
+  test("should stop once it has every rated game of the player, in either colour", async () => {
+    mockMonths([...gamesOf(12, 2), ...gamesOf(12, 3, { rated: false })], gamesOf(11, 2, { colour: "black" }));
+
+    const { games, gamesInBothColours } = await fetchGames(64, "opponent", "blitz", "white", 4);
+
+    expect(games).toHaveLength(5);
+    expect(gamesInBothColours).toHaveLength(7);
+  });
+
+  test("should stop after the newest month for a player without rated games", async () => {
+    mockMonths(gamesOf(12, 1, { rated: false }));
+
+    expect(await fetchGames(64, "opponent", "blitz", "white", 0)).toMatchObject({ gamesBeforeGap: 1 });
+  });
+
+  test("should know that a streak is whole when no month is left to read", async () => {
+    chesscom.get(ARCHIVES).reply(200, { archives: [archive(12)] });
+    chesscom.get("/pub/player/opponent/games/2024/12").reply(200, { games: gamesOf(12, 2) });
+
+    expect(await fetchGames(64, "opponent", "blitz", "white", 2)).toMatchObject({ gamesBeforeGap: Infinity });
+  });
 });
 
 describe("when Chess.com answers with a month that it built earlier", () => {

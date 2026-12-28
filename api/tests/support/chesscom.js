@@ -27,11 +27,18 @@ export function mockChesscomPlayer({ hasStats = true, missingMonths = [] } = {})
   return chesscom;
 }
 
-export function mockChesscomGames(games, stats = {}, secondsOld = 0) {
+export function mockChesscomGames(games, stats, secondsOld) {
+  return mockChesscomMonths({ "2026/01": games }, stats, secondsOld);
+}
+
+export function mockChesscomMonths(months, stats = {}, secondsOld = 0) {
   const chesscom = nock(PLAYER_URL).defaultReplyHeaders(builtSecondsAgo(secondsOld));
   chesscom.get("/stats").reply(200, stats);
-  chesscom.get("/games/archives").reply(200, { archives: [`${PLAYER_URL}/games/2026/01`] });
-  chesscom.get("/games/2026/01").reply(200, { games });
+  const newestLast = Object.keys(months).sort();
+  chesscom.get("/games/archives").reply(200, { archives: newestLast.map((month) => `${PLAYER_URL}/games/${month}`) });
+  for (const month of newestLast) {
+    chesscom.get(`/games/${month}`).reply(200, { games: months[month] });
+  }
   return chesscom;
 }
 
@@ -54,10 +61,12 @@ export function createGame({
   timeControl = "300",
   username = "opponent",
   accuracies,
+  rated = true,
 } = {}) {
   return {
     time_class: gameType,
     time_control: timeControl,
+    rated,
     rules,
     [flipColour(colour)]: {
       rating: 1240,
