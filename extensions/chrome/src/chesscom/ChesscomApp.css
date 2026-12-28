@@ -394,10 +394,11 @@
 
 .ca_chesscom .ca_endings__heading {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
   margin: 0;
   font-size: 12px;
+  line-height: 1.3;
 }
 
 .ca_endings__ending {

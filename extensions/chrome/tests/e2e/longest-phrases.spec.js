@@ -24,7 +24,7 @@ import {
 import { findMisplacedText } from "./measure.js";
 
 const LONG_OPENING_NAME = "Nimzo Indian Defense Reshevsky Variation";
-const LONG_OPENING_LABELS = { en: "Nimzo Indian", ru: "Защита Нимцовича" };
+const LONG_OPENING_LABELS = { en: "Nimzo-Indian", ru: "Защита Нимцовича" };
 const LICHESS_WIDE_COLUMNS = [345, 350];
 const NARROWEST_COMMON_COLUMN = 250;
 const LICHESS_COLUMN_WIDTHS = [212, 218, NARROWEST_COMMON_COLUMN, 274, 307, 340, ...LICHESS_WIDE_COLUMNS];
