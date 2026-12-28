@@ -13,6 +13,15 @@ import {
 
 const READ = [...LISTED, "chesscom-061", "chesscom-000", "chesscom-033"];
 
+async function showGamesOnPhone(page) {
+  await page.setViewportSize({ width: 390, height: 664 });
+  await rememberPlayer(page, { chesscom: "somebody", lichess: "somebody" });
+  await showChesscomGames(page, READ);
+  await page.route("https://lichess.org/**", (route) => route.fulfill(json("")));
+  await page.goto("/games");
+  await everythingRead(page);
+}
+
 const overflowing = (page) =>
   page.evaluate(() =>
     [document.documentElement, ...document.querySelectorAll("main *")]
@@ -76,15 +85,8 @@ for (const { lang, locale, looked } of [
       });
     }
 
-    test("shows a game on the first screen of a phone, with every headline whole", async ({ page }) => {
-      await page.setViewportSize({ width: 390, height: 664 });
-      await rememberPlayer(page, { chesscom: "somebody", lichess: "somebody" });
-      await showChesscomGames(page, READ);
-      await page.route("https://lichess.org/**", (route) => route.fulfill(json("")));
-      await page.goto("/games");
-      await everythingRead(page);
-
-      await expect(rows(page).first().locator(".game-row__text > b")).toBeInViewport({ ratio: 0.5 });
+    test("shows every headline whole in the list of games on a phone", async ({ page }) => {
+      await showGamesOnPhone(page);
       expect(await tooWide(rows(page).locator(".game-row__text > *"))).toEqual([]);
     });
 
@@ -300,6 +302,11 @@ test("keeps every game in its place while the games are read", async ({ page }) 
 
   const moved = [await topOf(1280), await topOf(390)].map((top, i) => Math.abs(top - before[i]));
   expect(Math.max(...moved)).toBeLessThanOrEqual(24);
+});
+
+test("shows a game on the first screen of a phone", async ({ page }) => {
+  await showGamesOnPhone(page);
+  await expect(rows(page).first().locator(".game-row__text > b")).toBeInViewport({ ratio: 0.5 });
 });
 
 test("fits opponents with long names", async ({ page }) => {

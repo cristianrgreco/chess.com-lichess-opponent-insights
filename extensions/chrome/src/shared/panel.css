@@ -179,7 +179,8 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 10px;
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 1px;
   font-size: 11px;
 }
 
@@ -191,7 +192,8 @@
 }
 
 .ca_variations__variation span {
-  overflow: hidden;
+  overflow: clip;
+  overflow-clip-margin: 1px;
   text-overflow: ellipsis;
 }
 

@@ -5,7 +5,7 @@ import { LEVELS } from "@insights/story.js";
 import { adviceOf, storyAdviceOf } from "../game/advice.js";
 import { howItTurned, isFair, isFound, missesSomething, slipBehindSuccess } from "../game/moments.js";
 import { REASONS } from "../game/reasons.js";
-import { keepMovesWhole, sentenceCase } from "./index.js";
+import { keepWhole, sentenceCase } from "./index.js";
 
 const OPENING_PLIES = 20;
 const SHORTEST_WITH_OPENING = 26;
@@ -22,7 +22,7 @@ const formatMinutes = (seconds) => {
 };
 export const formatTimeControl = ({ initial, increment }) => `${formatMinutes(initial)}+${increment}`;
 export const siteName = (site) => (site === "lichess" ? "Lichess" : "Chess.com");
-export const nameMove = (ply, san) => keepMovesWhole(notation(ply, san));
+export const nameMove = (ply, san) => keepWhole(notation(ply, san));
 export const moveName = (game, ply) => nameMove(ply, game.moves[ply].san);
 const round = Math.round;
 const isPlain = (level) => level === LEVELS.plain;

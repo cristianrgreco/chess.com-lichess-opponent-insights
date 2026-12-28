@@ -754,7 +754,7 @@
     "message": "Вы не заметили мат"
   },
   "hookMissedMateText": {
-    "message": "На $NUMBER$-м ходу был мат в один ход, а вы сыграли $MOVE$. Найдёте его?",
+    "message": "На $NUMBER$-\u2060м ходу был мат в один ход, а вы сыграли $MOVE$. Найдёте его?",
     "placeholders": {
       "number": {
         "content": "$1"
@@ -771,7 +771,7 @@
     "message": "Соперник не заметил мат"
   },
   "hookTheyMissedMateText": {
-    "message": "На $NUMBER$-м ходу у соперника был мат в один ход, но он сыграл $MOVE$.",
+    "message": "На $NUMBER$-\u2060м ходу у соперника был мат в один ход, но он сыграл $MOVE$.",
     "placeholders": {
       "number": {
         "content": "$1"
@@ -793,7 +793,7 @@
     }
   },
   "hookMissedPieceText": {
-    "message": "На $NUMBER$-м ходу это можно было сделать $BY$. Вы сыграли $MOVE$.",
+    "message": "На $NUMBER$-\u2060м ходу это можно было сделать $BY$. Вы сыграли $MOVE$.",
     "placeholders": {
       "number": {
         "content": "$1"
@@ -818,7 +818,7 @@
     }
   },
   "hookTheyMissedPieceText": {
-    "message": "На $NUMBER$-м ходу это можно было сделать $BY$. Соперник сыграл $MOVE$.",
+    "message": "На $NUMBER$-\u2060м ходу это можно было сделать $BY$. Соперник сыграл $MOVE$.",
     "placeholders": {
       "number": {
         "content": "$1"
@@ -963,7 +963,7 @@
     "message": "Переломный момент"
   },
   "hookLongThinkTitle_one": {
-    "message": "$COUNT$ секунда на $NUMBER$-й ход",
+    "message": "$COUNT$ секунда на $NUMBER$-\u2060й ход",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -974,7 +974,7 @@
     }
   },
   "hookLongThinkTitle_few": {
-    "message": "$COUNT$ секунды на $NUMBER$-й ход",
+    "message": "$COUNT$ секунды на $NUMBER$-\u2060й ход",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -985,7 +985,7 @@
     }
   },
   "hookLongThinkTitle_many": {
-    "message": "$COUNT$ секунд на $NUMBER$-й ход",
+    "message": "$COUNT$ секунд на $NUMBER$-\u2060й ход",
     "placeholders": {
       "count": {
         "content": "$1"
@@ -996,7 +996,7 @@
     }
   },
   "hookLongThinkClockTitle": {
-    "message": "$TIME$ на $NUMBER$-й ход",
+    "message": "$TIME$ на $NUMBER$-\u2060й ход",
     "placeholders": {
       "time": {
         "content": "$1"
@@ -1042,7 +1042,7 @@
     }
   },
   "hookOverHalfOfClockText": {
-    "message": "$NUMBER$-й ход занял больше половины вашего времени. Не зря ли?",
+    "message": "$NUMBER$-\u2060й ход занял больше половины вашего времени. Не зря ли?",
     "placeholders": {
       "number": {
         "content": "$1"
@@ -1050,7 +1050,7 @@
     }
   },
   "hookHalfOfClockText": {
-    "message": "$NUMBER$-й ход занял половину вашего времени. Не зря ли?",
+    "message": "$NUMBER$-\u2060й ход занял половину вашего времени. Не зря ли?",
     "placeholders": {
       "number": {
         "content": "$1"
@@ -1058,7 +1058,7 @@
     }
   },
   "hookThirdOfClockText": {
-    "message": "$NUMBER$-й ход занял треть вашего времени. Не зря ли?",
+    "message": "$NUMBER$-\u2060й ход занял треть вашего времени. Не зря ли?",
     "placeholders": {
       "number": {
         "content": "$1"
@@ -1108,7 +1108,7 @@
     "message": "Ваш лучший шанс"
   },
   "hookMovesAndClocksText": {
-    "message": "Конец на $NUMBER$-м ходу. На ваших часах $YOURS$, у соперника $THEIRS$.",
+    "message": "Конец на $NUMBER$-\u2060м ходу. На ваших часах $YOURS$, у соперника $THEIRS$.",
     "placeholders": {
       "number": {
         "content": "$1"
@@ -1122,7 +1122,7 @@
     }
   },
   "hookMovesText": {
-    "message": "Конец на $NUMBER$-м ходу.",
+    "message": "Конец на $NUMBER$-\u2060м ходу.",
     "placeholders": {
       "number": {
         "content": "$1"

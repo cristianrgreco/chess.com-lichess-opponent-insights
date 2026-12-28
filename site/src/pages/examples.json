@@ -52,7 +52,7 @@
     "isFlipped": false,
     "headline": {
       "en": "Your chance came on move 9",
-      "ru": "Ваш шанс был на 9-м ходу"
+      "ru": "Ваш шанс был на 9-⁠м ходу"
     },
     "outcome": "row_lost_time",
     "uci": "d1a4",

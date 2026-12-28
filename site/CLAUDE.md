@@ -123,7 +123,7 @@ The board is above the card, and both rarely fit. Whatever changes the board fro
 
 On a phone held sideways, from 600px wide, the board and the card stand side by side as on a computer, with the board as tall as the screen allows (`GameFrame.css`). A sideways screen too narrow for that shows the card rather than the end of the board (`fitsAboveCard`).
 
-- On the first screen of the games page, a player has to see a game. So the title and the form share a line, and the filters have no labels above them: the first option of each says what it filters.
+- On the first screen of the games page, a player has to see a game. So the title and the form share a line, and the filters have no labels above them: the first option of each says what it filters. Only English is tested for this, because Russian uses each device's own font (`system-ui`), and CI's is much wider than a phone's.
 - Titles of games wrap to two lines rather than being cut. A phone cuts about a third of them otherwise, in Russian more.
 
 ## The board and its buttons
