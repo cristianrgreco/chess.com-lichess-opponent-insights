@@ -17,18 +17,19 @@ function openDatabase() {
 }
 
 async function withStore(mode, run) {
+  let database;
   try {
-    const database = await openDatabase();
-    const result = await run(database.transaction(STORE, mode).objectStore(STORE));
-    database.close();
-    return result;
+    database = await openDatabase();
+    return await run(database.transaction(STORE, mode).objectStore(STORE));
   } catch (err) {
     console.log("Couldn't use the browser's storage", err);
     return undefined;
+  } finally {
+    database?.close();
   }
 }
 
-const ANALYSIS_VERSION = 5;
+const ANALYSIS_VERSION = 6;
 const ANSWERS_VERSION = 3;
 const LIST_VERSION = 2;
 const HASH_SIZE = 2 ** 32;

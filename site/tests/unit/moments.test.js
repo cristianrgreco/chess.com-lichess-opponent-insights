@@ -1,8 +1,11 @@
 import { Chess } from "chess.js";
-import { bestLineOf, replyLineOf } from "@/game/lines.js";
-import { arrowOf, openingMoment, turnOf } from "@/game/moments.js";
-import { expectedMove, isPlayedOut, judge, judgeOnLine, movesFrom, playAnswer } from "@/game/puzzle.js";
+import { findTemptingCapture } from "@insights/missed.js";
+import { bestLineOf, findObjection, replyLineOf } from "@/game/lines.js";
+import { arrowOf, losingMove, openingMoment, turnOf } from "@/game/moments.js";
+import { expectedMove, isPlayedOut, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
 import { isAllLearned, mateQuiz, nextInsight, quizOf } from "@/game/quiz.js";
+import { describeCard } from "@/text/describe-card.js";
+import { createText } from "@/text/index.js";
 import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
 
 test("offers the lost game's turning move again", async () => {
@@ -168,4 +171,33 @@ test("goes through a game's insights once each, the biggest swing first", async 
     visited.length + 1,
   );
   expect(isAllLearned(game, analysis, learned)).toBe(true);
+});
+
+test("offers no What if about a capture that ends the game", () => {
+  const start = "8/5Q2/8/4q1r1/8/8/8/1k5K w - - 0 1";
+  const move = { fen: new Chess(start).move("Qa2+").after };
+
+  expect(findTemptingCapture(move.fen).san).toEqual("Kxa2");
+  expect(findObjection(0, start, move, "Kc1")).toBeNull();
+});
+
+test.each([
+  [85, "letGo"],
+  [65, "lostLead"],
+  [50, "turned"],
+])("from %d%%, a slip that the player recovered from is called %s", (before, heading) => {
+  expect(losingMove({ isFinal: false }, { before })).toEqual(heading);
+});
+
+test("says where a pawn promoted, whatever the reason was", async () => {
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  const fen = "6k1/4P1p1/7p/3p4/4n3/7P/r5P1/6K1 w - - 0 1";
+  const reason = { kind: "fork", bestMoves: [], replyMoves: ["e8=Q+"], reply: "e8=Q+", replyUci: "e7e8" };
+  const quiz = { ply: 1, fen, line: ["e8=Q+"], answer: "e8=Q+", wins: reason, top: 90, isReply: true, won: null };
+  const [move] = movesFrom(fen, "e7");
+  const view = { ...startPuzzle(quiz), mode: "try", attempt: { move, status: "judged", isGood: true, isOnLine: true } };
+
+  const { sentences } = describeCard(createText("en"), game, analysis, { view, moment: { reason }, quiz });
+
+  expect(sentences).toEqual(["Your pawn promoted on e8."]);
 });

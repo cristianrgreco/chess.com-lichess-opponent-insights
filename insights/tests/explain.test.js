@@ -1,4 +1,4 @@
-import { explainMove } from "../src/explain.js";
+import { agreeOn, explainMove } from "../src/explain.js";
 import { findTemptingCapture } from "../src/missed.js";
 
 const BEFORE_THE_SACRIFICE = "r1bqk1nr/pppnppbp/3p2p1/8/2BPP3/5N2/PPP2PPP/RNBQK2R w KQkq - 2 5";
@@ -45,4 +45,34 @@ test("finds the capture that looks good at first sight", () => {
 
   expect(findTemptingCapture(loosePawn)).toMatchObject({ san: "Qxc6", uci: "c4c6" });
   expect(findTemptingCapture(AFTER_CASTLING)).toBeNull();
+});
+
+const QUEENS_FACE_EACH_OTHER = "4qbk1/8/8/8/4Q3/N2P4/8/6K1 b - - 0 1";
+const explainTheQuietMove = (bestLine) =>
+  explainMove({
+    fen: QUEENS_FACE_EACH_OTHER,
+    san: "Kh8",
+    before: evaluation(300, bestLine),
+    after: evaluation(300, ["g1h1"]),
+  });
+
+test("doesn't say that a trade of queens wins the queen", () => {
+  const trade = ["e8e4", "d3e4", "g8g7", "g1g2", "f8a3"];
+
+  expect(explainTheQuietMove(trade).kind).not.toEqual("missesPiece");
+});
+
+test("keeps nothing of a reason that the searches disagree on", () => {
+  const facts = {
+    best: "a4",
+    bestUci: "a2a4",
+    reply: "Nxc4",
+    replyUci: "e5c4",
+    bestMoves: ["a4"],
+    replyMoves: ["Nxc4"],
+  };
+  const quick = { kind: "kingAttack", checks: true, ...facts };
+  const careful = { kind: "losesMaterial", gain: [{ piece: "n", count: 1 }], price: [], within: 3, ...facts };
+
+  expect(agreeOn(quick, careful)).toEqual({ kind: "better", ...facts });
 });

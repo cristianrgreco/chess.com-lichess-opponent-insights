@@ -1,8 +1,12 @@
 import { act, fireEvent, screen } from "@testing-library/react";
+import { Chess } from "chess.js";
+import { analyseGame } from "@insights/analysis.js";
+import { toUci } from "@insights/board.js";
+import { createGame } from "@insights/game.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
 import { GameView } from "@/pages/game/GameView.jsx";
-import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
+import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
@@ -104,4 +108,23 @@ describe("when Stockfish can't be downloaded for the move that the player asks a
 
     expect(heading()).toHaveTextContent(before);
   });
+});
+
+test("offers no better move when the opponent's last move stalemated a losing player", async () => {
+  createBrowserEngine.mockReturnValue({ evaluate: vi.fn(), stop: vi.fn() });
+  const { moves, ...rest } = recordedGame("lichess-149");
+  const game = createGame({ ...rest, side: "white", timeControl: null, moves: moves.map(({ san }) => san) });
+  const blackIsWinning = {
+    async evaluate(fen) {
+      const [move] = new Chess(fen).moves({ verbose: true });
+      return { cp: fen.includes(" w ") ? -1000 : 1000, mate: null, pv: [toUci(move)] };
+    },
+  };
+  const analysis = await analyseGame(game, blackIsWinning);
+  expect(analysis.moments.at(-1)).toMatchObject({ isTurn: true, mine: false, reason: { kind: "stalemate" } });
+
+  renderInEnglish(<GameView game={game} analysis={analysis} line={null} />);
+
+  expect(document.querySelector(".card")).toHaveTextContent("is a draw at once");
+  expect(screen.queryByRole("button", { name: /^Show the move|^Show why/ })).toBeNull();
 });

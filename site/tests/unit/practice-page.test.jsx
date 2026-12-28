@@ -71,3 +71,15 @@ describe("when Stockfish couldn't read the games", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 });
+
+test("waits for the saved games before it says how a set went", () => {
+  localStorage.setItem("players", JSON.stringify({ lichess: "somebody" }));
+  const done = [{ key: "lichess/abcd1234/12", result: "first" }];
+  sessionStorage.setItem("practice-session", JSON.stringify({ pattern: null, done, current: null }));
+  useLibrary.mockReturnValue({ games: [], storyOf: () => undefined, read: 0, readable: 0, areStoriesReady: false });
+
+  renderInEnglish(<PracticePage />);
+
+  expect(screen.queryByText(/^You found/)).toBeNull();
+  localStorage.clear();
+});

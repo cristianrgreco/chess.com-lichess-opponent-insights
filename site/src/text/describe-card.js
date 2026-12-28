@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import { moveNumber } from "@insights/board.js";
-import { isFair, isFound, isPlain, toneOf, turnOf } from "../game/moments.js";
+import { answerOf, isFair, isFound, isPlain, toneOf, turnOf } from "../game/moments.js";
 import { expectedMove, isPlayedOut, isSolved } from "../game/puzzle.js";
 import { REASONS } from "../game/reasons.js";
 import {
@@ -72,7 +72,7 @@ function answerLabel(game, moment) {
 }
 
 function momentButtons({ t }, game, moment, quiz, reply) {
-  const hasAnswer = (moment ? !isFair(moment) : quiz) && !quiz?.isMate;
+  const hasAnswer = (moment ? !isFair(moment) && answerOf(moment).length > 0 : quiz) && !quiz?.isMate;
   return [
     hasAnswer && {
       action: "showBest",
@@ -239,12 +239,10 @@ export const describePracticeLine = (text, game, analysis, line, isLast) => ({
 
 function describeWin(text, analysis, { quiz, attempt }) {
   const { t, language } = text;
-  const { kind, gain, square, piece } = quiz.wins;
-  if (attempt.move.san.endsWith("#")) return t("endsGame");
-  if (quiz.won?.gain.length > 0) return t("wonIt", { trade: language.trade(quiz.won) });
-  if (piece && REASONS[kind].winsPiece) return t("wonPiece", { piece });
-  if (gain) return t("wonIt", { trade: language.trade(quiz.wins) });
-  if (attempt.move.san.includes("=")) return t("promotedIt", { square });
+  const { move } = attempt;
+  if (move.san.endsWith("#")) return t("endsGame");
+  if (quiz.won) return quiz.won.piece ? t("wonPiece", quiz.won) : t("wonIt", { trade: language.trade(quiz.won) });
+  if (move.san.includes("=")) return t("promotedIt", { square: move.uci.slice(2, 4) });
   return isPlain(analysis)
     ? t("nowAt_plain", { chance: describeChance(text, quiz.top) })
     : t("nowAt", { chance: Math.round(quiz.top) });
@@ -283,9 +281,10 @@ function describeVerdict(text, analysis, view) {
   };
 }
 
-function describeStopped(t, { reply, piece, gain, price }) {
+function describeStopped(t, { kind, reply, piece, gain, price }) {
   const isOnePiece = gain?.length === 1 && gain[0].count === 1 && price.length === 0;
-  const threatened = piece ?? (isOnePiece ? gain[0].piece : null);
+  const isThreat = Boolean(REASONS[kind].pattern);
+  const threatened = isThreat ? (piece ?? (isOnePiece ? gain[0].piece : null)) : null;
   return threatened ? t("solution_stopsWinning", { reply, piece: threatened }) : t("solution_stops", { reply });
 }
 

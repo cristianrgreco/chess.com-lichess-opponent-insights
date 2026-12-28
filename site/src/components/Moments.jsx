@@ -5,7 +5,7 @@ import { useText } from "@/hooks/useText.js";
 import { describeClock, describeMoment, describeOpening, describeSwing, moveName } from "@/text/describe.js";
 import "./Moments.css";
 
-const LOSING_TEXTS = { decided: "decidedIt", letGo: "letItGo", lostLead: "lostTheLead" };
+const LOSING_TEXTS = { decided: "decidedIt", letGo: "letItGo", lostLead: "lostTheLead", turned: "turnedIt" };
 
 export function Moments({ game, analysis, selected, revealed, onSelect, onTryAgain }) {
   const text = useText();

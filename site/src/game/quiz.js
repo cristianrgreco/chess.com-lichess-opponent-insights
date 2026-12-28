@@ -14,12 +14,18 @@ const STAYS_WON = 4;
 export function quizOf(game, analysis, moment) {
   const quiz = findQuiz(game, analysis, moment);
   if (!quiz) return null;
-  const end = quiz.line.length > 1 ? replay(quiz.fen, quiz.line).at(-1).fen : null;
-  return {
-    ...quiz,
-    last: game.moves[quiz.ply - 1]?.uci ?? null,
-    won: end && !quiz.wins.gain ? compareTrade(quiz.fen, end, game.side) : null,
-  };
+  return { ...quiz, last: game.moves[quiz.ply - 1]?.uci ?? null, won: winOf(game, quiz) };
+}
+
+function winOf({ side }, { fen, line, wins, isReply = false }) {
+  if (!wins) return null;
+  const { kind, gain, price, piece, within } = wins;
+  const isYours = kind !== "better" && kind.startsWith("misses") !== isReply;
+  if (isYours && gain && line.length < within) return { gain, price };
+  const won = line.length > 1 ? compareTrade(fen, replay(fen, line).at(-1).fen, side) : null;
+  if (won?.gain.length > 0) return won;
+  if (isYours && gain) return { gain, price };
+  return isYours && piece && REASONS[kind].winsPiece ? { piece } : null;
 }
 
 function findQuiz(game, analysis, moment) {
