@@ -1,5 +1,13 @@
 import { chesscomDateToString } from "./utils.js";
 
+export function countRatedGames(performance) {
+  if (!performance) {
+    return 0;
+  }
+  const { record } = performance;
+  return record ? record.win + record.loss + record.draw : Infinity;
+}
+
 export function parsePerformance(performance, games) {
   const best = performance?.last?.rating > performance?.best?.rating ? null : performance?.best;
 

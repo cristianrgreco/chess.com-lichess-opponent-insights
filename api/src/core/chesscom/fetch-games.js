@@ -2,10 +2,12 @@ import { fetchFromUpstream, shouldStopAsking, timeouts, UpstreamError } from "..
 import { PLATFORM, playerColour, playerUrl } from "./utils.js";
 
 export const MAX_ARCHIVES = 12;
+export const ARCHIVES_BEFORE_SETTLING = 3;
+export const ENOUGH_GAMES = 40;
 
 const SHORTEST_GAME_MS = 10_000;
 
-export async function fetchGames(numberOfGames, username, gameType, colour) {
+export async function fetchGames(numberOfGames, username, gameType, colour, numberOfRatedGames = Infinity) {
   const { archives = [] } = await (await fetchFromUpstream(PLATFORM, `${playerUrl(username)}/games/archives`)).json();
   const signal = AbortSignal.timeout(timeouts.chesscomGamesMs);
 
@@ -17,7 +19,15 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
   let hasLoadedArchive = false;
   let lastError = null;
 
-  for (const archive of archives.slice(-MAX_ARCHIVES).reverse()) {
+  const hasEnough = (archivesRead) => {
+    const gamesNeeded = archivesRead < ARCHIVES_BEFORE_SETTLING ? numberOfGames : Math.min(numberOfGames, ENOUGH_GAMES);
+    return (
+      gamesInBothColours.filter(isOfColour).length >= gamesNeeded ||
+      gamesInBothColours.filter(({ rated }) => rated).length >= numberOfRatedGames
+    );
+  };
+
+  for (const [i, archive] of archives.slice(-MAX_ARCHIVES).reverse().entries()) {
     let archived;
     try {
       archived = await fetchArchive(archive, signal);
@@ -37,7 +47,10 @@ export async function fetchGames(numberOfGames, username, gameType, colour) {
     }
     hasLoadedArchive = true;
     gamesInBothColours.push(...archived.games.filter(isWanted));
-    if (gamesInBothColours.filter(isOfColour).length >= numberOfGames) {
+    if (hasEnough(i + 1)) {
+      if (archive !== archives[0]) {
+        gamesBeforeGap = Math.min(gamesBeforeGap, gamesInBothColours.length);
+      }
       break;
     }
   }

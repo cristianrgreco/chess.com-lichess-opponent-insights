@@ -82,11 +82,11 @@ Lichess only shares a player's games with signed-in users, so Lichess requests a
 
 Any rating is `null` if the site doesn't have it or if the ratings can't be fetched. Lichess hides the ratings of players it has marked for breaking its rules, so theirs are `null` too, both counts next to them are 0, and both streaks are `null`.
 
-Chess.com only gives games a month at a time, so the API reads back through the player's 12 most recent months with games until it has 64. If some months can't be fetched, it uses the games it found, and the request only fails if none can.
+Chess.com only gives games a month at a time, so the API reads back through the player's 12 most recent months with games until it has 64. From the third month on, 40 are enough, and it stops sooner once it has as many rated games as Chess.com counts for the player at this speed. If some months can't be fetched, it uses the games it found, and the request only fails if none can.
 
 Both streaks are `null` when the newest games may be missing, or when the streak could be longer than the games show:
 
-- **On Chess.com:** when it built its answer for the newest month over 10 seconds earlier, when its ratings show a later game than its months do, or when the streak reaches a month that can't be fetched. It keeps an answer for half an hour or longer, so there's usually no streak for a player who was looked up shortly before, by anyone.
+- **On Chess.com:** when it built its answer for the newest month over 10 seconds earlier, when its ratings show a later game than its months do, or when the streak reaches a month that can't be fetched or wasn't read. It keeps an answer for half an hour or longer, so there's usually no streak for a player who was looked up shortly before, by anyone.
 - **On Lichess:** when the games since the streak began can't be fetched, or don't have the player's last game yet. Correspondence games have no streak, because players have several of those on at once.
 
 ### Errors

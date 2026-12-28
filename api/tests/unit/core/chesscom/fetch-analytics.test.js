@@ -1,6 +1,12 @@
 import { fetchAnalytics } from "@/core/chesscom/fetch-analytics.js";
 import { timeouts } from "@/core/upstream.js";
-import { CHESSCOM_PLAYER, createGame, mockChesscomGames, mockChesscomPlayer } from "../../../support/chesscom.js";
+import {
+  CHESSCOM_PLAYER,
+  createGame,
+  mockChesscomGames,
+  mockChesscomMonths,
+  mockChesscomPlayer,
+} from "../../../support/chesscom.js";
 import { expectValidAnalytics } from "../../../support/expect-valid-analytics.js";
 import { stallFetch } from "../../../support/stall-fetch.js";
 
@@ -85,6 +91,23 @@ test("should look at the player's 64 newest games", async () => {
   expect(analytics.games.openings.map(({ name }) => name)).toEqual(
     Array.from({ length: 64 }, (_, i) => `Opening ${69 - i}`),
   );
+});
+
+test.each([
+  ["counts more rated games than the newest month has", { chess_blitz: { record: { win: 1, loss: 1, draw: 1 } } }, 3],
+  ["counts as many rated games as the newest month has", { chess_blitz: { record: { win: 0, loss: 1, draw: 1 } } }, 2],
+  ["has no rated games at this speed", { chess_rapid: { record: { win: 9, loss: 9, draw: 9 } } }, 2],
+  ["does not count the games", { chess_blitz: { last: { rating: 1500, rd: 50, date: 1 } } }, 3],
+])("should read the months that are needed when Chess.com %s", async (_, stats, numberOfGames) => {
+  const months = {
+    "2026/02": [createGame({ username: CHESSCOM_PLAYER }), createGame({ username: CHESSCOM_PLAYER })],
+    "2026/01": [createGame({ username: CHESSCOM_PLAYER })],
+  };
+  mockChesscomMonths(months, stats);
+
+  const { games } = await fetchAnalytics(CHESSCOM_PLAYER, "blitz", "white");
+
+  expect(games.stats.numberOfGames).toEqual(numberOfGames);
 });
 
 test("should average the player's accuracy over their games in both colours", async () => {
