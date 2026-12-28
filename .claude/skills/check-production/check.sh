@@ -70,6 +70,29 @@ show "Slowest responses to real players" "request, when, site, speed, status, ms
   | fields fromMillis(t) as at
   | display @requestId, at, site, game_type, code, duration
   | limit 10"
+show "Why Chess.com lookups took over 5 s" "months read, how many, ms, all typical: the whole lookup, waiting for ratings, for the list of months, for the months, and the rest, which is downloading and reading the games" \
+  "filter @message like /Request received|Responded|answered \d+ in|timed out after/
+  | $player
+  | parse @message /Responded (?<status>\d+) in (?<ms>\d+) ms/
+  | parse @message /\/stats (answered \d+ in|timed out after) (?<stats_ms>\d+) ms/
+  | parse @message /\/archives (answered \d+ in|timed out after) (?<list_ms>\d+) ms/
+  | parse @message /games\/\d+\/\d+ (answered \d+ in|timed out after) (?<month_ms>\d+) ms/
+  | stats earliest(platform) as site, earliest(player) as who, max(ms) as duration, max(stats_ms) as ratings, max(list_ms) as list, sum(month_ms) as reading, count(month_ms) as months by @requestId
+  | filter site = 'chesscom' and duration > 5000 and not (who =~ $test_players)
+  | fields duration - ratings - list - reading as rest
+  | stats count(*) as n, pct(duration, 50) as whole, pct(ratings, 50) as for_ratings, pct(list, 50) as for_list, pct(reading, 50) as for_months, pct(rest, 50) as the_rest by months
+  | sort months"
+show "Containers with slow Lichess lookups" "how many over 5 s, ms: typical, slowest; from, to; over 10 s is an address that Lichess slows" \
+  "filter @message like /Request received|Responded/
+  | $player
+  | parse @message /Responded (?<status>\d+) in (?<ms>\d+) ms/
+  | stats earliest(@timestamp) as t, earliest(platform) as site, earliest(player) as who, max(ms) as duration by @requestId, @logStream
+  | filter site = 'lichess' and duration > 5000 and not (who =~ $test_players)
+  | stats count(*) as n, pct(duration, 50) as p50, max(duration) as slowest, min(t) as first, max(t) as last by @logStream
+  | sort n desc
+  | fields fromMillis(first) as from_time, fromMillis(last) as to_time
+  | display n, p50, slowest, from_time, to_time
+  | limit 10"
 show "Requests to Chess.com and Lichess" "a timeout counts as the time when we gave up; games/2 is a month of Chess.com games; with the live tests" \
   'filter @message like /answered \d+ in|timed out after/
   | parse @message /(?<site>chesscom|lichess) https:\S+?\/(?<endpoint>stats|games\/archives|games\/2|games\/user|perf|rating-history)/
