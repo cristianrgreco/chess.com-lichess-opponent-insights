@@ -94,16 +94,13 @@ test("should look at the player's 64 newest games", async () => {
 });
 
 test.each([
-  ["counts more rated games than the newest month has", { chess_blitz: { record: { win: 1, loss: 1, draw: 1 } } }, 3],
-  ["counts as many rated games as the newest month has", { chess_blitz: { record: { win: 0, loss: 1, draw: 1 } } }, 2],
-  ["has no rated games at this speed", { chess_rapid: { record: { win: 9, loss: 9, draw: 9 } } }, 2],
-  ["does not count the games", { chess_blitz: { last: { rating: 1500, rd: 50, date: 1 } } }, 3],
+  ["counts more rated games than the newest month has", { chess_blitz: { record: { win: 5, loss: 4, draw: 2 } } }, 11],
+  ["counts as many rated games as the newest month has", { chess_blitz: { record: { win: 5, loss: 4, draw: 1 } } }, 10],
+  ["has no rated games at this speed", { chess_rapid: { record: { win: 9, loss: 9, draw: 9 } } }, 10],
+  ["does not count the games", { chess_blitz: { last: { rating: 1500, rd: 50, date: 1 } } }, 11],
 ])("should read the months that are needed when Chess.com %s", async (_, stats, numberOfGames) => {
-  const months = {
-    "2026/02": [createGame({ username: CHESSCOM_PLAYER }), createGame({ username: CHESSCOM_PLAYER })],
-    "2026/01": [createGame({ username: CHESSCOM_PLAYER })],
-  };
-  mockChesscomMonths(months, stats);
+  const gamesOf = (length) => Array.from({ length }, () => createGame({ username: CHESSCOM_PLAYER }));
+  mockChesscomMonths({ "2026/02": gamesOf(10), "2026/01": gamesOf(1) }, stats);
 
   const { games } = await fetchAnalytics(CHESSCOM_PLAYER, "blitz", "white");
 

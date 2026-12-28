@@ -82,7 +82,7 @@ show "Why Chess.com lookups took over 5 s" "months read, how many, ms, all typic
   | fields duration - ratings - list - reading as rest
   | stats count(*) as n, pct(duration, 50) as whole, pct(ratings, 50) as for_ratings, pct(list, 50) as for_list, pct(reading, 50) as for_months, pct(rest, 50) as the_rest by months
   | sort months"
-show "Containers with slow Lichess lookups" "how many over 5 s, ms: typical, slowest; from, to; several of 7 s or more in one container mean an address that Lichess slows" \
+show "Containers with slow Lichess lookups" "how many over 5 s, ms: typical, slowest; from, to; several in one container mean an address that Lichess slows" \
   "filter @message like /Request received|Responded/
   | $player
   | parse @message /Responded (?<status>\d+) in (?<ms>\d+) ms/

@@ -61,9 +61,10 @@ describe("when Lichess sends the games slowly", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (_, { signal }) => {
       const start = async (controller) => {
         signal.addEventListener("abort", () => controller.error(signal.reason));
-        for (const { afterMs, games } of parts) {
+        for (const { afterMs, games, isLost } of parts) {
           await new Promise((resolve) => setTimeout(resolve, afterMs));
-          controller.enqueue(new TextEncoder().encode(games));
+          if (isLost) controller.error(new TypeError("terminated"));
+          else controller.enqueue(new TextEncoder().encode(games));
         }
       };
       return new Response(new ReadableStream({ start: (controller) => void start(controller) }));
@@ -80,11 +81,34 @@ describe("when Lichess sends the games slowly", () => {
     expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^Settled for 40 games after \d+ ms$/));
   });
 
-  test("should keep every game that arrived before it settles", async () => {
+  test("should return what it has, without waiting for another game, when that is enough", async () => {
     Object.assign(timeouts, { lichessSettleMs: 50, lichessGameExportMs: 2_000 });
-    mockSlowExport({ afterMs: 0, games: numbered(50) }, { afterMs: 100, games: numbered(5, 50) });
+    mockSlowExport({ afterMs: 0, games: numbered(50) });
 
-    expect(await fetchGames("Bearer token", "DrNykterstein", "blitz", "white")).toHaveLength(51);
+    expect(await fetchGames("Bearer token", "DrNykterstein", "blitz", "white")).toHaveLength(50);
+    expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^Settled for 50 games after \d+ ms$/));
+  });
+
+  test("should count the wait for the first game", async () => {
+    Object.assign(timeouts, { lichessSettleMs: 50, lichessGameExportMs: 2_000 });
+    mockSlowExport({ afterMs: 100, games: numbered(90) });
+
+    expect(await fetchGames("Bearer token", "DrNykterstein", "blitz", "white")).toHaveLength(ENOUGH_GAMES);
+  });
+
+  test.each([
+    [ENOUGH_GAMES, "resolves"],
+    [ENOUGH_GAMES - 1, "rejects"],
+  ])("should need enough games when the connection is lost: with %i, it %s", async (count, outcome) => {
+    mockSlowExport({ afterMs: 0, games: numbered(count) }, { afterMs: 20, isLost: true });
+
+    const fetching = fetchGames("Bearer token", "DrNykterstein", "blitz", "white");
+
+    if (outcome === "resolves") {
+      await expect(fetching).resolves.toHaveLength(count);
+    } else {
+      await expect(fetching).rejects.toThrow("terminated");
+    }
   });
 
   test("should not settle for a few of the player's games", async () => {

@@ -1,4 +1,4 @@
-import { ENOUGH_GAMES } from "../analytics.js";
+import { ENOUGH_GAMES, FEWEST_GAMES } from "../analytics.js";
 import { fetchFromUpstream, shouldStopAsking, timeouts, UpstreamError } from "../upstream.js";
 import { PLATFORM, playerColour, playerUrl } from "./utils.js";
 
@@ -21,10 +21,9 @@ export async function fetchGames(numberOfGames, username, gameType, colour, numb
 
   const hasEnough = (archivesRead) => {
     const gamesNeeded = archivesRead < ARCHIVES_BEFORE_SETTLING ? numberOfGames : Math.min(numberOfGames, ENOUGH_GAMES);
-    return (
-      gamesInBothColours.filter(isOfColour).length >= gamesNeeded ||
-      gamesInBothColours.filter(({ rated }) => rated).length >= numberOfRatedGames
-    );
+    const gamesFound = gamesInBothColours.filter(isOfColour).length;
+    const hasEveryRatedGame = gamesInBothColours.filter(({ rated }) => rated).length >= numberOfRatedGames;
+    return gamesFound >= gamesNeeded || (hasEveryRatedGame && gamesFound >= FEWEST_GAMES);
   };
 
   for (const [i, archive] of archives.slice(-MAX_ARCHIVES).reverse().entries()) {
