@@ -20,7 +20,7 @@ Read the root `CLAUDE.md` and those of the packages that the change touches. The
 - **The tests.** Undo the important lines one at a time, and also each place that uses them, page by page, and see whether a test fails. A test that passes without the fix is a finding.
 - **What it costs:** more requests to Chess.com or Lichess, a slower start, a heavier page, more of AWS's free tier, or old code that nothing needs any more. Would something simpler do the same?
 
-Prove what you suspect: a failing test, a script, or the built website or extension in Playwright on the recorded games. A test that uses the packages' own aliases and fixtures has to be in the package, so put it there in your worktree. Vitest can hide `console.log`, so have it write to a file. Running the old and the new code on thousands of random inputs, and explaining every difference, has found what reading didn't.
+Prove what you suspect: a failing test, a script, or the built website or extension in Playwright on the recorded games. A test that uses the packages' own aliases and fixtures has to be in the package, so put it there in your worktree. Vitest can hide `console.log`, so have it write to a file. For anything that follows the pointer, send real touch and pen events through CDP, log each event with its `pointerType`, and repeat each case six times: Chromium makes up mouse events when the page changes under a still pointer, which jsdom never does, and a single run hid that. Running the old and the new code on thousands of random inputs, and explaining every difference, has found what reading didn't.
 
 ## Limits
 
