@@ -61,10 +61,10 @@
 
 .chart {
   height: var(--chart-height);
-  outline: 1px solid var(--line);
+  outline: 1px solid var(--chart-edge);
   outline-offset: -1px;
   border-radius: 5px;
-  background: var(--track);
+  background: var(--background-dark);
 }
 
 .times {
@@ -92,13 +92,18 @@
   stroke: var(--good);
 }
 
-.chart__area {
-  fill: var(--area);
+.chart__part--white {
+  fill: var(--white-side);
+}
+
+.chart__part--black {
+  fill: var(--black-side);
 }
 
 .chart__middle {
-  stroke: var(--mute);
+  stroke: var(--chart-middle);
   stroke-dasharray: 3 5;
+  shape-rendering: crispedges;
   vector-effect: non-scaling-stroke;
 }
 
@@ -109,26 +114,53 @@
 }
 
 .chart__turn--good {
-  stroke: var(--good);
+  stroke: var(--chart-good);
 }
 
 .chart__turn--bad {
-  stroke: var(--bad);
+  stroke: var(--chart-bad);
 }
 
 .chart__cursor {
-  stroke: var(--cursor);
+  stroke: var(--chart-cursor);
   stroke-width: 3;
 }
 
-.times__bar {
-  fill: var(--mute);
+.times__bar--white {
+  fill: var(--white-time);
 }
 
-.times__bar--yours {
-  fill: var(--text);
+.times__bar--black {
+  fill: var(--black-time);
 }
 
 .times__bar--turn {
   fill: var(--bad);
+}
+
+.chances-line {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.chances-line path {
+  vector-effect: non-scaling-stroke;
+}
+
+.chances-line__area {
+  fill: var(--line);
+}
+
+.chances-line__middle {
+  stroke: var(--mute);
+  stroke-dasharray: 3 5;
+  shape-rendering: crispedges;
+}
+
+.chances-line__line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
 }

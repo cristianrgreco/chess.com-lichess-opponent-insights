@@ -56,6 +56,6 @@ test("reads the games quietly in the background, and shows what lost games have 
 
   await everythingRead(page);
   await expect(page.locator(".game-row__why:not(:empty)")).toHaveCount(LISTED.length);
-  await expect(page.locator(".game-row__chances .chart")).toHaveCount(LISTED.length);
+  await expect(page.locator(".chances-line")).toHaveCount(LISTED.length);
   expect(page.workers()).toHaveLength(0);
 });

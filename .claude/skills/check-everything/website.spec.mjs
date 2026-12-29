@@ -197,6 +197,9 @@ test("A game, while it's fetched, downloaded and read", async ({ page, see, t })
   await page.reload();
   await expect(page.getByText(t("readingMove", { move: 1, total: 20 }))).toBeVisible();
   await see("read");
+  await page.goto(addressOf(gameCalled("chesscom-033")));
+  await expect(page.getByText(t("readingMove", { move: 1, total: 18 }))).toBeVisible();
+  await see("read, with Black");
 });
 
 test("A game, when Stockfish can't start", async ({ page, see }) => {
@@ -207,10 +210,14 @@ test("A game, when Stockfish can't start", async ({ page, see }) => {
 });
 
 for (const [name, id] of Object.entries({
-  "a lost game": "chesscom-031",
-  "a won game": "chesscom-010",
-  "a draw": "chesscom-062",
-  "lost on time": "chesscom-047",
+  "lost with White": "chesscom-031",
+  "lost with Black": "chesscom-033",
+  "won with White": "chesscom-037",
+  "won with Black": "chesscom-010",
+  "drawn with White": "chesscom-062",
+  "drawn with Black": "lichess-149",
+  "lost on time with White": "chesscom-047",
+  "lost on time with Black": "lichess-113",
   "a beginner's game": "chesscom-003",
   "without a turning point": "lichess-130",
   "a long game": "chesscom-080",
@@ -237,6 +244,14 @@ test("A game, trying a move", async ({ page, see, openGame, press }) => {
   await press("tryYourself");
   await see("your turn");
   await playOn(boardOf(page))("a4", "b3");
+  await expect(card(page).locator(".mark")).toBeVisible();
+  await see("a move tried");
+});
+
+test("A game, trying a move with Black", async ({ page, see, openGame, press }) => {
+  await openGame("chesscom-033");
+  await press("tryYourself");
+  await playOn(boardOf(page))("h5", "f4");
   await expect(card(page).locator(".mark")).toBeVisible();
   await see("a move tried");
 });
@@ -269,7 +284,9 @@ test("Replaying mistakes", async ({ page, see, press, t }) => {
   await see("your turn");
   await press("showMe");
   await see("shown");
-  for (let left = 3; left > 0; left--) await press("practiceSkip");
+  await press("practiceSkip");
+  await see("your turn, with Black");
+  for (let left = 2; left > 0; left--) await press("practiceSkip");
   await expect(page.locator("a.game-row").first()).toBeVisible();
   await see("after the last one", WHOLE);
 });

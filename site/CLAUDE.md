@@ -126,6 +126,20 @@ On a phone held sideways, from 600px wide, the board and the card stand side by 
 - On the first screen of the games page, a player has to see a game. So the title and the form share a line, and the filters have no labels above them: the first option of each says what it filters. Only English is tested for this, because Russian uses each device's own font (`system-ui`), and CI's is much wider than a phone's.
 - Titles of games wrap to two lines rather than being cut. A phone cuts about a third of them otherwise, in Russian more.
 
+## What players know from the sites
+
+Players come from Chess.com and Lichess, and read a chart or a symbol the way it works there. White is white and Black is black: never use the two colours for "you" and "them". A strong player had to tell us that the graph and the bar did (29 December 2026).
+
+When you add or change a chart, a bar or a symbol, open the same game on both sites, with the board turned for Black too, and add what you find here:
+
+- **The bar beside the board** turns with the board on both, so Black's part is black, and at the bottom for a player with Black (Chess.com's analysis page and Lichess's `renderGauge`).
+- **The graph** fills White's part white and Black's black on Lichess, with White always at the top (`ui/chart/src/acpl.ts`). Ours has the same colours, but the player is always at the bottom, so that up means good for you: it's called "Your chances". Chess.com's graph is only in its Game Review, which needs an account, so it wasn't checked.
+- **The small graph in the list of games** is one line without White's and Black's colours. Neither site has one. With the two colours, a won game with Black looked like a lost one with White in the next row, and someone new to it misread two of five. With the line, two others read all five.
+- **The time spent on each move** is light for White and dark for Black on both (`.time-white` and `.time-black` on Chess.com, `ui/chart/src/movetime.ts` on Lichess), as here.
+- **The pieces that a player is ahead by** are one grey for both on Lichess, as here. Chess.com shows captured pieces in their own colours.
+
+`both-sides.test.jsx` checks each place that shows a game with White and with Black. Add a new one to it.
+
 ## The board and its buttons
 
 - When the board takes moves, it says so: "Your turn" on the card, and words on the board that fade after two seconds. It has no frame, because the user didn't like a teal one. A move is marked with a check or a cross as well as a colour.
@@ -176,12 +190,13 @@ They also refuse `localStorage`, IndexedDB and `navigator.locks`, by throwing. S
 
 - A component's styles sit beside it, and it imports them last. Shared ones are in `src/styles`.
 - They must not depend on the order in which files load. To override something, use a more specific selector.
-- Some classes are used outside their own component, such as `.game-row` in `PracticePage` and `.pattern` in `HomePage`. Search for them before deleting or renaming one.
+- Some classes are used outside their own component, such as `.game-row` in `PracticePage` and `.pattern` in `HomePage`. Search for them before deleting or renaming one, in `tests/e2e` too: the unit tests pass without noticing.
 - `container-type` also restarts CSS counters inside its element: on the cards of "How the two work together", it numbered every step 1. Put it on something inside or around what's counted.
 - Look at every change in light and dark mode, because most mistakes only show in one of the two. `contrast.spec.js` measures the text in both, but not shapes, such as a white bar on a white page.
 - `b`, headings and links take `--ink` from `base.css`, not their parent's colour. On something that's dark in both modes, such as the words on the board, set theirs too, or they're black on black in light mode.
-- `--track` and `--area` are the two players' parts of the chances, so in light mode `--track` is nearly black. For an empty bar, use `--field`.
-- To give a filled shape an edge, use `outline` with a negative offset: what's inside covers an inset `box-shadow`.
+- `--white-side` and `--black-side` are White's and Black's parts of the chances. In dark mode, `--black-side` is lighter than the page on purpose: when it was darker, a player with Black took their own part for empty background, and White's for the graph. Any lighter, and no line can be seen on both parts. `both-sides.test.jsx` measures all of these colours, because most have little to spare.
+- For an empty bar, use `--field`. For the part of the graph that isn't known yet, use `--background-dark`, because `--field` looks like Black's part.
+- To give a filled shape an edge, use `outline` with a negative offset: what's inside covers an inset `box-shadow`. It covers the outline too if it's positioned, which left White's part of the bar without an edge on the light page.
 
 ## Browser tests
 

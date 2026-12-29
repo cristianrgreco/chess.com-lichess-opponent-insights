@@ -32,6 +32,8 @@ Both show a little of what's around the target, and the window's whole width if 
 
 For an opponent with other results, pass `game.open("whereTurned", { analytics: createAnalytics({ … }) })`, from `extensions/chrome/tests/analytics.js`. Never give a sample player the name of a real one.
 
+The scenes start with one game with White and one with Black. Keep both when the change shows anything about a game: a mistake that only showed with Black went unnoticed for as long as the scene here had White.
+
 Choose the game where the change is hardest: the longest text, the most rows. If the layout changes, add a wide window, with `page.setViewportSize({ width: 1920, height: 1080 })` and `test.skip(look.place === "phone")`: the user asked how a button would look there.
 
 ### Several changes on one page

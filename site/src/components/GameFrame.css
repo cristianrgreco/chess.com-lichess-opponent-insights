@@ -67,19 +67,26 @@
 }
 
 .chance-bar {
-  position: relative;
+  display: flex;
+  align-items: flex-end;
   border-radius: 4px;
-  background: var(--track);
-  outline: 1px solid var(--line);
+  outline: 1px solid var(--chart-edge);
   outline-offset: -1px;
   overflow: hidden;
+  forced-color-adjust: none;
 }
 
 .chance-bar div {
-  position: absolute;
-  inset: auto 0 0;
-  background: var(--area);
+  width: 100%;
   transition: height 0.25s ease-out;
+}
+
+.chance-bar__part--white {
+  background: var(--white-side);
+}
+
+.chance-bar__part--black {
+  background: var(--black-side);
 }
 
 .game__top {

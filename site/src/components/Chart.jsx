@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { otherSide } from "@insights/board.js";
 import { formatClock } from "@insights/clocks.js";
 import { hasClocks } from "@insights/game.js";
 import { useText } from "@/hooks/useText.js";
@@ -7,14 +8,14 @@ import "./Chart.css";
 
 const WIDTH = 1200;
 const HEIGHT = 130;
-const BARS_HEIGHT = 56;
-const LONGEST_BAR = 26;
+const BARS_HEIGHT = 50;
+const LONGEST_BAR = 23;
 const TYPICAL_SHARE = 0.93;
 
 const pointsOf = (chances, plies) =>
   chances.map((chance, ply) => `L${((ply / plies) * WIDTH).toFixed(1)} ${(HEIGHT * (1 - chance / 100)).toFixed(1)}`);
 
-export function ChancesArea({ chances, plies, children, label, ...handlers }) {
+export function ChancesArea({ chances, plies, side, children, label, ...handlers }) {
   const end = ((chances.length - 1) / plies) * WIDTH;
   return (
     <svg
@@ -26,10 +27,28 @@ export function ChancesArea({ chances, plies, children, label, ...handlers }) {
       {...handlers}
     >
       {chances.length > 0 && (
-        <path className="chart__area" d={`M0 ${HEIGHT}${pointsOf(chances, plies).join("")}L${end} ${HEIGHT}z`} />
+        <>
+          <path className={`chart__part--${otherSide(side)}`} d={`M0 0H${end}V${HEIGHT}H0z`} />
+          <path
+            className={`chart__part--${side}`}
+            d={`M0 ${HEIGHT}${pointsOf(chances, plies).join("")}L${end} ${HEIGHT}z`}
+          />
+        </>
       )}
       <path className="chart__middle" d={`M0 ${HEIGHT / 2}H${WIDTH}`} />
       {children}
+    </svg>
+  );
+}
+
+export function ChancesLine({ chances, plies }) {
+  const line = pointsOf(chances, plies).join("");
+  const end = ((chances.length - 1) / plies) * WIDTH;
+  return (
+    <svg className="chances-line" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
+      <path className="chances-line__area" d={`M0 ${HEIGHT}${line}L${end} ${HEIGHT}z`} />
+      <path className="chances-line__middle" d={`M0 ${HEIGHT / 2}H${WIDTH}`} />
+      <path className="chances-line__line" d={line.replace("L", "M")} />
     </svg>
   );
 }
@@ -85,6 +104,7 @@ export function Chart({ game, analysis, position, onMove, onRelease, isPlain }) 
       <ChancesArea
         chances={chances}
         plies={plies}
+        side={game.side}
         label={t("chancesLabel")}
         {...followPointer(plies, onMove, onRelease)}
       >
@@ -142,10 +162,11 @@ export function TimeBars({ game, turn, onMove, onRelease }) {
         {game.moves.map(({ ply, mine }) => {
           const height = Math.max(1, Math.min(1, spent[ply] / most) * LONGEST_BAR);
           const isTurn = ply === turn && mine && game.result !== "won";
+          const colour = isTurn ? "turn" : mine ? game.side : otherSide(game.side);
           return (
             <rect
               key={ply}
-              className={`times__bar ${isTurn ? "times__bar--turn" : mine ? "times__bar--yours" : ""}`}
+              className={`times__bar--${colour}`}
               x={(Math.floor(ply / 2) / pairs) * WIDTH + 1}
               y={mine ? BARS_HEIGHT / 2 - 1 - height : BARS_HEIGHT / 2 + 1}
               width={WIDTH / pairs - 3}

@@ -15,7 +15,7 @@ export function PlayedBoard({ game, chance, clocks = {}, material = {}, ...board
         clock={clocks.theirs}
         ahead={material.theirs}
       />
-      <Position chance={chance}>
+      <Position chance={chance} side={game.side}>
         <Board {...board} hasLabels site={game.site} isFlipped={game.side === "black"} />
       </Position>
       <PlayerRow {...you} fallback={isKnown ? t("youFallback") : ""} clock={clocks.yours} ahead={material.yours} />
