@@ -27,7 +27,7 @@ Prove what you suspect: a failing test, a script, or the built website or extens
 - Change files only in your own worktree, and keep what's worth keeping, such as pictures, output and a script that shows a problem, in the scratch folder, because the worktree goes when you report. No commits, pushes, comments on GitHub, publishing or deploys, and no other agents.
 - No credentials, no `op`, no AWS.
 - On the real sites, use only well-known public accounts, a few requests in all and one at a time. Wait a minute after a 429, and never try to get round a bot check.
-- Leave alone what you didn't start, the user's Brave included. Others are working on this computer: run tests with `--maxWorkers=3`, Playwright with `--workers=3`, and keep each command to about a minute. The website's browser tests need port 5181. If it's taken, copy `playwright.config.js` with another port and run with `-c`.
+- Leave alone what you didn't start, the user's Brave included. Others are working on this computer: run tests with `--maxWorkers=3`, Playwright with `--workers=3`, and keep each command to about a minute. The website's browser tests need port 5181. If it's taken, copy `playwright.config.js` with another port and run with `-c`. Playwright's server keeps running if `timeout` stops the run, so stop it yourself, once you've checked that it runs from your worktree.
 - Keep to the time that you were given (`date`). At the end, stop your servers and browsers, and undo what you changed in your worktree: a clean one gets removed by itself.
 
 ## Report
