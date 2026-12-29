@@ -29,6 +29,11 @@ const isPlain = (level) => level === LEVELS.plain;
 
 const NAMED_ENDINGS = ["checkmate", "resignation", "time"];
 const GOOD_TOO = 5;
+const ADVICE_AFTER_A_WINNING_DRAW = {
+  repetition: "next_repeated",
+  agreement: "next_stillWinning",
+  time: "next_clock",
+};
 
 export function describeOutcome({ t, has }, game) {
   const key = `outcome_${game.result}_${game.ending}`;
@@ -392,9 +397,7 @@ export function describeAdvice(text, game, analysis) {
   }
   if (story.kind === "comeback") return t("next_comeback");
   if (story.kind === "savedDraw" || (turn && game.result === "drew")) return t("next_savedDraw");
-  if (story.headline?.kind === "winningDraw") {
-    return t(game.ending === "repetition" ? "next_repeated" : "next_stillWinning");
-  }
+  if (story.headline?.kind === "winningDraw") return t(ADVICE_AFTER_A_WINNING_DRAW[game.ending] ?? "next_winSooner");
   if (!turn && story.kind === "winNotTaken") return t("next_slippedAway");
   if (!turn) return t(game.result === "lost" ? "next_outplayed" : "next_nothing");
   return t(turn.reason.kind === "fork" && isFound(game, turn) ? "next_spotted" : "next_control");

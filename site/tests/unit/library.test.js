@@ -165,6 +165,37 @@ describe("reading a player's games", () => {
     vi.useRealTimers();
   });
 
+  test("asks a site that failed again only after a minute, or when the player tries again", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    readGames.mockRejectedValue(new SiteError(PROBLEMS.notFound));
+    const open = () => openLibrary({ chesscom: "somebody" });
+    await open();
+    await open();
+    expect(readGames).toHaveBeenCalledTimes(1);
+    expect(getLibrary().lists.chesscom).toEqual({ problem: "notFound" });
+
+    retry();
+    await vi.waitFor(() => expect(getLibrary().isChecking).toBe(false));
+    vi.setSystemTime(Date.now() + 60_000);
+    await open();
+    expect(readGames).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+  });
+
+  test("keeps the older games that another tab has saved since", async () => {
+    const [short, long] = [
+      { games: [game("d", 4), game("c", 3)], next: 3 },
+      { games: [game("d", 4), game("c", 3), game("b", 2), game("a", 1)], next: 1 },
+    ];
+    readList.mockResolvedValueOnce(short).mockResolvedValueOnce(long);
+    readGames.mockResolvedValue({ games: [game("e", 5), game("d", 4)], next: 4 });
+    await openLibrary({ chesscom: "somebody" });
+
+    const [, , { games, next }] = saveList.mock.calls.at(-1);
+    expect(idsOf(games)).toEqual("edcba");
+    expect(next).toEqual(1);
+  });
+
   test.each([
     [new SiteError(PROBLEMS.notFound), "notFound"],
     [new TypeError("Something else"), "unknown"],
@@ -313,7 +344,7 @@ describe("reading a player's games", () => {
 test("lists a game once when a site sends it again with the older ones", async () => {
   forgetLibrary();
   const [newer, last, older] = [game("c", 3, "lichess"), game("b", 2, "lichess"), game("a", 1, "lichess")];
-  readGames.mockResolvedValueOnce({ games: [newer, last], next: 2 });
+  readGames.mockResolvedValueOnce({ games: [newer, { ...last, ending: "other" }], next: 2 });
   await openLibrary({ lichess: "somebody" });
   readGames.mockResolvedValueOnce({ games: [last, older], next: null });
 

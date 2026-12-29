@@ -281,6 +281,8 @@ test("only says stalemate about a move that was one", () => {
 test.each([
   ["repetition", "look for a new plan before the same position comes up three times."],
   ["agreement", "look for a way to play on."],
+  ["time", "When your time is low, play the simplest safe move you see."],
+  ["other", "Look for a quicker way to win a position like this."],
 ])("tells a player who drew a won game what to do next time: %s", (ending, advice) => {
   const game = { result: "drew", ending, moves: [] };
   const story = { kind: "winNotTaken", headline: { kind: "winningDraw" } };

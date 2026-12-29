@@ -232,6 +232,8 @@ export default {
     outcome_drew_agreement: "You drew by agreement as {as}.",
     outcome_drew_insufficient: "You drew as {as}: neither side had enough pieces left to win.",
     outcome_drew_fiftyMoves: "You drew by the 50-move rule as {as}.",
+    outcome_drew_time:
+      "You drew as {as}: one player ran out of time, but the other didn’t have enough pieces left to win.",
     endingNotRecorded: "{site} has no record of how it ended.",
     won: "Won",
     lost: "Lost",
@@ -535,6 +537,7 @@ export default {
     next_slippedAway: "No single move let it go. Find where your chances start to drop, and compare your move there.",
     next_repeated: "When you’re ahead, look for a new plan before the same position comes up three times.",
     next_stillWinning: "You were still winning at the end. When you’re ahead, look for a way to play on.",
+    next_winSooner: "You were still winning at the end. Look for a quicker way to win a position like this.",
     next_comeback: "You kept playing from a losing position. It paid off here.",
     next_spotted: "You spotted a move that attacks two pieces at once. Keep looking for those.",
     next_control: "You took over and kept it. Nothing big to fix here.",

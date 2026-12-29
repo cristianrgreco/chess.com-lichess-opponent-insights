@@ -1,10 +1,10 @@
 import { prepareStockfish } from "@/engine/stockfish-files.js";
 import { readInBackground, startBatch, stopReading } from "@/library/background-reading.js";
 import { isConnectionFast } from "@/library/connection.js";
-import { hasOlder, joinLists, leastReadPlayer, shownGames } from "@/library/lists.js";
+import { hasOlder, joinLists, leastReadPlayer, shownGames, withOlderSaved } from "@/library/lists.js";
 import { FRESH_MS, problemOf, readGames } from "@/library/sites.js";
 import { emptyLibrary, getLibrary, updateLibrary } from "@/library/store.js";
-import { keyOf, readAnalysis, readList, saveList } from "@/storage/saved.js";
+import { gameKeyOf, keyOf, readAnalysis, readList, saveList } from "@/storage/saved.js";
 import { countUse, reportPlayer, reportProblem } from "@/usage/usage.js";
 
 const PAGE = 30;
@@ -49,19 +49,21 @@ async function addGames([site, username], found, join) {
   const { games, next, since } = join(getLibrary().lists[site], found);
   updateLibrary({ lists: withList(site, { games, next, since, problem: null }), stories: withStories(stories) });
   readInBackground();
-  await saveList(site, username, {
-    games: games.slice(0, MOST_SAVED),
-    next: games.length > MOST_SAVED ? games[MOST_SAVED - 1].playedAt : next,
-    since,
-  });
+  const list = withOlderSaved({ games, next, since }, await readList(site, username));
+  await saveList(site, username, shorten(list));
 }
+
+const shorten = (list) =>
+  list.games.length > MOST_SAVED
+    ? { ...list, games: list.games.slice(0, MOST_SAVED), next: list.games[MOST_SAVED - 1].playedAt }
+    : list;
 
 const addOlderThan =
   (before) =>
   (known, { games, next }) => {
     if (known.next !== before) return known;
-    const listed = new Set(known.games.map(keyOf));
-    return { ...known, games: [...known.games, ...games.filter((game) => !listed.has(keyOf(game)))], next };
+    const listed = new Set(known.games.map(gameKeyOf));
+    return { ...known, games: [...known.games, ...games.filter((game) => !listed.has(gameKeyOf(game)))], next };
   };
 
 async function check(player) {
@@ -72,7 +74,6 @@ async function check(player) {
     const newestKnown = games[0]?.playedAt;
     const latest = await readGames({ site, username, most: PAGE, since: newestKnown && since, newestKnown });
     if (!isOpen(players)) return;
-    checkedAt.set(nameOf(player), Date.now());
     await addGames(player, latest, joinLists);
     if (latest.games.length > 0) reportPlayer(latest.games[0]);
   } catch (err) {
@@ -80,6 +81,8 @@ async function check(player) {
     const problem = problemOf(err);
     reportProblem(problem, { site, err });
     if (isOpen(players)) updateLibrary({ lists: withList(site, { problem }) });
+  } finally {
+    if (isOpen(players)) checkedAt.set(nameOf(player), Date.now());
   }
 }
 

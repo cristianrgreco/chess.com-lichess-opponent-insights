@@ -12,6 +12,7 @@ const ENDINGS = {
   agreed: "agreement",
   insufficient: "insufficient",
   "50move": "fiftyMoves",
+  timevsinsufficient: "time",
 };
 const CLOCKS = /\[%clk (\d+):(\d+):([\d.]+)\]/g;
 

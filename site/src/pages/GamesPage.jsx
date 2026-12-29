@@ -87,14 +87,17 @@ function GameList({ library }) {
   const lostStories = lost.map(storyOf).filter(Boolean);
   const isTelling = lostStories.length >= FEWEST_LOST && lostStories.length >= Math.min(lost.length, ENOUGH_LOST);
   const willTell = !isTelling && !isTooFew && !library.engineProblem;
-  const patterns = isTelling || (isTooFew && chosen.pattern) ? countPatterns(lostStories, chosen.pattern) : [];
+  const patterns =
+    isTelling || (isTooFew && lostStories.length > 0 && chosen.pattern)
+      ? countPatterns(lostStories, chosen.pattern)
+      : [];
   const shown = applyFilters(games, chosen, storyOf);
   const marks = findMarks(shown);
   const statusOf = (game) => {
     if (storyOf(game) || !isReadable(game) || library.engineProblem) return null;
     return hasStockfish && library.beingRead.has(keyOf(game)) ? "reading" : "waiting";
   };
-  const pattern = query.get("pattern");
+  const { pattern } = chosen;
   const puzzles = useMemo(() => findPuzzles(games, storyOf, pattern), [games, storyOf, pattern]);
   const due = countDue(puzzles, readPractised());
   const canPractise = puzzles.length > 0;

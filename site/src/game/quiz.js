@@ -26,8 +26,9 @@ export function quizOf(game, analysis, moment) {
   return { ...quiz, last: game.moves[quiz.ply - 1]?.uci ?? null, won: winOf(game, quiz, moment) };
 }
 
+const promotesToAnother = (san) => /=[RBN]/.test(san);
 const needsAnotherPiece = ({ line, answer, isMate }) =>
-  !isMate && [answer, ...line.filter((_, i) => i % 2 === 0)].some((san) => /=[RBN]/.test(san));
+  isMate ? !answer : [answer, ...line.filter((_, i) => i % 2 === 0)].some(promotesToAnother);
 
 function winOf({ side, positions }, { fen, line, wins, isReply = false }, moment) {
   if (!wins) return null;
@@ -60,7 +61,7 @@ export const mateQuiz = (game, ply) => ({
   line: [],
   isMate: true,
   played: game.moves[ply].san,
-  answer: new Chess(game.positions[ply]).moves().find((san) => san.endsWith("#")),
+  answer: new Chess(game.positions[ply]).moves().find((san) => san.endsWith("#") && !promotesToAnother(san)),
 });
 
 const moveQuiz = (game, moment) => ({

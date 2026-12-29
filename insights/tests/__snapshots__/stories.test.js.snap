@@ -487,7 +487,7 @@ exports[`chesscom-104 > tells the expected story 1`] = `
 "drew by agreement: tooShort, strong
 headline: none
 card: none
-accuracy: 86 and 94"
+accuracy: 89 and 94"
 `;
 
 exports[`chesscom-106 > tells the expected story 1`] = `

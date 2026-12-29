@@ -159,6 +159,50 @@ test("counts common mistakes only in the games that the site and speed leave", a
   expect(openAt("/games?site=chesscom")).toHaveTextContent(`in ${lost.length - 1} losses`);
 });
 
+describe("with a common mistake chosen in the address", () => {
+  const KING = "Let them at your king";
+  const openAt = async (address, { isAnalysed = true, ids = LISTED } = {}) => {
+    const analysed = await Promise.all(ids.map((id) => analyseRecorded(id, { onlyTheStory: true })));
+    const games = analysed.map(({ game }, i) => ({ ...game, playedAt: 1_797_000_000_000 - i }));
+    const storyOf = ({ id }) => (isAnalysed ? analysed.find(({ game }) => game.id === id).analysis : undefined);
+    window.history.replaceState(null, "", address);
+    show({ games, storyOf, players: [["chesscom", "somebody"]] });
+    return document.querySelector(".pattern[aria-pressed=true]")?.textContent ?? null;
+  };
+
+  test("keeps it in view when four others are more common", async () => {
+    const { game, analysis } = await analyseRecorded(LISTED[0], { onlyTheStory: true });
+    const reasons = ["pieceLeft", "ignoredThreat", "fork", "missesPiece"].flatMap((kind) => [kind, kind]);
+    const stories = new Map(
+      reasons.map((kind, i) => [
+        String(i),
+        { ...analysis, moments: [{ ...analysis.moments.find(({ isTurn }) => isTurn), reason: { kind } }] },
+      ]),
+    );
+    const games = reasons.map((_, i) => ({ ...game, result: "lost", id: String(i), playedAt: 1_797_000_000_000 - i }));
+    window.history.replaceState(null, "", "/games?pattern=king&result=lost");
+    show({ games, storyOf: ({ id }) => stories.get(id), players: [["chesscom", "somebody"]] });
+
+    expect(document.querySelectorAll(".pattern")).toHaveLength(4);
+    expect(document.querySelector(".pattern[aria-pressed=true]")).toHaveTextContent(KING);
+  });
+
+  test("keeps it in view when there are too few losses to tell the others", async () => {
+    expect(await openAt("/games?pattern=king&result=lost", { ids: LISTED.slice(0, 1) })).toContain(KING);
+  });
+
+  test("waits for a first analysis, because no share of nothing can be drawn", async () => {
+    const chosen = await openAt("/games?pattern=king&result=lost", { ids: LISTED.slice(0, 1), isAnalysed: false });
+
+    expect(chosen).toBeNull();
+  });
+
+  test("ignores one that it doesn't know", async () => {
+    expect(await openAt("/games?pattern=nonsense")).toBeNull();
+    expect(rows()).toHaveLength(LISTED.length);
+  });
+});
+
 test("names only the site for a daily game, which has no clock", async () => {
   const { game } = await analyseRecorded(LISTED[0], { onlyTheStory: true });
 

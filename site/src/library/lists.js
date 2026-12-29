@@ -1,20 +1,24 @@
 import { SHORTEST_GAME } from "@insights/game.js";
-import { keyOf } from "@/storage/saved.js";
+import { gameKeyOf, keyOf } from "@/storage/saved.js";
 
 export const isReadable = ({ moves }) => moves.length >= SHORTEST_GAME;
 
 export function joinLists(known, latest) {
   if (!known?.games?.length) return latest;
-  const newest = new Set(latest.games.map(keyOf));
-  const isJoined = latest.next === null || known.games.some((game) => newest.has(keyOf(game)));
+  const newest = new Set(latest.games.map(gameKeyOf));
+  const isJoined = latest.next === null || known.games.some((game) => newest.has(gameKeyOf(game)));
   if (!isJoined) return latest;
   const since = latest.since ?? known.since;
   if (latest.games.every((game, i) => known.games[i] && keyOf(known.games[i]) === keyOf(game))) {
     return { ...known, since };
   }
-  const older = known.games.filter((game) => !newest.has(keyOf(game)));
+  const older = known.games.filter((game) => !newest.has(gameKeyOf(game)));
   return { games: [...latest.games, ...older].toSorted((a, b) => b.playedAt - a.playedAt), next: known.next, since };
 }
+
+const oldestRead = ({ next }) => next ?? -Infinity;
+export const withOlderSaved = (list, saved) =>
+  saved?.games && oldestRead(saved) < oldestRead(list) ? joinLists(saved, list) : list;
 
 const allGames = (lists) => Object.values(lists).flatMap(({ games }) => games ?? []);
 export const isListed = (lists, game) =>

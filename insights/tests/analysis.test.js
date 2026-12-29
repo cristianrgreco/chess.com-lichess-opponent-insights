@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 import { analyseGame, NODES } from "../src/analysis.js";
 import { toUci } from "../src/board.js";
+import { createGame } from "../src/game.js";
 import { countPositions } from "../src/progress.js";
 import { readAnswers } from "./support/games.js";
 import { readableGames } from "./support/recorded-analysis.js";
@@ -162,6 +163,51 @@ describe("the chances when the game ended", () => {
     const unclear = (nodes) => (nodes >= NODES.settle ? 95 : 60);
 
     expect(await chancesAfter(unclear)).toEqual({ end: 95, deepest: NODES.settle });
+  });
+
+  test("aren't looked at for longer when the game is too short to explain", async () => {
+    const short = { ...game, positions: game.positions.slice(0, 9), moves: game.moves.slice(0, 8) };
+    const engine = createDecidingEngine(short, () => 60);
+    await analyseGame(short, engine);
+
+    expect(Math.max(...engine.asked.map(([, nodes]) => nodes))).toBe(NODES.recheck);
+  });
+
+  test("move the bar on while they're looked at", async () => {
+    const steps = [];
+    const answers = createDecidingEngine(game, () => 60);
+    const engine = {
+      evaluate(fen, nodes, onLooked = () => {}) {
+        for (const share of [0.25, 0.5, 0.75]) onLooked(nodes * share);
+        return answers.evaluate(fen, nodes);
+      },
+    };
+    await analyseGame(game, engine, { onUpdate: (update) => steps.push(update) });
+    const settling = steps.filter(({ step, checking }) => step === "check" && checking[0] === last - 1);
+
+    expect(new Set(settling.map(({ done }) => done)).size).toBeGreaterThan(3);
+  });
+
+  test("don't go back to what a quicker look said, when the last move is explained too", async () => {
+    const line = "e4 e5 Nf3 Nc6 Bc4 Bc5 O-O Nf6 d3 d6 Nxe5".split(" ");
+    const lost = createGame({ moves: line, site: "chesscom", side: "white", result: "lost", ending: "resignation" });
+    const slip = line.length - 1;
+    const chanceAt = (nodes) => (nodes >= NODES.settle ? 26 : nodes >= NODES.reason ? 30 : 32);
+    const lines = new Map([
+      [lost.positions[slip], "h2h3 h7h6 a2a3 a7a6 b2b3"],
+      [lost.positions[slip + 1], "d6e5 h2h3 h7h6 a2a3 a7a6"],
+    ]);
+    const answers = createDecidingEngine(lost, (ply, nodes) => (ply <= slip ? 55 : chanceAt(nodes)));
+    const engine = {
+      async evaluate(fen, nodes) {
+        const answer = await answers.evaluate(fen, nodes);
+        return lines.has(fen) ? { ...answer, pv: lines.get(fen).split(" ") } : answer;
+      },
+    };
+    const { chances, moments } = await analyseGame(lost, engine);
+
+    expect(moments).toMatchObject([{ ply: slip, reason: { kind: "pieceMovedIntoDanger" } }]);
+    expect(Math.round(chances.at(-1))).toBe(26);
   });
 
   test("are only checked once when they're clear", async () => {

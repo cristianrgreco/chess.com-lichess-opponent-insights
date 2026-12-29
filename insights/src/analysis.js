@@ -2,7 +2,7 @@ import { Chess } from "chess.js";
 import { passTurn, toMove, toUci } from "./board.js";
 import { accuracyOf, winningChance } from "./chances.js";
 import { agreeOn, explainMissedWin, explainMove, isConcrete } from "./explain.js";
-import { isMine } from "./game.js";
+import { isMine, SHORTEST_GAME } from "./game.js";
 import { findHook, isAboutOneMove, isMissedPiece } from "./hook.js";
 import { countPositions, followProgress } from "./progress.js";
 import { findMoments, findRivals, findSwings, levelOf, tellStory } from "./story.js";
@@ -62,7 +62,9 @@ export async function analyseGame(
     tellReading({ read: total, total, chances: chancesOf(game, evaluations), ...step }),
   );
   await recheckSwings(game, engine, chancesOf(game, evaluations), learn, progress);
-  if (isUnclear(chancesOf(game, evaluations).at(-1))) await settleTheEnd(game, engine, learn, progress);
+  if (game.moves.length >= SHORTEST_GAME && isUnclear(chancesOf(game, evaluations).at(-1))) {
+    await settleTheEnd(game, engine, learn, progress);
+  }
 
   const explanations = new Map();
   const explain = async (ply) => {
@@ -164,6 +166,7 @@ async function recheckSwings(game, engine, chances, learn, progress) {
 }
 
 async function settleTheEnd({ positions }, engine, learn, progress) {
+  progress.startChecking([positions.length - 2], { check: NODES.settle });
   const evaluation = await progress.watch("check", NODES.settle, (onLooked) =>
     evaluatePosition(engine, positions.at(-1), NODES.settle, onLooked),
   );

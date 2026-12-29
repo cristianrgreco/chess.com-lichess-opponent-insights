@@ -85,6 +85,15 @@ test("looks for new games when the player comes back to the tab", async () => {
   expect(openLibrary).toHaveBeenLastCalledWith({ lichess: "somebody" });
 });
 
+test("doesn't look for new games on the other pages, where a finished set of puzzles would be replaced", () => {
+  savePlayers({ lichess: "somebody" });
+  open("/practice");
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  document.dispatchEvent(new Event("visibilitychange"));
+
+  expect(openLibrary).toHaveBeenCalledTimes(1);
+});
+
 test("opens the list once a username is given, without a link to the page it's on", () => {
   open("/games");
   giveUsername();

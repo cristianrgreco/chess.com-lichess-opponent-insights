@@ -13,6 +13,7 @@ import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { focusOnArrival } from "@/focus.js";
 import { continueFrom } from "@/game/lines.js";
 import { readAgain } from "@/library/background-reading.js";
+import { readPattern } from "@/library/filters.js";
 import { findPuzzles, lessonOf, RESULTS, SET_SIZE } from "@/library/practice.js";
 import { canContinueFrom, describeLineBoard, describePuzzleBoard, isSolved, startPuzzle } from "@/game/puzzle.js";
 import { useAsking } from "@/hooks/useAsking.js";
@@ -41,7 +42,7 @@ export function PracticePage() {
   const { t } = useText();
   usePageTitle(t("practice"));
   const { query } = useLocation();
-  const pattern = query.get("pattern");
+  const pattern = readPattern(query);
   return <Practice key={pattern} pattern={pattern} />;
 }
 

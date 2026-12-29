@@ -67,8 +67,9 @@ export function App() {
       showSavedGames(readPlayers());
       return undefined;
     }
-    const lookForGames = () => document.visibilityState === "visible" && openLibrary(readPlayers());
     openLibrary(readPlayers());
+    if (path !== "/games") return undefined;
+    const lookForGames = () => document.visibilityState === "visible" && openLibrary(readPlayers());
     document.addEventListener("visibilitychange", lookForGames);
     return () => document.removeEventListener("visibilitychange", lookForGames);
   }, [path]);

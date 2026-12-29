@@ -5,7 +5,7 @@ import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { applyFilters, readChosen } from "@/library/filters.js";
 import { isReadable } from "@/library/lists.js";
 import { hasPuzzles } from "@/library/practice.js";
-import { findMarks, keyOf } from "@/storage/saved.js";
+import { findMarks, gameKeyOf } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { addressOf, gamesAddress } from "@/hooks/useLocation.js";
 import { countUse } from "@/usage/usage.js";
@@ -14,9 +14,11 @@ import "./NextGame.css";
 
 function findNext(games, game, chosen, storyOf) {
   const listed = applyFilters(games, chosen, storyOf);
-  const index = listed.findIndex((other) => keyOf(other) === keyOf(game));
+  const index = listed.findIndex((other) => gameKeyOf(other) === gameKeyOf(game));
   if (index >= 0) return listed.slice(index + 1).find(isReadable) ?? null;
-  return games.find((other) => other.result === "lost" && isReadable(other) && keyOf(other) !== keyOf(game)) ?? null;
+  return (
+    games.find((other) => other.result === "lost" && isReadable(other) && gameKeyOf(other) !== gameKeyOf(game)) ?? null
+  );
 }
 
 export function useNextGame(game) {

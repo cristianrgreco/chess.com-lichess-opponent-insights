@@ -236,6 +236,14 @@ test("asks for no move that only wins with another piece than a queen, because p
   expect(promoting("f8=Q Qg7 Qxg7")).toMatchObject({ answer: "f8=Q" });
 });
 
+test("asks for a mate only when a queen, or no new piece, gives it", () => {
+  const mateIn = (fen) => mateQuiz({ positions: [fen], moves: [{ san: "Kb1" }] }, 0).answer;
+
+  expect(mateIn("6bn/5Ppk/7p/8/8/8/8/K7 w - - 0 1")).toBeUndefined();
+  expect(mateIn("k7/7P/K7/8/8/8/8/8 w - - 0 1")).toEqual("h8=Q#");
+  expect(mateIn("7k/5P1p/8/8/8/8/8/K5R1 w - - 0 1")).toEqual("f8=Q#");
+});
+
 test("asks for no move when a lost game ended in a position that was a draw already", async () => {
   const { game, analysis } = await analyseRecorded("chesscom-047");
   const drawn = game.positions.at(-1).replace(/\d+ (\d+)$/, "100 $1");

@@ -44,7 +44,9 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 - A site's answer is only for the list that asked for it (`isOpen`), and older games only follow the list that they were asked for (`addOlderThan`). A short answer saved over a long list loses its games for good, because `since` never asks for them again.
 - `sharesRead` is a store of its own so that Stockfish's reports, many for each game, render the bar and not the whole list.
 - An answer for new games has to reach back to the newest saved one (`newestKnown`), however many games that is, up to 200. When it stopped at 30, a player who had played more since the last visit lost their older games from the list.
-- The list looks for new games when the player comes back to the tab, because that's usually right after a game.
+- The list looks for new games when the player comes back to the tab, because that's usually right after a game. The other pages don't: while the sites are asked, "Replay your mistakes" can't tell that a short set is over, and replaced its result.
+- Compare games with `gameKeyOf`, and use `keyOf` only for an analysis. `keyOf` also has the result, the ending and the moves, so when a parser gives an ending a better name, saved games no longer match the same games from the site: draws were listed twice.
+- Several tabs can be open, because each click on a card opens one, so join a list with the saved one before saving it (`withOlderSaved`).
 - A row only dims, with an eye on its board, once the player has opened that game. The eye becomes a check when the game has nothing left to teach (`isAllLearned`). That's enough: don't add counts such as "2 of 5", or a filter, because they would make the list look like homework.
 
 ## What's kept of a game
@@ -123,7 +125,7 @@ The user found this column cluttered (28 December 2026), so everything under the
 ## Replaying mistakes
 
 - Link to `/practice` only with `PracticeLink`: it starts a new set when the last one is finished. A plain link opened on the last set's result, and "Replay your mistakes" seemed to do nothing. A set that isn't finished goes on, but only on the same day.
-- The board always promotes to a queen, so `quizOf` leaves out puzzles that need another piece. Mate puzzles stay, because any mate solves them.
+- The board always promotes to a queen, so `quizOf` leaves out puzzles that need another piece. A mate puzzle takes any mate, so it only goes when every mate needs another piece.
 
 ## Phones
 
