@@ -4,6 +4,9 @@ export const FEWEST_GAMES = 10;
 
 export const UNKNOWN_STREAK = { currentLosingStreak: null, currentWinningStreak: null, tilt: false };
 
+const LOSSES_FOR_TILT = 3;
+const BREAK_THAT_ENDS_TILT_MS = 60 * 60 * 1000;
+
 export function calculateResultRates(reasons, codes) {
   const rate = (code) =>
     reasons.length === 0 ? null : reasons.filter((reason) => reason === code).length / reasons.length;
@@ -37,16 +40,21 @@ export function valuesForColour(values, colour) {
   return values.filter((_, i) => i % 2 === (colour === "white" ? 0 : 1));
 }
 
-export function describeStreak(results, gamesBeforeGap = Infinity) {
-  const streak = calculateStreak(results);
+export function describeStreak(games, gamesBeforeGap = Infinity) {
+  const streak = calculateStreak(games.map(({ result }) => result));
   if (Math.abs(streak) >= gamesBeforeGap) {
     return UNKNOWN_STREAK;
   }
   return {
     currentLosingStreak: Math.max(0, -streak),
     currentWinningStreak: Math.max(0, streak),
-    tilt: streak <= -3,
+    tilt: streak <= -LOSSES_FOR_TILT && isWithoutBreaks(games.slice(0, LOSSES_FOR_TILT)),
   };
+}
+
+function isWithoutBreaks(newestGames) {
+  const times = [Date.now(), ...newestGames.map(({ endedAt }) => endedAt)];
+  return newestGames.every(({ endedAt }, i) => times[i] - endedAt < BREAK_THAT_ENDS_TILT_MS);
 }
 
 function calculateStreak(results) {

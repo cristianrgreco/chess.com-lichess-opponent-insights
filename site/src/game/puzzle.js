@@ -20,11 +20,19 @@ export const startPuzzle = (quiz) => ({
 
 export const isYourPiece = (fen, square) => new Chess(fen).get(square)?.color === fen.split(" ")[1];
 
-export function movesFrom(fen, square) {
-  return new Chess(fen)
-    .moves({ square, verbose: true })
-    .filter(({ promotion }) => !promotion || promotion === "q")
+export const givesMate = (san) => san.endsWith("#");
+
+export function playableMoves(fen, square) {
+  const moves = new Chess(fen).moves({ ...(square && { square }), verbose: true });
+  return moves
+    .filter((move) => !move.promotion || move.promotion === promotionOf(moves, move))
     .map((move) => ({ to: move.to, san: move.san, uci: toUci(move), fen: move.after }));
+}
+
+function promotionOf(moves, { from, to }) {
+  const mates = moves.filter((move) => move.from === from && move.to === to && givesMate(move.san));
+  const isOnlyMateWithAKnight = mates.length === 1 && mates[0].promotion === "n";
+  return isOnlyMateWithAKnight ? "n" : "q";
 }
 
 export const expectedMove = ({ quiz, step }) => quiz.line[step * 2] ?? quiz.answer ?? null;
@@ -49,7 +57,7 @@ export function judgeOnLine({ quiz, step }, { san }) {
 }
 
 export async function judge(engine, game, quiz, { san, fen }) {
-  if (quiz.isMate) return { isGood: san.endsWith("#"), chance: null, reply: null };
+  if (quiz.isMate) return { isGood: givesMate(san), chance: null, reply: null };
   const top = quiz.top ?? winningChance(await evaluatePosition(engine, game.positions[quiz.ply], NODES.recheck));
   const evaluation = await evaluatePosition(engine, fen, NODES.recheck);
   const chance = 100 - winningChance(evaluation);
@@ -77,7 +85,7 @@ function uciOf(fen, san) {
 export function describePuzzleBoard(view) {
   const { fen, quiz, answer, picked, attempt, isShown } = view;
   if (!attempt) {
-    const targets = picked ? movesFrom(fen, picked).map(({ to }) => to) : [];
+    const targets = picked ? playableMoves(fen, picked).map(({ to }) => to) : [];
     const last = answer?.uci ?? quiz.last;
     const shown = isShown && uciOf(fen, expectedMove(view));
     return {

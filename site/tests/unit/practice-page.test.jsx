@@ -1,10 +1,13 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
+import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { readAgain } from "@/library/background-reading.js";
+import { dayOf } from "@/library/practice.js";
 import { PracticePage } from "@/pages/PracticePage.jsx";
 import { prefersStillness } from "@/motion.js";
+import { countUse } from "@/usage/usage.js";
 import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 import { tap } from "./support/tap.js";
@@ -13,6 +16,7 @@ import { sayItIsLosing } from "./support/say-it-is-losing.js";
 vi.mock("@/engine/browser-engine.js", async (original) => ({ ...(await original()), createBrowserEngine: vi.fn() }));
 vi.mock("@/motion.js", () => ({ prefersStillness: vi.fn(() => false) }));
 vi.mock("@/hooks/useLibrary.js", () => ({ useLibrary: vi.fn() }));
+vi.mock("@/usage/usage.js", async (original) => ({ ...(await original()), countUse: vi.fn() }));
 
 vi.mock("@/library/background-reading.js", async (original) => ({ ...(await original()), readAgain: vi.fn() }));
 
@@ -65,9 +69,12 @@ describe("after a good move that isn't the best", () => {
   const heading = () => document.querySelector(".card h2");
   const button = (name) => within(document.querySelector(".card")).getByRole("button", { name });
   const press = (name) => act(async () => fireEvent.click(button(name)));
+  const say = async (fen) => ({ ...(await sayItIsLosing(fen)), cp: SLIGHTLY_LOSING });
+  let evaluate;
 
   beforeEach(async () => {
-    const evaluate = async (fen) => ({ ...(await sayItIsLosing(fen)), cp: SLIGHTLY_LOSING });
+    countUse.mockClear();
+    evaluate = vi.fn(say);
     createBrowserEngine.mockReturnValue({ evaluate, stop: vi.fn() });
     const { game, analysis } = await analyseRecorded("chesscom-034");
     useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
@@ -85,6 +92,40 @@ describe("after a good move that isn't the best", () => {
     expect(document.querySelector(".card")).toHaveTextContent("That gives you 73%, and 21.Nd2 gives you 65%.");
 
     await press(/^Back to/);
+    expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
+    expect(countUse.mock.calls.filter(([use]) => use === "showBetter")).toHaveLength(1);
+  });
+
+  test("keeps it on the board when the answer to an earlier question arrives", async () => {
+    const answer = Promise.withResolvers();
+    evaluate.mockImplementation(async (fen) => {
+      await answer.promise;
+      return say(fen);
+    });
+    await press(/^See what follows/);
+    await press("Show a better move");
+    await act(async () => answer.resolve());
+    expect(heading()).toHaveTextContent("21.Rb7 is better");
+
+    await press(/^Back to/);
+    expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
+  });
+
+  test.each([
+    ["had failed", false],
+    ["fails later", true],
+  ])("goes back to the player's own, and not to a question that %s", async (_, isLate) => {
+    vi.spyOn(console, "error").mockReturnValue();
+    const answer = Promise.withResolvers();
+    const fail = () => act(async () => answer.reject(new DownloadError("Failed to fetch")));
+    evaluate.mockReturnValueOnce(answer.promise);
+    await press(/^See what follows/);
+    if (!isLate) await fail();
+
+    await press("Show a better move");
+    await press(/^Back to/);
+    if (isLate) await fail();
+
     expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
   });
 
@@ -104,6 +145,20 @@ describe("after a good move that isn't the best", () => {
     }
   });
 
+  test.each([
+    ["click", "mouse", 2],
+    ["tap", "touch", 1],
+  ])("plays the better one after a double %s, whose second half lands on another button", async (_, type, count) => {
+    const pressAt = (name, detail) => {
+      fireEvent.pointerDown(button(name), { pointerType: type });
+      return act(async () => fireEvent.click(button(name), { detail, clientX: 300, clientY: 300 }));
+    };
+    await pressAt("Show a better move", 1);
+    await pressAt(/^Back to/, count);
+
+    expect(heading()).toHaveTextContent("21.Rb7 is better");
+  });
+
   test("stops on the better move when the player prefers less motion, and lets them step on", async () => {
     prefersStillness.mockReturnValue(true);
     const marked = () => Array.from(document.querySelectorAll(".board [class*=good]")).length;
@@ -118,6 +173,55 @@ describe("after a good move that isn't the best", () => {
     expect(next).toHaveAttribute("aria-disabled", "true");
     prefersStillness.mockReturnValue(false);
   });
+});
+
+test("stays in the puzzle when the player plays it again before an earlier question is answered", async () => {
+  const evaluate = vi.fn(sayItIsLosing);
+  createBrowserEngine.mockReturnValue({ evaluate, stop: vi.fn() });
+  const { game, analysis } = await analyseRecorded("chesscom-003");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
+  renderInEnglish(<PracticePage />);
+  const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+  await screen.findByRole("button", { name: /^e5\b/ });
+  await press(/^e5\b/);
+  await press(/^h8\b/);
+  const answer = Promise.withResolvers();
+  evaluate.mockImplementation(async (fen) => {
+    await answer.promise;
+    return sayItIsLosing(fen);
+  });
+  await press(/^See what follows/);
+  await press("Play it again");
+  const asked = document.querySelector(".card h2").textContent;
+
+  await act(async () => answer.resolve());
+
+  expect(document.querySelector(".card h2").textContent).toEqual(asked);
+});
+
+test("skips one puzzle after a double tap", async () => {
+  const recorded = await Promise.all(["chesscom-031", "chesscom-014", "chesscom-034"].map((id) => analyseRecorded(id)));
+  const storyOf = ({ id }) => recorded.find(({ game }) => game.id === id).analysis;
+  const games = recorded.map(({ game }) => game);
+  useLibrary.mockReturnValue({ games, storyOf, read: 3, readable: 3, engineProblem: null });
+  renderInEnglish(<PracticePage />);
+  for (let tap = 0; tap < 2; tap++) {
+    const skip = screen.getByRole("button", { name: "Skip" });
+    fireEvent.pointerDown(skip, { pointerType: "touch" });
+    await act(async () => fireEvent.click(skip, { detail: 1, clientX: 100, clientY: 100 }));
+  }
+
+  expect(document.querySelector(".practice__progress")).toHaveTextContent("2 of 3");
+});
+
+test("replays every mistake when the address has one that it doesn't know", async () => {
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
+  window.history.replaceState(null, "", "/practice?pattern=nonsense");
+  renderInEnglish(<PracticePage />);
+  window.history.replaceState(null, "", "/");
+
+  expect(document.querySelector(".board")).not.toBeNull();
 });
 
 test("says whose turn it is on the board, until the answer is on it", async () => {
@@ -189,10 +293,54 @@ describe("when Stockfish couldn't read the games", () => {
   });
 });
 
+describe("coming back to a set", () => {
+  const DONE = Array.from({ length: 5 }, (_, i) => ({ key: `chesscom/${i}/white/12`, result: "first" }));
+  const save = (session) =>
+    sessionStorage.setItem("practice-session", JSON.stringify({ pattern: null, current: null, ...session }));
+  const openPage = async () => {
+    const { game, analysis } = await analyseRecorded("chesscom-031");
+    useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
+    renderInEnglish(<PracticePage />);
+  };
+  const howItWent = () => screen.queryByRole("heading", { name: /^You found/ });
+
+  test("shows how it went after a reload on the same day", async () => {
+    save({ day: dayOf(), done: DONE });
+    await openPage();
+
+    expect(howItWent()).toBeVisible();
+  });
+
+  test("starts a new one the next day", async () => {
+    save({ day: dayOf() - 1, done: DONE });
+    await openPage();
+
+    expect(howItWent()).toBeNull();
+    expect(screen.getByRole("button", { name: "Show me" })).toBeVisible();
+  });
+
+  test("starts a new one when the player asks to replay their mistakes again", async () => {
+    save({ day: dayOf(), done: DONE });
+    renderInEnglish(<PracticeLink />);
+    fireEvent.click(screen.getByRole("link"));
+    await openPage();
+
+    expect(howItWent()).toBeNull();
+  });
+
+  test("goes on with one that isn't finished", () => {
+    save({ day: dayOf(), done: DONE.slice(0, 2) });
+    renderInEnglish(<PracticeLink />);
+    fireEvent.click(screen.getByRole("link"));
+
+    expect(JSON.parse(sessionStorage.getItem("practice-session")).done).toHaveLength(2);
+  });
+});
+
 test("waits for the saved games before it says how a set went", () => {
   localStorage.setItem("players", JSON.stringify({ lichess: "somebody" }));
   const done = [{ key: "lichess/abcd1234/12", result: "first" }];
-  sessionStorage.setItem("practice-session", JSON.stringify({ pattern: null, done, current: null }));
+  sessionStorage.setItem("practice-session", JSON.stringify({ pattern: null, day: dayOf(), done, current: null }));
   useLibrary.mockReturnValue({ games: [], storyOf: () => undefined, read: 0, readable: 0, areStoriesReady: false });
 
   renderInEnglish(<PracticePage />);

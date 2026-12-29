@@ -322,6 +322,9 @@
     "message": "Close to their best"
   },
   "belowTheirBest": {
+    "message": "Below their best"
+  },
+  "wellBelowTheirBest": {
     "message": "Well below their best"
   },
   "bestRating": {
@@ -443,7 +446,7 @@
     "message": "Openings"
   },
   "endings": {
-    "message": "Endings"
+    "message": "Finishes"
   },
   "clock": {
     "message": "Clock"

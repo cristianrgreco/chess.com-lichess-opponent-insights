@@ -10,6 +10,9 @@ const ENDINGS = {
   stalemate: "stalemate",
   repetition: "repetition",
   agreed: "agreement",
+  insufficient: "insufficient",
+  "50move": "fiftyMoves",
+  timevsinsufficient: "time",
 };
 const CLOCKS = /\[%clk (\d+):(\d+):([\d.]+)\]/g;
 
@@ -42,7 +45,7 @@ const startsElsewhere = ({ initial_setup: start }) => Boolean(start) && start !=
 const toPlayer = ({ username, rating }) => ({ name: username, rating });
 
 function parseTimeControl(text) {
-  const [, initial, increment = 0] = text.match(/^(\d+)(?:\+(\d+))?$/) ?? [];
+  const [, initial, increment = 0] = text.match(/^(\d+)(?:\+([\d.]+))?$/) ?? [];
   return initial ? { initial: Number(initial), increment: Number(increment) } : null;
 }
 

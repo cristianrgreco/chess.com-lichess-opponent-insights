@@ -2,7 +2,7 @@ import { Chess } from "chess.js";
 import { passTurn, toMove, toUci } from "./board.js";
 import { accuracyOf, winningChance } from "./chances.js";
 import { agreeOn, explainMissedWin, explainMove, isConcrete } from "./explain.js";
-import { isMine } from "./game.js";
+import { isMine, SHORTEST_GAME } from "./game.js";
 import { findHook, isAboutOneMove, isMissedPiece } from "./hook.js";
 import { countPositions, followProgress } from "./progress.js";
 import { findMoments, findRivals, findSwings, levelOf, tellStory } from "./story.js";
@@ -12,6 +12,7 @@ const mostToExplain = (moves) => ({ explain: 2 * moves * NODES.reason, dig: 2 * 
 const RECHECKED_SWING = 8;
 const MOST_RECHECKED = 6;
 const MOST_RETELLINGS = 3;
+const UNCLEAR = { low: 25, high: 75 };
 
 async function readPositions(game, engine, onPosition) {
   const { positions } = game;
@@ -51,14 +52,23 @@ export async function analyseGame(
   const tellReading = (progress) => onUpdate({ phase: "reading", looked: counted.looked(), ...progress });
   const evaluations = await readPositions(game, engine, tellReading);
   const total = evaluations.length;
+  const nodesSpent = Array(total).fill(NODES.read);
+  const learn = (ply, evaluation, nodes) => {
+    if (nodes < nodesSpent[ply]) return;
+    evaluations[ply] = evaluation;
+    nodesSpent[ply] = nodes;
+  };
   const progress = followProgress((step) =>
     tellReading({ read: total, total, chances: chancesOf(game, evaluations), ...step }),
   );
-  await recheckSwings(game, engine, evaluations, progress);
+  await recheckSwings(game, engine, chancesOf(game, evaluations), learn, progress);
+  if (game.moves.length >= SHORTEST_GAME && isUnclear(chancesOf(game, evaluations).at(-1))) {
+    await settleTheEnd(game, engine, learn, progress);
+  }
 
   const explanations = new Map();
   const explain = async (ply) => {
-    if (!explanations.has(ply)) explanations.set(ply, await explainPly(game, engine, evaluations, ply, progress));
+    if (!explanations.has(ply)) explanations.set(ply, await explainPly(game, engine, learn, ply, progress));
     return explanations.get(ply);
   };
 
@@ -135,24 +145,35 @@ function accuracyOfBoth(game, evaluations) {
   };
 }
 
-async function recheckSwings(game, engine, evaluations, progress) {
-  const plies = findSwings(chancesOf(game, evaluations))
+const isUnclear = (chance) => chance > UNCLEAR.low && chance < UNCLEAR.high;
+
+async function recheckSwings(game, engine, chances, learn, progress) {
+  const plies = findSwings(chances)
     .filter(({ change }) => Math.abs(change) >= RECHECKED_SWING)
     .toSorted((a, b) => Math.abs(b.change) - Math.abs(a.change))
     .slice(0, MOST_RECHECKED)
     .map(({ ply }) => ply);
-  const positions = new Set(plies.flatMap((ply) => [ply, ply + 1]));
+  const positions = new Set([...plies.flatMap((ply) => [ply, ply + 1]), chances.length - 1]);
   progress.startChecking(plies, { check: positions.size * NODES.recheck });
   await Promise.all(
     Array.from(positions, async (ply) => {
-      evaluations[ply] = await progress.watch("check", NODES.recheck, (onLooked) =>
+      const evaluation = await progress.watch("check", NODES.recheck, (onLooked) =>
         evaluatePosition(engine, game.positions[ply], NODES.recheck, onLooked),
       );
+      learn(ply, evaluation, NODES.recheck);
     }),
   );
 }
 
-async function explainPly(game, engine, evaluations, ply, progress) {
+async function settleTheEnd({ positions }, engine, learn, progress) {
+  progress.startChecking([positions.length - 2], { check: NODES.settle });
+  const evaluation = await progress.watch("check", NODES.settle, (onLooked) =>
+    evaluatePosition(engine, positions.at(-1), NODES.settle, onLooked),
+  );
+  learn(positions.length - 1, evaluation, NODES.settle);
+}
+
+async function explainPly(game, engine, learn, ply, progress) {
   const [fen, next] = [game.positions[ply], game.positions[ply + 1]];
   const { san } = game.moves[ply];
   const evaluate = (position, nodes) => evaluatePosition(engine, position, nodes);
@@ -166,8 +187,8 @@ async function explainPly(game, engine, evaluations, ply, progress) {
     evaluateDeeply("explain", fen, NODES.reason),
     evaluateDeeply("explain", next, NODES.reason),
   ]);
-  evaluations[ply] = before;
-  evaluations[ply + 1] = after;
+  learn(ply, before, NODES.reason);
+  learn(ply + 1, after, NODES.reason);
 
   const explain = (was, is) =>
     explainCostliest(engine, { fen, san, before: was, after: is, threat }, isMine(game, ply));
@@ -179,8 +200,8 @@ async function explainPly(game, engine, evaluations, ply, progress) {
     evaluateDeeply("dig", fen, NODES.settle),
     evaluateDeeply("dig", next, NODES.settle),
   ]);
-  evaluations[ply] = settledBefore;
-  evaluations[ply + 1] = settledAfter;
+  learn(ply, settledBefore, NODES.settle);
+  learn(ply + 1, settledAfter, NODES.settle);
   const settled = await explain(settledBefore, settledAfter);
   const backed = agreeOn(careful, settled);
   return isConcrete(backed) || !isConcrete(quick) ? backed : agreeOn(quick, settled);

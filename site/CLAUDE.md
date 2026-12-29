@@ -27,6 +27,7 @@ The extension's card uses files from `src/board`, `src/engine`, `src/game` and `
 ## What it says
 
 - When the player found the best answer to a slip, say so ("You took your chance") rather than sending them to look for it. That title, and "was your chance", number the player's own move: with White it's one higher than the slip's. A threat has no number ("threatening Nxc6"), because it isn't tied to a turn.
+- "You played 15.Bd3." alone, after what the best answer was, reads as if it was a mistake. When it cost less than 5 points, say that it was good too (`youPlayedWell`).
 - Every text is in `src/text/en.js` and `ru.js`: change both. The snapshots show every sentence for 62 real games, so read the changed lines.
 - "Next time" has to fit the move, and not only its reason. The same reason covers a capture, a check and a quiet move, so one sentence for each reason said "look at every capture they have" about a check, and "anything you can take for free" about a trade. `src/game/advice.js` picks it, and `tests/support/advice-claims.js` says what each one claims about the move: add to it for each new sentence. `advice.test.js` checks the recorded games with it, and the `try-on-real-games` skill checks real ones.
 - **Another language** needs `src/text/<language>.js`, its place in `LANGUAGES` (`src/text/index.js`), a font in `src/styles/tokens.css` if Archivo doesn't have its letters, the `headline` and `why` of each example in `src/pages/examples.json`, a `chesscom-<language>.png` in the extension's `readme/`, and `scripts/store-pictures.js`.
@@ -42,6 +43,10 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 - Saved games and their stories are shown in one update (`showSaved`, `addGames`). If the list comes first, each visit starts by saying that no game is analysed.
 - A site's answer is only for the list that asked for it (`isOpen`), and older games only follow the list that they were asked for (`addOlderThan`). A short answer saved over a long list loses its games for good, because `since` never asks for them again.
 - `sharesRead` is a store of its own so that Stockfish's reports, many for each game, render the bar and not the whole list.
+- An answer for new games has to reach back to the newest saved one (`newestKnown`), however many games that is, up to 200. When it stopped at 30, a player who had played more since the last visit lost their older games from the list.
+- The list looks for new games when the player comes back to the tab, because that's usually right after a game. The other pages don't: while the sites are asked, "Replay your mistakes" can't tell that a short set is over, and replaced its result.
+- Compare games with `gameKeyOf`, and use `keyOf` only for an analysis. `keyOf` also has the result, the ending and the moves, so when a parser gives an ending a better name, saved games no longer match the same games from the site: draws were listed twice.
+- Several tabs can be open, because each click on a card opens one, so join a list with the saved one (`withOlderSaved`), and in one transaction (`updateList`). With a wait between reading and saving, a list could also be saved again just after "Forget everything on this device".
 - A row only dims, with an eye on its board, once the player has opened that game. The eye becomes a check when the game has nothing left to teach (`isAllLearned`). That's enough: don't add counts such as "2 of 5", or a filter, because they would make the list look like homework.
 
 ## What's kept of a game
@@ -117,6 +122,11 @@ The user found this column cluttered (28 December 2026), so everything under the
 - A button that folds a section is right beside its heading. At the end of the line, it was up to 490px away.
 - `GameFrame.css` places each part with `order`, because the board stands between them on a phone. A part after the title without one goes under the card. Before that was the default, it went above the title: the replay page's "Next time" was there from the start, and the tests only checked that it was visible.
 
+## Replaying mistakes
+
+- Link to `/practice` only with `PracticeLink`: it starts a new set when the last one is finished. A plain link opened on the last set's result, and "Replay your mistakes" seemed to do nothing. A set that isn't finished goes on, but only on the same day.
+- The board promotes to a queen, and to a knight only when that mates and a queen doesn't (`playableMoves`). So `quizOf` leaves out the other puzzles that need another piece. `openingView` makes its mate puzzle without `quizOf`, so a mate puzzle always has to have an answer that the board can play.
+
 ## Phones
 
 The board is above the card, and both rarely fit. Whatever changes the board from further down calls `showBoard` (`useShowBoard.js`), which scrolls no further than it takes to see the whole board: the card's buttons, the key moves, the list of moves, both charts and the replay page's buttons. Give it to anything new that changes the board, or the player presses something and sees nothing happen. If something appears above the card at the same time, such as the replay page's step buttons, call it from an effect: the browser keeps the card where it was by scrolling, which pushed the board 40px off the top. Showing the card instead, as on a computer, scrolled the board away, and the better move was then played where nobody saw it. From 360x640 up, that leaves room for all of the text and at least the top of the main button, in both languages. Buttons that stay at the bottom of the screen were tried and covered the text.
@@ -187,6 +197,10 @@ They also refuse `localStorage`, IndexedDB and `navigator.locks`, by throwing. S
 
 - **A button that goes away when it's pressed needs `PassingButton`,** such as "Try again" or "Replay more". Otherwise the browser forgets where the keyboard was, and the next Tab starts at the top of the page. It gives the focus to `main` (`useReturnFocus`). If something better takes the button's place, such as a form or an answer, focus that instead (`focusOnArrival`).
 - The card focuses its title when the pressed button goes away (`Card.jsx`). It used to be the first button, and pressing Enter twice then skipped the answer and opened the next puzzle.
+- Press each new button twice, by keyboard, mouse and finger, and press another one while Stockfish is still answering. Three rules in `Card.jsx` cover that for every button on the card, so don't handle it in one action:
+  - The second half of a double press does nothing (`double-press.js`), because the first may have moved another button there: a double click on "Show a better move" also pressed "Back to 21.Nd2", and a double tap on "Skip" skipped a puzzle that the player never saw. The browser counts double clicks itself, in `event.detail`. Firefox and WebKit don't count taps, so those go by their time and place, remembered outside the card because the next puzzle has a card of its own. Don't time the mouse too: a browser test presses faster than anyone reads, and four of them broke.
+  - Any press drops a question that's still being answered, or that failed (`onPress`, `forget` in `useAsking`). Otherwise the answer replaces what the player chose since.
+  - A button needs its action as its `key`, or React keeps the pressed one, with the focus, for what's shown next: pressing Enter twice on "Back to 21.Nd2" also went back from there, and the try was gone.
 - To disable a button that has the focus, use `aria-disabled` and ignore the press, because `disabled` loses the focus too.
 - Every page calls `usePageTitle`. It sets the tab's title, and `OpenPage` in `App.jsx` says it aloud, because going to another page here loads nothing that a screen reader would notice.
 - On a board, the piece picked with the keyboard is marked, and has to stay visible under the ring of the square that has the focus.
@@ -200,6 +214,7 @@ They also refuse `localStorage`, IndexedDB and `navigator.locks`, by throwing. S
 - Look at every change in light and dark mode, because most mistakes only show in one of the two. `contrast.spec.js` measures the text in both, but not shapes, such as a white bar on a white page.
 - `b`, headings and links take `--ink` from `base.css`, not their parent's colour. On something that's dark in both modes, such as the words on the board, set theirs too, or they're black on black in light mode.
 - `--white-side` and `--black-side` are White's and Black's parts of the chances. In dark mode, `--black-side` is lighter than the page on purpose: when it was darker, a player with Black took their own part for empty background, and White's for the graph. Any lighter, and no line can be seen on both parts. `both-sides.test.jsx` measures all of these colours, because most have little to spare.
+- In Windows' high-contrast mode, the browser replaces every background colour, so the board had no squares. `.board` turns that off (`forced-color-adjust: none`). Use it for any other part whose colours are its meaning. Playwright's own browser shows normal colours there, so look in the installed Chrome: `channel: "chrome"` and `newContext({ forcedColors: "active" })`.
 - For an empty bar, use `--field`. For the part of the graph that isn't known yet, use `--background-dark`, because `--field` looks like Black's part.
 - To give a filled shape an edge, use `outline` with a negative offset: what's inside covers an inset `box-shadow`. It covers the outline too if it's positioned, which left White's part of the bar without an edge on the light page.
 

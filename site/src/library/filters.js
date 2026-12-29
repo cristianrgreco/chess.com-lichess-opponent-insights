@@ -1,5 +1,5 @@
 import { speedOf } from "@insights/clocks.js";
-import { costOf, patternOf } from "@/library/patterns.js";
+import { costOf, isPattern, patternOf } from "@/library/patterns.js";
 
 const ENDINGS = ["checkmate", "resignation", "time"];
 const SPEEDS = ["ultraBullet", "bullet", "blitz", "rapid", "classical"];
@@ -17,8 +17,11 @@ const ORDERS = {
   speed: [...SPEEDS, "untimed"],
 };
 export const FILTERS = Object.keys(READERS);
-export const readChosen = (query) =>
-  Object.fromEntries([...FILTERS, "pattern", "sort"].map((name) => [name, query.get(name)]));
+export const readPattern = (query) => (isPattern(query.get("pattern")) ? query.get("pattern") : null);
+export const readChosen = (query) => ({
+  ...Object.fromEntries([...FILTERS, "sort"].map((name) => [name, query.get(name)])),
+  pattern: readPattern(query),
+});
 
 const hasPattern = (story, pattern) => Boolean(story) && patternOf(story) === pattern;
 const matches = (game, chosen, storyOf) =>

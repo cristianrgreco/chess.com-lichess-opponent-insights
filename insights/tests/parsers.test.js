@@ -59,7 +59,9 @@ test.each([
   ["win", "timeout", "won", "time"],
   ["resigned", "win", "lost", "resignation"],
   ["agreed", "agreed", "drew", "agreement"],
-  ["timevsinsufficient", "timevsinsufficient", "drew", "other"],
+  ["insufficient", "insufficient", "drew", "insufficient"],
+  ["50move", "50move", "drew", "fiftyMoves"],
+  ["timevsinsufficient", "timevsinsufficient", "drew", "time"],
 ])("reads the Chess.com result %s against %s", (black, white, result, ending) => {
   const game = fromChesscom(
     {
@@ -93,6 +95,43 @@ test.each([
 
   expect(game.initial).toEqual(initial);
   expect(decodeGame({ site: "lichess", id: game.id, hash: encodeGame(game) }).initial).toEqual(initial);
+});
+
+const KNIGHT_TOURS = ["g1 f3 d4 b3 a5 c4 e5 g6 f4 h3", "g8 f6 d5 e3 f5 h6"].map((squares) => squares.split(" "));
+const FIFTY_MOVES_OF_KNIGHTS = Array.from({ length: 100 }, (_, ply) => {
+  const tour = KNIGHT_TOURS[ply % 2];
+  const step = Math.floor(ply / 2);
+  return tour[step % tour.length] + tour[(step + 1) % tour.length];
+}).join(" ");
+const DOWN_TO_A_KNIGHT = [
+  "h3 h6 e3 f6 a4 d5 Bb5+ Kf7 Bc4 Bxh3 gxh3 dxc4 h4 Qxd2+ Nxd2 b5 axb5 Rh7 Nxc4 c6 bxc6 Nxc6 Rxa7 Rxa7",
+  "b3 Ne5 Nxe5+ fxe5 c4 Rh8 Kf1 Ra4 bxa4 e6 Qe1 g6 Bd2 Be7 e4 Bxh4 Bxh6 Rxh6 Rxh4 Rxh4 Ke2 Rxe4+ Kf1 Rxc4",
+  "Qxe5 Rxa4 Qxe6+ Kxe6 f4 Rxf4+ Kg2 Ke7 Nh3 Kd7 Nxf4 Nf6 Nxg6 Ke8 Kg3 Ne4+ Kh3 Ng5+ Kh4 Nf7 Nh8 Nxh8",
+].join(" ");
+
+test.each([
+  ["fiftyMoves", FIFTY_MOVES_OF_KNIGHTS],
+  ["insufficient", DOWN_TO_A_KNIGHT],
+  ["repetition", "Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1 Ng8"],
+  ["stalemate", "e3 a5 Qh5 Ra6 Qxa5 h5 h4 Rah6 Qxc7 f6 Qxd7+ Kf7 Qxb7 Qd3 Qxb8 Qh7 Qxc8 Kg6 Qe6"],
+  ["agreement", "e4 e5 Nf3 Nc6"],
+])("sees on the board how a Lichess game was drawn, which Lichess doesn't say: %s", (ending, moves) => {
+  const drawn = { ...LICHESS_GAME, status: "draw", winner: undefined, moves };
+
+  expect(fromLichess(drawn, { username: "player" })).toMatchObject({ result: "drew", ending });
+});
+
+test("keeps how a game was lost, even when the position had come up three times", () => {
+  const lost = { ...LICHESS_GAME, status: "outoftime", winner: "black", moves: "Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1 Ng8" };
+
+  expect(fromLichess(lost, { username: "player" })).toMatchObject({ result: "lost", ending: "time" });
+});
+
+test("reads an increment of a part of a second, and carries it in a link", () => {
+  const game = fromChesscom({ ...CHESSCOM_GAME, time_control: "60+0.1" }, "player");
+
+  expect(game.timeControl).toEqual({ initial: 60, increment: 0.1 });
+  expect(decodeGame({ site: "chesscom", id: game.id, hash: encodeGame(game) }).timeControl).toEqual(game.timeControl);
 });
 
 test("can be told which side was yours", () => {

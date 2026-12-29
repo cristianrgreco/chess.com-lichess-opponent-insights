@@ -22,7 +22,7 @@ export async function fetchAnalytics(username, gameType, colour) {
   return {
     games: { ...analyseGames(games, ENDING_CODES), accuracy: summariseAccuracy(accuracies) },
     performance: {
-      ...parsePerformance(performance, games),
+      ...parsePerformance(performance, games, archived),
       ...parseStreak(archived, username, lastPlayed),
     },
     latestPuzzleRating: parsePuzzleRating(stats),

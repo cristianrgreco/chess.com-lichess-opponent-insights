@@ -24,3 +24,12 @@ test.each([[["now", "short", "long"]], [["short", "long"]]])("skips games too sh
 
   expect(result.current.game).toBe(long);
 });
+
+test("knows the game in the list when a link from an older card names its ending differently", () => {
+  const [newer, now, older] = [game("newer", 40), game("now", 40), game("older", 40)];
+  useLibrary.mockReturnValue({ games: [newer, { ...now, ending: "agreement" }, older], storyOf: () => undefined });
+
+  const { result } = renderHook(() => useNextGame({ ...now, ending: "other" }));
+
+  expect(result.current.game).toBe(older);
+});

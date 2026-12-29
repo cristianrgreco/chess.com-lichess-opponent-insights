@@ -101,6 +101,8 @@ They sit next to a game in progress:
 
 What they say is for a glance, by players of any level, so it has to be about right rather than proven:
 
+- "Close to their best" ends at 100 below the peak, and "Well below" starts at 200. In between it's "Below their best", with no colour: 186 of 355 recorded Chess.com panels were 100 or more below, and 119 without the peaks that the API leaves out, so "Well below" said little about any of them (29 December 2026).
+- A share needs enough games: disconnects are "–" for fewer than ten, or one makes 50% of two.
 - Naming the opponent's strong or weak opening is a hint, kept on purpose. It says little about their next games (3 points on average, for a gap of 26), but stricter rules only made it rare.
 - Never show moves or a board for openings, only names and numbers. Chess.com's fair play policy allows opening books and explorers in Daily games only (read on 27 December 2026).
 - The accuracy is one number beside the ratings, averaged over the opponent's recent analysed games in both colours, with the number of games in its tooltip, and "–" for fewer than three. The user chose this on 27 December 2026 over a range and over one for each opening: only about half of an opponent's main openings had an analysed game at all, and half of those had just one, while a single game is easily 15 points off the player's average.
@@ -146,6 +148,8 @@ The panels' text is in `_locales/<language>/messages.json`, read with `t` and `t
 - Take Russian chess terms from the sites instead of translating them: Lichess's are in `translation/dest/*/ru-RU.xml` in the `lichess-org/lila` repo, and Chess.com's are in `window.chesscom_translations` on any `chess.com/ru` page. Avoid words for the endgame ("эндшпиль", "окончание") when talking about how a game ended. Say "соперник" for the opponent.
 - Opening names come from the sites in English. `src/shared/opening-families/ru.json` translates the main name, such as "Sicilian Defense", and the variation stays in English. Only add names that Chess.com's Russian openings page (`chess.com/ru/openings`) or Russian Wikipedia uses, and leave the rest in English, as Chess.com does. Lichess doesn't translate opening names.
 - Chess.com's names come without apostrophes and hyphens, because they're made from addresses ("Queens Gambit", "Caro Kann"). `punctuate` in `opening-name.js` puts them back, so that both panels write them the same way. It only knows the names that players meet often, and leaves the others as they are.
+- Chess.com has more than one main name for some openings, such as "Closed Sicilian Defense" and "Giuoco Piano Game", so the same opening was listed twice: the Sicilian on 32 of 355 recorded panels. `CHESSCOM_NAMES` in the same file gives them one main name, Lichess's, and a short variation. Only the London is an exception: Lichess has 1.d4 d5 2.Bf4 under "Queen's Pawn Game", but players call both move orders the London. When an opponent has two rows for one opening, add it there, then run the old and the new code over real names (`try-on-real-games`) and read every change: one pattern had made up an "Elephant Countergambit".
+- The Lichess tab about checkmates and resignations is "Finishes", because "Endings" reads as endgames to a chess player. Russian has «Концовки», which doesn't.
 
 When a change adds, removes or renames a feature, update in the same pull request:
 

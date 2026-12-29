@@ -48,7 +48,7 @@ export function decodeGame({ site, id, hash }) {
   const [yourRating, theirRating] = text("ratings")
     .split("-")
     .map((rating) => Number(rating) || null);
-  const [, initial, increment] = text("time").match(/^(\d+)\+(\d+)$/) ?? [];
+  const [, initial, increment] = text("time").match(/^(\d+)\+([\d.]+)$/) ?? [];
   return createGame({
     site,
     id,

@@ -9,7 +9,7 @@ import {
   isPlayedOut,
   judge,
   judgeOnLine,
-  movesFrom,
+  playableMoves,
   playAnswer,
   startPuzzle,
 } from "@/game/puzzle.js";
@@ -39,7 +39,7 @@ beforeAll(async () => {
 
 function legalMoves(fen) {
   const squares = new Set(new Chess(fen).moves({ verbose: true }).map(({ from }) => from));
-  return Array.from(squares).flatMap((square) => movesFrom(fen, square));
+  return Array.from(squares).flatMap((square) => playableMoves(fen, square));
 }
 
 const judgeAs = (score, { game, quiz }, move) =>
@@ -185,6 +185,13 @@ test("plays the better move from where the player is, after a good one at any st
   expect(later).toBeGreaterThan(20);
 });
 
+test("has nothing to say about what follows once the game is over", () => {
+  const after = (fen) => ({ quiz: { isMate: false, line: ["Qf7"] }, attempt: { isGood: true, move: { fen } } });
+
+  expect(canContinueFrom(after("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"))).toBe(false);
+  expect(canContinueFrom(after("7k/4Q3/6K1/8/8/8/8/8 b - - 0 1"))).toBe(true);
+});
+
 test("only says that you've won what's still won when the captures are over", () => {
   const text = createText("en");
   const claims = [];
@@ -212,7 +219,9 @@ test("only says that you've won what's still won when the captures are over", ()
 test("doesn't say that a piece was in danger when the reason isn't about a threat", () => {
   const isAboutIt = ({ game, moment }) => game.id === "chesscom-092" && moment?.reason.kind === "gainsTime";
   const { game, analysis, moment, quiz } = puzzles.find(isAboutIt);
-  const after = legalMoves(quiz.fen).filter(({ fen }) => !movesFrom(fen, moment.reason.replyUci.slice(0, 2)).length);
+  const after = legalMoves(quiz.fen).filter(
+    ({ fen }) => !playableMoves(fen, moment.reason.replyUci.slice(0, 2)).length,
+  );
   const sentences = after.flatMap((move) => {
     const view = { ...withAttempt(startPuzzle(quiz), move, { ...GOOD, reply: "a6" }), mode: "try" };
     return describeCard(createText("en"), game, analysis, { view, moment, quiz }).sentences;

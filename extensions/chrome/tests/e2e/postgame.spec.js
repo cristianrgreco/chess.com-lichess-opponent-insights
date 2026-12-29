@@ -51,7 +51,7 @@ test.describe("on Lichess", () => {
     const game = finishedGame("missedMate");
     await openLichessGame(page, { ...game, width: LICHESS_WIDEST_COLUMN });
     const panel = loadedPanel(page, "lichess");
-    await expect(panel.getByRole("tab")).toHaveText(["Results", "Openings", "Endings", "Clock"]);
+    await expect(panel.getByRole("tab")).toHaveText(["Results", "Openings", "Finishes", "Clock"]);
     await panel.getByRole("tab", { name: "Openings" }).click();
     await panel.getByRole("tab", { name: "Results" }).click();
     const height = await heightOf(panel);
@@ -60,7 +60,7 @@ test.describe("on Lichess", () => {
     await finishLichessGame(page, game);
 
     await expect(postgameTab(page)).toHaveAttribute("aria-selected", "true");
-    await expect(panel.getByRole("tab")).toHaveText(["Results", "Openings", "Endings", "Clock", "Review"]);
+    await expect(panel.getByRole("tab")).toHaveText(["Results", "Openings", "Finishes", "Clock", "Review"]);
     await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
     const link = card(page).getByRole("link", { name: "Find the mate" });
     await expect(link).toHaveAttribute(

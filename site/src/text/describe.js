@@ -28,11 +28,16 @@ const round = Math.round;
 const isPlain = (level) => level === LEVELS.plain;
 
 const NAMED_ENDINGS = ["checkmate", "resignation", "time"];
+const GOOD_TOO = 5;
+const ADVICE_AFTER_A_WINNING_DRAW = {
+  repetition: "next_repeated",
+  agreement: "next_stillWinning",
+  time: "next_clock",
+};
 
-export function describeOutcome({ t }, game) {
+export function describeOutcome({ t, has }, game) {
   const key = `outcome_${game.result}_${game.ending}`;
-  const known = NAMED_ENDINGS.includes(game.ending) && game.result !== "drew";
-  return t(known ? key : `outcome_${game.result}_any`, { as: t(`as_${game.side}`) });
+  return t(has(key) ? key : `outcome_${game.result}_any`, { as: t(`as_${game.side}`) });
 }
 
 export const describeResult = ({ t }, { result, ending }) =>
@@ -84,6 +89,7 @@ export function describeReason(text, game, moment, level, { isRevealed = false, 
   const suffix =
     (reason.moves === 1 && "_now") ||
     (kind === "better" && !reason.reply && "_noReply") ||
+    (kind === "stalemate" && game.ending !== "stalemate" && "_drawn") ||
     (kind === "better" && isFound(game, moment) && "_found") ||
     "";
   const owner = mine ? "why" : "their";
@@ -96,8 +102,9 @@ export function describeReason(text, game, moment, level, { isRevealed = false, 
   return t(isHidden ? teaser : `${owner}_${kind}${suffix}`, params);
 }
 
-export function describeMoment(text, game, { level, hook }, moment, { isRevealed = false } = {}) {
+export function describeMoment(text, game, analysis, moment, { isRevealed = false } = {}) {
   const { t } = text;
+  const { level, hook } = analysis;
   if (hook?.ply === moment.ply && hook.kind === "missedMate") return [t("mateHere")];
   if (hook?.ply === moment.ply && hook.kind === "theyMissedMate") return [t("mateMissed")];
   const isAboutTaking = moment.isOnCard && hook?.ply === moment.ply && Boolean(hook.capture);
@@ -105,7 +112,7 @@ export function describeMoment(text, game, { level, hook }, moment, { isRevealed
     describeReason(text, game, moment, level, { isRevealed }),
     ...(isAboutTaking && isRevealed ? describeCapture(text, hook, moment, level) : []),
     ...(moment.isOnCard && moment.mine && !isAboutTaking ? describeYourMove(text, game, moment, { isRevealed }) : []),
-    ...(moment.mine || isAboutTaking ? [] : describeYourAnswer(text, game, moment)),
+    ...(moment.mine || isAboutTaking ? [] : describeYourAnswer(text, game, analysis, moment)),
   ];
 }
 
@@ -199,22 +206,25 @@ function describeYourMove({ tCount }, game, { ply, reason }, { isRevealed }) {
     : [tCount("playedIn", seconds)];
 }
 
-function describeYourAnswer({ t, tCount }, game, moment) {
-  const { ply, reason } = moment;
+function describeYourAnswer({ t, tCount }, game, { chances }, moment) {
+  const { ply, reason, after } = moment;
   if (missesSomething(moment) || isFair(moment) || !reason.reply) return [];
   const answer = game.moves[ply + 1];
   if (!answer) return game.result === "won" && game.ending === "resignation" ? [t("theyResigned")] : [];
-  if (answer.uci !== reason.replyUci) return [t("youPlayed", { move: answer.san })];
+  if (answer.uci !== reason.replyUci) {
+    return [t(after - chances[ply + 2] < GOOD_TOO ? "youPlayedWell" : "youPlayed", { move: answer.san })];
+  }
   const found = kindToTell(moment) === "better" ? [] : [t("foundItUntimed")];
   return answer.spent === null ? found : [...found, tCount("foundIt", Math.max(1, round(answer.spent)))];
 }
 
-function describeTheirMove(text, game, { chances, story, level }, moment) {
+function describeTheirMove(text, game, analysis, moment) {
+  const { chances, story, level } = analysis;
   const later = chances.slice(moment.ply + 2);
   const held =
     !isPlain(level) && later.length > 1 && later.every((chance) => chance >= CONTROL) && story.kind !== "comeback";
   const low = held ? [text.t("neverBelow", { low: Math.floor(Math.min(...later)) })] : [];
-  return [...describeYourAnswer(text, game, moment), ...low];
+  return [...describeYourAnswer(text, game, analysis, moment), ...low];
 }
 
 const describeTimeLeft = ({ t, tCount }, key, seconds) =>
@@ -390,6 +400,7 @@ export function describeAdvice(text, game, analysis) {
   }
   if (story.kind === "comeback") return t("next_comeback");
   if (story.kind === "savedDraw" || (turn && game.result === "drew")) return t("next_savedDraw");
+  if (story.headline?.kind === "winningDraw") return t(ADVICE_AFTER_A_WINNING_DRAW[game.ending] ?? "next_winSooner");
   if (!turn && story.kind === "winNotTaken") return t("next_slippedAway");
   if (!turn) return t(game.result === "lost" ? "next_outplayed" : "next_nothing");
   return t(turn.reason.kind === "fork" && isFound(game, turn) ? "next_spotted" : "next_control");
