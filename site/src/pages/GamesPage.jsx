@@ -9,7 +9,7 @@ import { Patterns, PatternsOutline } from "@/components/Patterns.jsx";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
-import { applyFilters, changesOf, choicesOf, FILTERS, readChosen } from "@/library/filters.js";
+import { applyFilters, changesOf, choicesOf, FILTERS, readChosen, readPattern } from "@/library/filters.js";
 import { countPatterns, ENOUGH_LOST, FEWEST_LOST } from "@/library/patterns.js";
 import { countDue, findPuzzles } from "@/library/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
@@ -97,7 +97,7 @@ function GameList({ library }) {
     if (storyOf(game) || !isReadable(game) || library.engineProblem) return null;
     return hasStockfish && library.beingRead.has(keyOf(game)) ? "reading" : "waiting";
   };
-  const { pattern } = chosen;
+  const pattern = readPattern(query);
   const puzzles = useMemo(() => findPuzzles(games, storyOf, pattern), [games, storyOf, pattern]);
   const due = countDue(puzzles, readPractised());
   const canPractise = puzzles.length > 0;
