@@ -104,8 +104,7 @@ export function Board({
         "--ink-on-light": inkOn(light),
         "--ink-on-dark": inkOn(dark),
         ...MARK_COLOURS,
-        "--pointed-edge": POINTED.edge,
-        "--pointed-fill": POINTED.fill,
+        "--pointed": POINTED,
       }}
       onPointerDown={(event) => {
         if (prompt) setReadPrompt(prompt.key);
@@ -133,6 +132,7 @@ export function Board({
           ))}
         </div>
       )}
+      {pointed && <Pointed place={place(pointed)} />}
       {hasLabels && <Labels isFlipped={isFlipped} />}
       <div className="board__pieces" aria-hidden="true">
         {pieces.map(({ id, square, code }) => {
@@ -150,7 +150,6 @@ export function Board({
           );
         })}
       </div>
-      {pointed && <Pointed place={place(pointed)} />}
       {targets.length > 0 && (
         <div className="board__targets" aria-hidden="true">
           {targets.map((square) => {

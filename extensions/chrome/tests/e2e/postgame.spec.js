@@ -350,7 +350,10 @@ test.describe("on Chess.com", () => {
     expect(await content.evaluate(({ scrollTop }) => scrollTop)).toEqual(0);
   });
 
-  test("shows the whole card beside a closed panel, and again after a reload if it was closed", async ({ page }) => {
+  test("shows the whole card beside a closed panel, and again after a reload if it was closed", async ({
+    page,
+    serviceWorker,
+  }) => {
     await page.goto(CHESSCOM_GAME_URL);
     const panel = loadedPanel(page, "chesscom");
     const floating = page.locator(".ca_chesscom__floating-card");
@@ -373,8 +376,14 @@ test.describe("on Chess.com", () => {
 
     await page.reload();
     await expect(panel).toHaveAttribute("data-open", "false");
-    await finishChesscomGame(page, finishedGame("heldUntil"));
+    const game = finishedGame("theyMissedPiece");
+    await answerAnalysisWith(serviceWorker, game.engineCard);
+    await finishChesscomGame(page, game);
     await expect(floating).toBeInViewport();
+    await expect(floating.locator(".ca_position")).toBeHidden();
+    const move = await floating.locator(".ca_move").first().boundingBox();
+    await page.mouse.move(move.x + move.width / 2, move.y + move.height / 2);
+    await expect(floating.locator(".ca_move--lit")).toHaveCount(0);
 
     await panel.locator(".ca_chesscom__handle").click();
     await expect(panel).toHaveAttribute("data-open", "true");

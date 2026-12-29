@@ -215,6 +215,9 @@ test("shows on the board where a move in the text goes", async ({ page }) => {
   const pointed = await page.locator(".pointed").boundingBox();
   expect(Math.floor((pointed.x + pointed.width / 2 - board.x) / square)).toEqual(0);
   expect(Math.floor((pointed.y + pointed.height / 2 - board.y) / square)).toEqual(4);
+  await expect(page.locator(".pointed")).toHaveCSS("background-color", "rgb(51, 181, 255)");
+  await page.emulateMedia({ forcedColors: "active" });
+  await expect(page.locator(".pointed")).toHaveCSS("background-color", "rgb(51, 181, 255)");
   await title(page).hover();
   await expect(page.locator(".pointed")).toHaveCount(0);
 });

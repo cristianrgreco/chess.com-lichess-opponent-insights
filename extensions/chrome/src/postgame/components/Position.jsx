@@ -3,8 +3,6 @@ import { pictureOf } from "@site/board/pictures.js";
 import { columnOf, readPieces, rowOf } from "@site/board/pieces.js";
 import { t } from "@/shared/i18n.js";
 
-const POINTED_EDGE = 0.13;
-
 export default function Position({
   fen,
   side,
@@ -23,6 +21,7 @@ export default function Position({
         return <rect key={i} fill={dark} x={(i % 4) * 2 + ((y + 1) % 2)} y={y} width="1" height="1" />;
       })}
       {played && <Played move={played} turn={turn} />}
+      {pointed && <rect fill={POINTED} x={turn(columnOf(pointed))} y={turn(rowOf(pointed))} width="1" height="1" />}
       {readPieces(fen).map(({ square, code }) => (
         <image
           key={square}
@@ -33,7 +32,6 @@ export default function Position({
           height="1"
         />
       ))}
-      {pointed && <Pointed square={pointed} turn={turn} />}
       {arrow && <Arrow arrow={arrow} site={site} turn={turn} />}
     </svg>
   );
@@ -46,20 +44,6 @@ function Played({ move: { uci, tone }, turn }) {
       <rect key={square} fill={MARKS[tone][(column + row) % 2]} x={turn(column)} y={turn(row)} width="1" height="1" />
     );
   });
-}
-
-function Pointed({ square, turn }) {
-  return (
-    <rect
-      fill={POINTED.fill}
-      stroke={POINTED.edge}
-      strokeWidth={POINTED_EDGE}
-      x={turn(columnOf(square)) + POINTED_EDGE / 2}
-      y={turn(rowOf(square)) + POINTED_EDGE / 2}
-      width={1 - POINTED_EDGE}
-      height={1 - POINTED_EDGE}
-    />
-  );
 }
 
 function Arrow({ arrow: { uci, tone }, site, turn }) {
