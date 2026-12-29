@@ -5,6 +5,7 @@
   aspect-ratio: 1;
   border-radius: 5px;
   overflow: hidden;
+  forced-color-adjust: none;
 }
 
 .board--playable {

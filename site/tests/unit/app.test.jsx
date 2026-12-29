@@ -1,12 +1,17 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { App } from "@/App.jsx";
-import { forgetLibrary } from "@/library/library.js";
+import { forgetLibrary, openLibrary } from "@/library/library.js";
 import { lasting } from "@/storage/browser-storage.js";
 import { readLanguage, savePlayers } from "@/storage/saved.js";
 import { countUse } from "@/usage/usage.js";
 import { blockStorage } from "./support/block-storage.js";
 
 vi.mock("@/usage/usage.js", async (importOriginal) => ({ ...(await importOriginal()), countUse: vi.fn() }));
+
+vi.mock("@/library/library.js", async (original) => {
+  const library = await original();
+  return { ...library, openLibrary: vi.fn(library.openLibrary) };
+});
 
 const open = (address) => {
   window.history.replaceState(null, "", address);
@@ -18,6 +23,7 @@ beforeEach(() => {
   lasting.clear();
   forgetLibrary();
   countUse.mockClear();
+  openLibrary.mockClear();
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   vi.stubGlobal(
@@ -62,6 +68,30 @@ test("opens the list in a browser that lets no website store anything", () => {
   fireEvent.click(screen.getByRole("link", { name: "About" }));
   fireEvent.click(screen.getByRole("link", { name: "Your games" }));
   expect(screen.getByText("somebody")).toBeVisible();
+});
+
+test("looks for new games when the player comes back to the tab", async () => {
+  savePlayers({ lichess: "somebody" });
+  open("/games");
+  const comeBack = (state) => {
+    vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+
+  comeBack("hidden");
+  expect(openLibrary).toHaveBeenCalledTimes(1);
+  comeBack("visible");
+  expect(openLibrary).toHaveBeenCalledTimes(2);
+  expect(openLibrary).toHaveBeenLastCalledWith({ lichess: "somebody" });
+});
+
+test("doesn't look for new games on the other pages, where a finished set of puzzles would be replaced", () => {
+  savePlayers({ lichess: "somebody" });
+  open("/practice");
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
+  document.dispatchEvent(new Event("visibilitychange"));
+
+  expect(openLibrary).toHaveBeenCalledTimes(1);
 });
 
 test("opens the list once a username is given, without a link to the page it's on", () => {

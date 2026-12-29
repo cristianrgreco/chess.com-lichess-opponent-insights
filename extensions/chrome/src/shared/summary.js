@@ -5,6 +5,7 @@ export const RESULTS = ["win", "draw", "lose"];
 export const RESULT_MESSAGES = { win: "won", draw: "drawn", lose: "lost" };
 const MIN_GAMES_TO_BE_REGULAR = 3;
 const MIN_ANALYSED_GAMES = 3;
+const MIN_GAMES_FOR_A_SHARE = 10;
 export const CLOCK_COLUMNS = 10;
 export const CLOCK_SHADES = { slowest: 0.92, usual: 0.45, unsure: 0.16 };
 
@@ -37,9 +38,10 @@ export function summarise({ games, performance, latestPuzzleRating }) {
     rating: floorOrNull(performance.currentRating),
     peak: floorOrNull(performance.highestRating),
     puzzles: latestPuzzleRating?.value ?? null,
-    disconnects: performance.totalNumberOfGames
-      ? performance.totalNumberOfDisconnects / performance.totalNumberOfGames
-      : null,
+    disconnects:
+      performance.totalNumberOfGames >= MIN_GAMES_FOR_A_SHARE
+        ? performance.totalNumberOfDisconnects / performance.totalNumberOfGames
+        : null,
     accuracy: summariseAccuracy(games.accuracy),
     streak: summariseStreak(performance),
     tilt: performance.tilt === true,

@@ -15,6 +15,8 @@ export function createGame({
   side,
   site,
   mayBerserk = site === "lichess",
+  ending,
+  result,
   ...details
 }) {
   const replayed = replay(moves);
@@ -22,10 +24,14 @@ export function createGame({
 
   const colour = side === "white" ? "w" : "b";
   const hasClocks = timeControl !== null && clocks.length === moves.length && moves.length > 0;
-  const { initial = null, spent = [] } = hasClocks ? timeSpent(clocks, timeControl, { side, site, mayBerserk }) : {};
+  const { initial = null, spent = [] } = hasClocks
+    ? timeSpent(clocks, timeControl, { side, site, mayBerserk, endsOnTheBoard: replayed.endsOnTheBoard })
+    : {};
 
   return {
     ...details,
+    result,
+    ending: (result === "drew" && replayed.drawnBy) || ending,
     site,
     side,
     colour,
@@ -65,7 +71,16 @@ function replay(notations) {
     }
     positions.push(chess.fen());
   }
-  return { positions, moves };
+  return { positions, moves, drawnBy: drawnBy(chess), endsOnTheBoard: isSettled(chess) };
+}
+
+const isSettled = (chess) => chess.isCheckmate() || chess.isStalemate() || chess.isInsufficientMaterial();
+
+function drawnBy(chess) {
+  if (chess.isStalemate()) return "stalemate";
+  if (chess.isInsufficientMaterial()) return "insufficient";
+  if (chess.isThreefoldRepetition()) return "repetition";
+  return chess.isDrawByFiftyMoves() ? "fiftyMoves" : null;
 }
 
 export const isMine = (game, ply) => colourToMove(ply) === game.colour;

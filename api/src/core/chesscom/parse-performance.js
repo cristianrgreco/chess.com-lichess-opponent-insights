@@ -1,5 +1,8 @@
 import { chesscomDateToString } from "./utils.js";
 
+const FAR_ABOVE = 100;
+const GAMES_TO_SETTLE = 10;
+
 export function countRatedGames(performance) {
   if (!performance) {
     return 0;
@@ -8,8 +11,8 @@ export function countRatedGames(performance) {
   return record ? record.win + record.loss + record.draw : Infinity;
 }
 
-export function parsePerformance(performance, games) {
-  const best = performance?.last?.rating > performance?.best?.rating ? null : performance?.best;
+export function parsePerformance(performance, games, archived) {
+  const best = isPeakKnown(performance, archived) ? performance.best : null;
 
   return {
     lowestRating: performance?.last ? performance.last.rating - performance.last.rd : null,
@@ -20,4 +23,20 @@ export function parsePerformance(performance, games) {
     totalNumberOfGames: games.length,
     totalNumberOfDisconnects: games.filter(({ result, ending }) => result !== "win" && ending === "abandoned").length,
   };
+}
+
+function isPeakKnown(performance, archived) {
+  const { last, best } = performance ?? {};
+  if (!best || last?.rating > best.rating) {
+    return false;
+  }
+  return !(best.rating - last?.rating >= FAR_ABOVE && wasStillSettling(performance, archived));
+}
+
+function wasStillSettling({ best, ...performance }, { firstMonth, gamesInBothColours }) {
+  const ratedGames = gamesInBothColours.filter(({ rated }) => rated);
+  if (ratedGames.length >= countRatedGames(performance)) {
+    return ratedGames.filter(({ end_time }) => end_time <= best.date).length <= GAMES_TO_SETTLE;
+  }
+  return chesscomDateToString(best.date).startsWith(firstMonth);
 }

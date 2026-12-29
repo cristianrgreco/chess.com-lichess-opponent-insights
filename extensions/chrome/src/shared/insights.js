@@ -5,6 +5,8 @@ import { UNKNOWN_OPENING } from "@/shared/opening-name.js";
 const MIN_GAMES = 10;
 const MIN_LOSSES = 10;
 const MIN_GAMES_IN_AN_OPENING = 5;
+const CLOSE_TO_PEAK = 100;
+const FAR_BELOW_PEAK = 200;
 const NOTABLE_WIN_RATE_GAP = 0.15;
 const LOWEST_STRONG_WIN_RATE = 0.55;
 const HIGHEST_WEAK_WIN_RATE = 0.45;
@@ -34,8 +36,9 @@ function findRating({ rating, peak }) {
   if (rating === null || peak === null) return null;
   const gap = peak - rating;
   if (gap <= 20) return insight("up", t("atTheirBest"), t("bestRating", peak));
-  if (gap < 100) return insight("note", t("closeToTheirBest"), t("belowPeak", gap));
-  return insight("down", t("belowTheirBest"), t("belowPeak", gap));
+  if (gap < CLOSE_TO_PEAK) return insight("note", t("closeToTheirBest"), t("belowPeak", gap));
+  if (gap < FAR_BELOW_PEAK) return insight("note", t("belowTheirBest"), t("belowPeak", gap));
+  return insight("down", t("wellBelowTheirBest"), t("belowPeak", gap));
 }
 
 function findOpening({ openings, winRate, games }) {

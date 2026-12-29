@@ -70,22 +70,19 @@ describe("valuesForColour", () => {
 });
 
 describe("describeStreak", () => {
-  const streak = (currentWinningStreak, currentLosingStreak, tilt = false) => ({
-    currentWinningStreak,
-    currentLosingStreak,
-    tilt,
-  });
+  const streak = (currentWinningStreak, currentLosingStreak) => ({ currentWinningStreak, currentLosingStreak });
+  const withResults = (results) => results.map((result) => ({ result, endedAt: 0 }));
 
   test.each([
     [[], streak(0, 0)],
     [["win"], streak(1, 0)],
     [["win", "win", "lose", "win"], streak(2, 0)],
     [["lose", "lose", "win", "lose"], streak(0, 2)],
-    [["lose", "lose", "lose", "draw"], streak(0, 3, true)],
+    [["lose", "lose", "lose", "draw"], streak(0, 3)],
     [["lose", "draw", "lose", "lose"], streak(0, 1)],
     [["draw", "win"], streak(0, 0)],
   ])("should count how many of the newest results are the same: %j", (results, expected) => {
-    expect(describeStreak(results)).toEqual(expected);
+    expect(describeStreak(withResults(results))).toEqual({ ...expected, tilt: false });
   });
 
   test.each([
@@ -94,10 +91,48 @@ describe("describeStreak", () => {
     ["a losing streak reaches the gap", ["lose", "lose", "lose"], 1],
     ["there are no games", [], 0],
   ])("should not know the streak when %s", (_, results, gamesBeforeGap) => {
-    expect(describeStreak(results, gamesBeforeGap)).toEqual(streak(null, null));
+    expect(describeStreak(withResults(results), gamesBeforeGap)).toEqual({ ...streak(null, null), tilt: false });
   });
 
   test("should know the streak when it ended before the gap", () => {
-    expect(describeStreak(["lose", "lose", "lose", "win", "win"], 4)).toEqual(streak(0, 3, true));
+    expect(describeStreak(withResults(["lose", "lose", "lose", "win", "win"]), 4)).toMatchObject(streak(0, 3));
+  });
+});
+
+describe("tilt", () => {
+  const MINUTE = 60_000;
+  const isOnTilt = (minutesAgo, { results = minutesAgo.map(() => "lose"), gamesBeforeGap } = {}) =>
+    describeStreak(
+      minutesAgo.map((minutes, i) => ({ result: results[i], endedAt: Date.now() - minutes * MINUTE })),
+      gamesBeforeGap,
+    ).tilt;
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  test("should be true after three losses in a row, up to now", () => {
+    expect(isOnTilt([5, 20, 35])).toBe(true);
+    expect(isOnTilt([59, 118, 177])).toBe(true);
+  });
+
+  test("should only look for a break between the last three", () => {
+    expect(isOnTilt([5, 20, 35, 1000])).toBe(true);
+  });
+
+  test("should be false when they've had a break since, or between them", () => {
+    expect(isOnTilt([60, 70, 80])).toBe(false);
+    expect(isOnTilt([5, 65, 70])).toBe(false);
+    expect(isOnTilt([5, 10, 1000])).toBe(false);
+  });
+
+  test("should be false after fewer losses, or three wins", () => {
+    expect(isOnTilt([5, 20])).toBe(false);
+    expect(isOnTilt([5, 20, 35], { results: ["lose", "lose", "win"] })).toBe(false);
+    expect(isOnTilt([5, 20, 35], { results: ["win", "win", "win"] })).toBe(false);
+  });
+
+  test("should be false when the streak or a game's time isn't known", () => {
+    expect(isOnTilt([5, 20, 35], { gamesBeforeGap: 1 })).toBe(false);
+    expect(isOnTilt([5, 20, undefined])).toBe(false);
   });
 });

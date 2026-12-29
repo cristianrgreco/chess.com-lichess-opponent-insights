@@ -1,7 +1,7 @@
 export const formatClock = (seconds) =>
   `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
-export function timeSpent(remaining, { initial, increment }, { side, site, mayBerserk }) {
+export function timeSpent(remaining, { initial, increment }, { side, site, mayBerserk, endsOnTheBoard }) {
   const offset = side === "white" ? 0 : 1;
   const start = [0, 1].map((colour) =>
     mayBerserk && wentBerserk(remaining[colour], initial)
@@ -12,7 +12,9 @@ export function timeSpent(remaining, { initial, increment }, { side, site, mayBe
     initial: start[offset].initial,
     spent: remaining.map((clock, ply) => {
       const { initial: first, increment: added } = start[ply % 2];
-      const before = ply > 1 ? remaining[ply - 2] + added : first + (site === "chesscom" ? added : 0);
+      const isWithoutIncrement = site === "lichess" && endsOnTheBoard && ply === remaining.length - 1;
+      const before =
+        ply > 1 ? remaining[ply - 2] + (isWithoutIncrement ? 0 : added) : first + (site === "chesscom" ? added : 0);
       return Math.max(0, before - clock);
     }),
   };

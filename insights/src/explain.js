@@ -205,11 +205,17 @@ function findThreat({ fen, mover, threat, after }) {
 function findPieceLeft(context) {
   const { reply, played, net, swing, fen, foe } = context;
   if (!reply?.captured || !BIG_PIECES.includes(reply.captured) || net === null || net > -2 || swing < 2) return null;
+  if (isEvenTrade(context)) return null;
   const details = { piece: reply.captured, square: reply.to, by: reply.piece };
   if (reply.to === played.to) return { kind: "pieceMovedIntoDanger", ...details };
   const wasAttacked = new Chess(fen).attackers(reply.to, foe).includes(reply.from);
   if (findThreat(context) && wasAttacked) return { kind: "ignoredThreat", threat: reply.san, piece: reply.captured };
   return { kind: "pieceLeft", ...details };
+}
+
+function isEvenTrade({ reply, lossesLine }) {
+  const takenBack = lossesLine.moves[1];
+  return takenBack?.to === reply.to && PIECE_VALUES[takenBack.captured] >= PIECE_VALUES[reply.captured];
 }
 
 const losesSomething = ({ reply, net, swing }) => reply && net !== null && net <= -1 && swing !== null && swing >= 1;
@@ -247,12 +253,13 @@ const isWorthAttacking = (chess, { type, square, by, mover }) =>
   (BIG_PIECES.includes(type) && !chess.isAttacked(square, mover));
 
 function findPromotion(context) {
-  const { lossesLine, foe } = context;
+  const { lossesLine, bestLine, foe } = context;
   if (!losesSomething(context)) return null;
-  const index = lossesLine.moves
-    .slice(0, lossesLine.settledAt)
-    .findIndex((move) => move.promotion && move.color === foe);
-  return index < 0 ? null : { kind: "promotion", square: lossesLine.moves[index].to, within: index + 1 };
+  const promotes = (move) => move.promotion && move.color === foe;
+  const index = lossesLine.moves.slice(0, lossesLine.settledAt).findIndex(promotes);
+  return index < 0 || bestLine.moves.some(promotes)
+    ? null
+    : { kind: "promotion", square: lossesLine.moves[index].to, within: index + 1 };
 }
 
 function findTrappedPiece(context) {
@@ -404,12 +411,13 @@ function findGainOfTime({ fen, best, bestLine, mover, foe }) {
   return target ? { kind: "gainsTime", soft: true, piece: target.type } : null;
 }
 
-function findBetterDefence({ fen, mover, threat, best, bestLine }) {
+function findBetterDefence({ fen, mover, threat, reply, best, bestLine }) {
   if (!threat?.pv?.length || !best) return null;
   const line = followLine(passTurn(fen), threat.pv, mover);
   const isSerious = threat.mate > 0 || (line.gain !== null && line.gain <= -3);
   const [first] = line.moves;
-  return first && isSerious && bestLine.moves[1]?.san !== first.san
+  const isAnswered = reply?.san !== first?.san;
+  return first && isSerious && !isAnswered && bestLine.moves[1]?.san !== first.san
     ? { kind: "betterDefence", soft: true, threat: first.san }
     : null;
 }

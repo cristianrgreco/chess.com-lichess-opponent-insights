@@ -79,7 +79,7 @@ describe("signing in", () => {
     expect(screen.getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual([
       "Results",
       "Openings",
-      "Endings",
+      "Finishes",
       "Clock",
     ]);
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
@@ -155,7 +155,7 @@ describe("tabs", () => {
     await signIn();
     vi.stubGlobal("chrome", CHROME_AFTER_AN_UPDATE);
 
-    for (const name of ["Openings", "Endings", "Clock", "Results"]) {
+    for (const name of ["Openings", "Finishes", "Clock", "Results"]) {
       await openTab(name);
       expect(selectedTab()).toEqual(name);
     }
@@ -165,7 +165,7 @@ describe("tabs", () => {
   test("keeps every game on the board when changing tab", async () => {
     await signIn();
 
-    for (const name of ["Openings", "Endings"]) {
+    for (const name of ["Openings", "Finishes"]) {
       await openTab(name);
       expect([tiles("win"), tiles("draw"), tiles("lose")]).toEqual([30, 6, 24]);
     }
@@ -195,7 +195,7 @@ describe("tabs", () => {
     await openTab("Openings");
     expect(visibleTiles()).toHaveLength(3);
 
-    await openTab("Endings");
+    await openTab("Finishes");
     expect(visibleTiles()).toHaveLength(5);
 
     await openTab("Results");
@@ -214,7 +214,7 @@ describe("tabs", () => {
 
   test("says which side of the endings is wins, where there's room", async () => {
     await signIn();
-    await openTab("Endings");
+    await openTab("Finishes");
     expect(document.querySelector(".ca_endings_legend")).toHaveTextContent("winslosses");
 
     await resizeTo(192);
@@ -225,7 +225,7 @@ describe("tabs", () => {
   test("gives every tab its own insight", async () => {
     await signIn();
     const insights = [];
-    for (const name of ["Results", "Openings", "Endings", "Clock"]) {
+    for (const name of ["Results", "Openings", "Finishes", "Clock"]) {
       await openTab(name);
       insights.push(document.querySelector(".ca_insight b").textContent);
     }
@@ -239,7 +239,7 @@ describe("tabs", () => {
   });
 
   test.each([
-    ["the last used tab", "ENDINGS", "Endings"],
+    ["the last used tab", "ENDINGS", "Finishes"],
     ["the results when the last used tab, STATS, no longer exists", "STATS", "Results"],
     ["the results when the last used tab, NOTES, no longer exists", "NOTES", "Results"],
   ])("opens %s", async (_, savedTab, name) => {
@@ -285,7 +285,7 @@ describe("while loading", () => {
     await signIn();
 
     const texts = {};
-    for (const name of ["Results", "Openings", "Endings", "Clock"]) {
+    for (const name of ["Results", "Openings", "Finishes", "Clock"]) {
       await openTab(name);
       expect(status()).toHaveTextContent("Looking up their games");
       expect(shining()).toBeGreaterThan(0);
@@ -296,7 +296,7 @@ describe("while loading", () => {
     expect(texts).toEqual({
       Results: "won as Black",
       Openings: "",
-      Endings: "CheckmateResignationOn timeOtherwinslosses",
+      Finishes: "CheckmateResignationOn timeOtherwinslosses",
       Clock: "Time per move0:00",
     });
   });
@@ -338,7 +338,7 @@ describe("without insights", () => {
     await signIn();
     expect(screen.getByText("No recent games")).toBeInTheDocument();
 
-    for (const name of ["Openings", "Endings", "Clock"]) {
+    for (const name of ["Openings", "Finishes", "Clock"]) {
       await openTab(name);
       expect(screen.getByText("No recent games to show.")).toBeInTheDocument();
     }
@@ -358,7 +358,7 @@ describe("without insights", () => {
     expect(facts).toEqual(["Rating–", "Peak–", "Puzzles–", "Accuracy–", "Disconnects–"]);
     expect(screen.getByText("Last 60 games")).toBeInTheDocument();
     expect(screen.getByText("Won last 2")).toBeInTheDocument();
-    for (const name of ["Openings", "Endings", "Clock"]) {
+    for (const name of ["Openings", "Finishes", "Clock"]) {
       await openTab(name);
       expect(screen.queryByText("No recent games to show.")).not.toBeInTheDocument();
       expect(document.querySelector(".ca_insight")).toBeInTheDocument();
@@ -526,7 +526,7 @@ describe("after a game", () => {
 
   test("leaves the other tabs as they were, and remembers only those", async () => {
     await signIn();
-    await openTab("Endings");
+    await openTab("Finishes");
     await finish();
     await waitForLichess();
     expect(selectedTab()).toEqual("Review");

@@ -60,6 +60,27 @@ test("reads the newest Chess.com games first, and only as many months as it need
   expect(next).toEqual(1000);
 });
 
+test("reads back to the newest game it knows, however many Chess.com games there are since", async () => {
+  const games = Array.from({ length: 60 }, (_, i) => chesscomGame(i + 1, { time: i + 1 }));
+  pages[ARCHIVES] = answer({ archives: [month(12)] });
+  pages[month(12)] = answer({ games });
+  const read = (newestKnown) => readGames({ site: "chesscom", username: "somebody", most: 30, newestKnown });
+
+  expect((await read(undefined)).games).toHaveLength(30);
+  expect((await read(10_000)).games.at(-1).id).toEqual("10");
+  expect((await read(50_000)).games).toHaveLength(30);
+});
+
+test("stops at 200 games after a long break", async () => {
+  const games = Array.from({ length: 250 }, (_, i) => chesscomGame(i + 1, { time: i + 1 }));
+  pages[ARCHIVES] = answer({ archives: [month(12)] });
+  pages[month(12)] = answer({ games });
+
+  const read = await readGames({ site: "chesscom", username: "somebody", most: 30, newestKnown: 1 });
+
+  expect(read.games).toHaveLength(200);
+});
+
 test("reads on from where the last page of Chess.com games ended", async () => {
   const [november, december] = [Date.UTC(2026, 10, 5) / 1000, Date.UTC(2026, 11, 5) / 1000];
   pages[ARCHIVES] = answer({ archives: [month(10), month(11), month(12)] });
@@ -116,6 +137,7 @@ test("asks Lichess only for what started since the newest known game, and any th
 
   expect(requested()[0]).not.toContain("since=");
   expect(requested()[1]).toContain("&since=1796998940000");
+  expect(requested().map((url) => new URL(url).searchParams.get("max"))).toEqual(["30", "200"]);
 });
 
 test("asks each site for one thing at a time", async () => {

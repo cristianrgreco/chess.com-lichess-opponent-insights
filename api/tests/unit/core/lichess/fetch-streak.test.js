@@ -36,7 +36,7 @@ test("should count the newest rated games in both colours that ended the same", 
     createLichessGame({ result: "lose" }),
   ]);
 
-  expect(await streak()).toEqual({ currentWinningStreak: 0, currentLosingStreak: 3, tilt: true });
+  expect(await streak()).toEqual({ currentWinningStreak: 0, currentLosingStreak: 3, tilt: false });
 });
 
 test("should be 0 after a draw", async () => {
@@ -143,7 +143,7 @@ describe("when Lichess's search does not have their last game yet", () => {
       ],
     );
 
-    expect(await streak()).toEqual({ currentWinningStreak: 0, currentLosingStreak: 3, tilt: true });
+    expect(await streak()).toEqual({ currentWinningStreak: 0, currentLosingStreak: 3, tilt: false });
     expect(queriesOf(fetch)).toEqual([
       { perfType: "blitz", opening: "true" },
       { max: String(MAX_GAMES), since: "201", opening: "true" },

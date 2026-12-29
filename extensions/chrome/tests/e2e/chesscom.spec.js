@@ -61,7 +61,7 @@ test("shows insights about the opponent", async ({ page }) => {
   const panel = page.locator(".ca_chesscom");
   await expect(panel.getByText("Last 60 blitz games as White")).toBeVisible();
   await expect(panel.getByRole("img", { name: "32 won, 4 drawn, 24 lost" })).toBeVisible();
-  await expect(panel.getByText("Strong: Accelerated London System")).toBeVisible();
+  await expect(panel.getByText("Strong: London System")).toBeVisible();
   await expect(fact(panel, "Rating")).toHaveText("1128");
   await expect(fact(panel, "Peak")).toHaveText("1346");
   await expect(fact(panel, "Puzzles")).toHaveText("1739");
@@ -300,8 +300,8 @@ test.describe("while loading", () => {
     };
 
     for (const { height, distances } of [
-      { height: 720, distances: [0, 20, 52, 71] },
-      { height: 1000, distances: [0, 25, 118, 142] },
+      { height: 720, distances: [0, 20, 39, 58] },
+      { height: 1000, distances: [0, 25, 103, 127] },
     ]) {
       test(`slides the sections up from where the outline was in a window ${height}px tall`, async ({ page }) => {
         await page.setViewportSize({ width: 1280, height });

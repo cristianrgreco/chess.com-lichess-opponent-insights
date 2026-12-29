@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef } from "react";
-import { isPlayedOut, isYourPiece, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
+import { isPlayedOut, isYourPiece, judge, judgeOnLine, playableMoves, playAnswer, startPuzzle } from "@/game/puzzle.js";
 import { engineProblemOf } from "@/engine/download.js";
 import { countUse, reportError } from "@/usage/usage.js";
 
@@ -56,7 +56,7 @@ export function usePuzzle({ engine, game, view, setView, isActive, onSolved }) {
   function pick(square) {
     if (!isActive || view.attempt) return;
     const { fen } = view;
-    const move = view.picked && movesFrom(fen, view.picked).find(({ to }) => to === square);
+    const move = view.picked && playableMoves(fen, view.picked).find(({ to }) => to === square);
     if (move) return attempt(move);
     const isNewPiece = isYourPiece(fen, square) && square !== view.picked;
     setView({ ...view, picked: isNewPiece ? square : null });

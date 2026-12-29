@@ -36,7 +36,7 @@ test.beforeEach(({ api }) => {
   api.userAnalytics = { status: 200, body: analytics };
 });
 
-const TABS = ["Results", "Openings", "Endings", "Clock"];
+const TABS = ["Results", "Openings", "Finishes", "Clock"];
 const openTab = (page, name) => page.getByRole("tab", { name }).click();
 
 const seeThroughTilesWhileOpening = (page, name) =>
@@ -166,7 +166,7 @@ test.describe("when connected", () => {
     const panel = page.locator(".ca_lichess");
     await expect(panel.getByText("won as White")).toBeVisible();
     await expect(panel.locator(".ca_tile--win")).toHaveCount(32);
-    await expect(panel.getByText("Well below their best")).toBeVisible();
+    await expect(panel.getByText("Below their best")).toBeVisible();
     await expect(fact(panel, "Rating")).toHaveText("1843");
     await expect(fact(panel, "Peak")).toHaveText("1987");
     await expect(fact(panel, "Puzzles")).toHaveText("2104");
@@ -188,7 +188,7 @@ test.describe("when connected", () => {
 
   test("shows how games end", async ({ page }) => {
     await page.goto(LICHESS_GAME_URL);
-    await openTab(page, "Endings");
+    await openTab(page, "Finishes");
 
     const panel = page.locator(".ca_lichess");
     await expect(panel.getByText("Resigns most lost games")).toBeVisible();
@@ -307,12 +307,12 @@ test.describe("when connected", () => {
     await page.goto(LICHESS_GAME_URL);
     await expect(page.locator(".ca_lichess").getByText("Last 60 games")).toBeVisible();
     await stopBackgroundWorker(page);
-    await openTab(page, "Endings");
-    await expect(page.getByRole("tab", { name: "Endings", selected: true })).toBeVisible();
+    await openTab(page, "Finishes");
+    await expect(page.getByRole("tab", { name: "Finishes", selected: true })).toBeVisible();
 
     await page.reload();
 
-    await expect(page.getByRole("tab", { name: "Endings", selected: true })).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Finishes", selected: true })).toBeVisible();
   });
 
   test("keeps the colours of its charts in Windows' high-contrast mode", async ({ page }) => {
@@ -384,13 +384,13 @@ test.describe("when connected", () => {
 
     const { width } = await panel.boundingBox();
 
-    for (const name of ["Openings", "Endings", "Clock"]) {
+    for (const name of ["Openings", "Finishes", "Clock"]) {
       await openTab(page, name);
       expect((await panel.boundingBox()).width).toEqual(width);
     }
   });
 
-  for (const tab of ["Openings", "Endings", "Clock"]) {
+  for (const tab of ["Openings", "Finishes", "Clock"]) {
     test(`settles on the final colours of the ${tab} tab by the time the tiles stop moving`, async ({ page }) => {
       await page.goto(LICHESS_GAME_URL);
       await expect(page.locator(".ca_lichess").getByText("Last 60 games")).toBeVisible();

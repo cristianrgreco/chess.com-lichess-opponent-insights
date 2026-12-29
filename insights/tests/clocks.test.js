@@ -29,6 +29,20 @@ test("doesn't take a halved Lichess clock for a long think", () => {
   expect(spentIn(createTimedGame({ ...berserk, side: "black" }))).toEqual([0, 0, 4, 13]);
 });
 
+test.each([
+  ["lichess", [0, 2, 7, 6]],
+  ["chesscom", [2, 4, 7, 8]],
+])("knows whether %s adds the increment after the move that ends the game", (site, spent) => {
+  const checkmate = { site, result: "lost", ending: "checkmate", moves: ["f3", "e5", "g4", "Qh4#"] };
+  const game = createTimedGame({
+    ...checkmate,
+    timeControl: { initial: 180, increment: 2 },
+    clocks: [180, 178, 175, 172],
+  });
+
+  expect(spentIn(game)).toEqual(spent);
+});
+
 test("ignores clocks that don't match the moves", () => {
   const game = createTimedGame({ timeControl: { initial: 60, increment: 0 }, clocks: [60, 59] });
 

@@ -1,8 +1,10 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
+import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { readAgain } from "@/library/background-reading.js";
+import { dayOf } from "@/library/practice.js";
 import { PracticePage } from "@/pages/PracticePage.jsx";
 import { prefersStillness } from "@/motion.js";
 import { countUse } from "@/usage/usage.js";
@@ -196,6 +198,16 @@ test("skips one puzzle after a double tap", async () => {
   expect(document.querySelector(".practice__progress")).toHaveTextContent("2 of 3");
 });
 
+test("replays every mistake when the address has one that it doesn't know", async () => {
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
+  window.history.replaceState(null, "", "/practice?pattern=nonsense");
+  renderInEnglish(<PracticePage />);
+  window.history.replaceState(null, "", "/");
+
+  expect(document.querySelector(".board")).not.toBeNull();
+});
+
 test("says whose turn it is on the board, until the answer is on it", async () => {
   vi.useFakeTimers();
   const { game, analysis } = await analyseRecorded("chesscom-031");
@@ -265,10 +277,54 @@ describe("when Stockfish couldn't read the games", () => {
   });
 });
 
+describe("coming back to a set", () => {
+  const DONE = Array.from({ length: 5 }, (_, i) => ({ key: `chesscom/${i}/white/12`, result: "first" }));
+  const save = (session) =>
+    sessionStorage.setItem("practice-session", JSON.stringify({ pattern: null, current: null, ...session }));
+  const openPage = async () => {
+    const { game, analysis } = await analyseRecorded("chesscom-031");
+    useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
+    renderInEnglish(<PracticePage />);
+  };
+  const howItWent = () => screen.queryByRole("heading", { name: /^You found/ });
+
+  test("shows how it went after a reload on the same day", async () => {
+    save({ day: dayOf(), done: DONE });
+    await openPage();
+
+    expect(howItWent()).toBeVisible();
+  });
+
+  test("starts a new one the next day", async () => {
+    save({ day: dayOf() - 1, done: DONE });
+    await openPage();
+
+    expect(howItWent()).toBeNull();
+    expect(screen.getByRole("button", { name: "Show me" })).toBeVisible();
+  });
+
+  test("starts a new one when the player asks to replay their mistakes again", async () => {
+    save({ day: dayOf(), done: DONE });
+    renderInEnglish(<PracticeLink />);
+    fireEvent.click(screen.getByRole("link"));
+    await openPage();
+
+    expect(howItWent()).toBeNull();
+  });
+
+  test("goes on with one that isn't finished", () => {
+    save({ day: dayOf(), done: DONE.slice(0, 2) });
+    renderInEnglish(<PracticeLink />);
+    fireEvent.click(screen.getByRole("link"));
+
+    expect(JSON.parse(sessionStorage.getItem("practice-session")).done).toHaveLength(2);
+  });
+});
+
 test("waits for the saved games before it says how a set went", () => {
   localStorage.setItem("players", JSON.stringify({ lichess: "somebody" }));
   const done = [{ key: "lichess/abcd1234/12", result: "first" }];
-  sessionStorage.setItem("practice-session", JSON.stringify({ pattern: null, done, current: null }));
+  sessionStorage.setItem("practice-session", JSON.stringify({ pattern: null, day: dayOf(), done, current: null }));
   useLibrary.mockReturnValue({ games: [], storyOf: () => undefined, read: 0, readable: 0, areStoriesReady: false });
 
   renderInEnglish(<PracticePage />);

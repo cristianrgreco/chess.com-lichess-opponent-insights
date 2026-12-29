@@ -6,9 +6,10 @@ import { GamesOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PassingButton } from "@/components/PassingButton.jsx";
 import { Patterns, PatternsOutline } from "@/components/Patterns.jsx";
+import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
-import { applyFilters, changesOf, choicesOf, FILTERS, readChosen } from "@/library/filters.js";
+import { applyFilters, changesOf, choicesOf, FILTERS, readChosen, readPattern } from "@/library/filters.js";
 import { countPatterns, ENOUGH_LOST, FEWEST_LOST } from "@/library/patterns.js";
 import { countDue, findPuzzles } from "@/library/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
@@ -79,22 +80,27 @@ function GameList({ library }) {
   const { query } = useLocation();
   const hasStockfish = useHasStockfish();
   const { games, storyOf, hasOlder, isLoadingOlder, olderProblem } = library;
-  const lost = games.filter((game) => game.result === "lost" && isReadable(game));
+  const chosen = readChosen(query);
+  const { site, speed } = chosen;
+  const lost = applyFilters(games, { site, speed, result: "lost" }, storyOf).filter(isReadable);
+  const isTooFew = lost.length < FEWEST_LOST;
   const lostStories = lost.map(storyOf).filter(Boolean);
   const isTelling = lostStories.length >= FEWEST_LOST && lostStories.length >= Math.min(lost.length, ENOUGH_LOST);
-  const willTell = !isTelling && lost.length >= FEWEST_LOST && !library.engineProblem;
-  const patterns = isTelling ? countPatterns(lostStories) : [];
-  const chosen = readChosen(query);
+  const willTell = !isTelling && !isTooFew && !library.engineProblem;
+  const patterns =
+    isTelling || (isTooFew && lostStories.length > 0 && chosen.pattern)
+      ? countPatterns(lostStories, chosen.pattern)
+      : [];
   const shown = applyFilters(games, chosen, storyOf);
   const marks = findMarks(shown);
   const statusOf = (game) => {
     if (storyOf(game) || !isReadable(game) || library.engineProblem) return null;
     return hasStockfish && library.beingRead.has(keyOf(game)) ? "reading" : "waiting";
   };
-  const pattern = query.get("pattern");
+  const pattern = readPattern(query);
   const puzzles = useMemo(() => findPuzzles(games, storyOf, pattern), [games, storyOf, pattern]);
   const due = countDue(puzzles, readPractised());
-  const practice = puzzles.length > 0 ? `/practice${chosen.pattern ? `?pattern=${chosen.pattern}` : ""}` : null;
+  const canPractise = puzzles.length > 0;
   const names = {
     site: siteName,
     result: (result) => t(`filter_${result}`),
@@ -123,16 +129,14 @@ function GameList({ library }) {
           patterns={patterns}
           lost={lostStories.length}
           chosen={chosen.pattern}
-          practice={practice}
+          canPractise={canPractise}
           due={due}
           onChoose={choosePattern}
         />
       )}
-      {patterns.length === 0 && (isTelling || lost.length < FEWEST_LOST) && practice && (
+      {patterns.length === 0 && (isTelling || isTooFew) && canPractise && (
         <div className="buttons">
-          <Link className="button button--main" href={practice}>
-            {t("practice")}
-          </Link>
+          <PracticeLink isMain />
         </div>
       )}
       <div className="games__filters">

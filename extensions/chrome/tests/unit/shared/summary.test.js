@@ -248,6 +248,14 @@ describe("performance", () => {
     expect(summary).toMatchObject({ rating: 1843, peak: 1987, puzzles: 1800, disconnects: 0.05 });
   });
 
+  test("has no disconnect rate for fewer than ten games, where one would be a large share", () => {
+    const disconnectsIn = (totalNumberOfGames) =>
+      summarise(createAnalytics({ performance: { totalNumberOfGames, totalNumberOfDisconnects: 1 } })).disconnects;
+
+    expect(disconnectsIn(9)).toBeNull();
+    expect(disconnectsIn(10)).toEqual(0.1);
+  });
+
   test("leaves out what isn't known", () => {
     const summary = summarise(
       createAnalytics({

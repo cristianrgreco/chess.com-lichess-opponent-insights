@@ -11,11 +11,21 @@ const DAYS_UNTIL_AGAIN = { [RESULTS.first]: 14, [RESULTS.later]: 1, [RESULTS.sho
 const keyOf = ({ site, id, side }, ply) => [site, id, side, ply].join("/");
 export const dayOf = (date = new Date()) => Math.floor((date.getTime() - date.getTimezoneOffset() * 60_000) / DAY);
 
+const madeFrom = new WeakMap();
+
 function puzzleOf(game, storyOf, pattern) {
   const analysis = game.result === "won" ? null : storyOf(game);
-  const moment = analysis && turnOf(analysis);
-  if (!moment?.mine || (pattern && patternOf(analysis) !== pattern)) return null;
-  const quiz = quizOf(game, analysis, moment);
+  if (!analysis || (pattern && patternOf(analysis) !== pattern)) return null;
+  const known = madeFrom.get(analysis);
+  if (known?.game === game) return known.puzzle;
+  const puzzle = makePuzzle(game, analysis);
+  madeFrom.set(analysis, { game, puzzle });
+  return puzzle;
+}
+
+function makePuzzle(game, analysis) {
+  const moment = turnOf(analysis);
+  const quiz = moment?.mine ? quizOf(game, analysis, moment) : null;
   return quiz?.answer ? { key: keyOf(game, moment.ply), game, analysis, moment, quiz } : null;
 }
 

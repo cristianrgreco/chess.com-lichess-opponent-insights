@@ -7,6 +7,7 @@ const ENDINGS = {
   resign: "resignation",
   outoftime: "time",
   stalemate: "stalemate",
+  draw: "agreement",
   [UNKNOWN]: "unknown",
 };
 
