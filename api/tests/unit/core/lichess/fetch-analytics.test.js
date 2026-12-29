@@ -2,7 +2,7 @@ import { fetchAnalytics } from "@/core/lichess/fetch-analytics.js";
 import { timeouts } from "@/core/upstream.js";
 import { expectValidAnalytics } from "../../../support/expect-valid-analytics.js";
 import { readFixture } from "../../../support/fixtures.js";
-import { createLichessGame, mockLichessPlayer, toNdjson } from "../../../support/lichess.js";
+import { createLichessGame, LAST_PLAYED, mockLichessPlayer, toNdjson } from "../../../support/lichess.js";
 import { stallFetch } from "../../../support/stall-fetch.js";
 
 const neverStartedGame = JSON.stringify({
@@ -120,6 +120,19 @@ test.each(["performanceStatus", "streakGamesStatus", "ratingHistoryStatus", "ana
     });
   },
 );
+
+test.each([
+  ["10 minutes", 10, true],
+  ["a day", 24 * 60, false],
+])("should only call three losses in a row tilt when the last one was recent: %s ago", async (_, minutes, tilt) => {
+  vi.spyOn(Date, "now").mockReturnValue(Date.parse(LAST_PLAYED) + minutes * 60_000);
+  const results = ["lose", "lose", "lose", "win"];
+  mockLichessPlayer({ streakGames: toNdjson(results.map((result) => createLichessGame({ result }))) });
+
+  const { performance } = await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
+
+  expect(performance).toMatchObject({ currentLosingStreak: 3, tilt });
+});
 
 test("should not count games against the computer in the streak, nor any others that were not rated", async () => {
   const computer = { aiLevel: 8 };

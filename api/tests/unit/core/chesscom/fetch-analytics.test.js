@@ -26,7 +26,7 @@ test("should return analytics for the player's games as white", async () => {
     totalNumberOfDisconnects: 1,
     currentLosingStreak: 5,
     currentWinningStreak: 0,
-    tilt: true,
+    tilt: false,
   });
   expect(analytics.latestPuzzleRating).toEqual({ date: "2021-01-03T13:00:45.000Z", value: 1739 });
   expect(analytics.games.stats).toEqual({
@@ -61,7 +61,12 @@ test("should return analytics for the player's games as black", async () => {
     lose: { mateRate: 0.25, resignRate: 0.75, outOfTimeRate: 0 },
   });
   expect(analytics.performance).toEqual(
-    expect.objectContaining({ totalNumberOfGames: 6, totalNumberOfDisconnects: 0, currentLosingStreak: 5, tilt: true }),
+    expect.objectContaining({
+      totalNumberOfGames: 6,
+      totalNumberOfDisconnects: 0,
+      currentLosingStreak: 5,
+      tilt: false,
+    }),
   );
 });
 
@@ -135,6 +140,33 @@ test("should count the streak over the player's games in both colours", async ()
   expect(performance).toMatchObject({ currentLosingStreak: 2, currentWinningStreak: 0, tilt: false });
 });
 
+test.each([
+  ["just now", 60, true],
+  ["yesterday", 24 * 60 * 60, false],
+])("should only call three losses in a row tilt when the last one was recent: %s", async (_, secondsAgo, tilt) => {
+  const lost = (gamesAgo) => Math.floor(Date.now() / 1000) - secondsAgo - gamesAgo * 300;
+  mockChesscomGames(
+    [2, 1, 0].map((i) => createGame({ username: CHESSCOM_PLAYER, result: "resigned", endTime: lost(i) })),
+  );
+
+  const { performance } = await fetchAnalytics(CHESSCOM_PLAYER, "blitz", "white");
+
+  expect(performance).toMatchObject({ currentLosingStreak: 3, tilt });
+});
+
+test("should have no peak when it's from before Chess.com knew the player's level", async () => {
+  const chess_blitz = {
+    last: { rating: 640, rd: 50, date: 700 },
+    best: { rating: 1190, date: Date.parse("2025-11-04T10:00:00Z") / 1000 },
+  };
+  const game = createGame({ username: CHESSCOM_PLAYER });
+  mockChesscomMonths({ "2025/11": [game], "2026/01": [game] }, { chess_blitz });
+
+  const { performance } = await fetchAnalytics(CHESSCOM_PLAYER, "blitz", "white");
+
+  expect(performance).toMatchObject({ currentRating: 640, highestRating: null, highestRatingDateTime: null });
+});
+
 test("should have no streak when Chess.com's ratings know of a later game than its months do", async () => {
   const games = [createGame({ username: CHESSCOM_PLAYER, endTime: 100 })];
   mockChesscomGames(games, { chess_blitz: { last: { rating: 1500, rd: 50, date: 700 } } });
@@ -206,7 +238,7 @@ describe("without stats", () => {
       totalNumberOfDisconnects: 1,
       currentLosingStreak: 5,
       currentWinningStreak: 0,
-      tilt: true,
+      tilt: false,
     });
     expect(analytics.latestPuzzleRating).toBeNull();
     expect(analytics.games.stats.numberOfGames).toEqual(5);

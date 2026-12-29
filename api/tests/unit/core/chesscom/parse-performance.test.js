@@ -53,6 +53,18 @@ describe("ratings", () => {
     });
   });
 
+  test("should have no highest rating when it's from the player's first month, far above the current one", () => {
+    const last = { ...blitz.last, rating: 1240 };
+
+    expect(parsePerformance({ ...blitz, last }, [], "2024-09")).toMatchObject({
+      highestRating: null,
+      highestRatingDateTime: null,
+      currentRating: 1240,
+    });
+    expect(parsePerformance({ ...blitz, last }, [], "2024-08")).toMatchObject({ highestRating: 1346 });
+    expect(parsePerformance(blitz, [], "2024-09")).toMatchObject({ highestRating: 1346 });
+  });
+
   test("should handle where there is no last performance", () => {
     expect(parsePerformance({ record: { win: 1, loss: 0, draw: 0 } }, [])).toMatchObject({
       lowestRating: null,

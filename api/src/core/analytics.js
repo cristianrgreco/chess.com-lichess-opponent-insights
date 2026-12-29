@@ -2,7 +2,9 @@ export const NUMBER_OF_GAMES = 64;
 export const ENOUGH_GAMES = 40;
 export const FEWEST_GAMES = 10;
 
-export const UNKNOWN_STREAK = { currentLosingStreak: null, currentWinningStreak: null, tilt: false };
+export const UNKNOWN_STREAK = { currentLosingStreak: null, currentWinningStreak: null };
+
+const TILT_LASTS_MS = 60 * 60 * 1000;
 
 export function calculateResultRates(reasons, codes) {
   const rate = (code) =>
@@ -45,8 +47,11 @@ export function describeStreak(results, gamesBeforeGap = Infinity) {
   return {
     currentLosingStreak: Math.max(0, -streak),
     currentWinningStreak: Math.max(0, streak),
-    tilt: streak <= -3,
   };
+}
+
+export function isOnTilt({ currentLosingStreak }, lastPlayedMs) {
+  return currentLosingStreak >= 3 && Date.now() - lastPlayedMs < TILT_LASTS_MS;
 }
 
 function calculateStreak(results) {

@@ -65,6 +65,7 @@ export async function fetchGames(numberOfGames, username, gameType, colour, numb
     games: gamesInBothColours.filter(isOfColour).slice(0, numberOfGames),
     gamesInBothColours,
     gamesBeforeGap,
+    firstMonth: archives[0]?.split("/").slice(-2).join("-"),
   };
 }
 
