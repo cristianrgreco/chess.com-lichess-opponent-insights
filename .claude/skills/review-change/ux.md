@@ -67,3 +67,7 @@ Start with a verdict in one or two sentences. Then at most 10 findings, the most
 - **must fix** if someone can't see, read, reach or understand it, or reads it the wrong way, or if it fails WCAG 2.2 at level AA. **Should fix** if it slows them down. **Optional** if it's a matter of taste.
 
 Then say what you checked that's fine, in a short list, and what you couldn't check, such as a real phone or a real screen reader.
+
+## Improve this brief
+
+You're free to propose changes to this brief, to the `review-change` skill and to any script that you used, and the next reviewer gains from it. End your report with up to three, in the words that you'd put there: something that was wrong or missing, a step that cost time and how to save it, a question that found something and isn't here, or one that never does and could go. Only what really happened in this review, and leave the section out if there's nothing. Don't change the files yourself: whoever asked for the review does that.

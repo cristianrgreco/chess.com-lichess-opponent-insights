@@ -41,6 +41,7 @@ The built-in `code-review` skill isn't enough here: that was the reviewer in #20
 - **Fix every "must fix"**, with a test where the root `CLAUDE.md` asks for one, and what's optional if it's cheap and clearly better. An old problem that they came across is worth fixing too: here if it's small, and in a pull request of its own if not.
 - **What the user has decided isn't a finding.** If a reviewer has new evidence against it, put that to the user as a question.
 - On a before/after page, a fix that changes the design goes on the page. When two answers are both good, show both, with the one that you'd take first.
+- **Take over what they propose for their brief or this skill,** if it would have helped other reviews too, in the same pull request. Replace or shorten what's there rather than only adding to it: each reviewer reads all of it before starting. Their word doesn't change what the user decided, such as which changes get a review.
 
 ## 4. Know when to stop
 

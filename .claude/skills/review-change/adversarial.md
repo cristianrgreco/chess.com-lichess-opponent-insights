@@ -42,3 +42,7 @@ Start with a verdict: ready, ready once something is fixed, or not ready. Then a
 - **must fix** or **optional**. It must be fixed if a player sees something untrue, loses something or can't do something, if it breaks a rule of the project, or if we claim something that isn't so.
 
 Then say in a few lines what you attacked that held up, and what you couldn't check. No remarks on style, and no praise.
+
+## Improve this brief
+
+You're free to propose changes to this brief, to the `review-change` skill and to any script that you used, and the next reviewer gains from it. End your report with up to three, in the words that you'd put there: something that was wrong or missing, a step that cost time and how to save it, a question that found something and isn't here, or one that never does and could go. Only what really happened in this review, and leave the section out if there's nothing. Don't change the files yourself: whoever asked for the review does that.
