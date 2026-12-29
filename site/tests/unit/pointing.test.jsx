@@ -64,8 +64,23 @@ test("only acts on a tap once the click has arrived, so that a scroll can't move
   expect(onTap).toHaveBeenCalledOnce();
 });
 
-test("leaves the click to the button that a move is in", () => {
-  fireEvent.click(screen.getByText("14…d6"));
+test("does nothing with a click elsewhere, after a finger that was only scrolling", () => {
+  fireEvent.pointerDown(move(), { pointerType: "touch" });
+  fireEvent.pointerCancel(move(), { pointerType: "touch" });
+  fireEvent.click(screen.getByText("elsewhere"));
+  fireEvent.click(move());
 
   expect(onTap).not.toHaveBeenCalled();
+});
+
+test("leaves the click to the button that a move is in", () => {
+  const moveInButton = screen.getByText("14…d6");
+  tap(moveInButton);
+  fireEvent.click(moveInButton);
+
+  expect(onTap).not.toHaveBeenCalled();
+});
+
+test("has no click handler of its own, which screen readers would announce as something to press", () => {
+  expect(pointingAt("g5", point, onTap)).not.toHaveProperty("onClick");
 });
