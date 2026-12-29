@@ -9,6 +9,8 @@ The user decides by looking, so show the change before you build it properly: a 
 
 ## 1. Try the change in the code
 
+First look at how Chess.com and Lichess show the same thing, on their own pages and in Lichess's code, because players know it from there. A frame around a square, which neither of them has, looked wrong to the user at once. If you do it differently, tell the user why.
+
 Edit the real components and styles. Keep it rough, with no tests yet. For more than one option, commit each on its own, and note the commits. `npm ci` has to have run in `site`, `insights` and `extensions/chrome`.
 
 ## 2. Say what to show
@@ -24,7 +26,7 @@ A scene is a Playwright test. It gets the website to the right moment with `open
 - `shoot(target, name)`: a picture of a locator, or of the whole window with `page`. A scene can take several, each with its own name. The names are the page's headings.
 - `record(action, target, name)`: a video of what `action` does, at its real speed. Use it for anything that moves or changes. Only what's in the window gets recorded, so scroll there first. The videos have fewer pixels than the pictures, so take a picture too when the text matters.
 
-Neither shows the mouse. When a change is about pointing at something, call `showPointer()` first, which draws one, and move it with `page.mouse.move(x, y, { steps: 30 })` so that the video shows it on its way.
+Once a scene moves the mouse, both show its pointer, except on the phone, which has none: there, tap instead of hovering. In a video, move it with `page.mouse.move(x, y, { steps: 30 })`, so that it can be seen on its way. Pictures without the pointer made the user ask why one of two moves looked different.
 
 The recorded games are in `insights/tests/fixtures`, and the extension's kinds of game in `extensions/chrome/tests/finished-games.js`. `game.panel` and `game.card` are the extension's parts. For anything else, look at how the e2e tests get there: every fixture of theirs works in a scene too.
 
@@ -60,7 +62,7 @@ node .claude/skills/show-before-after/capture.mjs <folder> --title "Two to four 
 - `--before <commit>` compares with something other than `origin/main`. Use it when the change builds on a pull request that the user has already agreed to, or its changes show up as new ones.
 - `--side "Rounder=<commit>"` replaces "After" with a side of that name, as often as you like. `--side "Rounder="` is the code in the worktree.
 
-It prints each part that differs and the sizes, in English and Russian. Read that before the pictures: **"No difference found" means that the scene doesn't show the change**, and a part that you didn't expect is a side effect. Then look at a few of the pictures yourself, with the Russian ones among them.
+It prints each part that differs and the sizes, in English and Russian. Read that before the pictures: **"No difference found" means that the scene doesn't show the change**, and a part that you didn't expect is a side effect. Then look at a few of the pictures yourself, with the Russian ones among them, at the size that they have on the page. If you can't tell before from after, neither can the user: leave that change out, or make it one that shows. If two headings show the same difference on another board or in other colours, keep the clearer one, and only tell the user that you checked the other.
 
 ## 4. Have it reviewed
 

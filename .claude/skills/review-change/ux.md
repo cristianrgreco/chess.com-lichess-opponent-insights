@@ -22,7 +22,8 @@ Then use it. A scene of the `show-before-after` skill is a Playwright test that 
 
 - Does the player see within a few seconds what they came for? Is the main thing the largest, and is there one next step?
 - Is anything said twice, unclear, or better left out? This project wants few words and no clutter, so a legend or an explanation is the last resort.
-- Would someone who comes from Chess.com or Lichess read it the same way? See what both do at the same moment, with the board turned for Black too.
+- Would someone who comes from Chess.com or Lichess read it the same way? See what both do at the same moment, with the board turned for Black too, and look it up rather than remember it: Lichess's code is on GitHub, and Chess.com's analysis board opens without an account. Say so when a sign, such as a frame around a square, is one that neither of them uses.
+- Does anything look like a link or a button that isn't one, such as text that gets a full underline?
 - Does it look and sound like the same thing elsewhere, on the website, the card and both panels?
 
 **While it's used**
