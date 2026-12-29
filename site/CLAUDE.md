@@ -190,7 +190,7 @@ They also refuse `localStorage`, IndexedDB and `navigator.locks`, by throwing. S
 
 - A component's styles sit beside it, and it imports them last. Shared ones are in `src/styles`.
 - They must not depend on the order in which files load. To override something, use a more specific selector.
-- Some classes are used outside their own component, such as `.game-row` in `PracticePage` and `.pattern` in `HomePage`. Search for them before deleting or renaming one.
+- Some classes are used outside their own component, such as `.game-row` in `PracticePage` and `.pattern` in `HomePage`. Search for them before deleting or renaming one, in `tests/e2e` too: the unit tests pass without noticing.
 - `container-type` also restarts CSS counters inside its element: on the cards of "How the two work together", it numbered every step 1. Put it on something inside or around what's counted.
 - Look at every change in light and dark mode, because most mistakes only show in one of the two. `contrast.spec.js` measures the text in both, but not shapes, such as a white bar on a white page.
 - `b`, headings and links take `--ink` from `base.css`, not their parent's colour. On something that's dark in both modes, such as the words on the board, set theirs too, or they're black on black in light mode.
