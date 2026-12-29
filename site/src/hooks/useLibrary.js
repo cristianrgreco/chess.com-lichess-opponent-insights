@@ -6,22 +6,26 @@ import { keyOf } from "@/storage/saved.js";
 
 export function useLibrary() {
   const library = useSyncExternalStore(subscribe, getLibrary);
-  const { lists, stories, players, isChecking, asking, areStoriesReady, batch } = library;
+  const { lists, stories, players, isChecking, areStoriesReady, batch } = library;
   const games = useMemo(() => shownGames(lists), [lists]);
   const storyOf = useCallback((game) => stories.get(keyOf(game)), [stories]);
   const readable = useMemo(() => games.filter(isReadable), [games]);
   const currentBatch = useMemo(() => describeBatch(readable, { stories, batch }), [readable, stories, batch]);
   const problems = players.map(([site]) => ({ site, problem: lists[site]?.problem })).filter(({ problem }) => problem);
 
-  const isMissing = ([site]) => !lists[site]?.games;
+  const hasAnswered = ([site]) => Boolean(lists[site]?.games) && !lists[site].problem;
+  const isWaiting = ([site]) => !lists[site]?.games && !(lists[site]?.problem && games.length > 0);
 
   return {
     ...library,
     games,
     problems,
-    isLate: players.some(([site]) => lists[site]?.games && !asking.has(site) && lateGames(lists[site]).length > 0),
+    oldestLate: players
+      .filter(hasAnswered)
+      .flatMap(([site]) => lateGames(lists[site]))
+      .toSorted((a, b) => a.playedAt - b.playedAt)[0],
     hasOlder: hasOlder(lists),
-    isFirstTime: players.every(isMissing) && isChecking && areStoriesReady,
+    isFirstTime: players.every(isWaiting) && isChecking && areStoriesReady,
     read: readable.filter((game) => stories.has(keyOf(game))).length,
     readable: readable.length,
     batch: currentBatch,

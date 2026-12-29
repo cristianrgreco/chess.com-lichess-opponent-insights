@@ -1,7 +1,15 @@
 import { prepareStockfish } from "@/engine/stockfish-files.js";
 import { readInBackground, startBatch, stopReading } from "@/library/background-reading.js";
 import { isConnectionFast } from "@/library/connection.js";
-import { hasOlder, joinLists, lateGames, leastReadPlayer, mayBeLate, shownGames, withOlderSaved } from "@/library/lists.js";
+import {
+  hasOlder,
+  joinLists,
+  lateGames,
+  leastReadPlayer,
+  mayBeLate,
+  shownGames,
+  withOlderSaved,
+} from "@/library/lists.js";
 import { FRESH_MS, problemOf, readGames } from "@/library/sites.js";
 import { emptyLibrary, getLibrary, updateLibrary } from "@/library/store.js";
 import { gameKeyOf, keyOf, readAnalysis, readHanded, readList, updateHanded, updateList } from "@/storage/saved.js";
@@ -42,7 +50,7 @@ async function showSaved(players) {
   const { lists } = getLibrary();
   const found = saved
     .filter(isMissing)
-    .map(([site, list]) => [site, { ...list, handed: addHanded(list.handed, lists[site]?.handed) }]);
+    .map(([site, list]) => [site, { ...lists[site], ...list, handed: addHanded(list.handed, lists[site]?.handed) }]);
   updateLibrary({
     lists: { ...lists, ...Object.fromEntries(found) },
     stories: withStories(stories),

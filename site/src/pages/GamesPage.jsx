@@ -169,7 +169,6 @@ function GameList({ library }) {
           />
         )}
       </div>
-      {library.isLate && <p className="games__late">{t("lateGames")}</p>}
       {shown.length === 0 && <p>{t("noMatches")}</p>}
       {chosen.sort === "lessons" ? (
         <Rows games={shown} storyOf={storyOf} marks={marks} statusOf={statusOf} />
@@ -179,6 +178,7 @@ function GameList({ library }) {
             key={group.name}
             statusOf={statusOf}
             group={group}
+            oldestLate={library.oldestLate}
             storyOf={storyOf}
             marks={marks}
             isFiltered={Boolean(chosen.result)}
@@ -200,7 +200,7 @@ function GameList({ library }) {
   );
 }
 
-function TimeGroup({ group: { name, games }, storyOf, marks, statusOf, isFiltered }) {
+function TimeGroup({ group: { name, games }, oldestLate, storyOf, marks, statusOf, isFiltered }) {
   const { t, tCount, has, code } = useText();
   const [year, month] = name.split("-").map(Number);
   const title = has(`group_${name}`)
@@ -225,6 +225,7 @@ function TimeGroup({ group: { name, games }, storyOf, marks, statusOf, isFiltere
       </div>
       <Rows
         games={games}
+        oldestLate={oldestLate}
         storyOf={storyOf}
         marks={marks}
         statusOf={statusOf}
@@ -234,7 +235,7 @@ function TimeGroup({ group: { name, games }, storyOf, marks, statusOf, isFiltere
   );
 }
 
-const Rows = ({ games, storyOf, marks, statusOf, isToday = false }) => (
+const Rows = ({ games, oldestLate, storyOf, marks, statusOf, isToday = false }) => (
   <ul className="games__list">
     {games.map((game) => (
       <li key={keyOf(game)}>
@@ -245,10 +246,16 @@ const Rows = ({ games, storyOf, marks, statusOf, isToday = false }) => (
           status={statusOf(game)}
           isToday={isToday}
         />
+        {game === oldestLate && <LateNote />}
       </li>
     ))}
   </ul>
 );
+
+function LateNote() {
+  const { t } = useText();
+  return <p className="games__late">{t("lateGames")}</p>;
+}
 
 function ListedGame({ game, story, mark, status, isToday }) {
   const text = useText();
