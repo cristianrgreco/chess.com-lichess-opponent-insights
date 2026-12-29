@@ -560,6 +560,28 @@
       "b5d7"
     ]
   },
+  "100000 2r3k1/pp4pp/8/3q4/8/P7/KP2R1PP/8 w - - 4 33": {
+    "cp": -993,
+    "mate": null,
+    "pv": [
+      "b2b3",
+      "c8c3",
+      "e2b2",
+      "h7h5",
+      "a3a4",
+      "g8h7",
+      "a2a3",
+      "c3e3",
+      "g2g3",
+      "d5d6",
+      "a3a2",
+      "d6d3",
+      "b2b1",
+      "b7b5",
+      "a4b5",
+      "d3d2"
+    ]
+  },
   "100000 r2qkbnr/pp2pppp/8/3Pn3/6b1/2N2N2/PP3PPP/R1BQKB1R b KQkq - 1 9": {
     "cp": -72,
     "mate": null,

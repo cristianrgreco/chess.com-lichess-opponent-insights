@@ -56,7 +56,15 @@ export function followProgress(onProgress) {
 
   return {
     startChecking(checking, most) {
-      round = { checking, checked: [], searches: [], start: 0, end: CHECKED, most };
+      const start = round?.end ?? 0;
+      round = {
+        checking,
+        checked: round?.checking ?? [],
+        searches: [],
+        start,
+        end: start + (1 - start) * CHECKED,
+        most,
+      };
     },
     startExplaining(checking, most) {
       const start = round.end;
