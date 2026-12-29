@@ -2,8 +2,16 @@ import { Chess } from "chess.js";
 import { explainMove } from "@insights/explain.js";
 import { findTemptingCapture } from "@insights/missed.js";
 import { bestLineOf, findObjection, replyLineOf } from "@/game/lines.js";
-import { arrowOf, howItTurned, openingMoment, turnOf } from "@/game/moments.js";
-import { expectedMove, isPlayedOut, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
+import { arrowOf, howItTurned, isSmall, openingMoment, turnOf } from "@/game/moments.js";
+import {
+  expectedMove,
+  isPlayedOut,
+  judge,
+  judgeOnLine,
+  playableMoves,
+  playAnswer,
+  startPuzzle,
+} from "@/game/puzzle.js";
 import { isAllLearned, mateQuiz, nextInsight, quizOf } from "@/game/quiz.js";
 import { describeCard } from "@/text/describe-card.js";
 import { createText } from "@/text/index.js";
@@ -63,6 +71,14 @@ test("every line and quiz can be played on the board", async () => {
   }
 });
 
+test("never calls a move small that cost a lot, even without a reason for it", () => {
+  const moment = (before, after) => ({ isTurn: false, isOnCard: false, reason: { kind: "better" }, before, after });
+
+  expect(isSmall(moment(50, 38))).toBe(true);
+  expect(isSmall(moment(50, 35))).toBe(false);
+  expect(isSmall(moment(35, 50))).toBe(false);
+});
+
 test("only a mate solves a mate puzzle", async () => {
   const { game, analysis } = await analyseRecorded("chesscom-037");
   const quiz = mateQuiz(game, analysis.hook.ply);
@@ -78,13 +94,13 @@ test.each([
 ])("judges a move by what it leaves you with: %i for them", async (cp, isGood) => {
   const engine = { evaluate: async () => ({ cp, mate: null, pv: ["e7e5"] }) };
   const game = { positions: [new Chess().fen()] };
-  const [move] = movesFrom(game.positions[0], "e2").filter(({ to }) => to === "e4");
+  const [move] = playableMoves(game.positions[0], "e2").filter(({ to }) => to === "e4");
 
   expect(await judge(engine, game, { ply: 0, top: 55 }, move)).toMatchObject({ isGood, reply: "e5" });
 });
 
 test("promotes to a queen", () => {
-  expect(movesFrom("8/P6k/8/8/8/8/8/K7 w - - 0 1", "a7")).toMatchObject([{ to: "a8", san: "a8=Q" }]);
+  expect(playableMoves("8/P6k/8/8/8/8/8/K7 w - - 0 1", "a7")).toMatchObject([{ to: "a8", san: "a8=Q" }]);
 });
 
 const linesOf = async (id) => {
@@ -220,6 +236,22 @@ test("counts what the opponent took first, and what they take back", () => {
   expect(won).toEqual({ gain: [{ piece: "p", count: 1 }], price: [] });
 });
 
+test("asks for no move that only wins with another piece than a queen, because pawns become queens here", () => {
+  const promoting = (best) =>
+    quizAfter("8/5P1k/8/6q1/8/8/1K6/8 w - - 0 1", "Kb3", { best, reply: "Qf6 Kc4 Qxf7", side: "w" });
+
+  expect(promoting("f8=N Kg7 Ne6 Kf6 Nxg5")).toBeNull();
+  expect(promoting("f8=Q Qg7 Qxg7")).toMatchObject({ answer: "f8=Q" });
+});
+
+test.each([
+  ["only a knight", "6bn/5Ppk/7p/8/8/8/8/K7 w - - 0 1", "f7", "f8=N#"],
+  ["a queen or a rook", "k7/7P/K7/8/8/8/8/8 w - - 0 1", "h7", "h8=Q#"],
+])("asks for a mate that the board can play, when %s gives it", (_, fen, pawn, mate) => {
+  expect(mateQuiz({ positions: [fen], moves: [{ san: "Kb1" }] }, 0).answer).toEqual(mate);
+  expect(playableMoves(fen, pawn).map(({ san }) => san)).toContain(mate);
+});
+
 test("asks for no move when a lost game ended in a position that was a draw already", async () => {
   const { game, analysis } = await analyseRecorded("chesscom-047");
   const drawn = game.positions.at(-1).replace(/\d+ (\d+)$/, "100 $1");
@@ -242,7 +274,7 @@ test("says where a pawn promoted, whatever the reason was", async () => {
     isReply: true,
     won: { gain: [{ piece: "q", count: 1 }], price: [{ piece: "p", count: 1 }] },
   };
-  const [move] = movesFrom(fen, "e7");
+  const [move] = playableMoves(fen, "e7");
   const view = { ...startPuzzle(quiz), mode: "try", attempt: { move, status: "judged", isGood: true, isOnLine: true } };
 
   const { sentences } = describeCard(createText("en"), game, analysis, { view, moment: { ply: 0, reason }, quiz });

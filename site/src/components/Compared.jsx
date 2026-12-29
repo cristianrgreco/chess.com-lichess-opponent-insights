@@ -1,5 +1,5 @@
 import { speedOf } from "@insights/clocks.js";
-import { keyOf } from "@/storage/saved.js";
+import { gameKeyOf } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { useSeen } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
@@ -24,7 +24,7 @@ export function Compared({ game, accuracy }) {
   const seen = useSeen("seeCompared");
   const others = games
     .filter((other) => other.site === game.site && speedOf(other.site, other.timeControl) === speed)
-    .filter((other) => keyOf(other) !== keyOf(game))
+    .filter((other) => gameKeyOf(other) !== gameKeyOf(game))
     .map((other) => storyOf(other)?.accuracy)
     .filter((other) => other && other.you !== null && other.opponent !== null)
     .slice(0, MOST);

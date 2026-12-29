@@ -2,10 +2,20 @@ import { Chess } from "chess.js";
 import { answerObjection, askForLine, bestLineOf, continueFrom, replyLineOf } from "@/game/lines.js";
 import { compareTrade } from "@/game/material.js";
 import { answerOf, isPlain } from "@/game/moments.js";
-import { canContinueFrom, isPlayedOut, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
+import {
+  canContinueFrom,
+  expectedMove,
+  hasBetterMove,
+  isPlayedOut,
+  judge,
+  judgeOnLine,
+  playableMoves,
+  playAnswer,
+  startPuzzle,
+} from "@/game/puzzle.js";
 import { quizOf } from "@/game/quiz.js";
 import { objectionTo, showLine, showMain, showMoment } from "@/game/view.js";
-import { describeCard, describePracticeCard } from "@/text/describe-card.js";
+import { describeCard, describePracticeCard, describePracticeLine } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, readableGames } from "../../../insights/tests/support/recorded-analysis.js";
 import { GAPS } from "./support/gaps.js";
@@ -29,7 +39,7 @@ beforeAll(async () => {
 
 function legalMoves(fen) {
   const squares = new Set(new Chess(fen).moves({ verbose: true }).map(({ from }) => from));
-  return Array.from(squares).flatMap((square) => movesFrom(fen, square));
+  return Array.from(squares).flatMap((square) => playableMoves(fen, square));
 }
 
 const judgeAs = (score, { game, quiz }, move) =>
@@ -128,6 +138,7 @@ test("shows a line after every button of every key move, in every language", asy
         const [move] = legalMoves(quiz.fen);
         const verdict = await judgeAs(SCORES_FOR_THEM[0], { game, quiz }, move);
         views.push(withAttempt({ ...startPuzzle(quiz), mode: "try" }, move, verdict));
+        if (quiz.top) views.push(withAttempt(views.at(-1), move, { ...verdict, chance: quiz.top - 8 }));
       }
       for (const view of views) {
         await follow({ game, analysis, moment, quiz }, view).catch(({ message }) =>
@@ -140,6 +151,39 @@ test("shows a line after every button of every key move, in every language", asy
   expect(problems).toEqual([]);
   expect(Array.from(pressed).sort()).toEqual(["showBest", "showNext", "showReply", "showWhatIf"]);
 }, 60_000);
+
+test("plays the better move from where the player is, after a good one at any step of any puzzle", () => {
+  const problems = [];
+  let later = 0;
+  for (const { game, analysis, moment, quiz } of puzzles.filter(({ quiz }) => quiz.top !== undefined)) {
+    let view = startPuzzle(quiz);
+    while (view) {
+      const best = expectedMove(view);
+      const [other] = legalMoves(view.fen).filter(({ san }) => san !== best);
+      const answer = legalMoves(view.fen).find(({ san }) => san === best);
+      const tried = other && { ...withAttempt(view, other, { ...GOOD, chance: quiz.top - 8 }), mode: "try" };
+      if (tried) {
+        const line = bestLineOf(game, analysis, moment, view.step);
+        const cards = texts.flatMap((text) => [
+          describeCard(text, game, analysis, { view: showLine(tried, { line, step: 0 }), moment, quiz }),
+          describePracticeLine(text, game, analysis, { view: tried, moment, line, isLast: false }),
+        ]);
+        const isRight = hasBetterMove(tried) && line.fen === view.fen && line.moves[0]?.san === best;
+        const isCompared = cards.every(
+          ({ sentences }) => sentences.at(-1).includes(other.san) || /both|обоих/.test(sentences.at(-1)),
+        );
+        const gaps = cards.flatMap(wordsOn).filter((words) => typeof words !== "string" || GAPS.test(words));
+        if (!isRight || !isCompared || gaps.length > 0) problems.push([game.id, moment.ply, view.step, ...gaps]);
+        if (view.step > 0) later++;
+      }
+      const onLine = judgeOnLine(view, answer);
+      view = onLine && !isPlayedOut(view) ? playAnswer(withAttempt(view, answer, onLine)) : null;
+    }
+  }
+
+  expect(problems).toEqual([]);
+  expect(later).toBeGreaterThan(20);
+});
 
 test("only says that you've won what's still won when the captures are over", () => {
   const text = createText("en");
@@ -168,7 +212,9 @@ test("only says that you've won what's still won when the captures are over", ()
 test("doesn't say that a piece was in danger when the reason isn't about a threat", () => {
   const isAboutIt = ({ game, moment }) => game.id === "chesscom-092" && moment?.reason.kind === "gainsTime";
   const { game, analysis, moment, quiz } = puzzles.find(isAboutIt);
-  const after = legalMoves(quiz.fen).filter(({ fen }) => !movesFrom(fen, moment.reason.replyUci.slice(0, 2)).length);
+  const after = legalMoves(quiz.fen).filter(
+    ({ fen }) => !playableMoves(fen, moment.reason.replyUci.slice(0, 2)).length,
+  );
   const sentences = after.flatMap((move) => {
     const view = { ...withAttempt(startPuzzle(quiz), move, { ...GOOD, reply: "a6" }), mode: "try" };
     return describeCard(createText("en"), game, analysis, { view, moment, quiz }).sentences;

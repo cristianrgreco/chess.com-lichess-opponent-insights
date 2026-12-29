@@ -43,7 +43,10 @@ async function read(url, accept = "application/json") {
 
 async function* findChesscomPlayers() {
   for (const country of shuffle(COUNTRIES)) {
-    const { players } = await (await read(`https://api.chess.com/pub/country/${country}/players`)).json();
+    const list = await fetch(`https://api.chess.com/pub/country/${country}/players`);
+    if (list.status === 404) continue;
+    if (!list.ok) return;
+    const { players } = await list.json();
     for (const username of shuffle(players).slice(0, PLAYERS_FROM_ONE_PLACE)) {
       const response = await fetch(`https://api.chess.com/pub/player/${encodeURIComponent(username)}/stats`);
       if (response.status === 404) continue;

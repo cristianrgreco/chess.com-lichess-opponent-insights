@@ -4,6 +4,7 @@ import { STORIES } from "./reasons.js";
 const WINNING = 80;
 const AHEAD = 60;
 const REAL_SLIP = 10;
+const BIG_SLIP = 15;
 
 export const isPlain = ({ level }) => level === LEVELS.plain;
 export const turnOf = ({ moments }) => moments.find(({ isTurn }) => isTurn) ?? null;
@@ -13,10 +14,12 @@ export const isFound = (game, { ply, mine, reason }) => !mine && game.moves[ply 
 export const isFair = ({ reason }) => reason.kind === "notAMistake";
 export const missesSomething = ({ reason }) => reason.kind.startsWith("misses");
 export const isAboutBetterMove = (moment) => moment.mine || missesSomething(moment);
+export const answerPlyOf = (moment) => (isAboutBetterMove(moment) ? moment.ply : moment.ply + 1);
 export const answerOf = (moment) => (isAboutBetterMove(moment) ? moment.reason.bestMoves : moment.reason.replyMoves);
 export const toneOf = ({ before, after }) => (after >= before ? "good" : "bad");
 export const toneOfMark = (moment) => (isFair(moment) ? "on" : toneOf(moment));
-export const isSmall = ({ isTurn, isOnCard, reason }) => !isTurn && !isOnCard && reason.kind === "better";
+export const isSmall = ({ isTurn, isOnCard, reason, before, after }) =>
+  !isTurn && !isOnCard && reason.kind === "better" && Math.abs(after - before) < BIG_SLIP;
 
 export function isMissedMate({ ply, reason }, { hook }) {
   const isHook = ["missedMate", "theyMissedMate"].includes(hook?.kind) && hook.ply === ply;

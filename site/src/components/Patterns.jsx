@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { Link } from "@/components/Link.jsx";
+import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { useSeen } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
 import "./Patterns.css";
@@ -46,12 +46,18 @@ export function PatternsOutline() {
   );
 }
 
-export function Patterns({ patterns, lost, chosen, practice, due, onChoose }) {
+function keepChosen(patterns, chosen) {
+  const most = patterns.slice(0, MOST_SHOWN);
+  const picked = patterns.find(({ pattern }) => pattern === chosen);
+  return !picked || most.includes(picked) ? most : [...most.slice(0, MOST_SHOWN - 1), picked];
+}
+
+export function Patterns({ patterns, lost, chosen, canPractise, due, onChoose }) {
   const { t, tCount } = useText();
   const seen = useSeen("seePatterns");
   const row = useRef(null);
   const hasSwiped = useRef(false);
-  const shown = patterns.slice(0, MOST_SHOWN);
+  const shown = keepChosen(patterns, chosen);
   const order = shown.map(({ pattern }) => pattern).join();
   const keepPlace = () => (hasSwiped.current = true);
 
@@ -65,12 +71,10 @@ export function Patterns({ patterns, lost, chosen, practice, due, onChoose }) {
         <h2>
           <span>{t("patterns")}</span> <small>{tCount("patternsFrom", lost)}</small>
         </h2>
-        {practice && (
+        {canPractise && (
           <span className="patterns__practice">
             {due > 0 && <span>{tCount("practiceDue", due)}</span>}
-            <Link className="button button--main" href={practice}>
-              {t(chosen ? "practiceThese" : "practice")}
-            </Link>
+            <PracticeLink pattern={chosen} isMain />
           </span>
         )}
       </div>

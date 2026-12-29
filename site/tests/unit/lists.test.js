@@ -1,4 +1,12 @@
-import { hasOlder, horizonOf, isReadable, joinLists, leastReadPlayer, shownGames } from "@/library/lists.js";
+import {
+  hasOlder,
+  horizonOf,
+  isReadable,
+  joinLists,
+  leastReadPlayer,
+  shownGames,
+  withOlderSaved,
+} from "@/library/lists.js";
 
 const game = (id, playedAt, site = "chesscom") => ({ site, id, side: "white", moves: [{ uci: "e2e4" }], playedAt });
 const idsOf = (games) => games.map(({ id }) => id).join("");
@@ -11,6 +19,13 @@ describe("joining the newest games with the saved ones", () => {
 
     expect(idsOf(joined.games)).toEqual("edcba");
     expect(joined.next).toEqual(1);
+  });
+
+  test("lists a game once when its ending has a better name now", () => {
+    const draw = (ending) => ({ ...game("c", 3), result: "drew", ending });
+    const saved = { games: [draw("other"), game("b", 2)], next: 2 };
+
+    expect(joinLists(saved, { games: [draw("agreement")], next: 3 }).games).toEqual([draw("agreement"), game("b", 2)]);
   });
 
   test("changes nothing when there's nothing new", () => {
@@ -35,6 +50,23 @@ describe("joining the newest games with the saved ones", () => {
     const latest = { games: [game("z", 26), game("y", 25)], next: 25 };
 
     expect(joinLists(known, latest)).toBe(latest);
+  });
+});
+
+describe("saving a list that another tab may have saved too", () => {
+  const list = { games: [game("e", 5), game("d", 4)], next: 4, since: 5 };
+
+  test.each([
+    ["more older games", { games: [game("d", 4), game("c", 3)], next: 3 }, "edc", 3],
+    ["every older game", { games: [game("d", 4), game("a", 1)], next: null }, "eda", null],
+    ["fewer older games", { games: [game("e", 5)], next: 5 }, "ed", 4],
+    ["only games from before a gap", { games: [game("b", 2), game("a", 1)], next: 1 }, "ed", 4],
+    ["nothing yet", undefined, "ed", 4],
+  ])("copes when the other has %s", (_, saved, ids, next) => {
+    const joined = withOlderSaved(list, saved);
+
+    expect(idsOf(joined.games)).toEqual(ids);
+    expect(joined).toMatchObject({ next, since: 5 });
   });
 });
 

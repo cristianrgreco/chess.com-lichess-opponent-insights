@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { isPlayedOut, isYourPiece, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
+import { useEffect, useEffectEvent, useRef } from "react";
+import { isPlayedOut, isYourPiece, judge, judgeOnLine, playableMoves, playAnswer, startPuzzle } from "@/game/puzzle.js";
 import { engineProblemOf } from "@/engine/download.js";
 import { countUse, reportError } from "@/usage/usage.js";
 
@@ -14,10 +14,13 @@ function nameSolution({ hasMissed, wasShown }) {
 export function usePuzzle({ engine, game, view, setView, isActive, onSolved }) {
   const puzzlePly = view.quiz?.ply ?? null;
   const tried = useRef(NEW_TRY);
-  useEffect(() => {
-    if (!isActive || puzzlePly === null) return;
+  const startTry = useEffectEvent(() => {
+    if (view.attempt) return;
     tried.current = NEW_TRY;
     countUse("startTry");
+  });
+  useEffect(() => {
+    if (isActive && puzzlePly !== null) startTry();
   }, [isActive, puzzlePly]);
 
   const beingChecked = useRef(null);
@@ -53,7 +56,7 @@ export function usePuzzle({ engine, game, view, setView, isActive, onSolved }) {
   function pick(square) {
     if (!isActive || view.attempt) return;
     const { fen } = view;
-    const move = view.picked && movesFrom(fen, view.picked).find(({ to }) => to === square);
+    const move = view.picked && playableMoves(fen, view.picked).find(({ to }) => to === square);
     if (move) return attempt(move);
     const isNewPiece = isYourPiece(fen, square) && square !== view.picked;
     setView({ ...view, picked: isNewPiece ? square : null });

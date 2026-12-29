@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { loadOlder, retry } from "@/library/library.js";
 import { GamesPage } from "@/pages/GamesPage.jsx";
@@ -138,6 +138,70 @@ test("counts only the games it lists when a common mistake is chosen", async () 
 
   fireEvent.click(mistake);
   expect(rows()).toHaveLength(LISTED.length);
+});
+
+test("counts common mistakes only in the games that the site and speed leave", async () => {
+  const analysed = await Promise.all(LISTED.map((id) => analyseRecorded(id, { onlyTheStory: true })));
+  const [first, ...others] = analysed.map(({ game }, i) => ({ ...game, playedAt: 1_797_000_000_000 - i }));
+  const games = [{ ...first, site: "lichess", id: "abcd1234", speed: "rapid" }, ...others];
+  const stories = new Map(games.map(({ id }, i) => [id, analysed[i].analysis]));
+  const storyOf = ({ id }) => stories.get(id);
+  const lost = games.filter(({ result }) => result === "lost");
+  const openAt = (address) => {
+    cleanup();
+    window.history.replaceState(null, "", address);
+    show({ games, storyOf, players: [["chesscom", "somebody"]] });
+    return screen.getByRole("heading", { name: /^Your most common mistakes/ });
+  };
+
+  expect(lost).toContain(games[0]);
+  expect(openAt("/games")).toHaveTextContent(`in ${lost.length} losses`);
+  expect(openAt("/games?site=chesscom")).toHaveTextContent(`in ${lost.length - 1} losses`);
+});
+
+describe("with a common mistake chosen in the address", () => {
+  const KING = "Let them at your king";
+  const openAt = async (address, { isAnalysed = true, ids = LISTED } = {}) => {
+    const analysed = await Promise.all(ids.map((id) => analyseRecorded(id, { onlyTheStory: true })));
+    const games = analysed.map(({ game }, i) => ({ ...game, playedAt: 1_797_000_000_000 - i }));
+    const storyOf = ({ id }) => (isAnalysed ? analysed.find(({ game }) => game.id === id).analysis : undefined);
+    window.history.replaceState(null, "", address);
+    show({ games, storyOf, players: [["chesscom", "somebody"]] });
+    return document.querySelector(".pattern[aria-pressed=true]")?.textContent ?? null;
+  };
+
+  test("keeps it in view when four others are more common", async () => {
+    const { game, analysis } = await analyseRecorded(LISTED[0], { onlyTheStory: true });
+    const reasons = ["pieceLeft", "ignoredThreat", "fork", "missesPiece"].flatMap((kind) => [kind, kind]);
+    const stories = new Map(
+      reasons.map((kind, i) => [
+        String(i),
+        { ...analysis, moments: [{ ...analysis.moments.find(({ isTurn }) => isTurn), reason: { kind } }] },
+      ]),
+    );
+    const games = reasons.map((_, i) => ({ ...game, result: "lost", id: String(i), playedAt: 1_797_000_000_000 - i }));
+    window.history.replaceState(null, "", "/games?pattern=king&result=lost");
+    show({ games, storyOf: ({ id }) => stories.get(id), players: [["chesscom", "somebody"]] });
+
+    expect(document.querySelectorAll(".pattern")).toHaveLength(4);
+    expect(document.querySelector(".pattern[aria-pressed=true]")).toHaveTextContent(KING);
+  });
+
+  test("keeps it in view when there are too few losses to tell the others", async () => {
+    expect(await openAt("/games?pattern=king&result=lost", { ids: LISTED.slice(0, 1) })).toContain(KING);
+  });
+
+  test("waits for a first analysis, because no share of nothing can be drawn", async () => {
+    const chosen = await openAt("/games?pattern=king&result=lost", { ids: LISTED.slice(0, 1), isAnalysed: false });
+
+    expect(chosen).toBeNull();
+  });
+
+  test("ignores one that it doesn't know", async () => {
+    expect(await openAt("/games?pattern=nonsense")).toBeNull();
+    expect(rows()).toHaveLength(LISTED.length);
+    expect(screen.getByRole("link", { name: /Replay your mistakes/ })).toHaveAttribute("href", "/practice");
+  });
 });
 
 test("names only the site for a daily game, which has no clock", async () => {

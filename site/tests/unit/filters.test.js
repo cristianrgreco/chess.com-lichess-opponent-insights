@@ -88,6 +88,14 @@ test("lists the most frequent pattern first, and what has no pattern last", () =
   ]);
 });
 
+test("still counts the chosen pattern when the other filters leave one game with it, or none", () => {
+  const analyses = [story("lostEarly", "ignoredThreat")];
+
+  expect(countPatterns(analyses)).toEqual([]);
+  expect(countPatterns(analyses, "threat")).toEqual([{ pattern: "threat", count: 1 }]);
+  expect(countPatterns([], "threat")).toEqual([{ pattern: "threat", count: 0 }]);
+});
+
 test("names a pattern for every recorded loss, in every language", async () => {
   const lost = readableGames().filter(({ result }) => result === "lost");
   const analysed = await Promise.all(lost.map(({ id }) => analyseRecorded(id, { onlyTheStory: true })));
