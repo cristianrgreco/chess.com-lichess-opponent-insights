@@ -11,6 +11,16 @@ const MOVES_PATTERN = /(?: with)?(?: \d|\.\.\.).*$/;
 const OWNERS = /\b(Alekhine|Anderssen|Bird|Bishop|From|King|Owen|Petrov|Queen)s\b/g;
 const PREFIXES = /\b(Anglo|Anti|Bogo|Neo|Nimzo|Pseudo|Semi) (?=[A-Z])/g;
 const SHARED_NAMES = /\b(Blackmar|Caro|Nimzowitsch|Richter) (Diemer|Kann|Larsen|Veresov)\b/g;
+const CHESSCOM_NAMES = [
+  [/^(Closed|Alapin) Sicilian Defense.*/, "Sicilian Defense $1 Variation"],
+  [/^Giuoco Piano Game.*\b(Evans|Giuoco Pianissimo)\b.*/, "Italian Game $1 Variation"],
+  [/^Giuoco Piano Game.*/, "Italian Game Giuoco Piano Variation"],
+  [/^Italian Evans/, "Italian Game Evans"],
+  [/^Queens Pawn Opening Accelerated London.*/, "London System Accelerated Variation"],
+  [/^Kings Pawn Opening Kings Knight (Elephant|Gunderam|Latvian) (?:Paulsen )?/, "Kings Pawn Opening $1 "],
+  [/\bBlackmar Blackmar\b/, "Blackmar"],
+  [/\bVan t Kruijs\b/, "Van't Kruijs"],
+];
 const UNNAMED = new Set(["", "Undefined"]);
 export const UNKNOWN_OPENING = t("unknownOpening");
 
@@ -35,11 +45,13 @@ export function parseOpeningName(name) {
   if (UNNAMED.has(name ?? "")) {
     return { family: UNKNOWN_OPENING, line: null };
   }
-  const { family, line } = splitOpeningName(name);
+  const { family, line } = splitOpeningName(sayAsLichess(name));
   return { family: translatedFamilies.get(familyKey(family)) ?? punctuate(family), line: line && punctuate(line) };
 }
 
 const punctuate = (name) => name.replace(OWNERS, "$1's").replace(PREFIXES, "$1-").replace(SHARED_NAMES, "$1-$2");
+
+const sayAsLichess = (name) => CHESSCOM_NAMES.reduce((said, [pattern, to]) => said.replace(pattern, to), name);
 
 function splitOpeningName(name) {
   const nameWithoutMoves = name.replace(MOVES_PATTERN, "");

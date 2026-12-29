@@ -63,8 +63,14 @@ export function App() {
   }, [isListWithoutPlayer]);
 
   useEffect(() => {
-    if (path === "/") showSavedGames(readPlayers());
-    else openLibrary(readPlayers());
+    if (path === "/") {
+      showSavedGames(readPlayers());
+      return undefined;
+    }
+    const lookForGames = () => document.visibilityState === "visible" && openLibrary(readPlayers());
+    openLibrary(readPlayers());
+    document.addEventListener("visibilitychange", lookForGames);
+    return () => document.removeEventListener("visibilitychange", lookForGames);
   }, [path]);
 
   useEffect(() => {

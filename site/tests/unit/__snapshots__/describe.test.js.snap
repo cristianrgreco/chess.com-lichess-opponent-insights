@@ -17,7 +17,7 @@ chesscom-001
   You won on time as Black.
   Losing, but they ran out of time
   Their clock
-  20% when time ran out
+  19% when time ran out
   Their clock ran out on move 34.
   You had 4 seconds left.
   Your clock won this one, not the position. Look at where it went wrong as well.
@@ -303,7 +303,7 @@ chesscom-034
   15…⁠c5 was their slip, and a chance for you.
   Their 16…⁠Na4 let you win a knight within 2 moves.
   You could have won a knight within 2 moves. You played 17.Bc3.
-  17…⁠Rab8 didn’t deal with your threat.
+  17…⁠Rab8 was their slip, and a chance for you.
   18.Rfb1 was a slip. The best answer to it was 18…⁠Nxc3.
   They were already threatening Qxb1+, taking your rook. 21.Qa5 didn’t stop it.
 
@@ -366,20 +366,20 @@ chesscom-039
   They missed 32.Kxe3, which wins your knight.
   They were already threatening Rxg6+, which wins material. 32…⁠Nf5 didn’t stop it.
   41.g7 was their slip, and you found the best answer, 41…⁠Nxg7.
-  61…⁠a3 lets their pawn through: it promotes on d8 within 2 moves.
+  They were already threatening d7, which wins a queen. 61…⁠a3 didn’t stop it.
 
 chesscom-046
   You won on time as White.
   Losing, but they ran out of time
   Their clock
-  8% when time ran out
+  6% when time ran out
   Their clock ran out on move 72.
   You had 32 seconds left.
   Your clock won this one, not the position. Look at where it went wrong as well.
   After 10 moves you were a little worse.
   9.Qc3 was a slip. The best answer to it was 9…⁠Qxe4+.
-  29…⁠Ng4 didn’t deal with your threat.
-  41.Re1 didn’t deal with their threat, Rxf1+.
+  29…⁠Ng4 was their slip, and a chance for you.
+  41.Re1 was a slip. The best answer to it was 41…⁠c6.
   42.Qc3 let your advantage go, and the game was level again.
   You could have won a pawn at once. You played 54.Kc2.
   58.Kd3 was a slip. The best answer to it was 58…⁠Kf2.
@@ -401,22 +401,22 @@ chesscom-047
   They missed 30…⁠Be5+, which wins material within 3 moves.
 
 chesscom-048
-  You drew as White.
+  You drew by repetition as White.
   Chances fell to 8%, and you saved a draw
   Move 29 was the turning point
   11% to 50%
-  Their 29…⁠Qxc2 lets you save the game with endless checks, starting with 30.Qb6+.
+  Their 29…⁠Qxc2 lets you save the game with perpetual check, starting with 30.Qb6+.
   You found the best answer.
   It took you 1 second.
   11.Bg5 got you into trouble first. It took you 4 seconds, with 2:30 left. Before a move like this, look twice.
   After 10 moves you were a little better.
   11.Bg5 was a slip. The best answer to it was 11…⁠Nxd5.
   11…⁠Nxe4 was their slip, and you found the best answer, 12.Bxe7.
-  16…⁠O-⁠O-⁠O didn’t deal with your threat.
+  16…⁠O-⁠O-⁠O was their slip, and a chance for you.
   17.Bd5 was a slip. The best answer to it was 17…⁠Bxd5.
   18.c4 was a slip. The best answer to it was 18…⁠Nxd5.
   22.b4 was a slip. The best answer to it was 22…⁠Rc8.
-  Their 29…⁠Qxc2 lets you save the game with endless checks, starting with 30.Qb6+.
+  Their 29…⁠Qxc2 lets you save the game with perpetual check, starting with 30.Qb6+.
 
 chesscom-053
   You won by resignation as Black.
@@ -442,7 +442,7 @@ chesscom-054
   Your move took 1 second.
   Before each move, look at every check and capture you have.
   After 10 moves you were level.
-  21.Rd1 puts your rook where their rook can take it.
+  21.Rd1 allows 21…⁠Rxd1+, which wins a bishop within 2 moves.
   They missed 21…⁠Rxd1+, which wins a bishop within 2 moves.
   29…⁠e5+ let their advantage go, and the game was level again.
   31.Bc6 allows 31…⁠f5, which wins a pawn within 2 moves.
@@ -466,11 +466,11 @@ chesscom-061
   37.g3 was a slip. The best answer to it was 37…⁠Qe7.
 
 chesscom-062
-  You drew as White.
+  You drew by repetition as White.
   Winning twice, but only a draw
   Move 29 let the win go
   84% to 50%
-  29.Rff7 lets them save the game with endless checks, starting with 29…⁠Qe1+.
+  29.Rff7 lets them save the game with perpetual check, starting with 29…⁠Qe1+.
   Your move took 3 seconds.
   When your king is short of cover, look at their checks first.
   After 10 moves you were well ahead.
@@ -480,7 +480,7 @@ chesscom-062
   21…⁠Rg8 was their slip, and a chance for you.
   22.Rbf1 was a slip. The best answer to it was 22…⁠Nd2.
   Their 26…⁠b6 let you give up a piece to win their queen within 2 moves.
-  29.Rff7 lets them save the game with endless checks, starting with 29…⁠Qe1+.
+  29.Rff7 lets them save the game with perpetual check, starting with 29…⁠Qe1+.
 
 chesscom-071
   You resigned as White.
@@ -521,7 +521,7 @@ chesscom-076
   48.Qg2 allows 48…⁠Rxg1+, the start of a run of checks on your king.
 
 chesscom-077
-  You drew as Black.
+  You drew by repetition as Black.
   A close game, and a draw
   Nobody broke through
   Your chances stayed between 32% and 52%.
@@ -531,17 +531,17 @@ chesscom-077
   25…⁠g6 was a slip. The best answer to it was 26.Qd7.
 
 chesscom-080
-  You drew as White.
+  You drew by stalemate as White.
   A win until move 77, then a draw
   Move 77 let the win go
   98% to 50%
-  77.Bd3 is a draw at once.
+  77.Bd3 is stalemate, which is a draw at once.
   Your move took 1 second.
   When you’re far ahead, check that they still have a legal move.
   After 10 moves you were level.
   Their 33…⁠Rc5 let you attack their king and rook at the same time.
   You could have won material within 2 moves. You played 34.Be4.
-  77.Bd3 is a draw at once.
+  77.Bd3 is stalemate, which is a draw at once.
 
 chesscom-082
   You resigned as White.
@@ -559,7 +559,7 @@ chesscom-082
   37.Nc5 was a slip. The best answer to it was 37…⁠Qc6.
 
 chesscom-084
-  You drew as Black.
+  You drew by repetition as Black.
   Chances fell to 16%, and you saved a draw
   Move 25 was the turning point
   16% to 38%
@@ -571,7 +571,7 @@ chesscom-084
   25.a4 was their slip, and you found the best answer, 25…⁠bxa4.
 
 chesscom-087
-  You drew as White.
+  You drew by stalemate as White.
   Chances fell to 4%, and you saved a draw
   Move 68 was the turning point
   4% to 50%
@@ -598,7 +598,7 @@ chesscom-092
   41…⁠Nc5 was a slip. The best answer to it was 42.gxf3.
 
 chesscom-095
-  You drew as Black.
+  You drew by repetition as Black.
   An even game from start to finish
   Nobody broke through
   Your chances stayed between 44% and 53%.
@@ -607,7 +607,7 @@ chesscom-095
   After 10 moves you were level.
 
 chesscom-097
-  You drew as Black.
+  You drew as Black: neither side had enough pieces left to win.
   A draw, but they had the better chances
   Nobody broke through
   Your chances stayed between 19% and 63%.
@@ -622,19 +622,19 @@ chesscom-099
   No single move lost this one
   It slipped a little at a time
   Your chances went from 47% on move 7 to 34% on move 9 and 9% on move 11.
-  You played at 75% accuracy, and they played at 83%.
+  You played at 75% accuracy, and they played at 85%.
   No single move lost this one. Find where your chances start to drop, and compare your move there.
   They missed 4.Nxe4, which wins a pawn within 2 moves.
   They were already threatening fxe4, which wins a pawn. 4…⁠Nf6 didn’t stop it.
   They missed 6.dxe5, which wins a pawn within 2 moves.
   8…⁠d4 was a slip. The best answer to it was 9.Nxe5.
-  11…⁠Qa5+ didn’t deal with their threat, Nxd7.
+  11…⁠Qa5+ was a slip. The best answer to it was 12.b4.
 
 chesscom-104
-  You drew as Black.
+  You drew by agreement as Black.
   Too short to learn from
   No single moment
-  You played at 88% accuracy, and they played at 94%.
+  You played at 86% accuracy, and they played at 94%.
   Nothing to fix from this one.
 
 chesscom-106
@@ -668,16 +668,16 @@ lichess-106
   Winning twice, then lost
   Move 48 decided it
   92% to 9%
-  48.f7 lets their pawn through: it promotes on f1 at once.
+  They were already threatening f1=Q, which wins material. 48.f7 didn’t stop it.
   Your move took 1 second.
-  It took you 1 second, with 2:24 left. Before a move like this, look twice.
+  After each of their moves, ask what they want to do next.
   After 10 moves you were level.
   24…⁠Rbc7 was their slip, and a chance for you.
   25.Rxc7 was a slip. The best answer to it was 25…⁠Rxc7.
   36.h5+ was a slip. The best answer to it was 36…⁠Kg5.
   44.Rxh6 let your advantage go, and the game was level again.
   44…⁠Rf7 was their slip, and you found the best answer, 45.g5.
-  48.f7 lets their pawn through: it promotes on f1 at once.
+  They were already threatening f1=Q, which wins material. 48.f7 didn’t stop it.
 
 lichess-108
   You resigned as Black.
@@ -693,7 +693,7 @@ lichess-109
   You lost on time as Black.
   Winning, but out of time
   Your clock
-  87% when time ran out
+  88% when time ran out
   You were +3 in material when your clock ran out on move 37.
   They had 23 seconds left.
   Three moves took 0:23 of your 1:00 (19…⁠Bd6, 22…⁠e5, 26…⁠Rxc1).
@@ -751,12 +751,12 @@ lichess-130
   You resigned as Black.
   You resigned an even game
   The position on move 25
-  49%
-  Your chances were 49% when you resigned, with 3:02 on your clock.
+  50%
+  Your chances were 50% when you resigned, with 3:02 on your clock.
   Before you resign, look for one move that keeps you in the game.
   After 10 moves you were level.
   13.f4 was their slip, and a chance for you.
-  15…⁠gxf4 didn’t deal with their threat, Ne4.
+  15…⁠gxf4 was a slip. The best answer to it was 16.Nxf4.
   16.dxe6 was their slip, and a chance for you.
   Taking back with the bishop was a slip. Another piece did it better.
   17.Rxf4 let their advantage go, and the game was level again.
@@ -765,22 +765,22 @@ lichess-131
   You resigned as Black.
   You resigned an even game
   The position on move 34
-  49%
-  Your chances were 49% when you resigned, with 2:29 on your clock.
+  50%
+  Your chances were 50% when you resigned, with 2:29 on your clock.
   Before you resign, look for one move that keeps you in the game.
   After 10 moves you were level.
 
 lichess-149
-  You drew as Black.
+  You drew by stalemate as Black.
   A win until move 52, then a draw
   Move 52 let the win go
   98% to 50%
-  52…⁠f3 is a draw at once.
+  52…⁠f3 is stalemate, which is a draw at once.
   Your move took 1 second.
   When you’re far ahead, check that they still have a legal move.
   After 10 moves you were level.
   You were already threatening bxc4, which wins a bishop for a pawn. 18.Rhf1 didn’t stop it.
-  52…⁠f3 is a draw at once.
+  52…⁠f3 is stalemate, which is a draw at once.
 
 lichess-193
   You won by checkmate as White.
@@ -817,8 +817,8 @@ lichess-205
   When your time is low, play the simplest safe move you see.
   After 10 moves you were level.
   9…⁠Nd7 was a slip. A better move attacked their queen.
-  11.Qe4 didn’t deal with your threat.
-  13.Qc2 didn’t deal with your threat, Nxe4.
+  11.Qe4 was their slip, and a chance for you.
+  13.Qc2 was their slip, and you found the best answer, 13…⁠Nd3+.
   Their 18.Rd1 let you attack both their rooks at the same time.
   You could have won material within 4 moves. You played 19…⁠Qd7.
   20.Be3 was their slip, and you found the best answer, 20…⁠Qh3+."
@@ -841,7 +841,7 @@ chesscom-001
   Вы выиграли по времени, играя за чёрных.
   Вас спасли часы соперника
   Часы соперника
-  20% в конце
+  19% в конце
   Время соперника кончилось на 34-⁠м ходу.
   У вас оставалось 4 секунды.
   Здесь выиграли часы, а не позиция. Посмотрите, где она ухудшилась.
@@ -1127,7 +1127,7 @@ chesscom-034
   15…⁠c5 был ошибкой соперника и шансом для вас.
   16…⁠Na4 позволяет вам в течение 2 ходов выиграть коня.
   Можно было в течение 2 ходов выиграть коня. Вы сыграли 17.Bc3.
-  17…⁠Rab8 не защищает от вашей угрозы.
+  17…⁠Rab8 был ошибкой соперника и шансом для вас.
   18.Rfb1 был ошибкой. Лучший ответ на него: 18…⁠Nxc3.
   Соперник уже грозил ходом Qxb1+, забирая вашу ладью. 21.Qa5 этому не мешает.
 
@@ -1190,20 +1190,20 @@ chesscom-039
   Соперник не заметил 32.Kxe3 с выигрышем вашего коня.
   Соперник уже грозил ходом Rxg6+, выигрывая материал. 32…⁠Nf5 этому не мешает.
   41.g7 был ошибкой соперника, и вы нашли лучший ответ: 41…⁠Nxg7.
-  61…⁠a3 пропускает пешку соперника: она в течение 2 ходов превращается на d8.
+  Соперник уже грозил ходом d7, выигрывая ферзя. 61…⁠a3 этому не мешает.
 
 chesscom-046
   Вы выиграли по времени, играя за белых.
   Вас спасли часы соперника
   Часы соперника
-  8% в конце
+  6% в конце
   Время соперника кончилось на 72-⁠м ходу.
   У вас оставалось 32 секунды.
   Здесь выиграли часы, а не позиция. Посмотрите, где она ухудшилась.
   После 10 ходов у вас было немного хуже.
   9.Qc3 был ошибкой. Лучший ответ на него: 9…⁠Qxe4+.
-  29…⁠Ng4 не защищает от вашей угрозы.
-  41.Re1 не защищает от угрозы Rxf1+.
+  29…⁠Ng4 был ошибкой соперника и шансом для вас.
+  41.Re1 был ошибкой. Лучший ответ на него: 41…⁠c6.
   42.Qc3 упускает ваше преимущество: игра снова равна.
   Можно было сразу выиграть пешку. Вы сыграли 54.Kc2.
   58.Kd3 был ошибкой. Лучший ответ на него: 58…⁠Kf2.
@@ -1225,7 +1225,7 @@ chesscom-047
   Соперник не заметил 30…⁠Be5+: этот ход выигрывает материал в течение 3 ходов.
 
 chesscom-048
-  Ничья, вы играли за белых.
+  Ничья повторением ходов, вы играли за белых.
   Шанс был 8%, но вы спасли ничью
   Перелом на 29-⁠м ходу
   11% → 50%
@@ -1236,7 +1236,7 @@ chesscom-048
   После 10 ходов у вас было немного лучше.
   11.Bg5 был ошибкой. Лучший ответ на него: 11…⁠Nxd5.
   11…⁠Nxe4 был ошибкой соперника, и вы нашли лучший ответ: 12.Bxe7.
-  16…⁠O-⁠O-⁠O не защищает от вашей угрозы.
+  16…⁠O-⁠O-⁠O был ошибкой соперника и шансом для вас.
   17.Bd5 был ошибкой. Лучший ответ на него: 17…⁠Bxd5.
   18.c4 был ошибкой. Лучший ответ на него: 18…⁠Nxd5.
   22.b4 был ошибкой. Лучший ответ на него: 22…⁠Rc8.
@@ -1266,7 +1266,7 @@ chesscom-054
   Ваш ход занял 1 секунду.
   Перед каждым ходом смотрите на все свои шахи и взятия.
   После 10 ходов позиция была равной.
-  21.Rd1 ставит вашу ладью под удар ладьи соперника.
+  21.Rd1 допускает 21…⁠Rxd1+, и соперник в течение 2 ходов выигрывает слона.
   Соперник не заметил 21…⁠Rxd1+: этот ход выигрывает слона в течение 2 ходов.
   29…⁠e5+ упускает преимущество соперника: игра снова равна.
   31.Bc6 допускает 31…⁠f5, и соперник в течение 2 ходов выигрывает пешку.
@@ -1290,7 +1290,7 @@ chesscom-061
   37.g3 был ошибкой. Лучший ответ на него: 37…⁠Qe7.
 
 chesscom-062
-  Ничья, вы играли за белых.
+  Ничья повторением ходов, вы играли за белых.
   Дважды выигрывали, но ничья
   Выигрыш упущен на 29-⁠м ходу
   84% → 50%
@@ -1345,7 +1345,7 @@ chesscom-076
   48.Qg2 допускает 48…⁠Rxg1+ и серию шахов вашему королю.
 
 chesscom-077
-  Ничья, вы играли за чёрных.
+  Ничья повторением ходов, вы играли за чёрных.
   Упорная игра и ничья
   Решающего перевеса не было
   Ваши шансы держались между 32% и 52%.
@@ -1355,17 +1355,17 @@ chesscom-077
   25…⁠g6 был ошибкой. Лучший ответ на него: 26.Qd7.
 
 chesscom-080
-  Ничья, вы играли за белых.
+  Пат и ничья, вы играли за белых.
   Выигрыш до 77-⁠го хода, потом ничья
   Выигрыш упущен на 77-⁠м ходу
   98% → 50%
-  77.Bd3 сразу ведёт к ничьей.
+  После 77.Bd3 на доске пат, и это сразу ничья.
   Ваш ход занял 1 секунду.
   При большом перевесе проверяйте, есть ли у соперника ход.
   После 10 ходов позиция была равной.
   33…⁠Rc5 даёт вам двойной удар по королю и ладье.
   Можно было в течение 2 ходов выиграть материал. Вы сыграли 34.Be4.
-  77.Bd3 сразу ведёт к ничьей.
+  После 77.Bd3 на доске пат, и это сразу ничья.
 
 chesscom-082
   Вы сдались, играя за белых.
@@ -1383,7 +1383,7 @@ chesscom-082
   37.Nc5 был ошибкой. Лучший ответ на него: 37…⁠Qc6.
 
 chesscom-084
-  Ничья, вы играли за чёрных.
+  Ничья повторением ходов, вы играли за чёрных.
   Шанс был 16%, но вы спасли ничью
   Перелом на 25-⁠м ходу
   16% → 38%
@@ -1395,7 +1395,7 @@ chesscom-084
   25.a4 был ошибкой соперника, и вы нашли лучший ответ: 25…⁠bxa4.
 
 chesscom-087
-  Ничья, вы играли за белых.
+  Пат и ничья, вы играли за белых.
   Шанс был 4%, но вы спасли ничью
   Перелом на 68-⁠м ходу
   4% → 50%
@@ -1422,7 +1422,7 @@ chesscom-092
   41…⁠Nc5 был ошибкой. Лучший ответ на него: 42.gxf3.
 
 chesscom-095
-  Ничья, вы играли за чёрных.
+  Ничья повторением ходов, вы играли за чёрных.
   Равная игра от начала до конца
   Решающего перевеса не было
   Ваши шансы держались между 44% и 53%.
@@ -1431,7 +1431,7 @@ chesscom-095
   После 10 ходов позиция была равной.
 
 chesscom-097
-  Ничья, вы играли за чёрных.
+  Ничья: фигур для мата не осталось. Вы играли за чёрных.
   Ничья, но шансы были у соперника
   Решающего перевеса не было
   Ваши шансы держались между 19% и 63%.
@@ -1446,19 +1446,19 @@ chesscom-099
   Партию решил не один ход
   Позиция ухудшалась понемногу
   Ваши шансы: 47% на 7-⁠м ходу, 34% на 9-⁠м и 9% на 11-⁠м.
-  Ваша точность 75%, точность соперника 83%.
+  Ваша точность 75%, точность соперника 85%.
   Здесь не было одной решающей ошибки. Найдите, где шансы начали падать, и сравните там свой ход.
   Соперник не заметил 4.Nxe4: этот ход выигрывает пешку в течение 2 ходов.
   Соперник уже грозил ходом fxe4, выигрывая пешку. 4…⁠Nf6 этому не мешает.
   Соперник не заметил 6.dxe5: этот ход выигрывает пешку в течение 2 ходов.
   8…⁠d4 был ошибкой. Лучший ответ на него: 9.Nxe5.
-  11…⁠Qa5+ не защищает от угрозы Nxd7.
+  11…⁠Qa5+ был ошибкой. Лучший ответ на него: 12.b4.
 
 chesscom-104
-  Ничья, вы играли за чёрных.
+  Ничья по соглашению, вы играли за чёрных.
   Партия слишком короткая
   Без одного решающего момента
-  Ваша точность 88%, точность соперника 94%.
+  Ваша точность 86%, точность соперника 94%.
   Здесь нечего исправлять.
 
 chesscom-106
@@ -1492,16 +1492,16 @@ lichess-106
   Дважды выигрывали, но проиграли
   Всё решил 48-⁠й ход
   92% → 9%
-  48.f7 пропускает пешку соперника: она сразу превращается на f1.
+  Соперник уже грозил ходом f1=Q, выигрывая материал. 48.f7 этому не мешает.
   Ваш ход занял 1 секунду.
-  На этот ход ушла 1 секунда, а на часах было 2:24. Перед таким ходом посмотрите дважды.
+  После каждого хода соперника спросите себя, чего он хочет.
   После 10 ходов позиция была равной.
   24…⁠Rbc7 был ошибкой соперника и шансом для вас.
   25.Rxc7 был ошибкой. Лучший ответ на него: 25…⁠Rxc7.
   36.h5+ был ошибкой. Лучший ответ на него: 36…⁠Kg5.
   44.Rxh6 упускает ваше преимущество: игра снова равна.
   44…⁠Rf7 был ошибкой соперника, и вы нашли лучший ответ: 45.g5.
-  48.f7 пропускает пешку соперника: она сразу превращается на f1.
+  Соперник уже грозил ходом f1=Q, выигрывая материал. 48.f7 этому не мешает.
 
 lichess-108
   Вы сдались, играя за чёрных.
@@ -1517,7 +1517,7 @@ lichess-109
   Вы просрочили время, играя за чёрных.
   Выигрывали, но не хватило времени
   Ваши часы
-  87% в конце
+  88% в конце
   У вас было +3 по материалу, когда на 37-⁠м ходу кончилось время.
   У соперника оставалось 23 секунды.
   Три хода заняли 0:23 из ваших 1:00 (19…⁠Bd6, 22…⁠e5, 26…⁠Rxc1).
@@ -1575,12 +1575,12 @@ lichess-130
   Вы сдались, играя за чёрных.
   Вы сдались в равной позиции
   Позиция на 25-⁠м ходу
-  49%
-  Когда вы сдались, ваши шансы были 49%, а на часах оставалось 3:02.
+  50%
+  Когда вы сдались, ваши шансы были 50%, а на часах оставалось 3:02.
   Прежде чем сдаться, поищите ход, который держит позицию.
   После 10 ходов позиция была равной.
   13.f4 был ошибкой соперника и шансом для вас.
-  15…⁠gxf4 не защищает от угрозы Ne4.
+  15…⁠gxf4 был ошибкой. Лучший ответ на него: 16.Nxf4.
   16.dxe6 был ошибкой соперника и шансом для вас.
   Брать слоном было ошибкой: другая фигура справлялась лучше.
   17.Rxf4 упускает преимущество соперника: игра снова равна.
@@ -1589,22 +1589,22 @@ lichess-131
   Вы сдались, играя за чёрных.
   Вы сдались в равной позиции
   Позиция на 34-⁠м ходу
-  49%
-  Когда вы сдались, ваши шансы были 49%, а на часах оставалось 2:29.
+  50%
+  Когда вы сдались, ваши шансы были 50%, а на часах оставалось 2:29.
   Прежде чем сдаться, поищите ход, который держит позицию.
   После 10 ходов позиция была равной.
 
 lichess-149
-  Ничья, вы играли за чёрных.
+  Пат и ничья, вы играли за чёрных.
   Выигрыш до 52-⁠го хода, потом ничья
   Выигрыш упущен на 52-⁠м ходу
   98% → 50%
-  52…⁠f3 сразу ведёт к ничьей.
+  После 52…⁠f3 на доске пат, и это сразу ничья.
   Ваш ход занял 1 секунду.
   При большом перевесе проверяйте, есть ли у соперника ход.
   После 10 ходов позиция была равной.
   Вы уже грозили ходом bxc4, выигрывая слона за пешку. 18.Rhf1 этому не мешает.
-  52…⁠f3 сразу ведёт к ничьей.
+  После 52…⁠f3 на доске пат, и это сразу ничья.
 
 lichess-193
   Вы поставили мат, играя за белых.
@@ -1641,8 +1641,8 @@ lichess-205
   При нехватке времени играйте самый простой безопасный ход.
   После 10 ходов позиция была равной.
   9…⁠Nd7 был ошибкой. Был ход с нападением на ферзя соперника.
-  11.Qe4 не защищает от вашей угрозы.
-  13.Qc2 не защищает от вашей угрозы Nxe4.
+  11.Qe4 был ошибкой соперника и шансом для вас.
+  13.Qc2 был ошибкой соперника, и вы нашли лучший ответ: 13…⁠Nd3+.
   18.Rd1 даёт вам двойной удар по двум ладьям.
   Можно было в течение 4 ходов выиграть материал. Вы сыграли 19…⁠Qd7.
   20.Be3 был ошибкой соперника, и вы нашли лучший ответ: 20…⁠Qh3+."
