@@ -19,7 +19,8 @@ On `main`, each workflow only runs when the merge changes one of its `on.push.pa
 
 1. **Every check passed on the latest commit:** `gh pr checks <number>`. Look at the whole list, because GitHub only requires the ones in `.github/main-ruleset.json`.
 2. **The branch is up to date with `main`.** If `gh pr view <number> --json mergeStateStatus` says `BEHIND`, run `gh pr update-branch <number>` and wait for the checks again. Don't get around it with `--admin`: two pull requests can each pass and still break `main` together, such as when one adds a screenshot of something that the other changes.
-3. **Nothing is waiting for something else**, such as a pull request marked to merge once the new extension version is live in the store.
+3. **It has been reviewed.** Its "Reviews" section names the last commit that the reviewers saw. If the section is missing, or if more than their fixes and merges from `main` came after that commit, use the `review-change` skill first, and tell the user why you're waiting. Its first section says which changes need no review.
+4. **Nothing is waiting for something else**, such as a pull request marked to merge once the new extension version is live in the store.
 
 A red pull request from Dependabot may only need new pictures: see `.claude/rules/dependencies.md`.
 
@@ -31,7 +32,7 @@ Take the commit that you checked from `gh pr view <number> --json headRefOid`, s
 gh pr merge <number> --squash --match-head-commit <sha>
 ```
 
-GitHub refuses a draft. Run `gh pr ready <number>` first.
+GitHub refuses a draft. A pull request stays one until its reviews are done, so check that they are, and then run `gh pr ready <number>`.
 
 ## 4. Follow it to the end
 

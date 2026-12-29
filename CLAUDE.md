@@ -86,9 +86,18 @@ Before proposing to remove or replace something that players use, find out why i
 
 ## Showing a change to how something looks or works
 
-Before you build a change to the panels, the card or the website that players would see, make a before/after page with the `show-before-after` skill and give the user its link, without being asked. Build it once they agree. They decide by looking, and versions that were built first had to be redone.
+Before you build a change to the panels, the card or the website that players would see, make a before/after page with the `show-before-after` skill and give the user its link, without being asked. Build it once they agree. They decide by looking, and versions that were built first had to be redone. Get the UX review below before they see the page.
 
 The skill takes both sides from the real components, on a computer and a phone, in both languages, and plays what moves at its real speed. Don't draw the page by hand: a drawing hides what doesn't fit.
+
+## Having every change reviewed
+
+Use the `review-change` skill without being asked, as part of the work: the user kept having to ask, and nearly every review found something real. This is their standing request to start the agents that it needs.
+
+- **Every feature, fix and refactoring** gets an adversarial review once it's built, by an agent that hasn't seen the work and tries to break it.
+- **Everything that players see** gets a UX review too, which includes accessibility: on the rough version, before the before/after page goes to the user, and again on the finished one.
+
+Fix what they find, have the fixes checked, and say in the pull request what came of it. Until then, it stays a draft and isn't ready.
 
 ## Before saying that something is ready
 

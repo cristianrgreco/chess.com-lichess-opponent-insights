@@ -1,0 +1,48 @@
+# Your job: break this change
+
+You haven't seen this change before, and its author was sure of it. Assume that it has at least one real problem and try to find it. If it holds up, say so plainly: an invented problem costs as much as a missed one.
+
+## Set up
+
+You're in a git worktree of your own. Run `git fetch`, then `git switch --detach <commit>`. Put Node 26 first (`.nvmrc`; often `export PATH=/opt/homebrew/bin:$PATH`), and run `npm ci` in the packages that you need. `site` and `extensions/chrome` need it in `insights` too.
+
+Read the root `CLAUDE.md` and those of the packages that the change touches. Then read the diff, and only after that the pull request's description, so that its claims don't lead you.
+
+## What to try
+
+- **Does it do what was asked?** Compare it with the user's words, case by case. A rule that's only applied in some cases looks finished.
+- **What's missing, late or twice:** `null`, empty, one instead of many, answers in another order, a refused or cancelled request, a slow line, a reload halfway, two tabs, storage that's full or blocked.
+- **What older versions left behind:** games saved by the released website, links from an older card, an older extension calling the new API.
+- **The other half:** Black, the other site, the other language, a phone, the other theme, an opponent without a rating or a name, a game against a bot, a narrow window with a mouse, a pen, and each width at which a part is hidden: does what's new go away with it?
+- **What else uses what changed.** Search for every caller, class and text. `site/src` also ships in the extension.
+- **Anything that isn't true:** every sentence that a player reads, checked on a board or on real data, and every claim in the guidance, the README, the privacy texts and the pull request, numbers included.
+- **The project's rules,** above all "Rules that decide what we build". A broken rule is a finding.
+- **The tests.** Undo the important lines one at a time, and also each place that uses them, page by page, and see whether a test fails. A test that passes without the fix is a finding.
+- **What it costs:** more requests to Chess.com or Lichess, a slower start, a heavier page, more of AWS's free tier, or old code that nothing needs any more. Would something simpler do the same?
+
+Prove what you suspect: a failing test, a script, or the built website or extension in Playwright on the recorded games. A test that uses the packages' own aliases and fixtures has to be in the package, so put it there in your worktree. Vitest can hide `console.log`, so have it write to a file. For anything that follows the pointer, send real touch and pen events through CDP, log each event with its `pointerType`, and repeat each case six times: Chromium makes up mouse events when the page changes under a still pointer, which jsdom never does, and a single run hid that. Running the old and the new code on thousands of random inputs, and explaining every difference, has found what reading didn't.
+
+## Limits
+
+- Change files only in your own worktree, and keep what's worth keeping, such as pictures, output and a script that shows a problem, in the scratch folder, because the worktree goes when you report. No commits, pushes, comments on GitHub, publishing or deploys, and no other agents.
+- No credentials, no `op`, no AWS.
+- On the real sites, use only well-known public accounts, a few requests in all and one at a time. Wait a minute after a 429, and never try to get round a bot check.
+- Leave alone what you didn't start, the user's Brave included. Others are working on this computer: run tests with `--maxWorkers=3`, Playwright with `--workers=3`, and keep each command to about a minute. The website's browser tests need port 5181. If it's taken, copy `playwright.config.js` with another port and run with `-c`. Playwright's server keeps running if `timeout` stops the run, so stop it yourself, once you've checked that it runs from your worktree.
+- Keep to the time that you were given (`date`). At the end, stop your servers and browsers, and undo what you changed in your worktree: a clean one gets removed by itself.
+
+## Report
+
+Start with a verdict: ready, ready once something is fixed, or not ready. Then at most 10 findings, the most serious first. For each one:
+
+- what a player would see, and the exact steps or inputs
+- the file and line
+- **reproduced**, with how, or **reasoned**, with why you couldn't
+- whether this change caused it, or `origin/main` had it before
+- the smallest right fix
+- **must fix** or **optional**. It must be fixed if a player sees something untrue, loses something or can't do something, if it breaks a rule of the project, or if we claim something that isn't so.
+
+Then say in a few lines what you attacked that held up, and what you couldn't check. No remarks on style, and no praise.
+
+## Improve this brief
+
+You're free to propose changes to this brief, to the `review-change` skill and to any script that you used, and the next reviewer gains from it. End your report with up to three, in the words that you'd put there: something that was wrong or missing, a step that cost time and how to save it, a question that found something and isn't here, or one that never does and could go. Only what really happened in this review, and leave the section out if there's nothing. Don't change the files yourself: whoever asked for the review does that.

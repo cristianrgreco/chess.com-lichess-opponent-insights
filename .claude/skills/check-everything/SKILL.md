@@ -26,14 +26,7 @@ Pictures don't show what happens in between. Go through these as a player would,
 - **The website:** the first visit, a game from the card, a better move, trying a move, "What if", replaying mistakes, the filters, the list while it's still being read, going back, a second visit.
 - **The extension:** an opponent, the end of the game, the card, the next opponent, a closed panel, each tab, signing in and refusing to.
 
-At each step, ask:
-
-- Does it move while someone is reading or about to press it? Does the page scroll to what just changed, and to nothing else?
-- Where's the keyboard after a button goes away? What does a screen reader say when something appears by itself? Do we take a key that the site uses, such as the arrows on a board?
-- Does it still work in Windows' high-contrast mode, at 200% zoom, with a mouse that stays still, and for someone who can't tell red from green?
-- Is it right with Black? Until 29 December 2026, the graph and the bar beside the board painted the player's part white with either colour, so Black looked lost when winning. Black's games were in these pictures, and nobody asked.
-- Would someone who comes from Chess.com or Lichess read it the same way? Open the same game there, with the board turned for Black too. What they take for granted is in "What players know from the sites" in `site/CLAUDE.md`.
-- Is it true for the least usual player: one game, no games, no rating, no clock, only wins, an anonymous opponent, the longest name?
+At each step, ask the questions under "What to ask" in `.claude/skills/review-change/ux.md`. A new question goes there, so that the reviews of single changes ask it too.
 
 ## 3. Read every word
 
