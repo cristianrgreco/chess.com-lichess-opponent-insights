@@ -268,7 +268,7 @@ function ListedGame({ game, story, mark, status, isToday }) {
         )}
       </span>
       <span className="game-row__chances" aria-hidden="true">
-        {story && <ChancesArea chances={story.chances} plies={game.moves.length} />}
+        {story && <ChancesArea chances={story.chances} plies={game.moves.length} side={game.side} />}
       </span>
       <span className="game-row__details">
         <span>

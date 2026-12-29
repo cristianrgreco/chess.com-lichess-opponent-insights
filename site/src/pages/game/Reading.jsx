@@ -72,7 +72,7 @@ export function Reading({
       chart={
         <section className="chances">
           <h2>{t("yourChances")}</h2>
-          <ChancesArea chances={chances} plies={plies} label={t("chancesLabel")} />
+          <ChancesArea chances={chances} plies={plies} side={game.side} label={t("chancesLabel")} />
           <CheckedMoves checking={checking} checked={checked} plies={plies} />
         </section>
       }

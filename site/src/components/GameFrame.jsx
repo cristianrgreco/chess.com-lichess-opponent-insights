@@ -1,3 +1,4 @@
+import { otherSide } from "@insights/board.js";
 import "./GameFrame.css";
 
 export function GameFrame({ story, board, chart = null, children = null, boardRef = null }) {
@@ -15,10 +16,10 @@ export function GameFrame({ story, board, chart = null, children = null, boardRe
   );
 }
 
-export const Position = ({ chance, children }) => (
+export const Position = ({ chance, side, children }) => (
   <div className="game__position">
-    <div className="chance-bar" aria-hidden="true">
-      <div style={{ height: `${chance}%` }} />
+    <div className={`chance-bar chance-bar__part--${otherSide(side)}`} aria-hidden="true">
+      <div className={`chance-bar__part--${side}`} style={{ height: `${chance}%` }} />
     </div>
     {children}
   </div>

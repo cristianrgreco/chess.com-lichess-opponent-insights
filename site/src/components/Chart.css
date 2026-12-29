@@ -64,7 +64,7 @@
   outline: 1px solid var(--line);
   outline-offset: -1px;
   border-radius: 5px;
-  background: var(--track);
+  background: var(--field);
 }
 
 .times {
@@ -92,8 +92,12 @@
   stroke: var(--good);
 }
 
-.chart__area {
-  fill: var(--area);
+.chart__part--white {
+  fill: var(--white-side);
+}
+
+.chart__part--black {
+  fill: var(--black-side);
 }
 
 .chart__middle {

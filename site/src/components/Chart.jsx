@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { otherSide } from "@insights/board.js";
 import { formatClock } from "@insights/clocks.js";
 import { hasClocks } from "@insights/game.js";
 import { useText } from "@/hooks/useText.js";
@@ -14,7 +15,7 @@ const TYPICAL_SHARE = 0.93;
 const pointsOf = (chances, plies) =>
   chances.map((chance, ply) => `L${((ply / plies) * WIDTH).toFixed(1)} ${(HEIGHT * (1 - chance / 100)).toFixed(1)}`);
 
-export function ChancesArea({ chances, plies, children, label, ...handlers }) {
+export function ChancesArea({ chances, plies, side, children, label, ...handlers }) {
   const end = ((chances.length - 1) / plies) * WIDTH;
   return (
     <svg
@@ -26,7 +27,13 @@ export function ChancesArea({ chances, plies, children, label, ...handlers }) {
       {...handlers}
     >
       {chances.length > 0 && (
-        <path className="chart__area" d={`M0 ${HEIGHT}${pointsOf(chances, plies).join("")}L${end} ${HEIGHT}z`} />
+        <>
+          <path className={`chart__part--${otherSide(side)}`} d={`M0 0H${end}V${HEIGHT}H0z`} />
+          <path
+            className={`chart__part--${side}`}
+            d={`M0 ${HEIGHT}${pointsOf(chances, plies).join("")}L${end} ${HEIGHT}z`}
+          />
+        </>
       )}
       <path className="chart__middle" d={`M0 ${HEIGHT / 2}H${WIDTH}`} />
       {children}
@@ -85,6 +92,7 @@ export function Chart({ game, analysis, position, onMove, onRelease, isPlain }) 
       <ChancesArea
         chances={chances}
         plies={plies}
+        side={game.side}
         label={t("chancesLabel")}
         {...followPointer(plies, onMove, onRelease)}
       >

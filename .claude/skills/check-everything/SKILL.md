@@ -17,7 +17,7 @@ It builds the website and the extension from this folder, brings them into every
 
 It prints what can be measured: text that's cut off, pages that scroll sideways, buttons too small to press and errors in the page. **Most of what's worth changing isn't among those**, so open every sheet in `<folder>/sheets`, with six pictures each. Look at the picture itself in `<folder>/pictures` when a sheet is too small to judge.
 
-A very long name that ends in an ellipsis on purpose is reported too. What else is shortened on purpose, or pressed in another way, is listed at the top of `look-closely.mjs`. A state that's missing in the inventory, such as a new page or message, goes into its spec file first.
+A very long name that ends in an ellipsis on purpose is reported too. What else is shortened on purpose, or pressed in another way, is listed at the top of `look-closely.mjs`. A state that's missing in the inventory, such as a new page or message, goes into its spec file first. If it shows a game, add it with White and with Black.
 
 ## 2. Use it
 
@@ -31,6 +31,8 @@ At each step, ask:
 - Does it move while someone is reading or about to press it? Does the page scroll to what just changed, and to nothing else?
 - Where's the keyboard after a button goes away? What does a screen reader say when something appears by itself? Do we take a key that the site uses, such as the arrows on a board?
 - Does it still work in Windows' high-contrast mode, at 200% zoom, with a mouse that stays still, and for someone who can't tell red from green?
+- Is it right with Black? Until 29 December 2026, the graph and the bar beside the board painted the player's part white with either colour, so Black looked lost when winning. Black's games were in these pictures, and nobody asked.
+- Would someone who comes from Chess.com or Lichess read it the same way? Open the same game there, with the board turned for Black too. What they take for granted is in "What players know from the sites" in `site/CLAUDE.md`.
 - Is it true for the least usual player: one game, no games, no rating, no clock, only wins, an anonymous opponent, the longest name?
 
 ## 3. Read every word

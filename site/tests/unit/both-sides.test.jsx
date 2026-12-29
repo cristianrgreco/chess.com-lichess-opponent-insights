@@ -1,0 +1,174 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { act, screen } from "@testing-library/react";
+import { otherSide } from "@insights/board.js";
+import { createGame } from "@insights/game.js";
+import { luminanceOf } from "@/board/colours.js";
+import { ChancesArea } from "@/components/Chart.jsx";
+import { PlayedBoard } from "@/components/PlayedBoard.jsx";
+import { createBrowserEngine } from "@/engine/browser-engine.js";
+import { compareMaterial } from "@/game/material.js";
+import { clocksAt } from "@/game/view.js";
+import { useLibrary } from "@/hooks/useLibrary.js";
+import { GamesPage } from "@/pages/GamesPage.jsx";
+import { PracticePage } from "@/pages/PracticePage.jsx";
+import { GameView } from "@/pages/game/GameView.jsx";
+import { Reading } from "@/pages/game/Reading.jsx";
+import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
+import { renderInEnglish } from "./support/render-in-english.jsx";
+import { sayItIsLosing } from "./support/say-it-is-losing.js";
+
+vi.mock("@/engine/browser-engine.js", async (original) => ({ ...(await original()), createBrowserEngine: vi.fn() }));
+vi.mock("@/hooks/useLibrary.js", () => ({ useLibrary: vi.fn() }));
+vi.mock("@/hooks/useSeen.js", () => ({ useSeen: () => undefined }));
+
+const SIDES = ["white", "black"];
+const RECORDED = { white: "chesscom-031", black: "chesscom-014" };
+const WHITE_IS_BEHIND = 27;
+const LIBRARY = {
+  players: [["chesscom", "somebody"]],
+  problems: [],
+  beingRead: new Set(),
+  asking: new Set(),
+  batch: { id: 0, toRead: [], read: 0, total: 0, isNew: false },
+  read: 1,
+  readable: 1,
+  engineProblem: null,
+};
+
+const styles = (...file) => readFileSync(path.resolve(import.meta.dirname, "../../src", ...file), "utf8");
+const all = (selector) => [...document.querySelectorAll(selector)];
+const colourOf = (part) => part.getAttribute("class").match(/__part--(\w+)/)[1];
+const barColours = () => {
+  const [bar] = all(".chance-bar");
+  return { yours: colourOf(bar.firstElementChild), theirs: colourOf(bar) };
+};
+const graphColours = () => {
+  const [theirs, yours] = all(".chart [class^='chart__part--']").map(colourOf);
+  return { yours, theirs };
+};
+const ranks = () => document.querySelector(".board__ranks").textContent;
+
+function seenBy(side, { moves, players, ...game }) {
+  const isTheirs = side !== game.side;
+  return createGame({
+    ...game,
+    side,
+    players: isTheirs ? { you: players.opponent, opponent: players.you } : players,
+    moves: moves.map(({ san }) => san),
+    clocks: moves.map(({ clock }) => clock),
+  });
+}
+
+async function listRecorded(side) {
+  const { game, analysis } = await analyseRecorded(RECORDED[side]);
+  expect(game.side).toEqual(side);
+  useLibrary.mockReturnValue({ ...LIBRARY, games: [{ ...game, playedAt: 0 }], storyOf: () => analysis });
+  return { game, analysis };
+}
+
+beforeEach(() => {
+  sessionStorage.clear();
+  createBrowserEngine.mockReturnValue({ evaluate: vi.fn(sayItIsLosing), stop: vi.fn() });
+});
+
+test("one position looks the same to both players, turned around", () => {
+  const [asWhite, asBlack] = SIDES.map((side) => {
+    const game = seenBy(side, recordedGame(RECORDED.white));
+    const fen = game.positions[WHITE_IS_BEHIND];
+    const { unmount } = renderInEnglish(
+      <PlayedBoard
+        game={game}
+        chance={side === "white" ? 4 : 96}
+        clocks={clocksAt(game, WHITE_IS_BEHIND)}
+        material={compareMaterial(fen, side)}
+        fen={fen}
+        label="Board"
+      />,
+    );
+    const [above, below] = all(".player").map(({ textContent }) => textContent.replace(/^(You|Opponent)/, ""));
+    const share = parseFloat(document.querySelector(".chance-bar > div").style.height);
+    const { yours, theirs } = barColours();
+    const seen = { above, below, ranks: ranks(), shares: { [yours]: share, [theirs]: 100 - share } };
+    unmount();
+    return seen;
+  });
+
+  expect(asWhite.ranks).toEqual("87654321");
+  expect(asBlack.ranks).toEqual("12345678");
+  expect(asWhite.above).toContain("+1");
+  expect([asBlack.above, asBlack.below]).toEqual([asWhite.below, asWhite.above]);
+  expect(asWhite.shares).toEqual({ white: 4, black: 96 });
+  expect(asBlack.shares).toEqual(asWhite.shares);
+});
+
+describe.each(SIDES)("a game with %s", (side) => {
+  const colours = { yours: side, theirs: otherSide(side) };
+
+  test("has its colours while it's read, and none where it isn't read yet", () => {
+    const game = recordedGame(RECORDED[side]);
+    renderInEnglish(<Reading game={game} chances={[50, 55, 60]} />);
+
+    expect(barColours()).toEqual(colours);
+    expect(graphColours()).toEqual(colours);
+    const read = (2 / game.moves.length) * document.querySelector(".chart").viewBox.baseVal.width;
+    for (const part of all("[class^='chart__part--']")) {
+      const furthest = Math.max(...Array.from(part.getAttribute("d").matchAll(/[MLH]([\d.]+)/g), ([, x]) => Number(x)));
+      expect(furthest).toBeCloseTo(read, 0);
+    }
+  });
+
+  test("has no colours in its graph before anything is read", () => {
+    renderInEnglish(<ChancesArea chances={[]} plies={40} side={side} label="Chances" />);
+
+    expect(screen.getByRole("img", { name: "Chances" })).toBeVisible();
+    expect(all("[class^='chart__part--']")).toEqual([]);
+  });
+
+  test("has its colours on its own page", async () => {
+    const { game, analysis } = await listRecorded(side);
+    renderInEnglish(<GameView game={game} analysis={analysis} line={null} onTryAgain={vi.fn()} />);
+
+    expect(barColours()).toEqual(colours);
+    expect(graphColours()).toEqual(colours);
+    expect(ranks()).toEqual(side === "white" ? "87654321" : "12345678");
+  });
+
+  test("has its colours in the list", async () => {
+    await listRecorded(side);
+    renderInEnglish(<GamesPage />);
+
+    expect(graphColours()).toEqual(colours);
+  });
+
+  test("has its colours when its mistakes are replayed", async () => {
+    await listRecorded(side);
+    await act(async () => renderInEnglish(<PracticePage />));
+
+    expect(barColours()).toEqual(colours);
+    expect(ranks()).toEqual(side === "white" ? "87654321" : "12345678");
+  });
+});
+
+test.each([
+  [["components", "Chart.css"], "chart", "fill"],
+  [["components", "GameFrame.css"], "chance-bar", "background"],
+])("%j paints White's part white and Black's black", (file, block, property) => {
+  const css = styles(...file);
+
+  for (const side of SIDES) {
+    const [, colour] = css.match(new RegExp(`\\.${block}__part--${side} \\{\\s*${property}: var\\((.+?)\\);\\s*\\}`));
+    expect(colour).toEqual(`--${side}-side`);
+  }
+});
+
+test("White's part is light and Black's is dark, in dark and light mode", () => {
+  const tokens = styles("styles", "tokens.css");
+  const [white, black] = SIDES.map((side) =>
+    Array.from(tokens.matchAll(new RegExp(`--${side}-side: (#\\w{6});`, "g")), ([, colour]) => luminanceOf(colour)),
+  );
+
+  expect([white.length, black.length]).toEqual([2, 2]);
+  expect(Math.min(...white)).toBeGreaterThan(0.7);
+  expect(Math.max(...black)).toBeLessThan(0.05);
+});

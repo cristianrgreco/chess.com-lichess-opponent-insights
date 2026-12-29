@@ -11,8 +11,8 @@
   --good: #52bfae;
   --on-good: #0c1a1a;
   --bad: #f3846a;
-  --track: #0b0c0d;
-  --area: #e2e4e6;
+  --black-side: #0b0c0d;
+  --white-side: #e2e4e6;
   --mute: #6b7076;
   --faint: #868b91;
   --cursor: #5b9bec;
@@ -46,8 +46,8 @@
     --good: #0e7368;
     --on-good: #ffffff;
     --bad: #b93c26;
-    --track: #2b2e32;
-    --area: #ffffff;
+    --black-side: #2b2e32;
+    --white-side: #ffffff;
     --mute: #90959a;
     --faint: #5f656b;
     --cursor: #2f74c9;

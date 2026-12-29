@@ -1,7 +1,9 @@
 import { test } from "SKILL/extension.mjs";
 
-test("The main card", async ({ game, shoot }) => {
-  await game.open("whereTurned");
-  await game.finish();
-  await shoot(game.card);
-});
+for (const [side, kind] of Object.entries({ White: "whatWon", Black: "whereTurned" })) {
+  test(`The main card, with ${side}`, async ({ game, shoot }) => {
+    await game.open(kind);
+    await game.finish();
+    await shoot(game.card);
+  });
+}

@@ -69,7 +69,6 @@
 .chance-bar {
   position: relative;
   border-radius: 4px;
-  background: var(--track);
   outline: 1px solid var(--line);
   outline-offset: -1px;
   overflow: hidden;
@@ -78,8 +77,15 @@
 .chance-bar div {
   position: absolute;
   inset: auto 0 0;
-  background: var(--area);
   transition: height 0.25s ease-out;
+}
+
+.chance-bar__part--white {
+  background: var(--white-side);
+}
+
+.chance-bar__part--black {
+  background: var(--black-side);
 }
 
 .game__top {
