@@ -57,7 +57,7 @@ export const test = withShots(base).extend({
 
       async finish() {
         await SITES[place].finish(page, game);
-        await expect(this.card.getByRole("link")).toBeVisible({ timeout: STOCKFISH_MS });
+        await expect(this.card.getByRole("link").first()).toBeVisible({ timeout: STOCKFISH_MS });
       },
     });
   },

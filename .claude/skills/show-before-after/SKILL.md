@@ -62,7 +62,11 @@ node .claude/skills/show-before-after/capture.mjs <folder> --title "Two to four 
 
 It prints each part that differs and the sizes, in English and Russian. Read that before the pictures: **"No difference found" means that the scene doesn't show the change**, and a part that you didn't expect is a side effect. Then look at a few of the pictures yourself, with the Russian ones among them.
 
-## 4. Give the user the page
+## 4. Have it reviewed
+
+Commit the rough version and get the UX review of the `review-change` skill, with a new reader if it has to be understood at a glance. Fix what they find and take the pictures again, so that the user decides on something that has nothing obvious left to improve.
+
+## 5. Give the user the page
 
 Publish the files in `<folder>/page` as an artifact with `publish_files`, and give the user the link. The page already follows the rules for artifacts. Say in your message what to decide, in a sentence or two, and not on the page. When the design changes, capture again and update the same artifact, with `mode: "replace"`.
 
