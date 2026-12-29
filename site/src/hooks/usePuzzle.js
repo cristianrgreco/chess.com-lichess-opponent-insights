@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { isPlayedOut, isYourPiece, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
 import { engineProblemOf } from "@/engine/download.js";
 import { countUse, reportError } from "@/usage/usage.js";
@@ -14,10 +14,13 @@ function nameSolution({ hasMissed, wasShown }) {
 export function usePuzzle({ engine, game, view, setView, isActive, onSolved }) {
   const puzzlePly = view.quiz?.ply ?? null;
   const tried = useRef(NEW_TRY);
-  useEffect(() => {
-    if (!isActive || puzzlePly === null) return;
+  const startTry = useEffectEvent(() => {
+    if (view.attempt) return;
     tried.current = NEW_TRY;
     countUse("startTry");
+  });
+  useEffect(() => {
+    if (isActive && puzzlePly !== null) startTry();
   }, [isActive, puzzlePly]);
 
   const beingChecked = useRef(null);

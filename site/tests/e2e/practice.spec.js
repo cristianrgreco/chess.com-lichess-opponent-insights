@@ -20,9 +20,9 @@ test("replays the player's own mistakes, says why each answer works, and sums up
   await expect(card(page)).toContainText("Nb5 left you at 4%.");
   await expect(card(page).getByRole("heading", { name: "Next time" })).toBeVisible();
   await expect(card(page).getByRole("button", { name: "Take it back" })).toHaveCount(0);
-  await page.getByRole("button", { name: "See what comes next" }).click();
-  await expect(heading(page)).toHaveText(/^\d+\.Qxc2$/);
-  await expect(card(page)).toContainText(/The engine’s line: \d+\.Qxc2 \S+/);
+  await page.getByRole("button", { name: "See what follows Qxc2" }).click();
+  await expect(heading(page)).toHaveText(/^After \d+\.Qxc2$/);
+  await expect(card(page)).toContainText(/The engine expects \d+…\S+ \d+\.\S+/);
   await page.getByRole("button", { name: "Next one" }).click();
 
   await expect(question(page)).toHaveText("2 of 3");

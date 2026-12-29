@@ -3,7 +3,10 @@ import { prefersStillness } from "@/motion.js";
 
 const STEP_MS = 1000;
 
-export const startLine = (line, step = 0) => ({ line, step: prefersStillness() ? line.moves.length : step });
+export function startLine(line, step = 0) {
+  if (!prefersStillness()) return { line, step };
+  return { line, step: line.kind === "best" ? 1 : line.moves.length, isWalked: true };
+}
 
 export function useLinePlayback(shown, setShown) {
   const { line = null, step = 0, isWalked = false } = shown ?? {};

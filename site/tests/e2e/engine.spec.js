@@ -31,9 +31,9 @@ test("lets you try the move again, and answers a bad and a good move", async ({ 
   await expect(heading(page)).toHaveText("Qxc2 works");
   await expect(card(page).getByRole("button", { name: "Take it back" })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "See what comes next" }).click();
-  await expect(heading(page)).toHaveText("14.Qxc2");
-  await expect(card(page)).toContainText(/The engine’s line: 14\.Qxc2 \S+ 15\.\S+/);
+  await page.getByRole("button", { name: "See what follows Qxc2" }).click();
+  await expect(heading(page)).toHaveText("After 14.Qxc2");
+  await expect(card(page)).toContainText(/The engine expects 14…\S+ 15\.\S+/);
 });
 
 test("reads the games quietly in the background, and shows what lost games have in common", async ({ page }) => {
