@@ -115,7 +115,7 @@ function Searching({ done }) {
       board={
         <>
           <PlayerRow fallback="" />
-          <Position chance={50}>
+          <Position chance={50} side="white">
             <Board fen={EMPTY_BOARD} label="" />
           </Position>
           <PlayerRow fallback="" />

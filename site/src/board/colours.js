@@ -23,7 +23,7 @@ export function luminanceOf(colour) {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-const contrastOf = (a, b) => {
+export const contrastOf = (a, b) => {
   const [darker, lighter] = [luminanceOf(a), luminanceOf(b)].toSorted((first, second) => first - second);
   return (lighter + 0.05) / (darker + 0.05);
 };
