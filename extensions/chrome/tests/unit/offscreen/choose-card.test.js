@@ -11,24 +11,29 @@ import { listHeadlines } from "../../headlines.js";
 import { analyseRecorded, readableGames } from "../../../../../insights/tests/support/recorded-analysis.js";
 
 const CLEARLY_BETTER = 15;
+const LONGEST_MS = 60_000;
 let analysed;
 
 beforeAll(async () => {
   analysed = await Promise.all(readableGames().map(({ id }) => analyseRecorded(id, { onlyTheStory: true })));
-}, 60_000);
+}, LONGEST_MS);
 
 const findCard = (game, analysis, language) => createSettledCard(game) ?? chooseCard(game, analysis, language);
 const describeHookCard = ({ kind }) => `(${kind})`;
 
-test.each(["en", "ru"])("finds something to say about every game in %s", (language) => {
-  const cards = analysed.map(({ game, analysis }) => {
-    const { words, hook } = findCard(game, analysis, language);
-    return `${game.id} ${words ? `${words.title}\n  ${words.text}\n  [${words.button}]` : describeHookCard(hook)}`;
-  });
+test.each(["en", "ru"])(
+  "finds something to say about every game in %s",
+  (language) => {
+    const cards = analysed.map(({ game, analysis }) => {
+      const { words, hook } = findCard(game, analysis, language);
+      return `${game.id} ${words ? `${words.title}\n  ${words.text}\n  [${words.button}]` : describeHookCard(hook)}`;
+    });
 
-  expect(cards.join("\n")).not.toMatch(/undefined|NaN|null|\{|\}/);
-  expect(cards.join("\n")).toMatchSnapshot();
-});
+    expect(cards.join("\n")).not.toMatch(/undefined|NaN|null|\{|\}/);
+    expect(cards.join("\n")).toMatchSnapshot();
+  },
+  LONGEST_MS,
+);
 
 test("only says that a piece was missed when the engine agrees", () => {
   const shown = analysed

@@ -12,12 +12,16 @@ const OWNERS = /\b(Alekhine|Anderssen|Bird|Bishop|From|King|Owen|Petrov|Queen)s\
 const PREFIXES = /\b(Anglo|Anti|Bogo|Neo|Nimzo|Pseudo|Semi) (?=[A-Z])/g;
 const SHARED_NAMES = /\b(Blackmar|Caro|Nimzowitsch|Richter) (Diemer|Kann|Larsen|Veresov)\b/g;
 const CHESSCOM_NAMES = [
+  [/^Closed Sicilian Defense Grand Prix.*/, "Sicilian Defense Grand Prix Attack"],
   [/^(Closed|Alapin) Sicilian Defense.*/, "Sicilian Defense $1 Variation"],
-  [/^Giuoco Piano Game.*\b(Evans|Giuoco Pianissimo)\b.*/, "Italian Game $1 Variation"],
+  [/^Giuoco Piano Game Evans.*/, "Italian Game Evans Gambit"],
+  [/^Giuoco Piano Game.*\bGiuoco Pianissimo\b.*/, "Italian Game Giuoco Pianissimo Variation"],
   [/^Giuoco Piano Game.*/, "Italian Game Giuoco Piano Variation"],
-  [/^Italian Evans/, "Italian Game Evans"],
+  [/^Nimzowitsch Defense Declined/, "Nimzowitsch Defense"],
+  [/^Old Benoni Defense.*/, "Benoni Defense Old Benoni Variation"],
   [/^Queens Pawn Opening Accelerated London.*/, "London System Accelerated Variation"],
-  [/^Kings Pawn Opening Kings Knight (Elephant|Gunderam|Latvian) (?:Paulsen )?/, "Kings Pawn Opening $1 "],
+  [/^Kings Pawn Opening Kings Knight Elephant Paulsen Countergambit/, "Elephant Gambit Paulsen Countergambit"],
+  [/^Kings Pawn Opening Kings Knight (Elephant|Gunderam|Latvian) /, "Kings Pawn Opening $1 "],
   [/\bBlackmar Blackmar\b/, "Blackmar"],
   [/\bVan t Kruijs\b/, "Van't Kruijs"],
 ];

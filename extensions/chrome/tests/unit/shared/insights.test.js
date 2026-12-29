@@ -14,7 +14,9 @@ describe("results", () => {
   test.each([
     [1390, "Playing at their best", "best ever 1400"],
     [1340, "Close to their best", "60 below peak"],
+    [1301, "Close to their best", "99 below peak"],
     [1300, "Below their best", "100 below peak"],
+    [1201, "Below their best", "199 below peak"],
     [1200, "Well below their best", "200 below peak"],
   ])("compares a rating of %i with the peak", (currentRating, text, detail) => {
     expect(insightsFor({ performance: { currentRating, highestRating: 1400 } }).results).toMatchObject({
