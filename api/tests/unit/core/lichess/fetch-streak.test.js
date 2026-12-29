@@ -1,12 +1,11 @@
 import nock from "nock";
-import { fetchStreak, LONGEST_SEARCH_DELAY_MS, MAX_GAMES } from "@/core/lichess/fetch-streak.js";
+import { fetchStreak, MAX_NEWER_GAMES, MAX_STREAK } from "@/core/lichess/fetch-streak.js";
 import { createLichessGame, toNdjson } from "../../../support/lichess.js";
 
 const UNKNOWN = { currentWinningStreak: null, currentLosingStreak: null, tilt: false };
 const RATING = 1500;
-const NOW = Date.now();
-const LONG_AGO = NOW - LONGEST_SEARCH_DELAY_MS - 60_000;
-const JUST_NOW = NOW - 60_000;
+const JUST_NOW = Date.now();
+const LONG_AGO = JUST_NOW - 60 * 60 * 1000;
 
 const game = (options) => createLichessGame({ rating: RATING, lastMoveAt: LONG_AGO, ...options });
 const casual = (options) => game({ rated: false, ...options });
@@ -69,7 +68,7 @@ test("should only ask for rated games of that type since the latest of this colo
   });
 
   expect(queriesOf(fetch)).toEqual([
-    { max: String(MAX_GAMES), perfType: "blitz", rated: "true", since: "100", opening: "true" },
+    { max: String(MAX_STREAK), perfType: "blitz", rated: "true", since: "100", opening: "true" },
   ]);
 });
 
@@ -95,13 +94,6 @@ describe("when their last game is not the newest rated one that Lichess's search
   const LOST_TWO = [game({ result: "lose", createdAt: 200 }), game({ result: "lose" }), game({ result: "win" })];
   const lostTwo = { currentWinningStreak: 0, currentLosingStreak: 2, tilt: false };
 
-  test("should ask for nothing more when the search has caught up and their rating has not changed since", async () => {
-    const fetch = mockExport(LOST_TWO);
-
-    expect(await streak({ lastPlayed: LONG_AGO + 1 })).toEqual(lostTwo);
-    expect(fetch).toHaveBeenCalledTimes(1);
-  });
-
   test("should add a rated game that has just ended, even if it left their rating as it was", async () => {
     const fetch = mockExport(LOST_TWO, [
       game({ result: "win", perf: "bullet" }),
@@ -114,7 +106,7 @@ describe("when their last game is not the newest rated one that Lichess's search
       currentLosingStreak: 3,
       tilt: true,
     });
-    expect(queriesOf(fetch)[1]).toEqual({ max: String(MAX_GAMES), since: "201", opening: "true" });
+    expect(queriesOf(fetch)[1]).toEqual({ max: String(MAX_NEWER_GAMES), since: "201", opening: "true" });
   });
 
   test("should end the streak at a game that has just ended", async () => {
@@ -123,16 +115,19 @@ describe("when their last game is not the newest rated one that Lichess's search
     expect(await streak({ lastPlayed: JUST_NOW })).toMatchObject({ currentWinningStreak: 1, currentLosingStreak: 0 });
   });
 
-  test("should look for a missing game when their rating has changed, however long ago they played", async () => {
-    mockExport(LOST_TWO, [game({ result: "win", rating: RATING + 8, lastMoveAt: LONG_AGO + 1 })]);
+  test("should go by the rating that the newest of all those games left them with", async () => {
+    mockExport(LOST_TWO, [
+      ...Array.from({ length: MAX_NEWER_GAMES - 1 }, () => game({ result: "win", perf: "bullet" })),
+      game({ result: "lose", rating: RATING - 8, lastMoveAt: JUST_NOW }),
+    ]);
 
-    expect(await streak({ lastPlayed: LONG_AGO + 1, rating: RATING + 8 })).toMatchObject({ currentWinningStreak: 1 });
+    expect(await streak({ lastPlayed: JUST_NOW, rating: RATING - 8 })).toMatchObject({ currentLosingStreak: 3 });
   });
 
   test("should know the streak without reading every casual game since", async () => {
     mockExport(
       LOST_TWO,
-      Array.from({ length: MAX_GAMES }, () => casual({ result: "win", lastMoveAt: JUST_NOW })),
+      Array.from({ length: MAX_NEWER_GAMES }, () => casual({ result: "win", lastMoveAt: JUST_NOW })),
     );
 
     expect(await streak({ lastPlayed: JUST_NOW })).toEqual(lostTwo);
@@ -144,24 +139,61 @@ describe("when their last game is not the newest rated one that Lichess's search
     expect(await streak({ lastPlayed: JUST_NOW, rating: RATING + 12 })).toEqual(lostTwo);
   });
 
-  test.each([
-    ["their last game is still missing", [game()]],
-    [
-      "there may be more rated games than Lichess was asked for",
-      Array.from({ length: MAX_GAMES }, () => casual({ lastMoveAt: JUST_NOW })),
-    ],
-  ])("should not know the streak when their rating has changed and %s", async (_, newerGames) => {
-    mockExport(LOST_TWO, newerGames);
+  test("should not know the streak when their last game is still missing, even if their rating is the same", async () => {
+    mockExport(LOST_TWO, []);
+
+    expect(await streak({ lastPlayed: JUST_NOW })).toEqual(UNKNOWN);
+  });
+
+  test("should not know the streak when a rated game may be missing among more games than were asked for", async () => {
+    mockExport(
+      LOST_TWO,
+      Array.from({ length: MAX_NEWER_GAMES }, () => casual({ lastMoveAt: JUST_NOW })),
+    );
 
     expect(await streak({ lastPlayed: JUST_NOW, rating: RATING + 8 })).toEqual(UNKNOWN);
   });
 });
 
-test("should work out their rating from the change that the newest game made", async () => {
-  const fetch = mockExport([game({ result: "win", colour: "black", rating: RATING - 6, ratingDiff: 6 })]);
+test("should work out the rating that a game left them with from the change that it made", async () => {
+  mockExport(
+    [game({ result: "win", colour: "black", rating: RATING - 6, ratingDiff: 6 })],
+    Array.from({ length: MAX_NEWER_GAMES }, () => casual({ lastMoveAt: JUST_NOW })),
+  );
 
-  expect(await streak({ lastPlayed: LONG_AGO + 1 })).toMatchObject({ currentWinningStreak: 1 });
-  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(await streak({ lastPlayed: JUST_NOW })).toMatchObject({ currentWinningStreak: 1 });
+});
+
+test("should stop reading once the streak has ended", async () => {
+  const cancel = vi.fn();
+  const body = new ReadableStream({
+    start: (controller) =>
+      controller.enqueue(new TextEncoder().encode(toNdjson([game({ result: "win" }), game({ result: "lose" })]))),
+    cancel,
+  });
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(body));
+
+  expect(await streak()).toMatchObject({ currentWinningStreak: 1 });
+  expect(cancel).toHaveBeenCalled();
+});
+
+test("should count a game once when both exports have it, as for a bot that plays several at once", async () => {
+  const overlapping = game({ result: "lose" });
+  mockExport(
+    [game({ result: "lose" }), overlapping, game({ result: "win" })],
+    [game({ result: "lose", lastMoveAt: JUST_NOW }), overlapping],
+  );
+
+  expect(await streak({ lastPlayed: JUST_NOW })).toMatchObject({ currentLosingStreak: 3 });
+});
+
+test("should stop counting at the longest streak that it asks for", async () => {
+  mockExport(
+    Array.from({ length: MAX_STREAK }, () => game({ result: "win" })),
+    [game({ result: "win", lastMoveAt: JUST_NOW })],
+  );
+
+  expect(await streak({ lastPlayed: JUST_NOW })).toMatchObject({ currentWinningStreak: MAX_STREAK });
 });
 
 test("should not know the streak when Lichess lists no games", async () => {

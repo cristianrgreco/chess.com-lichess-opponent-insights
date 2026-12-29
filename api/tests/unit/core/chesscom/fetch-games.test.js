@@ -1,6 +1,6 @@
 import nock from "nock";
 import { ENOUGH_GAMES, FEWEST_GAMES } from "@/core/analytics.js";
-import { ARCHIVES_BEFORE_SETTLING, fetchGames, MAX_ARCHIVES } from "@/core/chesscom/fetch-games.js";
+import { archiveOf, ARCHIVES_BEFORE_SETTLING, fetchGames, MAX_ARCHIVES } from "@/core/chesscom/fetch-games.js";
 import { timeouts, UpstreamError } from "@/core/upstream.js";
 import { builtSecondsAgo, createGame } from "../../../support/chesscom.js";
 import { stallFetch } from "../../../support/stall-fetch.js";
@@ -37,6 +37,22 @@ test("should match the player's username case insensitively", async () => {
   chesscom.get("/pub/player/opponent/games/2024/12").reply(200, { games });
 
   expect(await gamesFrom(3, "OPPONENT", "blitz", "white")).toEqual(games);
+});
+
+test("should ask for this month as Chess.com lists it, so that it isn't read twice", async () => {
+  chesscom.get("/pub/player/opponent/games/2024/12").reply(200, { games: [game(1)] });
+  chesscom.get("/pub/player/Opponent/games/archives").reply(200, { archives: [archive(12)] });
+
+  expect(await gamesFrom(3, "Opponent", "blitz", "white")).toHaveLength(1);
+});
+
+test.each([
+  ["2025-01-01T07:59:59Z", "2024/12"],
+  ["2025-01-01T08:00:00Z", "2025/01"],
+  ["2024-07-01T06:59:59Z", "2024/06"],
+  ["2024-07-01T07:00:00Z", "2024/07"],
+])("should begin a month at midnight in California, as Chess.com does (%s)", (time, month) => {
+  expect(archiveOf("Opponent", new Date(time))).toEqual(`https://api.chess.com/pub/player/opponent/games/${month}`);
 });
 
 test("should fetch archives newest first until X games are found, returning games newest first", async () => {
@@ -179,6 +195,20 @@ describe("when older months would add little", () => {
     expect(ARCHIVES_BEFORE_SETTLING).toEqual(3);
   });
 
+  test("should not count a month without games as one of the three", async () => {
+    chesscom.get("/pub/player/opponent/games/2024/12").reply(200, { games: [] });
+    chesscom.get(ARCHIVES).reply(200, { archives: [9, 10, 11].map(archive) });
+    for (const [month, count] of [
+      [11, ENOUGH_GAMES],
+      [10, 1],
+      [9, 1],
+    ]) {
+      chesscom.get(`/pub/player/opponent/games/2024/${month}`).reply(200, { games: gamesOf(month, count) });
+    }
+
+    expect(await gamesFrom(64, "opponent", "blitz", "white")).toHaveLength(ENOUGH_GAMES + 2);
+  });
+
   test("should read on after the third month until there are enough games of the colour", async () => {
     mockMonths(gamesOf(12, ENOUGH_GAMES - 2), gamesOf(11, 1), gamesOf(10, 30, { colour: "black" }), [], gamesOf(8, 1));
 
@@ -251,6 +281,15 @@ describe("when Chess.com answers with a month that it built earlier", () => {
     chesscom.get("/pub/player/opponent/games/2024/11").reply(200, { games: [game(1)] }, builtSecondsAgo(90_000));
 
     expect(await fetchGames(60, "opponent", "blitz", "white")).toMatchObject({ gamesBeforeGap: Infinity });
+  });
+
+  test("should not trust an old answer without games for this month", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    chesscom.get("/pub/player/opponent/games/2024/12").reply(200, { games: [] }, builtSecondsAgo(90_000));
+    chesscom.get(ARCHIVES).reply(200, { archives: [archive(11), archive(12)] });
+    chesscom.get("/pub/player/opponent/games/2024/11").reply(200, { games: [game(1)] });
+
+    expect(await fetchGames(60, "opponent", "blitz", "white")).toMatchObject({ gamesBeforeGap: 0 });
   });
 
   test("should mind the age of last month when they have not played this month", async () => {
@@ -356,8 +395,8 @@ describe("when archives cannot be fetched", () => {
     expect(gamesBeforeGap).toEqual(1);
   });
 
-  test("should throw an upstream error when Chess.com does not list the months and there are no games yet", async () => {
-    chesscom.get(archivePath(12)).reply(200, { games: [game(6, { gameType: "rapid" })] });
+  test("should throw an upstream error when Chess.com does not list the months and there are no games of the colour yet", async () => {
+    chesscom.get(archivePath(12)).reply(200, { games: [game(6, { colour: "black" })] });
     chesscom.get(ARCHIVES).reply(500);
 
     await expect(fetchGames(60, "opponent", "blitz", "white")).rejects.toEqual(new UpstreamError("chesscom", 500));

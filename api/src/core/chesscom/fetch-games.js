@@ -6,6 +6,11 @@ export const MAX_ARCHIVES = 12;
 export const ARCHIVES_BEFORE_SETTLING = 3;
 
 const SHORTEST_GAME_MS = 10_000;
+const CHESSCOM_MONTH = new Intl.DateTimeFormat("en", {
+  timeZone: "America/Los_Angeles",
+  year: "numeric",
+  month: "2-digit",
+});
 
 export async function fetchGames(numberOfGames, username, gameType, colour, numberOfRatedGames = Infinity) {
   const signal = AbortSignal.timeout(timeouts.chesscomGamesMs);
@@ -32,7 +37,6 @@ export async function fetchGames(numberOfGames, username, gameType, colour, numb
 
   const readUntilEnough = async (archives) => {
     for (const archive of archives) {
-      archivesRead++;
       let archived;
       try {
         archived = await fetchArchive(archive, signal);
@@ -40,19 +44,22 @@ export async function fetchGames(numberOfGames, username, gameType, colour, numb
         console.log(`Continuing without ${archive}: ${err.message}`);
         leaveGap();
         lastError = err;
+        archivesRead++;
         if (shouldStopAsking(err)) {
           return true;
         }
         continue;
       }
 
-      if (!hasFoundNewest && archived.games.length > 0) {
-        hasFoundNewest = true;
-        if (!(archived.ageMs <= SHORTEST_GAME_MS)) {
-          console.log(`No streak: ${archive} is ${archived.ageMs / 1000} s old`);
-          gamesBeforeGap = 0;
-        }
+      if (!hasFoundNewest && !(archived.ageMs <= SHORTEST_GAME_MS)) {
+        console.log(`No streak: ${archive} is ${archived.ageMs / 1000} s old`);
+        gamesBeforeGap = 0;
       }
+      if (archived.games.length === 0) {
+        continue;
+      }
+      hasFoundNewest = true;
+      archivesRead++;
       gamesInBothColours.push(...archived.games.filter(isWanted));
       if (hasEnough()) {
         leaveGap();
@@ -71,7 +78,7 @@ export async function fetchGames(numberOfGames, username, gameType, colour, numb
         .filter((archive) => archive !== newest)
         .reverse();
     } catch (err) {
-      if (gamesInBothColours.length === 0) {
+      if (!gamesInBothColours.some(isOfColour)) {
         throw err;
       }
       console.log(`Continuing without ${url}: ${err.message}`);
@@ -99,8 +106,10 @@ export async function fetchGames(numberOfGames, username, gameType, colour, numb
   };
 }
 
-function archiveOf(username, date) {
-  const [year, month] = date.toISOString().split("-");
+export function archiveOf(username, date) {
+  const { year, month } = Object.fromEntries(
+    CHESSCOM_MONTH.formatToParts(date).map(({ type, value }) => [type, value]),
+  );
   return `${playerUrl(username.toLowerCase())}/games/${year}/${month}`;
 }
 

@@ -1,4 +1,5 @@
 import nock from "nock";
+import { archiveOf } from "@/core/chesscom/fetch-games.js";
 import { flipColour } from "@/core/chesscom/utils.js";
 import { readJsonFixture } from "./fixtures.js";
 
@@ -10,10 +11,7 @@ export function builtSecondsAgo(seconds) {
   return { Date: new Date(now).toUTCString(), "Last-Modified": new Date(now - seconds * 1000).toUTCString() };
 }
 
-export function thisMonthsGames() {
-  const [year, month] = new Date().toISOString().split("-");
-  return `/games/${year}/${month}`;
-}
+export const thisMonthsGames = () => archiveOf(CHESSCOM_PLAYER, new Date()).replace(PLAYER_URL, "");
 
 export function mockChesscomPlayer({ hasStats = true, missingMonths = [] } = {}) {
   const chesscom = nock(PLAYER_URL).defaultReplyHeaders(builtSecondsAgo(0));

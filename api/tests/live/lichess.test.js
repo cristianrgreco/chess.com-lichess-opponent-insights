@@ -31,9 +31,8 @@ describe("performance and rating history (no authentication needed)", () => {
   });
 
   test("should count a streak up to the game that they played last", async () => {
-    const { stat } = await fetchPerformance(undefined, "thibault", "blitz");
     const streak = await fetchStreak(undefined, "thibault", "blitz", {
-      lastPlayed: stat.playStreak.lastDate,
+      performance: await fetchPerformance(undefined, "thibault", "blitz"),
       latestGames: [],
       colour: "white",
     });
