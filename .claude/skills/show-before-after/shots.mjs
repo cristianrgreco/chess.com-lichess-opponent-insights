@@ -72,7 +72,8 @@ function drawPointer() {
     pointer.style.cssText = "position:fixed;left:0;top:0;z-index:2147483647;pointer-events:none;line-height:0";
     document.documentElement.append(pointer);
   };
-  const follow = ({ clientX, clientY }) => {
+  const follow = ({ clientX, clientY, pointerType }) => {
+    if (pointerType !== "mouse") return;
     if (!pointer) create();
     pointer.style.translate = `${clientX - 2}px ${clientY - 1}px`;
   };
@@ -95,7 +96,10 @@ function addSurroundings({ x, y, width, height }, windowWidth) {
 }
 
 async function frameInPage(page, target) {
-  await target.evaluate((element) => element.scrollIntoView({ block: "nearest" }));
+  await target.evaluate((element) => {
+    const { top, bottom } = element.getBoundingClientRect();
+    if (bottom <= 0 || top >= innerHeight) element.scrollIntoView({ block: "nearest" });
+  });
   const box = await target.boundingBox();
   const { size, scrolled } = await page.evaluate(() => {
     const { clientWidth, scrollHeight } = document.documentElement;
