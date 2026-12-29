@@ -134,6 +134,17 @@ test.each([
   expect(performance).toMatchObject({ currentLosingStreak: 3, tilt });
 });
 
+test("should count a break from when a game ended, not from when it began", async () => {
+  const now = Date.parse(LAST_PLAYED);
+  vi.spyOn(Date, "now").mockReturnValue(now);
+  const lost = createLichessGame({ result: "lose", createdAt: now - 70 * 60_000, lastMoveAt: now });
+  mockLichessPlayer({ streakGames: toNdjson([lost, lost, lost, createLichessGame()]) });
+
+  const { performance } = await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
+
+  expect(performance).toMatchObject({ currentLosingStreak: 3, tilt: true });
+});
+
 test("should not call yesterday's losses tilt because of a casual game since", async () => {
   vi.spyOn(Date, "now").mockReturnValue(Date.parse(LAST_PLAYED) + 60_000);
   const lastMoveAt = Date.parse(LAST_PLAYED) - 24 * 60 * 60_000;

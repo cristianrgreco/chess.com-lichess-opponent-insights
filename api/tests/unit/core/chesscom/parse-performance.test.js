@@ -69,11 +69,13 @@ describe("ratings", () => {
     const peak = (archived, chesscom = performance) =>
       parsePerformance(chesscom, [], archivedGames(archived)).highestRating;
 
-    test("should have no highest rating from the player's first month", () => {
-      const archived = { rated: 1, untilBest: 1, firstMonth: "2024-09" };
+    test("should have no highest rating from the player's first month, unless every game was read", () => {
+      const archived = { rated: 11, untilBest: 11, firstMonth: "2024-09" };
 
       expect(peak(archived)).toBeNull();
       expect(peak(archived, blitz)).toBe(1346);
+      expect(peak({ ...archived, rated: 12 })).toBe(1346);
+      expect(peak({ ...archived, rated: 12, untilBest: 10 })).toBeNull();
     });
 
     test("should have no highest rating from their first ten rated games at that speed", () => {

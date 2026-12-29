@@ -34,10 +34,9 @@ function isPeakKnown(performance, archived) {
 }
 
 function wasStillSettling({ best, ...performance }, { firstMonth, gamesInBothColours }) {
-  if (chesscomDateToString(best.date).startsWith(firstMonth)) {
-    return true;
-  }
   const ratedGames = gamesInBothColours.filter(({ rated }) => rated);
-  const gamesUntilBest = ratedGames.filter(({ end_time }) => end_time <= best.date).length;
-  return ratedGames.length >= countRatedGames(performance) && gamesUntilBest <= GAMES_TO_SETTLE;
+  if (ratedGames.length >= countRatedGames(performance)) {
+    return ratedGames.filter(({ end_time }) => end_time <= best.date).length <= GAMES_TO_SETTLE;
+  }
+  return chesscomDateToString(best.date).startsWith(firstMonth);
 }
