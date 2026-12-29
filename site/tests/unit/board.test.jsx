@@ -15,6 +15,20 @@ test.each([
   expect(container.querySelector(".board__ranks")).toHaveTextContent(ranks);
 });
 
+test.each([
+  ["White's", false, "600% 300%"],
+  ["Black's", true, "100% 400%"],
+])("marks the square that's pointed at under its piece, from %s side", (_, isFlipped, place) => {
+  const { container } = renderInEnglish(
+    <Board fen="8/8/8/6B1/8/8/8/8 w - - 0 1" isFlipped={isFlipped} pointed="g5" label="Board" />,
+  );
+  const [mark, piece] = container.querySelectorAll(".pointed, .piece");
+
+  expect(mark).toHaveClass("pointed");
+  expect(mark.style.translate).toEqual(place);
+  expect(piece.style.translate).toEqual(place);
+});
+
 test("is only a picture for screen readers when it has a name", () => {
   const { rerender } = renderInEnglish(<Board fen={EMPTY} label="" />);
   expect(screen.queryByRole("img")).toBeNull();

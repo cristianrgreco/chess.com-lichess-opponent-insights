@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { Chess } from "chess.js";
 import { analyseGame } from "@insights/analysis.js";
 import { toUci } from "@insights/board.js";
@@ -74,6 +74,33 @@ test("lists the moves when asked, marks the one on the board, and goes to the on
 
   await press("Hide");
   expect(moves()).toEqual([]);
+});
+
+describe("pointing at a move in the text", () => {
+  const lit = () => Array.from(document.querySelectorAll(".move-text--lit"), ({ textContent }) => textContent);
+  const marked = () => document.querySelectorAll(".pointed").length;
+  const pointAt = (move) => fireEvent.pointerEnter(move, { pointerType: "mouse" });
+
+  test("lights up the move and its square, and neither after another move and back", async () => {
+    await open("chesscom-031");
+    pointAt(within(document.querySelector(".card")).getByText("Bxa4"));
+    expect([lit(), marked()]).toEqual([["Bxa4"], 1]);
+
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    fireEvent.keyDown(document.body, { key: "ArrowLeft" });
+
+    expect(heading()).toHaveTextContent("Move 14 decided it");
+    expect([lit(), marked()]).toEqual([[], 0]);
+  });
+
+  test("lights up the same move in the card and in its row, because the row can be out of view", async () => {
+    await open("chesscom-031");
+    await press(/^13…⁠Nf6/);
+
+    pointAt(within(document.querySelector(".moments")).getByText("Nb5"));
+
+    expect(lit()).toEqual(["Nb5", "Nb5"]);
+  });
 });
 
 test("shows the time that each player spent", async () => {

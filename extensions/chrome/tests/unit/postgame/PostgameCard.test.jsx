@@ -95,10 +95,11 @@ describe("pointing at a move in the sentence", () => {
     const { default: PostgameCard } = await import("@/postgame/components/PostgameCard.jsx");
     const { container, rerender } = render(<PostgameCard card={CARD} site="chesscom" />);
     const pointed = () =>
-      Array.from(container.querySelectorAll(`[stroke="${POINTED.edge}"]`), (square) =>
-        ["x", "y"].map((name) => Math.floor(square.getAttribute(name))),
+      Array.from(container.querySelectorAll(`[fill="${POINTED}"]`), (square) =>
+        ["x", "y"].map((name) => Number(square.getAttribute(name))),
       );
-    return { container, pointed, showCard: (card) => rerender(<PostgameCard card={card} site="chesscom" />) };
+    const lit = () => Array.from(container.querySelectorAll(".ca_move--lit"), ({ textContent }) => textContent);
+    return { container, pointed, lit, showCard: (card) => rerender(<PostgameCard card={card} site="chesscom" />) };
   }
 
   test("shows where it goes on the board, until the pointer leaves", async () => {
@@ -113,6 +114,22 @@ describe("pointing at a move in the sentence", () => {
 
     fireEvent.pointerEnter(screen.getByText("c2"));
     expect(pointed()).toEqual([[2, 6]]);
+  });
+
+  test("lights up only the move that the player points at, and keeps it after a tap", async () => {
+    const { pointed, lit } = await renderCard();
+    const move = screen.getByText("14.Bxa6");
+
+    fireEvent.pointerEnter(move, { pointerType: "mouse" });
+    expect(lit()).toEqual(["14.Bxa6"]);
+    fireEvent.pointerLeave(move, { pointerType: "mouse" });
+    expect(lit()).toEqual([]);
+
+    fireEvent.pointerDown(move, { pointerType: "touch" });
+    fireEvent.pointerLeave(move, { pointerType: "touch" });
+    expect([lit(), pointed()]).toEqual([["14.Bxa6"], [[0, 2]]]);
+    fireEvent.pointerDown(document.body, { pointerType: "touch" });
+    expect([lit(), pointed()]).toEqual([[], []]);
   });
 
   test("marks only the words whose square is certain, and changes none", async () => {

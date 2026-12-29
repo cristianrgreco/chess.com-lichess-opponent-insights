@@ -5,3 +5,15 @@
   text-underline-offset: 3px;
   cursor: help;
 }
+
+.move-text--lit {
+  border-radius: 2px;
+  background: var(--lit);
+  box-shadow: 0 0 0 2px var(--lit);
+}
+
+@media (forced-colors: active) {
+  .move-text--lit {
+    outline: 2px solid Highlight;
+  }
+}

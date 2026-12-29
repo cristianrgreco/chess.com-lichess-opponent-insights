@@ -206,7 +206,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   }, []);
 
   return (
-    <PointerContext value={isBoardOnText ? setPointed : null}>
+    <PointerContext value={isBoardOnText ? { point: setPointed, pointed, showBoard } : null}>
       <GameFrame
         boardRef={boardArea}
         story={
@@ -251,7 +251,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
               chance={chanceShown(view, chances)}
               clocks={clocksAt(game, shownPosition)}
               material={compareMaterial(board.fen, game.side)}
-              pointed={isBoardOnText ? pointed : null}
+              pointed={isBoardOnText ? pointed?.square : null}
               label={
                 shownPosition === 0 ? text.t("start") : text.t("afterMove", { move: moveName(game, shownPosition - 1) })
               }

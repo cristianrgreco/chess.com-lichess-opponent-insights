@@ -1,0 +1,71 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { pointingAt } from "@/board/pointing.js";
+
+const point = vi.fn();
+const onTap = vi.fn();
+const move = () => screen.getByText("Bg5+");
+const lastPointedAt = () => point.mock.lastCall?.[0];
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  render(
+    <>
+      <p {...pointingAt("g5", point, onTap)}>Bg5+</p>
+      <button type="button">
+        <span {...pointingAt("d6", point, onTap)}>14…d6</span>
+      </button>
+      <i>elsewhere</i>
+    </>,
+  );
+});
+
+function tap(element, pointerType = "touch") {
+  fireEvent.pointerEnter(element, { pointerType });
+  fireEvent.pointerDown(element, { pointerType });
+  fireEvent.pointerUp(element, { pointerType });
+  fireEvent.pointerLeave(element, { pointerType });
+}
+
+test("marks the square for as long as the mouse is on the move", () => {
+  fireEvent.pointerEnter(move(), { pointerType: "mouse" });
+  expect(lastPointedAt()).toEqual("g5");
+
+  fireEvent.pointerLeave(move(), { pointerType: "mouse" });
+  expect(lastPointedAt()).toBeNull();
+});
+
+test.each(["touch", "pen"])(
+  "keeps the mark after a tap with a %s, until the screen is touched again",
+  (pointerType) => {
+    tap(move(), pointerType);
+    expect(lastPointedAt()).toEqual("g5");
+
+    tap(screen.getByText("14…d6"), pointerType);
+    expect(lastPointedAt()).toEqual("d6");
+
+    tap(screen.getByText("elsewhere"), pointerType);
+    expect(lastPointedAt()).toBeNull();
+  },
+);
+
+test("marks nothing when the finger was only scrolling", () => {
+  fireEvent.pointerEnter(move(), { pointerType: "touch" });
+  fireEvent.pointerDown(move(), { pointerType: "touch" });
+  fireEvent.pointerCancel(move(), { pointerType: "touch" });
+
+  expect(lastPointedAt()).toBeNull();
+});
+
+test("only acts on a tap once the click has arrived, so that a scroll can't move something else under it", () => {
+  tap(move());
+  expect(onTap).not.toHaveBeenCalled();
+
+  fireEvent.click(move());
+  expect(onTap).toHaveBeenCalledOnce();
+});
+
+test("leaves the click to the button that a move is in", () => {
+  fireEvent.click(screen.getByText("14…d6"));
+
+  expect(onTap).not.toHaveBeenCalled();
+});

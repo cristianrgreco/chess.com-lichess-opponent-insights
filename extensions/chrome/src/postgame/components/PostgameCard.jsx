@@ -51,11 +51,13 @@ function Explanation({ card: { position, side, played, arrow, colours, isLink },
           colours={colours}
           played={played}
           arrow={arrow}
-          pointed={pointed}
+          pointed={pointed?.square}
         />
       )}
       <p>
-        <MoveText onPoint={setPointed}>{text}</MoveText>
+        <MoveText pointed={pointed} onPoint={setPointed}>
+          {text}
+        </MoveText>
       </p>
     </div>
   );
