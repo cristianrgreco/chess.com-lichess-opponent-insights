@@ -20,7 +20,6 @@ export function Card({
 }) {
   const { t } = useText();
   const [isFromKeyboard, setIsFromKeyboard] = useState(false);
-  const row = useRef(null);
   const title = useRef(null);
   useEffect(() => {
     if (takesFocus) title.current.focus({ preventScroll: true });
@@ -29,7 +28,7 @@ export function Card({
   const offered = [...buttons, link].map((button) => button?.action).join(" ");
 
   useEffect(() => {
-    if (isFromKeyboard && document.activeElement === document.body) row.current?.querySelector("button")?.focus();
+    if (isFromKeyboard && document.activeElement === document.body) title.current.focus({ preventScroll: true });
   }, [isFromKeyboard, offered]);
 
   function press(event, action) {
@@ -57,7 +56,7 @@ export function Card({
         </p>
       </div>
       {(buttons.length > 0 || link) && (
-        <div className="buttons" ref={row}>
+        <div className="buttons">
           {buttons.map(({ action, label, isMain, isOnward }) => (
             <button
               key={action}

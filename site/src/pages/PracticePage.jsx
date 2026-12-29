@@ -8,6 +8,7 @@ import { Message } from "@/components/Message.jsx";
 import { PassingButton } from "@/components/PassingButton.jsx";
 import { PlayedBoard } from "@/components/PlayedBoard.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
+import { StepButtons } from "@/components/StepButtons.jsx";
 import { EngineProblem } from "@/components/Problem.jsx";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { focusOnArrival } from "@/focus.js";
@@ -144,6 +145,12 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
 
   useLinePlayback(shownLine, setShownLine);
 
+  const line = shownLine?.line ?? null;
+  const showLineOnBoard = useEffectEvent(showBoard);
+  useEffect(() => {
+    if (line) showLineOnBoard();
+  }, [line]);
+
   useEffect(() => {
     if (!isTheirMove) return undefined;
     const timer = setTimeout(() => setIsTheirMove(false), THEIR_MOVE_MS);
@@ -185,7 +192,6 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
   function showBest() {
     countUse("showBetter");
     setShownLine(startLine(bestLineOf(game, analysis, moment, view.step)));
-    showBoard();
   }
 
   const date = new Date(game.playedAt).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" });
@@ -242,17 +248,26 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
         }
         boardRef={boardArea}
         board={
-          <PlayedBoard
-            {...board}
-            game={game}
-            chance={chance}
-            clocks={{ yours: game.moves[moment.ply - 2]?.clock }}
-            pointed={pointed}
-            label={t("board")}
-            onPick={shownLine ? null : puzzle.pick}
-            canDrag={shownLine ? () => false : puzzle.canDrag}
-            prompt={isTheirMove || shownLine || view.isShown ? null : describePrompt(text, view)}
-          />
+          <>
+            <PlayedBoard
+              {...board}
+              game={game}
+              chance={chance}
+              clocks={{ yours: game.moves[moment.ply - 2]?.clock }}
+              pointed={pointed}
+              label={t("board")}
+              onPick={shownLine ? null : puzzle.pick}
+              canDrag={shownLine ? () => false : puzzle.canDrag}
+              prompt={isTheirMove || shownLine || view.isShown ? null : describePrompt(text, view)}
+            />
+            {shownLine && (
+              <StepButtons
+                position={shownLine.step}
+                last={shownLine.line.moves.length}
+                onMove={(step) => setShownLine({ ...shownLine, step, isWalked: true })}
+              />
+            )}
+          </>
         }
       />
     </PointerContext>

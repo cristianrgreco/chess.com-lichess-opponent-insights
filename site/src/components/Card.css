@@ -74,6 +74,13 @@
   content: "";
 }
 
+.card .buttons .button--main ~ .button::before {
+  position: absolute;
+  inset: -4px 0 auto;
+  height: 4px;
+  content: "";
+}
+
 .card .advice {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

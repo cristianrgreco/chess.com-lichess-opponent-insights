@@ -40,7 +40,7 @@ export const hasBetterMove = (view) =>
 export const canContinueFrom = ({ attempt, quiz }) =>
   Boolean(attempt?.isGood) &&
   !quiz.isMate &&
-  !attempt.move.san.endsWith("#") &&
+  !new Chess(attempt.move.fen).isGameOver() &&
   (!attempt.isOnLine || quiz.line.length === 1);
 
 export function judgeOnLine({ quiz, step }, { san }) {

@@ -138,6 +138,7 @@ test("shows a line after every button of every key move, in every language", asy
         const [move] = legalMoves(quiz.fen);
         const verdict = await judgeAs(SCORES_FOR_THEM[0], { game, quiz }, move);
         views.push(withAttempt({ ...startPuzzle(quiz), mode: "try" }, move, verdict));
+        if (quiz.top) views.push(withAttempt(views.at(-1), move, { ...verdict, chance: quiz.top - 8 }));
       }
       for (const view of views) {
         await follow({ game, analysis, moment, quiz }, view).catch(({ message }) =>
@@ -160,7 +161,7 @@ test("plays the better move from where the player is, after a good one at any st
       const best = expectedMove(view);
       const [other] = legalMoves(view.fen).filter(({ san }) => san !== best);
       const answer = legalMoves(view.fen).find(({ san }) => san === best);
-      const tried = other && withAttempt(view, other, { ...GOOD, chance: quiz.top - 8 });
+      const tried = other && { ...withAttempt(view, other, { ...GOOD, chance: quiz.top - 8 }), mode: "try" };
       if (tried) {
         const line = bestLineOf(game, analysis, moment, view.step);
         const cards = texts.flatMap((text) => [
@@ -168,8 +169,11 @@ test("plays the better move from where the player is, after a good one at any st
           describePracticeLine(text, game, analysis, { view: tried, moment, line, isLast: false }),
         ]);
         const isRight = hasBetterMove(tried) && line.fen === view.fen && line.moves[0]?.san === best;
+        const isCompared = cards.every(
+          ({ sentences }) => sentences.at(-1).includes(other.san) || /both|обоих/.test(sentences.at(-1)),
+        );
         const gaps = cards.flatMap(wordsOn).filter((words) => typeof words !== "string" || GAPS.test(words));
-        if (!isRight || gaps.length > 0) problems.push([game.id, moment.ply, view.step, ...gaps]);
+        if (!isRight || !isCompared || gaps.length > 0) problems.push([game.id, moment.ply, view.step, ...gaps]);
         if (view.step > 0) later++;
       }
       const onLine = judgeOnLine(view, answer);

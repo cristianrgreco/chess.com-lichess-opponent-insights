@@ -104,7 +104,7 @@ Russian text uses each system's own font, and the widest are about 15% wider tha
 
 ## The card's height
 
-The card is as tall as its text. It used to keep room for two lines, so that its main button stayed in place from one key move to the next, but the user found the empty line wasteful on every card (27 December 2026). Instead, the main button also takes clicks up to 10px above and below itself (`.button--main::before` in `Card.css`), because it moves by one line at most in nearly every step. In the recorded games, a mouse that stays still then hits it every time, and without it misses in two of three steps.
+The card is as tall as its text. It used to keep room for two lines, so that its main button stayed in place from one key move to the next, but the user found the empty line wasteful on every card (27 December 2026). Instead, the main button also takes clicks up to 10px above and below itself (`.button--main::before` in `Card.css`), because it moves by one line at most in nearly every step. A button under it takes the lower half of the gap between them, or a tap just above "Show a better move" opens the next puzzle. In the recorded games, a mouse that stays still then hits it every time, and without it misses in two of three steps.
 
 ## Beside the board
 
@@ -119,7 +119,7 @@ The user found this column cluttered (28 December 2026), so everything under the
 
 ## Phones
 
-The board is above the card, and both rarely fit. Whatever changes the board from further down calls `showBoard` (`useShowBoard.js`), which scrolls no further than it takes to see the whole board: the card's buttons, the key moves, the list of moves, both charts and the replay page's buttons. Give it to anything new that changes the board, or the player presses something and sees nothing happen. Showing the card instead, as on a computer, scrolled the board away, and the better move was then played where nobody saw it. From 360x640 up, that leaves room for all of the text and at least the top of the main button, in both languages. Buttons that stay at the bottom of the screen were tried and covered the text.
+The board is above the card, and both rarely fit. Whatever changes the board from further down calls `showBoard` (`useShowBoard.js`), which scrolls no further than it takes to see the whole board: the card's buttons, the key moves, the list of moves, both charts and the replay page's buttons. Give it to anything new that changes the board, or the player presses something and sees nothing happen. If something appears above the card at the same time, such as the replay page's step buttons, call it from an effect: the browser keeps the card where it was by scrolling, which pushed the board 40px off the top. Showing the card instead, as on a computer, scrolled the board away, and the better move was then played where nobody saw it. From 360x640 up, that leaves room for all of the text and at least the top of the main button, in both languages. Buttons that stay at the bottom of the screen were tried and covered the text.
 
 On a phone held sideways, from 600px wide, the board and the card stand side by side as on a computer, with the board as tall as the screen allows (`GameFrame.css`). A sideways screen too narrow for that shows the card rather than the end of the board (`fitsAboveCard`).
 
@@ -152,6 +152,9 @@ When you add or change a chart, a bar or a symbol, open the same game on both si
 - Don't give a second kind of button a grey fill. "Try it yourself" had one, and it stood out less from the card (1.23:1) than the thin border of "Back to the game" (1.33:1), so the ranks were upside down. In light mode it also looked disabled. The user chose the three ranks in `README.md` on 28 December 2026. The border is `--mute`, about 3:1.
 - Buttons that go back say where to ("Back to 13.Qa4"), and there's only ever one. "Back to the game" is only for the whole game's story, in a game without a turning point: it used to name the key move as well, so pressing it twice went to two places. A key move's card has no button back to the turning point, because the user found "See the turning point" confusing: the game opens on it, and its row in the list goes back to it.
 - Move names in buttons light up their square on hover, like those in sentences.
+- Whatever says that there's a better move has to offer it right there. A puzzle's "Nd2 is good, but there's better" had no way to see it, and the user noticed (29 December 2026).
+- After a player's own try, compare with that try, not with the move from the game: "They were threatening Qxb1+, and 21.Qa5 didn't stop it" says nothing about the Nd2 that they just played, which may well have stopped it. So `describeLine` only keeps a reason that's about the better move itself.
+- A line that plays on ends with another move marked. So the text names the better move rather than saying that it's on the board, and players who prefer less motion get the better move itself (`startLine`), with the step buttons for the rest.
 - A better move has to stand up to the obvious objection. The site shows its line until the captures are over, so it never stops in the middle of an exchange or before a sacrifice pays off, and offers "What if" for the most tempting capture against it (`findObjection`). The user asked for both.
 
 ## Text that changes
@@ -182,6 +185,7 @@ They also refuse `localStorage`, IndexedDB and `navigator.locks`, by throwing. S
 ## Keyboards and screen readers
 
 - **A button that goes away when it's pressed needs `PassingButton`,** such as "Try again" or "Replay more". Otherwise the browser forgets where the keyboard was, and the next Tab starts at the top of the page. It gives the focus to `main` (`useReturnFocus`). If something better takes the button's place, such as a form or an answer, focus that instead (`focusOnArrival`).
+- The card focuses its title when the pressed button goes away (`Card.jsx`). It used to be the first button, and pressing Enter twice then skipped the answer and opened the next puzzle.
 - To disable a button that has the focus, use `aria-disabled` and ignore the press, because `disabled` loses the focus too.
 - Every page calls `usePageTitle`. It sets the tab's title, and `OpenPage` in `App.jsx` says it aloud, because going to another page here loads nothing that a screen reader would notice.
 - On a board, the piece picked with the keyboard is marked, and has to stay visible under the ring of the square that has the focus.

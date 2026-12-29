@@ -100,7 +100,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     countUse("showBetter");
     showBoard();
     reveal();
-    const step = view.mode === "try" ? view.step : 0;
+    const step = (view.mode === "try" ? view : view.tried)?.step ?? 0;
     if (moment) return setView(showLine(view, startLine(bestLineOf(game, analysis, moment, step))));
     askAndShow("showBest", () => askForLine(engine, game, analysis, quiz));
   }
@@ -149,6 +149,10 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     takeBack: puzzle.takeBack,
     startAgain: puzzle.startAgain,
     backToMoment: () => setView(moment ? showMoment(moment) : showMain(game, analysis)),
+    backToYourMove: () => {
+      showBoard();
+      setView(view.tried);
+    },
     backToMain: () => select(null),
     nextInsight: () => {
       countUse("nextInsight");
