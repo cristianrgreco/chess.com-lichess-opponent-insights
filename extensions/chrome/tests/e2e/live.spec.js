@@ -40,7 +40,7 @@ test.describe("@live", () => {
     const panel = page.locator(".ca_lichess");
     await expect(fact(panel, "Rating")).toHaveText(/^\d{3,4}$/, { timeout: 30_000 });
     await expect(fact(panel, "Disconnects")).toHaveText(/^(0|\d+\.\d)%$/);
-    for (const name of ["Openings", "Endings", "Clock"]) {
+    for (const name of ["Openings", "Finishes", "Clock"]) {
       await panel.getByRole("tab", { name }).click();
       await expect(panel.getByText(/^No .+ to show\.$/)).toHaveCount(0);
     }

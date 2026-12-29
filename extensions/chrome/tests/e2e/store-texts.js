@@ -7,7 +7,7 @@ export const STORE_TEXTS = {
     ],
     again: ["Play it again. <em>Better.</em>", "On <u>chessgameinsights.com</u>. Free, with no account."],
     habits: ["Stop losing the <em>same way</em>", "See the habits behind your losses, then replay them."],
-    lichess: ["On <em>Lichess</em>, too", "Their results, openings, endings and clock, one tab each."],
+    lichess: ["On <em>Lichess</em>, too", "Their results, openings, finishes and clock, one tab each."],
   },
   ru: {
     panel: ["Узнайте соперника до <em>первого хода</em>", "Как он играет, рядом с вашей доской, с начала партии."],

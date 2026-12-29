@@ -55,7 +55,7 @@ export default {
       "Opponent Insights, our free Chrome extension, adds a panel beside the board when a game starts on Chess.com or Lichess. It shows how your opponent has been doing, which openings they play, how their games end and where they slow down.",
     extensionNote: "Free, for Chrome on a computer. During a game, it never looks at your position or suggests moves.",
     extensionPicture:
-      "A game on Chess.com with the extension’s panel beside the board, showing the opponent’s results, openings, endings and time per move",
+      "A game on Chess.com with the extension’s panel beside the board, showing the opponent’s results, openings, how their games end and time per move",
     getExtension: "Get the Chrome extension",
     rateExtension: "Rate it in the Chrome Web Store",
     extensionInstalled: "You already have it. A rating helps other players find it.",
