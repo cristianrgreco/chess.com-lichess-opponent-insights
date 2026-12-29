@@ -3,7 +3,7 @@ import { evaluatePosition, NODES } from "@insights/analysis.js";
 import { toMove, toUci } from "@insights/board.js";
 import { winningChance } from "@insights/chances.js";
 import { findTemptingCapture } from "@insights/missed.js";
-import { answerOf, isAboutBetterMove, missesSomething } from "./moments.js";
+import { answerOf, answerPlyOf, isAboutBetterMove, missesSomething } from "./moments.js";
 import { REASONS } from "./reasons.js";
 
 const BEST_MOVES = { plain: 3, middle: 3, strong: 7 };
@@ -33,17 +33,18 @@ export function untilQuiet(moves, least) {
   return moves.slice(0, length);
 }
 
-export function bestLineOf(game, { level }, moment) {
-  const { ply, before, after, reason } = moment;
-  const isInstead = isAboutBetterMove(moment);
-  const start = isInstead ? ply : ply + 1;
-  const moves = untilQuiet(answerOf(moment), Math.max(BEST_MOVES[level], pliesToThePoint(reason)));
+export function bestLineOf(game, { level }, moment, step = 0) {
+  const { before, after, reason } = moment;
+  const start = answerPlyOf(moment);
+  const played = step * 2;
+  const least = Math.max(BEST_MOVES[level] + played, pliesToThePoint(reason));
+  const moves = replay(game.positions[start], untilQuiet(answerOf(moment), least));
   return {
     kind: "best",
-    start,
-    fen: game.positions[start],
-    moves: replay(game.positions[start], moves),
-    chance: isInstead ? before : after,
+    start: start + played,
+    fen: moves[played - 1]?.fen ?? game.positions[start],
+    moves: moves.slice(played),
+    chance: isAboutBetterMove(moment) ? before : after,
     tone: "good",
   };
 }

@@ -100,7 +100,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     countUse("showBetter");
     showBoard();
     reveal();
-    if (moment) return setView(showLine(view, startLine(bestLineOf(game, analysis, moment))));
+    const step = view.mode === "try" ? view.step : 0;
+    if (moment) return setView(showLine(view, startLine(bestLineOf(game, analysis, moment, step))));
     askAndShow("showBest", () => askForLine(engine, game, analysis, quiz));
   }
 

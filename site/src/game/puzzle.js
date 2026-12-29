@@ -6,6 +6,7 @@ import { replay } from "./lines.js";
 
 const GOOD_ENOUGH = 75;
 const CLOSE_ENOUGH = 10;
+const CLEARLY_LESS = 5;
 
 export const startPuzzle = (quiz) => ({
   quiz,
@@ -29,6 +30,12 @@ export function movesFrom(fen, square) {
 export const expectedMove = ({ quiz, step }) => quiz.line[step * 2] ?? quiz.answer ?? null;
 export const isPlayedOut = ({ quiz, step }) => step * 2 + 1 >= quiz.line.length;
 export const isSolved = (view) => Boolean(view.attempt?.isGood) && (!view.attempt.isOnLine || isPlayedOut(view));
+
+export const hasBetterMove = (view) =>
+  Boolean(view.attempt?.isGood) &&
+  view.quiz.top !== undefined &&
+  view.attempt.move.san !== expectedMove(view) &&
+  view.attempt.chance < view.quiz.top - CLEARLY_LESS;
 
 export const canContinueFrom = ({ attempt, quiz }) =>
   Boolean(attempt?.isGood) &&

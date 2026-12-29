@@ -11,7 +11,7 @@ import { PlayerRow } from "@/components/PlayerRow.jsx";
 import { EngineProblem } from "@/components/Problem.jsx";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { focusOnArrival } from "@/focus.js";
-import { continueFrom } from "@/game/lines.js";
+import { bestLineOf, continueFrom } from "@/game/lines.js";
 import { readAgain } from "@/library/background-reading.js";
 import { findPuzzles, lessonOf, RESULTS, SET_SIZE } from "@/library/practice.js";
 import { canContinueFrom, describeLineBoard, describePuzzleBoard, isSolved, startPuzzle } from "@/game/puzzle.js";
@@ -162,7 +162,7 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
   const isDone = isSolved(view) || done.some(({ key }) => key === session.current.key);
   const isLast = number >= total;
   const card = shownLine
-    ? describePracticeLine(text, game, analysis, shownLine.line, isLast)
+    ? describePracticeLine(text, game, analysis, { view, moment, line: shownLine.line, isLast })
     : describePracticeCard(text, game, analysis, {
         view,
         moment,
@@ -182,6 +182,12 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
     showBoard();
   }
 
+  function showBest() {
+    countUse("showBetter");
+    setShownLine(startLine(bestLineOf(game, analysis, moment, view.step)));
+    showBoard();
+  }
+
   const date = new Date(game.playedAt).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" });
   const actions = {
     ...puzzle,
@@ -196,6 +202,11 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
       showBoard();
     },
     showNext,
+    showBest,
+    backToYourMove: () => {
+      setShownLine(null);
+      showBoard();
+    },
     skip: session.skip,
     next: session.next,
   };
