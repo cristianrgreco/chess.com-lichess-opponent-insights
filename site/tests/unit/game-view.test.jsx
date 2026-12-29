@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { Chess } from "chess.js";
 import { analyseGame } from "@insights/analysis.js";
 import { toUci } from "@insights/board.js";
@@ -11,6 +11,7 @@ import { prefersStillness } from "@/motion.js";
 import { countUse } from "@/usage/usage.js";
 import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
+import { tap } from "./support/tap.js";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
 vi.mock("@/engine/browser-engine.js", () => ({ createBrowserEngine: vi.fn() }));
@@ -77,6 +78,46 @@ test("lists the moves when asked, marks the one on the board, and goes to the on
 
   await press("Hide");
   expect(moves()).toEqual([]);
+});
+
+describe("pointing at a move in the text", () => {
+  const lit = () => Array.from(document.querySelectorAll(".move-text--lit"), ({ textContent }) => textContent);
+  const marked = () => document.querySelectorAll(".pointed").length;
+  const pointAt = (move) => fireEvent.pointerEnter(move, { pointerType: "mouse" });
+
+  test("lights up the move and its square, and neither after another move and back, until the mouse moves again", async () => {
+    await open("chesscom-031");
+    pointAt(within(document.querySelector(".card")).getByText("Bxa4"));
+    expect([lit(), marked()]).toEqual([["Bxa4"], 1]);
+
+    fireEvent.keyDown(document.body, { key: "ArrowRight" });
+    fireEvent.keyDown(document.body, { key: "ArrowLeft" });
+
+    expect(heading()).toHaveTextContent("Move 14 decided it");
+    expect([lit(), marked()]).toEqual([[], 0]);
+
+    fireEvent.pointerMove(within(document.querySelector(".card")).getByText("Bxa4"), { pointerType: "mouse" });
+    expect([lit(), marked()]).toEqual([["Bxa4"], 1]);
+  });
+
+  test("brings the board into view after a tap, with the mark still there", async () => {
+    await open("chesscom-031");
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+
+    tap(within(document.querySelector(".card")).getByText("Bxa4"));
+
+    expect([lit(), marked()]).toEqual([["Bxa4"], 1]);
+    expect(scroll.mock.contexts.map(({ className }) => className)).toEqual(["game__board"]);
+  });
+
+  test("lights up the same move in the card and in its row, because the row can be out of view", async () => {
+    await open("chesscom-031");
+    await press(/^13…⁠Nf6/);
+
+    pointAt(within(document.querySelector(".moments")).getByText("Nb5"));
+
+    expect(lit()).toEqual(["Nb5", "Nb5"]);
+  });
 });
 
 test("shows the time that each player spent", async () => {

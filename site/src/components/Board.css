@@ -134,14 +134,7 @@
   left: 0;
   width: 12.5%;
   height: 12.5%;
-}
-
-.pointed::after {
-  position: absolute;
-  inset: 0;
-  border: 3px solid var(--pointed-edge);
-  background: var(--pointed-fill);
-  content: "";
+  background: var(--pointed);
 }
 
 .board__labels {

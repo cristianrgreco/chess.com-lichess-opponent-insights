@@ -214,7 +214,7 @@
 
   .ca_chesscom__floating-card .ca_move {
     text-decoration: none;
-    cursor: auto;
+    pointer-events: none;
   }
 
   .ca_panel .ca_chesscom__floating-card h2 {

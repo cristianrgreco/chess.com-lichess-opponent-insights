@@ -38,8 +38,8 @@ const pointedAt = (props) => {
   const { container } = render(
     <Position fen={PAWN_ON_E4} site="lichess" colours={["#ffffff", "#000000"]} {...props} />,
   );
-  return Array.from(container.querySelectorAll(`[stroke="${POINTED.edge}"]`)).map((square) =>
-    ["x", "y"].map((name) => Math.floor(square.getAttribute(name))),
+  return Array.from(container.querySelectorAll(`[fill="${POINTED}"]`)).map((square) =>
+    ["x", "y"].map((name) => Number(square.getAttribute(name))),
   );
 };
 
@@ -49,6 +49,22 @@ test.each([
 ])("shows the square that the player points at from %s's side", (side, squares) => {
   expect(pointedAt({ side, pointed: "e4" })).toEqual(squares);
   expect(pointedAt({ side })).toEqual([]);
+});
+
+test("draws the pointed-at square over the last move's colour and under the piece", () => {
+  const { container } = render(
+    <Position
+      fen={PAWN_ON_E4}
+      side="white"
+      site="lichess"
+      colours={["#ffffff", "#000000"]}
+      played={PLAYED}
+      pointed="e4"
+    />,
+  );
+  const onE4 = Array.from(container.querySelectorAll('[x="4"][y="4"]'), (part) => part.getAttribute("fill"));
+
+  expect(onE4.slice(-3)).toEqual([ON_LIGHT, POINTED, null]);
 });
 
 test("marks nothing without a last move", () => {

@@ -42,6 +42,18 @@
   cursor: help;
 }
 
+.ca_move--lit {
+  border-radius: 2px;
+  background: var(--lit);
+  box-shadow: 0 0 0 2px var(--lit);
+}
+
+@media (forced-colors: active) {
+  .ca_move--lit {
+    outline: 2px solid Highlight;
+  }
+}
+
 .ca_panel .ca_postgame .ca_button {
   grid-area: button;
   display: flex;

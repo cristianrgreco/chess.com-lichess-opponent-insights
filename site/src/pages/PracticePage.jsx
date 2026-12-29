@@ -225,7 +225,7 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
       : describePuzzleBoard(view);
 
   return (
-    <PointerContext value={setPointed}>
+    <PointerContext value={{ point: setPointed, pointed, showBoard }}>
       <GameFrame
         story={
           <>
@@ -255,7 +255,7 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
               game={game}
               chance={chance}
               clocks={{ yours: game.moves[moment.ply - 2]?.clock }}
-              pointed={pointed}
+              pointed={pointed?.square}
               label={t("board")}
               onPick={shownLine ? null : puzzle.pick}
               canDrag={shownLine ? () => false : puzzle.canDrag}

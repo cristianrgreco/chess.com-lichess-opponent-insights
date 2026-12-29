@@ -1,10 +1,13 @@
 import { useEffect } from "react";
+import { POINTED_IN_TEXT } from "@/board/colours.js";
+import { pointingAt } from "@/board/pointing.js";
 import { usePointer } from "@/hooks/usePointer.js";
 import { findMoves } from "@/text/find-moves.js";
 import "./MoveText.css";
 
 export function MoveText({ children }) {
-  const point = usePointer();
+  const pointer = usePointer();
+  const point = pointer?.point;
 
   useEffect(() => () => point?.(null), [point, children]);
 
@@ -13,10 +16,9 @@ export function MoveText({ children }) {
     square ? (
       <span
         key={i}
-        className="move-text"
-        onPointerEnter={() => point(square)}
-        onPointerLeave={() => point(null)}
-        onPointerCancel={() => point(null)}
+        className={`move-text ${pointer.pointed?.text === text ? "move-text--lit" : ""}`.trim()}
+        style={{ "--lit": POINTED_IN_TEXT }}
+        {...pointingAt({ square, text }, point, pointer.showBoard)}
       >
         {text}
       </span>
