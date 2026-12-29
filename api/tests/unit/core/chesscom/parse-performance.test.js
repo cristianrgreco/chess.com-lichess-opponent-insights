@@ -1,4 +1,5 @@
 import { parsePerformance } from "@/core/chesscom/parse-performance.js";
+import { createGame } from "../../../support/chesscom.js";
 import { readJsonFixture } from "../../../support/fixtures.js";
 
 const blitz = {
@@ -22,7 +23,8 @@ describe("ratings", () => {
   });
 
   test("should parse ratings from a real response", () => {
-    expect(parsePerformance(readJsonFixture("chesscom/stats.json").chess_blitz, [])).toMatchObject({
+    const archived = { firstMonth: "2024-08", gamesInBothColours: [] };
+    expect(parsePerformance(readJsonFixture("chesscom/stats.json").chess_blitz, [], archived)).toMatchObject({
       lowestRating: 1003,
       highestRating: 1346,
       highestRatingDateTime: "2024-09-12T20:06:53.000Z",
@@ -50,6 +52,45 @@ describe("ratings", () => {
     });
     expect(parsePerformance({ ...blitz, last, best: { ...best, rating: 400 } }, [])).toMatchObject({
       highestRating: 400,
+    });
+  });
+
+  describe("far above the current one", () => {
+    const performance = { ...blitz, last: { ...blitz.last, rating: 1246 }, record: { win: 6, loss: 5, draw: 1 } };
+    const archivedGames = ({ rated, untilBest, firstMonth = "2024-08", casual = 0 }) => ({
+      firstMonth,
+      gamesInBothColours: [
+        ...Array.from({ length: rated }, (_, i) =>
+          createGame({ endTime: blitz.best.date + (i < untilBest ? -i : i) * 600 }),
+        ),
+        ...Array.from({ length: casual }, () => createGame({ rated: false, endTime: 1 })),
+      ],
+    });
+    const peak = (archived, chesscom = performance) =>
+      parsePerformance(chesscom, [], archivedGames(archived)).highestRating;
+
+    test("should have no highest rating from the player's first month, unless every game was read", () => {
+      const archived = { rated: 11, untilBest: 11, firstMonth: "2024-09" };
+
+      expect(peak(archived)).toBeNull();
+      expect(peak(archived, blitz)).toBe(1346);
+      expect(peak({ ...archived, rated: 12 })).toBe(1346);
+      expect(peak({ ...archived, rated: 12, untilBest: 10 })).toBeNull();
+    });
+
+    test("should have no highest rating from their first ten rated games at that speed", () => {
+      expect(peak({ rated: 12, untilBest: 10 })).toBeNull();
+      expect(peak({ rated: 12, untilBest: 10, casual: 5 })).toBeNull();
+      expect(peak({ rated: 12, untilBest: 11 })).toBe(1346);
+    });
+
+    test("should keep it when there are older rated games, or may be", () => {
+      expect(peak({ rated: 11, untilBest: 10, casual: 5 })).toBe(1346);
+      expect(peak({ rated: 12, untilBest: 10 }, { ...performance, record: undefined })).toBe(1346);
+    });
+
+    test("should keep one that's less than 100 above", () => {
+      expect(peak({ rated: 12, untilBest: 1 }, { ...performance, last: { ...blitz.last, rating: 1247 } })).toBe(1346);
     });
   });
 

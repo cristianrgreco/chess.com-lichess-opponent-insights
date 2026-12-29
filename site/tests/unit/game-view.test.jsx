@@ -7,11 +7,17 @@ import { createGame } from "@insights/game.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
 import { GameView } from "@/pages/game/GameView.jsx";
+import { prefersStillness } from "@/motion.js";
+import { countUse } from "@/usage/usage.js";
 import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
 vi.mock("@/engine/browser-engine.js", () => ({ createBrowserEngine: vi.fn() }));
+
+vi.mock("@/motion.js", () => ({ prefersStillness: vi.fn(() => false) }));
+
+vi.mock("@/usage/usage.js", async (original) => ({ ...(await original()), countUse: vi.fn() }));
 
 const onTryAgain = vi.fn();
 const heading = () => document.querySelector(".card h2");
@@ -88,6 +94,74 @@ test("has no empty card when a game has no key moves", async () => {
   expect(document.querySelector(".moments__list")).toBeEmptyDOMElement();
 });
 
+describe("after a good move that isn't the best", () => {
+  const SLIGHTLY_LOSING = -170;
+  const say = async (fen) => ({ ...(await sayItIsLosing(fen)), cp: SLIGHTLY_LOSING });
+  let evaluate;
+
+  beforeEach(async () => {
+    countUse.mockClear();
+    evaluate = vi.fn(say);
+    await open("chesscom-034", { evaluate });
+    for (const name of ["Try it yourself", /^f3\b/, /^d2\b/]) await press(name);
+    expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
+  });
+
+  test("shows the better one from there, and goes back to the player's own without counting another try", async () => {
+    await press("Show a better move");
+    expect(heading()).toHaveTextContent("21.Rb7 is better");
+    await press(/^Back to.*Nd2$/);
+
+    expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
+    expect(countUse.mock.calls.filter(([use]) => use === "startTry")).toHaveLength(1);
+  });
+
+  test("takes the keyboard to the card's title on the way back, not to the way back from there", async () => {
+    await press("Show a better move");
+    const back = screen.getByRole("button", { name: /^Back to.*Nd2$/ });
+    back.focus();
+    await act(async () => fireEvent.click(back));
+
+    expect(screen.getByRole("button", { name: /^Back to.*Qa5$/ })).toBeVisible();
+    expect(heading()).toHaveFocus();
+  });
+
+  test("stays on the player's own when the answer to an earlier question arrives", async () => {
+    const answer = Promise.withResolvers();
+    evaluate.mockImplementation(async (fen) => {
+      await answer.promise;
+      return say(fen);
+    });
+    await press(/^See what follows/);
+    await press("Show a better move");
+    await press(/^Back to.*Nd2$/);
+
+    await act(async () => answer.resolve());
+
+    expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
+  });
+
+  test("stops on the better move when the player prefers less motion", async () => {
+    prefersStillness.mockReturnValue(true);
+    vi.useFakeTimers();
+    await press("Show a better move");
+
+    for (let second = 0; second < 5; second++) await act(() => vi.advanceTimersByTimeAsync(1000));
+
+    expect(screen.getByRole("button", { name: "Next move" })).toHaveAttribute("aria-disabled", "false");
+    vi.useRealTimers();
+    prefersStillness.mockReturnValue(false);
+  });
+
+  test("still offers it after what follows the player's own", async () => {
+    await press(/^See what follows/);
+    expect(heading()).toHaveTextContent("After 21.Nd2");
+
+    await press("Show a better move");
+    expect(heading()).toHaveTextContent("21.Rb7 is better");
+  });
+});
+
 describe("when only a part of the game was explained", () => {
   const note = () => document.querySelector(".moments__note");
 
@@ -123,7 +197,7 @@ describe("when Stockfish can't be downloaded for the move that the player asks a
 
   test.each([
     ["Show a better move", { id: "chesscom-047" }, "40.Rf8+"],
-    ["See what comes next", { id: "chesscom-031", first: ["Try it yourself", /^a4\b/, /^c2\b/] }, "14.Qxc2"],
+    [/^See what follows/, { id: "chesscom-031", first: ["Try it yourself", /^a4\b/, /^c2\b/] }, "14.Qxc2"],
     [/^What if/, { id: "chesscom-054", first: ["Show a better move"] }, /^What if 52…/],
   ])("says so after %s, and asks again", async (button, steps, expected) => {
     await failAfter(button, steps);
@@ -160,6 +234,32 @@ describe("when Stockfish can't be downloaded for the move that the player asks a
 
     expect(heading()).toHaveTextContent(before);
   });
+});
+
+test("a card's puzzle can be solved when only a knight gives mate", async () => {
+  createBrowserEngine.mockReturnValue({ evaluate: vi.fn(), stop: vi.fn() });
+  const moves = "a3 f6 a4 Kf7 e4 Kg6 h3 h6 h4 Kh7 e5 e6 exf6 Bb4 f7 Ba5 b4 Qg5 hxg5 Bxb4 gxh6 g6 Nf3 d6";
+  const game = createGame({
+    ...recordedGame("lichess-149"),
+    side: "white",
+    timeControl: null,
+    moves: moves.split(" "),
+  });
+  const analysis = await analyseGame(game, { evaluate: sayItIsLosing }, { startsWithHook: true });
+  expect(analysis.hook).toMatchObject({ kind: "missedMate", played: "hxg5" });
+
+  renderInEnglish(<GameView game={game} analysis={analysis} line={null} isFromCard />);
+  expect(heading()).toHaveTextContent("Find the mate");
+  expect(screen.getByRole("button", { name: "Show me" })).toBeVisible();
+  await press(/^f7\b/);
+  await press(/^f8\b/);
+
+  expect(heading()).toHaveTextContent("Checkmate");
+
+  await press(/^Back to/);
+  await press("Find the mate");
+  await press("Show me");
+  expect(document.querySelector(".card")).toHaveTextContent("f8=N#");
 });
 
 test("offers no better move when the opponent's last move stalemated a losing player", async () => {

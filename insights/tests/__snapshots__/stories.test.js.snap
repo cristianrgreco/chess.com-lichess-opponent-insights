@@ -42,7 +42,7 @@ exports[`chesscom-004 > tells the expected story 1`] = `
 "won by resignation: comeback, plain
 headline: comeback 9
 card: whatWon
-accuracy: 86 and 57
+accuracy: 85 and 57
   you 8.Be2 38>20 better
 * they 15…Bc3+ 16>85 pieceMovedIntoDanger"
 `;
@@ -171,7 +171,7 @@ exports[`chesscom-023 > tells the expected story 1`] = `
 "won by resignation: punishedMistake, plain
 headline: inControl 14
 card: whatWon
-accuracy: 92 and 75
+accuracy: 91 and 75
 * they 14.b3 50>79 better"
 `;
 
@@ -190,7 +190,7 @@ exports[`chesscom-030 > tells the expected story 1`] = `
 "lost by resignation: lostEarly, plain
 decided, headline: harderFrom 7
 card: resignedWithTime
-accuracy: 71 and 87
+accuracy: 71 and 88
 * you 7…Nf6 30>11 fork"
 `;
 
@@ -221,11 +221,11 @@ exports[`chesscom-034 > tells the expected story 1`] = `
 "lost by resignation: thrownAway, middle
 decided, headline: aheadThenLost 5 21
 card: resignedWithTime
-accuracy: 52 and 74
+accuracy: 52 and 73
   they 15…c5 55>72 better
   they 16…Na4 69>91 losesMaterial
   you 17.Bc3 91>66 missesMaterial
-  they 17…Rab8 66>81 betterDefence
+  they 17…Rab8 66>81 better
   you 18.Rfb1 81>64 better
 * you 21.Qa5 73>10 ignoredThreat"
 `;
@@ -273,7 +273,7 @@ accuracy: 71 and 73
   they 32.Rh6 11>59 missesPiece
   you 32…Nf5 59>22 ignoredMaterialThreat
   they 41.g7 22>50 gainsTime
-  you 61…a3 50>8 promotion"
+  you 61…a3 50>8 ignoredMaterialThreat"
 `;
 
 exports[`chesscom-046 > tells the expected story 1`] = `
@@ -282,8 +282,8 @@ headline: losingButTheyRanOut
 card: theyMissedPiece
 accuracy: 82 and 87
   you 9.Qc3 51>23 better
-  they 29…Ng4 49>73 betterDefence
-  you 41.Re1 88>64 betterDefence
+  they 29…Ng4 49>73 better
+  you 41.Re1 88>64 better
   you 42.Qc3 76>43 lostAdvantage
   you 54.Kc2 61>44 missesMaterial
   you 58.Kd3 47>16 better"
@@ -308,7 +308,7 @@ card: couldWin
 accuracy: 72 and 72
   you 11.Bg5 60>17 better
   they 11…Nxe4 17>33 better
-  they 16…O-O-O 28>72 betterDefence
+  they 16…O-O-O 28>72 better
   you 17.Bd5 72>37 better
   you 18.c4 45>29 better
   you 22.b4 41>15 better
@@ -330,7 +330,7 @@ exports[`chesscom-054 > tells the expected story 1`] = `
 decided, headline: decidedOn 52
 card: whereTurned
 accuracy: 83 and 86
-  you 21.Rd1 42>14 pieceMovedIntoDanger
+  you 21.Rd1 42>14 losesMaterial
   they 21…Ne2+ 14>34 missesMaterial
   they 29…e5+ 25>43 lostAdvantage
   you 31.Bc6 46>26 losesMaterial
@@ -369,7 +369,7 @@ exports[`chesscom-071 > tells the expected story 1`] = `
 "lost by resignation: lostEarly, middle
 decided, headline: decidedOn 8
 card: resignedWithTime
-accuracy: 53 and 84
+accuracy: 53 and 85
   you 6.Qe2 56>35 better
   they 6…Nd5 35>46 better
 * you 8.Nc3 43>9 pieceMovedIntoDanger"
@@ -463,7 +463,7 @@ accuracy: 98 and 97"
 `;
 
 exports[`chesscom-097 > tells the expected story 1`] = `
-"drew by other: evenDraw, strong
+"drew by insufficient: evenDraw, strong
 headline: drawTheyWereBetter
 card: longThink
 accuracy: 92 and 94
@@ -475,19 +475,19 @@ exports[`chesscom-099 > tells the expected story 1`] = `
 "lost by resignation: outplayed, strong
 headline: outplayed
 card: missedPiece
-accuracy: 75 and 83
+accuracy: 75 and 85
   they 4.f3 47>56 missesMaterial
   you 4…Nf6 56>46 ignoredMaterialThreat
   they 6.d5 37>49 missesMaterial
   you 8…d4 43>29 better
-  you 11…Qa5+ 18>9 betterDefence"
+  you 11…Qa5+ 18>9 better"
 `;
 
 exports[`chesscom-104 > tells the expected story 1`] = `
 "drew by agreement: tooShort, strong
 headline: none
 card: none
-accuracy: 88 and 94"
+accuracy: 89 and 94"
 `;
 
 exports[`chesscom-106 > tells the expected story 1`] = `
@@ -520,7 +520,7 @@ accuracy: 57 and 82
   you 36.h5+ 89>82 better
   you 44.Rxh6 79>50 lostAdvantage
   they 44…Rf7 50>86 better
-* you 48.f7 92>9 promotion"
+* you 48.f7 92>9 ignoredMaterialThreat"
 `;
 
 exports[`lichess-108 > tells the expected story 1`] = `
@@ -582,7 +582,7 @@ headline: resignedEven
 card: whereTurned
 accuracy: 69 and 72
   they 13.f4 41>61 better
-  you 15…gxf4 64>22 betterDefence
+  you 15…gxf4 64>22 better
   they 16.dxe6 22>38 better
   you 16…Bxe6 38>25 wrongRecapture
   they 17.Rxf4 25>60 lostAdvantage"
@@ -631,8 +631,8 @@ headline: outOfTimeAhead
 card: missedMate
 accuracy: 83 and 79
   you 9…Nd7 59>46 gainsTime
-  they 11.Qe4 48>58 betterDefence
-  they 13.Qc2 56>69 betterDefence
+  they 11.Qe4 48>58 better
+  they 13.Qc2 56>69 better
   they 18.Rd1 63>88 fork
   you 19…Qd7 87>60 missesMaterial
   they 20.Be3 60>84 gainsTime"

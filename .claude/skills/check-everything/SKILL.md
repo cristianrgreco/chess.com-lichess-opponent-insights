@@ -34,7 +34,15 @@ Read every text in `site/src/text`, `_locales` and the store, in both languages,
 
 This needs no browser, so another agent can do it at the same time. So can the website and the extension. Tell each to try its fixes, and to give the state and the size for everything that it reports.
 
-## 4. Report once
+## 4. Ask someone who wasn't there
+
+On 29 December 2026, a strong player saw at once what our own full check had missed. These found more of the same kind, because each compares with something other than our own idea of it:
+
+- **Readers who know nothing.** Give new agents only the pictures, with no code and no explanation, and ask what each chart says and what's going on in the game. Ask one as a beginner, one as a strong player and one as someone who's new to the website. Where two of them read something wrong, it's the picture's fault.
+- **The sites' own numbers.** Take about 100 public games that Lichess has analysed, and compare its chances, blunders, endings and times with ours. Compare the panels' openings, peaks and streaks with what the profile shows. Look at each difference: most of what was wrong was in the rare endings, such as a draw by repetition or a loss on time.
+- **Someone who's been here for weeks.** Give the list several hundred games, 30 or more new ones since the last visit, a tab left open overnight, and a set of puzzles finished yesterday. The usual pictures only show a first visit.
+
+## 5. Report once
 
 - Leave out what the user has already decided. It's in the `CLAUDE.md` files, in the pull requests, and in your memory.
 - Check each finding yourself before it goes on the list, on the current `origin/main`. Drop those that a player would never notice.

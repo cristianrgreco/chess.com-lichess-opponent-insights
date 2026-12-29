@@ -29,7 +29,7 @@ async function withStore(mode, run) {
   }
 }
 
-const ANALYSIS_VERSION = 7;
+const ANALYSIS_VERSION = 8;
 const ANSWERS_VERSION = 3;
 const LIST_VERSION = 2;
 const HASH_SIZE = 2 ** 32;
@@ -39,12 +39,18 @@ const hashOf = (words) =>
       Array.from(String(word)).reduce((sum, letter) => (sum * 31 + letter.charCodeAt()) % HASH_SIZE, hash),
     7,
   );
-const nameOf = ({ site, id, side, result, ending, moves }) =>
-  [site, id, side, hashOf([result, ending, ...moves.map(({ uci }) => uci)]).toString(36)].join("/");
+export const gameKeyOf = ({ site, id, side }) => [site, id, side].join("/");
+const nameOf = ({ result, ending, moves, ...game }) =>
+  [gameKeyOf(game), hashOf([result, ending, ...moves.map(({ uci }) => uci)]).toString(36)].join("/");
 export const keyOf = (game) => `${ANALYSIS_VERSION}/${nameOf(game)}`;
 
 const put = (key, value) => withStore("readwrite", (store) => toPromise(store.put(value, key)));
 const get = (key) => withStore("readonly", (store) => toPromise(store.get(key)));
+const update = (key, change) =>
+  withStore("readwrite", async (store) => {
+    const saved = await toPromise(store.get(key));
+    return toPromise(store.put(change(saved), key));
+  });
 
 const storyKeyOf = (game) => `story/${keyOf(game)}`;
 export const saveAnalysis = (game, analysis) =>
@@ -61,15 +67,11 @@ const answersKeyOf = (game) => `answers/${ANSWERS_VERSION}/${nameOf(game)}`;
 export const readAnswers = (game) => get(answersKeyOf(game));
 export async function saveAnswers(game, answers) {
   if (Object.keys(answers).length === 0) return;
-  const key = answersKeyOf(game);
-  await withStore("readwrite", async (store) => {
-    const saved = await toPromise(store.get(key));
-    return toPromise(store.put({ ...saved, ...answers }, key));
-  });
+  await update(answersKeyOf(game), (saved) => ({ ...saved, ...answers }));
 }
 
 const listKeyOf = (site, username) => `games/${LIST_VERSION}/${site}/${username.toLowerCase()}`;
-export const saveList = (site, username, list) => put(listKeyOf(site, username), list);
+export const updateList = (site, username, change) => update(listKeyOf(site, username), change);
 export const readList = (site, username) => get(listKeyOf(site, username));
 
 const PLAYERS = "players";
@@ -84,24 +86,23 @@ export const savePractised = (practised) => lasting.saveJson(PRACTISED, practise
 const VIEWED = "viewed";
 const FINISHED = "finished";
 const MOST_MARKED = 2000;
-const markKeyOf = ({ site, id, side }) => [site, id, side].join("/");
 const readMarks = (name) => lasting.readJson(name, []);
 function keepLatest(name, entry, isSame) {
   lasting.saveJson(name, [entry, ...readMarks(name).filter((other) => !isSame(other))].slice(0, MOST_MARKED));
 }
-export const saveViewed = (game) => keepLatest(VIEWED, markKeyOf(game), (key) => key === markKeyOf(game));
-export const saveFinished = (game) => keepLatest(FINISHED, markKeyOf(game), (key) => key === markKeyOf(game));
+export const saveViewed = (game) => keepLatest(VIEWED, gameKeyOf(game), (key) => key === gameKeyOf(game));
+export const saveFinished = (game) => keepLatest(FINISHED, gameKeyOf(game), (key) => key === gameKeyOf(game));
 
 const LEARNED = "learned";
-export const readLearned = (game) => new Map(readMarks(LEARNED)).get(markKeyOf(game)) ?? [];
+export const readLearned = (game) => new Map(readMarks(LEARNED)).get(gameKeyOf(game)) ?? [];
 export const saveLearned = (game, insights) =>
-  keepLatest(LEARNED, [markKeyOf(game), insights], ([key]) => key === markKeyOf(game));
+  keepLatest(LEARNED, [gameKeyOf(game), insights], ([key]) => key === gameKeyOf(game));
 
 export function findMarks(games) {
   const [viewed, finished] = [VIEWED, FINISHED].map((name) => new Set(readMarks(name)));
   return new Map(
     games.flatMap((game) => {
-      const key = markKeyOf(game);
+      const key = gameKeyOf(game);
       if (finished.has(key)) return [[game, FINISHED]];
       return viewed.has(key) ? [[game, VIEWED]] : [];
     }),

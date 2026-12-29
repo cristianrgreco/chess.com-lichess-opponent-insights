@@ -78,4 +78,5 @@ Build it once they agree. If what you built differs from the page, say so.
 
 - The scenes run in Playwright's Chromium with recorded games and lookups, so nothing is sent and no game is needed. On the real sites, other things can be in the way, such as Chess.com's ads: see `check-real-sites`.
 - To let the user click through it themselves, use `try-website-in-brave` or `try-extension-in-brave`.
+- Playwright's browser doesn't show Windows' high-contrast mode, so before and after look the same. Take those pictures in the installed Chrome: see "Styles" in `site/CLAUDE.md`.
 - To compare something else, such as the social previews, add it to `playwright.config.mjs` as a place rather than writing a page by hand.

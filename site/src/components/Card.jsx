@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Arrow } from "@/components/Arrow.jsx";
 import { Mark } from "@/components/Board.jsx";
 import { MoveText } from "@/components/MoveText.jsx";
+import { isFromKeyboard, isSecondPress, notePointer } from "@/double-press.js";
 import { useText } from "@/hooks/useText.js";
 import "./Card.css";
 
@@ -16,21 +17,28 @@ export function Card({
   buttons,
   link = null,
   actions,
+  onPress,
   children,
 }) {
   const { t } = useText();
-  const [isFromKeyboard, setIsFromKeyboard] = useState(false);
-  const row = useRef(null);
+  const [isKeyboardUsed, setIsKeyboardUsed] = useState(false);
   const title = useRef(null);
   useEffect(() => {
     if (takesFocus) title.current.focus({ preventScroll: true });
   }, [takesFocus]);
 
-  const [firstAction] = buttons.map(({ action }) => action);
+  const offered = [...buttons, link].map((button) => button?.action).join(" ");
 
   useEffect(() => {
-    if (isFromKeyboard && document.activeElement === document.body) row.current?.querySelector("button")?.focus();
-  }, [isFromKeyboard, firstAction]);
+    if (isKeyboardUsed && document.activeElement === document.body) title.current.focus({ preventScroll: true });
+  }, [isKeyboardUsed, offered]);
+
+  function press(event, action) {
+    if (isSecondPress(event)) return;
+    setIsKeyboardUsed(isFromKeyboard(event));
+    onPress();
+    actions[action]();
+  }
 
   return (
     <section className="card">
@@ -52,16 +60,13 @@ export function Card({
         </p>
       </div>
       {(buttons.length > 0 || link) && (
-        <div className="buttons" ref={row}>
+        <div className="buttons" onPointerDown={notePointer}>
           {buttons.map(({ action, label, isMain, isOnward }) => (
             <button
               key={action}
               type="button"
               className={`button ${isMain ? "button--main" : ""}`}
-              onClick={(event) => {
-                setIsFromKeyboard(event.detail === 0);
-                actions[action]();
-              }}
+              onClick={(event) => press(event, action)}
             >
               <span>
                 <MoveText>{label}</MoveText>
@@ -70,7 +75,12 @@ export function Card({
             </button>
           ))}
           {link && (
-            <button type="button" className="button button--back" onClick={actions[link.action]}>
+            <button
+              key={link.action}
+              type="button"
+              className="button button--back"
+              onClick={(event) => press(event, link.action)}
+            >
               <Arrow isBack />
               <span>
                 <MoveText>{link.label}</MoveText>

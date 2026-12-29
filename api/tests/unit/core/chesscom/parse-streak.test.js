@@ -13,11 +13,11 @@ const streakOf = (results, { gamesBeforeGap = Infinity, lastPlayed = NEWEST } = 
   parseStreak({ gamesInBothColours: newestFirst(...results), gamesBeforeGap }, "opponent", lastPlayed);
 
 test.each([
-  [["win", "win", "resigned", "win"], { currentWinningStreak: 2, currentLosingStreak: 0, tilt: false }],
-  [["resigned", "checkmated", "abandoned", "agreed"], { currentWinningStreak: 0, currentLosingStreak: 3, tilt: true }],
-  [["stalemate", "win"], { currentWinningStreak: 0, currentLosingStreak: 0, tilt: false }],
+  [["win", "win", "resigned", "win"], { currentWinningStreak: 2, currentLosingStreak: 0 }],
+  [["resigned", "checkmated", "abandoned", "agreed"], { currentWinningStreak: 0, currentLosingStreak: 3 }],
+  [["stalemate", "win"], { currentWinningStreak: 0, currentLosingStreak: 0 }],
 ])("should count how many of the newest games in both colours ended the same: %j", (results, streak) => {
-  expect(streakOf(results)).toEqual(streak);
+  expect(streakOf(results)).toEqual({ ...streak, tilt: false });
 });
 
 test("should not know the streak when it reaches a missing month", () => {

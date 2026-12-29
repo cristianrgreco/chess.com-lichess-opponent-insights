@@ -56,7 +56,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const [learned, setLearned] = useState(() => new Set(readLearned(game)));
   const { moments, chances } = analysis;
   const view = isStillThere(chosenView, moments) ? chosenView : openingView(game, analysis, { isFromCard, focus });
-  const { ask, failure } = useAsking(chosenView);
+  const { ask, forget, failure } = useAsking(chosenView);
   const { boardArea, card: cardArea, showBoard, showBoardOrCard } = useShowBoard();
   const next = useNextGame(game);
 
@@ -100,7 +100,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     countUse("showBetter");
     showBoard();
     reveal();
-    if (moment) return setView(showLine(view, startLine(bestLineOf(game, analysis, moment))));
+    const step = (view.mode === "try" ? view : view.tried)?.step ?? 0;
+    if (moment) return setView(showLine(view, startLine(bestLineOf(game, analysis, moment, step))));
     askAndShow("showBest", () => askForLine(engine, game, analysis, quiz));
   }
 
@@ -148,6 +149,10 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     takeBack: puzzle.takeBack,
     startAgain: puzzle.startAgain,
     backToMoment: () => setView(moment ? showMoment(moment) : showMain(game, analysis)),
+    backToYourMove: () => {
+      showBoard();
+      setView(view.tried);
+    },
     backToMain: () => select(null),
     nextInsight: () => {
       countUse("nextInsight");
@@ -212,7 +217,12 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
             </div>
             <h1>{headline}</h1>
             <div className="game__card" ref={cardArea}>
-              <Card {...card} isAboutChances={view.mode === "game" && !isPlain(analysis)} actions={actions}>
+              <Card
+                {...card}
+                isAboutChances={view.mode === "game" && !isPlain(analysis)}
+                actions={actions}
+                onPress={forget}
+              >
                 {isExplaining && view.selected === null && (
                   <section className="advice">
                     <h3>{text.t("nextTime")}</h3>
