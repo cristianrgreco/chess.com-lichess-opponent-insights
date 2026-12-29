@@ -89,7 +89,7 @@ On Lichess, one request gets all 64. If they come slowly, 40 are enough once 5 s
 Both streaks are `null` when the newest games may be missing, or when the streak could be longer than the games show:
 
 - **On Chess.com:** when it built its answer for the newest month over 10 seconds earlier, when its ratings show a later game than its months do, or when the streak reaches a month that can't be fetched, or one that wasn't read because there were enough games. It keeps an answer for half an hour or longer, so there's usually no streak for a player who was looked up shortly before, by anyone.
-- **On Lichess:** when the games since the streak began can't be fetched, or don't have the player's last game yet. Correspondence games have no streak, because players have several of those on at once.
+- **On Lichess:** when the games since the streak began can't be fetched, or don't have the player's last game yet, or when the streak hasn't ended within 30 games at this speed, casual ones included. Correspondence games have no streak, because players have several of those on at once.
 
 ### Errors
 
