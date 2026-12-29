@@ -82,7 +82,7 @@ describe("pointing at a move in the text", () => {
   const marked = () => document.querySelectorAll(".pointed").length;
   const pointAt = (move) => fireEvent.pointerEnter(move, { pointerType: "mouse" });
 
-  test("lights up the move and its square, and neither after another move and back", async () => {
+  test("lights up the move and its square, and neither after another move and back, until the mouse moves again", async () => {
     await open("chesscom-031");
     pointAt(within(document.querySelector(".card")).getByText("Bxa4"));
     expect([lit(), marked()]).toEqual([["Bxa4"], 1]);
@@ -92,6 +92,9 @@ describe("pointing at a move in the text", () => {
 
     expect(heading()).toHaveTextContent("Move 14 decided it");
     expect([lit(), marked()]).toEqual([[], 0]);
+
+    fireEvent.pointerMove(within(document.querySelector(".card")).getByText("Bxa4"), { pointerType: "mouse" });
+    expect([lit(), marked()]).toEqual([["Bxa4"], 1]);
   });
 
   test("brings the board into view after a tap, with the mark still there", async () => {

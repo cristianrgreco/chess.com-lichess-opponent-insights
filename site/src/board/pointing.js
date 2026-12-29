@@ -9,7 +9,7 @@ export function pointingAt(move, setPointed, onTap) {
     onPointerEnter: () => setPointed(unlessKept(move)),
     onPointerLeave: () => setPointed(unlessKept(null)),
     onPointerMove: ({ pointerType }) => {
-      if (pointerType === "mouse") setPointed((current) => (current?.isKept ? move : current));
+      if (pointerType === "mouse") setPointed((current) => (current && !current.isKept ? current : move));
     },
     onPointerDown: ({ currentTarget: text, pointerType }) => {
       const isKept = LIFTED_AFTER_A_TAP.includes(pointerType);
