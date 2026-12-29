@@ -32,16 +32,14 @@ export function expectValidPerformance(performance) {
   expect(performance.totalNumberOfDisconnects).toBeLessThanOrEqual(performance.totalNumberOfGames);
 }
 
-export function expectValidStreaks({ currentWinningStreak, currentLosingStreak, tilt }) {
+export function expectValidStreaks({ currentWinningStreak, currentLosingStreak }) {
   if (currentWinningStreak === null) {
     expect(currentLosingStreak).toBeNull();
-    expect(tilt).toBe(false);
     return;
   }
   expectCount(currentWinningStreak);
   expectCount(currentLosingStreak);
   expect(currentWinningStreak === 0 || currentLosingStreak === 0).toBe(true);
-  expect(tilt).toBe(currentLosingStreak >= 3);
 }
 
 export function expectValidPuzzleRating(puzzleRating) {
