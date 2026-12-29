@@ -13,7 +13,8 @@ Read what's been decided about the part that changed, and leave out the rest: "L
 Then use it. A scene of the `show-before-after` skill is a Playwright test that gets to any state in seconds, so it can also press Tab, read the accessibility tree, measure and resize, and print what it finds with `console.log`. If you were given a folder with scenes, copy them to your scratch folder and start from those. Run them there with `--quick`: each run deletes the pictures of the last one, so copy the ones that you need. It also builds both sides again. For many tries, build and serve yours once with `buildVersion` and `serveWebsite` from `build-version.mjs`, and run Playwright with the skill's `playwright.config.mjs` and `--timeout 20000`, because it waits 90 seconds for a wrong selector otherwise.
 
 - Trying a colour: set `element.style`, because the website's security policy blocks `addStyleTag`.
-- High-contrast mode: `page.emulateMedia({ forcedColors: "active" })`.
+- High-contrast mode: `page.emulateMedia({ forcedColors: "active" })`. Compare it with `origin/main`: a border survives there, but a background or a shadow doesn't, so a change from one to the other can make a sign disappear.
+- `openGame` doesn't reload a game that's already open, because only the part after `#` would change. Go to `about:blank` first.
 - Colour blindness and touch, through `page.context().newCDPSession(page)`: `Emulation.setEmulatedVisionDeficiency` with `{ type: "deuteranopia" }`, and `Input.dispatchTouchEvent`. Playwright's `tap()` is too quick to show what a finger does.
 
 ## What to ask
@@ -29,6 +30,7 @@ Then use it. A scene of the `show-before-after` skill is a Playwright test that 
 **While it's used**
 
 - Does it move while someone is reading or about to press it? Does the page scroll to what just changed, and to nothing else? If a press scrolls it, try it with reduced motion on too, and log what the click lands on: an instant scroll on `pointerup` moved the page before the click arrived, which then pressed something else.
+- Point at or open something, change the page with the keyboard, move the mouse away and come back. Is anything still lit or open?
 - Does the player see that something happened after each press, and is there a way back?
 - What does it look like while it loads, with nothing to show, with one of something, after a failure, and when they come back?
 - Is it right with Black? Until 29 December 2026, the graph and the bar beside the board painted the player's part white with either colour, so Black looked lost when winning. Black's games were in the pictures that were checked, and nobody asked.
