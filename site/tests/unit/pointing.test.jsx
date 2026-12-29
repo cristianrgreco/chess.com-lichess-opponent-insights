@@ -1,93 +1,143 @@
+import { useState } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { pointingAt } from "@/board/pointing.js";
 import { tap, touchAndLift } from "./support/tap.js";
 
-const point = vi.fn();
 const onTap = vi.fn();
-const move = () => screen.getByText("Bg5+");
-const lastPointedAt = () => point.mock.lastCall?.[0];
+const onSet = vi.fn();
+const inText = () => screen.getByText("Bg5+");
+const inButton = () => screen.getByText("14…d6");
+const elsewhere = () => screen.getByText("elsewhere");
+const marked = () => screen.getByRole("status").textContent;
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  render(
+function Moves() {
+  const [pointed, setPointed] = useState(null);
+  const point = (next) => {
+    onSet();
+    setPointed(next);
+  };
+  return (
     <>
-      <p {...pointingAt("g5", point, onTap)}>Bg5+</p>
+      <p {...pointingAt({ square: "g5", text: "Bg5+" }, point, onTap)}>Bg5+</p>
       <button type="button">
-        <span {...pointingAt("d6", point, onTap)}>14…d6</span>
+        <span {...pointingAt({ square: "d6", text: "14…d6" }, point, onTap)}>14…d6</span>
       </button>
       <i>elsewhere</i>
-    </>,
+      <output>{pointed?.square}</output>
+    </>
   );
+}
+
+beforeEach(() => {
+  render(<Moves />);
 });
 
 test.each(["mouse", "pen"])("marks the square for as long as a %s is over the move", (pointerType) => {
-  fireEvent.pointerEnter(move(), { pointerType });
-  expect(lastPointedAt()).toEqual("g5");
+  fireEvent.pointerEnter(inText(), { pointerType });
+  expect(marked()).toEqual("g5");
 
-  fireEvent.pointerLeave(move(), { pointerType });
-  expect(lastPointedAt()).toBeNull();
+  fireEvent.pointerLeave(inText(), { pointerType });
+  expect(marked()).toEqual("");
 });
 
-test.each(["touch", "pen"])(
-  "keeps the mark after a tap with a %s, until the screen is touched again",
-  (pointerType) => {
-    tap(move(), pointerType);
-    expect(lastPointedAt()).toEqual("g5");
+test("goes out when the mouse leaves after a click", () => {
+  touchAndLift(inText(), "mouse");
 
-    tap(screen.getByText("14…d6"), pointerType);
-    expect(lastPointedAt()).toEqual("d6");
+  expect(marked()).toEqual("");
+});
 
-    tap(screen.getByText("elsewhere"), pointerType);
-    expect(lastPointedAt()).toBeNull();
-  },
-);
+describe.each(["touch", "pen"])("after a tap with a %s", (pointerType) => {
+  test("keeps the mark until the screen is touched again", () => {
+    tap(inText(), pointerType);
+    expect(marked()).toEqual("g5");
+
+    tap(inButton(), pointerType);
+    expect(marked()).toEqual("d6");
+
+    tap(elsewhere(), pointerType);
+    expect(marked()).toEqual("");
+  });
+
+  test("keeps the mark when Chromium makes up a mouse, because the page moved under a still pointer", () => {
+    tap(inText(), pointerType);
+    for (const move of [inText(), inButton()]) {
+      fireEvent.pointerEnter(move, { pointerType: "mouse" });
+      fireEvent.pointerLeave(move, { pointerType: "mouse" });
+    }
+
+    expect(marked()).toEqual("g5");
+  });
+
+  test("follows a mouse again once it really moves", () => {
+    tap(inText(), pointerType);
+    fireEvent.pointerEnter(inButton(), { pointerType: "mouse" });
+    fireEvent.pointerMove(inButton(), { pointerType: "mouse" });
+    expect(marked()).toEqual("d6");
+
+    fireEvent.pointerLeave(inButton(), { pointerType: "mouse" });
+    expect(marked()).toEqual("");
+  });
+
+  test("leaves no listener behind", () => {
+    tap(inText(), pointerType);
+    tap(inText(), pointerType);
+    onSet.mockClear();
+
+    tap(elsewhere(), pointerType);
+    tap(elsewhere(), pointerType);
+
+    expect(onSet).toHaveBeenCalledOnce();
+  });
+});
+
+test("keeps the second move's mark when two fingers are lifted", () => {
+  for (const step of ["pointerDown", "pointerLeave"]) {
+    for (const move of [inText(), inButton()]) fireEvent[step](move, { pointerType: "touch" });
+  }
+
+  expect(marked()).toEqual("d6");
+});
 
 test("marks nothing when the finger was only scrolling", () => {
-  fireEvent.pointerEnter(move(), { pointerType: "touch" });
-  fireEvent.pointerDown(move(), { pointerType: "touch" });
-  fireEvent.pointerCancel(move(), { pointerType: "touch" });
+  fireEvent.pointerEnter(inText(), { pointerType: "touch" });
+  fireEvent.pointerDown(inText(), { pointerType: "touch" });
+  fireEvent.pointerCancel(inText(), { pointerType: "touch" });
+  fireEvent.pointerLeave(inText(), { pointerType: "touch" });
 
-  expect(lastPointedAt()).toBeNull();
+  expect(marked()).toEqual("");
 });
 
-test("goes out as usual after a mouse has pointed at a move that was tapped before", () => {
-  touchAndLift(move());
-  fireEvent.pointerEnter(move(), { pointerType: "mouse" });
-  fireEvent.pointerLeave(move(), { pointerType: "mouse" });
+describe("what a tap does besides", () => {
+  test("waits for the click, so that a scroll can't move something else under it", () => {
+    touchAndLift(inText(), "touch");
+    expect(onTap).not.toHaveBeenCalled();
 
-  expect(lastPointedAt()).toBeNull();
-});
+    fireEvent.click(inText());
+    expect(onTap).toHaveBeenCalledOnce();
+  });
 
-test("only acts on a tap once the click has arrived, so that a scroll can't move something else under it", () => {
-  touchAndLift(move());
-  expect(onTap).not.toHaveBeenCalled();
+  test("doesn't happen for a mouse's click, because its pointer stays where it is when the page scrolls", () => {
+    tap(inText(), "mouse");
 
-  fireEvent.click(move());
-  expect(onTap).toHaveBeenCalledOnce();
-});
+    expect(onTap).not.toHaveBeenCalled();
+  });
 
-test("does nothing with a mouse's click, because its pointer stays where it is when the page scrolls", () => {
-  fireEvent.pointerDown(move(), { pointerType: "mouse" });
-  fireEvent.click(move());
+  test("doesn't happen for a click elsewhere, after a finger that was only scrolling", () => {
+    fireEvent.pointerDown(inText(), { pointerType: "touch" });
+    fireEvent.pointerCancel(inText(), { pointerType: "touch" });
+    fireEvent.click(elsewhere());
+    fireEvent.click(inText());
 
-  expect(onTap).not.toHaveBeenCalled();
-});
+    expect(onTap).not.toHaveBeenCalled();
+  });
 
-test("does nothing with a click elsewhere, after a finger that was only scrolling", () => {
-  fireEvent.pointerDown(move(), { pointerType: "touch" });
-  fireEvent.pointerCancel(move(), { pointerType: "touch" });
-  fireEvent.click(screen.getByText("elsewhere"));
-  fireEvent.click(move());
+  test("is left to the button that a move is in", () => {
+    tap(inButton());
 
-  expect(onTap).not.toHaveBeenCalled();
-});
+    expect(onTap).not.toHaveBeenCalled();
+  });
 
-test("leaves the click to the button that a move is in", () => {
-  tap(screen.getByText("14…d6"));
-
-  expect(onTap).not.toHaveBeenCalled();
-});
-
-test("has no click handler of its own, which screen readers would announce as something to press", () => {
-  expect(pointingAt("g5", point, onTap)).not.toHaveProperty("onClick");
+  test("needs no click handler on the move, which screen readers would announce as something to press", () => {
+    expect(pointingAt({ square: "g5", text: "Bg5+" }, onSet, onTap)).not.toHaveProperty("onClick");
+  });
 });

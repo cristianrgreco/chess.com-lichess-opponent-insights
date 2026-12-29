@@ -9,7 +9,7 @@ export default function MoveText({ children, pointed, onPoint }) {
         key={i}
         className={`ca_move ${pointed?.text === text ? "ca_move--lit" : ""}`.trim()}
         style={{ "--lit": POINTED_IN_TEXT }}
-        {...pointingAt(square, (pointedAt) => onPoint(pointedAt && { square, text }))}
+        {...pointingAt({ square, text }, onPoint)}
       >
         {text}
       </span>

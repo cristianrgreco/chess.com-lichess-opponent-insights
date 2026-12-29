@@ -18,7 +18,7 @@ export function MoveText({ children }) {
         key={i}
         className={`move-text ${pointer.pointed?.text === text ? "move-text--lit" : ""}`.trim()}
         style={{ "--lit": POINTED_IN_TEXT }}
-        {...pointingAt(square, (pointed) => point(pointed && { square, text }), pointer.showBoard)}
+        {...pointingAt({ square, text }, point, pointer.showBoard)}
       >
         {text}
       </span>

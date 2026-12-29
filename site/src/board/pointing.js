@@ -1,25 +1,24 @@
 const LIFTED_AFTER_A_TAP = ["touch", "pen"];
 const ONCE = { capture: true, once: true };
 
-let tapped = null;
+const unlessKept = (next) => (current) => (current?.isKept ? current : next);
 
-export function pointingAt(square, point, onTap) {
-  const show = () => point(square);
-  const hide = () => point(null);
+export function pointingAt(move, setPointed, onTap) {
+  const clear = () => setPointed(null);
   return {
-    onPointerEnter: () => {
-      tapped = null;
-      show();
+    onPointerEnter: () => setPointed(unlessKept(move)),
+    onPointerLeave: () => setPointed(unlessKept(null)),
+    onPointerMove: ({ pointerType }) => {
+      if (pointerType === "mouse") setPointed((current) => (current?.isKept ? move : current));
     },
-    onPointerDown: ({ currentTarget: move, pointerType }) => {
-      show();
-      if (!LIFTED_AFTER_A_TAP.includes(pointerType)) return;
-      tapped = move;
-      document.addEventListener("pointerdown", hide, ONCE);
-      if (!onTap || move.closest("button")) return;
-      document.addEventListener("click", ({ target }) => move.contains(target) && onTap(), ONCE);
+    onPointerDown: ({ currentTarget: text, pointerType }) => {
+      const isKept = LIFTED_AFTER_A_TAP.includes(pointerType);
+      setPointed({ ...move, isKept });
+      if (!isKept) return;
+      document.addEventListener("pointerdown", clear, ONCE);
+      if (!onTap || text.closest("button")) return;
+      document.addEventListener("click", ({ target }) => text.contains(target) && onTap(), ONCE);
     },
-    onPointerLeave: ({ currentTarget }) => tapped !== currentTarget && hide(),
-    onPointerCancel: hide,
+    onPointerCancel: clear,
   };
 }
