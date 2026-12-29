@@ -1,10 +1,10 @@
 import { prepareStockfish } from "@/engine/stockfish-files.js";
 import { readInBackground, startBatch, stopReading } from "@/library/background-reading.js";
 import { isConnectionFast } from "@/library/connection.js";
-import { hasOlder, joinLists, leastReadPlayer, shownGames, withOlderSaved } from "@/library/lists.js";
+import { hasOlder, joinLists, lateGames, leastReadPlayer, mayBeLate, shownGames, withOlderSaved } from "@/library/lists.js";
 import { FRESH_MS, problemOf, readGames } from "@/library/sites.js";
 import { emptyLibrary, getLibrary, updateLibrary } from "@/library/store.js";
-import { gameKeyOf, keyOf, readAnalysis, readList, updateList } from "@/storage/saved.js";
+import { gameKeyOf, keyOf, readAnalysis, readHanded, readList, updateHanded, updateList } from "@/storage/saved.js";
 import { countUse, reportPlayer, reportProblem } from "@/usage/usage.js";
 
 const PAGE = 30;
@@ -31,15 +31,38 @@ const isMissing = ([site]) => !getLibrary().lists[site]?.games;
 
 async function showSaved(players) {
   const missing = players.filter(isMissing);
-  const lists = await Promise.all(missing.map(async ([site, username]) => [site, await readList(site, username)]));
-  const saved = lists.filter(([, list]) => list);
-  const stories = await readStories(saved.flatMap(([, { games }]) => games));
+  const saved = await Promise.all(
+    missing.map(async ([site, username]) => {
+      const [list, handed = []] = await Promise.all([readList(site, username), readHanded(site, username)]);
+      return [site, { ...list, handed }];
+    }),
+  );
+  const stories = await readStories(saved.flatMap(([, { games = [], handed }]) => [...games, ...handed]));
   if (!isOpen(players)) return;
+  const { lists } = getLibrary();
+  const found = saved
+    .filter(isMissing)
+    .map(([site, list]) => [site, { ...list, handed: addHanded(list.handed, lists[site]?.handed) }]);
   updateLibrary({
-    lists: { ...getLibrary().lists, ...Object.fromEntries(saved.filter(isMissing)) },
+    lists: { ...lists, ...Object.fromEntries(found) },
     stories: withStories(stories),
     areStoriesReady: true,
   });
+}
+
+const addHanded = (known = [], added = []) => [
+  ...added,
+  ...known.filter((game) => mayBeLate(game) && !added.some((other) => gameKeyOf(other) === gameKeyOf(game))),
+];
+
+export function handOver(game) {
+  const { players, lists } = getLibrary();
+  const { site } = game;
+  const name = game.players.you.name?.toLowerCase();
+  const isListed = players.some((player) => nameOf(player) === `${site}/${name}`);
+  if (site !== "chesscom" || !isListed || !game.playedAt || !mayBeLate(game)) return;
+  updateLibrary({ lists: withList(site, { handed: addHanded(lists[site]?.handed, [game]) }) });
+  updateHanded(site, name, (saved) => addHanded(saved, [game]));
 }
 
 async function addGames([site, username], found, join) {
@@ -50,6 +73,7 @@ async function addGames([site, username], found, join) {
   updateLibrary({ lists: withList(site, { games, next, since, problem: null }), stories: withStories(stories) });
   readInBackground();
   await updateList(site, username, (saved) => shorten(withOlderSaved({ games, next, since }, saved)));
+  await updateHanded(site, username, (handed) => lateGames({ games, handed }));
 }
 
 const shorten = (list) =>

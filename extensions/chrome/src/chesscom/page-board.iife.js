@@ -24,8 +24,14 @@ function announce() {
   });
 }
 
+function readEnd({ Date: day, EndDate, EndTime }) {
+  if (!EndTime) return EndDate ? null : Date.now();
+  return Date.parse(`${(EndDate ?? day).replaceAll(".", "/")} ${EndTime}`) || null;
+}
+
 function describe(game) {
-  const { White, Black, WhiteElo, BlackElo, FEN, EndDate } = game.getHeaders();
+  const headers = game.getHeaders();
+  const { White, Black, WhiteElo, BlackElo, FEN, EndDate } = headers;
   if (White === NO_NAME || Black === NO_NAME) return null;
 
   const timeControl = game.timeControl.get();
@@ -40,7 +46,7 @@ function describe(game) {
     isFlipped: game.getOptions().flipped,
     gameType: isStandard && timeControl ? game.timeControl.getType() : null,
     finished: isFinished
-      ? { result, timeControl, line: game.getLine(0).map(({ san, time }) => ({ san, time })) }
+      ? { result, playedAt: readEnd(headers), timeControl, line: game.getLine(0).map(({ san, time }) => ({ san, time })) }
       : null,
   };
 }

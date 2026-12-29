@@ -70,7 +70,7 @@ export function GamesPage() {
       ))}
       {isFirstTime && <GamesOutline />}
       {players.length > 0 && !isChecking && games.length === 0 && problems.length === 0 && <p>{t("noGames")}</p>}
-      {games.length > 0 && <GameList library={library} />}
+      {games.length > 0 && !isFirstTime && <GameList library={library} />}
     </div>
   );
 }
@@ -169,6 +169,7 @@ function GameList({ library }) {
           />
         )}
       </div>
+      {library.isLate && <p className="games__late">{t("lateGames")}</p>}
       {shown.length === 0 && <p>{t("noMatches")}</p>}
       {chosen.sort === "lessons" ? (
         <Rows games={shown} storyOf={storyOf} marks={marks} statusOf={statusOf} />

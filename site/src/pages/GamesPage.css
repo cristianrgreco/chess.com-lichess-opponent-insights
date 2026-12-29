@@ -33,6 +33,10 @@
   margin-top: 18px;
 }
 
+.games__late {
+  font-size: var(--font-size-detail);
+}
+
 .games__group {
   display: flex;
   flex-direction: column;
