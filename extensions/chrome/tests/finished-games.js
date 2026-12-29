@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { Chess } from "chess.js";
 
 const FILE = path.join(import.meta.dirname, "e2e", "data", "finished-games.json");
 const LICHESS_STATUS = { checkmate: "mate", resignation: "resign", time: "outoftime", stalemate: "stalemate" };
@@ -39,6 +40,15 @@ const formatClock = (seconds) =>
     ? `0:${seconds.toFixed(1).padStart(4, "0")}`
     : `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
+export function toChesscomLine(moves, clocks = []) {
+  const chess = new Chess();
+  return moves.split(" ").map((san, ply) => {
+    const { from, to } = chess.move(san);
+    const clock = clocks[ply];
+    return { from, to, san, ...(clock !== undefined && { time: Math.round(clock * 10) }) };
+  });
+}
+
 export function toChesscomBoard({ side, moves, clocks, ratings, timeControl, ...game }) {
   const you = { name: "MyUser", rating: ratings.you };
   const opponent = { name: "OpponentName", rating: ratings.opponent };
@@ -49,7 +59,7 @@ export function toChesscomBoard({ side, moves, clocks, ratings, timeControl, ...
     headers: { WhiteElo: `${white.rating}`, BlackElo: `${black.rating}` },
     timeControl: { baseTime: timeControl.initial * 1000, increment: timeControl.increment * 1000 },
     result: { white: "1-0", black: "0-1" }[winnerOf({ side, ...game })] ?? "1/2-1/2",
-    line: moves.split(" ").map((san, ply) => ({ san, time: Math.round(clocks[ply] * 10) })),
+    line: toChesscomLine(moves, clocks),
     isFlipped: side === "black",
   };
 }
