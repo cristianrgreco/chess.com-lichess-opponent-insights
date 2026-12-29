@@ -191,7 +191,6 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
 
   function showBest() {
     countUse("showBetter");
-    forget();
     setShownLine(startLine(bestLineOf(game, analysis, moment, view.step)));
   }
 
@@ -232,7 +231,7 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
             <h1>{t("practice")}</h1>
             <Progress done={done} total={total} number={number} />
             <div className="game__card" ref={cardArea}>
-              <Card {...card} actions={actions} takesFocus={!isFirst}>
+              <Card {...card} actions={actions} onPress={forget} takesFocus={!isFirst}>
                 {isDone && (
                   <section className="advice">
                     <h3>{t("nextTime")}</h3>

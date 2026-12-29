@@ -98,7 +98,6 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
 
   function showBest() {
     countUse("showBetter");
-    forget();
     showBoard();
     reveal();
     const step = (view.mode === "try" ? view : view.tried)?.step ?? 0;
@@ -218,7 +217,12 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
             </div>
             <h1>{headline}</h1>
             <div className="game__card" ref={cardArea}>
-              <Card {...card} isAboutChances={view.mode === "game" && !isPlain(analysis)} actions={actions}>
+              <Card
+                {...card}
+                isAboutChances={view.mode === "game" && !isPlain(analysis)}
+                actions={actions}
+                onPress={forget}
+              >
                 {isExplaining && view.selected === null && (
                   <section className="advice">
                     <h3>{text.t("nextTime")}</h3>
