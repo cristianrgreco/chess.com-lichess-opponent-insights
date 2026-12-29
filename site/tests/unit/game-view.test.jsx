@@ -7,11 +7,14 @@ import { createGame } from "@insights/game.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
 import { GameView } from "@/pages/game/GameView.jsx";
+import { countUse } from "@/usage/usage.js";
 import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
 vi.mock("@/engine/browser-engine.js", () => ({ createBrowserEngine: vi.fn() }));
+
+vi.mock("@/usage/usage.js", async (original) => ({ ...(await original()), countUse: vi.fn() }));
 
 const onTryAgain = vi.fn();
 const heading = () => document.querySelector(".card h2");
@@ -88,6 +91,36 @@ test("has no empty card when a game has no key moves", async () => {
   expect(document.querySelector(".moments__list")).toBeEmptyDOMElement();
 });
 
+describe("after a good move that isn't the best", () => {
+  const SLIGHTLY_LOSING = -170;
+
+  beforeEach(async () => {
+    countUse.mockClear();
+    await open("chesscom-034", {
+      evaluate: async (fen) => ({ ...(await sayItIsLosing(fen)), cp: SLIGHTLY_LOSING }),
+    });
+    for (const name of ["Try it yourself", /^f3\b/, /^d2\b/]) await press(name);
+    expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
+  });
+
+  test("shows the better one from there, and goes back to the player's own without counting another try", async () => {
+    await press("Show a better move");
+    expect(heading()).toHaveTextContent("21.Rb7 is better");
+    await press(/^Back to.*Nd2$/);
+
+    expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
+    expect(countUse.mock.calls.filter(([use]) => use === "startTry")).toHaveLength(1);
+  });
+
+  test("still offers it after what follows the player's own", async () => {
+    await press(/^See what follows/);
+    expect(heading()).toHaveTextContent("After 21.Nd2");
+
+    await press("Show a better move");
+    expect(heading()).toHaveTextContent("21.Rb7 is better");
+  });
+});
+
 describe("when only a part of the game was explained", () => {
   const note = () => document.querySelector(".moments__note");
 
@@ -123,7 +156,7 @@ describe("when Stockfish can't be downloaded for the move that the player asks a
 
   test.each([
     ["Show a better move", { id: "chesscom-047" }, "40.Rf8+"],
-    ["See what comes next", { id: "chesscom-031", first: ["Try it yourself", /^a4\b/, /^c2\b/] }, "14.Qxc2"],
+    [/^See what follows/, { id: "chesscom-031", first: ["Try it yourself", /^a4\b/, /^c2\b/] }, "14.Qxc2"],
     [/^What if/, { id: "chesscom-054", first: ["Show a better move"] }, /^What if 52…/],
   ])("says so after %s, and asks again", async (button, steps, expected) => {
     await failAfter(button, steps);

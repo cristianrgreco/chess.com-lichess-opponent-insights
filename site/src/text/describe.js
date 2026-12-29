@@ -63,7 +63,7 @@ export function describeHeadline(text, game, { story, level, moments }) {
 
 const kindToTell = ({ mine, reason: { kind } }) => (!mine && REASONS[kind].isOnlyForYou ? "better" : kind);
 
-export function describeReason(text, game, moment, level, { isRevealed = false } = {}) {
+export function describeReason(text, game, moment, level, { isRevealed = false, isAboutBest = false } = {}) {
   const { ply, mine, reason } = moment;
   const kind = kindToTell(moment);
   const { t, has, language } = text;
@@ -90,7 +90,10 @@ export function describeReason(text, game, moment, level, { isRevealed = false }
   const plainKey = `${mine ? "plain" : "plainTheir"}_${kind}${suffix}`;
   const teaser = `${mine ? "tease" : "teaseTheir"}_${kind}${suffix}`;
   const isHidden = !isRevealed && !isFound(game, moment) && has(teaser);
-  return t(isPlain(level) && has(plainKey) ? plainKey : isHidden ? teaser : `${owner}_${kind}${suffix}`, params);
+  const gain = `gains_${kind}`;
+  if (isPlain(level) && has(plainKey)) return t(plainKey, params);
+  if (isAboutBest && has(gain)) return t(gain, params);
+  return t(isHidden ? teaser : `${owner}_${kind}${suffix}`, params);
 }
 
 export function describeMoment(text, game, { level, hook }, moment, { isRevealed = false } = {}) {
