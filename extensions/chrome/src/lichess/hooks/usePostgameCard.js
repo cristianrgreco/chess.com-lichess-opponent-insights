@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { otherSide, SHORTEST_GAME } from "@insights/board.js";
 import { fetchFinishedLichessGame, getLichessGameId, isLichessGameOver } from "@/lichess/finished-game.js";
 import { createLinkCard } from "@/postgame/create-link-card.js";
-import { canRequestCards, requestCard } from "@/postgame/request-card.js";
+import { requestCard } from "@/postgame/request-card.js";
 
 const READING = { isReading: true };
 
@@ -30,7 +30,7 @@ export default function usePostgameCard({ opponentColour, isSignedOut, hasFinish
 
   useEffect(() => {
     if (isOver) return undefined;
-    const check = () => isLichessGameOver(document) && canRequestCards() && setIsOver(true);
+    const check = () => isLichessGameOver(document) && setIsOver(true);
     check();
     const observer = new MutationObserver(check);
     observer.observe(document.body, { childList: true, subtree: true });

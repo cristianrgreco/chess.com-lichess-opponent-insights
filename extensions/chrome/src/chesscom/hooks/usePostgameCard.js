@@ -6,7 +6,8 @@ import {
   numberFinishedGame,
   readFinishedChesscomGame,
 } from "@/chesscom/finished-game.js";
-import { canRequestCards, requestCard, stopAnalysis } from "@/postgame/request-card.js";
+import { createCardAfterAnUpdate } from "@/postgame/create-link-card.js";
+import { requestCard, stopAnalysis } from "@/postgame/request-card.js";
 
 const SETTLING_MS = 500;
 const READING = { isReading: true };
@@ -27,14 +28,13 @@ export default function usePostgameCard() {
     }
 
     async function readGame(id) {
-      if (!canRequestCards()) return;
       const game = readFinishedChesscomGame(document, finished);
       if (!game) {
         console.log("No postgame card, because this doesn't look like a game of yours");
         return;
       }
       const show = (latest) => shownId === id && setCard(latest);
-      show(await requestCard(game, () => show(READING)));
+      show((await requestCard(game, () => show(READING))) ?? (await createCardAfterAnUpdate(game)));
     }
 
     function check() {

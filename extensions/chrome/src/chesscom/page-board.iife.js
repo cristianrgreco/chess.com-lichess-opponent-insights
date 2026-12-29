@@ -40,7 +40,7 @@ function describe(game) {
     isFlipped: game.getOptions().flipped,
     gameType: isStandard && timeControl ? game.timeControl.getType() : null,
     finished: isFinished
-      ? { result, timeControl, line: game.getLine(0).map(({ san, time }) => ({ san, time })) }
+      ? { result, timeControl, line: game.getLine(0).map(({ from, to, san, time }) => ({ from, to, san, time })) }
       : null,
   };
 }

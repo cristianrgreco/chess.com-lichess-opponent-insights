@@ -27,7 +27,7 @@ export function readFinishedChesscomGame(document, { id, game }) {
   if (!board?.finished || !board.isYourGame || identify(board) !== game) return null;
 
   const { you, opponent } = board;
-  const { result: score, ...played } = board.finished;
+  const { result: score, isCheckmate, ...played } = board.finished;
   const winner = WINNERS[score];
   const result = !winner ? "drew" : winner === you.side ? "won" : "lost";
   const finalClock = readFinalClock(document, played);
@@ -36,7 +36,7 @@ export function readFinishedChesscomGame(document, { id, game }) {
     id,
     side: you.side,
     result,
-    ending: readEnding(document, { result, lastMove: played.moves.at(-1) ?? "", finalClock }),
+    ending: readEnding(document, { result, isCheckmate, finalClock }),
     players: { you: withoutSide(you), opponent: withoutSide(opponent) },
     ...played,
     finalClock,
@@ -60,10 +60,10 @@ function readFinalClock(document, { moves, clocks = [] }) {
   return seconds <= clocks.at(-2) + CLOCK_ROUNDING_SECONDS ? seconds : null;
 }
 
-function readEnding(document, { result, lastMove, finalClock }) {
+function readEnding(document, { result, isCheckmate, finalClock }) {
   const reason = document.querySelector(".game-over-modal-subtitle-text")?.getAttribute("href")?.split("#")[1];
   if (reason) return ENDINGS[reason] ?? "other";
-  if (lastMove.endsWith("#")) return "checkmate";
+  if (isCheckmate) return "checkmate";
   if (result === "drew" || finalClock === null) return "other";
   return finalClock === 0 ? "time" : "resignation";
 }

@@ -1,44 +1,15 @@
 import { createGame } from "./game.js";
+import { ALPHABET, BASE, CLOCK_SEPARATOR, FILES, NEVER, TENTHS } from "./pack-game.js";
 
-const FILES = "abcdefgh";
-const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-const PROMOTION = ".";
-const CLOCK_SEPARATOR = ".";
-const NEVER = "no";
-const TENTHS = 10;
-const BASE = 36;
+export { encodeGame } from "./pack-game.js";
+
 const MOVE = /([\w-])([\w-])(?:\.([nbrq]))?/g;
 
-const toTenths = (seconds) => Math.round(seconds * TENTHS).toString(BASE);
 const fromTenths = (text) => parseInt(text, BASE) / TENTHS;
-const encodeSquare = (square) => ALPHABET[FILES.indexOf(square[0]) + (Number(square[1]) - 1) * 8];
 const decodeSquare = (letter) => {
   const index = ALPHABET.indexOf(letter);
   return `${FILES[index % 8]}${Math.floor(index / 8) + 1}`;
 };
-const encodeMove = (uci) =>
-  encodeSquare(uci.slice(0, 2)) + encodeSquare(uci.slice(2, 4)) + (uci[4] ? PROMOTION + uci[4] : "");
-
-export function encodeGame({ site, side, result, ending, speed, players, timeControl, mayBerserk, finalClock, moves }) {
-  const clocks = moves.map(({ clock }) => clock);
-  const hasClocks = clocks.every((clock) => clock !== null);
-  return new URLSearchParams({
-    side,
-    result,
-    ending,
-    ...(speed === "daily" && { speed }),
-    you: players.you.name ?? "",
-    them: players.opponent.name ?? "",
-    ratings: [players.you.rating, players.opponent.rating].map((rating) => rating ?? "").join("-"),
-    moves: moves.map(({ uci }) => encodeMove(uci)).join(""),
-    ...(timeControl && { time: `${timeControl.initial}+${timeControl.increment}` }),
-    ...(site === "lichess" && mayBerserk === false && { berserk: NEVER }),
-    ...(finalClock !== null && { last: toTenths(finalClock) }),
-    ...(hasClocks && {
-      clocks: clocks.map(toTenths).join(CLOCK_SEPARATOR),
-    }),
-  }).toString();
-}
 
 export function decodeGame({ site, id, hash }) {
   const params = new URLSearchParams(hash.replace(/^#/, ""));
