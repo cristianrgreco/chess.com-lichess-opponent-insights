@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
@@ -40,6 +40,51 @@ test("offers another try, beside the next position, when Stockfish can't be down
   await press("Try again");
 
   expect(heading()).toHaveTextContent("14.Qxc2");
+});
+
+describe("after a good move that isn't the best", () => {
+  const SLIGHTLY_LOSING = -170;
+  const heading = () => document.querySelector(".card h2");
+  const button = (name) => within(document.querySelector(".card")).getByRole("button", { name });
+  const press = (name) => act(async () => fireEvent.click(button(name)));
+
+  beforeEach(async () => {
+    const evaluate = async (fen) => ({ ...(await sayItIsLosing(fen)), cp: SLIGHTLY_LOSING });
+    createBrowserEngine.mockReturnValue({ evaluate, stop: vi.fn() });
+    const { game, analysis } = await analyseRecorded("chesscom-034");
+    useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
+    renderInEnglish(<PracticePage />);
+    for (const square of [/^f3\b/, /^d2\b/]) {
+      const found = await screen.findByRole("button", { name: square });
+      await act(async () => fireEvent.click(found));
+    }
+    expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
+  });
+
+  test("plays the better one, and goes back to the player's own", async () => {
+    await press("Show a better move");
+    expect(heading()).toHaveTextContent("21.Rb7");
+    expect(document.querySelector(".card")).toHaveTextContent("That gives you 73%.");
+
+    await press(/^Back to/);
+    expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
+  });
+
+  test("still offers it once the player has seen what comes next", async () => {
+    await press("See what comes next");
+    expect(heading()).toHaveTextContent("21.Nd2");
+
+    await press("Show a better move");
+    expect(heading()).toHaveTextContent("21.Rb7");
+  });
+
+  test("keeps the keyboard on the card when the pressed button goes away", async () => {
+    for (const name of ["See what comes next", "Show a better move", /^Back to/]) {
+      button(name).focus();
+      await press(name);
+      expect(button("See how you did"), String(name)).toHaveFocus();
+    }
+  });
 });
 
 test("says whose turn it is on the board, until the answer is on it", async () => {

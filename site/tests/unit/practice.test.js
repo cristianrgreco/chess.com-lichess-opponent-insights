@@ -100,6 +100,22 @@ test.each([
   expect(card.buttons.map(({ action }) => action)).toEqual(expected);
 });
 
+test.each([
+  ["a good move that isn't the best", 8, "worksNearly", ["next", "showBest", "showNext"]],
+  ["a move that's nearly as good", 3, "works", ["next", "showNext"]],
+])("after %s, offers what's still to see", (_, less, heading, expected) => {
+  const text = createText("en");
+  for (const { game, analysis, moment, quiz } of puzzles) {
+    const { san, after } = new Chess(quiz.fen).moves({ verbose: true }).find((move) => move.san !== quiz.answer);
+    const attempt = { move: { san, fen: after }, status: "judged", isGood: true, chance: quiz.top - less, reply: null };
+    const view = { ...startPuzzle(quiz), attempt };
+    const card = describePracticeCard(text, game, analysis, { view, moment, isDone: true, canContinue: true });
+
+    expect(card.heading).toEqual(text.t(heading, { move: san }));
+    expect(card.buttons.map(({ action }) => action)).toEqual(expected);
+  }
+});
+
 test("shows the answer on the board, and the opponent's last move until then", () => {
   for (const { game, moment, quiz } of puzzles) {
     const view = startPuzzle(quiz);

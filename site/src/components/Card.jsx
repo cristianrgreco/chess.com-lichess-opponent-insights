@@ -26,11 +26,16 @@ export function Card({
     if (takesFocus) title.current.focus({ preventScroll: true });
   }, [takesFocus]);
 
-  const [firstAction] = buttons.map(({ action }) => action);
+  const offered = [...buttons, link].map((button) => button?.action).join(" ");
 
   useEffect(() => {
     if (isFromKeyboard && document.activeElement === document.body) row.current?.querySelector("button")?.focus();
-  }, [isFromKeyboard, firstAction]);
+  }, [isFromKeyboard, offered]);
+
+  function press(event, action) {
+    setIsFromKeyboard(event.detail === 0);
+    actions[action]();
+  }
 
   return (
     <section className="card">
@@ -58,10 +63,7 @@ export function Card({
               key={action}
               type="button"
               className={`button ${isMain ? "button--main" : ""}`}
-              onClick={(event) => {
-                setIsFromKeyboard(event.detail === 0);
-                actions[action]();
-              }}
+              onClick={(event) => press(event, action)}
             >
               <span>
                 <MoveText>{label}</MoveText>
@@ -70,7 +72,7 @@ export function Card({
             </button>
           ))}
           {link && (
-            <button type="button" className="button button--back" onClick={actions[link.action]}>
+            <button type="button" className="button button--back" onClick={(event) => press(event, link.action)}>
               <Arrow isBack />
               <span>
                 <MoveText>{link.label}</MoveText>
