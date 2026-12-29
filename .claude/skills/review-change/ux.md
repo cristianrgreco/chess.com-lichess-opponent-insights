@@ -10,8 +10,9 @@ You're in a git worktree of your own. Run `git fetch`, then `git switch --detach
 
 Read what's been decided about the part that changed, and leave out the rest: "Look" in `site/README.md`, and in `site/CLAUDE.md` "Phones", "What players know from the sites", "The board and its buttons", "Keyboards and screen readers" and "Styles". For the extension, read "The panels during a game", "Text" and "The card after a game" in `extensions/chrome/CLAUDE.md`. If you disagree with one of those, say so separately, and don't count it as a problem of this change.
 
-Then use it. A scene of the `show-before-after` skill is a Playwright test that gets to any state in seconds, so it can also press Tab, read the accessibility tree, measure and resize, and print what it finds with `console.log`. If you were given a folder with scenes, copy them to your scratch folder and start from those. Run them there with `--quick`: each run deletes the pictures of the last one, so copy the ones that you need.
+Then use it. A scene of the `show-before-after` skill is a Playwright test that gets to any state in seconds, so it can also press Tab, read the accessibility tree, measure and resize, and print what it finds with `console.log`. If you were given a folder with scenes, copy them to your scratch folder and start from those. Run them there with `--quick`: each run deletes the pictures of the last one, so copy the ones that you need. It also builds both sides again. For many tries, build and serve yours once with `buildVersion` and `serveWebsite` from `build-version.mjs`, and run Playwright with the skill's `playwright.config.mjs` and `--timeout 20000`, because it waits 90 seconds for a wrong selector otherwise.
 
+- Trying a colour: set `element.style`, because the website's security policy blocks `addStyleTag`.
 - High-contrast mode: `page.emulateMedia({ forcedColors: "active" })`.
 - Colour blindness and touch, through `page.context().newCDPSession(page)`: `Emulation.setEmulatedVisionDeficiency` with `{ type: "deuteranopia" }`, and `Input.dispatchTouchEvent`. Playwright's `tap()` is too quick to show what a finger does.
 
@@ -26,7 +27,7 @@ Then use it. A scene of the `show-before-after` skill is a Playwright test that 
 
 **While it's used**
 
-- Does it move while someone is reading or about to press it? Does the page scroll to what just changed, and to nothing else?
+- Does it move while someone is reading or about to press it? Does the page scroll to what just changed, and to nothing else? If a press scrolls it, try it with reduced motion on too, and log what the click lands on: an instant scroll on `pointerup` moved the page before the click arrived, which then pressed something else.
 - Does the player see that something happened after each press, and is there a way back?
 - What does it look like while it loads, with nothing to show, with one of something, after a failure, and when they come back?
 - Is it right with Black? Until 29 December 2026, the graph and the bar beside the board painted the player's part white with either colour, so Black looked lost when winning. Black's games were in the pictures that were checked, and nobody asked.

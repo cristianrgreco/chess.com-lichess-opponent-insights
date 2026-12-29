@@ -33,7 +33,7 @@ Time: <10 minutes for a small change, 30 for a large one>
 
 The built-in `code-review` skill isn't enough here: that was the reviewer in #202, and it found one of four problems.
 
-**The new reader** gets two or three pictures of the new version, with White and with Black, and nothing else: no explanation, no folder of the project, and file names such as `a.png`. "You're a chess player rated about 1200, and see this for the first time. What does it tell you, how sure are you, and what was slow or confusing?" Compare the answers with the truth. One misread two of five small graphs, which nobody who knew the design had noticed.
+**The new reader** gets two or three pictures of the new version, with White and with Black, and nothing else: no explanation, no folder of the project, and file names such as `a.png`. "You're a chess player rated about 1200, and see this for the first time. What does it tell you, how sure are you, and what was slow or confusing? What would you press or point at, and what do you expect to happen?" Compare the answers with the truth. One misread two of five small graphs, which nobody who knew the design had noticed.
 
 ## 3. Deal with what they find
 
@@ -45,11 +45,11 @@ The built-in `code-review` skill isn't enough here: that was the reviewer in #20
 
 ## 4. Know when to stop
 
-Commit the fixes, and start a short second review of them alone: a new `Agent` with the same brief and `isolation: "worktree"`, the findings, the commits of the fixes, and "check these fixes and what they may have broken, and nothing else". Don't send them to the first reviewer with `SendMessage`: its worktree has gone by then, so it would wake up in yours, and `git switch` there would move your branch.
+Commit the fixes, and start a short second review of them alone: a new `Agent` with the same brief and `isolation: "worktree"`, the findings, the commits of the fixes, and "check these fixes and what they may have broken, and nothing else". Don't send them to the first reviewer with `SendMessage`: its worktree has gone by then, so it would wake up in yours, and `git switch` there would move your branch. For a rough version, checking the fixes yourself is enough, because the finished one gets its own reviews.
 
 Stop when nothing is left that must be fixed. A reviewer can always think of something more, so don't start another full review of the same change for the sake of it. If the second round still finds something that must be fixed in the same place, the approach is probably wrong: rethink it rather than patching it again, and tell the user.
 
-A reviewer's clean worktree goes by itself, but its branch stays. Delete those of your reviewers with `git branch -d worktree-agent-<id>`.
+A reviewer's clean worktree goes by itself, but its branch sometimes stays. Delete those of your reviewers that are left with `git branch -d worktree-agent-<id>`.
 
 ## 5. Say what came of it
 
