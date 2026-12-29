@@ -45,7 +45,7 @@ test("should be 0 after a draw", async () => {
   expect(await streak()).toEqual({ currentWinningStreak: 0, currentLosingStreak: 0, tilt: false });
 });
 
-test("should ask for games of that type since the latest of this colour that ended differently", async () => {
+test("should ask for every game of that type since the latest of this colour that ended differently", async () => {
   const fetch = mockExport([createLichessGame({ result: "win" })]);
 
   await streak({
@@ -59,7 +59,7 @@ test("should ask for games of that type since the latest of this colour that end
     ],
   });
 
-  expect(queriesOf(fetch)).toEqual([{ max: String(MAX_GAMES), perfType: "blitz", since: "100", opening: "true" }]);
+  expect(queriesOf(fetch)).toEqual([{ perfType: "blitz", since: "100", opening: "true" }]);
 });
 
 test("should count every game that Lichess sends when none of them ended differently", async () => {
@@ -89,7 +89,7 @@ test("should stop reading once the streak has ended", async () => {
   expect(cancel).toHaveBeenCalled();
 });
 
-test("should stop reading at the most games that it asks for, though Lichess sends more", async () => {
+test("should stop reading at the most games that it needs, though Lichess sends more", async () => {
   const cancel = mockExportThatStaysOpen(games(MAX_GAMES + 5));
 
   await streak();
@@ -145,7 +145,7 @@ describe("when Lichess's search does not have their last game yet", () => {
 
     expect(await streak()).toEqual({ currentWinningStreak: 0, currentLosingStreak: 3, tilt: true });
     expect(queriesOf(fetch)).toEqual([
-      { max: String(MAX_GAMES), perfType: "blitz", opening: "true" },
+      { perfType: "blitz", opening: "true" },
       { max: String(MAX_GAMES), since: "201", opening: "true" },
     ]);
   });
@@ -161,7 +161,10 @@ describe("when Lichess's search does not have their last game yet", () => {
 
   test.each([
     ["it is still missing", [createLichessGame({ lastMoveAt })]],
-    ["there may be more missing games than Lichess was asked for", games(MAX_GAMES)],
+    [
+      "there may be more missing games than Lichess was asked for, whatever their type",
+      [createLichessGame(), ...games(MAX_GAMES - 1, { perf: "bullet" })],
+    ],
   ])("should not know the streak when %s", async (_, newerGames) => {
     mockExport([createLichessGame({ lastMoveAt })], newerGames);
 

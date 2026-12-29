@@ -28,7 +28,7 @@ export async function fetchStreak(authorisation, username, gameType, { lastPlaye
     return describe(listed.results);
   }
 
-  const newer = await readResults({ since: listed.newestGame.createdAt + 1 });
+  const newer = await readResults({ max: MAX_GAMES, since: listed.newestGame.createdAt + 1 });
   if (!isLastPlayed(newer.newestGame) || newer.gamesRead === MAX_GAMES) {
     return UNKNOWN_STREAK;
   }
@@ -36,7 +36,7 @@ export async function fetchStreak(authorisation, username, gameType, { lastPlaye
 }
 
 async function readResultsUntilTheyDiffer(authorisation, username, gameType, filters) {
-  const allFilters = { max: MAX_GAMES, ...filters, opening: true };
+  const allFilters = { ...filters, opening: true };
   const results = [];
   let newestGame;
   let gamesRead = 0;
