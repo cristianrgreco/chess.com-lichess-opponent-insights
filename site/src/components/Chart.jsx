@@ -8,8 +8,8 @@ import "./Chart.css";
 
 const WIDTH = 1200;
 const HEIGHT = 130;
-const BARS_HEIGHT = 56;
-const LONGEST_BAR = 26;
+const BARS_HEIGHT = 50;
+const LONGEST_BAR = 23;
 const TYPICAL_SHARE = 0.93;
 
 const pointsOf = (chances, plies) =>
@@ -150,10 +150,11 @@ export function TimeBars({ game, turn, onMove, onRelease }) {
         {game.moves.map(({ ply, mine }) => {
           const height = Math.max(1, Math.min(1, spent[ply] / most) * LONGEST_BAR);
           const isTurn = ply === turn && mine && game.result !== "won";
+          const colour = isTurn ? "turn" : mine ? game.side : otherSide(game.side);
           return (
             <rect
               key={ply}
-              className={`times__bar ${isTurn ? "times__bar--turn" : mine ? "times__bar--yours" : ""}`}
+              className={`times__bar--${colour}`}
               x={(Math.floor(ply / 2) / pairs) * WIDTH + 1}
               y={mine ? BARS_HEIGHT / 2 - 1 - height : BARS_HEIGHT / 2 + 1}
               width={WIDTH / pairs - 3}

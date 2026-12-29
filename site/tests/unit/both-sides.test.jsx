@@ -3,7 +3,7 @@ import path from "node:path";
 import { act, screen } from "@testing-library/react";
 import { otherSide } from "@insights/board.js";
 import { createGame } from "@insights/game.js";
-import { luminanceOf } from "@/board/colours.js";
+import { contrastOf, luminanceOf } from "@/board/colours.js";
 import { ChancesArea } from "@/components/Chart.jsx";
 import { PlayedBoard } from "@/components/PlayedBoard.jsx";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
@@ -46,6 +46,17 @@ const barColours = () => {
 const graphColours = () => {
   const [theirs, yours] = all(".chart [class^='chart__part--']").map(colourOf);
   return { yours, theirs };
+};
+const timeColours = () => {
+  const middle = document.querySelector(".times").viewBox.baseVal.height / 2;
+  const bars = all(".times [class^='times__bar--']:not(.times__bar--turn)").map((bar) => ({
+    isYours: Number(bar.getAttribute("y")) < middle,
+    colour: bar.getAttribute("class").match(/times__bar--(\w+)/)[1],
+  }));
+  const coloursOf = (yours) => [
+    ...new Set(bars.filter(({ isYours }) => isYours === yours).map(({ colour }) => colour)),
+  ];
+  return { yours: coloursOf(true).join(), theirs: coloursOf(false).join() };
 };
 const ranks = () => document.querySelector(".board__ranks").textContent;
 
@@ -131,6 +142,7 @@ describe.each(SIDES)("a game with %s", (side) => {
 
     expect(barColours()).toEqual(colours);
     expect(graphColours()).toEqual(colours);
+    expect(timeColours()).toEqual(colours);
     expect(ranks()).toEqual(side === "white" ? "87654321" : "12345678");
   });
 
@@ -151,24 +163,43 @@ describe.each(SIDES)("a game with %s", (side) => {
 });
 
 test.each([
-  [["components", "Chart.css"], "chart", "fill"],
-  [["components", "GameFrame.css"], "chance-bar", "background"],
-])("%j paints White's part white and Black's black", (file, block, property) => {
+  [["components", "Chart.css"], "chart__part", "fill", "side"],
+  [["components", "GameFrame.css"], "chance-bar__part", "background", "side"],
+  [["components", "Chart.css"], "times__bar", "fill", "time"],
+])("%j gives White's %s the light colour and Black's the dark one", (file, block, property, token) => {
   const css = styles(...file);
 
   for (const side of SIDES) {
-    const [, colour] = css.match(new RegExp(`\\.${block}__part--${side} \\{\\s*${property}: var\\((.+?)\\);\\s*\\}`));
-    expect(colour).toEqual(`--${side}-side`);
+    const [, colour] = css.match(new RegExp(`\\.${block}--${side} \\{\\s*${property}: var\\((.+?)\\);\\s*\\}`));
+    expect(colour).toEqual(`--${side}-${token}`);
   }
 });
 
-test("White's part is light and Black's is dark, in dark and light mode", () => {
-  const tokens = styles("styles", "tokens.css");
-  const [white, black] = SIDES.map((side) =>
-    Array.from(tokens.matchAll(new RegExp(`--${side}-side: (#\\w{6});`, "g")), ([, colour]) => luminanceOf(colour)),
-  );
+describe.each(["dark", "light"])("in %s mode", (mode) => {
+  const [dark, light] = styles("styles", "tokens.css").split("@media (prefers-color-scheme: light)");
+  const colourOf = (token) => {
+    const [inDark, inLight] = [dark, light].map((css) => css.match(new RegExp(`--${token}: (#\\w{6});`))?.[1]);
+    return mode === "light" ? (inLight ?? inDark) : inDark;
+  };
+  const contrast = (a, b) => contrastOf(colourOf(a), colourOf(b));
 
-  expect([white.length, black.length]).toEqual([2, 2]);
-  expect(Math.min(...white)).toBeGreaterThan(0.7);
-  expect(Math.max(...black)).toBeLessThan(0.05);
+  test.each(["side", "time"])("White's %s is light and Black's is dark", (kind) => {
+    expect(luminanceOf(colourOf(`white-${kind}`))).toBeGreaterThan(luminanceOf(colourOf(`black-${kind}`)));
+    expect(contrast(`white-${kind}`, `black-${kind}`)).toBeGreaterThan(3);
+  });
+
+  test.each(["chart-middle", "chart-cursor", "chart-good", "chart-bad"])("%s shows on both players' parts", (line) => {
+    expect(contrast(line, "white-side")).toBeGreaterThan(3);
+    expect(contrast(line, "black-side")).toBeGreaterThan(3);
+  });
+
+  test("Black's part doesn't look like the page or like what isn't read yet", () => {
+    for (const behind of ["background", "background-dark", "card"]) {
+      expect(contrast("black-side", behind)).toBeGreaterThan(1.35);
+    }
+  });
+
+  test("the time bars show on the page", () => {
+    for (const side of SIDES) expect(contrast(`${side}-time`, "background")).toBeGreaterThan(3);
+  });
 });
