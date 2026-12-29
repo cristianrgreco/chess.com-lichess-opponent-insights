@@ -19,19 +19,20 @@ export async function fetchStreak(authorisation, username, gameType, { lastPlaye
     perfType: gameType,
     ...(lastOtherResult && { since: lastOtherResult.createdAt }),
   });
-  const mayHaveOlderResults = listed.gamesRead === MAX_GAMES && listed.results.length === 0;
-  if (!listed.newestGame || mayHaveOlderResults) {
+  if (!listed.newestGame) {
     return UNKNOWN_STREAK;
   }
+  const hasOlderGames = listed.gamesRead === MAX_GAMES;
+  const describe = (results) => describeStreak(results, hasOlderGames ? results.length : Infinity);
   if (isLastPlayed(listed.newestGame)) {
-    return describeStreak(listed.results);
+    return describe(listed.results);
   }
 
   const newer = await readResults({ since: listed.newestGame.createdAt + 1 });
   if (!isLastPlayed(newer.newestGame) || newer.gamesRead === MAX_GAMES) {
     return UNKNOWN_STREAK;
   }
-  return describeStreak([...newer.results, ...listed.results]);
+  return describe([...newer.results, ...listed.results]);
 }
 
 async function readResultsUntilTheyDiffer(authorisation, username, gameType, filters) {

@@ -92,21 +92,34 @@ test("should stop reading once the streak has ended", async () => {
 test("should stop reading at the most games that it asks for, though Lichess sends more", async () => {
   const cancel = mockExportThatStaysOpen(games(MAX_GAMES + 5));
 
-  expect(await streak()).toMatchObject({ currentWinningStreak: MAX_GAMES });
+  await streak();
+
   expect(cancel).toHaveBeenCalled();
 });
 
-test("should count the rated games among the casual ones that it reads", async () => {
-  mockExport([...games(MAX_GAMES - 1, { rated: false }), createLichessGame({ result: "lose" })]);
-
-  expect(await streak()).toMatchObject({ currentLosingStreak: 1 });
-});
-
-test("should not know the streak when all the games that it reads are casual", async () => {
-  const fetch = mockExport(games(MAX_GAMES, { rated: false }));
+test.each([
+  ["they are all casual", games(MAX_GAMES, { rated: false })],
+  ["the rated ones all ended the same", [...games(MAX_GAMES - 1, { rated: false }), createLichessGame()]],
+])("should not know the streak when it may be longer than the most games that it reads: %s", async (_, played) => {
+  mockExport(played);
 
   expect(await streak()).toEqual(UNKNOWN);
-  expect(fetch).toHaveBeenCalledOnce();
+});
+
+test("should not know the streak when newer games add to one that may be longer", async () => {
+  mockExport(games(MAX_GAMES, { lastMoveAt }), [createLichessGame()]);
+
+  expect(await streak()).toEqual(UNKNOWN);
+});
+
+test("should know a streak that ends at the last game that it reads", async () => {
+  mockExport([
+    createLichessGame({ result: "lose" }),
+    ...games(MAX_GAMES - 2, { rated: false }),
+    createLichessGame({ result: "win" }),
+  ]);
+
+  expect(await streak()).toMatchObject({ currentLosingStreak: 1 });
 });
 
 test("should be 0 for a player with a few casual games and no rated ones", async () => {
