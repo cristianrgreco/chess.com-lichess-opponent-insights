@@ -137,3 +137,30 @@
 .times__bar--turn {
   fill: var(--bad);
 }
+
+.chances-line {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.chances-line path {
+  vector-effect: non-scaling-stroke;
+}
+
+.chances-line__area {
+  fill: var(--line);
+}
+
+.chances-line__middle {
+  stroke: var(--mute);
+  stroke-dasharray: 3 5;
+  shape-rendering: crispedges;
+}
+
+.chances-line__line {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}

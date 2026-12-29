@@ -168,9 +168,8 @@
   display: none;
 }
 
-.game-row__chances .chart {
+.game-row__chances .chances-line {
   height: 44px;
-  cursor: inherit;
 }
 
 .game-row--viewed .game-row__chances {

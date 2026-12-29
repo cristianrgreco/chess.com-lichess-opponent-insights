@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { ChancesArea } from "@/components/Chart.jsx";
+import { ChancesLine } from "@/components/Chart.jsx";
 import { ChoiceMenu, Choices } from "@/components/Choices.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { GamesOutline } from "@/components/GamesOutline.jsx";
@@ -268,7 +268,7 @@ function ListedGame({ game, story, mark, status, isToday }) {
         )}
       </span>
       <span className="game-row__chances" aria-hidden="true">
-        {story && <ChancesArea chances={story.chances} plies={game.moves.length} side={game.side} />}
+        {story && <ChancesLine chances={story.chances} plies={game.moves.length} />}
       </span>
       <span className="game-row__details">
         <span>

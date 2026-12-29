@@ -41,6 +41,18 @@ export function ChancesArea({ chances, plies, side, children, label, ...handlers
   );
 }
 
+export function ChancesLine({ chances, plies }) {
+  const line = pointsOf(chances, plies).join("");
+  const end = ((chances.length - 1) / plies) * WIDTH;
+  return (
+    <svg className="chances-line" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
+      <path className="chances-line__area" d={`M0 ${HEIGHT}${line}L${end} ${HEIGHT}z`} />
+      <path className="chances-line__middle" d={`M0 ${HEIGHT / 2}H${WIDTH}`} />
+      <path className="chances-line__line" d={line.replace("L", "M")} />
+    </svg>
+  );
+}
+
 export function CheckedMoves({ checking, checked, plies }) {
   const mark = (ply) => `M${(((ply + 1) / plies) * WIDTH).toFixed(1)} 0V1`;
   return (

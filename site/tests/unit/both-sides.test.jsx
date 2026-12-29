@@ -146,11 +146,16 @@ describe.each(SIDES)("a game with %s", (side) => {
     expect(ranks()).toEqual(side === "white" ? "87654321" : "12345678");
   });
 
-  test("has its colours in the list", async () => {
-    await listRecorded(side);
+  test("has a line in the list that goes up when the player does well", async () => {
+    const { analysis } = await listRecorded(side);
     renderInEnglish(<GamesPage />);
 
-    expect(graphColours()).toEqual(colours);
+    const line = document.querySelector(".chances-line__line");
+    const { height } = line.closest("svg").viewBox.baseVal;
+    const heights = Array.from(line.getAttribute("d").matchAll(/ ([\d.]+)/g), ([, y]) => 100 * (1 - y / height));
+    expect(heights).toHaveLength(analysis.chances.length);
+    heights.forEach((share, ply) => expect(share).toBeCloseTo(analysis.chances[ply], 0));
+    expect(all("[class^='chart__part--']")).toEqual([]);
   });
 
   test("has its colours when its mistakes are replayed", async () => {

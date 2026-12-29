@@ -134,6 +134,7 @@ When you add or change a chart, a bar or a symbol, open the same game on both si
 
 - **The bar beside the board** turns with the board on both, so Black's part is black, and at the bottom for a player with Black (Chess.com's analysis page and Lichess's `renderGauge`).
 - **The graph** fills White's part white and Black's black on Lichess, with White always at the top (`ui/chart/src/acpl.ts`). Ours has the same colours, but the player is always at the bottom, so that up means good for you: it's called "Your chances". Chess.com's graph is only in its Game Review, which needs an account, so it wasn't checked.
+- **The small graph in the list of games** is one line without White's and Black's colours. Neither site has one. With the two colours, a won game with Black looked like a lost one with White in the next row, and someone new to it misread two of five. With the line, two others read all five.
 - **The time spent on each move** is light for White and dark for Black on both (`.time-white` and `.time-black` on Chess.com, `ui/chart/src/movetime.ts` on Lichess), as here.
 - **The pieces that a player is ahead by** are one grey for both on Lichess, as here. Chess.com shows captured pieces in their own colours.
 
