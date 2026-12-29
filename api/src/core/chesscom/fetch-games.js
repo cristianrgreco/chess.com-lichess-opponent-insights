@@ -8,7 +8,6 @@ export const ARCHIVES_BEFORE_SETTLING = 3;
 const SHORTEST_GAME_MS = 10_000;
 
 export async function fetchGames(numberOfGames, username, gameType, colour, numberOfRatedGames = Infinity) {
-  const { archives = [] } = await (await fetchFromUpstream(PLATFORM, `${playerUrl(username)}/games/archives`)).json();
   const signal = AbortSignal.timeout(timeouts.chesscomGamesMs);
 
   const isWanted = (game) =>
@@ -16,45 +15,77 @@ export async function fetchGames(numberOfGames, username, gameType, colour, numb
   const isOfColour = (game) => playerColour(game, username) === colour;
   const gamesInBothColours = [];
   let gamesBeforeGap = Infinity;
-  let hasLoadedArchive = false;
+  let archivesRead = 0;
+  let hasFoundNewest = false;
   let lastError = null;
 
-  const hasEnough = (archivesRead) => {
+  const leaveGap = () => {
+    gamesBeforeGap = Math.min(gamesBeforeGap, gamesInBothColours.length);
+  };
+
+  const hasEnough = () => {
     const gamesNeeded = archivesRead < ARCHIVES_BEFORE_SETTLING ? numberOfGames : Math.min(numberOfGames, ENOUGH_GAMES);
     const gamesFound = gamesInBothColours.filter(isOfColour).length;
     const hasEveryRatedGame = gamesInBothColours.filter(({ rated }) => rated).length >= numberOfRatedGames;
     return gamesFound >= gamesNeeded || (hasEveryRatedGame && gamesFound >= FEWEST_GAMES);
   };
 
-  for (const [i, archive] of archives.slice(-MAX_ARCHIVES).reverse().entries()) {
-    let archived;
-    try {
-      archived = await fetchArchive(archive, signal);
-    } catch (err) {
-      console.log(`Continuing without ${archive}: ${err.message}`);
-      gamesBeforeGap = Math.min(gamesBeforeGap, gamesInBothColours.length);
-      lastError = err;
-      if (shouldStopAsking(err)) {
-        break;
+  const readUntilEnough = async (archives) => {
+    for (const archive of archives) {
+      archivesRead++;
+      let archived;
+      try {
+        archived = await fetchArchive(archive, signal);
+      } catch (err) {
+        console.log(`Continuing without ${archive}: ${err.message}`);
+        leaveGap();
+        lastError = err;
+        if (shouldStopAsking(err)) {
+          return true;
+        }
+        continue;
       }
-      continue;
-    }
 
-    if (!hasLoadedArchive && !(archived.ageMs <= SHORTEST_GAME_MS)) {
-      console.log(`No streak: ${archive} is ${archived.ageMs / 1000} s old`);
-      gamesBeforeGap = 0;
-    }
-    hasLoadedArchive = true;
-    gamesInBothColours.push(...archived.games.filter(isWanted));
-    if (hasEnough(i + 1)) {
-      if (archive !== archives[0]) {
-        gamesBeforeGap = Math.min(gamesBeforeGap, gamesInBothColours.length);
+      if (!hasFoundNewest && archived.games.length > 0) {
+        hasFoundNewest = true;
+        if (!(archived.ageMs <= SHORTEST_GAME_MS)) {
+          console.log(`No streak: ${archive} is ${archived.ageMs / 1000} s old`);
+          gamesBeforeGap = 0;
+        }
       }
-      break;
+      gamesInBothColours.push(...archived.games.filter(isWanted));
+      if (hasEnough()) {
+        leaveGap();
+        return true;
+      }
     }
+    return false;
+  };
+
+  const listOlderArchives = async (newest) => {
+    const url = `${playerUrl(username)}/games/archives`;
+    try {
+      const { archives = [] } = await (await fetchFromUpstream(PLATFORM, url)).json();
+      return archives
+        .slice(-MAX_ARCHIVES)
+        .filter((archive) => archive !== newest)
+        .reverse();
+    } catch (err) {
+      if (gamesInBothColours.length === 0) {
+        throw err;
+      }
+      console.log(`Continuing without ${url}: ${err.message}`);
+      leaveGap();
+      return [];
+    }
+  };
+
+  const thisMonth = archiveOf(username, new Date());
+  if (!(await readUntilEnough([thisMonth]))) {
+    await readUntilEnough(await listOlderArchives(thisMonth));
   }
 
-  if (lastError && !hasLoadedArchive) {
+  if (lastError && !hasFoundNewest) {
     throw isNotFound(lastError)
       ? new Error("None of the player's games could be fetched", { cause: lastError })
       : lastError;
@@ -66,6 +97,11 @@ export async function fetchGames(numberOfGames, username, gameType, colour, numb
     gamesInBothColours,
     gamesBeforeGap,
   };
+}
+
+function archiveOf(username, date) {
+  const [year, month] = date.toISOString().split("-");
+  return `${playerUrl(username.toLowerCase())}/games/${year}/${month}`;
 }
 
 const isAborted = ({ white }) => white.result === "aborted";

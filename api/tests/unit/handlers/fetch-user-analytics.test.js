@@ -2,7 +2,13 @@ import { vi } from "vitest";
 import nock from "nock";
 import { timeouts } from "@/core/upstream.js";
 import { fetchUserAnalytics } from "@/handlers/fetch-user-analytics.js";
-import { CHESSCOM_PLAYER, createGame, mockChesscomGames, mockChesscomPlayer } from "../../support/chesscom.js";
+import {
+  CHESSCOM_PLAYER,
+  createGame,
+  mockChesscomGames,
+  mockChesscomPlayer,
+  thisMonthsGames,
+} from "../../support/chesscom.js";
 import { expectValidAnalytics } from "../../support/expect-valid-analytics.js";
 import { mockLichessPlayer } from "../../support/lichess.js";
 import { stallFetch } from "../../support/stall-fetch.js";
@@ -142,6 +148,7 @@ describe("Chess.com", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const chesscom = nock("https://api.chess.com/pub/player/leanbeansteenmachine");
     chesscom.get("/stats").reply(500, {});
+    chesscom.get(thisMonthsGames()).reply(200, { games: [] });
     chesscom.get("/games/archives").reply(200, { archives: [] });
 
     await fetchUserAnalytics(event(chesscomParams));
@@ -158,15 +165,16 @@ describe("Chess.com", () => {
   });
 
   test.each([
-    [404, 404],
-    [410, 404],
+    [404, 404, "/games/archives"],
+    [410, 404, "/games/archives"],
     [429, 429],
-    [500, 502],
-  ])("should map a Chess.com %i to a %i", async (chesscomStatus, expectedStatus) => {
+    [500, 502, "/games/archives"],
+  ])("should map a Chess.com %i to a %i", async (chesscomStatus, expectedStatus, ...otherRequests) => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     const chesscom = nock("https://api.chess.com/pub/player/leanbeansteenmachine");
-    chesscom.get("/stats").reply(chesscomStatus, {});
-    chesscom.get("/games/archives").reply(chesscomStatus, {});
+    for (const path of ["/stats", thisMonthsGames(), ...otherRequests]) {
+      chesscom.get(path).reply(chesscomStatus, {});
+    }
 
     const response = await fetchUserAnalytics(event(chesscomParams));
 
@@ -210,8 +218,9 @@ describe("Chess.com", () => {
     vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     const chesscom = nock("https://api.chess.com/pub/player/leanbeansteenmachine");
-    chesscom.get("/stats").reply(200, "<html>Just a moment...</html>");
-    chesscom.get("/games/archives").reply(200, "<html>Just a moment...</html>");
+    for (const path of ["/stats", thisMonthsGames(), "/games/archives"]) {
+      chesscom.get(path).reply(200, "<html>Just a moment...</html>");
+    }
 
     const response = await fetchUserAnalytics(event(chesscomParams));
 

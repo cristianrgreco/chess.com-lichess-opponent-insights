@@ -10,11 +10,17 @@ export function builtSecondsAgo(seconds) {
   return { Date: new Date(now).toUTCString(), "Last-Modified": new Date(now - seconds * 1000).toUTCString() };
 }
 
+export function thisMonthsGames() {
+  const [year, month] = new Date().toISOString().split("-");
+  return `/games/${year}/${month}`;
+}
+
 export function mockChesscomPlayer({ hasStats = true, missingMonths = [] } = {}) {
   const chesscom = nock(PLAYER_URL).defaultReplyHeaders(builtSecondsAgo(0));
   if (hasStats) {
     chesscom.get("/stats").reply(200, readJsonFixture("chesscom/stats.json"));
   }
+  chesscom.get(thisMonthsGames()).reply(200, { games: [] });
   const { archives } = readJsonFixture("chesscom/archives.json");
   chesscom.get("/games/archives").reply(200, { archives });
   for (const month of archives.map((archive) => archive.split("/games/")[1])) {
@@ -34,6 +40,7 @@ export function mockChesscomGames(games, stats, secondsOld) {
 export function mockChesscomMonths(months, stats = {}, secondsOld = 0) {
   const chesscom = nock(PLAYER_URL).defaultReplyHeaders(builtSecondsAgo(secondsOld));
   chesscom.get("/stats").reply(200, stats);
+  chesscom.get(thisMonthsGames()).reply(200, { games: [] });
   const newestLast = Object.keys(months).sort();
   chesscom.get("/games/archives").reply(200, { archives: newestLast.map((month) => `${PLAYER_URL}/games/${month}`) });
   for (const month of newestLast) {

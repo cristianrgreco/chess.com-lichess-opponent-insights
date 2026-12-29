@@ -21,9 +21,8 @@ export async function fetchAnalytics(authorisation, username, gameType, colour) 
   const ratingHistory = await fetchIfPossible(`${userUrl(username)}/rating-history`, [], () =>
     fetchRatingHistory(authorisation, username),
   );
-  const lastPlayed = performance.stat?.playStreak?.lastDate;
   const streak = await fetchIfPossible(`${userUrl(username)}'s streak`, UNKNOWN_STREAK, () =>
-    fetchStreak(authorisation, username, gameType, { lastPlayed, latestGames, colour }),
+    fetchStreak(authorisation, username, gameType, { performance, latestGames, colour }),
   );
   const fetchAnalysedGamesIfPossible = (filters) =>
     fetchIfPossible(`${userUrl(username)}'s analysed games`, [], () =>
