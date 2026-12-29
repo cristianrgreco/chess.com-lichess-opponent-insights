@@ -10,12 +10,12 @@ export async function fetchStreak(authorisation, username, gameType, { lastPlaye
   if (!lastPlayed || gameType === "correspondence") {
     return UNKNOWN_STREAK;
   }
-  const readResults = (filters) => readResultsUntilTheyDiffer(authorisation, username, gameType, filters);
+  const readGames = (filters) => readGamesUntilResultsDiffer(authorisation, username, gameType, filters);
   const isLastPlayed = (game) => game?.lastMoveAt >= Date.parse(lastPlayed);
 
   const [latest, ...older] = latestGames.filter(didBothMove);
   const lastOtherResult = older.find((game) => parseResult(game, colour) !== parseResult(latest, colour));
-  const listed = await readResults({
+  const listed = await readGames({
     perfType: gameType,
     ...(lastOtherResult && { since: lastOtherResult.createdAt }),
   });
@@ -23,21 +23,21 @@ export async function fetchStreak(authorisation, username, gameType, { lastPlaye
     return UNKNOWN_STREAK;
   }
   const hasOlderGames = listed.gamesRead === MAX_GAMES;
-  const describe = (results) => describeStreak(results, hasOlderGames ? results.length : Infinity);
+  const describe = (rated) => describeStreak(rated, hasOlderGames ? rated.length : Infinity);
   if (isLastPlayed(listed.newestGame)) {
-    return describe(listed.results);
+    return describe(listed.ratedGames);
   }
 
-  const newer = await readResults({ max: MAX_GAMES, since: listed.newestGame.createdAt + 1 });
+  const newer = await readGames({ max: MAX_GAMES, since: listed.newestGame.createdAt + 1 });
   if (!isLastPlayed(newer.newestGame) || newer.gamesRead === MAX_GAMES) {
     return UNKNOWN_STREAK;
   }
-  return describe([...newer.results, ...listed.results]);
+  return describe([...newer.ratedGames, ...listed.ratedGames]);
 }
 
-async function readResultsUntilTheyDiffer(authorisation, username, gameType, filters) {
+async function readGamesUntilResultsDiffer(authorisation, username, gameType, filters) {
   const allFilters = { ...filters, opening: true };
-  const results = [];
+  const ratedGames = [];
   let newestGame;
   let gamesRead = 0;
   for await (const game of await exportGames(authorisation, username, allFilters, timeouts.lichessStatsMs)) {
@@ -46,13 +46,13 @@ async function readResultsUntilTheyDiffer(authorisation, username, gameType, fil
       newestGame ??= game;
       const colour = playerColour(game, username);
       if (game.rated && didBothMove(game) && colour) {
-        results.push(parseResult(game, colour));
+        ratedGames.push({ result: parseResult(game, colour), endedAt: game.lastMoveAt });
       }
     }
-    const hasStreakEnded = results.at(-1) !== results[0];
+    const hasStreakEnded = ratedGames.at(-1)?.result !== ratedGames[0]?.result;
     if (hasStreakEnded || gamesRead === MAX_GAMES) {
       break;
     }
   }
-  return { newestGame, results, gamesRead };
+  return { newestGame, ratedGames, gamesRead };
 }

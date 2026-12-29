@@ -167,6 +167,23 @@ test("should have no peak when it's from before Chess.com knew the player's leve
   expect(performance).toMatchObject({ currentRating: 640, highestRating: null, highestRatingDateTime: null });
 });
 
+test("should have no peak from the first games of a speed that they took up later", async () => {
+  const start = Date.parse("2026-01-04T10:00:00Z") / 1000;
+  const chess_bullet = {
+    last: { rating: 640, rd: 50, date: start + 11 * 300 },
+    best: { rating: 1190, date: start + 300 },
+    record: { win: 12, loss: 0, draw: 0 },
+  };
+  const bullet = Array.from({ length: 12 }, (_, i) =>
+    createGame({ username: CHESSCOM_PLAYER, gameType: "bullet", endTime: start + i * 300 }),
+  );
+  mockChesscomMonths({ "2025/11": [createGame({ username: CHESSCOM_PLAYER })], "2026/01": bullet }, { chess_bullet });
+
+  const { performance } = await fetchAnalytics(CHESSCOM_PLAYER, "bullet", "white");
+
+  expect(performance).toMatchObject({ currentRating: 640, highestRating: null });
+});
+
 test("should have no streak when Chess.com's ratings know of a later game than its months do", async () => {
   const games = [createGame({ username: CHESSCOM_PLAYER, endTime: 100 })];
   mockChesscomGames(games, { chess_blitz: { last: { rating: 1500, rd: 50, date: 700 } } });

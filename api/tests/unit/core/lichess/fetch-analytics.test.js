@@ -134,6 +134,19 @@ test.each([
   expect(performance).toMatchObject({ currentLosingStreak: 3, tilt });
 });
 
+test("should not call yesterday's losses tilt because of a casual game since", async () => {
+  vi.spyOn(Date, "now").mockReturnValue(Date.parse(LAST_PLAYED) + 60_000);
+  const lastMoveAt = Date.parse(LAST_PLAYED) - 24 * 60 * 60_000;
+  const lost = createLichessGame({ result: "lose", createdAt: lastMoveAt - 60_000, lastMoveAt });
+  mockLichessPlayer({
+    streakGames: toNdjson([createLichessGame({ rated: false }), lost, lost, lost, createLichessGame()]),
+  });
+
+  const { performance } = await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
+
+  expect(performance).toMatchObject({ currentLosingStreak: 3, tilt: false });
+});
+
 test("should not count games against the computer in the streak, nor any others that were not rated", async () => {
   const computer = { aiLevel: 8 };
   mockLichessPlayer({

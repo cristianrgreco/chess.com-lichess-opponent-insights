@@ -1,5 +1,5 @@
 import { analyseGames } from "../analyse-games.js";
-import { isOnTilt, NUMBER_OF_GAMES, summariseAccuracy } from "../analytics.js";
+import { NUMBER_OF_GAMES, summariseAccuracy } from "../analytics.js";
 import { fetchFromUpstream, timeouts } from "../upstream.js";
 import { PLATFORM, playerColour, playerUrl } from "./utils.js";
 import { fetchGames } from "./fetch-games.js";
@@ -18,14 +18,12 @@ export async function fetchAnalytics(username, gameType, colour) {
   const games = archived.games.map((game) => parseGame(game, colour));
   const accuracies = archived.gamesInBothColours.map((game) => parseAccuracy(game, playerColour(game, username)));
   const lastPlayed = gameType === "daily" ? undefined : performance?.last?.date;
-  const streak = parseStreak(archived, username, lastPlayed);
 
   return {
     games: { ...analyseGames(games, ENDING_CODES), accuracy: summariseAccuracy(accuracies) },
     performance: {
-      ...parsePerformance(performance, games, archived.firstMonth),
-      ...streak,
-      tilt: isOnTilt(streak, archived.gamesInBothColours[0]?.end_time * 1000),
+      ...parsePerformance(performance, games, archived),
+      ...parseStreak(archived, username, lastPlayed),
     },
     latestPuzzleRating: parsePuzzleRating(stats),
   };

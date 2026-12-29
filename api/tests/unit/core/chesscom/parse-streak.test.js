@@ -2,7 +2,7 @@ import { parseStreak } from "@/core/chesscom/parse-streak.js";
 import { createGame } from "../../../support/chesscom.js";
 
 const NEWEST = 1767225600;
-const UNKNOWN = { currentWinningStreak: null, currentLosingStreak: null };
+const UNKNOWN = { currentWinningStreak: null, currentLosingStreak: null, tilt: false };
 
 const newestFirst = (...results) =>
   results.map((result, i) =>
@@ -17,7 +17,7 @@ test.each([
   [["resigned", "checkmated", "abandoned", "agreed"], { currentWinningStreak: 0, currentLosingStreak: 3 }],
   [["stalemate", "win"], { currentWinningStreak: 0, currentLosingStreak: 0 }],
 ])("should count how many of the newest games in both colours ended the same: %j", (results, streak) => {
-  expect(streakOf(results)).toEqual(streak);
+  expect(streakOf(results)).toEqual({ ...streak, tilt: false });
 });
 
 test("should not know the streak when it reaches a missing month", () => {

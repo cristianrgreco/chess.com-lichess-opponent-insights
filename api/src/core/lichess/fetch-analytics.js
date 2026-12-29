@@ -1,5 +1,5 @@
 import { analyseGames } from "../analyse-games.js";
-import { isOnTilt, UNKNOWN_STREAK } from "../analytics.js";
+import { UNKNOWN_STREAK } from "../analytics.js";
 import { shouldStopAsking, UpstreamError } from "../upstream.js";
 import { fetchAccuracy } from "./fetch-accuracy.js";
 import { fetchAnalysedGames, fetchGames } from "./fetch-games.js";
@@ -34,7 +34,7 @@ export async function fetchAnalytics(authorisation, username, gameType, colour) 
   const games = latestGames.filter(didBothMove).map((game) => parseGame(game, colour));
   return {
     games: { ...analyseGames(games, ENDING_CODES), accuracy },
-    performance: { ...parsePerformance(performance), ...streak, tilt: isOnTilt(streak, Date.parse(lastPlayed)) },
+    performance: { ...parsePerformance(performance), ...streak },
     latestPuzzleRating: parsePuzzleRating(ratingHistory),
   };
 }
