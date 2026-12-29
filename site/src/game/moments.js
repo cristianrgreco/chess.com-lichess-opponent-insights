@@ -14,6 +14,7 @@ export const isFound = (game, { ply, mine, reason }) => !mine && game.moves[ply 
 export const isFair = ({ reason }) => reason.kind === "notAMistake";
 export const missesSomething = ({ reason }) => reason.kind.startsWith("misses");
 export const isAboutBetterMove = (moment) => moment.mine || missesSomething(moment);
+export const answerPlyOf = (moment) => (isAboutBetterMove(moment) ? moment.ply : moment.ply + 1);
 export const answerOf = (moment) => (isAboutBetterMove(moment) ? moment.reason.bestMoves : moment.reason.replyMoves);
 export const toneOf = ({ before, after }) => (after >= before ? "good" : "bad");
 export const toneOfMark = (moment) => (isFair(moment) ? "on" : toneOf(moment));

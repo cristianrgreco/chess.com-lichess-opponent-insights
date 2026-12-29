@@ -1,7 +1,7 @@
 import { Chess } from "chess.js";
 import { moveNumber } from "@insights/board.js";
-import { answerOf, isFair, isFound, isPlain, toneOf, turnOf } from "../game/moments.js";
-import { expectedMove, isPlayedOut, isSolved } from "../game/puzzle.js";
+import { answerOf, answerPlyOf, isFair, isFound, isPlain, missesSomething, toneOf, turnOf } from "../game/moments.js";
+import { expectedMove, hasBetterMove, isPlayedOut, isSolved } from "../game/puzzle.js";
 import { REASONS } from "../game/reasons.js";
 import {
   describeDecision,
@@ -24,13 +24,16 @@ export function describeCard(text, game, analysis, options) {
     label: text.t("whatIf", { move: nameMove(objection.start + 1, objection.tempting.san) }),
   };
   if (view.mode === "line") {
-    const lineCard = withButton({ ...describeLine(text, game, analysis, view, moment), link: back }, whatIf);
-    return view.line.kind === "reply" ? lineCard : withButton(lineCard, onward);
+    const { line, tried } = view;
+    const lineCard = { ...describeLine(text, game, analysis, line, moment, tried), link: back };
+    const card = withButton(tried ? withWayToTheBetterMove(text, lineCard, line, tried) : lineCard, whatIf);
+    return line.kind === "reply" ? card : withButton(card, onward);
   }
   if (view.mode === "try") {
     const quizCard = { ...describeQuiz(text, game, analysis, view), link: back };
-    const next = canContinue && { action: "showNext", label: text.t("showNext") };
-    const card = withButton(withButton(withoutTakingBack(quizCard, view), whatIf), next);
+    const next = canContinue && nextMovesButton(text, view);
+    const others = withButton(withButton(withoutTakingBack(quizCard, view), whatIf), next);
+    const card = withButton(others, betterMoveButton(text, view));
     if (!onward || !isSolved(view)) return card;
     return withButton({ ...card, buttons: card.buttons.map((button) => ({ ...button, isMain: false })) }, onward);
   }
@@ -67,6 +70,20 @@ const describeWayBack = ({ t }, game, moment) => ({
 const withoutTakingBack = (card, view) =>
   isSolved(view) ? { ...card, buttons: card.buttons.filter(({ action }) => action !== "takeBack") } : card;
 
+const betterMoveButton = ({ t }, view) => hasBetterMove(view) && { action: "showBest", label: t("showBetter") };
+const nextMovesButton = ({ t }, { attempt }) => ({
+  action: "showNext",
+  label: t("showNext", { move: attempt.move.san }),
+});
+
+function withWayToTheBetterMove(text, card, line, tried) {
+  if (!hasBetterMove(tried)) return card;
+  if (line.kind === "next") return withButton(card, betterMoveButton(text, tried));
+  return { ...card, link: { action: "backToYourMove", label: text.t("backTo", { move: nameTried(tried) }) } };
+}
+
+const nameTried = ({ quiz, step, attempt }) => nameMove(quiz.ply + step * 2, attempt.move.san);
+
 const withButton = (card, button) => (button ? { ...card, buttons: [button, ...card.buttons] } : card);
 
 function answerLabel(game, moment) {
@@ -92,12 +109,10 @@ function quizLabel(t, { isMate, isSafeMove }) {
   return t(isSafeMove ? "findSafe" : "tryYourself");
 }
 
-export function describeLine(text, game, analysis, { line }, moment) {
+export function describeLine(text, game, analysis, line, moment, tried = null) {
   const { t } = text;
-  const moves = formatMoves(
-    line.start,
-    line.moves.map(({ san }) => san),
-  );
+  const sans = line.moves.map(({ san }) => san);
+  const moves = formatMoves(line.start, sans);
   const suffix = isPlain(analysis) ? "_plain" : "";
   if (line.kind === "whatIf") {
     const [, tempting, answer] = line.moves;
@@ -113,17 +128,59 @@ export function describeLine(text, game, analysis, { line }, moment) {
       buttons: [],
     };
   }
-  const isReply = line.kind === "reply";
+  const chance = Math.round(line.chance);
+  const best = nameMove(line.start, sans[0]);
+  if (line.kind === "next") {
+    const [, ...following] = sans;
+    return {
+      heading: t("afterMove", { move: best }),
+      sentences: [t(`replyLine${suffix}`, { moves: formatMoves(line.start + 1, following), chance })],
+      buttons: [],
+    };
+  }
+  if (line.kind === "reply") {
+    return {
+      heading: t("afterMove", { move: moveName(game, line.start - 1) }),
+      sentences: [t(`replyLine${suffix}`, { moves, chance })],
+      buttons: [],
+    };
+  }
+  const isFromTheStart = moment && line.start === answerPlyOf(moment);
+  if (tried) {
+    const isAboutBest = isFromTheStart && (!moment.mine || missesSomething(moment));
+    return {
+      heading: t("isBetter", { best }),
+      sentences: [
+        isAboutBest && describeReason(text, game, moment, analysis.level, { isRevealed: true, isAboutBest }),
+        compareWithTried(text, analysis, { best, moves, chance: line.chance }, tried),
+      ].filter(Boolean),
+      buttons: [],
+    };
+  }
   return {
-    heading: isReply
-      ? t("afterMove", { move: moveName(game, line.start - 1) })
-      : nameMove(line.start, line.moves[0].san),
+    heading: best,
     sentences: [
-      moment && line.kind === "best" && describeReason(text, game, moment, analysis.level, { isRevealed: true }),
-      t(`${isReply ? "replyLine" : "bestLine"}${suffix}`, { moves, chance: Math.round(line.chance) }),
+      isFromTheStart && describeReason(text, game, moment, analysis.level, { isRevealed: true }),
+      t(`bestLine${suffix}`, { best, moves, chance }),
     ].filter(Boolean),
     buttons: [],
   };
+}
+
+function compareWithTried(text, analysis, { best, moves, chance }, tried) {
+  const { t } = text;
+  const yours = nameTried(tried);
+  if (!isPlain(analysis)) {
+    return t("betterLine", { moves, chance: Math.round(chance), yours, other: Math.round(tried.attempt.chance) });
+  }
+  const [withBest, withYours] = [chance, tried.attempt.chance].map((value) => describeChance(text, value));
+  const isAlike = withBest === withYours;
+  return t(isAlike ? "betterLine_plain_alike" : "betterLine_plain", {
+    best,
+    yours,
+    chance: withBest,
+    other: withYours,
+  });
 }
 
 function describeAnswer(text, game, analysis, view) {
@@ -215,20 +272,20 @@ export function describePracticeCard(text, game, analysis, options) {
     : withoutTakingBack(describeQuiz(text, game, analysis, view), view);
   const isStart = !view.attempt && !view.isShown && view.step === 0;
   const others = card.buttons.map((button) => (isDone ? { ...button, isMain: false } : button));
-  const next = canContinue && !failure && { action: "showNext", label: t("showNext") };
+  const next = canContinue && !failure && nextMovesButton(text, view);
   return {
     ...card,
     sentences: isStart ? [describeReason(text, game, moment, analysis.level), ...card.sentences] : card.sentences,
     buttons: isDone
-      ? [nextPuzzle(t, isLast), next, ...others].filter(Boolean)
+      ? [nextPuzzle(t, isLast), betterMoveButton(text, view), next, ...others].filter(Boolean)
       : [...others, { action: "skip", label: t("practiceSkip") }],
   };
 }
 
-export const describePracticeLine = (text, game, analysis, line, isLast) => ({
-  ...describeLine(text, game, analysis, { line }, null),
-  buttons: [nextPuzzle(text.t, isLast)],
-});
+export function describePracticeLine(text, game, analysis, { view, moment, line, isLast }) {
+  const card = withWayToTheBetterMove(text, describeLine(text, game, analysis, line, moment, view), line, view);
+  return { ...card, buttons: [nextPuzzle(text.t, isLast), ...card.buttons] };
+}
 
 function describeWin(text, analysis, { quiz, attempt }) {
   const { t, language } = text;
@@ -241,7 +298,6 @@ function describeWin(text, analysis, { quiz, attempt }) {
     : t("nowAt", { chance: Math.round(quiz.top) });
 }
 
-const CLEARLY_LESS = 5;
 const CLEARLY_BETTER = 15;
 
 function describeVerdict(text, analysis, view) {
@@ -266,9 +322,8 @@ function describeVerdict(text, analysis, view) {
         : t("swing", { before: Math.round(quiz.top), after: Math.round(chance) });
     return { heading: t(helps ? "helps" : "notIt", { move: move.san }), swing: drop, isGood, sentences: [why] };
   }
-  const isBest = quiz.top === undefined || move.san === quiz.answer || chance >= quiz.top - CLEARLY_LESS;
   return {
-    heading: t(isBest ? "works" : "worksNearly", { move: move.san }),
+    heading: t(hasBetterMove(view) ? "worksNearly" : "works", { move: move.san }),
     isGood,
     sentences: describeSolution(text, analysis, view),
   };

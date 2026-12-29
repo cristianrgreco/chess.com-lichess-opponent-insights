@@ -36,10 +36,15 @@ test("plays a line a move a second, and stops at its end", () => {
   expect(stepOf()).toEqual(3);
 });
 
-test("shows the whole line at once to players who prefer less motion", () => {
+test.each([
+  ["the whole line", { ...LINE, kind: "next" }, 3],
+  ["only the better move, which later ones would hide,", { ...LINE, kind: "best" }, 1],
+])("shows %s at once to players who prefer less motion", (_, line, step) => {
   preferStillness(true);
-
-  expect(startLine(LINE)).toEqual({ line: LINE, step: 3 });
+  const { stepOf } = play(startLine(line));
+  expect(stepOf()).toEqual(step);
+  wait(5);
+  expect(stepOf()).toEqual(step);
 });
 
 test("stops playing once the player steps through the line", () => {

@@ -13,7 +13,14 @@ export const showMain = (game, analysis) => ({
 });
 export const showMoment = ({ ply, isTurn }) => ({ mode: "game", selected: isTurn ? null : ply, position: ply + 1 });
 export const showQuiz = (view, quiz) => ({ ...view, mode: "try", line: null, ...startPuzzle(quiz) });
-export const showLine = (view, { line, step }) => ({ ...view, mode: "line", line, step });
+export const showLine = (view, { line, step, isWalked = false }) => ({
+  ...view,
+  mode: "line",
+  line,
+  step,
+  isWalked,
+  tried: view.mode === "try" ? view : (view.tried ?? null),
+});
 
 export const isSameView = (one, other) => one === other || Boolean(one?.line && one.line === other?.line);
 
