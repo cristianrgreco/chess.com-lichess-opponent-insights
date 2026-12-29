@@ -214,7 +214,11 @@ test("a card's puzzle can be solved when only a knight gives mate", async () => 
   await press(/^f8\b/);
 
   expect(heading()).toHaveTextContent("Checkmate");
-  expect(screen.queryByRole("button", { name: "Show me" })).toBeNull();
+
+  await press(/^Back to/);
+  await press("Find the mate");
+  await press("Show me");
+  expect(document.querySelector(".card")).toHaveTextContent("f8=N#");
 });
 
 test("offers no better move when the opponent's last move stalemated a losing player", async () => {
