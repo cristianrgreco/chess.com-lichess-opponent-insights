@@ -56,7 +56,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const [learned, setLearned] = useState(() => new Set(readLearned(game)));
   const { moments, chances } = analysis;
   const view = isStillThere(chosenView, moments) ? chosenView : openingView(game, analysis, { isFromCard, focus });
-  const { ask, failure } = useAsking(chosenView);
+  const { ask, forget, failure } = useAsking(chosenView);
   const { boardArea, card: cardArea, showBoard, showBoardOrCard } = useShowBoard();
   const next = useNextGame(game);
 
@@ -98,6 +98,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
 
   function showBest() {
     countUse("showBetter");
+    forget();
     showBoard();
     reveal();
     const step = (view.mode === "try" ? view : view.tried)?.step ?? 0;

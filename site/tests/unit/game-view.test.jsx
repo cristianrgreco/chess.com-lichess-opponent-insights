@@ -7,12 +7,15 @@ import { createGame } from "@insights/game.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
 import { GameView } from "@/pages/game/GameView.jsx";
+import { prefersStillness } from "@/motion.js";
 import { countUse } from "@/usage/usage.js";
 import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
 vi.mock("@/engine/browser-engine.js", () => ({ createBrowserEngine: vi.fn() }));
+
+vi.mock("@/motion.js", () => ({ prefersStillness: vi.fn(() => false) }));
 
 vi.mock("@/usage/usage.js", async (original) => ({ ...(await original()), countUse: vi.fn() }));
 
@@ -93,12 +96,13 @@ test("has no empty card when a game has no key moves", async () => {
 
 describe("after a good move that isn't the best", () => {
   const SLIGHTLY_LOSING = -170;
+  const say = async (fen) => ({ ...(await sayItIsLosing(fen)), cp: SLIGHTLY_LOSING });
+  let evaluate;
 
   beforeEach(async () => {
     countUse.mockClear();
-    await open("chesscom-034", {
-      evaluate: async (fen) => ({ ...(await sayItIsLosing(fen)), cp: SLIGHTLY_LOSING }),
-    });
+    evaluate = vi.fn(say);
+    await open("chesscom-034", { evaluate });
     for (const name of ["Try it yourself", /^f3\b/, /^d2\b/]) await press(name);
     expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
   });
@@ -110,6 +114,43 @@ describe("after a good move that isn't the best", () => {
 
     expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
     expect(countUse.mock.calls.filter(([use]) => use === "startTry")).toHaveLength(1);
+  });
+
+  test("takes the keyboard to the card's title on the way back, not to the way back from there", async () => {
+    await press("Show a better move");
+    const back = screen.getByRole("button", { name: /^Back to.*Nd2$/ });
+    back.focus();
+    await act(async () => fireEvent.click(back));
+
+    expect(screen.getByRole("button", { name: /^Back to.*Qa5$/ })).toBeVisible();
+    expect(heading()).toHaveFocus();
+  });
+
+  test("stays on the player's own when the answer to an earlier question arrives", async () => {
+    const answer = Promise.withResolvers();
+    evaluate.mockImplementation(async (fen) => {
+      await answer.promise;
+      return say(fen);
+    });
+    await press(/^See what follows/);
+    await press("Show a better move");
+    await press(/^Back to.*Nd2$/);
+
+    await act(async () => answer.resolve());
+
+    expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
+  });
+
+  test("stops on the better move when the player prefers less motion", async () => {
+    prefersStillness.mockReturnValue(true);
+    vi.useFakeTimers();
+    await press("Show a better move");
+
+    for (let second = 0; second < 5; second++) await act(() => vi.advanceTimersByTimeAsync(1000));
+
+    expect(screen.getByRole("button", { name: "Next move" })).toHaveAttribute("aria-disabled", "false");
+    vi.useRealTimers();
+    prefersStillness.mockReturnValue(false);
   });
 
   test("still offers it after what follows the player's own", async () => {

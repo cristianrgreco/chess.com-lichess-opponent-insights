@@ -134,7 +134,7 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
   const [pointed, setPointed] = useState(null);
   const [isTheirMove, setIsTheirMove] = useState(() => moment.ply > 0 && !prefersStillness());
   const [shownLine, setShownLine] = useState(null);
-  const { ask, failure } = useAsking(view);
+  const { ask, forget, failure } = useAsking(view);
   const { boardArea, card: cardArea, showBoard } = useShowBoard();
   const { done } = session;
 
@@ -191,6 +191,7 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
 
   function showBest() {
     countUse("showBetter");
+    forget();
     setShownLine(startLine(bestLineOf(game, analysis, moment, view.step)));
   }
 

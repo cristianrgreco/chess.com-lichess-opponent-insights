@@ -5,6 +5,7 @@ import { useLibrary } from "@/hooks/useLibrary.js";
 import { readAgain } from "@/library/background-reading.js";
 import { PracticePage } from "@/pages/PracticePage.jsx";
 import { prefersStillness } from "@/motion.js";
+import { countUse } from "@/usage/usage.js";
 import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
@@ -12,6 +13,7 @@ import { sayItIsLosing } from "./support/say-it-is-losing.js";
 vi.mock("@/engine/browser-engine.js", async (original) => ({ ...(await original()), createBrowserEngine: vi.fn() }));
 vi.mock("@/motion.js", () => ({ prefersStillness: vi.fn(() => false) }));
 vi.mock("@/hooks/useLibrary.js", () => ({ useLibrary: vi.fn() }));
+vi.mock("@/usage/usage.js", async (original) => ({ ...(await original()), countUse: vi.fn() }));
 
 vi.mock("@/library/background-reading.js", async (original) => ({ ...(await original()), readAgain: vi.fn() }));
 
@@ -49,9 +51,12 @@ describe("after a good move that isn't the best", () => {
   const heading = () => document.querySelector(".card h2");
   const button = (name) => within(document.querySelector(".card")).getByRole("button", { name });
   const press = (name) => act(async () => fireEvent.click(button(name)));
+  const say = async (fen) => ({ ...(await sayItIsLosing(fen)), cp: SLIGHTLY_LOSING });
+  let evaluate;
 
   beforeEach(async () => {
-    const evaluate = async (fen) => ({ ...(await sayItIsLosing(fen)), cp: SLIGHTLY_LOSING });
+    countUse.mockClear();
+    evaluate = vi.fn(say);
     createBrowserEngine.mockReturnValue({ evaluate, stop: vi.fn() });
     const { game, analysis } = await analyseRecorded("chesscom-034");
     useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
@@ -70,6 +75,34 @@ describe("after a good move that isn't the best", () => {
 
     await press(/^Back to/);
     expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
+    expect(countUse.mock.calls.filter(([use]) => use === "showBetter")).toHaveLength(1);
+  });
+
+  test("keeps it on the board when the answer to an earlier question arrives", async () => {
+    const answer = Promise.withResolvers();
+    evaluate.mockImplementation(async (fen) => {
+      await answer.promise;
+      return say(fen);
+    });
+    await press(/^See what follows/);
+    await press("Show a better move");
+    await act(async () => answer.resolve());
+    expect(heading()).toHaveTextContent("21.Rb7 is better");
+
+    await press(/^Back to/);
+    expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
+  });
+
+  test("goes back to the player's own, and not to a question that failed", async () => {
+    vi.spyOn(console, "error").mockReturnValue();
+    evaluate.mockRejectedValueOnce(new DownloadError("Failed to fetch"));
+    await press(/^See what follows/);
+    expect(heading()).toHaveTextContent("Couldn’t download Stockfish");
+
+    await press("Show a better move");
+    await press(/^Back to/);
+
+    expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
   });
 
   test("still offers it once the player has seen what comes next", async () => {
@@ -86,6 +119,20 @@ describe("after a good move that isn't the best", () => {
       await press(name);
       expect(heading(), String(name)).toHaveFocus();
     }
+  });
+
+  test("ignores the second half of a double tap, which can land on another button", async () => {
+    const tap = async (name) => {
+      fireEvent.pointerDown(button(name), { pointerType: "touch" });
+      await act(async () => fireEvent.click(button(name), { detail: 1 }));
+    };
+    await tap("Show a better move");
+    await tap(/^Back to/);
+    expect(heading()).toHaveTextContent("21.Rb7 is better");
+
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    await tap(/^Back to/);
+    expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
   });
 
   test("stops on the better move when the player prefers less motion, and lets them step on", async () => {

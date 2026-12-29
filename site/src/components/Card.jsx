@@ -5,6 +5,8 @@ import { MoveText } from "@/components/MoveText.jsx";
 import { useText } from "@/hooks/useText.js";
 import "./Card.css";
 
+const DOUBLE_TAP_MS = 300;
+
 export function Card({
   isAboutChances = false,
   takesFocus = false,
@@ -21,6 +23,8 @@ export function Card({
   const { t } = useText();
   const [isFromKeyboard, setIsFromKeyboard] = useState(false);
   const title = useRef(null);
+  const pointer = useRef(null);
+  const tappedAt = useRef(-Infinity);
   useEffect(() => {
     if (takesFocus) title.current.focus({ preventScroll: true });
   }, [takesFocus]);
@@ -32,7 +36,12 @@ export function Card({
   }, [isFromKeyboard, offered]);
 
   function press(event, action) {
-    setIsFromKeyboard(event.detail === 0);
+    const isKeyPress = event.detail === 0;
+    if (!isKeyPress && pointer.current === "touch") {
+      if (event.timeStamp - tappedAt.current < DOUBLE_TAP_MS) return;
+      tappedAt.current = event.timeStamp;
+    }
+    setIsFromKeyboard(isKeyPress);
     actions[action]();
   }
 
@@ -56,7 +65,7 @@ export function Card({
         </p>
       </div>
       {(buttons.length > 0 || link) && (
-        <div className="buttons">
+        <div className="buttons" onPointerDown={({ pointerType }) => (pointer.current = pointerType)}>
           {buttons.map(({ action, label, isMain, isOnward }) => (
             <button
               key={action}
@@ -71,7 +80,12 @@ export function Card({
             </button>
           ))}
           {link && (
-            <button type="button" className="button button--back" onClick={(event) => press(event, link.action)}>
+            <button
+              key={link.action}
+              type="button"
+              className="button button--back"
+              onClick={(event) => press(event, link.action)}
+            >
               <Arrow isBack />
               <span>
                 <MoveText>{link.label}</MoveText>

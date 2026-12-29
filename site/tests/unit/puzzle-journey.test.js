@@ -185,6 +185,13 @@ test("plays the better move from where the player is, after a good one at any st
   expect(later).toBeGreaterThan(20);
 });
 
+test("has nothing to say about what follows once the game is over", () => {
+  const after = (fen) => ({ quiz: { isMate: false, line: ["Qf7"] }, attempt: { isGood: true, move: { fen } } });
+
+  expect(canContinueFrom(after("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1"))).toBe(false);
+  expect(canContinueFrom(after("7k/4Q3/6K1/8/8/8/8/8 b - - 0 1"))).toBe(true);
+});
+
 test("only says that you've won what's still won when the captures are over", () => {
   const text = createText("en");
   const claims = [];
