@@ -4,8 +4,19 @@ import russianFamilies from "@/shared/opening-families/ru.json";
 import { createI18n } from "../../chrome-messages.js";
 
 test.each([
-  ["Queens Pawn Opening Accelerated London System", "Accelerated London System", null],
-  ["Queens Pawn Opening Accelerated London System 2...Nf6 3.e3", "Accelerated London System", null],
+  ["Queens Pawn Opening Accelerated London System", "London System", "Accelerated"],
+  ["Queens Pawn Opening Accelerated London System 2...Nf6 3.e3", "London System", "Accelerated"],
+  ["London System", "London System", null],
+  ["Closed Sicilian Defense", "Sicilian Defense", "Closed"],
+  ["Closed Sicilian Defense Traditional Variation 3.g3 g6", "Sicilian Defense", "Closed"],
+  ["Alapin Sicilian Defense 2...d5 3.exd5", "Sicilian Defense", "Alapin"],
+  ["Giuoco Piano Game", "Italian Game", "Giuoco Piano"],
+  ["Giuoco Piano Game Center Attack 5...exd4 6.cxd4", "Italian Game", "Giuoco Piano"],
+  ["Giuoco Piano Game Giuoco Pianissimo Variation", "Italian Game", "Giuoco Pianissimo"],
+  ["Giuoco Piano Game Evans Gambit Accepted", "Italian Game", "Evans"],
+  ["Italian Game Two Knights Defense", "Italian Game", "Two Knights Defense"],
+  ["Kings Pawn Opening Kings Knight Latvian Gambit", "Latvian Gambit", null],
+  ["Blackmar Blackmar Diemer Gambit", "Blackmar-Diemer Gambit", null],
   ["Queens Pawn Opening Chigorin Variation", "Queen's Pawn Opening", "Chigorin"],
   ["Queens Pawn Opening 1...d6 2.Bf4", "Queen's Pawn Opening", null],
   ["Kings Pawn Opening Kings Gambit Accepted", "King's Gambit Accepted", null],
@@ -81,7 +92,9 @@ describe("in Russian", () => {
     ["Grünfeld Defense", "Защита Грюнфельда", null],
     ["Van t Kruijs Opening", "Дебют ван Круйса", null],
     ["Van't Kruijs Opening", "Дебют ван Круйса", null],
-    ["Queens Pawn Opening Accelerated London System", "Accelerated London System", null],
+    ["Queens Pawn Opening Accelerated London System", "Лондонская система", "Accelerated"],
+    ["Closed Sicilian Defense", "Сицилианская защита", "Closed"],
+    ["Giuoco Piano Game", "Итальянская партия", "Giuoco Piano"],
     ["Pterodactyl Defense", "Pterodactyl Defense", null],
     ["Undefined", "Неизвестный дебют", null],
   ])("names %s as %s and %s", (name, family, line) => {

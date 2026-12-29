@@ -14,6 +14,7 @@ describe("results", () => {
   test.each([
     [1390, "Playing at their best", "best ever 1400"],
     [1340, "Close to their best", "60 below peak"],
+    [1300, "Below their best", "100 below peak"],
     [1200, "Well below their best", "200 below peak"],
   ])("compares a rating of %i with the peak", (currentRating, text, detail) => {
     expect(insightsFor({ performance: { currentRating, highestRating: 1400 } }).results).toMatchObject({
@@ -45,7 +46,7 @@ describe("openings", () => {
       ],
     });
 
-    expect(openings).toEqual({ tone: "up", text: "Strong: Accelerated London System", detail: "won 9 of 10" });
+    expect(openings).toEqual({ tone: "up", text: "Strong: London System", detail: "won 9 of 10" });
   });
 
   test("points out a weak opening when none is strong", () => {

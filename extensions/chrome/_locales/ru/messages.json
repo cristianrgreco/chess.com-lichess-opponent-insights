@@ -387,6 +387,9 @@
     "message": "Почти на пике формы"
   },
   "belowTheirBest": {
+    "message": "Ниже своего пика"
+  },
+  "wellBelowTheirBest": {
     "message": "Не в лучшей форме"
   },
   "bestRating": {
