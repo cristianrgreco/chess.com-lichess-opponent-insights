@@ -2,7 +2,7 @@ import { Chess } from "chess.js";
 import { explainMove } from "@insights/explain.js";
 import { findTemptingCapture } from "@insights/missed.js";
 import { bestLineOf, findObjection, replyLineOf } from "@/game/lines.js";
-import { arrowOf, howItTurned, openingMoment, turnOf } from "@/game/moments.js";
+import { arrowOf, howItTurned, isSmall, openingMoment, turnOf } from "@/game/moments.js";
 import { expectedMove, isPlayedOut, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
 import { isAllLearned, mateQuiz, nextInsight, quizOf } from "@/game/quiz.js";
 import { describeCard } from "@/text/describe-card.js";
@@ -61,6 +61,14 @@ test("every line and quiz can be played on the board", async () => {
       if (quiz) expect(new Chess(game.positions[quiz.ply]).turn()).toEqual(game.colour);
     }
   }
+});
+
+test("never calls a move small that cost a lot, even without a reason for it", () => {
+  const moment = (before, after) => ({ isTurn: false, isOnCard: false, reason: { kind: "better" }, before, after });
+
+  expect(isSmall(moment(50, 38))).toBe(true);
+  expect(isSmall(moment(50, 35))).toBe(false);
+  expect(isSmall(moment(35, 50))).toBe(false);
 });
 
 test("only a mate solves a mate puzzle", async () => {
@@ -218,6 +226,14 @@ test("counts what the opponent took first, and what they take back", () => {
   });
 
   expect(won).toEqual({ gain: [{ piece: "p", count: 1 }], price: [] });
+});
+
+test("asks for no move that only wins with another piece than a queen, because pawns become queens here", () => {
+  const promoting = (best) =>
+    quizAfter("8/5P1k/8/6q1/8/8/1K6/8 w - - 0 1", "Kb3", { best, reply: "Qf6 Kc4 Qxf7", side: "w" });
+
+  expect(promoting("f8=N Kg7 Ne6 Kf6 Nxg5")).toBeNull();
+  expect(promoting("f8=Q Qg7 Qxg7")).toMatchObject({ answer: "f8=Q" });
 });
 
 test("asks for no move when a lost game ended in a position that was a draw already", async () => {

@@ -4,17 +4,22 @@ import { readPractised, savePractised } from "@/storage/saved.js";
 import { passing } from "@/storage/browser-storage.js";
 
 const SESSION = "practice-session";
-const start = (pattern) => ({ pattern, done: [], current: null });
+const start = (pattern) => ({ pattern, day: dayOf(), done: [], current: null });
 
 function readSession(pattern) {
   try {
-    const saved = JSON.parse(passing.get(SESSION));
-    if (saved?.pattern !== pattern) return start(pattern);
+    const saved = passing.readJson(SESSION, null);
+    if (saved?.pattern !== pattern || saved.day !== dayOf()) return start(pattern);
     const isDone = saved.done.some(({ key }) => key === saved.current);
     return isDone ? { ...saved, current: null } : saved;
   } catch {
     return start(pattern);
   }
+}
+
+export function leaveFinishedSet() {
+  const session = passing.readJson(SESSION, null);
+  if (session?.done.length >= SET_SIZE) passing.saveJson(SESSION, start(session.pattern));
 }
 
 export function usePracticeSession(pattern, puzzles) {

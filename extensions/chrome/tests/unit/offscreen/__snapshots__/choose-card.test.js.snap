@@ -78,7 +78,7 @@ chesscom-046 Losing, but they ran out of time
   [See how it went]
 chesscom-047 (clockRanOutAhead)
 chesscom-048 Chances fell to 8%, and you saved a draw
-  Their 29…⁠Qxc2 lets you save the game with endless checks, starting with 30.Qb6+.
+  Their 29…⁠Qxc2 lets you save the game with perpetual check, starting with 30.Qb6+.
   [See how it went]
 chesscom-053 In control from move 11
   Their 11.Ne2 allows 11…⁠fxe4, which attacks their queen and bishop at the same time.
@@ -90,7 +90,7 @@ chesscom-061 Ahead for 13 moves, level after move 36
   They were already threatening Rxc5, taking your knight. 36.b3 didn’t stop it.
   [See move 36]
 chesscom-062 Winning twice, but only a draw
-  29.Rff7 lets them save the game with endless checks, starting with 29…⁠Qe1+.
+  29.Rff7 lets them save the game with perpetual check, starting with 29…⁠Qe1+.
   [See move 29]
 chesscom-071 It came down to move 8
   8.Nc3 puts your knight where their knight can take it.
@@ -105,7 +105,7 @@ chesscom-077 A close game, and a draw
   Your chances stayed between 34% and 52%.
   [See how it went]
 chesscom-080 A win until move 77, then a draw
-  77.Bd3 is a draw at once.
+  77.Bd3 is stalemate, which is a draw at once.
   [See move 77]
 chesscom-082 Your chance came on move 30
   30.Bxe4 let your advantage go, and the game was level again.
@@ -133,7 +133,7 @@ chesscom-107 Your chance came on move 10
   You could have given up a piece to win their queen within 2 moves. You played 10…⁠Ng4.
   [See move 10]
 lichess-106 Winning twice, then lost
-  48.f7 lets their pawn through: it promotes on f1 at once.
+  They were already threatening f1=Q, which wins material. 48.f7 didn’t stop it.
   [See move 48]
 lichess-108 (resignedWithTime)
 lichess-109 (clockRanOutAhead)
@@ -145,13 +145,13 @@ lichess-129 It came down to move 20
   20.Bxb7 puts your bishop where their rook can take it.
   [See move 20]
 lichess-130 You resigned an even game
-  Your chances were 49% when you resigned, with 3:02 on your clock.
+  Your chances were 50% when you resigned, with 3:02 on your clock.
   [See how it went]
 lichess-131 You resigned an even game
-  Your chances were 49% when you resigned, with 2:29 on your clock.
+  Your chances were 50% when you resigned, with 2:29 on your clock.
   [See how it went]
 lichess-149 A win until move 52, then a draw
-  52…⁠f3 is a draw at once.
+  52…⁠f3 is stalemate, which is a draw at once.
   [See move 52]
 lichess-204 Your chance came on move 9
   You could have won a knight here. You played 9.Qa4+.
@@ -264,7 +264,7 @@ chesscom-077 Упорная игра и ничья
   Ваши шансы держались между 34% и 52%.
   [Посмотреть партию]
 chesscom-080 Выигрыш до 77-⁠го хода, потом ничья
-  77.Bd3 сразу ведёт к ничьей.
+  После 77.Bd3 на доске пат, и это сразу ничья.
   [Показать ход 77]
 chesscom-082 Ваш шанс был на 30-⁠м ходу
   30.Bxe4 упускает ваше преимущество: игра снова равна.
@@ -292,7 +292,7 @@ chesscom-107 Ваш шанс был на 10-⁠м ходу
   Можно было отдать фигуру и выиграть ферзя в течение 2 ходов. Вы сыграли 10…⁠Ng4.
   [Показать ход 10]
 lichess-106 Дважды выигрывали, но проиграли
-  48.f7 пропускает пешку соперника: она сразу превращается на f1.
+  Соперник уже грозил ходом f1=Q, выигрывая материал. 48.f7 этому не мешает.
   [Показать ход 48]
 lichess-108 (resignedWithTime)
 lichess-109 (clockRanOutAhead)
@@ -304,13 +304,13 @@ lichess-129 Партия решилась на 20-⁠м ходу
   20.Bxb7 ставит вашего слона под удар ладьи соперника.
   [Показать ход 20]
 lichess-130 Вы сдались в равной позиции
-  Когда вы сдались, ваши шансы были 49%, а на часах оставалось 3:02.
+  Когда вы сдались, ваши шансы были 50%, а на часах оставалось 3:02.
   [Посмотреть партию]
 lichess-131 Вы сдались в равной позиции
-  Когда вы сдались, ваши шансы были 49%, а на часах оставалось 2:29.
+  Когда вы сдались, ваши шансы были 50%, а на часах оставалось 2:29.
   [Посмотреть партию]
 lichess-149 Выигрыш до 52-⁠го хода, потом ничья
-  52…⁠f3 сразу ведёт к ничьей.
+  После 52…⁠f3 на доске пат, и это сразу ничья.
   [Показать ход 52]
 lichess-204 Ваш шанс был на 9-⁠м ходу
   Здесь можно было выиграть коня. Вы сыграли 9.Qa4+.

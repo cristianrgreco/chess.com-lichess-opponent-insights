@@ -22,9 +22,12 @@ const STAYS_WON = 4;
 
 export function quizOf(game, analysis, moment) {
   const quiz = findQuiz(game, analysis, moment);
-  if (!quiz) return null;
+  if (!quiz || needsAnotherPiece(quiz)) return null;
   return { ...quiz, last: game.moves[quiz.ply - 1]?.uci ?? null, won: winOf(game, quiz, moment) };
 }
+
+const needsAnotherPiece = ({ line, answer, isMate }) =>
+  !isMate && [answer, ...line.filter((_, i) => i % 2 === 0)].some((san) => /=[RBN]/.test(san));
 
 function winOf({ side, positions }, { fen, line, wins, isReply = false }, moment) {
   if (!wins) return null;

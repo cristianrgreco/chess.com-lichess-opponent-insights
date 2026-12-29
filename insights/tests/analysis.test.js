@@ -132,3 +132,39 @@ test("explains the move that the story ends up on, even when each deeper search 
   expect(story.turn).not.toBeNull();
   expect(moments.filter(({ isTurn }) => isTurn).map(({ ply }) => ply)).toEqual([story.turn]);
 });
+
+const createDecidingEngine = ({ positions, colour }, chanceAt) => ({
+  asked: [],
+  async evaluate(fen, nodes) {
+    const ply = positions.indexOf(fen);
+    this.asked.push([ply, nodes]);
+    const chance = ply < 0 ? 50 : chanceAt(ply, nodes);
+    const ofMover = fen.split(" ")[1] === colour ? chance : 100 - chance;
+    const [move] = new Chess(fen).moves({ verbose: true });
+    return { cp: Math.log(ofMover / (100 - ofMover)) / 0.00368208, mate: null, pv: move ? [toUci(move)] : [] };
+  },
+});
+
+describe("the chances when the game ended", () => {
+  const [played] = GAMES.filter(({ moves }) => moves.length >= 40);
+  const game = { ...played, result: "lost", ending: "time" };
+  const last = game.positions.length - 1;
+  const chancesAfter = async (chanceAt) => {
+    const engine = createDecidingEngine(game, (ply, nodes) => chanceAt(ply === last ? nodes : NODES.read));
+    const { chances } = await analyseGame(game, engine);
+    return {
+      end: Math.round(chances.at(-1)),
+      deepest: Math.max(...engine.asked.filter(([ply]) => ply === last).flat()),
+    };
+  };
+
+  test("are looked at for longest while they're unclear", async () => {
+    const unclear = (nodes) => (nodes >= NODES.settle ? 95 : 60);
+
+    expect(await chancesAfter(unclear)).toEqual({ end: 95, deepest: NODES.settle });
+  });
+
+  test("are only checked once when they're clear", async () => {
+    expect(await chancesAfter(() => 90)).toEqual({ end: 90, deepest: NODES.recheck });
+  });
+});

@@ -5,6 +5,7 @@ const CHESSCOM = "https://api.chess.com/pub/player";
 const LICHESS = "https://lichess.org";
 const LICHESS_SPEEDS = "ultraBullet,bullet,blitz,rapid,classical";
 const MOST_ARCHIVES = 6;
+const MOST_NEW_GAMES = 200;
 const BUSY_MS = 60_000;
 const LONGEST_WAIT_MS = 20_000;
 const STARTED_TOGETHER_MS = 60_000;
@@ -100,20 +101,24 @@ async function readChesscomArchive(archive, maxAge) {
   return games.toSorted((a, b) => b.end_time - a.end_time);
 }
 
-async function readChesscomGames({ username, most, before = Infinity }) {
+async function readChesscomGames({ username, most, before = Infinity, newestKnown = Infinity }) {
   const archives = (await listChesscomArchives(username, FRESH_MS)).filter((archive) => startOf(archive) < before);
   const games = [];
   for (const archive of archives.slice(0, MOST_ARCHIVES)) {
     for (const json of await readChesscomArchive(archive, FRESH_MS)) {
       const endedAt = json.end_time * 1000;
       const game = endedAt < before ? fromChesscom(json, username) : null;
-      if (game?.moves.length > 0 && games.push(game) === most) return { games, next: endedAt };
+      if (!(game?.moves.length > 0)) continue;
+      games.push(game);
+      const isJoined = endedAt <= newestKnown || games.length === MOST_NEW_GAMES;
+      if (games.length >= most && isJoined) return { games, next: endedAt };
     }
   }
   return { games, next: archives.length > MOST_ARCHIVES ? startOf(archives[MOST_ARCHIVES - 1]) : null };
 }
 
-async function readLichessGames({ username, most, before, since }) {
+async function readLichessGames({ username, most: page, before, since }) {
+  const most = since ? MOST_NEW_GAMES : page;
   const params = new URLSearchParams({ max: most, clocks: true, perfType: LICHESS_SPEEDS });
   if (before) params.set("until", before);
   if (since) params.set("since", since - STARTED_TOGETHER_MS);

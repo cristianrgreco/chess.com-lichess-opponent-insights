@@ -15,9 +15,10 @@ export function costOf(analysis) {
   return ["clock", "resign"].includes(patternOf(analysis)) ? analysis.chances.at(-1) : 0;
 }
 
-export function countPatterns(analyses) {
+export function countPatterns(analyses, chosen = null) {
   const counts = Map.groupBy(analyses, patternOf);
+  if (chosen && !counts.has(chosen)) counts.set(chosen, []);
   return Array.from(counts, ([pattern, { length }]) => ({ pattern, count: length }))
-    .filter(({ count }) => count >= FEWEST_TO_BE_A_PATTERN)
+    .filter(({ pattern, count }) => count >= FEWEST_TO_BE_A_PATTERN || pattern === chosen)
     .toSorted((a, b) => (a.pattern === "betterMove") - (b.pattern === "betterMove") || b.count - a.count);
 }

@@ -38,6 +38,13 @@ test("looks for one puzzle, and no further, to know whether there are any", () =
   expect(hasPuzzles(games, () => undefined)).toBe(false);
 });
 
+test("works each puzzle out once, however often the list changes", () => {
+  const again = findPuzzles([...games], ({ id }) => stories.get(id));
+
+  expect(again.length).toBeGreaterThan(0);
+  again.forEach((puzzle, i) => expect(puzzle).toBe(puzzles[i]));
+});
+
 test("can stick to one kind of mistake", () => {
   const threats = findPuzzles(games, ({ id }) => stories.get(id), "threat");
 

@@ -192,3 +192,39 @@ test("doesn't call it an attack on the king when the queens come off", () => {
 
   expect(reason.kind).not.toEqual("kingAttack");
 });
+
+test("doesn't call a piece lost when it's only traded for one just like it", () => {
+  const rooksComeOff = {
+    fen: "6k1/p4ppp/1p2p3/2b1P3/2Pr1n2/1P4B1/P4PBP/2K4R w - - 0 21",
+    san: "Rd1",
+    before: evaluation(-69, "g2f3 f4d3 c1b1 d3b4 a2a3 b4d3 f3e2 c5a3".split(" ")),
+    after: evaluation(478, "d4d1 c1d1 f4g2 d1e2 g7g5 h2h3 g8g7 f2f4 g5f4".split(" ")),
+  };
+
+  expect(explainMove(rooksComeOff)).toMatchObject({ kind: "losesMaterial", gain: [{ piece: "b", count: 1 }] });
+});
+
+test("doesn't blame a move for a pawn that promotes in the best line too", () => {
+  const bothPromote = {
+    fen: "8/8/2KP4/4k3/p1p5/8/8/8 b - - 0 61",
+    san: "a3",
+    before: evaluation(0, "c4c3 d6d7 c3c2 d7d8q c2c1q c6b5 c1b1 b5a4 b1c2 a4b4 c2b1 b4c4".split(" ")),
+    after: evaluation(392, "d6d7 e5e4 d7d8q a3a2 d8d5 e4e3 d5a5 e3d3 a5a2 c4c3 a2d5".split(" ")),
+  };
+  const onlyThisOne = { ...bothPromote, before: evaluation(0, "e5e6 c6c5 e6d7".split(" ")) };
+
+  expect(explainMove(bothPromote).kind).not.toEqual("promotion");
+  expect(explainMove(onlyThisOne)).toMatchObject({ kind: "promotion", square: "d8", within: 3 });
+});
+
+test("only names a threat that the move left standing", () => {
+  const queenSteppedAway = {
+    fen: "r4rk1/p1p2pp1/2pq3p/2b1pb2/2P1N3/3P4/PP3PPP/R1BQ1RK1 b - - 1 13",
+    san: "Qg6",
+    before: evaluation(63, "f5e4 d3e4 f8d8 d1d6 d8d6".split(" ")),
+    after: evaluation(479, "e4c5 a8d8 d1e2 f8e8 f2f3 f5d3".split(" ")),
+    threat: evaluation(547, "e4d6 c5d6 c1d2 f8d8 b2b4 d6f8".split(" ")),
+  };
+
+  expect(explainMove(queenSteppedAway)).toMatchObject({ kind: "better", reply: "Nxc5" });
+});

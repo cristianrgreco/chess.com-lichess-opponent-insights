@@ -72,7 +72,7 @@ describe("reading a player's games", () => {
     readGames.mockResolvedValue({ games: [], next: null });
     await openLibrary({ lichess: "somebody" });
 
-    expect(readGames).toHaveBeenLastCalledWith(expect.objectContaining({ site: "lichess", since }));
+    expect(readGames).toHaveBeenLastCalledWith(expect.objectContaining({ site: "lichess", since, newestKnown: 1 }));
     expect(saveList).toHaveBeenLastCalledWith("lichess", "somebody", expect.objectContaining({ since }));
   });
 
@@ -81,7 +81,7 @@ describe("reading a player's games", () => {
     readGames.mockResolvedValue({ games: [], next: 5, since: 9 });
     await openLibrary({ lichess: "somebody" });
 
-    expect(readGames).toHaveBeenLastCalledWith(expect.objectContaining({ since: undefined }));
+    expect(readGames).toHaveBeenLastCalledWith(expect.objectContaining({ since: undefined, newestKnown: undefined }));
   });
 
   test("starts reading one site's games while the other hasn't answered", async () => {

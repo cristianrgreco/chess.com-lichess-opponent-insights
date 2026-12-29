@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { loadOlder, retry } from "@/library/library.js";
 import { GamesPage } from "@/pages/GamesPage.jsx";
@@ -138,6 +138,25 @@ test("counts only the games it lists when a common mistake is chosen", async () 
 
   fireEvent.click(mistake);
   expect(rows()).toHaveLength(LISTED.length);
+});
+
+test("counts common mistakes only in the games that the site and speed leave", async () => {
+  const analysed = await Promise.all(LISTED.map((id) => analyseRecorded(id, { onlyTheStory: true })));
+  const [first, ...others] = analysed.map(({ game }, i) => ({ ...game, playedAt: 1_797_000_000_000 - i }));
+  const games = [{ ...first, site: "lichess", id: "abcd1234", speed: "rapid" }, ...others];
+  const stories = new Map(games.map(({ id }, i) => [id, analysed[i].analysis]));
+  const storyOf = ({ id }) => stories.get(id);
+  const lost = games.filter(({ result }) => result === "lost");
+  const openAt = (address) => {
+    cleanup();
+    window.history.replaceState(null, "", address);
+    show({ games, storyOf, players: [["chesscom", "somebody"]] });
+    return screen.getByRole("heading", { name: /^Your most common mistakes/ });
+  };
+
+  expect(lost).toContain(games[0]);
+  expect(openAt("/games")).toHaveTextContent(`in ${lost.length} losses`);
+  expect(openAt("/games?site=chesscom")).toHaveTextContent(`in ${lost.length - 1} losses`);
 });
 
 test("names only the site for a daily game, which has no clock", async () => {

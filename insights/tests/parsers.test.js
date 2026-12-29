@@ -59,6 +59,8 @@ test.each([
   ["win", "timeout", "won", "time"],
   ["resigned", "win", "lost", "resignation"],
   ["agreed", "agreed", "drew", "agreement"],
+  ["insufficient", "insufficient", "drew", "insufficient"],
+  ["50move", "50move", "drew", "fiftyMoves"],
   ["timevsinsufficient", "timevsinsufficient", "drew", "other"],
 ])("reads the Chess.com result %s against %s", (black, white, result, ending) => {
   const game = fromChesscom(
@@ -93,6 +95,29 @@ test.each([
 
   expect(game.initial).toEqual(initial);
   expect(decodeGame({ site: "lichess", id: game.id, hash: encodeGame(game) }).initial).toEqual(initial);
+});
+
+test.each([
+  ["repetition", "Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1 Ng8"],
+  ["stalemate", "e3 a5 Qh5 Ra6 Qxa5 h5 h4 Rah6 Qxc7 f6 Qxd7+ Kf7 Qxb7 Qd3 Qxb8 Qh7 Qxc8 Kg6 Qe6"],
+  ["agreement", "e4 e5 Nf3 Nc6"],
+])("sees on the board how a Lichess game was drawn, which Lichess doesn't say: %s", (ending, moves) => {
+  const drawn = { ...LICHESS_GAME, status: "draw", winner: undefined, moves };
+
+  expect(fromLichess(drawn, { username: "player" })).toMatchObject({ result: "drew", ending });
+});
+
+test("keeps how a game was lost, even when the position had come up three times", () => {
+  const lost = { ...LICHESS_GAME, status: "outoftime", winner: "black", moves: "Nf3 Nf6 Ng1 Ng8 Nf3 Nf6 Ng1 Ng8" };
+
+  expect(fromLichess(lost, { username: "player" })).toMatchObject({ result: "lost", ending: "time" });
+});
+
+test("reads an increment of a part of a second, and carries it in a link", () => {
+  const game = fromChesscom({ ...CHESSCOM_GAME, time_control: "60+0.1" }, "player");
+
+  expect(game.timeControl).toEqual({ initial: 60, increment: 0.1 });
+  expect(decodeGame({ site: "chesscom", id: game.id, hash: encodeGame(game) }).timeControl).toEqual(game.timeControl);
 });
 
 test("can be told which side was yours", () => {

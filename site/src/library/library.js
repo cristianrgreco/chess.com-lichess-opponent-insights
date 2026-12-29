@@ -69,7 +69,8 @@ async function check(player) {
   const { players } = getLibrary();
   const { games = [], since } = getLibrary().lists[site] ?? {};
   try {
-    const latest = await readGames({ site, username, most: PAGE, since: games.length > 0 ? since : undefined });
+    const newestKnown = games[0]?.playedAt;
+    const latest = await readGames({ site, username, most: PAGE, since: newestKnown && since, newestKnown });
     if (!isOpen(players)) return;
     checkedAt.set(nameOf(player), Date.now());
     await addGames(player, latest, joinLists);

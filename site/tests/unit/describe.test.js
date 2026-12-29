@@ -242,6 +242,52 @@ test("says how you answered the opponent's mistakes", () => {
   }
 });
 
+test("says that another good answer to their mistake was good too", () => {
+  const text = createText("en");
+  const { game, analysis } = analysed.find(({ game: { id } }) => id === "chesscom-014");
+  const moment = analysis.moments.find(({ ply }) => ply === 28);
+  const describeWith = (cost) => {
+    const chances = analysis.chances.map((chance, ply) => (ply === moment.ply + 2 ? moment.after - cost : chance));
+    return describeMoment(text, game, { ...analysis, hook: null, chances }, moment).at(-1);
+  };
+
+  expect(describeWith(4)).toMatch(/^You played .*, which was good too\.$/);
+  expect(describeWith(5)).toMatch(/^You played \S+\.$/);
+});
+
+test.each([
+  ["stalemate", "You drew by stalemate as White.", "Пат и ничья, вы играли за белых."],
+  ["repetition", "You drew by repetition as White.", "Ничья повторением ходов, вы играли за белых."],
+  ["other", "You drew as White.", "Ничья, вы играли за белых."],
+])("says how a game was drawn: %s", (ending, ...expected) => {
+  const outcomes = ["en", "ru"].map((code) =>
+    describeOutcome(createText(code), { result: "drew", ending, side: "white" }),
+  );
+
+  expect(outcomes).toEqual(expected);
+});
+
+test("only says stalemate about a move that was one", () => {
+  const text = createText("en");
+  const say = (ending) => {
+    const moment = { ply: 0, mine: true, reason: { kind: "stalemate" } };
+    return describeReason(text, { ending, moves: [{ san: "Qf7", uci: "f3f7" }] }, moment, "middle");
+  };
+
+  expect(say("stalemate")).toEqual("1.Qf7 is stalemate, which is a draw at once.");
+  expect(say("repetition")).toEqual("1.Qf7 is a draw at once.");
+});
+
+test.each([
+  ["repetition", "look for a new plan before the same position comes up three times."],
+  ["agreement", "look for a way to play on."],
+])("tells a player who drew a won game what to do next time: %s", (ending, advice) => {
+  const game = { result: "drew", ending, moves: [] };
+  const story = { kind: "winNotTaken", headline: { kind: "winningDraw" } };
+
+  expect(describeAdvice(createText("en"), game, { story, moments: [], chances: [50, 90] })).toContain(advice);
+});
+
 test.each([
   [{ initial: 300, increment: 0 }, "5+0"],
   [{ initial: 30, increment: 0 }, "½+0"],
