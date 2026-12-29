@@ -17,8 +17,6 @@ export function createLichessGame({
   moves = "e4 e5 Nf3 Nc6 Bb5",
   user = { name: "DrNykterstein", id: "drnykterstein" },
   rival = { user: { name: "rival", id: "rival" } },
-  rating,
-  ratingDiff,
 } = {}) {
   const winner = { win: colour, lose: flipColour(colour) }[result];
   return {
@@ -32,7 +30,7 @@ export function createLichessGame({
     opening,
     moves,
     pgn: "",
-    players: { [colour]: { user, rating, ratingDiff }, [flipColour(colour)]: rival },
+    players: { [colour]: { user }, [flipColour(colour)]: rival },
   };
 }
 
@@ -64,12 +62,12 @@ export function mockLichessPlayer({
   const lichess = nock("https://lichess.org/api", { reqheaders: { authorization: "Bearer token" } });
   lichess
     .get("/games/user/DrNykterstein")
-    .query(({ clocks }) => clocks)
+    .query(({ color, analysed }) => color && !analysed)
     .reply(reply("games", games, gamesStatus));
   lichess.get("/user/DrNykterstein/perf/blitz").reply(reply("perf", performance, performanceStatus));
   lichess
     .get("/games/user/DrNykterstein")
-    .query(({ clocks, analysed }) => !clocks && !analysed)
+    .query(({ color, analysed }) => !color && !analysed)
     .reply(reply("streak", streakGames, streakGamesStatus));
   lichess.get("/user/DrNykterstein/rating-history").reply(reply("rating-history", ratingHistory, ratingHistoryStatus));
   lichess

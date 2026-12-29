@@ -121,6 +121,24 @@ test.each(["performanceStatus", "streakGamesStatus", "ratingHistoryStatus", "ana
   },
 );
 
+test("should not count games against the computer in the streak, nor any others that were not rated", async () => {
+  const computer = { aiLevel: 8 };
+  mockLichessPlayer({
+    streakGames: toNdjson([
+      createLichessGame({ result: "lose", rated: false, rival: computer }),
+      createLichessGame({ result: "lose", rated: false, colour: "black", rival: computer }),
+      createLichessGame({ result: "lose", rated: false }),
+      createLichessGame({ result: "win" }),
+      createLichessGame({ result: "win", colour: "black" }),
+      createLichessGame({ result: "lose" }),
+    ]),
+  });
+
+  const { performance } = await fetchAnalytics("Bearer token", "DrNykterstein", "blitz", "white");
+
+  expect(performance).toMatchObject({ currentWinningStreak: 2, currentLosingStreak: 0, tilt: false });
+});
+
 test.each([
   ["is down", { streakGamesStatus: 503 }],
   ["stops half way", { streakGames: `${toNdjson([createLichessGame({ result: "lose" })])}{"id":"thi` }],

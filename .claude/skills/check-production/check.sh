@@ -79,7 +79,7 @@ show "Why Chess.com lookups took over 5 s" "months read, how many, ms, all typic
   | parse @message /games\/\d+\/\d+ (answered \d+ in|timed out after) (?<month_ms>\d+) ms/
   | stats earliest(platform) as site, earliest(player) as who, max(ms) as duration, max(stats_ms) as ratings, max(list_ms) as list, sum(month_ms) as reading, count(month_ms) as months by @requestId
   | filter site = 'chesscom' and duration > 5000 and not (who =~ $test_players)
-  | fields duration - ratings - coalesce(list, 0) - reading as rest
+  | fields duration - ratings - list - reading as rest
   | stats count(*) as n, pct(duration, 50) as whole, pct(ratings, 50) as for_ratings, pct(list, 50) as for_list, pct(reading, 50) as for_months, pct(rest, 50) as the_rest by months
   | sort months"
 show "Containers with slow Lichess lookups" "how many over 5 s, ms: typical, slowest; from, to; several in one container mean an address that Lichess slows" \

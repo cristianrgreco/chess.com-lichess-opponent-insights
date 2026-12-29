@@ -4,65 +4,54 @@ import { exportGames } from "./fetch-games.js";
 import { didBothMove, parseResult } from "./parse-game.js";
 import { playerColour } from "./utils.js";
 
-export const MAX_STREAK = 30;
-export const MAX_NEWER_GAMES = 15;
+export const MAX_GAMES = 30;
 
-export async function fetchStreak(authorisation, username, gameType, { performance, latestGames, colour }) {
-  const lastPlayed = Date.parse(performance.stat?.playStreak?.lastDate);
+export async function fetchStreak(authorisation, username, gameType, { lastPlayed, latestGames, colour }) {
   if (!lastPlayed || gameType === "correspondence") {
     return UNKNOWN_STREAK;
   }
+  const readResults = (filters) => readResultsUntilTheyDiffer(authorisation, username, gameType, filters);
+  const isLastPlayed = (game) => game?.lastMoveAt >= Date.parse(lastPlayed);
 
-  const currentRating = Math.floor(performance.perf?.glicko?.rating);
-  const isLastPlayed = (game) => game.lastMoveAt >= lastPlayed;
-  const isLastRated = (game) => ratingAfter(game, username) === currentRating;
-  const describe = (games) => describeStreak(resultsOf(games, username).slice(0, MAX_STREAK));
-  const exportFiltered = (filters) =>
-    exportGames(authorisation, username, { ...filters, opening: true }, timeouts.lichessStatsMs);
-
-  const searched = [];
-  for await (const game of await exportFiltered({
-    max: MAX_STREAK,
+  const [latest, ...older] = latestGames.filter(didBothMove);
+  const lastOtherResult = older.find((game) => parseResult(game, colour) !== parseResult(latest, colour));
+  const listed = await readResults({
     perfType: gameType,
-    rated: true,
-    ...sinceLastOtherResult(latestGames, colour),
-  })) {
-    searched.push(game);
-    const hasStreakEnded = new Set(resultsOf(searched, username)).size > 1;
-    if (hasStreakEnded) {
+    ...(lastOtherResult && { since: lastOtherResult.createdAt }),
+  });
+  const mayHaveOlderResults = listed.gamesRead === MAX_GAMES && listed.results.length === 0;
+  if (!listed.newestGame || mayHaveOlderResults) {
+    return UNKNOWN_STREAK;
+  }
+  if (isLastPlayed(listed.newestGame)) {
+    return describeStreak(listed.results);
+  }
+
+  const newer = await readResults({ since: listed.newestGame.createdAt + 1 });
+  if (!isLastPlayed(newer.newestGame) || newer.gamesRead === MAX_GAMES) {
+    return UNKNOWN_STREAK;
+  }
+  return describeStreak([...newer.results, ...listed.results]);
+}
+
+async function readResultsUntilTheyDiffer(authorisation, username, gameType, filters) {
+  const allFilters = { max: MAX_GAMES, ...filters, opening: true };
+  const results = [];
+  let newestGame;
+  let gamesRead = 0;
+  for await (const game of await exportGames(authorisation, username, allFilters, timeouts.lichessStatsMs)) {
+    gamesRead++;
+    if (game.perf === gameType) {
+      newestGame ??= game;
+      const colour = playerColour(game, username);
+      if (game.rated && didBothMove(game) && colour) {
+        results.push(parseResult(game, colour));
+      }
+    }
+    const hasStreakEnded = results.at(-1) !== results[0];
+    if (hasStreakEnded || gamesRead === MAX_GAMES) {
       break;
     }
   }
-  const [newest] = searched;
-  if (!newest) {
-    return UNKNOWN_STREAK;
-  }
-  if (isLastPlayed(newest)) {
-    return describe(searched);
-  }
-
-  const newer = await Array.fromAsync(await exportFiltered({ max: MAX_NEWER_GAMES, since: newest.createdAt + 1 }));
-  const searchedIds = new Set(searched.map(({ id }) => id));
-  const newerOfType = newer.filter(({ id, perf }) => perf === gameType && !searchedIds.has(id));
-  const ratedGames = [...newerOfType.filter(({ rated }) => rated), ...searched];
-  const hasEveryNewerGame = newer.length < MAX_NEWER_GAMES;
-  const isUpToDate = hasEveryNewerGame ? newerOfType.some(isLastPlayed) : isLastRated(ratedGames[0]);
-  return isUpToDate ? describe(ratedGames) : UNKNOWN_STREAK;
-}
-
-function sinceLastOtherResult(latestGames, colour) {
-  const [latest, ...older] = latestGames.filter(didBothMove);
-  const lastOther = older.find((game) => parseResult(game, colour) !== parseResult(latest, colour));
-  return lastOther && { since: lastOther.createdAt };
-}
-
-function resultsOf(games, username) {
-  return games
-    .filter((game) => didBothMove(game) && playerColour(game, username))
-    .map((game) => parseResult(game, playerColour(game, username)));
-}
-
-function ratingAfter(game, username) {
-  const { rating, ratingDiff = 0 } = game.players[playerColour(game, username)] ?? {};
-  return rating + ratingDiff;
+  return { newestGame, results, gamesRead };
 }
