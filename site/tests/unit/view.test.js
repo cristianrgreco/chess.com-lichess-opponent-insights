@@ -50,14 +50,14 @@ describe("the view that a game opens on", () => {
   });
 
   test("is the puzzle, when the card was about a missed mate", async () => {
-    const { game, analysis } = await analyseRecorded("chesscom-031");
-    const turn = turnOf(analysis);
-    const hook = { kind: "missedMate", ply: turn.ply };
+    const { game, analysis } = await analyseRecorded("chesscom-037", { startsWithHook: true });
+    const { kind, ply } = analysis.hook;
+    expect(kind).toEqual("missedMate");
 
-    expect(openingView(game, { ...analysis, hook }, { isFromCard: false, focus: turn.ply })).toMatchObject({
+    expect(openingView(game, analysis, { isFromCard: false, focus: ply })).toMatchObject({
       mode: "try",
-      quiz: { ply: turn.ply, isMate: true },
-      fen: game.positions[turn.ply],
+      quiz: { ply, isMate: true },
+      fen: game.positions[ply],
     });
   });
 });

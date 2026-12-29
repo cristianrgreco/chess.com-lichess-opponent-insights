@@ -106,6 +106,16 @@ describe("after a good move that isn't the best", () => {
   });
 });
 
+test("replays every mistake when the address has one that it doesn't know", async () => {
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
+  window.history.replaceState(null, "", "/practice?pattern=nonsense");
+  renderInEnglish(<PracticePage />);
+  window.history.replaceState(null, "", "/");
+
+  expect(document.querySelector(".board")).not.toBeNull();
+});
+
 test("says whose turn it is on the board, until the answer is on it", async () => {
   vi.useFakeTimers();
   const { game, analysis } = await analyseRecorded("chesscom-031");

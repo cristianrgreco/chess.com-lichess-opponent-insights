@@ -200,6 +200,7 @@ describe("with a common mistake chosen in the address", () => {
   test("ignores one that it doesn't know", async () => {
     expect(await openAt("/games?pattern=nonsense")).toBeNull();
     expect(rows()).toHaveLength(LISTED.length);
+    expect(screen.getByRole("link", { name: /Replay your mistakes/ })).toHaveAttribute("href", "/practice");
   });
 });
 

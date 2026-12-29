@@ -4,7 +4,7 @@ import { isConnectionFast } from "@/library/connection.js";
 import { hasOlder, joinLists, leastReadPlayer, shownGames, withOlderSaved } from "@/library/lists.js";
 import { FRESH_MS, problemOf, readGames } from "@/library/sites.js";
 import { emptyLibrary, getLibrary, updateLibrary } from "@/library/store.js";
-import { gameKeyOf, keyOf, readAnalysis, readList, saveList } from "@/storage/saved.js";
+import { gameKeyOf, keyOf, readAnalysis, readList, updateList } from "@/storage/saved.js";
 import { countUse, reportPlayer, reportProblem } from "@/usage/usage.js";
 
 const PAGE = 30;
@@ -49,8 +49,7 @@ async function addGames([site, username], found, join) {
   const { games, next, since } = join(getLibrary().lists[site], found);
   updateLibrary({ lists: withList(site, { games, next, since, problem: null }), stories: withStories(stories) });
   readInBackground();
-  const list = withOlderSaved({ games, next, since }, await readList(site, username));
-  await saveList(site, username, shorten(list));
+  await updateList(site, username, (saved) => shorten(withOlderSaved({ games, next, since }, saved)));
 }
 
 const shorten = (list) =>
@@ -93,6 +92,7 @@ const playersOf = (usernames) => Object.entries(usernames).filter(([, username])
 function changePlayers(players) {
   if (players.map(nameOf).join() === getLibrary().players.map(nameOf).join()) return;
   stopReading();
+  checkedAt.clear();
   emptyLibrary(players);
 }
 

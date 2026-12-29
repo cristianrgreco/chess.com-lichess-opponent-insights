@@ -195,6 +195,28 @@ describe("when Stockfish can't be downloaded for the move that the player asks a
   });
 });
 
+test("a card's puzzle can be solved when only a knight gives mate", async () => {
+  createBrowserEngine.mockReturnValue({ evaluate: vi.fn(), stop: vi.fn() });
+  const moves = "a3 f6 a4 Kf7 e4 Kg6 h3 h6 h4 Kh7 e5 e6 exf6 Bb4 f7 Ba5 b4 Qg5 hxg5 Bxb4 gxh6 g6 Nf3 d6";
+  const game = createGame({
+    ...recordedGame("lichess-149"),
+    side: "white",
+    timeControl: null,
+    moves: moves.split(" "),
+  });
+  const analysis = await analyseGame(game, { evaluate: sayItIsLosing }, { startsWithHook: true });
+  expect(analysis.hook).toMatchObject({ kind: "missedMate", played: "hxg5" });
+
+  renderInEnglish(<GameView game={game} analysis={analysis} line={null} isFromCard />);
+  expect(heading()).toHaveTextContent("Find the mate");
+  expect(screen.getByRole("button", { name: "Show me" })).toBeVisible();
+  await press(/^f7\b/);
+  await press(/^f8\b/);
+
+  expect(heading()).toHaveTextContent("Checkmate");
+  expect(screen.queryByRole("button", { name: "Show me" })).toBeNull();
+});
+
 test("offers no better move when the opponent's last move stalemated a losing player", async () => {
   createBrowserEngine.mockReturnValue({ evaluate: vi.fn(), stop: vi.fn() });
   const { moves, ...rest } = recordedGame("lichess-149");

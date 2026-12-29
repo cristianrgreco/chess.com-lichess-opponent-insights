@@ -13,6 +13,7 @@ import {
   missesSomething,
   turnOf,
 } from "./moments.js";
+import { givesMate, playableMoves } from "./puzzle.js";
 import { REASONS } from "./reasons.js";
 
 const STORIES_WITHOUT_A_MOVE = ["outOfTimeAhead", "resignedEven"];
@@ -28,7 +29,7 @@ export function quizOf(game, analysis, moment) {
 
 const promotesToAnother = (san) => /=[RBN]/.test(san);
 const needsAnotherPiece = ({ line, answer, isMate }) =>
-  isMate ? !answer : [answer, ...line.filter((_, i) => i % 2 === 0)].some(promotesToAnother);
+  !isMate && [answer, ...line.filter((_, i) => i % 2 === 0)].some(promotesToAnother);
 
 function winOf({ side, positions }, { fen, line, wins, isReply = false }, moment) {
   if (!wins) return null;
@@ -61,7 +62,7 @@ export const mateQuiz = (game, ply) => ({
   line: [],
   isMate: true,
   played: game.moves[ply].san,
-  answer: new Chess(game.positions[ply]).moves().find((san) => san.endsWith("#") && !promotesToAnother(san)),
+  answer: playableMoves(game.positions[ply]).find(({ san }) => givesMate(san)).san,
 });
 
 const moveQuiz = (game, moment) => ({

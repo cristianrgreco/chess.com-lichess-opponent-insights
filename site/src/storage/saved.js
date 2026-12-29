@@ -46,6 +46,11 @@ export const keyOf = (game) => `${ANALYSIS_VERSION}/${nameOf(game)}`;
 
 const put = (key, value) => withStore("readwrite", (store) => toPromise(store.put(value, key)));
 const get = (key) => withStore("readonly", (store) => toPromise(store.get(key)));
+const update = (key, change) =>
+  withStore("readwrite", async (store) => {
+    const saved = await toPromise(store.get(key));
+    return toPromise(store.put(change(saved), key));
+  });
 
 const storyKeyOf = (game) => `story/${keyOf(game)}`;
 export const saveAnalysis = (game, analysis) =>
@@ -62,15 +67,11 @@ const answersKeyOf = (game) => `answers/${ANSWERS_VERSION}/${nameOf(game)}`;
 export const readAnswers = (game) => get(answersKeyOf(game));
 export async function saveAnswers(game, answers) {
   if (Object.keys(answers).length === 0) return;
-  const key = answersKeyOf(game);
-  await withStore("readwrite", async (store) => {
-    const saved = await toPromise(store.get(key));
-    return toPromise(store.put({ ...saved, ...answers }, key));
-  });
+  await update(answersKeyOf(game), (saved) => ({ ...saved, ...answers }));
 }
 
 const listKeyOf = (site, username) => `games/${LIST_VERSION}/${site}/${username.toLowerCase()}`;
-export const saveList = (site, username, list) => put(listKeyOf(site, username), list);
+export const updateList = (site, username, change) => update(listKeyOf(site, username), change);
 export const readList = (site, username) => get(listKeyOf(site, username));
 
 const PLAYERS = "players";

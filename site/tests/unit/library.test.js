@@ -5,7 +5,7 @@ import { hasOlder, shownGames } from "@/library/lists.js";
 import { readInBackground } from "@/library/background-reading.js";
 import { PROBLEMS, readGames, SiteError } from "@/library/sites.js";
 import { getLibrary, subscribe } from "@/library/store.js";
-import { keyOf, readAnalysis, readList, saveList } from "@/storage/saved.js";
+import { keyOf, readAnalysis, readList, updateList } from "@/storage/saved.js";
 
 vi.mock("@/engine/stockfish-files.js", () => ({ prepareStockfish: vi.fn() }));
 vi.mock("@/library/connection.js", () => ({ isConnectionFast: vi.fn(() => true) }));
@@ -14,7 +14,7 @@ vi.mock("@/library/background-reading.js", async (original) => ({ ...(await orig
 vi.mock("@/storage/saved.js", async (original) => ({
   ...(await original()),
   readList: vi.fn(async () => undefined),
-  saveList: vi.fn(async () => {}),
+  updateList: vi.fn(async () => {}),
   readAnalysis: vi.fn(async () => undefined),
 }));
 
@@ -27,6 +27,8 @@ const game = (id, playedAt, site = "chesscom") => ({
   players: { you: {}, opponent: {} },
 });
 const idsOf = (games) => games.map(({ id }) => id).join("");
+const listSaved = ([site, username, change], before) => ({ site, username, ...change(before) });
+const lastSaved = (before) => listSaved(updateList.mock.lastCall, before);
 
 describe("reading a player's games", () => {
   beforeEach(forgetLibrary);
@@ -44,7 +46,7 @@ describe("reading a player's games", () => {
     await opened;
 
     expect(idsOf(shownGames(getLibrary().lists))).toEqual("ba");
-    expect(saveList).toHaveBeenLastCalledWith("chesscom", "somebody", joined);
+    expect(lastSaved()).toMatchObject({ site: "chesscom", username: "somebody", ...joined });
   });
 
   test("never shows a saved game without its saved story", async () => {
@@ -73,7 +75,7 @@ describe("reading a player's games", () => {
     await openLibrary({ lichess: "somebody" });
 
     expect(readGames).toHaveBeenLastCalledWith(expect.objectContaining({ site: "lichess", since, newestKnown: 1 }));
-    expect(saveList).toHaveBeenLastCalledWith("lichess", "somebody", expect.objectContaining({ since }));
+    expect(lastSaved()).toMatchObject({ site: "lichess", username: "somebody", since });
   });
 
   test("asks for everything when none of the saved games could be shown", async () => {
@@ -183,17 +185,35 @@ describe("reading a player's games", () => {
   });
 
   test("keeps the older games that another tab has saved since", async () => {
-    const [short, long] = [
-      { games: [game("d", 4), game("c", 3)], next: 3 },
-      { games: [game("d", 4), game("c", 3), game("b", 2), game("a", 1)], next: 1 },
-    ];
-    readList.mockResolvedValueOnce(short).mockResolvedValueOnce(long);
+    const known = [game("d", 4), game("c", 3)];
+    readList.mockResolvedValueOnce({ games: known, next: 3 });
     readGames.mockResolvedValue({ games: [game("e", 5), game("d", 4)], next: 4 });
     await openLibrary({ chesscom: "somebody" });
 
-    const [, , { games, next }] = saveList.mock.calls.at(-1);
+    const { games, next } = lastSaved({ games: [...known, game("b", 2), game("a", 1)], next: 1 });
     expect(idsOf(games)).toEqual("edcba");
     expect(next).toEqual(1);
+  });
+
+  test("saves the newest 300, and that the others are still to be asked for", async () => {
+    const played = Array.from({ length: 301 }, (_, i) => game(String(i), 1000 - i));
+    readGames.mockResolvedValue({ games: played, next: null });
+    await openLibrary({ chesscom: "somebody" });
+
+    const { games, next } = lastSaved();
+    expect(games).toEqual(played.slice(0, 300));
+    expect(next).toEqual(played[299].playedAt);
+  });
+
+  test("asks a site that failed again once a username has changed, because its problem is forgotten", async () => {
+    readGames.mockImplementation(async ({ site }) => {
+      if (site === "lichess") throw new SiteError(PROBLEMS.noAnswer);
+      return { games: [], next: null };
+    });
+    await openLibrary({ chesscom: "typo", lichess: "somebody" });
+    await openLibrary({ chesscom: "right", lichess: "somebody" });
+
+    expect(getLibrary().lists.lichess).toMatchObject({ problem: PROBLEMS.noAnswer });
   });
 
   test.each([
@@ -283,7 +303,7 @@ describe("reading a player's games", () => {
     readGames.mockReturnValueOnce(early.promise);
     const first = openLibrary({ lichess: "somebody" });
     await vi.waitFor(() => expect(readGames).toHaveBeenCalled());
-    saveList.mockClear();
+    updateList.mockClear();
 
     readList.mockImplementation((site) => (site === "lichess" ? secondRead.promise : Promise.resolve(undefined)));
     readGames.mockImplementation(async ({ site }) => (site === "lichess" ? late : { games: [], next: null }));
@@ -295,8 +315,8 @@ describe("reading a player's games", () => {
     readList.mockImplementation(async () => undefined);
 
     expect(idsOf(shownGames(getLibrary().lists))).toEqual("cba");
-    const saves = saveList.mock.calls.filter(([site]) => site === "lichess").map(([, , { games }]) => idsOf(games));
-    expect(new Set(saves)).toEqual(new Set(["cba"]));
+    const saves = updateList.mock.calls.map((call) => listSaved(call, saved)).filter(({ site }) => site === "lichess");
+    expect(new Set(saves.map(({ games }) => idsOf(games)))).toEqual(new Set(["cba"]));
   });
 
   test("leaves no gap when a new list replaces the one whose older games were asked for", async () => {

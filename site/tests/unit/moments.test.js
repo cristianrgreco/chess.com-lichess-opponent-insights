@@ -3,7 +3,15 @@ import { explainMove } from "@insights/explain.js";
 import { findTemptingCapture } from "@insights/missed.js";
 import { bestLineOf, findObjection, replyLineOf } from "@/game/lines.js";
 import { arrowOf, howItTurned, isSmall, openingMoment, turnOf } from "@/game/moments.js";
-import { expectedMove, isPlayedOut, judge, judgeOnLine, movesFrom, playAnswer, startPuzzle } from "@/game/puzzle.js";
+import {
+  expectedMove,
+  isPlayedOut,
+  judge,
+  judgeOnLine,
+  playableMoves,
+  playAnswer,
+  startPuzzle,
+} from "@/game/puzzle.js";
 import { isAllLearned, mateQuiz, nextInsight, quizOf } from "@/game/quiz.js";
 import { describeCard } from "@/text/describe-card.js";
 import { createText } from "@/text/index.js";
@@ -86,13 +94,13 @@ test.each([
 ])("judges a move by what it leaves you with: %i for them", async (cp, isGood) => {
   const engine = { evaluate: async () => ({ cp, mate: null, pv: ["e7e5"] }) };
   const game = { positions: [new Chess().fen()] };
-  const [move] = movesFrom(game.positions[0], "e2").filter(({ to }) => to === "e4");
+  const [move] = playableMoves(game.positions[0], "e2").filter(({ to }) => to === "e4");
 
   expect(await judge(engine, game, { ply: 0, top: 55 }, move)).toMatchObject({ isGood, reply: "e5" });
 });
 
 test("promotes to a queen", () => {
-  expect(movesFrom("8/P6k/8/8/8/8/8/K7 w - - 0 1", "a7")).toMatchObject([{ to: "a8", san: "a8=Q" }]);
+  expect(playableMoves("8/P6k/8/8/8/8/8/K7 w - - 0 1", "a7")).toMatchObject([{ to: "a8", san: "a8=Q" }]);
 });
 
 const linesOf = async (id) => {
@@ -236,12 +244,12 @@ test("asks for no move that only wins with another piece than a queen, because p
   expect(promoting("f8=Q Qg7 Qxg7")).toMatchObject({ answer: "f8=Q" });
 });
 
-test("asks for a mate only when a queen, or no new piece, gives it", () => {
-  const mateIn = (fen) => mateQuiz({ positions: [fen], moves: [{ san: "Kb1" }] }, 0).answer;
-
-  expect(mateIn("6bn/5Ppk/7p/8/8/8/8/K7 w - - 0 1")).toBeUndefined();
-  expect(mateIn("k7/7P/K7/8/8/8/8/8 w - - 0 1")).toEqual("h8=Q#");
-  expect(mateIn("7k/5P1p/8/8/8/8/8/K5R1 w - - 0 1")).toEqual("f8=Q#");
+test.each([
+  ["only a knight", "6bn/5Ppk/7p/8/8/8/8/K7 w - - 0 1", "f7", "f8=N#"],
+  ["a queen or a rook", "k7/7P/K7/8/8/8/8/8 w - - 0 1", "h7", "h8=Q#"],
+])("asks for a mate that the board can play, when %s gives it", (_, fen, pawn, mate) => {
+  expect(mateQuiz({ positions: [fen], moves: [{ san: "Kb1" }] }, 0).answer).toEqual(mate);
+  expect(playableMoves(fen, pawn).map(({ san }) => san)).toContain(mate);
 });
 
 test("asks for no move when a lost game ended in a position that was a draw already", async () => {
@@ -266,7 +274,7 @@ test("says where a pawn promoted, whatever the reason was", async () => {
     isReply: true,
     won: { gain: [{ piece: "q", count: 1 }], price: [{ piece: "p", count: 1 }] },
   };
-  const [move] = movesFrom(fen, "e7");
+  const [move] = playableMoves(fen, "e7");
   const view = { ...startPuzzle(quiz), mode: "try", attempt: { move, status: "judged", isGood: true, isOnLine: true } };
 
   const { sentences } = describeCard(createText("en"), game, analysis, { view, moment: { ply: 0, reason }, quiz });
