@@ -62,12 +62,12 @@ export function mockLichessPlayer({
   const lichess = nock("https://lichess.org/api", { reqheaders: { authorization: "Bearer token" } });
   lichess
     .get("/games/user/DrNykterstein")
-    .query(({ max, analysed }) => max && !analysed)
+    .query(({ color, analysed }) => color && !analysed)
     .reply(reply("games", games, gamesStatus));
   lichess.get("/user/DrNykterstein/perf/blitz").reply(reply("perf", performance, performanceStatus));
   lichess
     .get("/games/user/DrNykterstein")
-    .query(({ max }) => !max)
+    .query(({ color, analysed }) => !color && !analysed)
     .reply(reply("streak", streakGames, streakGamesStatus));
   lichess.get("/user/DrNykterstein/rating-history").reply(reply("rating-history", ratingHistory, ratingHistoryStatus));
   lichess
