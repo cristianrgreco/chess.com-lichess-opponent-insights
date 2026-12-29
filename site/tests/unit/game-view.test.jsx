@@ -10,6 +10,7 @@ import { GameView } from "@/pages/game/GameView.jsx";
 import { countUse } from "@/usage/usage.js";
 import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
+import { tap } from "./support/tap.js";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
 vi.mock("@/engine/browser-engine.js", () => ({ createBrowserEngine: vi.fn() }));
@@ -91,6 +92,16 @@ describe("pointing at a move in the text", () => {
 
     expect(heading()).toHaveTextContent("Move 14 decided it");
     expect([lit(), marked()]).toEqual([[], 0]);
+  });
+
+  test("brings the board into view after a tap, with the mark still there", async () => {
+    await open("chesscom-031");
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+
+    tap(within(document.querySelector(".card")).getByText("Bxa4"));
+
+    expect([lit(), marked()]).toEqual([["Bxa4"], 1]);
+    expect(scroll.mock.contexts.map(({ className }) => className)).toEqual(["game__board"]);
   });
 
   test("lights up the same move in the card and in its row, because the row can be out of view", async () => {

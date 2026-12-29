@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { pointingAt } from "@/board/pointing.js";
+import { tap, touchAndLift } from "./support/tap.js";
 
 const point = vi.fn();
 const onTap = vi.fn();
@@ -19,18 +20,11 @@ beforeEach(() => {
   );
 });
 
-function tap(element, pointerType = "touch") {
-  fireEvent.pointerEnter(element, { pointerType });
-  fireEvent.pointerDown(element, { pointerType });
-  fireEvent.pointerUp(element, { pointerType });
-  fireEvent.pointerLeave(element, { pointerType });
-}
-
-test("marks the square for as long as the mouse is on the move", () => {
-  fireEvent.pointerEnter(move(), { pointerType: "mouse" });
+test.each(["mouse", "pen"])("marks the square for as long as a %s is over the move", (pointerType) => {
+  fireEvent.pointerEnter(move(), { pointerType });
   expect(lastPointedAt()).toEqual("g5");
 
-  fireEvent.pointerLeave(move(), { pointerType: "mouse" });
+  fireEvent.pointerLeave(move(), { pointerType });
   expect(lastPointedAt()).toBeNull();
 });
 
@@ -56,12 +50,27 @@ test("marks nothing when the finger was only scrolling", () => {
   expect(lastPointedAt()).toBeNull();
 });
 
+test("goes out as usual after a mouse has pointed at a move that was tapped before", () => {
+  touchAndLift(move());
+  fireEvent.pointerEnter(move(), { pointerType: "mouse" });
+  fireEvent.pointerLeave(move(), { pointerType: "mouse" });
+
+  expect(lastPointedAt()).toBeNull();
+});
+
 test("only acts on a tap once the click has arrived, so that a scroll can't move something else under it", () => {
-  tap(move());
+  touchAndLift(move());
   expect(onTap).not.toHaveBeenCalled();
 
   fireEvent.click(move());
   expect(onTap).toHaveBeenCalledOnce();
+});
+
+test("does nothing with a mouse's click, because its pointer stays where it is when the page scrolls", () => {
+  fireEvent.pointerDown(move(), { pointerType: "mouse" });
+  fireEvent.click(move());
+
+  expect(onTap).not.toHaveBeenCalled();
 });
 
 test("does nothing with a click elsewhere, after a finger that was only scrolling", () => {
@@ -74,9 +83,7 @@ test("does nothing with a click elsewhere, after a finger that was only scrollin
 });
 
 test("leaves the click to the button that a move is in", () => {
-  const moveInButton = screen.getByText("14…d6");
-  tap(moveInButton);
-  fireEvent.click(moveInButton);
+  tap(screen.getByText("14…d6"));
 
   expect(onTap).not.toHaveBeenCalled();
 });

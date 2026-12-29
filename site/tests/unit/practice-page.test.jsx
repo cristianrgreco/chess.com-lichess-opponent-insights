@@ -7,6 +7,7 @@ import { PracticePage } from "@/pages/PracticePage.jsx";
 import { prefersStillness } from "@/motion.js";
 import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
+import { tap } from "./support/tap.js";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
 vi.mock("@/engine/browser-engine.js", async (original) => ({ ...(await original()), createBrowserEngine: vi.fn() }));
@@ -42,6 +43,21 @@ test("offers another try, beside the next position, when Stockfish can't be down
   await press("Try again");
 
   expect(heading()).toHaveTextContent("14.Qxc2");
+});
+
+test("marks the square of a move in the text after a tap, and brings the board into view", async () => {
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
+  renderInEnglish(<PracticePage />);
+  await screen.findByRole("button", { name: /^a4\b/ });
+  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+  const [move] = document.querySelectorAll(".card .move-text");
+
+  tap(move);
+
+  expect(move).toHaveClass("move-text--lit");
+  expect(document.querySelectorAll(".pointed")).toHaveLength(1);
+  expect(scroll.mock.contexts.map(({ className }) => className)).toEqual(["game__board"]);
 });
 
 describe("after a good move that isn't the best", () => {
