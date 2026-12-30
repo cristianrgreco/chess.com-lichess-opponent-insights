@@ -295,7 +295,7 @@ main:has(> .home) + .footer {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  padding: 7px 14px;
+  padding: 4px 14px;
   color: var(--ink);
   font-size: var(--font-size-detail);
 }
