@@ -1,0 +1,26 @@
+.hint__label {
+  margin-block: -10px;
+  border: 0;
+  padding: 10px 0;
+  background: none;
+  font-size: var(--font-size-detail);
+  white-space: nowrap;
+  text-decoration: underline dotted;
+  text-decoration-color: var(--mute);
+  text-underline-offset: 3px;
+  cursor: help;
+}
+
+.hint__text {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 6px);
+  right: 0;
+  max-width: min(400px, 100%);
+  border: 1px solid var(--mute);
+  border-radius: 8px;
+  padding: 12px 14px;
+  background: var(--card);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 30%);
+  font-size: var(--font-size-detail);
+}

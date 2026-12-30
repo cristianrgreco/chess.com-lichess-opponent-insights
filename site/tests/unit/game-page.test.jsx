@@ -4,6 +4,7 @@ import { App } from "@/App.jsx";
 import { DownloadError } from "@/engine/download.js";
 import { downloadStockfish, prepareStockfish } from "@/engine/stockfish-files.js";
 import { forgetLibrary } from "@/library/library.js";
+import { getLibrary } from "@/library/store.js";
 import { sendReport } from "@/usage/reports.js";
 import { readBoards, readHasExtension, readPlayers, savePlayers } from "@/storage/saved.js";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
@@ -82,7 +83,7 @@ describe("a Chess.com game that was opened from its card", () => {
   });
   const older = toJson({ ...recordedGame("chesscom-031"), id: "1", playedAt: NOW - 24 * 3_600_000 });
   const rows = () => [...document.querySelectorAll("a.game-row")];
-  const line = () => screen.queryByText(/^Missing a game\?/);
+  const hint = () => screen.queryByRole("button", { name: "Missing a game?" });
   const answerWith = (answer) =>
     vi.stubGlobal(
       "fetch",
@@ -114,7 +115,7 @@ describe("a Chess.com game that was opened from its card", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  test("is in the list while Chess.com's is behind, with the reason for others, and once when it has caught up", async () => {
+  test("is in the list while Chess.com's is behind, with a reason for others, and once when it has caught up", async () => {
     const firstAnswer = Promise.withResolvers();
     answerWith(() => firstAnswer.promise);
     await openFromCard("Somebody");
@@ -125,12 +126,12 @@ describe("a Chess.com game that was opened from its card", () => {
     await vi.waitFor(() => expect(rows()).toHaveLength(2));
     expect(outline()).toBeNull();
     expect(rows()[0]).toHaveTextContent("vs Opponent (1071)");
-    expect(line()).toBeVisible();
+    expect(hint()).toBeVisible();
 
     answerWith(() => new Response(JSON.stringify({ games: [older, toJson(justPlayed)] })));
     await comeBackLater();
 
-    await vi.waitFor(() => expect(line()).toBeNull());
+    await vi.waitFor(() => expect(getLibrary().lists.chesscom.games).toHaveLength(2));
     expect(rows()).toHaveLength(2);
   });
 
@@ -160,7 +161,7 @@ describe("a Chess.com game that was opened from its card", () => {
 
     const tryAgain = await screen.findByRole("button", { name: "Try again" });
     expect(rows()).toHaveLength(1);
-    expect(line()).toBeNull();
+    expect(hint()).toBeNull();
 
     answerWith(() => new Promise(() => {}));
     fireEvent.click(tryAgain);

@@ -33,11 +33,6 @@
   margin-top: 18px;
 }
 
-.games__late {
-  flex-basis: 100%;
-  font-size: var(--font-size-detail);
-}
-
 .games__group {
   display: flex;
   flex-direction: column;
@@ -45,6 +40,7 @@
 }
 
 .games__group-heading {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -52,8 +48,13 @@
   margin-top: 10px;
 }
 
-.games__group-heading span {
+.games__group-heading > span {
+  margin-inline-end: auto;
   font-size: var(--font-size-detail);
+}
+
+.games__group-heading > p {
+  margin-inline-end: auto;
 }
 
 .games__list {
@@ -74,20 +75,6 @@
 
   .games__heading > :not(.players) {
     flex: none;
-  }
-
-  .games__group-heading {
-    flex-wrap: nowrap;
-  }
-
-  .games__group-heading > :not(.games__late) {
-    flex: none;
-  }
-
-  .games__late {
-    flex-basis: auto;
-    margin-inline-start: auto;
-    padding-inline-start: 20px;
   }
 }
 

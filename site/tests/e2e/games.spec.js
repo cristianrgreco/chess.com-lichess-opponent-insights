@@ -115,12 +115,10 @@ test("lists a game from the card in every tab until Chess.com does, and then onl
     players: { you: { name: "Somebody", rating: 1052 }, opponent: { name: "Opponent6", rating: 1070 } },
   };
   const endedAt = (i) => now / 1000 - (i + 1) * 86_400;
-  const line = (tab) => tab.getByText(/^Missing a game\?/);
   await showChesscomGames(page, ["chesscom-031", "chesscom-037"], { endedAt });
   await rememberPlayer(page);
   await page.goto("/games");
   await everythingRead(page);
-  await expect(line(page)).toHaveCount(0);
 
   const other = await page.context().newPage();
   await showChesscomGames(other, ["chesscom-031", "chesscom-037"], { endedAt });
@@ -130,18 +128,18 @@ test("lists a game from the card in every tab until Chess.com does, and then onl
   await expect(rows(other)).toHaveCount(3);
   await other.reload();
   await expect(rows(other).first()).toContainText("vs Opponent6 (1070)");
-  await expect(line(other)).toBeVisible();
 
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(rows(page).first()).toContainText("vs Opponent6 (1070)");
-  await expect(line(page)).toBeVisible();
 
   await showChesscomGames(other, ["chesscom-031", "chesscom-037", "chesscom-033"], {
     endedAt: (i) => (i === 2 ? justPlayed.playedAt / 1000 : endedAt(i)),
     idOf: (i) => (i === 2 ? justPlayed.id : i + 1),
   });
+  const listed = other.waitForResponse(/\/games\/\d{4}\/\d{2}$/);
   await other.reload();
-  await expect(line(other)).toHaveCount(0);
+  await listed;
+  await expect(other.locator(".username__squares--asking")).toHaveCount(0);
   await expect(rows(other)).toHaveCount(3);
 });
 

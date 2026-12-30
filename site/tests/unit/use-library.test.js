@@ -36,10 +36,11 @@ test.each([
   expect(readLibrary(lists).isFirstTime).toBe(false);
 });
 
-test("doesn't say that Chess.com is late when it hasn't answered", () => {
-  const list = { ...LATE, games: [game("b")] };
-
-  expect(readLibrary({ chesscom: list }).late).toEqual(LATE.handed);
-  expect(readLibrary({ chesscom: { ...list, ...FAILED } }).late).toEqual([]);
-  expect(readLibrary({ chesscom: LATE }).late).toEqual([]);
+test.each([
+  ["Chess.com has answered", { chesscom: { games: [] } }, BOTH, true],
+  ["Chess.com hasn't answered yet", { chesscom: LATE, lichess: { games: [game("b")] } }, BOTH, false],
+  ["Chess.com has failed", { chesscom: { games: [game("b")], ...FAILED } }, BOTH, false],
+  ["only Lichess is asked", { lichess: { games: [game("b")] } }, [BOTH[1]], false],
+])("knows whether games may be missing when %s", (_, lists, players, mayBeMissingGames) => {
+  expect(readLibrary(lists, players)).toMatchObject({ mayBeMissingGames });
 });

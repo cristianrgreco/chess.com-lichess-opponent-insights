@@ -13,7 +13,6 @@ const LIBRARY = {
   games: [],
   players: [],
   problems: [],
-  late: [],
   storyOf: () => undefined,
   beingRead: new Set(),
   isChecking: false,
@@ -205,36 +204,47 @@ describe("with a common mistake chosen in the address", () => {
   });
 });
 
-describe("when Chess.com hasn't listed a game yet", () => {
+describe("a player's missing games", () => {
   const NOON = new Date(2026, 11, 30, 12).getTime();
   const HOUR = 60 * 60_000;
-  const [lost, won, older] = [LISTED[0], LISTED[5], LISTED[1]].map((id, i) => ({
+  const [today, yesterday] = [LISTED[0], LISTED[5]].map((id, i) => ({
     ...recordedGame(id),
-    playedAt: NOON - [1, 2, 20][i] * HOUR,
+    playedAt: NOON - [1, 20][i] * HOUR,
   }));
-  const library = { games: [lost, won, older], players: [["chesscom", "somebody"]] };
-  const line = () => screen.queryByText(/^Missing a game\?/);
-  const sectionOf = (name) => screen.getByRole("heading", { level: 2, name }).closest("section");
+  const library = { players: [["chesscom", "somebody"]], mayBeMissingGames: true };
+  const hints = () => screen.queryAllByRole("button", { name: "Missing a game?" });
 
   beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: NOON }));
   afterEach(() => vi.useRealTimers());
 
   test.each([
-    ["Today", [won]],
-    ["Yesterday", [older]],
-    ["Today", [lost, older]],
-  ])("says why others may be missing, beside the heading of the newest day that has one (%s)", (day, late) => {
-    show({ ...library, late });
+    ["Today", [today, yesterday]],
+    ["Yesterday", [yesterday]],
+  ])("are explained once, beside the newest day (%s)", (name, games) => {
+    show({ ...library, games });
 
-    expect(sectionOf(day).firstElementChild).toContainElement(line());
+    const heading = screen.getByRole("heading", { level: 2, name });
+    expect(hints()).toEqual([within(heading.parentElement).getByRole("button")]);
+    fireEvent.click(hints()[0]);
+    expect(screen.getByText(/^Chess\.com can take half an hour or more to share a new game\./)).toBeVisible();
   });
 
-  test.each(["?result=won", "?sort=lessons"])("doesn't say it with %s, where the missing one wouldn't be", (query) => {
-    window.history.replaceState(null, "", `/games${query}`);
-    show({ ...library, late: [lost] });
+  test("are explained when there are no games at all", () => {
+    show(library);
 
-    expect(rows().length).toBeGreaterThan(0);
-    expect(line()).toBeNull();
+    expect(within(screen.getByText("No finished games found.").parentElement).getByRole("button")).toBe(hints()[0]);
+  });
+
+  test("aren't mentioned among Lichess games only, or when none can be missing", () => {
+    const games = [today, { ...yesterday, site: "lichess" }];
+    window.history.replaceState(null, "", "/games?site=lichess");
+    show({ ...library, games });
+    expect([rows().length, hints()]).toEqual([1, []]);
+
+    cleanup();
+    window.history.replaceState(null, "", "/games");
+    show({ ...library, games, mayBeMissingGames: false });
+    expect([rows().length, hints()]).toEqual([2, []]);
   });
 });
 

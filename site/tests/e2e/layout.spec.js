@@ -85,6 +85,25 @@ for (const { lang, locale, looked } of [
       });
     }
 
+    test("explains missing games within the screen, where the mouse can reach the text", async ({ page }) => {
+      await showGamesOnPhone(page);
+      const { t } = createText(lang);
+      const label = page.getByRole("button", { name: t("missingGame") });
+      const text = page.getByText(t("missingGameWhy"));
+      for (const width of [320, 390, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await label.hover();
+        await expect(text).toBeVisible();
+        const { x: left, width: wide } = await text.boundingBox();
+        expect([left >= 0, left + wide <= width], `at ${width}`).toEqual([true, true]);
+
+        await text.hover();
+        await expect(text).toBeVisible();
+        await page.mouse.move(0, 0);
+        await expect(text).toHaveCount(0);
+      }
+    });
+
     test("shows every headline whole in the list of games on a phone", async ({ page }) => {
       await showGamesOnPhone(page);
       expect(await tooWide(rows(page).locator(".game-row__text > *"))).toEqual([]);

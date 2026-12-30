@@ -19,7 +19,6 @@ const LIBRARY = {
   players: [],
   problems: [],
   storyOf: () => undefined,
-  late: [],
   beingRead: new Set(),
   asking: new Set(),
   batch: { id: 0, toRead: ["a"], read: 0, total: 1, isNew: false },
@@ -70,6 +69,21 @@ test("adds the result to a game's row after a translator has replaced the page's
   rerender(<GameRow game={game} story={analysis} />);
 
   expect(row.querySelector(".game-row__text > span")).toHaveTextContent(`Resigned ${opponent}`);
+});
+
+test("explains and closes a missing game after a translator has replaced the page's text", () => {
+  const players = [["chesscom", "somebody"]];
+  useLibrary.mockReturnValue({ ...LIBRARY, players, games: [recordedGame(ID)], mayBeMissingGames: true });
+  renderInEnglish(<GamesPage />);
+  const hint = screen.getByRole("button", { name: "Missing a game?" });
+  translatePage();
+
+  fireEvent.click(hint);
+  translatePage();
+  expect(hint.parentElement).toHaveTextContent("Chess.com can take half an hour");
+
+  fireEvent.click(hint);
+  expect(hint.parentElement).not.toHaveTextContent("Chess.com can take half an hour");
 });
 
 test("says that a waiting game is being analysed after a translator has replaced the page's text", () => {
