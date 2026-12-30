@@ -499,6 +499,7 @@ export default {
     partAbove: "на {count} выше вашего рейтинга",
     partBelow: "на {count} ниже вашего рейтинга",
     partSame: "как ваш рейтинг",
+    yourRating: "Ваш рейтинг",
     gameTypes: "Виды игры",
     partsFrom_one: "По {count} последней партии. Точность каждой оценки — около 200.",
     partsFrom_few: "По {count} последним партиям. Точность каждой оценки — около 200.",

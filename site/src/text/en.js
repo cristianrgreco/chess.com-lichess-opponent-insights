@@ -465,6 +465,7 @@ export default {
     partAbove: "{count} above your rating",
     partBelow: "{count} below your rating",
     partSame: "the same as your rating",
+    yourRating: "Your rating",
     gameTypes: "Game types",
     partsFrom_one: "From your last {count} game. Each is give or take about 200.",
     partsFrom_other: "From your last {count} games. Each is give or take about 200.",
