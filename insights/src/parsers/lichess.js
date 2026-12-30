@@ -29,6 +29,7 @@ export function fromLichess(json, { username, side: knownSide }) {
     ending: ENDINGS[json.status] ?? "other",
     speed: json.speed,
     rated: json.rated,
+    change: json.players[side].ratingDiff ?? null,
     playedAt: json.lastMoveAt,
     players: { you: toPlayer(json.players[side]), opponent: toPlayer(json.players[other]) },
     mayBerserk: json.source === "arena",

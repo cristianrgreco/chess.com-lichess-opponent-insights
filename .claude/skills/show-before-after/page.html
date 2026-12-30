@@ -311,8 +311,9 @@
             button.style.aspectRatio = `${picture.width} / ${picture.height}`;
             button.style.width = `${picture.width}px`;
             button.replaceChildren(...drawPicture(picture));
-            button.ariaLabel = `${sides[shown]}. Show the next version`;
-            caption.replaceChildren(sides[shown], make("span", { textContent: describeSize(picture, pictures[0]) }));
+            const name = pictures.length > 1 ? sides[picture.side] : "New";
+            button.ariaLabel = `${name}. Show the next version`;
+            caption.replaceChildren(name, make("span", { textContent: describeSize(picture, pictures[0]) }));
           };
           button.onclick = () => {
             shown = (shown + 1) % pictures.length;

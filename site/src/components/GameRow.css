@@ -96,6 +96,12 @@
   font-weight: 600;
 }
 
+.game-row .game-row__note {
+  color: var(--ink);
+  font-size: var(--font-size-detail);
+  font-weight: 600;
+}
+
 .game-row__result {
   font-size: 0.8125rem;
   font-weight: 700;

@@ -17,6 +17,7 @@ import { GamePage } from "@/pages/game/GamePage.jsx";
 import { GamesPage } from "@/pages/GamesPage.jsx";
 import { HomePage } from "@/pages/HomePage.jsx";
 import { PracticePage } from "@/pages/PracticePage.jsx";
+import { RatingPage } from "@/pages/RatingPage.jsx";
 import { PrivacyPage } from "@/pages/PrivacyPage.jsx";
 import { countUse } from "@/usage/usage.js";
 import { createText, detectLanguage, isLanguage, LANGUAGES, otherLanguages } from "@/text/index.js";
@@ -27,6 +28,7 @@ const PAGES = {
   "/": { Page: HomePage, use: "openHome" },
   "/games": { Page: GamesPage, use: "openList" },
   "/practice": { Page: PracticePage, use: "openPractice" },
+  "/rating": { Page: RatingPage },
   "/about": { Page: AboutPage },
   "/privacy": { Page: PrivacyPage },
 };

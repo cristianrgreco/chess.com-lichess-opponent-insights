@@ -52,7 +52,7 @@ function keepChosen(patterns, chosen) {
   return !picked || most.includes(picked) ? most : [...most.slice(0, MOST_SHOWN - 1), picked];
 }
 
-export function Patterns({ patterns, lost, chosen, canPractise, due, onChoose }) {
+export function Patterns({ patterns, points, lost, chosen, canPractise, due, onChoose }) {
   const { t, tCount } = useText();
   const seen = useSeen("seePatterns");
   const row = useRef(null);
@@ -97,6 +97,9 @@ export function Patterns({ patterns, lost, chosen, canPractise, due, onChoose })
               <span className="pattern__bar" aria-hidden="true">
                 <span style={{ width: `${(count / lost) * 100}%` }} />
               </span>
+              {Math.round(points.get(pattern) ?? 0) > 0 && (
+                <span className="pattern__points">{tCount("patternPoints", Math.round(points.get(pattern)))}</span>
+              )}
               <span className="pattern__advice">{t(ADVICE[pattern])}</span>
             </button>
           </li>

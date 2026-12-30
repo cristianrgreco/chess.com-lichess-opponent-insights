@@ -1,0 +1,153 @@
+.rating-chart {
+  --gutter: 48px;
+  --values: 44px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rating-chart__plot {
+  position: relative;
+  height: 280px;
+  margin: 0 var(--gutter) 0 var(--values);
+  touch-action: pan-y;
+}
+
+.rating-chart__plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.rating-chart path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.rating-chart__mark {
+  stroke: var(--line);
+}
+
+.rating-chart path.rating-chart__band {
+  fill: var(--field);
+  opacity: 0.7;
+}
+
+.rating-chart__line {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.rating-chart__line--held {
+  stroke: var(--good);
+  stroke-dasharray: 2 7;
+  stroke-width: 3;
+}
+
+.rating-chart__line--lichess {
+  stroke: var(--cursor);
+}
+
+.rating-chart__cursor {
+  stroke: var(--faint);
+}
+
+.rating-chart__value {
+  position: absolute;
+  right: calc(100% + 10px);
+  color: var(--faint);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+  translate: 0 -50%;
+}
+
+.rating-chart__dot {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  outline: 2px solid var(--card);
+  background: var(--bad);
+  pointer-events: none;
+  translate: -50% -50%;
+}
+
+.rating-chart__end {
+  position: absolute;
+  left: calc(100% + 8px);
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  translate: 0 -50%;
+}
+
+.rating-chart__slider {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rating-chart__plot:has(.rating-chart__slider:focus-visible) {
+  outline: 3px solid var(--cursor);
+  outline-offset: 2px;
+}
+
+.rating-chart__dates {
+  position: relative;
+  height: 1.45em;
+  margin: 0 0 0 var(--values);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rating-chart__dates b {
+  display: block;
+  text-align: center;
+}
+
+.rating-chart__dates span {
+  position: absolute;
+  color: var(--faint);
+}
+
+.rating-line {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+.rating-line path {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+@media (width < 700px) {
+  .rating-chart {
+    --values: 38px;
+  }
+
+  .rating-chart__dates b {
+    margin-left: calc(-1 * var(--values));
+    font-weight: 600;
+  }
+
+  .rating-chart__plot {
+    height: 220px;
+  }
+}

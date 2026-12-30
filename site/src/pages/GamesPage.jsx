@@ -8,9 +8,12 @@ import { PassingButton } from "@/components/PassingButton.jsx";
 import { Patterns, PatternsOutline } from "@/components/Patterns.jsx";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
+import { RatingRow } from "@/components/RatingRow.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, changesOf, choicesOf, FILTERS, readChosen, readPattern } from "@/library/filters.js";
 import { countPatterns, ENOUGH_LOST, FEWEST_LOST } from "@/library/patterns.js";
+import { findMilestone, pointsByPattern, ratingsIn } from "@/library/ratings.js";
+import { useRatingHistory } from "@/library/rating-history.js";
 import { countDue, findPuzzles } from "@/library/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
 import { loadOlder, retry } from "@/library/library.js";
@@ -101,6 +104,13 @@ function GameList({ library }) {
   const puzzles = useMemo(() => findPuzzles(games, storyOf, pattern), [games, storyOf, pattern]);
   const due = countDue(puzzles, readPractised());
   const canPractise = puzzles.length > 0;
+  const history = useRatingHistory(library.players);
+  const milestones = new Map(
+    ratingsIn(games).flatMap(({ site, speed, games: rated }) => {
+      const found = history[site]?.[speed] && findMilestone(rated, history[site][speed].points);
+      return found ? [[found.game, found]] : [];
+    }),
+  );
   const names = {
     site: siteName,
     result: (result) => t(`filter_${result}`),
@@ -123,10 +133,12 @@ function GameList({ library }) {
 
   return (
     <>
+      <RatingRow games={games} storyOf={storyOf} />
       {willTell && <PatternsOutline />}
       {patterns.length > 0 && (
         <Patterns
           patterns={patterns}
+          points={pointsByPattern(games, storyOf)}
           lost={lostStories.length}
           chosen={chosen.pattern}
           canPractise={canPractise}
@@ -171,12 +183,13 @@ function GameList({ library }) {
       </div>
       {shown.length === 0 && <p>{t("noMatches")}</p>}
       {chosen.sort === "lessons" ? (
-        <Rows games={shown} storyOf={storyOf} marks={marks} statusOf={statusOf} />
+        <Rows games={shown} storyOf={storyOf} marks={marks} statusOf={statusOf} milestones={milestones} />
       ) : (
         groupByTime(shown).map((group) => (
           <TimeGroup
             key={group.name}
             statusOf={statusOf}
+            milestones={milestones}
             group={group}
             storyOf={storyOf}
             marks={marks}
@@ -199,7 +212,7 @@ function GameList({ library }) {
   );
 }
 
-function TimeGroup({ group: { name, games }, storyOf, marks, statusOf, isFiltered }) {
+function TimeGroup({ group: { name, games }, storyOf, marks, statusOf, milestones, isFiltered }) {
   const { t, tCount, has, code } = useText();
   const [year, month] = name.split("-").map(Number);
   const title = has(`group_${name}`)
@@ -227,13 +240,14 @@ function TimeGroup({ group: { name, games }, storyOf, marks, statusOf, isFiltere
         storyOf={storyOf}
         marks={marks}
         statusOf={statusOf}
+        milestones={milestones}
         isToday={["today", "yesterday"].includes(name)}
       />
     </section>
   );
 }
 
-const Rows = ({ games, storyOf, marks, statusOf, isToday = false }) => (
+const Rows = ({ games, storyOf, marks, statusOf, milestones, isToday = false }) => (
   <ul className="games__list">
     {games.map((game) => (
       <li key={keyOf(game)}>
@@ -242,6 +256,7 @@ const Rows = ({ games, storyOf, marks, statusOf, isToday = false }) => (
           story={storyOf(game)}
           mark={marks.get(game)}
           status={statusOf(game)}
+          milestone={milestones.get(game)}
           isToday={isToday}
         />
       </li>
@@ -249,7 +264,7 @@ const Rows = ({ games, storyOf, marks, statusOf, isToday = false }) => (
   </ul>
 );
 
-function ListedGame({ game, story, mark, status, isToday }) {
+function ListedGame({ game, story, mark, status, milestone, isToday }) {
   const text = useText();
   const { t, tCount, code } = text;
   const played = new Date(game.playedAt);
@@ -261,7 +276,21 @@ function ListedGame({ game, story, mark, status, isToday }) {
       : played.toLocaleDateString(localeOf(code), { day: "numeric", month: "short" });
 
   return (
-    <GameRow game={game} story={story} mark={mark}>
+    <GameRow
+      game={game}
+      story={story}
+      mark={mark}
+      note={
+        milestone &&
+        `${milestone.rating}. ${
+          milestone.since
+            ? t("milestone", {
+                date: new Date(milestone.since).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" }),
+              })
+            : t("milestoneBest")
+        }`
+      }
+    >
       <span className="game-row__why">
         {story && describeDecision(text, game, story).sentences[0]}
         {status && (

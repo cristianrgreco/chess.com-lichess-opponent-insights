@@ -8,7 +8,7 @@ import "./GameRow.css";
 
 const RESULT_TONES = { won: "good", lost: "bad", drew: "" };
 
-export function GameRow({ game, story, mark = null, className = "", children }) {
+export function GameRow({ game, story, mark = null, className = "", note = null, children }) {
   const text = useText();
   const outcome = describeResult(text, game);
 
@@ -30,6 +30,7 @@ export function GameRow({ game, story, mark = null, className = "", children }) 
           {story && <b className={`game-row__result ${RESULT_TONES[game.result]}`}>{outcome} </b>}
           <span>{describeOpponent(text, game)}</span>
         </span>
+        {note && <span className="game-row__note">{note}</span>}
       </span>
       {children}
       <Arrow />
