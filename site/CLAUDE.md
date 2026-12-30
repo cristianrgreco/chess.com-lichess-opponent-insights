@@ -209,7 +209,10 @@ They also refuse `localStorage`, IndexedDB and `navigator.locks`, by throwing. S
 - To disable a button that has the focus, use `aria-disabled` and ignore the press, because `disabled` loses the focus too.
 - Every page calls `usePageTitle`. It sets the tab's title, and `OpenPage` in `App.jsx` says it aloud, because going to another page here loads nothing that a screen reader would notice.
 - On a board, the piece picked with the keyboard is marked, and has to stay visible under the ring of the square that has the focus.
-- `Hint` explains something in a word or two that opens its text when it's pointed at, tapped or pressed. It closes with Escape, a press elsewhere, or when the focus goes on. With the mouse, it opens and closes after a moment: at once, its text opened under a pointer that was passing and swallowed the click on what's below, and closed while the pointer was on its way from the label to the text. A press scrolls the whole text into view, and it stands above the reading status, or a tap on a phone seems to do nothing. It closes when a press ends elsewhere, not when it starts, so that swiping to read on doesn't close it. A tooltip that only opens on hover is no use on a phone, and `title` can't be reached with the keyboard.
+- `Hint` explains something in a word or two that opens its text when it's pointed at, tapped or pressed. It closes with Escape, a press that ends elsewhere, or when the focus goes on. Three things that went wrong before, so keep them:
+  - **The text opens upwards.** Below the label, it covered the first game: a mouse that was only passing opened it, and its click was swallowed. On a phone, it was below the screen.
+  - **The mouse has to rest on it** (`onPointerMove` starts the wait again). `onPointerEnter` isn't enough, because Chromium makes one up when the page moves under a still pointer: with a pen, the text opened again right after it was closed.
+  - **It closes after a moment too,** or the text goes away while the mouse is on its way to it.
 
 ## Styles
 

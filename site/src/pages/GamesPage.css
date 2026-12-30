@@ -57,12 +57,12 @@
   position: relative;
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 10px 12px;
 }
 
 .games__none .hint__text {
-  right: auto;
-  left: 0;
+  inset: calc(100% + 6px) auto auto 0;
 }
 
 .games__list {

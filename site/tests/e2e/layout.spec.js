@@ -121,7 +121,8 @@ for (const { lang, locale, looked } of [
 
       await page.getByRole("button", { name: t("missingGame") }).hover();
       await expect(answer).toBeVisible();
-      const { x, y } = await answer.boundingBox();
+      const { x, y, height } = await answer.boundingBox();
+      expect(y + height, "covers no game").toBeLessThanOrEqual((await rows(page).first().boundingBox()).y);
       await page.mouse.move(x + 100, y + 40, { steps: 20 });
       await expect(answer).toBeVisible();
       await page.mouse.move(0, 0);

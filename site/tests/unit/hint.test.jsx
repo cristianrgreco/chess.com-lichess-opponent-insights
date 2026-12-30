@@ -10,7 +10,11 @@ const TOUCH = { pointerType: "touch" };
 const LATER_TAP = { detail: 1, clientX: 300, clientY: 300 };
 
 const wait = (ms) => act(() => vi.advanceTimersByTime(ms));
-const enter = () => fireEvent.pointerEnter(label(), MOUSE);
+const move = () => fireEvent.pointerMove(label(), MOUSE);
+const enter = () => {
+  fireEvent.pointerEnter(label(), MOUSE);
+  move();
+};
 const point = () => {
   enter();
   wait(200);
@@ -62,9 +66,12 @@ test("stays open while the mouse crosses the gap between the label and the text"
   expectOpen(true);
 });
 
-test("stays closed when the mouse only passes over it", () => {
+test("stays closed while the mouse keeps moving over it", () => {
   enter();
-  wait(150);
+  for (let i = 0; i < 5; i++) {
+    wait(150);
+    move();
+  }
   expectOpen(false);
   leave();
   wait(1000);
@@ -164,5 +171,34 @@ test.each([
   expectOpen(true);
 
   close();
+  move();
+  wait(1000);
+  expectOpen(false);
+
+  leave();
+  wait(200);
+  point();
+  expectOpen(true);
+});
+
+test.each([
+  ["a press", () => press(MOUSE)],
+  ["Escape", () => fireEvent.keyDown(document.body, { key: "Escape" })],
+])("stays closed after %s that comes before the mouse has rested", (_, close) => {
+  press(MOUSE);
+  enter();
+  wait(100);
+  close();
+  wait(1000);
+
+  expectOpen(false);
+});
+
+test("doesn't open under a pen when the page moves, for which Chromium makes up a mouse that never moves", () => {
+  press({ pointerType: "pen" });
+  press({ pointerType: "pen" }, LATER_TAP);
+  fireEvent.pointerEnter(label(), MOUSE);
+  wait(1000);
+
   expectOpen(false);
 });
