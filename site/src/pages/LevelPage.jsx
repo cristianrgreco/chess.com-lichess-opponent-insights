@@ -3,12 +3,21 @@ import { LevelPicker } from "@/components/LevelPicker.jsx";
 import { Message } from "@/components/Message.jsx";
 import { PlayOut } from "@/components/PlayOut.jsx";
 import { MistakeList } from "@/components/MistakeList.jsx";
-import { goalOf, opponentRating } from "@/library/play-out.js";
+import { goalOf, GOALS, opponentRating, readDone } from "@/library/play-out.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
-import { addressOf, navigate, replaceQuery, useLocation } from "@/hooks/useLocation.js";
+import { addressOf, navigate, redirect, replaceQuery, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { useText } from "@/hooks/useText.js";
-import { countRead, FEWEST_GAMES, findParts, findPosition, PARTS, ratingsNow } from "@/library/parts.js";
+import {
+  countRead,
+  FEWEST_GAMES,
+  findKinds,
+  findParts,
+  findPosition,
+  levelIn,
+  PARTS,
+  ratingsNow,
+} from "@/library/parts.js";
 import { siteName } from "@/text/describe.js";
 import { moveNumber } from "@insights/board.js";
 import "./LevelPage.css";
@@ -18,9 +27,9 @@ export function LevelPage() {
   usePageTitle(t("level"));
   const { games, storyOf } = useLibrary();
   const { query } = useLocation();
-  const ratings = ratingsNow(games);
-  const rated = ratings.find(({ key }) => key === query.get("rating")) ?? ratings[0];
-  const found = rated ? findParts(games, storyOf, rated.rating) : null;
+  const kinds = findKinds(games, storyOf);
+  const kind = kinds.find(({ key }) => key === query.get("rating")) ?? kinds[0];
+  const found = kind ? findParts(kind, storyOf) : null;
   const asked = findPosition(games, storyOf, query.get("position"));
   if (!found && !asked) {
     return (
@@ -30,34 +39,38 @@ export function LevelPage() {
   const chosen = PARTS.includes(query.get("part")) ? query.get("part") : (found?.lowest ?? asked.part);
   const part = found?.parts.find((item) => item.part === chosen);
   const positions = part?.positions ?? [];
-  const position = asked ?? positions[0];
+  const done = readDone();
+  const position = asked ?? positions.find(({ key }) => !done.has(key)) ?? positions[0];
   const place = positions.findIndex(({ key }) => key === position?.key);
-  const next = positions[(place + 1) % positions.length];
-  const show = (other, isPlaying) =>
-    replaceQuery({ part: chosen, position: other.key, play: isPlaying ? "1" : null, played: null, wins: null });
+  const others = [...positions.slice(place + 1), ...positions.slice(0, Math.max(0, place))];
+  const undone = others.find(({ key }) => !done.has(key));
+  const addressFor = ({ key }, isPlaying) =>
+    `/chess?${new URLSearchParams({
+      ...(query.has("rating") && { rating: query.get("rating") }),
+      part: chosen,
+      position: key,
+      ...(isPlaying && { play: "1" }),
+    })}`;
   const isPlaying = query.has("play");
-  const start = () => {
-    show(position, true);
-    window.scrollTo(0, 0);
-  };
   const isFromGame = query.has("played");
   const wins = Number(query.get("wins") ?? 0);
-  const level = rated?.rating ?? asked.game.players.you.rating;
+  const level = position && levelIn(position.game, ratingsNow(games));
   const opponent = opponentRating(level, wins);
   const harder = opponentRating(level, wins + 1);
+  const start = () => navigate(addressFor(position, true));
 
   const summary = found && (
     <>
       <div className="level__heading">
         <h1>{t("level")}</h1>
-        <RatingMenu ratings={ratings} rated={rated} />
+        <KindMenu kinds={kinds} kind={kind} />
       </div>
       <LevelPicker
         found={found}
         chosen={chosen}
         onChoose={(name) => replaceQuery({ part: name, position: null, play: null })}
       />
-      <Weakness part={part} found={found} rating={rated.rating} />
+      <Weakness part={part} found={found} kind={kind} />
     </>
   );
   if (!position) {
@@ -85,35 +98,40 @@ export function LevelPage() {
             rating={opponent}
             place={place}
             total={positions.length}
+            isDone={done.has(position.key)}
             onStart={start}
-            onNext={() => show(next, false)}
+            onNext={() => redirect(addressFor(others[0], false))}
           />
           <MistakeList games={games} storyOf={storyOf} />
         </>
       }
       back={t(isFromGame ? "backToGame" : "level")}
       onStart={start}
-      onBack={() => (isFromGame ? navigate(addressOf(position.game)) : show(position, false))}
-      onNext={positions.length > 1 ? () => show(next, true) : null}
+      onBack={() => (isFromGame ? navigate(addressOf(position.game)) : redirect(addressFor(position, false)))}
+      onNext={undone ? () => redirect(addressFor(undone, true)) : null}
+      countDone={positions.length > 1 && !undone ? positions.length : 0}
     />
   );
 }
 
-function RatingMenu({ ratings, rated }) {
+function nameKind(t, { site, speed }, hasBothSites) {
+  return hasBothSites ? `${siteName(site)}, ${t(`speed_${speed}`).toLowerCase()}` : t(`speed_${speed}`);
+}
+
+function KindMenu({ kinds, kind }) {
   const { t } = useText();
-  const hasBothSites = new Set(ratings.map(({ site }) => site)).size > 1;
-  const nameOf = ({ site, speed, rating }) =>
-    `${hasBothSites ? `${siteName(site)}, ${t(`speed_${speed}`).toLowerCase()}` : t(`speed_${speed}`)} ${rating}`;
-  if (ratings.length === 1) return <p>{nameOf(rated)}</p>;
+  const hasBothSites = new Set(kinds.flatMap(({ games }) => games.map(({ site }) => site))).size > 1;
+  const nameOf = (item) => (item.key === "all" ? t("allKinds") : `${nameKind(t, item, hasBothSites)} ${item.rating}`);
+  if (kinds.length === 1) return <p>{nameOf(kind)}</p>;
   return (
     <span className="choices__select">
       <select
         className="choices__menu"
         aria-label={t("gameTypes")}
-        value={rated.key}
-        onChange={(event) => replaceQuery({ rating: event.target.value })}
+        value={kind.key}
+        onChange={(event) => replaceQuery({ rating: event.target.value, position: null })}
       >
-        {ratings.map((item) => (
+        {kinds.map((item) => (
           <option key={item.key} value={item.key}>
             {nameOf(item)}
           </option>
@@ -123,18 +141,25 @@ function RatingMenu({ ratings, rated }) {
   );
 }
 
-function Weakness({ part, found: { count, isClear, lowest, highest }, rating }) {
+function Weakness({ part, found: { count, isClear, lowest, highest }, kind }) {
   const text = useText();
   const { t, tCount } = text;
   const { part: name, mistakeEvery, usualEvery } = part;
-  const title = !isClear ? "noWeakest" : name === lowest ? `weakest_${name}` : `part_${name}`;
+  const { rating } = kind;
+  const isWeakest = isClear && name === lowest;
+  const title = !isClear ? "noWeakest" : isWeakest ? `weakest_${name}` : `part_${name}`;
+  const facts = [
+    isWeakest && mistakeEvery < usualEvery && tCount("mistakeEvery", mistakeEvery, { rating, usual: usualEvery }),
+    describeFact(text, part),
+  ].filter(Boolean);
+  const isMixed = kind.key === "all";
   return (
     <section className="level__part">
       <h2>{t(isClear && name === highest ? `strongest_${name}` : title)}</h2>
-      <p>
-        {tCount("mistakeEvery", mistakeEvery, { rating, usual: usualEvery })} {describeFact(text, part)}
+      {facts.length > 0 && <p>{facts.join(" ")}</p>}
+      <p className="small">
+        {tCount("partsFrom", count)} {isMixed && t("comparedWith", { name: nameKind(t, kind, true), rating })}
       </p>
-      <p className="small">{tCount("partsFrom", count)}</p>
     </section>
   );
 }
@@ -144,13 +169,15 @@ function describeFact({ t, tCount }, { part, white, black, ahead, won }) {
   return part === "endgame" && ahead > 0 ? tCount("endgameFact", ahead, { won }) : null;
 }
 
-function PositionCard({ position, rating, place, total, onStart, onNext }) {
+function PositionCard({ position, rating, place, total, isDone, onStart, onNext }) {
   const { t } = useText();
   const { game, ply, before, after, times } = position;
   const goal = goalOf(position);
+  const { moves, chance } = GOALS[goal];
   return (
     <Card
       heading={t(`goal_${goal}`)}
+      verdict={isDone ? "good" : null}
       note={place >= 0 && total > 1 ? t("placeOf", { number: place + 1, total }) : ""}
       sentences={[
         t(`playFrom_${game.result}`, {
@@ -160,9 +187,10 @@ function PositionCard({ position, rating, place, total, onStart, onNext }) {
           after: Math.round(after),
         }),
         times > 1 && t("timesHad", { count: times }),
-        !["win", "hold"].includes(goal) && t(`goalIs_${goal}`),
-        t("playsLike", { rating }),
       ].filter(Boolean)}
+      aim={
+        ["win", "hold"].includes(goal) ? t(`goalIs_${goal}`, { moves, rating }) : t("goalIs", { moves, chance, rating })
+      }
       buttons={[
         { action: "start", label: t("playIt"), isMain: true },
         total > 1 && { action: "next", label: t("anotherOne") },

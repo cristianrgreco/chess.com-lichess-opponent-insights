@@ -51,11 +51,6 @@ function startsOf(game) {
   return starts;
 }
 
-export function isOpening(fen) {
-  const { pieces, backRank } = countPieces(fen);
-  return pieces > PIECES_AFTER_OPENING && backRank >= FEWEST_ON_BACK_RANK;
-}
-
 export function partAt(game, ply) {
   const { middlegame, endgame } = startsOf(game);
   if (ply >= endgame) return "endgame";
@@ -70,18 +65,30 @@ function movesOf(game, { chances }) {
   });
 }
 
+const kindOf = ({ site, timeControl }) => `${site}-${speedOf(site, timeControl)}`;
+
 export function ratingsNow(games) {
   const rated = games.filter(({ rated, timeControl, players }) => rated && timeControl && players.you.rating);
-  const kinds = Map.groupBy(rated, ({ site, timeControl }) => `${site}-${speedOf(site, timeControl)}`);
-  return Array.from(kinds, ([key, [newest, ...others]]) => {
+  return Array.from(Map.groupBy(rated, kindOf), ([key, [newest, ...others]]) => {
     const [site, speed] = key.split("-");
-    return { key, site, speed, rating: newest.players.you.rating, count: others.length + 1 };
-  }).toSorted((a, b) => b.count - a.count);
+    return { key, site, speed, rating: newest.players.you.rating, games: [newest, ...others] };
+  }).toSorted((a, b) => b.games.length - a.games.length);
 }
 
-export function findParts(games, storyOf, rating) {
-  const told = games.map((game) => ({ game, story: storyOf(game) })).filter(({ story }) => story);
-  if (told.length < FEWEST_GAMES) return null;
+export function levelIn(game, ratings) {
+  return ratings.find(({ key }) => key === kindOf(game))?.rating ?? game.players.you.rating;
+}
+
+export function findKinds(games, storyOf) {
+  const told = games.filter((game) => game.timeControl && storyOf(game));
+  const kinds = ratingsNow(told);
+  if (told.length < FEWEST_GAMES || kinds.length === 0) return [];
+  const large = kinds.filter((kind) => kind.games.length >= FEWEST_GAMES);
+  return kinds.length === 1 ? kinds : [...large, { ...kinds[0], key: "all", games: told }];
+}
+
+export function findParts({ games, rating }, storyOf) {
+  const told = games.map((game) => ({ game, story: storyOf(game) }));
   const moves = told.flatMap(({ game, story }) => movesOf(game, story));
   const parts = PARTS.map((part) => describePart(part, told, moves, rating));
   const byStrength = parts.toSorted((a, b) => a.exact - b.exact);
@@ -104,7 +111,7 @@ function describePart(part, told, moves, rating) {
   return {
     part,
     exact,
-    difference: rounded(exact),
+    difference: rounded(rating + exact) - rounded(rating),
     rating: rounded(rating + exact),
     mistakeEvery: Math.round(all.length / Math.max(1, big)),
     usualEvery: Math.round(100 / atLevel(usual.gifts, usual.giftsPer100, rating)),

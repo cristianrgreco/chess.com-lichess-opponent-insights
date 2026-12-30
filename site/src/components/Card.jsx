@@ -15,6 +15,7 @@ export function Card({
   isGood = false,
   verdict = null,
   sentences,
+  aim = "",
   buttons,
   link = null,
   actions,
@@ -57,9 +58,12 @@ export function Card({
             </span>
           )}
         </div>
-        <p>
-          <MoveText>{sentences.join(" ")}</MoveText>
-        </p>
+        {sentences.length > 0 && (
+          <p>
+            <MoveText>{sentences.join(" ")}</MoveText>
+          </p>
+        )}
+        {aim && <p className="card__aim">{aim}</p>}
       </div>
       {(buttons.length > 0 || link) && (
         <div className="buttons" onPointerDown={notePointer}>

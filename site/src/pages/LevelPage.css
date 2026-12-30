@@ -23,7 +23,8 @@
   gap: 4px;
 }
 
-.game__story > :is(.level__heading, .level-picker, .level__part) {
+.game__story > :is(.level__heading, .level-picker, .level__part),
+.level__heading ~ .card {
   order: 1;
 }
 
@@ -34,5 +35,9 @@
 @media (width < 900px) {
   .game:has(.level__heading) {
     gap: 14px;
+  }
+
+  .game__story > .level__part {
+    order: 3;
   }
 }

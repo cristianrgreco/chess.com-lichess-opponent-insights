@@ -3,7 +3,7 @@ import { Chess } from "chess.js";
 import { toMove, toUci } from "@insights/board.js";
 import { winningChance } from "@insights/chances.js";
 import { CANDIDATES, chooseMove, luckOf, OPPONENT_NODES } from "@/library/opponent.js";
-import { endOf, goalOf, WON } from "@/library/play-out.js";
+import { chanceWhenOver, countDecided, endOf, goalOf } from "@/library/play-out.js";
 import { isYourPiece, markMove, playableMoves } from "@/game/puzzle.js";
 import { partAt } from "@/library/parts.js";
 
@@ -22,6 +22,7 @@ function startOf({ game, ply, before }, { played = null, attempt = 0 } = {}) {
     line: [before],
     moves: 0,
     wonFor: 0,
+    lostFor: 0,
     takenBack: 0,
     picked: null,
     slip: null,
@@ -44,28 +45,34 @@ const play = (state, move) => ({
   previous: state,
 });
 
-function reply(state, uci) {
-  const chess = new Chess(state.fen);
+function answerWith(fen, uci) {
+  const chess = new Chess(fen);
   const move = chess.move(toMove(uci));
-  return { ...state, fen: chess.fen(), ply: state.ply + 1, last: toUci(move), slip: null };
+  return { uci: toUci(move), fen: chess.fen(), chance: chanceWhenOver(chess) };
 }
+
+const reply = (state, { uci, fen, chance }) => ({
+  ...state,
+  fen,
+  ply: state.ply + 1,
+  last: uci,
+  slip: null,
+  chance,
+  line: [...state.line, chance],
+  ...countDecided(state, chance),
+});
 
 export function weigh(state, chance, answer) {
   const { previous } = state;
-  const weighed = {
-    ...state,
-    chance,
-    line: [...state.line, chance],
-    wonFor: chance >= WON ? state.wonFor + 1 : 0,
-  };
-  if (previous.chance - chance < BIG_MISTAKE) return reply(weighed, answer);
-  return { ...weighed, slip: { before: previous.chance, after: chance, answer } };
+  if (previous.chance - chance < BIG_MISTAKE) return reply(state, answer);
+  return { ...state, chance, slip: { before: previous.chance, after: chance, answer } };
 }
 
-export function usePlayOut({ position, played = null, rating, engine, onStart = () => {} }) {
+export function usePlayOut({ position, played = null, rating, engine, isPlaying, onStart }) {
   const { game, key } = position;
   const goal = goalOf(position);
   const [state, setState] = useState(() => startOf(position, { played }));
+  if (!isPlaying && state.moves > 0) setState(startOf(position));
   const { fen, ply, slip, picked, hint, last, previous, attempt } = state;
   const end = endOf(state, game.side, goal);
   const isYours = (ply % 2 === 0) === (game.side === "white");
@@ -75,17 +82,18 @@ export function usePlayOut({ position, played = null, rating, engine, onStart = 
   useEffect(() => {
     if (!isThinking) return undefined;
     let isWanted = true;
-    Promise.all([
-      engine.rank(fen, OPPONENT_NODES, CANDIDATES),
-      engine.evaluate(fen, CHANCE_NODES),
-      new Promise((resolve) => setTimeout(resolve, THEIR_MOVE_MS)),
-    ])
-      .then(([candidates, evaluation]) => {
-        if (!isWanted) return;
-        const answer = chooseMove(candidates, { part, rating, luck: luckOf(key, attempt, ply) });
-        setState((current) => weigh(current, 100 - winningChance(evaluation), answer.pv[0]));
-      })
-      .catch((err) => isWanted && console.error("The computer couldn't move", err));
+    async function think() {
+      const [candidates, evaluation] = await Promise.all([
+        engine.rank(fen, OPPONENT_NODES, CANDIDATES),
+        engine.evaluate(fen, CHANCE_NODES),
+        new Promise((resolve) => setTimeout(resolve, THEIR_MOVE_MS)),
+      ]);
+      const chosen = chooseMove(candidates, { part, rating, luck: luckOf(key, attempt, ply) });
+      const answer = answerWith(fen, chosen.pv[0]);
+      const chance = answer.chance ?? winningChance(await engine.evaluate(answer.fen, CHANCE_NODES));
+      if (isWanted) setState((current) => weigh(current, 100 - winningChance(evaluation), { ...answer, chance }));
+    }
+    think().catch((err) => isWanted && console.error("The computer couldn't move", err));
     return () => {
       isWanted = false;
     };

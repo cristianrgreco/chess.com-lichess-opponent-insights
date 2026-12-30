@@ -6,7 +6,7 @@ const HEIGHT = 100;
 
 export function ThenAndNow({ then, now }) {
   const { t } = useText();
-  const moves = Math.max(then.length, now.length) - 1;
+  const moves = now.length - 1;
   const pathOf = (chances) =>
     chances
       .map((chance, i) => `${i === 0 ? "M" : "L"}${((i / moves) * WIDTH).toFixed(1)} ${(HEIGHT - chance).toFixed(1)}`)
@@ -15,7 +15,7 @@ export function ThenAndNow({ then, now }) {
     <figure className="then-and-now">
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={t("thenAndNow")}>
         <path className="then-and-now__middle" d={`M0 ${HEIGHT / 2}H${WIDTH}`} />
-        <path className="then-and-now__then" d={pathOf(then)} />
+        <path className="then-and-now__then" d={pathOf(then.slice(0, now.length))} />
         <path className="then-and-now__now" d={pathOf(now)} />
       </svg>
       <figcaption>
