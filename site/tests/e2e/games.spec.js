@@ -67,7 +67,7 @@ test("shows the games, their headlines and patterns at once on the next visit, a
   await expect(rows(page)).toHaveCount(LISTED.length);
   await expect(boardsAsking(page)).toHaveCount(1);
   await expect(status(page)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Lost on the clock, not on the board/ })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Mistake" })).toContainText("Lost on the clock, not on the board");
   await expect(rows(page).first().locator("b").first()).toHaveText(headline);
   await expect(page.locator(".game-row__why:not(:empty)").first()).toBeVisible();
   release.resolve();
