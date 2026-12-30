@@ -1,5 +1,4 @@
 import { speedOf } from "@insights/clocks.js";
-import { gotAway } from "@/library/ratings.js";
 import { costOf, isPattern, patternOf } from "@/library/patterns.js";
 
 const ENDINGS = ["checkmate", "resignation", "time"];
@@ -22,18 +21,16 @@ export const readPattern = (query) => (isPattern(query.get("pattern")) ? query.g
 export const readChosen = (query) => ({
   ...Object.fromEntries([...FILTERS, "sort"].map((name) => [name, query.get(name)])),
   pattern: readPattern(query),
-  away: query.has("away"),
 });
 
 const hasPattern = (story, pattern) => Boolean(story) && patternOf(story) === pattern;
 const matches = (game, chosen, storyOf) =>
-  (!chosen.away || gotAway(storyOf(game))) &&
   FILTERS.every((filter) => !chosen[filter] || READERS[filter](game) === chosen[filter]) &&
   (!chosen.pattern || hasPattern(storyOf(game), chosen.pattern));
 
 export const changesOf = (filter, value) => ({
   [filter]: value,
-  ...(filter === "result" && { ending: null, pattern: null, away: false }),
+  ...(filter === "result" && { ending: null, pattern: null }),
 });
 
 export function choicesOf(games, chosen, filter, storyOf) {

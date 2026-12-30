@@ -64,7 +64,7 @@ const request = (url, accept) =>
     }
   });
 
-export const readJson = async (url) => JSON.parse(await request(url, "application/json"));
+const readJson = async (url) => JSON.parse(await request(url, "application/json"));
 
 const answers = new Map();
 const ageOf = ({ answeredAt }) => Date.now() - answeredAt;
@@ -91,12 +91,12 @@ function startOf(archive, monthsLater = 0) {
 
 const isSettled = (archive) => Date.now() - startOf(archive, 1) > SETTLED_AFTER_MS;
 
-export async function listChesscomArchives(username, maxAge) {
+async function listChesscomArchives(username, maxAge) {
   const { archives = [] } = await shareJson(`${playerUrl(username)}/games/archives`, maxAge);
   return archives.toReversed();
 }
 
-export async function readChesscomArchive(archive, maxAge) {
+async function readChesscomArchive(archive, maxAge) {
   const { games = [] } = await shareJson(archive, maxAge);
   return games.toSorted((a, b) => b.end_time - a.end_time);
 }

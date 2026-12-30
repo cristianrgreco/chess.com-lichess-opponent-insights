@@ -29,7 +29,7 @@ export function Usernames({ usernames, asking }) {
   );
 }
 
-export function Squares({ site, isAsking = false }) {
+function Squares({ site, isAsking }) {
   const [light, dark] = useBoardColours(site);
   const [isTurning, setIsTurning] = useState(isAsking);
   if (isAsking && !isTurning) setIsTurning(true);

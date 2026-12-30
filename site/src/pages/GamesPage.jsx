@@ -6,15 +6,13 @@ import { GamesOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PassingButton } from "@/components/PassingButton.jsx";
 import { Patterns, PatternsOutline } from "@/components/Patterns.jsx";
-import { RatingPanel } from "@/components/RatingPanel.jsx";
-import { RatingTiles } from "@/components/RatingTiles.jsx";
+import { PartsRow } from "@/components/Parts.jsx";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, changesOf, choicesOf, FILTERS, readChosen, readPattern } from "@/library/filters.js";
 import { countPatterns, ENOUGH_LOST, FEWEST_LOST } from "@/library/patterns.js";
-import { findMilestone, pointsByPattern, ratingsIn } from "@/library/ratings.js";
-import { useRatingHistory } from "@/library/rating-history.js";
+import { findParts, ratingsNow } from "@/library/parts.js";
 import { countDue, findPuzzles } from "@/library/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
 import { loadOlder, retry } from "@/library/library.js";
@@ -105,62 +103,35 @@ function GameList({ library }) {
   const puzzles = useMemo(() => findPuzzles(games, storyOf, pattern), [games, storyOf, pattern]);
   const due = countDue(puzzles, readPractised());
   const canPractise = puzzles.length > 0;
-  const history = useRatingHistory(library.players);
-  const ratings = ratingsIn(games, history);
-  const rating = ratings.find((item) => item.site === site && item.speed === speed);
-  const milestones = new Map(ratings.map(findMilestone).flatMap((found) => (found?.game ? [[found.game, found]] : [])));
+  const [rated] = ratingsNow(games);
+  const found = rated ? findParts(games, storyOf, rated.rating) : null;
   const names = {
     site: siteName,
     result: (result) => t(`filter_${result}`),
     ending: (ending) => t(`ending_${ending}`),
     speed: (speed) => t(`speed_${speed}`),
   };
-  const isTile = (filter) => ratings.length > 0 && ["site", "speed"].includes(filter);
-  const visible = FILTERS.filter((filter) => !isTile(filter))
-    .map((filter) => ({
-      filter,
-      options: choicesOf(games, chosen, filter, storyOf).filter(
-        ({ value, count }) => count > 0 || value === chosen[filter],
-      ),
-    }))
-    .filter(
-      ({ filter, options }) =>
-        (options.length > 1 || chosen[filter]) && (filter !== "ending" || ["lost", "won"].includes(chosen.result)),
-    );
+  const visible = FILTERS.map((filter) => ({
+    filter,
+    options: choicesOf(games, chosen, filter, storyOf).filter(
+      ({ value, count }) => count > 0 || value === chosen[filter],
+    ),
+  })).filter(
+    ({ filter, options }) =>
+      (options.length > 1 || chosen[filter]) && (filter !== "ending" || ["lost", "won"].includes(chosen.result)),
+  );
   const choosePattern = (pattern) => {
     countUse("choosePattern");
-    replaceQuery({ pattern, result: pattern && "lost", ending: null, away: null });
+    replaceQuery({ pattern, result: pattern && "lost", ending: null });
   };
 
   return (
     <>
-      {ratings.length > 0 && (
-        <RatingTiles
-          ratings={ratings}
-          chosen={rating?.key}
-          missing={["chesscom", "lichess"].filter((name) => !library.players.some(([known]) => known === name))}
-          onChoose={(picked) => {
-            countUse("chooseFilter");
-            replaceQuery({ site: picked?.site, speed: picked?.speed, pattern: null, away: null, range: null });
-          }}
-        />
-      )}
-      {rating && (
-        <RatingPanel
-          rating={rating}
-          storyOf={storyOf}
-          range={query.get("range")}
-          onRange={(range) => replaceQuery({ range })}
-          isAway={chosen.away}
-          onAway={(isAway) => replaceQuery({ away: isAway && "1", result: null, ending: null, pattern: null })}
-          hasLosses
-        />
-      )}
-      {willTell && !chosen.away && <PatternsOutline />}
-      {patterns.length > 0 && !chosen.away && (
+      {found && <PartsRow found={found} />}
+      {willTell && <PatternsOutline />}
+      {patterns.length > 0 && (
         <Patterns
           patterns={patterns}
-          points={pointsByPattern(rating ? [rating] : ratings, storyOf)}
           lost={lostStories.length}
           chosen={chosen.pattern}
           canPractise={canPractise}
@@ -205,13 +176,12 @@ function GameList({ library }) {
       </div>
       {shown.length === 0 && <p>{t("noMatches")}</p>}
       {chosen.sort === "lessons" ? (
-        <Rows games={shown} storyOf={storyOf} marks={marks} statusOf={statusOf} milestones={milestones} />
+        <Rows games={shown} storyOf={storyOf} marks={marks} statusOf={statusOf} />
       ) : (
         groupByTime(shown).map((group) => (
           <TimeGroup
             key={group.name}
             statusOf={statusOf}
-            milestones={milestones}
             group={group}
             storyOf={storyOf}
             marks={marks}
@@ -234,7 +204,7 @@ function GameList({ library }) {
   );
 }
 
-function TimeGroup({ group: { name, games }, storyOf, marks, statusOf, milestones, isFiltered }) {
+function TimeGroup({ group: { name, games }, storyOf, marks, statusOf, isFiltered }) {
   const { t, tCount, has, code } = useText();
   const [year, month] = name.split("-").map(Number);
   const title = has(`group_${name}`)
@@ -262,14 +232,13 @@ function TimeGroup({ group: { name, games }, storyOf, marks, statusOf, milestone
         storyOf={storyOf}
         marks={marks}
         statusOf={statusOf}
-        milestones={milestones}
         isToday={["today", "yesterday"].includes(name)}
       />
     </section>
   );
 }
 
-const Rows = ({ games, storyOf, marks, statusOf, milestones, isToday = false }) => (
+const Rows = ({ games, storyOf, marks, statusOf, isToday = false }) => (
   <ul className="games__list">
     {games.map((game) => (
       <li key={keyOf(game)}>
@@ -278,7 +247,6 @@ const Rows = ({ games, storyOf, marks, statusOf, milestones, isToday = false }) 
           story={storyOf(game)}
           mark={marks.get(game)}
           status={statusOf(game)}
-          milestone={milestones.get(game)}
           isToday={isToday}
         />
       </li>
@@ -286,7 +254,7 @@ const Rows = ({ games, storyOf, marks, statusOf, milestones, isToday = false }) 
   </ul>
 );
 
-function ListedGame({ game, story, mark, status, milestone, isToday }) {
+function ListedGame({ game, story, mark, status, isToday }) {
   const text = useText();
   const { t, tCount, code } = text;
   const played = new Date(game.playedAt);
@@ -298,18 +266,7 @@ function ListedGame({ game, story, mark, status, milestone, isToday }) {
       : played.toLocaleDateString(localeOf(code), { day: "numeric", month: "short" });
 
   return (
-    <GameRow
-      game={game}
-      story={story}
-      mark={mark}
-      note={
-        milestone &&
-        t(milestone.since ? "milestoneRow" : "milestoneRowBest", {
-          rating: milestone.rating,
-          date: new Date(milestone.since).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" }),
-        })
-      }
-    >
+    <GameRow game={game} story={story} mark={mark}>
       <span className="game-row__why">
         {story && describeDecision(text, game, story).sentences[0]}
         {status && (

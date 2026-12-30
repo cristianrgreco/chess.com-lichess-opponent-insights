@@ -52,14 +52,12 @@ function keepChosen(patterns, chosen) {
   return !picked || most.includes(picked) ? most : [...most.slice(0, MOST_SHOWN - 1), picked];
 }
 
-export function Patterns({ patterns, points, lost, chosen, canPractise, due, onChoose }) {
+export function Patterns({ patterns, lost, chosen, canPractise, due, onChoose }) {
   const { t, tCount } = useText();
   const seen = useSeen("seePatterns");
   const row = useRef(null);
   const hasSwiped = useRef(false);
-  const costOf = (pattern) => Math.round(points.get(pattern) ?? 0);
-  const byCost = patterns.toSorted((a, b) => (a.count === b.count ? costOf(b.pattern) - costOf(a.pattern) : 0));
-  const shown = keepChosen(byCost, chosen);
+  const shown = keepChosen(patterns, chosen);
   const order = shown.map(({ pattern }) => pattern).join();
   const keepPlace = () => (hasSwiped.current = true);
 
@@ -99,10 +97,7 @@ export function Patterns({ patterns, points, lost, chosen, canPractise, due, onC
               <span className="pattern__bar" aria-hidden="true">
                 <span style={{ width: `${(count / lost) * 100}%` }} />
               </span>
-              <span className="pattern__advice">
-                {costOf(pattern) > 0 && <b>{t("patternPoints", { points: costOf(pattern) })} </b>}
-                {t(ADVICE[pattern])}
-              </span>
+              <span className="pattern__advice">{t(ADVICE[pattern])}</span>
             </button>
           </li>
         ))}
