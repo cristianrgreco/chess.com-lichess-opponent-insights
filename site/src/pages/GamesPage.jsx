@@ -156,8 +156,8 @@ function GameList({ library }) {
           hasLosses
         />
       )}
-      {willTell && <PatternsOutline />}
-      {patterns.length > 0 && (
+      {willTell && !chosen.away && <PatternsOutline />}
+      {patterns.length > 0 && !chosen.away && (
         <Patterns
           patterns={patterns}
           points={pointsByPattern(rating ? [rating] : ratings, storyOf)}
