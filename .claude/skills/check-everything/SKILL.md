@@ -23,7 +23,7 @@ A very long name that ends in an ellipsis on purpose is reported too. What else 
 
 Pictures don't show what happens in between. Go through these as a player would, on a phone, a computer and with only the keyboard, on both sites:
 
-- **The website:** the first visit, a game from the card, a better move, trying a move, "What if", replaying mistakes, the filters, the list while it's still being read, going back, a second visit.
+- **The website:** the first visit, a game from the card, a better move, trying a move, "What if", replaying mistakes, the filters, the list while it's still being read (`find-jumps.mjs`, in `ux.md`), going back, a second visit.
 - **The extension:** an opponent, the end of the game, the card, the next opponent, a closed panel, each tab, signing in and refusing to.
 
 At each step, ask the questions under "What to ask" in `.claude/skills/review-change/ux.md`. A new question goes there, so that the reviews of single changes ask it too.

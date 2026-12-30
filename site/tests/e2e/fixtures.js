@@ -1,9 +1,12 @@
 import { test as base, expect } from "@playwright/test";
 import { encodeGame } from "../../../insights/src/handoff.js";
 import { readGames, toGame } from "../../../insights/tests/support/games.js";
-import { replayEngine } from "./recorded-engine.js";
+import { isRealEngine, replayEngine } from "./recorded-engine.js";
 
 export { expect };
+
+const USED_REAL_ENGINE =
+  "The real engine answered instead of the recorded one: a route of this test caught /engine/. Call route.fallback() for it.";
 
 export const test = base.extend({
   hasRealEngine: [false, { option: true }],
@@ -11,13 +14,16 @@ export const test = base.extend({
     if (!hasRealEngine) await replayEngine(context);
     await run(context);
   },
-  page: async ({ page }, run) => {
+  page: async ({ page, hasRealEngine }, run) => {
     const mistakes = [];
     page.on(
       "console",
       (message) => message.text().includes("Content Security Policy") && mistakes.push(message.text()),
     );
     page.on("pageerror", (error) => mistakes.push(error.message));
+    page.on("response", (response) => {
+      if (!hasRealEngine && isRealEngine(response)) mistakes.push(USED_REAL_ENGINE);
+    });
     await run(page);
     expect(mistakes).toEqual([]);
   },
