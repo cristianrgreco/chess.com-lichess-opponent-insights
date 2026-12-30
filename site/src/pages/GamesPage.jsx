@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChancesLine } from "@/components/Chart.jsx";
 import { ChoiceMenu, Choices } from "@/components/Choices.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
@@ -6,12 +6,11 @@ import { GamesOutline } from "@/components/GamesOutline.jsx";
 import { Hint } from "@/components/Hint.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PassingButton } from "@/components/PassingButton.jsx";
-import { Patterns, PatternsOutline } from "@/components/Patterns.jsx";
+import { Patterns } from "@/components/Patterns.jsx";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, changesOf, choicesOf, FILTERS, readChosen, readPattern } from "@/library/filters.js";
-import { countMistakes, ENOUGH_LOST, FEWEST_LOST } from "@/library/patterns.js";
 import { countDue, findPuzzles } from "@/library/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
 import { loadOlder, retry } from "@/library/library.js";
@@ -20,6 +19,7 @@ import { findMarks, keyOf, readPractised } from "@/storage/saved.js";
 import { useHasStockfish } from "@/hooks/useDownload.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { rememberGamesQuery, replaceQuery, useLocation } from "@/hooks/useLocation.js";
+import { useMistakes } from "@/hooks/useMistakes.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { countUse } from "@/usage/usage.js";
 import { useText } from "@/hooks/useText.js";
@@ -85,30 +85,25 @@ function GameList({ library }) {
   const { t } = useText();
   const { query } = useLocation();
   const hasStockfish = useHasStockfish();
-  const { games, storyOf, hasOlder, isLoadingOlder, olderProblem } = library;
+  const { games, storyOf, hasOlder, isLoadingOlder, olderProblem, engineProblem } = library;
   const chosen = readChosen(query);
-  const { site, speed } = chosen;
-  const lost = applyFilters(games, { site, speed, result: "lost" }, storyOf).filter(isReadable);
-  const isTooFew = lost.length < FEWEST_LOST;
-  const lostStories = lost.map(storyOf).filter(Boolean);
-  const isTelling = lostStories.length >= FEWEST_LOST && lostStories.length >= Math.min(lost.length, ENOUGH_LOST);
-  const willTell = !isTelling && !isTooFew && !library.engineProblem;
-  const patterns =
-    isTelling || (isTooFew && lostStories.length > 0 && chosen.pattern)
-      ? countMistakes(lostStories, chosen.pattern)
-      : [];
+  const { hasLost, isWaiting, mistakes, from } = useMistakes(library, chosen);
   const shown = applyFilters(games, chosen, storyOf);
   const marks = findMarks(shown);
-  const mayBeMissing = library.mayBeMissingGames && site !== "lichess";
+  const mayBeMissing = library.mayBeMissingGames && chosen.site !== "lichess";
   const statusOf = (game) => {
-    if (storyOf(game) || !isReadable(game) || library.engineProblem) return null;
+    if (storyOf(game) || !isReadable(game) || engineProblem) return null;
     return hasStockfish && library.beingRead.has(keyOf(game)) ? "reading" : "waiting";
   };
   const pattern = readPattern(query);
   const puzzles = useMemo(() => findPuzzles(games, storyOf, pattern), [games, storyOf, pattern]);
   const due = countDue(puzzles, readPractised());
   const practisable = games.filter((game) => game.result !== "won" && isReadable(game));
-  const canPractise = puzzles.length > 0 || practisable.some((game) => !storyOf(game));
+  const canPractise = puzzles.length > 0 || (engineProblem !== "engine" && practisable.some((game) => !storyOf(game)));
+  const [couldPractise] = useState(canPractise);
+  const practiceLink = (canPractise || couldPractise) && (
+    <PracticeLink pattern={mistakes.length > 0 ? chosen.pattern : null} isMain isHidden={!canPractise} />
+  );
   const names = {
     site: siteName,
     result: (result) => t(`filter_${result}`),
@@ -131,25 +126,17 @@ function GameList({ library }) {
 
   return (
     <>
-      {willTell && (
-        <PatternsOutline>
-          <PracticeLink isMain />
-        </PatternsOutline>
-      )}
-      {patterns.length > 0 && (
+      {isWaiting || mistakes.length > 0 ? (
         <Patterns
-          patterns={patterns}
-          lost={lostStories.length}
+          patterns={isWaiting ? null : mistakes}
+          lost={from}
           chosen={chosen.pattern}
-          canPractise={canPractise}
           due={due}
           onChoose={choosePattern}
+          practiceLink={practiceLink}
         />
-      )}
-      {patterns.length === 0 && !willTell && practisable.length > 0 && (
-        <div className="buttons">
-          <PracticeLink isMain isHidden={!canPractise} />
-        </div>
+      ) : (
+        practiceLink && <div className="buttons">{practiceLink}</div>
       )}
       <div className="games__filters">
         {visible.map(({ filter, options }) => {
@@ -168,7 +155,7 @@ function GameList({ library }) {
             />
           );
         })}
-        {lost.length > 0 && (
+        {hasLost && (
           <ChoiceMenu
             label={t("sort")}
             all={t("sort_newest")}

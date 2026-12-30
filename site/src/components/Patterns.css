@@ -4,7 +4,6 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  animation: rise 0.35s ease-out;
 }
 
 @keyframes rise {
@@ -31,9 +30,12 @@
   letter-spacing: 0;
 }
 
-.patterns--outline .pattern {
-  background: var(--card);
-  cursor: default;
+.patterns__cards {
+  width: 100%;
+}
+
+.patterns__blank-cards {
+  pointer-events: none;
 }
 
 .patterns__blank-button {
@@ -56,6 +58,7 @@
 }
 
 .patterns ul {
+  animation: rise 0.35s ease-out;
   display: grid;
   grid-auto-columns: minmax(17.5rem, 1fr);
   grid-auto-flow: column;
@@ -158,6 +161,12 @@
   min-height: 2lh;
   font-size: var(--font-size-detail);
   text-wrap: pretty;
+}
+
+@container ((33rem <= width < 38.5rem) or (49rem <= width < 54.5rem)) {
+  .patterns ul {
+    grid-auto-columns: minmax(20rem, 1fr);
+  }
 }
 
 @container (width < 40rem) {

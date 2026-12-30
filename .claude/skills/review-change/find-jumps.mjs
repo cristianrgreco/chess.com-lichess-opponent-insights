@@ -10,14 +10,8 @@ import { buildVersion, commitOf, serveWebsite } from "../show-before-after/build
 const PLAYERS = {
   "only wins": ["chesscom-001", "chesscom-002", "chesscom-004"],
   "two lost games": ["chesscom-031", "chesscom-047"],
-  "three lost, three won": [
-    "chesscom-001",
-    "chesscom-031",
-    "chesscom-002",
-    "chesscom-037",
-    "chesscom-004",
-    "chesscom-014",
-  ],
+  "three different mistakes": ["chesscom-001", "chesscom-031", "chesscom-002", "chesscom-014", "chesscom-022"],
+  "one lost game, nothing to replay": ["chesscom-047"],
   "nothing to replay": ["chesscom-073", "chesscom-099", "chesscom-047"],
   "two kinds of mistakes": [...LISTED.slice(0, 5), "chesscom-061", "chesscom-000"],
   "three kinds of mistakes": [...LISTED, "chesscom-061", "chesscom-000", "chesscom-033"],
@@ -34,12 +28,13 @@ const PLAYERS = {
 };
 const WIDTHS = [320, 390, 600, 768, 960, 1024, 1150, 1280, 1520];
 const LANGUAGES = { en: "en-GB", ru: "ru-RU" };
-const PAGES_AT_ONCE = 9;
 const FIRST_PORT = 5230;
 const MOST_THAT_NOBODY_SEES = 2;
 const SETTLES_AFTER_MS = 600;
 
-const { values: options } = parseArgs({ options: { side: { type: "string", multiple: true } } });
+const { values: options } = parseArgs({
+  options: { side: { type: "string", multiple: true }, pages: { type: "string", default: "9" } },
+});
 const refs = options.side ?? ["origin/main", ""];
 const folder = mkdtempSync(path.join(process.env.CLAUDE_JOB_DIR ?? tmpdir(), "find-jumps-"));
 const browser = await chromium.launch();
@@ -64,7 +59,7 @@ async function watchEveryone(address) {
   );
   const seen = [];
   await Promise.all(
-    Array.from({ length: PAGES_AT_ONCE }, async () => {
+    Array.from({ length: Number(options.pages) }, async () => {
       while (waiting.length > 0) {
         const visit = waiting.shift();
         seen.push({ ...visit, ...(await watch(address, visit)) });

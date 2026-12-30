@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef } from "react";
-import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { useSeen } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
 import "./Patterns.css";
@@ -18,30 +17,57 @@ const ADVICE = {
 };
 const MOST_SHOWN = 4;
 
-export function PatternsOutline({ children }) {
-  const { t, tCount } = useText();
+function Heading({ count, children }) {
+  const { t } = useText();
   return (
-    <section className="patterns patterns--outline">
-      <div className="patterns__heading">
-        <h2>
-          <span>{t("patterns")}</span> <small aria-hidden="true">{tCount("patternsFrom", 10)}</small>
-        </h2>
-        {children}
-      </div>
-      <ul aria-hidden="true">
-        {Array.from({ length: MOST_SHOWN }, (_, i) => (
-          <li key={i} className="pattern">
-            <b>
-              <span className="blank-text">{t("pattern_danger")}</span>
-            </b>
-            <span className="pattern__bar" />
-            <span className="blank pattern__blank-count" />
-            <span className="pattern__advice">
-              <span className="blank-text">{t("next_danger")}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+    <div className="patterns__heading">
+      <h2>
+        <span>{t("patterns")}</span> {count}
+      </h2>
+      {children}
+    </div>
+  );
+}
+
+function BlankCount() {
+  const { tCount } = useText();
+  return (
+    <small aria-hidden="true">
+      <span className="blank-text">{tCount("patternsFrom", 10)}</span>
+    </small>
+  );
+}
+
+function BlankCards() {
+  const { t } = useText();
+  return (
+    <ul className="patterns__blank-cards" aria-hidden="true">
+      {Array.from({ length: MOST_SHOWN }, (_, i) => (
+        <li key={i} className="pattern">
+          <b>
+            <span className="blank-text">{t("pattern_danger")}</span>
+          </b>
+          <span className="pattern__bar" />
+          <span className="blank pattern__blank-count" />
+          <span className="pattern__advice">
+            <span className="blank-text">{t("next_danger")}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function PatternsOutline() {
+  const { t } = useText();
+  return (
+    <section className="patterns">
+      <Heading count={<BlankCount />}>
+        <span className="blank patterns__blank-button" aria-hidden="true">
+          <span className="blank-text">{t("practice")}</span>
+        </span>
+      </Heading>
+      <BlankCards />
     </section>
   );
 }
@@ -52,7 +78,22 @@ function keepChosen(patterns, chosen) {
   return !picked || most.includes(picked) ? most : [...most.slice(0, MOST_SHOWN - 1), picked];
 }
 
-export function Patterns({ patterns, lost, chosen, canPractise, due, onChoose }) {
+export function Patterns({ patterns, lost, chosen, due, onChoose, practiceLink }) {
+  const { tCount } = useText();
+  return (
+    <section className="patterns">
+      <Heading count={patterns ? <small>{tCount("patternsFrom", lost)}</small> : <BlankCount />}>
+        <span className="patterns__practice">
+          {due > 0 && <span>{tCount("practiceDue", due)}</span>}
+          {practiceLink}
+        </span>
+      </Heading>
+      {patterns ? <Cards patterns={patterns} lost={lost} chosen={chosen} onChoose={onChoose} /> : <BlankCards />}
+    </section>
+  );
+}
+
+function Cards({ patterns, lost, chosen, onChoose }) {
   const { t, tCount } = useText();
   const seen = useSeen("seePatterns");
   const row = useRef(null);
@@ -60,23 +101,17 @@ export function Patterns({ patterns, lost, chosen, canPractise, due, onChoose })
   const shown = keepChosen(patterns, chosen);
   const order = shown.map(({ pattern }) => pattern).join();
   const keepPlace = () => (hasSwiped.current = true);
+  const showWhole = ({ target }) => {
+    if (target.matches(":focus-visible")) target.scrollIntoView({ block: "nearest", inline: "nearest" });
+  };
 
   useLayoutEffect(() => {
     if (!hasSwiped.current) row.current.scrollLeft = 0;
   }, [order]);
 
   return (
-    <section className="patterns" ref={seen}>
-      <div className="patterns__heading">
-        <h2>
-          <span>{t("patterns")}</span> <small>{tCount("patternsFrom", lost)}</small>
-        </h2>
-        <span className="patterns__practice">
-          {due > 0 && <span>{tCount("practiceDue", due)}</span>}
-          <PracticeLink pattern={chosen} isMain isHidden={!canPractise} />
-        </span>
-      </div>
-      <ul ref={row} onPointerDown={keepPlace} onWheel={keepPlace}>
+    <div className="patterns__cards" ref={seen}>
+      <ul ref={row} onPointerDown={keepPlace} onWheel={keepPlace} onFocus={showWhole}>
         {shown.map(({ pattern, count }) => (
           <li key={pattern}>
             <button
@@ -100,6 +135,6 @@ export function Patterns({ patterns, lost, chosen, canPractise, due, onChoose })
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }

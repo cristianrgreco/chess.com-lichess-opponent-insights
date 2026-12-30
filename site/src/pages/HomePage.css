@@ -296,6 +296,19 @@ main:has(> .home) + .footer {
   font-size: var(--font-size-detail);
 }
 
+.step__habits .pattern > b {
+  grid-column: 1;
+}
+
+.step__habits .pattern__count {
+  grid-row: 1;
+  margin-block: -1px;
+}
+
+.step__habits .pattern__bar {
+  grid-column: 1 / -1;
+}
+
 .step__habits .pattern:hover {
   background: var(--card);
 }
