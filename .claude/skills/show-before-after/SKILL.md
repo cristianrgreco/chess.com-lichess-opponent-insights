@@ -54,7 +54,7 @@ Put a `list.json` in the folder, with the changes in order of importance. The pa
 ]
 ```
 
-A `name` that a scene also uses gets its pictures. Fill in the examples in `words`, because nobody can judge `{move} allows {reply}`. Show one change only once: when it's also visible in another one's pictures, say so in `why`.
+A `name` that a scene also uses gets its pictures. For something that's the same in every option, take it on one side only and add `"label": "In both"`, or the page calls it by that option's name. Fill in the examples in `words`, because nobody can judge `{move} allows {reply}`. Show one change only once: when it's also visible in another one's pictures, say so in `why`.
 
 ## 3. Take the pictures
 
