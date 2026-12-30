@@ -57,8 +57,9 @@ export function Patterns({ patterns, points, lost, chosen, canPractise, due, onC
   const seen = useSeen("seePatterns");
   const row = useRef(null);
   const hasSwiped = useRef(false);
-  const shown = keepChosen(patterns, chosen);
   const costOf = (pattern) => Math.round(points.get(pattern) ?? 0);
+  const byCost = patterns.toSorted((a, b) => (a.count === b.count ? costOf(b.pattern) - costOf(a.pattern) : 0));
+  const shown = keepChosen(byCost, chosen);
   const order = shown.map(({ pattern }) => pattern).join();
   const keepPlace = () => (hasSwiped.current = true);
 
