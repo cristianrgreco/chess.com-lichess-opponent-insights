@@ -26,7 +26,7 @@ function announce() {
 
 function readEnd({ Date: day, EndDate, EndTime }) {
   if (!EndTime) return EndDate ? null : Date.now();
-  return Date.parse(`${(EndDate ?? day).replaceAll(".", "/")} ${EndTime}`) || null;
+  return Date.parse(`${(EndDate ?? day)?.replaceAll(".", "/")} ${EndTime}`) || null;
 }
 
 function describe(game) {
@@ -46,7 +46,12 @@ function describe(game) {
     isFlipped: game.getOptions().flipped,
     gameType: isStandard && timeControl ? game.timeControl.getType() : null,
     finished: isFinished
-      ? { result, playedAt: readEnd(headers), timeControl, line: game.getLine(0).map(({ san, time }) => ({ san, time })) }
+      ? {
+          result,
+          playedAt: readEnd(headers),
+          timeControl,
+          line: game.getLine(0).map(({ san, time }) => ({ san, time })),
+        }
       : null,
   };
 }

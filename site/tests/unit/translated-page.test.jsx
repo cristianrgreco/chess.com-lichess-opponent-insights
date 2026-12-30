@@ -19,6 +19,7 @@ const LIBRARY = {
   players: [],
   problems: [],
   storyOf: () => undefined,
+  late: [],
   beingRead: new Set(),
   asking: new Set(),
   batch: { id: 0, toRead: ["a"], read: 0, total: 1, isNew: false },

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { loadOlder, retry } from "@/library/library.js";
 import { GamesPage } from "@/pages/GamesPage.jsx";
-import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
+import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 
 vi.mock("@/hooks/useLibrary.js", () => ({ useLibrary: vi.fn() }));
@@ -13,6 +13,7 @@ const LIBRARY = {
   games: [],
   players: [],
   problems: [],
+  late: [],
   storyOf: () => undefined,
   beingRead: new Set(),
   isChecking: false,
@@ -202,6 +203,30 @@ describe("with a common mistake chosen in the address", () => {
     expect(rows()).toHaveLength(LISTED.length);
     expect(screen.getByRole("link", { name: /Replay your mistakes/ })).toHaveAttribute("href", "/practice");
   });
+});
+
+test("says under the last game that Chess.com hasn't listed why others may be missing, where games are in order", async () => {
+  const [lost, won, older] = [LISTED[0], LISTED[5], LISTED[1]].map((id, i) => ({
+    ...recordedGame(id),
+    playedAt: Date.now() - i * 60_000,
+  }));
+  const library = { games: [lost, won, older], late: [lost, won], players: [["chesscom", "somebody"]] };
+  const rowAbove = () => screen.queryByText(/^Missing a game\?/)?.previousElementSibling;
+  expect([lost.result, won.result]).toEqual(["lost", "won"]);
+
+  show(library);
+  expect(rowAbove()).toBe(rows()[1]);
+  cleanup();
+
+  window.history.replaceState(null, "", "/games?result=lost");
+  show(library);
+  expect(rowAbove()).toBe(rows()[0]);
+  cleanup();
+
+  window.history.replaceState(null, "", "/games?sort=lessons");
+  show(library);
+  expect(rows()).toHaveLength(3);
+  expect(rowAbove()).toBeUndefined();
 });
 
 test("names only the site for a daily game, which has no clock", async () => {

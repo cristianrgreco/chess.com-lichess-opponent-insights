@@ -20,10 +20,7 @@ export function useLibrary() {
     ...library,
     games,
     problems,
-    oldestLate: players
-      .filter(hasAnswered)
-      .flatMap(([site]) => lateGames(lists[site]))
-      .toSorted((a, b) => a.playedAt - b.playedAt)[0],
+    late: players.filter(hasAnswered).flatMap(([site]) => lateGames(lists[site])),
     hasOlder: hasOlder(lists),
     isFirstTime: players.every(isWaiting) && isChecking && areStoriesReady,
     read: readable.filter((game) => stories.has(keyOf(game))).length,

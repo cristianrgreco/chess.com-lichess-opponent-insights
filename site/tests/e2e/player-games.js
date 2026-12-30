@@ -20,7 +20,7 @@ const toPgn = ({ moves }) =>
 export async function showChesscomGames(
   page,
   ids,
-  { endedAt = (i) => 1_797_000_000 - i * 3600, nameOf = (i) => `Opponent${i}` } = {},
+  { endedAt = (i) => 1_797_000_000 - i * 3600, nameOf = (i) => `Opponent${i}`, idOf = (i) => i + 1 } = {},
 ) {
   const games = ids.map((id, i) => {
     const game = gameCalled(id);
@@ -30,7 +30,7 @@ export async function showChesscomGames(
     const you = player("Somebody", 1052, yours);
     const them = player(nameOf(i), 1064 + i, theirs);
     return {
-      url: `https://www.chess.com/game/live/${i + 1}`,
+      url: `https://www.chess.com/game/live/${idOf(i)}`,
       rules: "chess",
       time_class: "blitz",
       time_control: "180",

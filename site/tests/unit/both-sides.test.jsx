@@ -28,6 +28,7 @@ const WHITE_IS_BEHIND = 27;
 const LIBRARY = {
   players: [["chesscom", "somebody"]],
   problems: [],
+  late: [],
   beingRead: new Set(),
   asking: new Set(),
   batch: { id: 0, toRead: [], read: 0, total: 0, isNew: false },

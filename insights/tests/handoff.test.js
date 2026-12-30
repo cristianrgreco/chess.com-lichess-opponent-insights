@@ -38,6 +38,15 @@ test("a link carries how much time was left at the end", () => {
   expect(decodeGame({ site: game.site, id: game.id, hash: encodeGame(game) }).finalClock).toEqual(7.3);
 });
 
+test("a link carries when the game ended, to the second, if that's known", () => {
+  const game = toGame(readGames()[0]);
+  const decode = (hash) => decodeGame({ site: game.site, id: game.id, hash });
+  const ended = Date.UTC(2026, 11, 28, 3, 12, 44);
+
+  expect(decode(encodeGame({ ...game, playedAt: ended + 300 })).playedAt).toEqual(ended);
+  expect(decode(encodeGame({ ...game, playedAt: null }))).not.toHaveProperty("playedAt");
+});
+
 test("keeps the link short", () => {
   const lengths = readGames()
     .map((data) => encodeGame(toGame(data)).length)

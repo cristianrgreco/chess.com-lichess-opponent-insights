@@ -93,6 +93,7 @@ function GameList({ library }) {
       : [];
   const shown = applyFilters(games, chosen, storyOf);
   const marks = findMarks(shown);
+  const lastLate = shown.findLast((game) => library.late.includes(game));
   const statusOf = (game) => {
     if (storyOf(game) || !isReadable(game) || library.engineProblem) return null;
     return hasStockfish && library.beingRead.has(keyOf(game)) ? "reading" : "waiting";
@@ -178,7 +179,7 @@ function GameList({ library }) {
             key={group.name}
             statusOf={statusOf}
             group={group}
-            oldestLate={library.oldestLate}
+            lastLate={lastLate}
             storyOf={storyOf}
             marks={marks}
             isFiltered={Boolean(chosen.result)}
@@ -200,7 +201,7 @@ function GameList({ library }) {
   );
 }
 
-function TimeGroup({ group: { name, games }, oldestLate, storyOf, marks, statusOf, isFiltered }) {
+function TimeGroup({ group: { name, games }, lastLate, storyOf, marks, statusOf, isFiltered }) {
   const { t, tCount, has, code } = useText();
   const [year, month] = name.split("-").map(Number);
   const title = has(`group_${name}`)
@@ -225,7 +226,7 @@ function TimeGroup({ group: { name, games }, oldestLate, storyOf, marks, statusO
       </div>
       <Rows
         games={games}
-        oldestLate={oldestLate}
+        lastLate={lastLate}
         storyOf={storyOf}
         marks={marks}
         statusOf={statusOf}
@@ -235,7 +236,7 @@ function TimeGroup({ group: { name, games }, oldestLate, storyOf, marks, statusO
   );
 }
 
-const Rows = ({ games, oldestLate, storyOf, marks, statusOf, isToday = false }) => (
+const Rows = ({ games, lastLate, storyOf, marks, statusOf, isToday = false }) => (
   <ul className="games__list">
     {games.map((game) => (
       <li key={keyOf(game)}>
@@ -246,7 +247,7 @@ const Rows = ({ games, oldestLate, storyOf, marks, statusOf, isToday = false }) 
           status={statusOf(game)}
           isToday={isToday}
         />
-        {game === oldestLate && <LateNote />}
+        {game === lastLate && <LateNote />}
       </li>
     ))}
   </ul>
