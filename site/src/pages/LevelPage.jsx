@@ -2,10 +2,11 @@ import { Card } from "@/components/Card.jsx";
 import { LevelPicker } from "@/components/LevelPicker.jsx";
 import { Message } from "@/components/Message.jsx";
 import { PlayOut } from "@/components/PlayOut.jsx";
+import { MistakeList } from "@/components/MistakeList.jsx";
+import { goalOf, opponentRating } from "@/library/play-out.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { addressOf, navigate, replaceQuery, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
-import { goalOf } from "@/hooks/usePlayOut.js";
 import { useText } from "@/hooks/useText.js";
 import { countRead, FEWEST_GAMES, findParts, findPosition, PARTS, ratingsNow } from "@/library/parts.js";
 import { siteName } from "@/text/describe.js";
@@ -33,13 +34,15 @@ export function LevelPage() {
   const place = positions.findIndex(({ key }) => key === position?.key);
   const next = positions[(place + 1) % positions.length];
   const show = (other, isPlaying) =>
-    replaceQuery({ part: chosen, position: other.key, play: isPlaying ? "1" : null, played: null });
+    replaceQuery({ part: chosen, position: other.key, play: isPlaying ? "1" : null, played: null, wins: null });
   const isPlaying = query.has("play");
   const start = () => {
     show(position, true);
     window.scrollTo(0, 0);
   };
   const isFromGame = query.has("played");
+  const wins = Number(query.get("wins") ?? 0);
+  const opponent = opponentRating(rated?.rating ?? asked.game.players.you.rating, wins);
 
   const summary = found && (
     <>
@@ -69,16 +72,20 @@ export function LevelPage() {
       position={position}
       played={query.get("played")}
       isPlaying={isPlaying}
+      rating={opponent}
+      onHarder={() => replaceQuery({ wins: String(wins + 1) })}
       before={
         <>
           {summary}
           <PositionCard
             position={position}
+            rating={opponent}
             place={place}
             total={positions.length}
             onStart={start}
             onNext={() => show(next, false)}
           />
+          <MistakeList games={games} storyOf={storyOf} />
           <p className="small">{tCount("partsFrom", found?.count ?? 0)}</p>
         </>
       }
@@ -129,18 +136,18 @@ function Weakness({ part, found: { isClear, lowest, highest }, rating }) {
   );
 }
 
-function describeFact({ t, tCount }, { part, white, black, ahead, won, most, turned }) {
+function describeFact({ t, tCount }, { part, white, black, ahead, won }) {
   if (part === "opening") return t("openingFact", { white, black });
-  if (part === "endgame") return ahead > 0 ? tCount("endgameFact", ahead, { won }) : null;
-  return most && tCount("middlegameFact", most.count, { pattern: t(`pattern_${most.pattern}`).toLowerCase(), turned });
+  return part === "endgame" && ahead > 0 ? tCount("endgameFact", ahead, { won }) : null;
 }
 
-function PositionCard({ position, place, total, onStart, onNext }) {
+function PositionCard({ position, rating, place, total, onStart, onNext }) {
   const { t } = useText();
-  const { game, ply, before, after } = position;
+  const { game, ply, before, after, times } = position;
+  const goal = goalOf(position);
   return (
     <Card
-      heading={t(`goal_${goalOf(position)}`)}
+      heading={t(`goal_${goal}`)}
       note={place >= 0 ? t("placeOf", { number: place + 1, total }) : ""}
       sentences={[
         t(`playFrom_${game.result}`, {
@@ -149,7 +156,10 @@ function PositionCard({ position, place, total, onStart, onNext }) {
           before: Math.round(before),
           after: Math.round(after),
         }),
-      ]}
+        times > 1 && t("timesHad", { count: times }),
+        !["win", "hold"].includes(goal) && t(`goalIs_${goal}`),
+        t("playsLike", { rating }),
+      ].filter(Boolean)}
       buttons={[
         { action: "start", label: t("playIt"), isMain: true },
         total > 1 && { action: "next", label: t("anotherOne") },

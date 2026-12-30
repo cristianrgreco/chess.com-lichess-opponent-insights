@@ -162,7 +162,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     playOn: () => {
       const played = view.attempt?.isGood ? view.attempt.move.uci : null;
       const query = new URLSearchParams({ position: `${gameKeyOf(game)}/${moment.ply}`, play: "1", played });
-      navigate(`/level?${query}`);
+      navigate(`/chess?${query}`);
     },
     nextGame: () => {
       countUse("nextGame");

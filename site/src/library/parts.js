@@ -1,7 +1,5 @@
 import { speedOf } from "@insights/clocks.js";
 import { isMine } from "@insights/game.js";
-import { turnOf } from "@/game/moments.js";
-import { countPatterns } from "@/library/patterns.js";
 import { gameKeyOf } from "@/storage/saved.js";
 
 export const PARTS = ["opening", "middlegame", "endgame"];
@@ -51,6 +49,11 @@ function startsOf(game) {
   const starts = { middlegame: Math.min(middlegame, endgame), endgame };
   startsKnown.set(game, starts);
   return starts;
+}
+
+export function isOpening(fen) {
+  const { pieces, backRank } = countPieces(fen);
+  return pieces > PIECES_AFTER_OPENING && backRank >= FEWEST_ON_BACK_RANK;
 }
 
 export function partAt(game, ply) {
@@ -105,15 +108,23 @@ function describePart(part, told, moves, rating) {
     rating: rounded(rating + exact),
     mistakeEvery: Math.round(all.length / Math.max(1, big)),
     usualEvery: Math.round(100 / atLevel(usual.gifts, usual.giftsPer100, rating)),
-    positions: findPositions(all),
+    positions: findPositions(all, told),
     ...FACTS[part](told, all),
   };
 }
 
-function findPositions(moves) {
+const placeOf = (fen) => fen.split(" ").slice(0, 4).join(" ");
+
+function countTimes({ game, ply }, told) {
+  const place = placeOf(game.positions[ply]);
+  return told.filter((other) => other.game.positions.some((fen) => placeOf(fen) === place)).length;
+}
+
+function findPositions(moves, told) {
   const worst = moves
     .filter(({ game, loss, before }) => game.result !== "won" && loss >= BIG_MISTAKE && before >= STILL_IN_IT)
-    .toSorted((a, b) => b.loss - a.loss);
+    .map((move) => ({ ...move, times: countTimes(move, told) }))
+    .toSorted((a, b) => b.loss * b.times - a.loss * a.times);
   const games = new Set();
   return worst
     .filter(({ game }) => !games.has(game) && games.add(game))
@@ -131,16 +142,7 @@ const FACTS = {
     };
     return { white: chanceAs("white"), black: chanceAs("black") };
   },
-  middlegame(told) {
-    const turned = told
-      .filter(({ game, story }) => {
-        const turn = game.result === "lost" ? turnOf(story) : null;
-        return turn && partAt(game, turn.ply) === "middlegame";
-      })
-      .map(({ story }) => story);
-    const [most = null] = countPatterns(turned);
-    return { most, turned: turned.length };
-  },
+  middlegame: () => ({}),
   endgame(told) {
     const reached = told.filter(({ game }) => startsOf(game).endgame < game.positions.length - 1);
     const ahead = reached.filter(({ game, story }) =>

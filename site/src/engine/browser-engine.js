@@ -33,6 +33,10 @@ export function createBrowserEngine({
       const quietest = lanes.reduce((best, lane) => (lane.waiting() < best.waiting() ? lane : best));
       return quietest.evaluate(fen, nodes, onLooked);
     },
+    rank(fen, nodes, count) {
+      const quietest = lanes.reduce((best, lane) => (lane.waiting() < best.waiting() ? lane : best));
+      return quietest.rank(fen, nodes, count);
+    },
     stop: () => lanes.forEach((lane) => lane.stop()),
   };
 }
@@ -108,8 +112,36 @@ function createLane({ createWorker, download }) {
     return latest;
   }
 
+  async function searchSeveral(fen, nodes, count, asked) {
+    checkIsWanted(asked);
+    if (!worker) await stopIfItFails(asked, () => setUp(asked));
+    const found = [];
+    const readLine = (line) => {
+      const [, place] = line.match(/ multipv (\d+)/) ?? [];
+      const score = place && parseScore(line);
+      if (score) found[place - 1] = score;
+    };
+    const several = (value) => `setoption name MultiPV value ${value}`;
+    await stopIfItFails(asked, () =>
+      ask(["ucinewgame", several(count), `position fen ${fen}`, `go nodes ${nodes}`], "bestmove", readLine),
+    );
+    worker.postMessage(several(1));
+    return found.filter(Boolean);
+  }
+
   return {
     stop,
+    rank(fen, nodes, count) {
+      waiting++;
+      const asked = generation;
+      const answer = queue
+        .then(() => searchSeveral(fen, nodes, count, asked))
+        .finally(() => {
+          if (asked === generation) waiting--;
+        });
+      queue = answer.catch(() => {});
+      return answer;
+    },
     waiting: () => waiting,
     evaluate(fen, nodes, onLooked = () => {}) {
       waiting++;

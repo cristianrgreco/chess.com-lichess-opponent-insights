@@ -1,4 +1,3 @@
-import { PatternsOutline } from "@/components/Patterns.jsx";
 import { useText } from "@/hooks/useText.js";
 
 const ROWS = 9;
@@ -14,7 +13,6 @@ export function GamesOutline() {
       <p className="visually-hidden" role="status">
         {t("readingGames")}
       </p>
-      <PatternsOutline />
       <div className="games__filters sweep" aria-hidden="true">
         <div className="choices">
           {RESULTS.map((width) => (

@@ -5,12 +5,11 @@ import { GameRow } from "@/components/GameRow.jsx";
 import { GamesOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PassingButton } from "@/components/PassingButton.jsx";
-import { Patterns, PatternsOutline } from "@/components/Patterns.jsx";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, changesOf, choicesOf, FILTERS, readChosen, readPattern } from "@/library/filters.js";
-import { countPatterns, ENOUGH_LOST, FEWEST_LOST } from "@/library/patterns.js";
+import { countPatterns } from "@/library/patterns.js";
 import { countDue, findPuzzles } from "@/library/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
 import { loadOlder, retry } from "@/library/library.js";
@@ -76,21 +75,14 @@ export function GamesPage() {
 }
 
 function GameList({ library }) {
-  const { t } = useText();
+  const { t, tCount } = useText();
   const { query } = useLocation();
   const hasStockfish = useHasStockfish();
   const { games, storyOf, hasOlder, isLoadingOlder, olderProblem } = library;
   const chosen = readChosen(query);
   const { site, speed } = chosen;
   const lost = applyFilters(games, { site, speed, result: "lost" }, storyOf).filter(isReadable);
-  const isTooFew = lost.length < FEWEST_LOST;
-  const lostStories = lost.map(storyOf).filter(Boolean);
-  const isTelling = lostStories.length >= FEWEST_LOST && lostStories.length >= Math.min(lost.length, ENOUGH_LOST);
-  const willTell = !isTelling && !isTooFew && !library.engineProblem;
-  const patterns =
-    isTelling || (isTooFew && lostStories.length > 0 && chosen.pattern)
-      ? countPatterns(lostStories, chosen.pattern)
-      : [];
+  const patterns = countPatterns(lost.map(storyOf).filter(Boolean), chosen.pattern);
   const shown = applyFilters(games, chosen, storyOf);
   const marks = findMarks(shown);
   const statusOf = (game) => {
@@ -123,22 +115,6 @@ function GameList({ library }) {
 
   return (
     <>
-      {willTell && <PatternsOutline />}
-      {patterns.length > 0 && (
-        <Patterns
-          patterns={patterns}
-          lost={lostStories.length}
-          chosen={chosen.pattern}
-          canPractise={canPractise}
-          due={due}
-          onChoose={choosePattern}
-        />
-      )}
-      {patterns.length === 0 && (isTelling || isTooFew) && canPractise && (
-        <div className="buttons">
-          <PracticeLink isMain />
-        </div>
-      )}
       <div className="games__filters">
         {visible.map(({ filter, options }) => {
           const Control = filter === "result" ? Choices : ChoiceMenu;
@@ -156,6 +132,15 @@ function GameList({ library }) {
             />
           );
         })}
+        {patterns.length > 0 && (
+          <ChoiceMenu
+            label={t("filter_pattern")}
+            all={t("anyMistake")}
+            options={patterns.map(({ pattern: value, count }) => ({ value, count, name: t(`pattern_${value}`) }))}
+            value={chosen.pattern}
+            onChoose={choosePattern}
+          />
+        )}
         {lost.length > 0 && (
           <ChoiceMenu
             label={t("sort")}
@@ -167,6 +152,12 @@ function GameList({ library }) {
               replaceQuery({ sort });
             }}
           />
+        )}
+        {canPractise && (
+          <span className="games__practice">
+            {due > 0 && <span>{tCount("practiceDue", due)}</span>}
+            <PracticeLink pattern={chosen.pattern} isMain />
+          </span>
         )}
       </div>
       {shown.length === 0 && <p>{t("noMatches")}</p>}

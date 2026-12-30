@@ -28,7 +28,7 @@ const PAGES = {
   "/": { Page: HomePage, use: "openHome" },
   "/games": { Page: GamesPage, use: "openList" },
   "/practice": { Page: PracticePage, use: "openPractice" },
-  "/level": { Page: LevelPage },
+  "/chess": { Page: LevelPage },
   "/about": { Page: AboutPage },
   "/privacy": { Page: PrivacyPage },
 };
@@ -100,7 +100,7 @@ export function App() {
                 <Link href={gamesAddress()} aria-current={path === "/games" ? "page" : undefined}>
                   {t("yourGames")}
                 </Link>
-                <Link href="/level" aria-current={path === "/level" ? "page" : undefined}>
+                <Link href="/chess" aria-current={path === "/chess" ? "page" : undefined}>
                   {t("level")}
                 </Link>
               </nav>
