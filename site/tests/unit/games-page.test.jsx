@@ -205,28 +205,40 @@ describe("with a common mistake chosen in the address", () => {
   });
 });
 
-test("says under the last game that Chess.com hasn't listed why others may be missing, where games are in order", async () => {
+describe("when Chess.com hasn't listed a game yet", () => {
+  const NOON = new Date(2026, 11, 30, 12).getTime();
+  const HOUR = 60 * 60_000;
   const [lost, won, older] = [LISTED[0], LISTED[5], LISTED[1]].map((id, i) => ({
     ...recordedGame(id),
-    playedAt: Date.now() - i * 60_000,
+    playedAt: NOON - [1, 2, 20][i] * HOUR,
   }));
-  const library = { games: [lost, won, older], late: [lost, won], players: [["chesscom", "somebody"]] };
-  const rowAbove = () => screen.queryByText(/^Missing a game\?/)?.previousElementSibling;
-  expect([lost.result, won.result]).toEqual(["lost", "won"]);
+  const library = { games: [lost, won, older], players: [["chesscom", "somebody"]] };
+  const line = () => screen.queryByText(/^Missing a game\?/);
+  const sectionOf = (name) => screen.getByRole("heading", { level: 2, name }).closest("section");
 
-  show(library);
-  expect(rowAbove()).toBe(rows()[1]);
-  cleanup();
+  beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: NOON }));
+  afterEach(() => vi.useRealTimers());
 
-  window.history.replaceState(null, "", "/games?result=lost");
-  show(library);
-  expect(rowAbove()).toBe(rows()[0]);
-  cleanup();
+  test("says why others may be missing, at the end of that day's games", () => {
+    show({ ...library, late: [lost] });
 
-  window.history.replaceState(null, "", "/games?sort=lessons");
-  show(library);
-  expect(rows()).toHaveLength(3);
-  expect(rowAbove()).toBeUndefined();
+    expect(within(sectionOf("Today")).getAllByRole("listitem")).toHaveLength(2);
+    expect(sectionOf("Today").lastElementChild).toBe(line());
+  });
+
+  test("says it once, under the earlier day, when both have one", () => {
+    show({ ...library, late: [lost, older] });
+
+    expect(sectionOf("Yesterday").lastElementChild).toBe(line());
+  });
+
+  test.each(["?result=won", "?sort=lessons"])("doesn't say it with %s, where the missing one wouldn't be", (query) => {
+    window.history.replaceState(null, "", `/games${query}`);
+    show({ ...library, late: [lost] });
+
+    expect(rows().length).toBeGreaterThan(0);
+    expect(line()).toBeNull();
+  });
 });
 
 test("names only the site for a daily game, which has no clock", async () => {

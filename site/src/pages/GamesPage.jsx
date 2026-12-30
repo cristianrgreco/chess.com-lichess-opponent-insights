@@ -179,7 +179,7 @@ function GameList({ library }) {
             key={group.name}
             statusOf={statusOf}
             group={group}
-            lastLate={lastLate}
+            hasLateGame={group.games.includes(lastLate)}
             storyOf={storyOf}
             marks={marks}
             isFiltered={Boolean(chosen.result)}
@@ -201,7 +201,7 @@ function GameList({ library }) {
   );
 }
 
-function TimeGroup({ group: { name, games }, lastLate, storyOf, marks, statusOf, isFiltered }) {
+function TimeGroup({ group: { name, games }, hasLateGame, storyOf, marks, statusOf, isFiltered }) {
   const { t, tCount, has, code } = useText();
   const [year, month] = name.split("-").map(Number);
   const title = has(`group_${name}`)
@@ -226,17 +226,17 @@ function TimeGroup({ group: { name, games }, lastLate, storyOf, marks, statusOf,
       </div>
       <Rows
         games={games}
-        lastLate={lastLate}
         storyOf={storyOf}
         marks={marks}
         statusOf={statusOf}
         isToday={["today", "yesterday"].includes(name)}
       />
+      {hasLateGame && <p className="games__late">{t("lateGames")}</p>}
     </section>
   );
 }
 
-const Rows = ({ games, lastLate, storyOf, marks, statusOf, isToday = false }) => (
+const Rows = ({ games, storyOf, marks, statusOf, isToday = false }) => (
   <ul className="games__list">
     {games.map((game) => (
       <li key={keyOf(game)}>
@@ -247,16 +247,10 @@ const Rows = ({ games, lastLate, storyOf, marks, statusOf, isToday = false }) =>
           status={statusOf(game)}
           isToday={isToday}
         />
-        {game === lastLate && <LateNote />}
       </li>
     ))}
   </ul>
 );
-
-function LateNote() {
-  const { t } = useText();
-  return <p className="games__late">{t("lateGames")}</p>;
-}
 
 function ListedGame({ game, story, mark, status, isToday }) {
   const text = useText();

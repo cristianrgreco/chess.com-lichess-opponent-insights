@@ -125,7 +125,7 @@ describe("a Chess.com game that was opened from its card", () => {
     await vi.waitFor(() => expect(rows()).toHaveLength(2));
     expect(outline()).toBeNull();
     expect(rows()[0]).toHaveTextContent("vs Opponent (1071)");
-    expect(line().previousElementSibling).toBe(rows()[0]);
+    expect(line()).toBeVisible();
 
     answerWith(() => new Response(JSON.stringify({ games: [older, toJson(justPlayed)] })));
     await comeBackLater();
