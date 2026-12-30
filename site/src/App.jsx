@@ -16,8 +16,7 @@ import { AboutPage } from "@/pages/AboutPage.jsx";
 import { GamePage } from "@/pages/game/GamePage.jsx";
 import { GamesPage } from "@/pages/GamesPage.jsx";
 import { HomePage } from "@/pages/HomePage.jsx";
-import { PartsPage } from "@/pages/PartsPage.jsx";
-import { PlayPage } from "@/pages/PlayPage.jsx";
+import { LevelPage } from "@/pages/LevelPage.jsx";
 import { PracticePage } from "@/pages/PracticePage.jsx";
 import { PrivacyPage } from "@/pages/PrivacyPage.jsx";
 import { countUse } from "@/usage/usage.js";
@@ -29,8 +28,7 @@ const PAGES = {
   "/": { Page: HomePage, use: "openHome" },
   "/games": { Page: GamesPage, use: "openList" },
   "/practice": { Page: PracticePage, use: "openPractice" },
-  "/parts": { Page: PartsPage },
-  "/play": { Page: PlayPage },
+  "/level": { Page: LevelPage },
   "/about": { Page: AboutPage },
   "/privacy": { Page: PrivacyPage },
 };
@@ -95,11 +93,16 @@ export function App() {
           <header className="header">
             <Link href="/" className="brand">
               <img src="/logo.png" alt="" width="32" height="32" />
-              {t("name")}
+              <span>{t("name")}</span>
             </Link>
-            {isPlayerKnown && path !== "/games" && (
+            {isPlayerKnown && (
               <nav>
-                <Link href={gamesAddress()}>{t("yourGames")}</Link>
+                <Link href={gamesAddress()} aria-current={path === "/games" ? "page" : undefined}>
+                  {t("yourGames")}
+                </Link>
+                <Link href="/level" aria-current={path === "/level" ? "page" : undefined}>
+                  {t("level")}
+                </Link>
               </nav>
             )}
           </header>

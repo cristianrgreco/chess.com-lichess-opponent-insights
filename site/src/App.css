@@ -51,6 +51,12 @@ main {
   padding: 10px 0;
 }
 
+.header nav a[aria-current] {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -68,5 +74,19 @@ main {
   .page {
     gap: 28px;
     padding: 16px 48px 28px;
+  }
+}
+
+@media (width < 700px) {
+  .header {
+    flex-wrap: nowrap;
+  }
+
+  .header:has(nav) .brand span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }

@@ -48,6 +48,11 @@
   font-weight: 800;
 }
 
+.card__note {
+  font-size: var(--font-size-detail);
+  font-variant-numeric: tabular-nums;
+}
+
 .card__swing small {
   color: var(--text);
   font-size: var(--font-size-detail);

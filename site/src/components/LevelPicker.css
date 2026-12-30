@@ -1,0 +1,56 @@
+.level-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-radius: 10px;
+  background: var(--card);
+  box-shadow: var(--edge);
+}
+
+.level-picker button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  padding: 12px 18px 14px;
+  background: none;
+  font-size: var(--font-size-detail);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+.level-picker button:hover {
+  background: var(--field);
+}
+
+.level-picker button[aria-pressed="true"] {
+  border-color: var(--good);
+  background: var(--chosen);
+}
+
+.level-picker__part {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.level-picker b {
+  font-size: 2.125rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+@media (width < 700px) {
+  .level-picker button {
+    padding: 8px 10px 10px;
+    font-size: 0.8125rem;
+  }
+
+  .level-picker__part {
+    letter-spacing: -0.01em;
+  }
+
+  .level-picker b {
+    font-size: 1.625rem;
+  }
+}

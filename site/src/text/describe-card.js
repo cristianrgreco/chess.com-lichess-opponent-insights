@@ -15,7 +15,7 @@ import {
 } from "./describe.js";
 
 export function describeCard(text, game, analysis, options) {
-  const { view, moment, quiz, reply, isRevealed, objection = null, canContinue = false } = options;
+  const { view, moment, quiz, reply, isRevealed, objection = null, canContinue = false, canPlayOn = false } = options;
   const { isElsewhere = false, onward = null, failure = null } = options;
   const back = describeWayBack(text, game, moment);
   if (failure) return { ...describeFailure(text, failure), link: back };
@@ -33,7 +33,8 @@ export function describeCard(text, game, analysis, options) {
     const quizCard = { ...describeQuiz(text, game, analysis, view), link: back };
     const next = canContinue && nextMovesButton(text, view);
     const others = withButton(withButton(withoutTakingBack(quizCard, view), whatIf), next);
-    const card = withButton(others, betterMoveButton(text, view));
+    const shown = withButton(others, betterMoveButton(text, view));
+    const card = canPlayOn && isSolved(view) ? withButton(shown, playOnButton(text)) : shown;
     if (!onward || !isSolved(view)) return card;
     return withButton({ ...card, buttons: card.buttons.map((button) => ({ ...button, isMain: false })) }, onward);
   }
@@ -71,6 +72,7 @@ const withoutTakingBack = (card, view) =>
   isSolved(view) ? { ...card, buttons: card.buttons.filter(({ action }) => action !== "takeBack") } : card;
 
 const betterMoveButton = ({ t }, view) => hasBetterMove(view) && { action: "showBest", label: t("showBetter") };
+const playOnButton = ({ t }) => ({ action: "playOn", label: t("playOn") });
 const nextMovesButton = ({ t }, { attempt }) => ({
   action: "showNext",
   label: t("showNext", { move: attempt.move.san }),

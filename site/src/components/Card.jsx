@@ -11,6 +11,7 @@ export function Card({
   takesFocus = false,
   heading,
   swing = "",
+  note = "",
   isGood = false,
   verdict = null,
   sentences,
@@ -48,6 +49,7 @@ export function Card({
             {verdict && <Mark isGood={verdict === "good"} />}
             <MoveText>{heading}</MoveText>
           </h2>
+          {note && <small className="card__note">{note}</small>}
           {swing && (
             <span className="card__swing">
               {isAboutChances && <small>{t("chancesWere")} </small>}

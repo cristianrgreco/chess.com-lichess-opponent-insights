@@ -34,6 +34,7 @@ import { useAsking } from "@/hooks/useAsking.js";
 import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
 import { PointerContext } from "@/hooks/usePointer.js";
 import { navigate } from "@/hooks/useLocation.js";
+import { gameKeyOf } from "@/storage/saved.js";
 import { useNextInsight } from "@/hooks/useNextInsight.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
@@ -158,6 +159,11 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
       countUse("nextInsight");
       select(insight);
     },
+    playOn: () => {
+      const played = view.attempt?.isGood ? view.attempt.move.uci : null;
+      const query = new URLSearchParams({ position: `${gameKeyOf(game)}/${moment.ply}`, play: "1", played });
+      navigate(`/level?${query}`);
+    },
     nextGame: () => {
       countUse("nextGame");
       navigate(next.address);
@@ -174,6 +180,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     isRevealed,
     objection,
     canContinue: view.mode === "try" && canContinueFrom(view),
+    canPlayOn: Boolean(moment?.mine) && game.result !== "won",
     isElsewhere,
     failure,
     onward: analysis.phase === "complete" ? describeOnward(text, insight, next) : null,

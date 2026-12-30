@@ -9,13 +9,13 @@ const PIECES_AFTER_OPENING = 10;
 const PIECES_IN_ENDGAME = 6;
 const FEWEST_ON_BACK_RANK = 4;
 const BIG_MISTAKE = 20;
-const WORTH_REPLAYING = 15;
-const STILL_IN_IT = 35;
+const STILL_IN_IT = 45;
 const WINNING = 70;
 const DECIDED = 3;
 const FARTHEST = 450;
-const FEWEST_GAMES = 20;
-const STANDS_OUT = 60;
+export const FEWEST_GAMES = 20;
+const CLEAR_GAP = 200;
+const ROUNDED_TO = 50;
 const MOST_POSITIONS = 4;
 const USUAL_LEVEL = 1250;
 const USUAL = {
@@ -25,6 +25,7 @@ const USUAL = {
 };
 
 const mean = (values) => values.reduce((total, value) => total + value, 0) / values.length;
+const rounded = (value) => Math.round(value / ROUNDED_TO) * ROUNDED_TO;
 const atLevel = (usual, per100, rating) => usual + (per100 * (rating - USUAL_LEVEL)) / 100;
 
 function countPieces(fen) {
@@ -80,10 +81,10 @@ export function findParts(games, storyOf, rating) {
   if (told.length < FEWEST_GAMES) return null;
   const moves = told.flatMap(({ game, story }) => movesOf(game, story));
   const parts = PARTS.map((part) => describePart(part, told, moves, rating));
-  const weakest = parts.reduce((low, part) => (part.difference < low.difference ? part : low));
-  const strongest = parts.reduce((high, part) => (part.difference > high.difference ? part : high));
-  const isClear = weakest.difference <= -STANDS_OUT;
-  return { parts, count: told.length, weakest: isClear ? weakest.part : null, strongest: strongest.part };
+  const byStrength = parts.toSorted((a, b) => a.exact - b.exact);
+  const [lowest, highest] = [byStrength.at(0), byStrength.at(-1)];
+  const isClear = highest.exact - lowest.exact >= CLEAR_GAP;
+  return { parts, count: told.length, isClear, lowest: lowest.part, highest: highest.part };
 }
 
 function describePart(part, told, moves, rating) {
@@ -91,16 +92,17 @@ function describePart(part, told, moves, rating) {
   const all = moves.filter((move) => move.part === part);
   const open = all.filter(({ before }) => before > DECIDED && before < 100 - DECIDED);
   const reached = new Set(all.map(({ game }) => game)).size;
-  const slip = mean(open.map(({ loss }) => Math.sqrt(loss)));
-  const raw = (100 * (slip - atLevel(usual.slip, usual.slipPer100, rating))) / usual.slipPer100;
+  const worse = ({ game, loss }) =>
+    Math.sqrt(loss) - atLevel(usual.slip, usual.slipPer100, game.players.you.rating ?? rating);
+  const raw = (100 * mean(open.map(worse))) / usual.slipPer100;
   const sure = reached / (reached + usual.sureAfter);
-  const difference = Math.round(Math.max(-FARTHEST, Math.min(FARTHEST, raw * sure)) / 10) * 10;
+  const exact = Math.max(-FARTHEST, Math.min(FARTHEST, raw * sure));
   const big = all.filter(({ loss }) => loss >= BIG_MISTAKE).length;
   return {
     part,
-    difference,
-    rating: Math.round((rating + difference) / 10) * 10,
-    range: Math.round(100 + 200 * (1 - sure)),
+    exact,
+    difference: rounded(exact),
+    rating: rounded(rating + exact),
     mistakeEvery: Math.round(all.length / Math.max(1, big)),
     usualEvery: Math.round(100 / atLevel(usual.gifts, usual.giftsPer100, rating)),
     positions: findPositions(all),
@@ -110,7 +112,7 @@ function describePart(part, told, moves, rating) {
 
 function findPositions(moves) {
   const worst = moves
-    .filter(({ loss, before }) => loss >= WORTH_REPLAYING && before >= STILL_IN_IT)
+    .filter(({ game, loss, before }) => game.result !== "won" && loss >= BIG_MISTAKE && before >= STILL_IN_IT)
     .toSorted((a, b) => b.loss - a.loss);
   const games = new Set();
   return worst
@@ -148,9 +150,10 @@ const FACTS = {
   },
 };
 
-export const isWinning = ({ before }) => before >= WINNING;
-export const findPosition = (games, storyOf, key) =>
-  games
-    .filter((game) => key?.startsWith(`${gameKeyOf(game)}/`) && storyOf(game))
-    .flatMap((game) => movesOf(game, storyOf(game)))
-    .find((move) => `${gameKeyOf(move.game)}/${move.ply}` === key) ?? null;
+export const countRead = (games, storyOf) => games.filter(storyOf).length;
+
+export function findPosition(games, storyOf, key) {
+  const game = games.find((other) => key?.startsWith(`${gameKeyOf(other)}/`) && storyOf(other));
+  const move = game && movesOf(game, storyOf(game)).find(({ ply }) => key.endsWith(`/${ply}`));
+  return move ? { ...move, key, chances: storyOf(game).chances } : null;
+}
