@@ -1,6 +1,8 @@
 const FINISHED = /^(?:1-0|0-1|1\/2-1\/2)$/;
 const USUAL_START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const NO_NAME = "?";
+const HAS_ZONE = /GMT/;
+const LONGEST_DAY_MS = 25 * 60 * 60_000;
 
 let followedGame;
 let isAnnouncing = false;
@@ -24,8 +26,15 @@ function announce() {
   });
 }
 
+function readEnd({ Date: day, EndTime }) {
+  const date = day?.replaceAll(".", "/");
+  if (EndTime) return HAS_ZONE.test(EndTime) ? Date.parse(`${date} ${EndTime}`) : null;
+  return Date.now() - Date.parse(date) < LONGEST_DAY_MS ? Date.now() : null;
+}
+
 function describe(game) {
-  const { White, Black, WhiteElo, BlackElo, FEN, EndDate } = game.getHeaders();
+  const headers = game.getHeaders();
+  const { White, Black, WhiteElo, BlackElo, FEN, EndDate } = headers;
   if (White === NO_NAME || Black === NO_NAME) return null;
 
   const timeControl = game.timeControl.get();
@@ -40,7 +49,12 @@ function describe(game) {
     isFlipped: game.getOptions().flipped,
     gameType: isStandard && timeControl ? game.timeControl.getType() : null,
     finished: isFinished
-      ? { result, timeControl, line: game.getLine(0).map(({ san, time }) => ({ san, time })) }
+      ? {
+          result,
+          playedAt: readEnd(headers),
+          timeControl,
+          line: game.getLine(0).map(({ san, time }) => ({ san, time })),
+        }
       : null,
   };
 }

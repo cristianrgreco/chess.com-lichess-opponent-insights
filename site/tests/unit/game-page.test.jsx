@@ -3,8 +3,10 @@ import { encodeGame } from "@insights/handoff.js";
 import { App } from "@/App.jsx";
 import { DownloadError } from "@/engine/download.js";
 import { downloadStockfish, prepareStockfish } from "@/engine/stockfish-files.js";
+import { forgetLibrary } from "@/library/library.js";
+import { getLibrary } from "@/library/store.js";
 import { sendReport } from "@/usage/reports.js";
-import { readBoards, readHasExtension, readPlayers } from "@/storage/saved.js";
+import { readBoards, readHasExtension, readPlayers, savePlayers } from "@/storage/saved.js";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { LINK_FROM_1_9_1 } from "../../../insights/tests/support/released-links.js";
 
@@ -59,6 +61,115 @@ test("opens a link from version 1.9.1 of the extension on its move, in the playe
   expect(readBoards()).toEqual({ lichess: "f0d9b5-b58863" });
   expect(readPlayers()).toEqual({ lichess: "Some_body-1" });
   expect(readHasExtension()).toBe(true);
+});
+
+describe("a Chess.com game that was opened from its card", () => {
+  const NOW = Date.UTC(2026, 11, 29, 18, 30);
+  const justPlayed = {
+    ...recordedGame("chesscom-033"),
+    id: "191034944410",
+    playedAt: NOW - 120_000,
+    players: { you: { name: "Somebody", rating: 1052 }, opponent: { name: "Opponent", rating: 1071 } },
+  };
+  const toJson = ({ id, playedAt, side, moves }) => ({
+    url: `https://www.chess.com/game/live/${id}`,
+    rules: "chess",
+    time_class: "blitz",
+    time_control: "300",
+    end_time: playedAt / 1000,
+    [side]: { username: "Somebody", rating: 1052, result: "resigned" },
+    [side === "white" ? "black" : "white"]: { username: "Opponent", rating: 1071, result: "win" },
+    pgn: `[Event "Live Chess"]\n\n${moves.map(({ san }) => san).join(" ")} 1-0`,
+  });
+  const older = toJson({ ...recordedGame("chesscom-031"), id: "1", playedAt: NOW - 24 * 3_600_000 });
+  const rows = () => [...document.querySelectorAll("a.game-row")];
+  const hint = () => screen.queryByRole("button", { name: "Missing a game?" });
+  const answerWith = (answer) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) =>
+        url.endsWith("/archives")
+          ? new Response(JSON.stringify({ archives: [url.replace("archives", "2026/12")] }))
+          : answer(),
+      ),
+    );
+  const openFromCard = async (name) => {
+    const { you, opponent } = justPlayed.players;
+    const hash = encodeGame({ ...justPlayed, players: { you: { ...you, name }, opponent } });
+    open(`/chesscom/${justPlayed.id}#${hash}&card=stockfish&from=card`);
+    fireEvent.click(await screen.findByRole("link", { name: "Your games" }));
+  };
+  const outline = () => screen.queryByText("Reading your games…");
+  const comeBackLater = async () => {
+    vi.setSystemTime(Date.now() + 61_000);
+    const asked = fetch.mock.calls.length;
+    document.dispatchEvent(new Event("visibilitychange"));
+    await vi.waitFor(() => expect(fetch.mock.calls.length).toBeGreaterThan(asked));
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    forgetLibrary();
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+    vi.stubGlobal("Worker", SilentWorker);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  test("is in the list while Chess.com's is behind, with a reason for others, and once when it has caught up", async () => {
+    const firstAnswer = Promise.withResolvers();
+    answerWith(() => firstAnswer.promise);
+    await openFromCard("Somebody");
+    await vi.waitFor(() => expect(outline()).not.toBeNull());
+    expect(rows()).toHaveLength(0);
+
+    firstAnswer.resolve(new Response(JSON.stringify({ games: [older] })));
+    await vi.waitFor(() => expect(rows()).toHaveLength(2));
+    expect(outline()).toBeNull();
+    expect(rows()[0]).toHaveTextContent("vs Opponent (1071)");
+    expect(hint()).toBeVisible();
+
+    answerWith(() => new Response(JSON.stringify({ games: [older, toJson(justPlayed)] })));
+    await comeBackLater();
+
+    await vi.waitFor(() => expect(getLibrary().lists.chesscom.games).toHaveLength(2));
+    expect(rows()).toHaveLength(2);
+  });
+
+  test("waits with the outline for Chess.com when Lichess has failed, so that the list doesn't jump once it's there", async () => {
+    const firstAnswer = Promise.withResolvers();
+    answerWith(() => firstAnswer.promise);
+    const answer = fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => (url.includes("lichess") ? new Response("", { status: 429 }) : answer(url))),
+    );
+    savePlayers({ chesscom: "Third", lichess: "Third" });
+    await openFromCard("Third");
+    expect(await screen.findByText(/^Too many requests/)).toBeVisible();
+    expect(outline()).not.toBeNull();
+    expect(rows()).toHaveLength(0);
+
+    firstAnswer.resolve(new Response(JSON.stringify({ games: [] })));
+
+    await vi.waitFor(() => expect(rows()).toHaveLength(1));
+    expect(outline()).toBeNull();
+  });
+
+  test("is in the list when Chess.com doesn't answer, which is then the only reason given, and while it's asked again", async () => {
+    answerWith(() => new Response("", { status: 503 }));
+    await openFromCard("Another");
+
+    const tryAgain = await screen.findByRole("button", { name: "Try again" });
+    expect(rows()).toHaveLength(1);
+    expect(hint()).toBeNull();
+
+    answerWith(() => new Promise(() => {}));
+    fireEvent.click(tryAgain);
+
+    expect(await screen.findByText("Checking for new games…")).toHaveRole("status");
+    expect(rows()).toHaveLength(1);
+    expect(outline()).toBeNull();
+  });
 });
 
 test.each([

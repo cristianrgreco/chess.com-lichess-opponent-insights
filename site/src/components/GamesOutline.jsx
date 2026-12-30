@@ -7,7 +7,7 @@ const MENUS = [118, 136];
 
 const Blank = ({ width }) => <span className="blank" style={{ width, height: "0.8em" }} />;
 
-export function GamesOutline() {
+export function GamesOutline({ mayBeMissing }) {
   const { t } = useText();
   return (
     <>
@@ -33,6 +33,11 @@ export function GamesOutline() {
           <span>
             <span className="blank-text">{t("record", { won: 3, lost: 3 })}</span>
           </span>
+          {mayBeMissing && (
+            <div className="hint">
+              <span className="blank-text">{t("missingGame")}</span>
+            </div>
+          )}
         </div>
         <ul className="games__list">
           {Array.from({ length: ROWS }, (_, i) => (

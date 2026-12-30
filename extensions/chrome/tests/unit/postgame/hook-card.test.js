@@ -63,6 +63,13 @@ test.each(FINISHED_GAMES.map((game) => [game.kind, game]))(
   },
 );
 
+test("tells the website when a Chess.com game ended", () => {
+  const playedAt = Date.UTC(2026, 11, 28, 18, 30);
+  const { address } = createCheckedCard({ ...toChesscomRequest(finishedGame("missedMate")), playedAt });
+
+  expect(openLink(address)).toMatchObject({ playedAt });
+});
+
 describe("without waiting for Stockfish", () => {
   const MISSED_BY_THE_OPPONENT = 26;
   const settledKind = (request) => createSettledCard(readGame(request))?.hook.kind ?? null;

@@ -136,6 +136,9 @@ export default {
     readingGames: "Reading your games…",
     checkingGames: "Checking for new games…",
     noGames: "No finished games found.",
+    missingGame: "Missing a game?",
+    missingGameWhy:
+      "New Chess.com games can take half an hour or more to show up here. Our Chrome extension can open them at once: press the button it shows after a game.",
     compared_better: "You played better than usual",
     compared_worse: "You played worse than usual",
     compared_same: "A typical game for you",
@@ -671,7 +674,7 @@ export default {
     problem_unfinished: "This game isn’t over yet",
     problem_unfinishedWhy: "Only finished games are read. Open it again once the game has ended.",
     problem_notPublished: "Chess.com hasn’t shared this game yet",
-    problem_notPublishedWhy: "It usually appears within a few minutes.",
+    problem_notPublishedWhy: "It can take half an hour or more. Open it again later.",
     problem_unsupported: "This kind of game isn’t supported",
     problem_unsupportedWhy: "Only standard chess from the usual starting position is read.",
     problem_unknown: "Something went wrong",

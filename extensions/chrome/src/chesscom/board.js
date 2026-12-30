@@ -33,7 +33,7 @@ export function readBoard(document) {
   };
 }
 
-function readFinished({ result, line, timeControl }) {
+function readFinished({ result, playedAt, line, timeControl }) {
   const moves = line.map(({ san }) => san);
   if (!timeControl) return { result, moves };
 
@@ -43,5 +43,5 @@ function readFinished({ result, line, timeControl }) {
     const before = clocks.at(-2) ?? initial;
     clocks.push(time === undefined ? before : time / TENTHS_IN_A_SECOND);
   }
-  return { result, moves, clocks, timeControl: { initial, increment } };
+  return { result, playedAt, moves, clocks, timeControl: { initial, increment } };
 }

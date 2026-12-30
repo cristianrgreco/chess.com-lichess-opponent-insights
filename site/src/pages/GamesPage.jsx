@@ -3,6 +3,7 @@ import { ChancesLine } from "@/components/Chart.jsx";
 import { ChoiceMenu, Choices } from "@/components/Choices.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { GamesOutline } from "@/components/GamesOutline.jsx";
+import { Hint } from "@/components/Hint.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PassingButton } from "@/components/PassingButton.jsx";
 import { Patterns, PatternsOutline } from "@/components/Patterns.jsx";
@@ -32,7 +33,7 @@ export function GamesPage() {
   const { t } = useText();
   usePageTitle(t("yourGames"));
   const library = useLibrary();
-  const { games, problems, isChecking, asking, isFirstTime, players } = library;
+  const { games, problems, isChecking, asking, isFirstTime, players, mayBeMissingGames } = library;
   const { query } = useLocation();
   const usernames = Object.fromEntries(players);
 
@@ -68,9 +69,14 @@ export function GamesPage() {
           )}
         </div>
       ))}
-      {isFirstTime && <GamesOutline />}
-      {players.length > 0 && !isChecking && games.length === 0 && problems.length === 0 && <p>{t("noGames")}</p>}
-      {games.length > 0 && <GameList library={library} />}
+      {isFirstTime && <GamesOutline mayBeMissing={Boolean(usernames.chesscom)} />}
+      {players.length > 0 && !isChecking && games.length === 0 && problems.length === 0 && (
+        <div className="games__none">
+          <p>{t("noGames")}</p>
+          {mayBeMissingGames && <MissingGames />}
+        </div>
+      )}
+      {games.length > 0 && !isFirstTime && <GameList library={library} />}
     </div>
   );
 }
@@ -93,6 +99,7 @@ function GameList({ library }) {
       : [];
   const shown = applyFilters(games, chosen, storyOf);
   const marks = findMarks(shown);
+  const mayBeMissing = library.mayBeMissingGames && site !== "lichess";
   const statusOf = (game) => {
     if (storyOf(game) || !isReadable(game) || library.engineProblem) return null;
     return hasStockfish && library.beingRead.has(keyOf(game)) ? "reading" : "waiting";
@@ -173,11 +180,12 @@ function GameList({ library }) {
       {chosen.sort === "lessons" ? (
         <Rows games={shown} storyOf={storyOf} marks={marks} statusOf={statusOf} />
       ) : (
-        groupByTime(shown).map((group) => (
+        groupByTime(shown).map((group, i) => (
           <TimeGroup
             key={group.name}
             statusOf={statusOf}
             group={group}
+            mayBeMissing={mayBeMissing && i === 0}
             storyOf={storyOf}
             marks={marks}
             isFiltered={Boolean(chosen.result)}
@@ -199,7 +207,12 @@ function GameList({ library }) {
   );
 }
 
-function TimeGroup({ group: { name, games }, storyOf, marks, statusOf, isFiltered }) {
+function MissingGames() {
+  const { t } = useText();
+  return <Hint label={t("missingGame")}>{t("missingGameWhy")}</Hint>;
+}
+
+function TimeGroup({ group: { name, games }, mayBeMissing, storyOf, marks, statusOf, isFiltered }) {
   const { t, tCount, has, code } = useText();
   const [year, month] = name.split("-").map(Number);
   const title = has(`group_${name}`)
@@ -221,6 +234,7 @@ function TimeGroup({ group: { name, games }, storyOf, marks, statusOf, isFiltere
             ? tCount("groupCount", games.length)
             : `${t("record", record)}${drew > 0 ? t("recordDrawn", { drew }) : ""}`}
         </span>
+        {mayBeMissing && <MissingGames />}
       </div>
       <Rows
         games={games}
