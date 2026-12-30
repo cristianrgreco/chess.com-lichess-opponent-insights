@@ -181,6 +181,11 @@
       .pair--wide figure {
         flex: 1 1 max(calc(50% - 10px), 300px);
       }
+      @media (width >= 700px) {
+        .pair--wide figure:nth-child(odd):last-child:not(:first-child) {
+          flex-grow: 0;
+        }
+      }
       figcaption {
         margin-bottom: 6px;
         font-weight: 600;
@@ -298,7 +303,7 @@
 
         function describeSize(picture, before) {
           const change = Math.round(picture.height - before.height);
-          if (picture === before || change === 0) return "";
+          if (before.side !== 0 || change === 0) return "";
           return `, ${Math.abs(change)}px ${change < 0 ? "shorter" : "taller"}`;
         }
 
