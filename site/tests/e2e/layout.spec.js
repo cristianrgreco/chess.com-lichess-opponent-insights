@@ -256,33 +256,14 @@ test("goes to the place in the game where the chart is clicked", async ({ page }
   expect(Math.abs(value - max / 2)).toBeLessThanOrEqual(1);
 });
 
-test("uses the page's whole width for the list and the patterns", async ({ page }) => {
+test("uses the page's whole width for the list and the filters", async ({ page }) => {
   await showGames(page, LISTED);
   const widthOf = async (selector) => Math.round((await page.locator(selector).first().boundingBox()).width);
   await expect(rows(page)).toHaveCount(LISTED.length);
 
   const width = await widthOf(".header");
-  expect(await widthOf(".patterns")).toEqual(width);
+  expect(await widthOf(".games__filters")).toEqual(width);
   expect(await widthOf(".game-row")).toEqual(width);
-});
-
-test("keeps the most common mistakes in one row on phones, so that a game shows without scrolling", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await showChesscomGames(page, READ);
-  await rememberPlayer(page);
-  await page.goto("/games");
-  await everythingRead(page);
-
-  const mistakes = page.locator(".pattern");
-  expect(await mistakes.count()).toBeGreaterThan(1);
-  const tops = await mistakes.evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().top));
-  expect(new Set(tops).size).toEqual(1);
-  await expect(rows(page).first()).toBeInViewport();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toEqual(390);
-  await mistakes.last().click();
-  await expect(mistakes.last()).toBeInViewport({ ratio: 0.99 });
 });
 
 test("keeps every game in its place while the games are read", async ({ page }) => {

@@ -102,7 +102,7 @@ const square = (name) => document.querySelector(`.board__squares button[aria-lab
 const firstMove = (fen) => new Chess(fen).moves({ verbose: true }).find(({ promotion }) => !promotion);
 
 const firstPosition = () => {
-  const { games, storyOf } = useLibrary();
+  const { games, storyOf } = useLibrary.getMockImplementation()();
   const { parts, lowest } = findParts(findKinds(games, storyOf)[0], storyOf);
   return parts.find(({ part }) => part === lowest).candidates[0];
 };
@@ -121,11 +121,11 @@ test("waits for all games on a first visit, because the lost ones are read first
   expect(screen.getByRole("heading", { name: "Practice" })).toBeVisible();
   expect(screen.getByText(/^Your games are being analysed/)).toBeVisible();
 
-  useLibrary.mockReturnValue({ ...useLibrary(), read: 39 });
+  useLibrary.mockReturnValue({ ...useLibrary.mock.results[0].value, read: 39 });
   rerender(<PracticePage />);
   expect(document.querySelector(".part-picker")).toBeNull();
 
-  useLibrary.mockReturnValue({ ...useLibrary(), read: 40 });
+  useLibrary.mockReturnValue({ ...useLibrary.mock.results[0].value, read: 40 });
   rerender(<PracticePage />);
   expect(document.querySelector(".part-picker")).not.toBeNull();
 });

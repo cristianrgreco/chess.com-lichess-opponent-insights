@@ -132,9 +132,9 @@ test("Games", async ({ page, see, openList }) => {
   await openList();
   await see("first screen");
   await see("whole page", WHOLE);
-  await page.locator(".pattern").first().click();
+  await page.locator(".games__filters select").first().selectOption({ index: 1 });
   await see("one mistake chosen");
-  await page.locator(".pattern[aria-pressed='true']").click();
+  await page.locator(".games__filters select").first().selectOption({ index: 0 });
   await page.locator(".choices__option").nth(1).click();
   await see("lost games only");
   await page.goto("/games?pattern=resign&result=won&speed=rapid");

@@ -31,8 +31,9 @@ describe("the goal", () => {
 });
 
 test("the computer is a little stronger than the player, and gets stronger with each win", () => {
-  expect([0, 1, 2].map((wins) => opponentRating(1376, wins))).toEqual([1450, 1550, 1650]);
-  expect([opponentRating(400), opponentRating(2900)]).toEqual([800, 2200]);
+  expect([0, 1, 2].map((wins) => opponentRating("lichess", 1376, wins))).toEqual([1450, 1550, 1650]);
+  expect([400, 2900].map((rating) => opponentRating("lichess", rating))).toEqual([800, 2300]);
+  expect([400, 2900].map((rating) => opponentRating("chesscom", rating))).toEqual([600, 2100]);
 });
 
 describe("the end", () => {
@@ -69,8 +70,8 @@ describe("the end", () => {
 describe("the computer's moves", () => {
   const candidates = [80, 60, 0, -150, -500].map((cp, i) => ({ cp, mate: null, pv: [`move${i}`] }));
   const LUCK = Array.from({ length: 1000 }, (_, i) => (i + 0.5) / 1000);
-  const bestShare = (part, rating) =>
-    LUCK.filter((luck) => chooseMove(candidates, { part, rating, luck }) === candidates[0]).length / LUCK.length;
+  const bestShare = (part, rating, site = "lichess") =>
+    LUCK.filter((luck) => chooseMove(candidates, { part, site, rating, luck }) === candidates[0]).length / LUCK.length;
 
   test("are the best ones more often, the higher its rating", () => {
     for (const part of ["opening", "middlegame", "endgame"]) {
@@ -79,6 +80,10 @@ describe("the computer's moves", () => {
       expect(shares[0]).toBeGreaterThan(0.1);
       expect(shares.at(-1)).toBeLessThan(0.95);
     }
+  });
+
+  test("are those of a higher Lichess rating on Chess.com, whose players are stronger", () => {
+    expect(bestShare("endgame", 1300, "chesscom")).toEqual(bestShare("endgame", 1500, "lichess"));
   });
 
   test("are the same for the same try, and spread out over others", () => {

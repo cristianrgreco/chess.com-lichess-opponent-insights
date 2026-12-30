@@ -96,9 +96,9 @@ The first read takes about a second, and checking the key moves takes up to five
 ## The games page
 
 - Without a username, `/games` goes to the home page, which explains the website, asks for one and has the examples. The user preferred that to a second form on the games page (27 December 2026).
-- On phones, the most common mistakes are in one row to swipe. Under each other they filled the screen, so pressing one filtered a list that the player couldn't see.
 - On phones, a game's arrow stands at the end of its last line, in the row's own margin. Beside the title, it cut titles short, and with room of its own it made most rows a line taller.
-- The most common mistakes keep their place from the moment that the page opens (`PatternsOutline`), and their order may change while the games are read, but nothing below them moves. Without that, the list jumped down by 215px just as the player reached for a game. A player without lost games sees the list move up once, when that's certain.
+- What stands above the list keeps its place from the moment that the page opens, and nothing below it moves while the games are read: "Replay your mistakes" is there but hidden until there's something to replay. Without that, the list jumped just as the player reached for a game.
+- The mistakes are a menu, like the order of the list. As cards, they filled a phone's first screen, and a page about a player's weaknesses, Practice, says more about them.
 - The number beside a filter is how many games would be listed after pressing it, or how many are listed if it's on (`choicesOf`). A chosen mistake counts too, or "Lost 13" stands above a list of four.
 
 ## The home page
@@ -124,8 +124,17 @@ The user found this column cluttered (28 December 2026), so everything under the
 
 ## Replaying mistakes
 
-- Link to `/practice` only with `PracticeLink`: it starts a new set when the last one is finished. A plain link opened on the last set's result, and "Replay your mistakes" seemed to do nothing. A set that isn't finished goes on, but only on the same day.
+- Link to `/replay` only with `ReplayLink`: it starts a new set when the last one is finished. A plain link opened on the last set's result, and "Replay your mistakes" seemed to do nothing. A set that isn't finished goes on, but only on the same day.
 - The board promotes to a queen, and to a knight only when that mates and a queen doesn't (`playableMoves`). So `quizOf` leaves out the other puzzles that need another piece. `openingView` makes its mate puzzle without `quizOf`, so a mate puzzle always has to have an answer that the board can play.
+
+## Practice
+
+- The page is called Practice because Chess.com and Lichess both use that word for positions with a goal against a computer. "Your chess" said nothing to the user.
+- **Never offer a goal that nobody has reached.** The user asked whether every goal could be done, and the first ones couldn't: from 45%, a middlegame asked for 60%. A goal now asks the player to keep what they had, or to win an endgame that was won, and Stockfish has to reach it against itself first (`isReachable`).
+- The computer has to be beatable by someone of its rating. `HABITS` in `opponent.js` were fitted to 18,000 moves of Lichess players, so that it loses as much and blunders as often as they do. Chess.com's players play about 200 points stronger than Lichess players of the same rating, so its ratings start higher.
+- The three ratings say how the parts compare for this player, not how strong they are in all. They're centred on the player's own level, because the sites' ratings differ, and pulled towards it, because one endgame says little. Before changing `USUAL`, check on other games of the same players that the weakest part stays the weakest. It does about three times in four when the gap is 200 or more, and a part is only called the weakest then.
+- "Usually within 200 points" is what the error came to, not a figure of speech. "Give or take 200" puzzled the user.
+- A game that isn't read yet changes the ratings, so on a first visit the page waits for all of them. Lost games are read first, and the ratings swung while the others came in.
 
 ## Phones
 
@@ -209,7 +218,7 @@ They also refuse `localStorage`, IndexedDB and `navigator.locks`, by throwing. S
 
 - A component's styles sit beside it, and it imports them last. Shared ones are in `src/styles`.
 - They must not depend on the order in which files load. To override something, use a more specific selector.
-- Some classes are used outside their own component, such as `.game-row` in `PracticePage` and `.pattern` in `HomePage`. Search for them before deleting or renaming one, in `tests/e2e` too: the unit tests pass without noticing.
+- Some classes are used outside their own component, such as `.game-row` in `ReplayPage` and `.pattern` in `HomePage`. Search for them before deleting or renaming one, in `tests/e2e` too: the unit tests pass without noticing.
 - `container-type` also restarts CSS counters inside its element: on the cards of "How the two work together", it numbered every step 1. Put it on something inside or around what's counted.
 - Look at every change in light and dark mode, because most mistakes only show in one of the two. `contrast.spec.js` measures the text in both, but not shapes, such as a white bar on a white page.
 - `b`, headings and links take `--ink` from `base.css`, not their parent's colour. On something that's dark in both modes, such as the words on the board, set theirs too, or they're black on black in light mode.

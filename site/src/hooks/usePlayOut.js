@@ -73,6 +73,7 @@ export function weigh(state, chance, answer) {
 
 export function usePlayOut({ position, rating, engine, canStart, isPlaying, onStart }) {
   const { game, key, goal } = position;
+  const { site } = game;
   const [state, setState] = useState(() => startOf(position));
   if (state.key !== key || (!isPlaying && state.moves > 0)) setState(startOf(position));
   const { fen, ply, slip, picked, hint, last, previous, attempt, problem } = state;
@@ -90,7 +91,7 @@ export function usePlayOut({ position, rating, engine, canStart, isPlaying, onSt
         engine.evaluate(fen, CHANCE_NODES),
         new Promise((resolve) => setTimeout(resolve, THEIR_MOVE_MS)),
       ]);
-      const chosen = chooseMove(candidates, { part, rating, luck: luckOf(key, attempt, ply) });
+      const chosen = chooseMove(candidates, { part, site, rating, luck: luckOf(key, attempt, ply) });
       const answer = answerWith(fen, chosen.pv[0]);
       const chance = answer.chance ?? winningChance(await engine.evaluate(answer.fen, CHANCE_NODES));
       if (isWanted) setState((current) => weigh(current, 100 - winningChance(evaluation), { ...answer, chance }));
@@ -104,7 +105,7 @@ export function usePlayOut({ position, rating, engine, canStart, isPlaying, onSt
     return () => {
       isWanted = false;
     };
-  }, [isThinking, fen, engine, part, rating, key, attempt, ply]);
+  }, [isThinking, fen, engine, part, site, rating, key, attempt, ply]);
 
   const canMove = canStart && isYours && !end;
 

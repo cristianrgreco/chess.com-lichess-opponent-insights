@@ -87,7 +87,7 @@ export default {
       "The finished public games of the usernames you type, or the game in the link that the extension’s card opens. If you haven’t given a username for that site, it takes yours from the link, to show your other games too. Your browser asks Chess.com and Lichess for them directly, so their own privacy policies apply to that.",
     privacy_keepsTitle: "What stays in this browser",
     privacy_keepsText:
-      "Your usernames, your games, which of them and of their moves you looked at, what Stockfish found in them, the mistakes you replayed, your answers to “Was this useful?”, whether you came from the extension, when you first and last came, your language and your board’s colours. We only see the answers you send, and the counts below.",
+      "Your usernames, your games, which of them and of their moves you looked at, what Stockfish found in them, the mistakes you replayed, the positions you played out, your answers to “Was this useful?”, whether you came from the extension, when you first and last came, your language and your board’s colours. We only see the answers you send, and the counts below.",
     privacy_receivesTitle: "What we receive",
     privacy_receivesText: "Counts, without a name or an ID:",
     privacy_visitTitle: "Your visit, once a day:",
@@ -120,7 +120,7 @@ export default {
       "Amazon Web Services. Like any web server, it receives your IP address, your browser version and the page’s address with each request. We don’t log these requests. For 60 days, Amazon shows us totals, such as the most requested addresses, countries and browsers.",
     forget: "Forget everything on this device",
     forgetWarning:
-      "This can’t be undone. This browser will forget your usernames, the mistakes you replayed and what Stockfish found.",
+      "This can’t be undone. This browser will forget your usernames, the mistakes you replayed, the positions you played out and what Stockfish found.",
     forgetAll: "Forget everything",
     forgotten: "Done. This browser has forgotten your usernames, games and results.",
     privacyExtensionTitle: "The Chrome extension",

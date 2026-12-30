@@ -1,5 +1,5 @@
 import { Chess } from "chess.js";
-import { STRONGEST, WEAKEST } from "@/library/opponent.js";
+import { withinReach } from "@/library/opponent.js";
 
 const WON = 95;
 const LOST = 10;
@@ -31,11 +31,8 @@ export function goalOf({ part, before }) {
   return { name, moves: MOVES[name], chance };
 }
 
-export const opponentRating = (rating, wins = 0) =>
-  Math.max(
-    WEAKEST,
-    Math.min(STRONGEST, Math.round((rating + HARDER_BY + wins * 2 * HARDER_BY) / ROUNDED_TO) * ROUNDED_TO),
-  );
+export const opponentRating = (site, rating, wins = 0) =>
+  withinReach(site, Math.round((rating + HARDER_BY + wins * 2 * HARDER_BY) / ROUNDED_TO) * ROUNDED_TO);
 
 export const countDecided = ({ wonFor, lostFor }, chance) => ({
   wonFor: chance >= WON ? wonFor + 1 : 0,

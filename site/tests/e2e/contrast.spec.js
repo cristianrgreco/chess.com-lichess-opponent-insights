@@ -60,12 +60,20 @@ for (const colorScheme of ["light", "dark"]) {
       await rows(page).filter({ hasText: "Won by" }).hover();
       await isReadable(page);
 
-      await page.locator(".pattern").first().click();
+      await page.getByRole("combobox", { name: "Mistake" }).selectOption({ index: 1 });
       await rows(page).first().click();
       await isExplained(page);
       await isReadable(page);
       await page.goBack();
       await expect(page.locator(".game-row--viewed")).toHaveCount(1);
+      await isReadable(page);
+    });
+
+    test("on the practice page, before and while playing", async ({ page }) => {
+      await openPractice(page);
+      await isReadable(page);
+      await card(page).getByRole("button", { name: "Play from here" }).click();
+      await expect(heading(page)).toHaveText(/^Move 1 of/);
       await isReadable(page);
     });
 

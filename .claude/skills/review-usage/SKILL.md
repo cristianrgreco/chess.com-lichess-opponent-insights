@@ -43,7 +43,7 @@ The device is the `browser` with its version, the `system`, `cores` and `memory`
 - **Ratings** are what the player had in the newest game, and Lichess's are a few hundred points higher than Chess.com's for the same player. Keep the sites apart.
 - **`from`** is `card` for the extension's card, `direct` for a typed address or an app that hides the source, the website that linked to us, or the name that another app gives itself with `ref` (`site/LINKING.md`). Those names have no dot, so they can't be mixed up with websites. Anyone can put any name there, and a browser counts once a day, however many games the app opens in it.
 - **Home page examples send no `analysis`** since #182 (`gh pr view 182 --json mergedAt`), because their answers come with the website. They did before, so don't compare the waits, or who left before the story, across that day.
-- The names of the parts are in `site/src/usage/contract.js`. `seeCompared` and `seePatterns` mean that the section was on the screen, not that it was read.
+- The names of the parts are in `site/src/usage/contract.js`. `seeCompared` means that the section was on the screen, not that it was read. Two pages have kept or shared a name: `openPractice` and `finishPractice` are the replayed mistakes at `/replay`, while Practice, at `/practice`, is `openParts`, and then `startPlay`, `reachGoal` and `missGoal`.
 - **Don't compare `startTry` or `seeCompared` across the day that #132 went live** (`gh pr view 132 --json mergedAt`). Before it, one try could count many times, so more people seemed to give up, and `seeCompared` missed sections that appeared after the page did.
 - Our own testing on localhost sends nothing, but visits to the real address do.
 

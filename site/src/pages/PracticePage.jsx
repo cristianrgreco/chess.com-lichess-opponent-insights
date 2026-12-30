@@ -98,7 +98,7 @@ function Training({ games, storyOf, kinds, asked, read, query }) {
   const isPlaying = query.has("play") && verdict === true;
   const wins = Number(query.get("wins") ?? 0);
   const level = position && levelIn(position.game, ratingsNow(games));
-  const [opponent, harder] = [wins, wins + 1].map((won) => opponentRating(level, won));
+  const [opponent, harder] = [wins, wins + 1].map((won) => opponentRating(position?.game.site, level, won));
 
   const addressFor = ({ key }, isStarting) =>
     `/practice?${new URLSearchParams({

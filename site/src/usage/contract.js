@@ -32,7 +32,6 @@ export const USES = [
   "sortGames",
   "loadOlder",
   "seeCompared",
-  "seePatterns",
   "openStore",
   "openOriginal",
   "problem_notFound",
