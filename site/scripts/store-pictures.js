@@ -13,10 +13,12 @@ const LISTED = { lost: 21, won: 8 };
 const FEWEST_MOVES = 18;
 const WINS_AFTER = [1, 2, 5, 8, 9, 13, 16, 19];
 const BETTER_MOVE = { from: [0.5, 4.5], to: [2.5, 3.5] };
-const PATTERNS = 4;
+const MISTAKES_WIDTH = 580;
+const README_LANGUAGE = "en";
+const PHONE = { width: 412, height: 1200 };
 const LANGUAGES = [
-  { language: "en", locale: "en-GB", habitWidth: 290 },
-  { language: "ru", locale: "ru-RU", habitWidth: 345 },
+  { language: "en", locale: "en-GB" },
+  { language: "ru", locale: "ru-RU" },
 ];
 const RATINGS = { you: 1790, opponent: 1843 };
 const LOSSES = { checkmate: "checkmated", resignation: "resigned", time: "timeout" };
@@ -76,7 +78,16 @@ const server = await preview({ preview: { port: PORT, strictPort: true } });
 const browser = await chromium.launch();
 const games = readArchive();
 
-async function takePictures({ language, locale, habitWidth }) {
+async function takePractice(page) {
+  const { width, height } = page.viewportSize();
+  await page.setViewportSize(PHONE);
+  const [parts, card] = await Promise.all([".part-picker", ".card"].map((part) => page.locator(part).boundingBox()));
+  const picture = await page.screenshot({ clip: { ...parts, height: card.y + card.height - parts.y } });
+  await page.setViewportSize({ width, height });
+  return picture;
+}
+
+async function takePictures({ language, locale }) {
   const context = await browser.newContext({
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 1280, height: 800 },
@@ -130,13 +141,14 @@ async function takePictures({ language, locale, habitWidth }) {
   });
 
   await page.evaluate(() => localStorage.setItem("players", JSON.stringify({ chesscom: "You" })));
-  await page.goto("/games");
-  await page.locator(".patterns:not(.patterns--outline) .pattern").first().waitFor({ timeout: 120_000 });
-  await page.locator(".reading-status").waitFor({ state: "detached", timeout: 180_000 });
+  await page.goto("/practice");
+  await page.locator(".part-picker").waitFor({ timeout: 180_000 });
+  await page.locator(".card .button--main:not([aria-disabled])").waitFor({ timeout: 60_000 });
+  if (language === README_LANGUAGE) pictures[`practice-${language}.png`] = await takePractice(page);
   await page.addStyleTag({
-    content: `.patterns ul { grid-template-columns: repeat(2, ${habitWidth}px) } .pattern { border-color: transparent; border-radius: 0; box-shadow: 0 0 0 4px var(--card) }`,
+    content: `.mistake-list { position: fixed; inset: 0 auto auto 0; z-index: 9; gap: 10px; width: ${MISTAKES_WIDTH}px; margin: 0; padding: 16px 26px 8px; background: var(--card) } .mistake-list a { padding-block: 7px }`,
   });
-  for (let i = 0; i < PATTERNS; i++) await save(page.locator(".pattern").nth(i), `habit-${i + 1}`);
+  await save(page.locator(".mistake-list"), "mistakes");
   await context.close();
   return pictures;
 }

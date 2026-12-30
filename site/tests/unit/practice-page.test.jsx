@@ -34,6 +34,7 @@ const BATCH = { id: 0, toRead: [], read: 0, total: 0, isNew: false };
 let told;
 let chance;
 let evaluate;
+let stop;
 
 beforeAll(async () => {
   const ids = readableGames().map(({ id }) => id);
@@ -63,9 +64,10 @@ beforeEach(() => {
   savePlayers({ chesscom: "Somebody" });
   window.history.replaceState(null, "", "/practice");
   countUse.mockClear();
-  holdReading.mockReturnValue(() => {});
+  holdReading.mockReset().mockReturnValue(() => {});
   chance = 80;
   const look = rememberSides();
+  stop = vi.fn();
   evaluate = vi.fn(async (fen) => {
     const { isPlayers, moves } = look(fen);
     return { cp: toCp(isPlayers ? chance : 100 - chance), mate: null, pv: [moves[0].lan] };
@@ -73,7 +75,7 @@ beforeEach(() => {
   createBrowserEngine.mockImplementation(() => ({
     evaluate,
     rank: async (fen) => [await evaluate(fen)],
-    stop: vi.fn(),
+    stop,
   }));
 });
 afterEach(() => vi.useRealTimers());
@@ -115,6 +117,7 @@ const firstPosition = () => {
 async function playFrom(fen) {
   const move = firstMove(fen);
   fireEvent.click(square(move.from), { detail: 0 });
+  square(move.to).focus();
   fireEvent.click(square(move.to), { detail: 0 });
   await settle();
   const answer = new Chess(move.after).moves({ verbose: true })[0];
@@ -293,6 +296,20 @@ describe("playing a position out", () => {
 
     expect(screen.getByText("1550")).toBeVisible();
     expect(window.history.length).toEqual(entries);
+  });
+
+  test("reads no games while a position is played, and stops the computer afterwards", async () => {
+    const release = vi.fn();
+    holdReading.mockReturnValue(release);
+    await start();
+    expect(holdReading).toHaveBeenCalledTimes(1);
+    expect(release).not.toHaveBeenCalled();
+    stop.mockClear();
+
+    await press("Practice");
+
+    expect(release).toHaveBeenCalledTimes(1);
+    expect(stop).toHaveBeenCalled();
   });
 
   test("goes back to the same position", async () => {

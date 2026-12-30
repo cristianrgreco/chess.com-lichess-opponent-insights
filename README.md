@@ -103,10 +103,10 @@ The panel follows each site's theme, light or dark, and appears in English or Ru
   </tr>
   <tr>
     <td>
-      <h3>What keeps costing you games</h3>
-      <p>The habits behind your losses, from your recent games on both sites. Then replay those positions until you find the right move.</p>
+      <h3>Practise what costs you points</h3>
+      <p>See how your openings, middlegames and endgames compare with your rating, and which mistakes keep coming back. Then play the positions that got away against a computer near your own rating.</p>
     </td>
-    <td><img src="site/readme/habits.png" alt="Missed their threat in 5 games, and left a piece in danger in 3"></td>
+    <td><img src="site/readme/practice.png" alt="Three ratings: opening 1700, middlegame 1800 and endgame 1750, with an opening to play again against a computer that plays like a 1850"></td>
   </tr>
 </table>
 

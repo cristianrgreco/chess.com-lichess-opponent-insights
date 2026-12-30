@@ -44,7 +44,7 @@ Then use it. A scene of the `show-before-after` skill is a Playwright test that 
 
 **For everyone**
 
-- **Keyboard:** can everything be reached and pressed, in a sensible order, with a focus that can be seen? Where is it after a button goes away? Do we take a key that the site uses, such as the arrows on a board?
+- **Keyboard:** can everything be reached and pressed, in a sensible order, with a focus that can be seen? Where is it after a button goes away? After each press that changes the page, log `document.activeElement` and press Tab once more: after an ordinary move, a mistake and the end of a game, too. The board lost it on every move. Do we take a key that the site uses, such as the arrows on a board?
 - **Screen reader:** does everything have a name and a role? What does it say when something appears by itself? Is anything announced as something to press that isn't? Chrome's own tree shows that, and Playwright's doesn't: start Chromium with `--force-renderer-accessibility`, open `chrome://accessibility` in a second tab, put `*` in its filter, and look for `defaultActionVerb=click` on plain text, which `onClick` alone puts there.
 - **Contrast, measured:** 4.5:1 for text, and 3:1 for large text, the edges of controls and the parts of a chart that carry meaning, on the background that they really have, in both themes. Is anything told by colour alone, for someone who can't tell red from green?
 - **Touch:** 24 by 24px at the very least, and about 44px for what's pressed often on a phone. Is anything only there on hover?

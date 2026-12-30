@@ -10,7 +10,9 @@ import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { compareMaterial } from "@/game/material.js";
 import { clocksAt } from "@/game/view.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
+import { positionKeyOf } from "@/library/parts.js";
 import { GamesPage } from "@/pages/GamesPage.jsx";
+import { PracticePage } from "@/pages/PracticePage.jsx";
 import { ReplayPage } from "@/pages/ReplayPage.jsx";
 import { GameView } from "@/pages/game/GameView.jsx";
 import { Reading } from "@/pages/game/Reading.jsx";
@@ -156,6 +158,16 @@ describe.each(SIDES)("a game with %s", (side) => {
     expect(heights).toHaveLength(analysis.chances.length);
     heights.forEach((share, ply) => expect(share).toBeCloseTo(analysis.chances[ply], 0));
     expect(all("[class^='chart__part--']")).toEqual([]);
+  });
+
+  test("has its colours when a position from it is practised", async () => {
+    const { game, analysis } = await listRecorded(side);
+    const { ply } = analysis.moments.find(({ isTurn }) => isTurn);
+    window.history.replaceState(null, "", `/practice?position=${encodeURIComponent(positionKeyOf({ game, ply }))}`);
+    await act(async () => renderInEnglish(<PracticePage />));
+
+    expect(barColours()).toEqual(colours);
+    expect(ranks()).toEqual(side === "white" ? "87654321" : "12345678");
   });
 
   test("has its colours when its mistakes are replayed", async () => {

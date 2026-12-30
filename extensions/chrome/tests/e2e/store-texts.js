@@ -6,7 +6,7 @@ export const STORE_TEXTS = {
       "When your game ends, Stockfish finds the turning point on your own computer.",
     ],
     again: ["Play it again. <em>Better.</em>", "On <u>chessgameinsights.com</u>. Free, with no account."],
-    habits: ["Stop losing the <em>same way</em>", "See the habits behind your losses, then replay them."],
+    mistakes: ["Stop losing the <em>same way</em>", "See the habits behind your losses, then replay them."],
     lichess: ["On <em>Lichess</em>, too", "Their results, openings, finishes and clock, one tab each."],
   },
   ru: {
@@ -16,7 +16,7 @@ export const STORE_TEXTS = {
       "После партии Stockfish находит переломный момент прямо на вашем компьютере.",
     ],
     again: ["Сыграйте снова. <em>И лучше.</em>", "На <u>chessgameinsights.com</u>. Бесплатно, без регистрации."],
-    habits: ["Хватит проигрывать <em>одинаково</em>", "Привычки, которые стоят вам партий, и работа над ними."],
+    mistakes: ["Хватит проигрывать <em>одинаково</em>", "Привычки, которые стоят вам партий, и работа над ними."],
     lichess: ["И на <em>Lichess</em> тоже", "Итоги, дебюты, концовки и часы соперника, каждому своя вкладка."],
   },
 };

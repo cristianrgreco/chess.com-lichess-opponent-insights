@@ -1,5 +1,3 @@
-const HABITS = [1, 2, 3, 4];
-
 const picture = (name) => `<img src="/pictures/${name}.png" alt="" />`;
 const light = (at, bright, middle, dark) =>
   `<div class="light" style="background: radial-gradient(900px 680px at ${at}, ${bright} 0, ${middle} 44%, ${dark} 79%)"></div>`;
@@ -32,10 +30,10 @@ export function createScenes(language, texts) {
       ${words(texts.again, { width: 1160, lineWidth: 1160 })}
       ${shown("solved", "left: 60px; top: 238px; width: 1160px")}`,
 
-    "4-habits": `
+    "4-mistakes": `
       ${light("56% 62%", "#8a3b27", "#2f1c18", "#0b1012")}
-      ${words(texts.habits, { width: 900, lineWidth: 800 })}
-      <div class="habits">${HABITS.map((habit) => `<div>${picture(`habit-${habit}`)}</div>`).join("")}</div>`,
+      ${words(texts.mistakes, { width: 900, lineWidth: 800 })}
+      ${shown("mistakes", "left: 60px; top: 284px; width: 1160px")}`,
 
     "5-lichess": `
       ${light("50% 64%", "#8a6743", "#3a2b1d", "#0f0d0b")}

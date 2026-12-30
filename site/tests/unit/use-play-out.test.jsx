@@ -57,6 +57,18 @@ test("ignores the computer's answer to a move that was taken back", async () => 
   expect(hook.result.current).toMatchObject({ moves: 0, ply: 0, answered: null, board: { fen: MATE_IN_ONE } });
 });
 
+test("shows no better move for a position that the player has already moved on from", async () => {
+  let answer;
+  const engine = { rank: () => new Promise(() => {}), evaluate: () => new Promise((resolve) => (answer = resolve)) };
+  const hook = play(positionAt(MATE_IN_ONE), engine);
+  move(hook, "f2", "f3");
+  act(() => void hook.result.current.showBetter());
+  const answerHint = answer;
+  move(hook, "g2", "g3");
+  await act(async () => answerHint({ pv: ["d1d8"] }));
+  expect(hook.result.current).toMatchObject({ moves: 1, hint: null, board: { arrows: [] } });
+});
+
 test("starts from the beginning after the player has left it", () => {
   const hook = play(positionAt(MATE_IN_ONE), {
     rank: () => new Promise(() => {}),

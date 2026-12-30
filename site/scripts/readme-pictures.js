@@ -42,7 +42,7 @@ async function takeParts() {
   });
   await page.goto(ORIGIN, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
-  for (const name of ["website-badge", "habits", "play-again"]) {
+  for (const name of ["website-badge", "practice", "play-again"]) {
     await page.locator(`#${name}`).screenshot({ path: save(name) });
   }
 }
