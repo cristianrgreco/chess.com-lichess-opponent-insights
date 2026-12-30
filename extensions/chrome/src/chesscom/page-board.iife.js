@@ -28,7 +28,7 @@ function announce() {
 
 function readEnd({ Date: day, EndTime }) {
   const date = day?.replaceAll(".", "/");
-  if (EndTime) return HAS_ZONE.test(EndTime) ? Date.parse(`${date} ${EndTime}`) || null : null;
+  if (EndTime) return HAS_ZONE.test(EndTime) ? Date.parse(`${date} ${EndTime}`) : null;
   return Date.now() - Date.parse(date) < LONGEST_DAY_MS ? Date.now() : null;
 }
 

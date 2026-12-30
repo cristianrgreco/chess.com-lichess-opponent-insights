@@ -13,15 +13,16 @@ export function useLibrary() {
   const currentBatch = useMemo(() => describeBatch(readable, { stories, batch }), [readable, stories, batch]);
   const problems = players.map(([site]) => ({ site, problem: lists[site]?.problem })).filter(({ problem }) => problem);
 
-  const hasList = ([site]) => Boolean(lists[site]?.games);
-  const hasFailed = ([site]) => Boolean(lists[site]?.problem);
-  const isWaitingForAList = !players.some(hasList) && !players.every(hasFailed);
+  const hasAnswered = ([site]) => Boolean(lists[site]?.games) && !lists[site].problem;
+  const isWaiting = ([site]) => !lists[site]?.games && !lists[site]?.problem;
+  const hasGames = ([site]) => lists[site]?.games?.length > 0;
+  const isWaitingForAList = players.some(isWaiting) && !players.some(hasGames);
 
   return {
     ...library,
     games,
     problems,
-    late: players.filter((player) => hasList(player) && !hasFailed(player)).flatMap(([site]) => lateGames(lists[site])),
+    late: players.filter(hasAnswered).flatMap(([site]) => lateGames(lists[site])),
     hasOlder: hasOlder(lists),
     isFirstTime: (games.length === 0 || isWaitingForAList) && isChecking && areStoriesReady,
     read: readable.filter((game) => stories.has(keyOf(game))).length,

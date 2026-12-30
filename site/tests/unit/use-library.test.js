@@ -19,15 +19,18 @@ function readLibrary(lists, players = BOTH) {
 test.each([
   ["nothing is known", {}],
   ["one site has no games", { chesscom: { games: [] } }],
+  ["no site had games the last time", { chesscom: { games: [] }, lichess: { games: [] } }],
   ["one site has failed", { lichess: FAILED }],
   ["only the card's game is there", { chesscom: LATE }],
   ["only the card's game is there, and the other site has failed", { chesscom: LATE, lichess: FAILED }],
+  ["only the card's game is there, and the other site has no games", { chesscom: LATE, lichess: { games: [] } }],
 ])("shows the outline while a site is asked and %s", (_, lists) => {
   expect(readLibrary(lists).isFirstTime).toBe(true);
 });
 
 test.each([
   ["one site has games", { lichess: { games: [game("b")] } }],
+  ["every site has answered and the card's game is there", { chesscom: { ...LATE, games: [] }, lichess: FAILED }],
   ["every site had failed and the card's game is there", { chesscom: { ...LATE, ...FAILED }, lichess: FAILED }],
 ])("shows the list while a site is asked and %s", (_, lists) => {
   expect(readLibrary(lists).isFirstTime).toBe(false);
