@@ -19,9 +19,9 @@ const STANDS_OUT = 60;
 const MOST_POSITIONS = 4;
 const USUAL_LEVEL = 1250;
 const USUAL = {
-  opening: { slip: 1.43, slipPer100: -0.0511, big: 4.72, bigPer100: -0.53, sureAfter: 10 },
-  middlegame: { slip: 1.72, slipPer100: -0.0329, big: 8.41, bigPer100: -0.361, sureAfter: 23 },
-  endgame: { slip: 1.34, slipPer100: -0.0223, big: 4.87, bigPer100: -0.0556, sureAfter: 37 },
+  opening: { slip: 1.43, slipPer100: -0.0511, gifts: 4.72, giftsPer100: -0.53, sureAfter: 10 },
+  middlegame: { slip: 1.72, slipPer100: -0.0329, gifts: 8.41, giftsPer100: -0.361, sureAfter: 23 },
+  endgame: { slip: 1.34, slipPer100: -0.0223, gifts: 4.87, giftsPer100: -0.0556, sureAfter: 37 },
 };
 
 const mean = (values) => values.reduce((total, value) => total + value, 0) / values.length;
@@ -102,7 +102,7 @@ function describePart(part, told, moves, rating) {
     rating: Math.round((rating + difference) / 10) * 10,
     range: Math.round(100 + 200 * (1 - sure)),
     mistakeEvery: Math.round(all.length / Math.max(1, big)),
-    usualEvery: Math.round(100 / atLevel(usual.big, usual.bigPer100, rating)),
+    usualEvery: Math.round(100 / atLevel(usual.gifts, usual.giftsPer100, rating)),
     positions: findPositions(all),
     ...FACTS[part](told, all),
   };
