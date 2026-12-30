@@ -9,6 +9,8 @@ The user decides by looking, so show the change before you build it properly: a 
 
 ## 1. Try the change in the code
 
+For a new feature, first write down what a player learns from it that Chess.com and Lichess don't already show them, and what they'd do next. If you can't, there's nothing to design yet: a rating graph was designed three times, for two different places, before the user asked where its value was.
+
 First look at how Chess.com and Lichess show the same thing, on their own pages and in Lichess's code, because players know it from there. A frame around a square, which neither of them has, looked wrong to the user at once. If you do it differently, tell the user why.
 
 Edit the real components and styles. Keep it rough, with no tests yet. For more than one option, commit each on its own, and note the commits. `npm ci` has to have run in `site`, `insights` and `extensions/chrome`.
