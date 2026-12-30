@@ -1,5 +1,5 @@
 import { execFile, execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, symlinkSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -31,6 +31,7 @@ async function takeSource(ref, source) {
 
 async function installPackages(here, there) {
   const lockOf = (folder) => readFileSync(path.join(folder, "package-lock.json"), "utf8");
+  rmSync(path.join(there, "node_modules"), { recursive: true, force: true });
   if (lockOf(here) === lockOf(there)) symlinkSync(packagesIn(here), path.join(there, "node_modules"));
   else await run("npm", ["ci", "--prefer-offline"], { cwd: there });
 }
