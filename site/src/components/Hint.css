@@ -18,7 +18,7 @@
   position: absolute;
   z-index: 21;
   bottom: calc(100% - var(--label-top));
-  right: 0;
+  left: var(--start);
   max-width: min(400px, 100%);
   border: 1px solid var(--mute);
   border-radius: 8px;

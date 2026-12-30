@@ -1,3 +1,4 @@
+import { useLayoutEffect } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Hint } from "@/components/Hint.jsx";
 
@@ -87,6 +88,36 @@ test.each([
   press(MOUSE);
 
   expect(text().classList.contains("hint__text--below")).toBe(isBelow);
+});
+
+test("stays below when the window changes size near its top", () => {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function () {
+    return { top: this.classList.contains("hint__text--below") ? 30 : -1 };
+  });
+  press(MOUSE);
+  fireEvent(window, new Event("resize"));
+
+  expect(text()).toHaveClass("hint__text--below");
+});
+
+test("copes with a mouse that moves on while the text is going away", () => {
+  const MovesWhenRemoved = () => {
+    useLayoutEffect(() => () => fireEvent.pointerMove(document.body, { ...MOUSE, clientX: 950, clientY: 950 }), []);
+    return "It comes later.";
+  };
+  const onError = vi.fn((event) => event.preventDefault());
+  window.addEventListener("error", onError);
+  rerender(
+    <Hint label="Missing a game?">
+      <MovesWhenRemoved />
+    </Hint>,
+  );
+  point();
+  leave();
+
+  expectOpen(false);
+  expect(onError).not.toHaveBeenCalled();
+  window.removeEventListener("error", onError);
 });
 
 test("says its text aloud when it opens", () => {

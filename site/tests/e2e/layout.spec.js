@@ -85,13 +85,16 @@ for (const { lang, locale, looked } of [
       });
     }
 
-    test("shows the whole answer to a missing game on a phone, also while games are read", async ({ page }) => {
+    test("shows the whole answer to a missing game in a narrow window, with its arrow, while games are read", async ({
+      page,
+    }) => {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await holdEngine(page);
       await rememberPlayer(page);
       await showChesscomGames(page, READ);
       const { t } = createText(lang);
       const answer = page.getByText(t("missingGameWhy"));
+      const label = page.getByRole("button", { name: t("missingGame") });
       const isSeen = (box) => {
         const { left, right, top, bottom } = box.getBoundingClientRect();
         const middle = (left + right) / 2;
@@ -101,24 +104,32 @@ for (const { lang, locale, looked } of [
 
       const pointsAt = (box, label) => {
         const { left, right, top } = label.getBoundingClientRect();
-        const { x, bottom } = box.getBoundingClientRect();
+        const { x, right: end, bottom } = box.getBoundingClientRect();
         const arrow = x + parseFloat(getComputedStyle(box, "::after").left);
-        return arrow > left && arrow < right && Math.abs(top - bottom) < 10;
+        const isOnTheBox = arrow > x && arrow < end;
+        return isOnTheBox && arrow > left && arrow < right && Math.abs(top - bottom) < 10;
       };
 
       for (const [width, height] of [
         [320, 568],
         [375, 553],
         [390, 664],
+        [540, 664],
       ]) {
         await page.setViewportSize({ width, height });
         await page.goto("/games");
         await expect(status(page)).toBeVisible();
-        const label = page.getByRole("button", { name: t("missingGame") });
         await label.scrollIntoViewIfNeeded();
         await label.evaluate((button) => button.click());
         expect(await answer.evaluate(isSeen), `at ${width}`).toBe(true);
         expect(await answer.evaluate(pointsAt, await label.elementHandle()), `arrow at ${width}`).toBe(true);
+      }
+
+      for (const width of [320, 540, 1280]) {
+        await page.setViewportSize({ width, height: 664 });
+        await expect
+          .poll(async () => answer.evaluate(pointsAt, await label.elementHandle()), `arrow after a change to ${width}`)
+          .toBe(true);
       }
     });
 
@@ -335,6 +346,7 @@ test("uses the page's whole width for the list and the patterns", async ({ page 
   await showGames(page, LISTED);
   const widthOf = async (selector) => Math.round((await page.locator(selector).first().boundingBox()).width);
   await expect(rows(page)).toHaveCount(LISTED.length);
+  await everythingRead(page);
 
   const width = await widthOf(".header");
   expect(await widthOf(".patterns")).toEqual(width);

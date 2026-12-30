@@ -17,7 +17,7 @@ export function Hint({ label, children }) {
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [isOpen]);
+  });
 
   useEffect(() => {
     if (!isOpen) return;
@@ -37,8 +37,9 @@ export function Hint({ label, children }) {
 
   useEffect(() => {
     if (!isPointedAt) return;
+    const elements = [hint.current.firstElementChild, text.current];
     const close = () => setState("closed");
-    const closeWhenAway = (event) => !isAround([hint.current.firstElementChild, text.current], event) && close();
+    const closeWhenAway = (event) => !isAround(elements, event) && close();
     document.addEventListener("pointermove", closeWhenAway);
     document.addEventListener("pointerover", closeWhenAway);
     document.documentElement.addEventListener("pointerleave", close);
@@ -71,9 +72,13 @@ export function Hint({ label, children }) {
 }
 
 function pointAt(label, text) {
+  const place = (name, pixels) => text.style.setProperty(name, `${pixels}px`);
   text.classList.remove("hint__text--below");
-  text.style.setProperty("--label-top", `${label.offsetTop}px`);
-  text.style.setProperty("--label-middle", `${label.offsetLeft + label.offsetWidth / 2 - text.offsetLeft}px`);
+  place("--start", 0);
+  const start = Math.max(0, label.offsetLeft + label.offsetWidth - text.offsetWidth);
+  place("--start", start);
+  place("--label-top", label.offsetTop);
+  place("--label-middle", label.offsetLeft + label.offsetWidth / 2 - start);
   text.classList.toggle("hint__text--below", text.getBoundingClientRect().top < 0);
 }
 
