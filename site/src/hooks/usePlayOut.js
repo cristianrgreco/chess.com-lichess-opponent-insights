@@ -2,14 +2,13 @@ import { useEffect, useState } from "react";
 import { Chess } from "chess.js";
 import { toMove, toUci } from "@insights/board.js";
 import { winningChance } from "@insights/chances.js";
-import { CANDIDATES, chooseMove, luckOf, OPPONENT_NODES } from "@/library/opponent.js";
+import { CANDIDATES, CHANCE_NODES, chooseMove, luckOf, OPPONENT_NODES } from "@/library/opponent.js";
 import { engineProblemOf } from "@/engine/download.js";
 import { chanceWhenOver, countDecided, endOf, isGoodEnd, positionWithPath } from "@/library/play-out.js";
 import { isYourPiece, markMove, playableMoves } from "@/game/puzzle.js";
 import { partAt } from "@/library/parts.js";
 import { reportError } from "@/usage/usage.js";
 
-const CHANCE_NODES = 20_000;
 const HINT_NODES = 40_000;
 const THEIR_MOVE_MS = 500;
 const BIG_MISTAKE = 20;

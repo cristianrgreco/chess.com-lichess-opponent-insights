@@ -40,9 +40,25 @@ export async function startEngine() {
     return latest;
   }
 
+  async function searchSeveral(fen, nodes, count) {
+    const found = [];
+    const several = (value) => `setoption name MultiPV value ${value}`;
+    await ask(`ucinewgame\n${several(count)}\nposition fen ${fen}\ngo nodes ${nodes}`, "bestmove", (line) => {
+      const [, place] = line.match(/ multipv (\d+)/) ?? [];
+      const score = place && parseScore(line);
+      if (score) found[place - 1] = score;
+    });
+    engine.stdin.write(`${several(1)}\n`);
+    return found.filter(Boolean);
+  }
+
   return {
     evaluate(fen, nodes) {
       queue = queue.then(() => search(fen, nodes));
+      return queue;
+    },
+    rank(fen, nodes, count) {
+      queue = queue.then(() => searchSeveral(fen, nodes, count));
       return queue;
     },
     stop: () => engine.kill(),

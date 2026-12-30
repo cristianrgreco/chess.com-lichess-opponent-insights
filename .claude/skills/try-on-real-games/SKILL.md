@@ -1,6 +1,6 @@
 ---
 name: try-on-real-games
-description: Try an insight, a label, a threshold or a parser on the games of random real players from Chess.com and Lichess, to see how often it shows, how often it's wrong and whether it's only luck. Use before proposing or building an insight, when choosing a threshold, after changing the analysis, an explanation, a "Next time" tip or what's read from the sites, when asked whether something is true, useful or common, or when the user pastes a link to a game whose explanation looks wrong.
+description: Try an insight, a label, a threshold or a parser on the games of random real players from Chess.com and Lichess, to see how often it shows, how often it's wrong and whether it's only luck. Use before proposing or building an insight, when choosing a threshold, after changing the analysis, an explanation, a "Next time" tip or what's read from the sites, after changing the computer or the goals on the Practice page, when asked whether something is true, useful or common, or when the user pastes a link to a game whose explanation looks wrong.
 ---
 
 # Try it on real games
@@ -55,6 +55,21 @@ node .claude/skills/try-on-real-games/check-causes.mjs "$CLAUDE_JOB_DIR/tmp/<nam
 ```
 
 It uses the games that `try.mjs` has already fetched, and takes about a minute for 20 of them, picked at random. Only 5 to 10 such moves turn up in those, so use `--games 60` in the background for a share. It only shows whether our search is deep enough: it compares the causes in the same way, so read some of the moves too.
+
+## After changing the computer or the goals in Practice
+
+```bash
+node .claude/skills/try-on-real-games/check-practice.mjs "$CLAUDE_JOB_DIR/tmp/<name>"
+```
+
+It uses the games that `try.mjs` has already fetched, and answers the two questions that the user asked about the page:
+
+- **Does the computer play like someone of its rating?** It takes moves that both players chose in rated blitz and rapid games, and compares them with what the computer (`HABITS` in `opponent.js`) would choose in the same positions at the same rating. Look at the big mistakes as well as the average: a computer that never blunders can't be beaten by the players that it's for.
+- **Can the goals be reached?** It takes the positions that the page would pick from these players' lost and drawn games. `offered` is how many Stockfish reached the goal from, and the others are never shown. Then a player who plays like their rating tries each one three times, and usually takes back a big mistake, as the page suggests.
+
+The positions, the moves and the luck are the same on every run, so run it before and after your change. Each row needs about 100 moves or tries before a difference of 10 points means anything. Many of Lichess's players only play bullet, so its rows are often too small: add players with `--more` first. The simulated player chooses moves the way the computer does, so it can't show whether the computer feels right. Only the user can say that.
+
+It doesn't cover the three ratings: for `USUAL`, see "Practice" in `site/CLAUDE.md`.
 
 ## One game that looks wrong
 

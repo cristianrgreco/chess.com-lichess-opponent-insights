@@ -11,16 +11,18 @@ export async function runEngines(folder) {
   const free = [...engines];
   const waiting = [];
 
+  async function askOnce(question, ask) {
+    if (!known.has(question)) known.set(question, await ask());
+    return known.get(question);
+  }
+
   return {
     async use(analyse) {
       const engine = free.pop() ?? (await new Promise((resolve) => waiting.push(resolve)));
       try {
         return await analyse({
-          async evaluate(fen, nodes) {
-            const position = `${nodes} ${fen}`;
-            if (!known.has(position)) known.set(position, await engine.evaluate(fen, nodes));
-            return known.get(position);
-          },
+          evaluate: (fen, nodes) => askOnce(`${nodes} ${fen}`, () => engine.evaluate(fen, nodes)),
+          rank: (fen, nodes, count) => askOnce(`best ${count} ${nodes} ${fen}`, () => engine.rank(fen, nodes, count)),
         });
       } finally {
         const next = waiting.shift();

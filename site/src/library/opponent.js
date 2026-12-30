@@ -2,6 +2,7 @@ import { winningChance } from "@insights/chances.js";
 
 export const CANDIDATES = 12;
 export const OPPONENT_NODES = 20_000;
+export const CHANCE_NODES = 20_000;
 const WILD = 20;
 const LEAST = 0.02;
 const WEAKEST = 400;
