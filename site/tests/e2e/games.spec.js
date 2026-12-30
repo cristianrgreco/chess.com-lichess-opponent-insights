@@ -105,6 +105,44 @@ test("keeps the story of a game that was left before the rest was explained, and
   expect(await page.evaluate(() => window.titles)).not.toContain("Reading your game");
 });
 
+test("lists a game from the card in every tab until Chess.com does, and then only once", async ({ page }) => {
+  const game = gameCalled("chesscom-033");
+  const now = Date.now();
+  const justPlayed = {
+    ...game,
+    id: "7",
+    playedAt: now - 60_000,
+    players: { you: { name: "Somebody", rating: 1052 }, opponent: { name: "Opponent6", rating: 1070 } },
+  };
+  const endedAt = (i) => now / 1000 - (i + 1) * 86_400;
+  await showChesscomGames(page, ["chesscom-031", "chesscom-037"], { endedAt });
+  await rememberPlayer(page);
+  await page.goto("/games");
+  await everythingRead(page);
+
+  const other = await page.context().newPage();
+  await showChesscomGames(other, ["chesscom-031", "chesscom-037"], { endedAt });
+  await other.goto(`${addressOf(justPlayed)}&card=stockfish`);
+  await isExplained(other);
+  await other.getByRole("link", { name: "Your games", exact: true }).click();
+  await expect(rows(other)).toHaveCount(3);
+  await other.reload();
+  await expect(rows(other).first()).toContainText("vs Opponent6 (1070)");
+
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(rows(page).first()).toContainText("vs Opponent6 (1070)");
+
+  await showChesscomGames(other, ["chesscom-031", "chesscom-037", "chesscom-033"], {
+    endedAt: (i) => (i === 2 ? justPlayed.playedAt / 1000 : endedAt(i)),
+    idOf: (i) => (i === 2 ? justPlayed.id : i + 1),
+  });
+  const listed = other.waitForResponse(/\/games\/\d{4}\/\d{2}$/);
+  await other.reload();
+  await listed;
+  await expect(other.locator(".username__squares--asking")).toHaveCount(0);
+  await expect(rows(other)).toHaveCount(3);
+});
+
 test("says which games the player has viewed, and not which ones have been read", async ({ page }) => {
   await showGames(page, LISTED);
   await everythingRead(page);

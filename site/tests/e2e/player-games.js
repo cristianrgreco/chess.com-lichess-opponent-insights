@@ -1,3 +1,4 @@
+import { readGames } from "../../../insights/tests/support/games.js";
 import { expect, gameCalled } from "./fixtures.js";
 
 export const LISTED = ["chesscom-031", "chesscom-037", "chesscom-014", "chesscom-047", "chesscom-003", "chesscom-047"];
@@ -20,7 +21,7 @@ const toPgn = ({ moves }) =>
 export async function showChesscomGames(
   page,
   ids,
-  { endedAt = (i) => 1_797_000_000 - i * 3600, nameOf = (i) => `Opponent${i}` } = {},
+  { endedAt = (i) => 1_797_000_000 - i * 3600, nameOf = (i) => `Opponent${i}`, idOf = (i) => i + 1 } = {},
 ) {
   const games = ids.map((id, i) => {
     const game = gameCalled(id);
@@ -30,7 +31,7 @@ export async function showChesscomGames(
     const you = player("Somebody", 1052, yours);
     const them = player(nameOf(i), 1064 + i, theirs);
     return {
-      url: `https://www.chess.com/game/live/${i + 1}`,
+      url: `https://www.chess.com/game/live/${idOf(i)}`,
       rules: "chess",
       time_class: "blitz",
       time_control: "180",
@@ -70,4 +71,17 @@ export const status = (page) => page.locator(".reading-status");
 export async function everythingRead(page) {
   await expect(page.locator("a.game-row")).not.toHaveCount(0);
   await expect(status(page)).toHaveCount(0);
+}
+
+export const PRACTISED = readGames()
+  .filter(({ recorded, id }) => recorded && id.startsWith("chesscom-"))
+  .slice(0, 24)
+  .map(({ id }) => id);
+
+export async function openPractice(page) {
+  await showChesscomGames(page, PRACTISED);
+  await rememberPlayer(page);
+  await page.goto("/games");
+  await page.getByRole("link", { name: "Practice" }).click();
+  await expect(page.getByRole("button", { name: "Play from here" })).toBeVisible();
 }

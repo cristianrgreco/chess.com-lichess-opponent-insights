@@ -3,6 +3,7 @@ import {
   horizonOf,
   isReadable,
   joinLists,
+  lateGames,
   leastReadPlayer,
   shownGames,
   withOlderSaved,
@@ -10,6 +11,15 @@ import {
 
 const game = (id, playedAt, site = "chesscom") => ({ site, id, side: "white", moves: [{ uci: "e2e4" }], playedAt });
 const idsOf = (games) => games.map(({ id }) => id).join("");
+
+test("lists a game from a card until the site has it, for a day at most", () => {
+  const HOUR = 60 * 60_000;
+  const [now, dayOld] = [game("b", Date.now()), game("a", Date.now() - 25 * HOUR)];
+
+  expect(idsOf(lateGames({ handed: [now, dayOld] }))).toEqual("b");
+  expect(idsOf(lateGames({ handed: [now, dayOld], games: [now] }))).toEqual("");
+  expect(lateGames({})).toEqual([]);
+});
 
 describe("joining the newest games with the saved ones", () => {
   const known = { games: [game("c", 3), game("b", 2), game("a", 1)], next: 1 };

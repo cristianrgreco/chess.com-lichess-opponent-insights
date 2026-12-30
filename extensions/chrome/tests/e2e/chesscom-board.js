@@ -23,8 +23,10 @@ export function setBoard({
     document.body.append(board);
   }
   board.game ??= { handlers: [], on: (type, handler) => board.game.handlers.push(handler) };
+  const now = new Date();
+  const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].join(".");
   Object.assign(board.game, {
-    getHeaders: () => ({ White: white, Black: black, ...headers }),
+    getHeaders: () => ({ White: white, Black: black, Date: today, ...headers }),
     getLine: () => line,
     getOptions: () => ({ flipped: isFlipped }),
     getResult: () => result,

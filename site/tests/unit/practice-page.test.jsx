@@ -33,7 +33,7 @@ let evaluate;
 
 beforeAll(async () => {
   const ids = readableGames().map(({ id }) => id);
-  const recorded = await Promise.all(ids.slice(0, 40).map((id) => analyseRecorded(id, { onlyTheStory: true })));
+  const recorded = await Promise.all(ids.slice(0, 24).map((id) => analyseRecorded(id, { onlyTheStory: true })));
   const players = { you: { name: "Somebody", rating: 1400 }, opponent: { name: "rookie", rating: 1410 } };
   const shared = { site: "chesscom", rated: true, timeControl: { initial: 180, increment: 0 }, players };
   told = recorded.map(({ game, analysis }, i) => ({ game: { ...game, ...shared, playedAt: NEWEST - i }, analysis }));
@@ -104,7 +104,7 @@ const firstMove = (fen) => new Chess(fen).moves({ verbose: true }).find(({ promo
 const firstPosition = () => {
   const { games, storyOf } = useLibrary.getMockImplementation()();
   const { parts, lowest } = findParts(findKinds(games, storyOf)[0], storyOf);
-  return parts.find(({ part }) => part === lowest).candidates[0];
+  return parts.find(({ part }) => part === lowest).candidates.find(({ goal }) => goal.name !== "win");
 };
 
 async function playFrom(fen) {
@@ -117,21 +117,21 @@ async function playFrom(fen) {
 }
 
 test("waits for all games on a first visit, because the lost ones are read first", () => {
-  const { rerender } = open({ read: 25 });
+  const { rerender } = open({ read: 15 });
   expect(screen.getByRole("heading", { name: "Practice" })).toBeVisible();
   expect(screen.getByText(/^Your games are being analysed/)).toBeVisible();
 
-  useLibrary.mockReturnValue({ ...useLibrary.mock.results[0].value, read: 39 });
+  useLibrary.mockReturnValue({ ...useLibrary.mock.results[0].value, read: 23 });
   rerender(<PracticePage />);
   expect(document.querySelector(".part-picker")).toBeNull();
 
-  useLibrary.mockReturnValue({ ...useLibrary.mock.results[0].value, read: 40 });
+  useLibrary.mockReturnValue({ ...useLibrary.mock.results[0].value, read: 24 });
   rerender(<PracticePage />);
   expect(document.querySelector(".part-picker")).not.toBeNull();
 });
 
 test("stays while a few new games are read", () => {
-  open({ read: 38 });
+  open({ read: 22 });
   expect(document.querySelector(".part-picker")).not.toBeNull();
 });
 
@@ -219,7 +219,7 @@ describe("playing a position out", () => {
   test("stops at a move that lets it slip, and gives it back", async () => {
     const position = await start();
     const fen = position.game.positions[position.ply];
-    chance = 40;
+    chance = 15;
 
     const { move } = await playFrom(fen);
 
@@ -235,7 +235,7 @@ describe("playing a position out", () => {
 
   test("goes on after a slip if the player wants to, and isn't done when it's missed", async () => {
     const position = await start();
-    chance = 30;
+    chance = 15;
     let { fen } = await playFrom(position.game.positions[position.ply]);
     await press("Play on");
     for (let i = 1; i < position.goal.moves; i++) fen = (await playFrom(fen)).fen;

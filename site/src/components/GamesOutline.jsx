@@ -2,11 +2,12 @@ import { useText } from "@/hooks/useText.js";
 
 const ROWS = 9;
 const RESULTS = [44, 80, 78, 84];
-const MENUS = [118, 136];
+const MENUS = [118, 122, 136];
+const REPLAY = 170;
 
 const Blank = ({ width }) => <span className="blank" style={{ width, height: "0.8em" }} />;
 
-export function GamesOutline() {
+export function GamesOutline({ mayBeMissing }) {
   const { t } = useText();
   return (
     <>
@@ -22,6 +23,9 @@ export function GamesOutline() {
         {MENUS.map((width) => (
           <span key={width} className="blank blank--choice" style={{ width }} />
         ))}
+        <span className="games__replay">
+          <span className="blank blank--button" style={{ width: REPLAY }} />
+        </span>
       </div>
       <section className="games__group" aria-hidden="true">
         <div className="games__group-heading sweep">
@@ -31,6 +35,11 @@ export function GamesOutline() {
           <span>
             <span className="blank-text">{t("record", { won: 3, lost: 3 })}</span>
           </span>
+          {mayBeMissing && (
+            <div className="hint">
+              <span className="blank-text">{t("missingGame")}</span>
+            </div>
+          )}
         </div>
         <ul className="games__list">
           {Array.from({ length: ROWS }, (_, i) => (

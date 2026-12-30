@@ -2,7 +2,7 @@ import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { loadOlder, retry } from "@/library/library.js";
 import { GamesPage } from "@/pages/GamesPage.jsx";
-import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
+import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 
 vi.mock("@/hooks/useLibrary.js", () => ({ useLibrary: vi.fn() }));
@@ -181,6 +181,55 @@ describe("with a mistake chosen in the address", () => {
     expect(await openAt("/games?pattern=nonsense")).toEqual("Any mistake");
     expect(rows()).toHaveLength(LISTED.length);
     expect(screen.getByRole("link", { name: /Replay your mistakes/ })).toHaveAttribute("href", "/replay");
+  });
+});
+
+describe("a player's missing games", () => {
+  const NOON = new Date(2026, 11, 30, 12).getTime();
+  const HOUR = 60 * 60_000;
+  const [today, yesterday] = [LISTED[0], LISTED[5]].map((id, i) => ({
+    ...recordedGame(id),
+    playedAt: NOON - [1, 20][i] * HOUR,
+  }));
+  const library = { players: [["chesscom", "somebody"]], mayBeMissingGames: true };
+  const hints = () => screen.queryAllByRole("button", { name: "Missing a game?" });
+
+  beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: NOON }));
+  afterEach(() => vi.useRealTimers());
+
+  test.each([
+    ["Today", [today, yesterday]],
+    ["Yesterday", [yesterday]],
+  ])("are explained once, beside the newest day (%s)", (name, games) => {
+    show({ ...library, games });
+
+    const heading = screen.getByRole("heading", { level: 2, name });
+    expect(hints()).toEqual([within(heading.parentElement).getByRole("button")]);
+    fireEvent.click(hints()[0]);
+    expect(screen.getByText(/^New Chess\.com games can take half an hour or more/)).toBeVisible();
+  });
+
+  test("are explained when there are no games at all", () => {
+    show(library);
+
+    expect(within(screen.getByText("No finished games found.").parentElement).getByRole("button")).toBe(hints()[0]);
+
+    cleanup();
+    show({ players: [["lichess", "somebody"]] });
+    expect(screen.getByText("No finished games found.")).toBeVisible();
+    expect(hints()).toEqual([]);
+  });
+
+  test("aren't mentioned among Lichess games only, or when none can be missing", () => {
+    const games = [today, { ...yesterday, site: "lichess" }];
+    window.history.replaceState(null, "", "/games?site=lichess");
+    show({ ...library, games });
+    expect([rows().length, hints()]).toEqual([1, []]);
+
+    cleanup();
+    window.history.replaceState(null, "", "/games");
+    show({ ...library, games, mayBeMissingGames: false });
+    expect([rows().length, hints()]).toEqual([2, []]);
   });
 });
 

@@ -6,7 +6,7 @@ export function ReplayLink({ pattern = null, isMain = false }) {
   const { t } = useText();
   return (
     <Link
-      className={`button ${isMain ? "button--main" : ""}`}
+      className={`button ${isMain ? "button--main button--small" : ""}`}
       href={pattern ? `/replay?pattern=${pattern}` : "/replay"}
       onClick={leaveFinishedSet}
     >

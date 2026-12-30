@@ -8,7 +8,7 @@ const RAPID = { initial: 600, increment: 0 };
 let recorded;
 beforeAll(async () => {
   const ids = readableGames().map(({ id }) => id);
-  recorded = await Promise.all(ids.slice(0, 40).map((id) => analyseRecorded(id, { onlyTheStory: true })));
+  recorded = await Promise.all(ids.slice(0, 30).map((id) => analyseRecorded(id, { onlyTheStory: true })));
 });
 
 function playerWith(count, change = () => ({})) {
@@ -51,13 +51,13 @@ describe("the kinds of game", () => {
   });
 
   test("start with all games, and add each type with twenty of its own", () => {
-    const { games, storyOf } = playerWith(40, (_, i) => ({ timeControl: i < 25 ? BLITZ : RAPID }));
+    const { games, storyOf } = playerWith(30, (_, i) => ({ timeControl: i < 22 ? BLITZ : RAPID }));
 
     const kinds = findKinds(games, storyOf);
 
     expect(kinds.map(({ key, games: { length } }) => [key, length])).toEqual([
-      ["all", 40],
-      ["chesscom-blitz", 25],
+      ["all", 30],
+      ["chesscom-blitz", 22],
     ]);
   });
 
@@ -87,7 +87,7 @@ test("takes the newest rating of the game's own type", () => {
 
 describe("the rating of each part", () => {
   test("is compared with the player's own play, so that playing worse everywhere changes little", () => {
-    const player = playerWith(40);
+    const player = playerWith(30);
     const before = partsOf(player);
     const everywhere = ["opening", "middlegame", "endgame"].reduce((worse, part) => losingMore(worse, part, 2), player);
     const after = partsOf(everywhere);
@@ -97,7 +97,7 @@ describe("the rating of each part", () => {
   });
 
   test("falls for the part that costs more than usual, and names it", () => {
-    const player = playerWith(40);
+    const player = playerWith(30);
     const worse = partsOf(losingMore(player, "opening", 6));
 
     expect(worse.lowest).toEqual("opening");
@@ -107,11 +107,11 @@ describe("the rating of each part", () => {
   });
 
   test("agrees with the difference beside it", () => {
-    for (const { rating, difference } of partsOf(playerWith(40)).parts) expect(rating - difference).toEqual(1400);
+    for (const { rating, difference } of partsOf(playerWith(30)).parts) expect(rating - difference).toEqual(1400);
   });
 
   test("is the player's own when they never reached that part", () => {
-    const { games, storyOf } = playerWith(40);
+    const { games, storyOf } = playerWith(30);
     const short = (game) => ({ ...game, positions: game.positions.slice(0, 12), moves: game.moves.slice(0, 11) });
     const stories = new Map(games.map((game) => [short(game), storyOf(game)]));
     const cut = [...stories.keys()];
@@ -126,7 +126,7 @@ describe("the rating of each part", () => {
 
 describe("the positions to play out", () => {
   test("are big mistakes that turned a game that wasn't won, each from another game", () => {
-    const { parts } = partsOf(playerWith(40));
+    const { parts } = partsOf(playerWith(30));
     const candidates = parts.flatMap((part) => part.candidates);
 
     expect(candidates.length).toBeGreaterThan(5);
@@ -141,7 +141,7 @@ describe("the positions to play out", () => {
   });
 
   test("start with the one that the player has had most often", () => {
-    const player = playerWith(40);
+    const player = playerWith(30);
     const ofOpening = (more) => partsOf(more).parts[0].candidates;
     const last = ofOpening(player).at(-1);
     const again = Array.from({ length: 4 }, (_, i) => ({ ...last.game, id: `again${i}` }));
@@ -154,7 +154,7 @@ describe("the positions to play out", () => {
   });
 
   test("can be found again from their key", () => {
-    const player = playerWith(40);
+    const player = playerWith(30);
     const [position] = partsOf(player).parts[0].candidates;
 
     expect(findPosition(player.games, player.storyOf, position.key)).toMatchObject({

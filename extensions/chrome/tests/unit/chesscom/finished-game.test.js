@@ -4,6 +4,8 @@ import { setBoard, THREE_MINUTES } from "../../e2e/chesscom-board.js";
 import { finishedGame, readChesscomClocks, toChesscomBoard, writeChesscomModal } from "../../finished-games.js";
 
 const game = finishedGame("heldUntil");
+const NOW = new Date(2026, 11, 28, 18, 30).getTime();
+const TODAY = "2026.12.28";
 const isOver = () => identifyFinishedGame(document) !== null;
 const read = () => readFinishedChesscomGame(document, { id: "123456789", game: identifyFinishedGame(document) });
 
@@ -21,7 +23,11 @@ function finish(finished = game, { modal = true, ...board } = {}) {
   if (modal) document.body.insertAdjacentHTML("beforeend", writeChesscomModal(finished));
 }
 
-afterEach(() => document.body.replaceChildren());
+beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: NOW }));
+afterEach(() => {
+  vi.useRealTimers();
+  document.body.replaceChildren();
+});
 
 test.each(["heldUntil", "theyMissedPiece", "closeLoss", "missedMate"])("reads a finished game (%s)", (kind) => {
   const { side, result, ending, ratings, timeControl, moves, clocks } = finishedGame(kind);
@@ -41,6 +47,7 @@ test.each(["heldUntil", "theyMissedPiece", "closeLoss", "missedMate"])("reads a 
     },
     moves: moves.split(" "),
     timeControl,
+    playedAt: NOW,
   });
   expect(times).toEqual(clocks.map((clock) => Math.round(clock * 10) / 10));
   expect(Math.abs(clocks.at(-2) - finalClock)).toBeLessThan(1);
@@ -70,6 +77,38 @@ describe("a daily game", () => {
 
     expect(finished).toMatchObject({ moves: ["e4"], finalClock: null, players: { you: { rating: null } } });
     expect(finished).not.toHaveProperty("clocks");
+  });
+});
+
+describe("when it ended", () => {
+  const endOf = (headers) => {
+    finish(game, { headers });
+    return read().playedAt;
+  };
+
+  test("is now for a game that was just played, which has no time yet, also just after midnight", () => {
+    expect(endOf({ Date: TODAY })).toEqual(NOW);
+
+    const afterMidnight = new Date(2026, 11, 29, 0, 0, 1).getTime();
+    vi.setSystemTime(afterMidnight);
+    expect(endOf({ Date: TODAY })).toEqual(afterMidnight);
+  });
+
+  test.each([
+    [{ Date: "2026.12.28", EndTime: "3:12:44 GMT+0000" }, "2026-12-28T03:12:44Z"],
+    [{ Date: "2015.06.29", EndTime: "20:11:08 GMT+0000" }, "2015-06-29T20:11:08Z"],
+  ])("comes from Chess.com's headers for a game that's opened again (%j)", (headers, expected) => {
+    expect(endOf(headers)).toEqual(Date.parse(expected));
+  });
+
+  test.each([
+    [{ Date: undefined }],
+    [{ Date: "2026.12.26" }],
+    [{ Date: "2026.12.28", EndTime: "03:12:44" }],
+    [{ Date: "2026.12.28", EndTime: "soon" }],
+    [{ Date: undefined, EndTime: "3:12:44 GMT+0000" }],
+  ])("isn't guessed when the headers don't say (%j)", (headers) => {
+    expect(endOf(headers)).toBeNull();
   });
 });
 

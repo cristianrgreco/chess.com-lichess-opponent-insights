@@ -22,6 +22,11 @@
   border-radius: calc(var(--pill-height) / 2);
 }
 
+.blank--button {
+  height: 36px;
+  border-radius: 6px;
+}
+
 .sweep {
   mask: linear-gradient(100deg, #000 38%, rgb(0 0 0 / 33%) 50%, #000 62%) 100% 0 / 300% 100%;
   animation: sweep 1.9s ease-in-out infinite;

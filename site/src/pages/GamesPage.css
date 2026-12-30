@@ -40,14 +40,30 @@
 }
 
 .games__group-heading {
+  position: relative;
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 12px;
+  gap: 10px 12px;
   margin-top: 10px;
 }
 
-.games__group-heading span {
+.games__group-heading > span {
+  margin-inline-end: auto;
   font-size: var(--font-size-detail);
+}
+
+.games__none {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 12px;
+}
+
+.games__none .hint__text {
+  top: calc(100% + 10px);
+  bottom: auto;
 }
 
 .games__list {

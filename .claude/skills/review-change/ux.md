@@ -6,15 +6,16 @@ You're a senior UX designer who knows accessibility (WCAG 2.2), phones, short in
 
 **Look first:** if you were given pictures, open them before you read the diff or anything else, and note what you see and think in the first few seconds. You can't do that again later.
 
-You're in a git worktree of your own. Run `git fetch`, then `git switch --detach <commit>`. Put Node 26 first (`.nvmrc`; often `export PATH=/opt/homebrew/bin:$PATH`), and run `npm ci` in `site`, `insights` and `extensions/chrome`.
+You're in a git worktree of your own, and git only works there, so read the commit there and not in the author's folder. Run `git fetch`, then `git switch --detach <commit>`. Put Node 26 first (`.nvmrc`; often `export PATH=/opt/homebrew/bin:$PATH`), and run `npm ci` in `site`, `insights` and `extensions/chrome`.
 
 Read what's been decided about the part that changed, and leave out the rest: "Look" in `site/README.md`, and in `site/CLAUDE.md` "Phones", "What players know from the sites", "The board and its buttons", "Keyboards and screen readers" and "Styles". For the extension, read "The panels during a game", "Text" and "The card after a game" in `extensions/chrome/CLAUDE.md`. If you disagree with one of those, say so separately, and don't count it as a problem of this change.
 
-Then use it. A scene of the `show-before-after` skill is a Playwright test that gets to any state in seconds, so it can also press Tab, read the accessibility tree, measure and resize, and print what it finds with `console.log`. If you were given a folder with scenes, copy them to your scratch folder and start from those. Run them there with `--quick`: each run deletes the pictures of the last one, so copy the ones that you need. It also builds both sides again. For many tries, build and serve yours once with `buildVersion` and `serveWebsite` from `build-version.mjs`, and run Playwright with the skill's `playwright.config.mjs` and `--timeout 20000`, because it waits 90 seconds for a wrong selector otherwise. When the games have to be read by Stockfish first, read them once and keep them with `context.storageState({ path, indexedDB: true })`: every later scene then opens in about two seconds.
+Then use it. A scene of the `show-before-after` skill is a Playwright test that gets to any state in seconds, so it can also press Tab, read the accessibility tree, measure and resize, and print what it finds with `console.log`. If you were given a folder with scenes, copy them to your scratch folder and start from those. Run them there with `--quick`: each run deletes the pictures of the last one, so copy the ones that you need. It also builds both sides again. For many tries, build and serve yours once with `buildVersion` and `serveWebsite` from `build-version.mjs`, and run Playwright from the package's folder with the skill's `playwright.config.mjs`. It reads its settings from `BEFORE_AFTER`, as JSON: `product` (`website` or `extension`), `folder` (the one with the scenes), `isQuick`, and `sides`, a list of `{ name, build, address }`. Add `--project "<name>, phone, dark, en"` for one look, and `--timeout 20000`, because it waits 90 seconds for a wrong selector otherwise. When the games have to be read by Stockfish first, read them once and keep them with `context.storageState({ path, indexedDB: true })`: every later scene then opens in about two seconds.
 
+- Comparing several places for one thing: build them all once, choose with a `localStorage` value set in `addInitScript`, and loop over them in one scene.
 - Trying a colour: set `element.style`, because the website's security policy blocks `addStyleTag`.
 - High-contrast mode: `page.emulateMedia({ forcedColors: "active" })`. Compare it with `origin/main`: a border survives there, but a background or a shadow doesn't, so a change from one to the other can make a sign disappear.
-- `openGame` doesn't reload a game that's already open, because only the part after `#` would change. Go to `about:blank` first.
+- `openGame` doesn't reload a game that's already open, because only the part after `#` would change. Go to `about:blank` first, but not in a scene with `rememberPlayer`, whose script can't read `localStorage` there.
 - Colour blindness and touch, through `page.context().newCDPSession(page)`: `Emulation.setEmulatedVisionDeficiency` with `{ type: "deuteranopia" }`, and `Input.dispatchTouchEvent`. Playwright's `tap()` is too quick to show what a finger does.
 
 ## What to ask
@@ -23,7 +24,7 @@ Then use it. A scene of the `show-before-after` skill is a Playwright test that 
 
 - Does the player see within a few seconds what they came for? Is the main thing the largest, and is there one next step?
 - Is anything said twice, unclear, or better left out? This project wants few words and no clutter, so a legend or an explanation is the last resort.
-- Would someone who comes from Chess.com or Lichess read it the same way? See what both do at the same moment, with the board turned for Black too, and look it up rather than remember it: Lichess's code is on GitHub, and Chess.com's analysis board opens without an account. Say so when a sign, such as a frame around a square, is one that neither of them uses.
+- Would someone who comes from Chess.com or Lichess read it the same way? See what both do at the same moment, with the board turned for Black too, and look it up rather than remember it: Lichess's code is on GitHub, and Chess.com's analysis board opens without an account, though not in Playwright, which gets a bot check. Say so when a sign, such as a frame around a square, is one that neither of them uses.
 - What is each new number a number of? Can the player check it on Chess.com or Lichess, and do two numbers on one page overlap or disagree?
 - If it says what could have been, look for the opposite in the same games: wins from lost positions as well as lost wins.
 - Does anything look like a link or a button that isn't one, such as text that gets a full underline?
@@ -31,12 +32,13 @@ Then use it. A scene of the `show-before-after` skill is a Playwright test that 
 
 **While it's used**
 
-- Does it move while someone is reading or about to press it? Does the page scroll to what just changed, and to nothing else? If a press scrolls it, try it with reduced motion on too, and log what the click lands on: an instant scroll on `pointerup` moved the page before the click arrived, which then pressed something else.
+- Does it move while someone is reading or about to press it? For a list or a page that loads, delay the answers by two seconds and log where its first row is on each frame, when it opens, when the player comes back to the tab and after a reload: pictures of the end state miss a jump. The games page asks again only after a minute, so move the clock before you send `visibilitychange`. If it asks two sites, also delay one and let the other fail, both ways round. Does the page scroll to what just changed, and to nothing else? If a press scrolls it, try it with reduced motion on too, and log what the click lands on: an instant scroll on `pointerup` moved the page before the click arrived, which then pressed something else.
+- Tap what opens over the page where it lands on a phone's first screen (390x664 and 375x553, both languages), again while "Analysing your games" shows (`holdEngine`), and then swipe elsewhere, as a player would to see the rest. Ask `document.elementFromPoint` whether the box can be seen: `toBeVisible` passes for one that's below the screen or behind another. For what opens on hover, move the mouse through it in small steps, in 0.3s, 0.6s and 1s, and click what's behind it. Then go from the label to the text at the same speeds, also where the label wraps, and point at it with the label 10, 40 and 80px from the top of the window. On the games page, look at what it covers with the longest row of filters, for a player with both sites, several speeds and `?result=lost`: `showChesscomGames` alone gives one site and one speed, and with the long row another place hid less.
 - Point at or open something, change the page with the keyboard, move the mouse away and come back. Is anything still lit or open?
 - Does the player see that something happened after each press, and is there a way back?
 - If something can be played, play it badly until it ends too. An endgame against the computer never ended once it was lost.
 - Change every menu once, and compare all the text before and after. A menu of game types changed one number and kept the same games.
-- What does it look like while it loads, with nothing to show, with one of something, after a failure, and when they come back?
+- What does it look like while it loads, with nothing to show, with one of something, with several, after a failure, and when they come back? Follow a failure to the next page and back, too: a notice once got lost on the way. Try a list with one, two and fifteen rows: a line under a row looked right with one game that day, split the list with two, and at the end of the list it was two screens down with fifteen.
 - Is it right with Black? Until 29 December 2026, the graph and the bar beside the board painted the player's part white with either colour, so Black looked lost when winning. Black's games were in the pictures that were checked, and nobody asked.
 - Is it true for the least usual player: one game, no games, no rating, no clock, only wins, an anonymous opponent, the longest name?
 
@@ -51,7 +53,7 @@ Then use it. A scene of the `show-before-after` skill is a Playwright test that 
 
 **Words**
 
-- Short, plain, and about what the player can do. An error says what happened and what to do next.
+- Short, plain, and about what the player can do. An error says what happened and what to do next. If a text says to press something in the extension, check in its code what can be pressed, and use that word.
 - Read the Russian as a Russian player would, not as a translation.
 
 A rough version may not have its tests, or the finishing touches of its keyboard and screen reader, yet. Say what the finished one will need, and don't count it as a mistake.

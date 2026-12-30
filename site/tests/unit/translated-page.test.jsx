@@ -71,6 +71,21 @@ test("adds the result to a game's row after a translator has replaced the page's
   expect(row.querySelector(".game-row__text > span")).toHaveTextContent(`Resigned ${opponent}`);
 });
 
+test("explains and closes a missing game after a translator has replaced the page's text", () => {
+  const players = [["chesscom", "somebody"]];
+  useLibrary.mockReturnValue({ ...LIBRARY, players, games: [recordedGame(ID)], mayBeMissingGames: true });
+  renderInEnglish(<GamesPage />);
+  const hint = screen.getByRole("button", { name: "Missing a game?" });
+  translatePage();
+
+  fireEvent.click(hint);
+  translatePage();
+  expect(hint.parentElement).toHaveTextContent("games can take half an hour");
+
+  fireEvent.click(hint);
+  expect(hint.parentElement).not.toHaveTextContent("games can take half an hour");
+});
+
 test("says that a waiting game is being analysed after a translator has replaced the page's text", () => {
   const game = recordedGame(ID);
   useLibrary.mockReturnValue({ ...LIBRARY, games: [game] });

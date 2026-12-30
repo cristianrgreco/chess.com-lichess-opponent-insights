@@ -30,15 +30,15 @@ We count `ref` in our logs once a day for each browser, with the visit and no ID
 
 Finished games of standard chess from the usual starting position, with at least 10 moves counting both sides. When a game can't be opened, the page says why:
 
-| The page says                         | Because                                                                                                                       |
-| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| This game isn’t over yet              | Lichess says that it's still being played, or it was imported without a result.                                               |
-| This kind of game isn’t supported     | It's a variant, it starts from another position, or it was aborted.                                                           |
-| Too short to learn from               | It has fewer than 10 moves, counting both sides.                                                                              |
-| Player or game not found              | Lichess has no game with that `id`, Chess.com has no player called `as`, or `as` is missing.                                  |
-| Chess.com hasn’t shared this game yet | It isn't among that player's games from the last six months they played in. A new game usually takes a few minutes to appear. |
-| Too many requests                     | Lichess or Chess.com asked that player's browser to slow down. It works again after a minute.                                 |
-| The site didn’t answer                | Lichess or Chess.com is down, or refuses the player's network.                                                                |
+| The page says                         | Because                                                                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| This game isn’t over yet              | Lichess says that it's still being played, or it was imported without a result.                                                 |
+| This kind of game isn’t supported     | It's a variant, it starts from another position, or it was aborted.                                                             |
+| Too short to learn from               | It has fewer than 10 moves, counting both sides.                                                                                |
+| Player or game not found              | Lichess has no game with that `id`, Chess.com has no player called `as`, or `as` is missing.                                    |
+| Chess.com hasn’t shared this game yet | It isn't among that player's games from the last six months they played in. A new game can take half an hour or more to appear. |
+| Too many requests                     | Lichess or Chess.com asked that player's browser to slow down. It works again after a minute.                                   |
+| The site didn’t answer                | Lichess or Chess.com is down, or refuses the player's network.                                                                  |
 
 ## Games from your own app
 
