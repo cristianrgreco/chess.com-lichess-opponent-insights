@@ -90,14 +90,22 @@ test.each([
   expect(text().classList.contains("hint__text--below")).toBe(isBelow);
 });
 
-test("stays below when the window changes size near its top", () => {
-  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function () {
-    return { top: this.classList.contains("hint__text--below") ? 30 : -1 };
-  });
+test("stays on its side when the page has scrolled, however often it's placed again", () => {
+  const box = vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: 10 });
   press(MOUSE);
+  box.mockReturnValue({ top: -40 });
   fireEvent(window, new Event("resize"));
+  rerender(page(true));
 
-  expect(text()).toHaveClass("hint__text--below");
+  expect(text()).not.toHaveClass("hint__text--below");
+});
+
+test("follows its label when the page around it changes", () => {
+  press(MOUSE);
+  vi.spyOn(label(), "offsetTop", "get").mockReturnValue(40);
+  rerender(page(true));
+
+  expect(text().style.getPropertyValue("--label-top")).toBe("40px");
 });
 
 test("copes with a mouse that moves on while the text is going away", () => {
