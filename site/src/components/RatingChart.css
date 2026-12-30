@@ -9,7 +9,7 @@
 
 .rating-chart__plot {
   position: relative;
-  height: 280px;
+  height: var(--plot-height, 280px);
   margin: 0 var(--gutter) 0 var(--values);
   touch-action: pan-y;
 }
@@ -145,6 +145,6 @@
   }
 
   .rating-chart__plot {
-    height: 220px;
+    height: var(--plot-height, 220px);
   }
 }

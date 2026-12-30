@@ -95,9 +95,10 @@ export function App() {
               <img src="/logo.png" alt="" width="32" height="32" />
               {t("name")}
             </Link>
-            {isPlayerKnown && path !== "/games" && (
+            {isPlayerKnown && (
               <nav>
-                <Link href={gamesAddress()}>{t("yourGames")}</Link>
+                {path !== "/games" && <Link href={gamesAddress()}>{t("yourGames")}</Link>}
+                {path !== "/rating" && <Link href="/rating">{t("rating")}</Link>}
               </nav>
             )}
           </header>

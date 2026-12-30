@@ -8,7 +8,7 @@ import "./Usernames.css";
 const SITES = ["chesscom", "lichess"];
 const CHANGE = "/?change=1";
 
-export function Usernames({ usernames, asking, ratings }) {
+export function Usernames({ usernames, asking }) {
   const { t } = useText();
   return (
     <div className="usernames">
@@ -17,7 +17,6 @@ export function Usernames({ usernames, asking, ratings }) {
           <span key={site} className="username">
             <Squares site={site} isAsking={asking.has(site)} />
             {siteName(site)} <b>{usernames[site]}</b>
-            {ratings.has(site) && <Rating rating={ratings.get(site)} />}
           </span>
         ) : (
           <Link key={site} className="username username--missing" href={CHANGE}>
@@ -30,16 +29,7 @@ export function Usernames({ usernames, asking, ratings }) {
   );
 }
 
-function Rating({ rating: { site, speed, games } }) {
-  const { t } = useText();
-  return (
-    <Link className="username__rating" href={`/rating?rating=${site}-${speed}`}>
-      {t("ratingNow", { speed: t(`speed_${speed}`), rating: games.at(-1).after })}
-    </Link>
-  );
-}
-
-function Squares({ site, isAsking }) {
+export function Squares({ site, isAsking = false }) {
   const [light, dark] = useBoardColours(site);
   const [isTurning, setIsTurning] = useState(isAsking);
   if (isAsking && !isTurning) setIsTurning(true);

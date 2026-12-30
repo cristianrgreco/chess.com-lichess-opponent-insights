@@ -11,9 +11,13 @@ async function readChesscom(username) {
   for (const archive of archives.toReversed()) {
     for (const json of (await readChesscomArchive(archive, 60_000)).toReversed()) {
       if (!json.rated || json.rules !== "chess") continue;
-      const you = json.white.username.toLowerCase() === username.toLowerCase() ? json.white : json.black;
+      const isWhite = json.white.username.toLowerCase() === username.toLowerCase();
+      const [you, opponent] = isWhite ? [json.white, json.black] : [json.black, json.white];
       (found[json.time_class] ??= []).push({
+        id: json.url.split("/").pop(),
         at: json.end_time * 1000,
+        result: you.result === "win" ? "won" : opponent.result === "win" ? "lost" : "drew",
+        them: opponent.rating,
         rating: you.rating,
         lostBy: ENDINGS[you.result] ?? null,
       });

@@ -11,7 +11,7 @@ import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, changesOf, choicesOf, FILTERS, readChosen, readPattern } from "@/library/filters.js";
 import { countPatterns, ENOUGH_LOST, FEWEST_LOST } from "@/library/patterns.js";
-import { currentRatings, findMilestone, pointsByPattern, ratingsIn } from "@/library/ratings.js";
+import { findMilestone, pointsByPattern, ratingsIn } from "@/library/ratings.js";
 import { useRatingHistory } from "@/library/rating-history.js";
 import { countDue, findPuzzles } from "@/library/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
@@ -44,7 +44,7 @@ export function GamesPage() {
     <div className="games">
       <div className="games__heading">
         <h1>{t("yourGames")}</h1>
-        <Usernames usernames={usernames} asking={asking} ratings={currentRatings(games)} />
+        <Usernames usernames={usernames} asking={asking} />
       </div>
       {asking.size > 0 && !isFirstTime && (
         <p className="visually-hidden" role="status">
@@ -104,12 +104,8 @@ function GameList({ library }) {
   const due = countDue(puzzles, readPractised());
   const canPractise = puzzles.length > 0;
   const history = useRatingHistory(library.players);
-  const milestones = new Map(
-    ratingsIn(games).flatMap(({ site, speed, games: rated }) => {
-      const found = history[site]?.[speed] && findMilestone(rated, history[site][speed].points);
-      return found ? [[found.game, found]] : [];
-    }),
-  );
+  const ratings = ratingsIn(games, history);
+  const milestones = new Map(ratings.map(findMilestone).flatMap((found) => (found?.game ? [[found.game, found]] : [])));
   const names = {
     site: siteName,
     result: (result) => t(`filter_${result}`),
@@ -136,7 +132,7 @@ function GameList({ library }) {
       {patterns.length > 0 && (
         <Patterns
           patterns={patterns}
-          points={pointsByPattern(games, storyOf)}
+          points={pointsByPattern(ratings, storyOf)}
           lost={lostStories.length}
           chosen={chosen.pattern}
           canPractise={canPractise}

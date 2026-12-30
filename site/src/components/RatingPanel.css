@@ -1,0 +1,61 @@
+.rating-panel {
+  --plot-height: 190px;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 14px 28px;
+  border-radius: 10px;
+  padding: 16px 18px 12px;
+  background: var(--card);
+  box-shadow: var(--edge);
+}
+
+.rating-panel__side,
+.rating-panel__away {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.rating-panel__away {
+  gap: 6px;
+}
+
+.rating-panel__side .choices__option,
+.rating-panel__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rating-key {
+  flex: none;
+  width: 24px;
+  border-top: 3px solid var(--ink);
+}
+
+.rating-key--held {
+  border-top: 2px dashed var(--text);
+}
+
+.rating-key--lichess {
+  border-top-color: var(--cursor);
+}
+
+.rating-key--dot {
+  width: 11px;
+  height: 11px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bad);
+}
+
+@media (width < 900px) {
+  .rating-panel {
+    --plot-height: 170px;
+
+    grid-template-columns: minmax(0, 1fr);
+    padding: 14px;
+  }
+}
