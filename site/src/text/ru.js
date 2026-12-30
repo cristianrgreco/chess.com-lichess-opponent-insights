@@ -272,7 +272,7 @@ export default {
     lossEndingsFrom_one: "{count} поражение за 3 месяца",
     lossEndingsFrom_few: "{count} поражения за 3 месяца",
     lossEndingsFrom_many: "{count} поражений за 3 месяца",
-    lossEndings_others: "{speed}, у других {usual}%",
+    lossEndings_others: "Обычно {usual}%",
     loss_time: "Время",
     loss_checkmate: "Мат",
     loss_resignation: "Сдача",
