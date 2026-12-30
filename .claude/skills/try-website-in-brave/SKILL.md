@@ -29,6 +29,6 @@ After another change, stop your background task, which quits that Brave, and run
 
 - **Analysed games are saved in the browser.** After a change in `insights/`, a game that was already opened shows its old result until `ANALYSIS_VERSION` in `site/src/storage/saved.js` goes up. Use `--first-visit`, or a game that they haven't opened yet.
 - The two versions keep separate data, because their addresses differ. The user enters their name once in each.
-- It asks the real Chess.com and Lichess for games, so any public username works.
+- It asks the real Chess.com and Lichess for games, so any public username works. Only a person's browser gets them: in a headless one, or with `curl`, Lichess answers 404 for every player's games (`NoCrawlers` in its code), and Chess.com's answer has no CORS header. That's neither an outage nor our bug, and not something to get around. So a journey on a real account needs the user, or recorded games.
 - To try the extension's card with this website, start this first, and then build the extension with its address: `VITE_SITE_URL=http://this-branch.localhost:5190 npm run try:brave` in `extensions/chrome`, as `try-extension-in-brave` describes. Use the address that this printed, because the port is another one when 5190 is taken.
 - The kept profile is `~/.chess-analytics-brave/website-profile`. Don't read it, copy it or delete it without asking.

@@ -43,13 +43,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("sends a player without a username from the list of games to the home page", () => {
-  open("/games?result=lost");
+test.each(["/games?result=lost", "/practice", "/replay"])(
+  "sends a player without a username from %s to the form",
+  (page) => {
+    open(page);
 
-  expect(address()).toEqual("/");
-  expect(screen.getByLabelText("Chess.com username")).toBeVisible();
-  expect(countUse.mock.calls).toEqual([["openHome"]]);
-});
+    expect(address()).toEqual("/");
+    expect(screen.getByLabelText("Chess.com username")).toBeVisible();
+    expect(countUse.mock.calls).toEqual([["openHome"]]);
+  },
+);
 
 const giveUsername = () => {
   fireEvent.change(screen.getByLabelText("Chess.com username"), { target: { value: "somebody" } });

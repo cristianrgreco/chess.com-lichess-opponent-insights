@@ -24,6 +24,7 @@ import { createText, detectLanguage, isLanguage, LANGUAGES, otherLanguages } fro
 import "./App.css";
 
 const GAME_PATH = /^\/(chesscom|lichess)\/([\w-]+)\/?$/;
+const PAGES_ABOUT_YOUR_GAMES = ["/games", "/practice", "/replay"];
 const PAGES = {
   "/": { Page: HomePage, use: "openHome" },
   "/games": { Page: GamesPage, use: "openList" },
@@ -44,8 +45,8 @@ export function App() {
   const location = useLocation();
   const { hash } = location;
   const address = location.path.replace(/(?<=.)\/$/, "");
-  const isListWithoutPlayer = address === "/games" && !isPlayerKnown;
-  const path = isListWithoutPlayer ? "/" : address;
+  const needsPlayer = PAGES_ABOUT_YOUR_GAMES.includes(address) && !isPlayerKnown;
+  const path = needsPlayer ? "/" : address;
   const boards = useBoards({ path, hash });
   const [chosen, setChosen] = useState(readLanguage);
   const code = isLanguage(chosen) ? chosen : detectLanguage();
@@ -61,8 +62,8 @@ export function App() {
   }, [path]);
 
   useLayoutEffect(() => {
-    if (isListWithoutPlayer) redirect("/");
-  }, [isListWithoutPlayer]);
+    if (needsPlayer) redirect("/");
+  }, [needsPlayer]);
 
   useEffect(() => {
     if (path === "/") {
