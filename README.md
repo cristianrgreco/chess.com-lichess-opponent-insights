@@ -13,8 +13,10 @@ A Chrome extension that shows how your opponent plays when a game starts, and a 
 
 [![Version in the Chrome Web Store](https://img.shields.io/chrome-web-store/v/ldopalelffalhfdpfnljnepkglbocdgg?label=version&color=81b64c)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/releases)
 [![Users in the Chrome Web Store](https://img.shields.io/chrome-web-store/users/ldopalelffalhfdpfnljnepkglbocdgg?label=users&color=81b64c)](https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg)
+[![Rating in the Chrome Web Store](https://img.shields.io/chrome-web-store/stars/ldopalelffalhfdpfnljnepkglbocdgg?label=rating&color=81b64c)](https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg)<br>
 [![Chrome extension workflow](https://img.shields.io/github/actions/workflow/status/cristianrgreco/chess.com-lichess-opponent-insights/chrome-extension.yml?branch=main&label=extension)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/actions/workflows/chrome-extension.yml)
 [![API workflow](https://img.shields.io/github/actions/workflow/status/cristianrgreco/chess.com-lichess-opponent-insights/api.yml?branch=main&label=API)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/actions/workflows/api.yml)
+[![Website workflow](https://img.shields.io/github/actions/workflow/status/cristianrgreco/chess.com-lichess-opponent-insights/website.yml?branch=main&label=website)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/actions/workflows/website.yml)
 [![Daily live tests](https://img.shields.io/github/actions/workflow/status/cristianrgreco/chess.com-lichess-opponent-insights/live.yml?branch=main&label=daily%20live%20tests)](https://github.com/cristianrgreco/chess.com-lichess-opponent-insights/actions/workflows/live.yml)
 
 [The extension](#the-extension) · [The website](#the-website) · [Getting started](#getting-started) · [Privacy and fair play](#privacy-and-fair-play) · [How it works](#how-it-works) · [Development](#development)
