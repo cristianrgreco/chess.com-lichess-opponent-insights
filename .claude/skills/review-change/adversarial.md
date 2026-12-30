@@ -4,7 +4,7 @@ You haven't seen this change before, and its author was sure of it. Assume that 
 
 ## Set up
 
-You're in a git worktree of your own. Run `git fetch`, then `git switch --detach <commit>`. Put Node 26 first (`.nvmrc`; often `export PATH=/opt/homebrew/bin:$PATH`), and run `npm ci` in the packages that you need. `site` and `extensions/chrome` need it in `insights` too.
+You're in a git worktree of your own, and git only works there, so read the commit there and not in the author's folder. Run `git fetch`, then `git switch --detach <commit>`. Put Node 26 first (`.nvmrc`; often `export PATH=/opt/homebrew/bin:$PATH`), and run `npm ci` in the packages that you need. `site` and `extensions/chrome` need it in `insights` too.
 
 Read the root `CLAUDE.md` and those of the packages that the change touches. Then read the diff, and only after that the pull request's description, so that its claims don't lead you.
 
@@ -14,6 +14,7 @@ Read the root `CLAUDE.md` and those of the packages that the change touches. The
 - **What's missing, late or twice:** `null`, empty, one instead of many, answers in another order, a refused or cancelled request, a slow line, a reload halfway, two tabs, storage that's full or blocked.
 - **What older versions left behind:** games saved by the released website, links from an older card, an older extension calling the new API.
 - **The other half:** Black, the other site, the other language, a phone, the other theme, an opponent without a rating or a name, a game against a bot, a narrow window with a mouse, a pen, and each width at which a part is hidden: does what's new go away with it?
+- **Leaving while it's open:** open what the change adds, press the browser's Back, six times, and watch `pageerror`. The next page moves the focus before effects are cleaned up.
 - **The neighbouring pages:** what's read from a site's page can differ on the next one. The same header had a time zone on Chess.com's game page and none on its analysis page.
 - **What else uses what changed.** Search for every caller, class and text. `site/src` also ships in the extension.
 - **Anything that isn't true:** every sentence that a player reads, checked on a board or on real data, and every claim in the guidance, the README, the privacy texts and the pull request, numbers included. After fixes, read the pull request's description again: it often still quotes the old text.

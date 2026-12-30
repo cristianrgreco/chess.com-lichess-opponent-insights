@@ -138,7 +138,7 @@ export default {
     noGames: "No finished games found.",
     missingGame: "Missing a game?",
     missingGameWhy:
-      "Chess.com can take half an hour or more to share a new game. If our extension shows a card for it there, press its button to open it now.",
+      "New Chess.com games can take half an hour or more to show up here. Our Chrome extension can open them at once: press the button it shows after a game.",
     compared_better: "You played better than usual",
     compared_worse: "You played worse than usual",
     compared_same: "A typical game for you",

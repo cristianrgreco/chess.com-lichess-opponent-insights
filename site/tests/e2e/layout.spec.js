@@ -85,23 +85,47 @@ for (const { lang, locale, looked } of [
       });
     }
 
-    test("explains missing games within the screen, where the mouse can reach the text", async ({ page }) => {
-      await showGamesOnPhone(page);
+    test("shows the whole answer to a missing game on a phone, also while games are read", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await holdEngine(page);
+      await rememberPlayer(page);
+      await showChesscomGames(page, READ);
       const { t } = createText(lang);
-      const label = page.getByRole("button", { name: t("missingGame") });
-      const text = page.getByText(t("missingGameWhy"));
-      for (const width of [320, 390, 1280]) {
-        await page.setViewportSize({ width, height: 800 });
-        await label.hover();
-        await expect(text).toBeVisible();
-        const { x: left, width: wide } = await text.boundingBox();
-        expect([left >= 0, left + wide <= width], `at ${width}`).toEqual([true, true]);
+      const answer = page.getByText(t("missingGameWhy"));
+      const isSeen = (box) => {
+        const { left, right, top, bottom } = box.getBoundingClientRect();
+        const middle = (left + right) / 2;
+        const isWithin = left >= 0 && right <= window.innerWidth && top >= 0 && bottom <= window.innerHeight;
+        return isWithin && [top + 3, bottom - 3].every((y) => document.elementFromPoint(middle, y) === box);
+      };
 
-        await text.hover();
-        await expect(text).toBeVisible();
-        await page.mouse.move(0, 0);
-        await expect(text).toHaveCount(0);
+      for (const [width, height] of [
+        [320, 568],
+        [375, 553],
+        [390, 664],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.goto("/games");
+        await expect(status(page)).toBeVisible();
+        await page.getByRole("button", { name: t("missingGame") }).evaluate((label) => label.click());
+        expect(await answer.evaluate(isSeen), `at ${width}`).toBe(true);
       }
+    });
+
+    test("keeps the answer to a missing game open while the mouse goes from the question to it", async ({ page }) => {
+      await rememberPlayer(page);
+      await showChesscomGames(page, READ);
+      const { t } = createText(lang);
+      const answer = page.getByText(t("missingGameWhy"));
+      await page.goto("/games");
+
+      await page.getByRole("button", { name: t("missingGame") }).hover();
+      await expect(answer).toBeVisible();
+      const { x, y } = await answer.boundingBox();
+      await page.mouse.move(x + 100, y + 40, { steps: 20 });
+      await expect(answer).toBeVisible();
+      await page.mouse.move(0, 0);
+      await expect(answer).toHaveCount(0);
     });
 
     test("shows every headline whole in the list of games on a phone", async ({ page }) => {

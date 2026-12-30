@@ -1,26 +1,30 @@
+.hint {
+  font-size: var(--font-size-detail);
+  white-space: nowrap;
+}
+
 .hint__label {
   margin-block: -10px;
   border: 0;
   padding: 10px 0;
   background: none;
-  font-size: var(--font-size-detail);
-  white-space: nowrap;
   text-decoration: underline dotted;
-  text-decoration-color: var(--mute);
+  text-decoration-color: var(--faint);
   text-underline-offset: 3px;
   cursor: help;
 }
 
 .hint__text {
   position: absolute;
-  z-index: 10;
+  z-index: 21;
   top: calc(100% + 6px);
   right: 0;
+  scroll-margin-bottom: 16px;
   max-width: min(400px, 100%);
   border: 1px solid var(--mute);
   border-radius: 8px;
   padding: 12px 14px;
   background: var(--card);
   box-shadow: 0 14px 36px rgb(0 0 0 / 30%);
-  font-size: var(--font-size-detail);
+  white-space: normal;
 }

@@ -53,8 +53,16 @@
   font-size: var(--font-size-detail);
 }
 
-.games__group-heading > p {
-  margin-inline-end: auto;
+.games__none {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+}
+
+.games__none .hint__text {
+  right: auto;
+  left: 0;
 }
 
 .games__list {

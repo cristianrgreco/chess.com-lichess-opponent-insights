@@ -69,9 +69,9 @@ export function GamesPage() {
           )}
         </div>
       ))}
-      {isFirstTime && <GamesOutline />}
+      {isFirstTime && <GamesOutline mayBeMissing={Boolean(usernames.chesscom)} />}
       {players.length > 0 && !isChecking && games.length === 0 && problems.length === 0 && (
-        <div className="games__group-heading">
+        <div className="games__none">
           <p>{t("noGames")}</p>
           {mayBeMissingGames && <MissingGames />}
         </div>

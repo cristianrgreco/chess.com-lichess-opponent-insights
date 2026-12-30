@@ -226,13 +226,18 @@ describe("a player's missing games", () => {
     const heading = screen.getByRole("heading", { level: 2, name });
     expect(hints()).toEqual([within(heading.parentElement).getByRole("button")]);
     fireEvent.click(hints()[0]);
-    expect(screen.getByText(/^Chess\.com can take half an hour or more to share a new game\./)).toBeVisible();
+    expect(screen.getByText(/^New Chess\.com games can take half an hour or more/)).toBeVisible();
   });
 
   test("are explained when there are no games at all", () => {
     show(library);
 
     expect(within(screen.getByText("No finished games found.").parentElement).getByRole("button")).toBe(hints()[0]);
+
+    cleanup();
+    show({ players: [["lichess", "somebody"]] });
+    expect(screen.getByText("No finished games found.")).toBeVisible();
+    expect(hints()).toEqual([]);
   });
 
   test("aren't mentioned among Lichess games only, or when none can be missing", () => {

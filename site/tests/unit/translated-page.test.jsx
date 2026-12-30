@@ -80,10 +80,10 @@ test("explains and closes a missing game after a translator has replaced the pag
 
   fireEvent.click(hint);
   translatePage();
-  expect(hint.parentElement).toHaveTextContent("Chess.com can take half an hour");
+  expect(hint.parentElement).toHaveTextContent("games can take half an hour");
 
   fireEvent.click(hint);
-  expect(hint.parentElement).not.toHaveTextContent("Chess.com can take half an hour");
+  expect(hint.parentElement).not.toHaveTextContent("games can take half an hour");
 });
 
 test("says that a waiting game is being analysed after a translator has replaced the page's text", () => {
