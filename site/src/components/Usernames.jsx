@@ -8,7 +8,7 @@ import "./Usernames.css";
 const SITES = ["chesscom", "lichess"];
 const CHANGE = "/?change=1";
 
-export function Usernames({ usernames, asking }) {
+export function Usernames({ usernames, asking, ratings }) {
   const { t } = useText();
   return (
     <div className="usernames">
@@ -17,6 +17,7 @@ export function Usernames({ usernames, asking }) {
           <span key={site} className="username">
             <Squares site={site} isAsking={asking.has(site)} />
             {siteName(site)} <b>{usernames[site]}</b>
+            {ratings.has(site) && <Rating rating={ratings.get(site)} />}
           </span>
         ) : (
           <Link key={site} className="username username--missing" href={CHANGE}>
@@ -26,6 +27,15 @@ export function Usernames({ usernames, asking }) {
       )}
       <Link href={CHANGE}>{t("changePlayers")}</Link>
     </div>
+  );
+}
+
+function Rating({ rating: { site, speed, games } }) {
+  const { t } = useText();
+  return (
+    <Link className="username__rating" href={`/rating?rating=${site}-${speed}`}>
+      {t("ratingNow", { speed: t(`speed_${speed}`), rating: games.at(-1).after })}
+    </Link>
   );
 }
 

@@ -35,6 +35,18 @@
   white-space: nowrap;
 }
 
+.username__rating {
+  position: relative;
+  margin-left: 5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.username__rating::before {
+  position: absolute;
+  inset: -10px 0;
+  content: "";
+}
+
 .username__squares {
   flex: none;
   width: 16px;

@@ -125,22 +125,6 @@
   overflow: hidden;
 }
 
-.pattern__bar:has(+ .pattern__points) {
-  grid-column: 1;
-  align-self: center;
-}
-
-.pattern[aria-pressed="true"] .pattern__points {
-  grid-column: 2 / -1;
-}
-
-.pattern__points {
-  color: var(--ink);
-  font-size: var(--font-size-detail);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
 .pattern__bar span {
   display: block;
   height: 100%;

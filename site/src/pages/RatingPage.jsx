@@ -12,7 +12,8 @@ import {
   ratingIfHeld,
   ratingsIn,
   roundedChange,
-  wasWinning,
+  gotAway,
+  wasSaved,
 } from "@/library/ratings.js";
 import { useRatingHistory } from "@/library/rating-history.js";
 import { describeDecision, describeOpponent, describeResult, siteName } from "@/text/describe.js";
@@ -23,6 +24,7 @@ import "./RatingPage.css";
 const MONTHS_MS = 91 * 24 * 60 * 60_000;
 const MOST_DATES = 4;
 const FEWEST_LOSSES = 30;
+const STANDS_OUT = 10;
 const LOSS_ENDINGS = ["time", "checkmate", "resignation"];
 const USUAL_LOSSES = {
   bullet: { time: 47, checkmate: 34, resignation: 14 },
@@ -57,52 +59,37 @@ export function RatingPage() {
   if (ratings.length === 0) return <h1>{t("rating")}</h1>;
 
   const nameOf = ({ site, speed }) => `${site}-${speed}`;
-  const chosen = query.get("rating") ?? nameOf(ratings[0]);
-  const isBoth = chosen.startsWith("both-");
-  const speed = chosen.split("-")[1];
-  const rating = ratings.find((item) => nameOf(item) === chosen) ?? ratings[0];
-  const isMonths = isBoth || query.get("range") === "months";
-  const shared = ratings.filter((item) => ratings.some((other) => other.speed === item.speed && other !== item));
-  const speeds = [...new Set(shared.map((item) => item.speed))];
-  const points = history[rating.site]?.[rating.speed];
+  const rating = ratings.find((item) => nameOf(item) === query.get("rating")) ?? ratings[0];
+  const known = history[rating.site]?.[rating.speed];
+  const names = ratings.map((item) => ({
+    value: nameOf(item),
+    name: t("ratingOf", { speed: t(`speed_${item.speed}`), site: siteName(item.site) }),
+  }));
 
   return (
     <div className="rating">
       <div className="rating__heading">
         <h1>{t("rating")}</h1>
-        <div className="rating__choices">
-          <Menu label={t("ratingWhich")} value={chosen} onChoose={(value) => replaceQuery({ rating: value })}>
-            {ratings.map((item) => (
-              <option key={item.key} value={nameOf(item)}>
-                {t("ratingOf", { speed: t(`speed_${item.speed}`), site: siteName(item.site) })}
-              </option>
-            ))}
-            {speeds.map((both) => (
-              <option key={both} value={`both-${both}`}>
-                {t("bothSites", { speed: t(`speed_${both}`) })}
-              </option>
-            ))}
-          </Menu>
+        {names.length > 1 ? (
           <Menu
-            label={t("ratingRange")}
-            value={isMonths ? "months" : "games"}
-            onChoose={(value) => replaceQuery({ range: value === "months" && value })}
-          >
-            {!isBoth && <option value="games">{t("range_games", { count: rating.games.length })}</option>}
-            <option value="months">{t("range_months")}</option>
-          </Menu>
-        </div>
+            label={t("ratingWhich")}
+            value={nameOf(rating)}
+            options={names}
+            onChoose={(value) => replaceQuery({ rating: value })}
+          />
+        ) : (
+          <p>{names[0].name}</p>
+        )}
       </div>
-      {isBoth && <BothSites history={history} speed={speed} />}
-      {!isBoth && isMonths && points && <Months rating={rating} history={points} />}
-      {!isBoth && !isMonths && <LastGames rating={rating} storyOf={storyOf} history={points} />}
-      {!isBoth && <Held games={rating.games} storyOf={storyOf} />}
-      {!isBoth && points && <LossEndings speed={rating.speed} points={points.points} />}
+      <Graph rating={rating} known={known} storyOf={storyOf} />
+      <Held games={rating.games} storyOf={storyOf} />
+      {known && <LossEndings speed={rating.speed} points={known.points} />}
+      <BothSites history={history} speed={rating.speed} />
     </div>
   );
 }
 
-const Menu = ({ label, value, onChoose, children }) => (
+const Menu = ({ label, value, options, onChoose }) => (
   <span className="choices">
     <span className="choices__select">
       <select
@@ -111,11 +98,37 @@ const Menu = ({ label, value, onChoose, children }) => (
         value={value}
         onChange={(event) => onChoose(event.target.value)}
       >
-        {children}
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.name}
+          </option>
+        ))}
       </select>
     </span>
   </span>
 );
+
+function Graph({ rating, known, storyOf }) {
+  const { t } = useText();
+  const { query } = useLocation();
+  const isMonths = query.get("range") === "months" && known;
+  const View = isMonths ? Months : LastGames;
+  return (
+    <section className="rating__main">
+      <View rating={rating} known={known} storyOf={storyOf} isShaded={query.has("swing")}>
+        <Menu
+          label={t("ratingRange")}
+          value={isMonths ? "months" : "games"}
+          options={[
+            { value: "games", name: t("range_games", { count: rating.games.length }) },
+            { value: "months", name: t("range_months") },
+          ]}
+          onChoose={(value) => replaceQuery({ range: value === "months" && value })}
+        />
+      </View>
+    </section>
+  );
+}
 
 function useDates() {
   const { code } = useText();
@@ -124,15 +137,16 @@ function useDates() {
 }
 
 function pickDates(times, most, write) {
-  const count = Math.min(most, times.length);
-  const named = Array.from({ length: count }, (_, i) => {
-    const index = Math.round((i / count) * (times.length - 1));
-    return { x: index / (times.length - 1), name: write(times[index]) };
-  });
-  return named.filter(({ name }, i) => i === 0 || name !== named[i - 1].name);
+  const names = times.map(write);
+  const starts = names.flatMap((name, i) => (i === 0 || name !== names[i - 1] ? [i] : []));
+  const spaced = starts.reduce((kept, i) => {
+    const isApart = kept.length === 0 || i - kept.at(-1) >= times.length / (most + 0.5);
+    return isApart && i < times.length * 0.9 ? [...kept, i] : kept;
+  }, []);
+  return spaced.map((i) => ({ x: i / (times.length - 1), name: names[i] }));
 }
 
-function LastGames({ rating: { site, games }, storyOf, history }) {
+function LastGames({ rating: { site, games }, known, storyOf, isShaded, children }) {
   const text = useText();
   const { t, tCount } = text;
   const write = useDates();
@@ -140,39 +154,34 @@ function LastGames({ rating: { site, games }, storyOf, history }) {
   const start = games[0].before;
   const now = games.at(-1).after;
   const change = now - start;
-  const held = ratingIfHeld(games, storyOf);
-  const isAnyHeld = games.some(({ game }) => wasWinning(game, storyOf(game)));
+  const isAnyHeld = games.some(({ game }) => gotAway(storyOf(game)));
   const at = (i) => i / count;
   const yours = [{ x: 0, y: start }, ...games.map(({ after }, i) => ({ x: at(i + 1), y: after }))];
-  const ifHeld = [{ x: 0, y: start }, ...held.map((y, i) => ({ x: at(i + 1), y }))];
+  const ifHeld = [{ x: 0, y: start }, ...ratingIfHeld(games, storyOf).map((y, i) => ({ x: at(i + 1), y }))];
   const band = yours.map(({ x }, i) => ({
     x,
     low: start - normalChange(site, i),
     high: start + normalChange(site, i),
   }));
-  const dots = games.flatMap(({ game, after }, i) =>
-    wasWinning(game, storyOf(game)) ? [{ x: at(i + 1), y: after }] : [],
-  );
-  const normal = roundedChange(site, count);
-  const milestone = history && findMilestone(games, history.points);
+  const dots = games.flatMap(({ game, after }, i) => (gotAway(storyOf(game)) ? [{ x: at(i + 1), y: after }] : []));
+  const milestone = known && findMilestone(games, known.points);
+  const isDip = change < 0 && -change <= normalChange(site, count);
   const describe = (i) => {
     if (i === 0) return `${start}`;
     const { game, after } = games[i - 1];
-    return `${after}, ${lowerFirst(describeResult(text, game))} ${describeOpponent(text, game)}, ${write(game.playedAt, "short")}`;
+    const opponent = `${lowerFirst(describeResult(text, game))} ${describeOpponent(text, game)}`;
+    return `${after}, ${opponent}, ${write(game.playedAt, "short")}`;
   };
 
   return (
-    <section className="rating__main">
-      <Now rating={now} change={tCount("ratingChange", count, { change: signed(change) })}>
-        <p>{t(Math.abs(change) <= normalChange(site, count) ? "ratingNormal" : "ratingUnusual", { count, normal })}</p>
-        <p>
-          {milestone && <b>{describeMilestone(text, milestone, write)}. </b>}
-          {history?.best && <Best best={history.best} />}
-        </p>
+    <>
+      <Now rating={now} change={tCount("ratingChange", count, { change: signed(change) })} menu={children}>
+        {isDip && <p>{tCount("ratingDip", count, { normal: roundedChange(site, count) })}</p>}
+        <Records milestone={milestone?.game === games.at(-1).game ? milestone : null} best={known?.best} />
       </Now>
       <RatingChart
         lines={[{ name: "yours", points: yours }, ...(isAnyHeld ? [{ name: "held", points: ifHeld }] : [])]}
-        band={band}
+        band={isShaded ? band : null}
         dots={dots}
         dates={pickDates([games[0].game.playedAt, ...games.map(({ game }) => game.playedAt)], MOST_DATES, (time) =>
           write(time, "short"),
@@ -180,30 +189,37 @@ function LastGames({ rating: { site, games }, storyOf, history }) {
         label={t("ratingChart")}
         describe={describe}
       />
-      <ul className="rating__legend">
-        <Key name="yours" />
-        {isAnyHeld && <Key name="held" />}
-        {isAnyHeld && <Key name="dot" />}
-        <Key name="normal" />
-      </ul>
-    </section>
+      {isAnyHeld && (
+        <ul className="rating__legend">
+          <Key name="dot" />
+          <Key name="held" />
+          {isShaded && <Key name="normal" />}
+        </ul>
+      )}
+    </>
   );
 }
 
-export const describeMilestone = ({ t }, { since }, write) =>
-  since ? t("milestone", { date: write(since) }) : t("milestoneBest");
-
-function Best({ best }) {
+function Records({ milestone, best }) {
   const { t } = useText();
   const write = useDates();
-  return t("ratingBest", { rating: best.rating, date: write(best.at, "long", "numeric") });
+  if (!milestone && !best) return null;
+  const since = milestone?.since;
+  return (
+    <p>
+      {milestone && <b>{since ? t("milestone", { date: write(since) }) : t("milestoneBest")}. </b>}
+      {best &&
+        t("ratingBest", { rating: best.rating, date: write(best.at, "long", "numeric") }).replace(/ г\.\.$/, " г.")}
+    </p>
+  );
 }
 
-const Now = ({ rating, change, children }) => (
+const Now = ({ rating, change, menu, children }) => (
   <div className="rating__now">
     <p className="rating__number">
       <b>{rating}</b> <span>{change}</span>
     </p>
+    {menu}
     <div className="rating__facts">{children}</div>
   </div>
 );
@@ -241,9 +257,8 @@ function monthsBetween(from, until, write) {
   }
 }
 
-function Months({ rating: { games }, history: { points, best } }) {
-  const text = useText();
-  const { t } = text;
+function Months({ rating: { games }, known: { points, best }, children }) {
+  const { t } = useText();
   const write = useDates();
   const shown = inRange(points);
   const [from, until] = [shown[0].at, shown.at(-1).at];
@@ -252,12 +267,9 @@ function Months({ rating: { games }, history: { points, best } }) {
   const milestone = findMilestone(games, points);
 
   return (
-    <section className="rating__main">
-      <Now rating={now} change={t("ratingChangeMonths", { change: signed(now - shown[0].rating) })}>
-        <p>
-          {milestone && <b>{describeMilestone(text, milestone, write)}. </b>}
-          {best && <Best best={best} />}
-        </p>
+    <>
+      <Now rating={now} change={t("ratingChangeMonths", { change: signed(now - shown[0].rating) })} menu={children}>
+        <Records milestone={milestone?.game === games.at(-1).game ? milestone : null} best={best} />
       </Now>
       <RatingChart
         lines={[{ name: "yours", points: line }]}
@@ -265,16 +277,18 @@ function Months({ rating: { games }, history: { points, best } }) {
         label={t("ratingChart")}
         describe={(i) => `${line[i].y}, ${write(line[i].at)}`}
       />
-    </section>
+    </>
   );
 }
 
 function BothSites({ history, speed }) {
   const { t } = useText();
   const write = useDates();
-  const sites = ["chesscom", "lichess"].filter((site) => history[site]?.[speed]);
-  if (sites.length < 2) return null;
-  const found = sites.map((site) => ({ site, points: history[site][speed].points }));
+  const found = ["chesscom", "lichess"].flatMap((site) => {
+    const points = history[site]?.[speed]?.points;
+    return points ? [{ site, points }] : [];
+  });
+  if (found.length < 2) return null;
   const until = Math.max(...found.map(({ points }) => points.at(-1).at));
   const from = until - MONTHS_MS;
   const lines = found.map(({ site, points }) => {
@@ -283,27 +297,34 @@ function BothSites({ history, speed }) {
     return {
       name: site,
       now: shown.at(-1).rating,
-      change: shown.at(-1).rating - start,
       points: dailyLine(shown, from, until, (rating) => rating - start),
     };
   });
 
   return (
-    <section className="rating__main">
-      <div className="rating__sites">
-        {lines.map(({ name, now, change }) => (
-          <div key={name}>
-            <p className="rating__site">
-              <span className={`rating__key rating__key--${name}`} aria-hidden="true" /> <span>{siteName(name)}</span>
-            </p>
-            <p className="rating__number">
-              <b>{now}</b> <span>{t("ratingChangeMonths", { change: signed(change) })}</span>
-            </p>
-          </div>
-        ))}
+    <section className="rating__section">
+      <h2>
+        <span>{t("bothSites", { speed: t(`speed_${speed}`) })}</span>{" "}
+        <small>{t("ratingSince", { date: write(from) })}</small>
+      </h2>
+      <div className="rating__main">
+        <ul className="rating__sites">
+          {lines.map(({ name, now }) => (
+            <li key={name}>
+              <span className={`rating__key rating__key--${name}`} aria-hidden="true" /> <span>{siteName(name)}</span>{" "}
+              <b>{now}</b>
+            </li>
+          ))}
+        </ul>
+        <RatingChart
+          lines={lines}
+          dates={monthsBetween(from, until, write)}
+          label={t("bothSites", { speed: t(`speed_${speed}`) })}
+          describe={(i) => `${signed(lines[0].points[i].y)}, ${write(lines[0].points[i].at)}`}
+          isChange
+        />
+        {speed === "blitz" && <p>{t("ratingMatch", { rating: lines[0].now, other: matchOnLichess(lines[0].now) })}</p>}
       </div>
-      <RatingChart lines={lines} dates={monthsBetween(from, until, write)} label={t("ratingChart")} isChange />
-      <p>{t("ratingMatch", { rating: lines[0].now, other: matchOnLichess(lines[0].now) })}</p>
     </section>
   );
 }
@@ -314,15 +335,16 @@ function Held({ games, storyOf }) {
   const write = useDates();
   const held = findHeld(games, storyOf).toReversed();
   if (held.length === 0) return null;
-  const total = sum(held.map(({ points }) => points));
+  const points = sum(held.map((item) => item.points));
+  const saved = games.filter(({ game }) => wasSaved(storyOf(game))).length;
 
   return (
     <section className="rating__section">
       <h2>
-        <span>{t("held")}</span> <small>{tCount("heldFrom", games.length, { held: held.length, points: total })}</small>
+        <span>{t("held")}</span> <small>{tCount("heldFrom", games.length, { held: held.length, points })}</small>
       </h2>
       <ul>
-        {held.map(({ game, points }) => (
+        {held.map(({ game }) => (
           <li key={keyOf(game)}>
             <GameRow game={game} story={storyOf(game)}>
               <span className="game-row__why">{describeDecision(text, game, storyOf(game)).sentences[0]}</span>
@@ -330,13 +352,13 @@ function Held({ games, storyOf }) {
                 <ChancesLine chances={storyOf(game).chances} plies={game.moves.length} />
               </span>
               <span className="game-row__details">
-                <b>{tCount("patternPoints", points)}</b>
-                <small>{write(game.playedAt, "short")}</small>
+                <span>{write(game.playedAt, "short")}</span>
               </span>
             </GameRow>
           </li>
         ))}
       </ul>
+      {saved > 0 && <p>{tCount("savedToo", saved)}</p>}
     </section>
   );
 }
@@ -356,8 +378,9 @@ function LossEndings({ speed, points }) {
       <dl className="endings">
         {LOSS_ENDINGS.map((ending) => {
           const usual = Math.round((100 * USUAL_LOSSES[speed][ending]) / total);
+          const standsOut = shareOf(ending) - usual >= STANDS_OUT;
           return (
-            <div key={ending} className="endings__row">
+            <div key={ending} className={`endings__row ${standsOut ? "endings__row--more" : ""}`.trim()}>
               <dt>{t(`loss_${ending}`)}</dt>
               <dd className="endings__bar">
                 <span className="endings__yours" style={{ width: `${shareOf(ending)}%` }} />
@@ -366,9 +389,7 @@ function LossEndings({ speed, points }) {
               <dd className="endings__share">
                 <b>{shareOf(ending)}%</b>
               </dd>
-              <dd className="endings__others">
-                {t("lossEndings_others")} {usual}%
-              </dd>
+              <dd className="endings__others">{t("lossEndings_others", { speed: t(`speed_${speed}`), usual })}</dd>
             </div>
           );
         })}

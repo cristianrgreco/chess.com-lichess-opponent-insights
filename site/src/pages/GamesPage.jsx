@@ -8,11 +8,10 @@ import { PassingButton } from "@/components/PassingButton.jsx";
 import { Patterns, PatternsOutline } from "@/components/Patterns.jsx";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
-import { RatingRow } from "@/components/RatingRow.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, changesOf, choicesOf, FILTERS, readChosen, readPattern } from "@/library/filters.js";
 import { countPatterns, ENOUGH_LOST, FEWEST_LOST } from "@/library/patterns.js";
-import { findMilestone, pointsByPattern, ratingsIn } from "@/library/ratings.js";
+import { currentRatings, findMilestone, pointsByPattern, ratingsIn } from "@/library/ratings.js";
 import { useRatingHistory } from "@/library/rating-history.js";
 import { countDue, findPuzzles } from "@/library/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
@@ -45,7 +44,7 @@ export function GamesPage() {
     <div className="games">
       <div className="games__heading">
         <h1>{t("yourGames")}</h1>
-        <Usernames usernames={usernames} asking={asking} />
+        <Usernames usernames={usernames} asking={asking} ratings={currentRatings(games)} />
       </div>
       {asking.size > 0 && !isFirstTime && (
         <p className="visually-hidden" role="status">
@@ -133,7 +132,6 @@ function GameList({ library }) {
 
   return (
     <>
-      <RatingRow games={games} storyOf={storyOf} />
       {willTell && <PatternsOutline />}
       {patterns.length > 0 && (
         <Patterns
@@ -282,13 +280,10 @@ function ListedGame({ game, story, mark, status, milestone, isToday }) {
       mark={mark}
       note={
         milestone &&
-        `${milestone.rating}. ${
-          milestone.since
-            ? t("milestone", {
-                date: new Date(milestone.since).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" }),
-              })
-            : t("milestoneBest")
-        }`
+        t(milestone.since ? "milestoneRow" : "milestoneRowBest", {
+          rating: milestone.rating,
+          date: new Date(milestone.since).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" }),
+        })
       }
     >
       <span className="game-row__why">

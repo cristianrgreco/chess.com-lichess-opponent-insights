@@ -31,8 +31,7 @@
 }
 
 .rating-chart path.rating-chart__band {
-  fill: var(--field);
-  opacity: 0.7;
+  fill: color-mix(in srgb, var(--ink) 9%, var(--card));
 }
 
 .rating-chart__line {
@@ -43,9 +42,10 @@
 }
 
 .rating-chart__line--held {
-  stroke: var(--good);
-  stroke-dasharray: 2 7;
-  stroke-width: 3;
+  stroke: var(--text);
+  stroke-dasharray: 5 5;
+  stroke-linecap: butt;
+  stroke-width: 2;
 }
 
 .rating-chart__line--lichess {
@@ -89,6 +89,11 @@
   translate: 0 -50%;
 }
 
+.rating-chart__end--held {
+  color: var(--text);
+  font-weight: 400;
+}
+
 .rating-chart__slider {
   position: absolute;
   inset: 0;
@@ -123,28 +128,20 @@
   color: var(--faint);
 }
 
-.rating-line {
-  display: block;
-  width: 100%;
-  overflow: visible;
-}
-
-.rating-line path {
-  fill: none;
-  stroke: var(--text);
-  stroke-width: 2;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-
 @media (width < 700px) {
   .rating-chart {
     --values: 38px;
   }
 
+  .rating-chart__dates {
+    height: 2.9em;
+  }
+
   .rating-chart__dates b {
     margin-left: calc(-1 * var(--values));
     font-weight: 600;
+    white-space: normal;
+    text-wrap: balance;
   }
 
   .rating-chart__plot {

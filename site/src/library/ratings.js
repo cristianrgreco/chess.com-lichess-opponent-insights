@@ -1,10 +1,21 @@
 import { speedOf } from "@insights/clocks.js";
 import { costOf, patternOf } from "@/library/patterns.js";
 
-const WINNING = 80;
+const WINNING = [
+  "winningUntil",
+  "winningTwice",
+  "aheadThenLost",
+  "aheadThenLevel",
+  "winUntil",
+  "outOfTimeAhead",
+  "resignedAhead",
+  "winningDraw",
+];
+const LOSING = ["comeback", "losingButTheyRanOut"];
 const USUAL_STAKE = 16;
 const NORMAL_STEP = { chesscom: 10.6, lichess: 8.2 };
 const ROUNDED_TO = 10;
+const FEWEST = 10;
 const SCORES = { won: 1, drew: 0.5, lost: 0 };
 const MONTH_MS = 30 * 24 * 60 * 60_000;
 
@@ -59,23 +70,28 @@ export function replayRating(games, scoreOf) {
   });
 }
 
-export function wasWinning(game, story) {
-  if (!story || game.result === "won") return false;
-  const chances = story.chances.slice(0, -1);
-  return chances.some((chance, i) => chance >= WINNING && chances[i + 1] >= WINNING);
-}
+export const gotAway = (analysis) => WINNING.includes(analysis?.story.headline?.kind);
+export const wasSaved = (analysis) => LOSING.includes(analysis?.story.headline?.kind);
 
 export const ratingIfHeld = (games, storyOf) =>
-  replayRating(games, (game) => (wasWinning(game, storyOf(game)) ? 1 : SCORES[game.result]));
+  replayRating(games, (game) => (gotAway(storyOf(game)) ? 1 : SCORES[game.result]));
 
 export function findHeld(games, storyOf) {
-  const held = games.map(({ game }) => game).filter((game) => wasWinning(game, storyOf(game)));
+  const held = games.map(({ game }) => game).filter((game) => gotAway(storyOf(game)));
   const now = games.at(-1).after;
   const totals = held.map((_, i) => {
     const won = new Set(held.slice(0, i + 1));
     return Math.round(replayRating(games, (game) => (won.has(game) ? 1 : SCORES[game.result])).at(-1) - now);
   });
   return held.map((game, i) => ({ game, points: totals[i] - (totals[i - 1] ?? 0) }));
+}
+
+export function currentRatings(games) {
+  const found = new Map();
+  for (const rating of ratingsIn(games)) {
+    if (rating.games.length >= FEWEST && !found.has(rating.site)) found.set(rating.site, rating);
+  }
+  return found;
 }
 
 export function pointsByPattern(games, storyOf) {

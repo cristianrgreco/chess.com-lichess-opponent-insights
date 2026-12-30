@@ -58,6 +58,7 @@ export function Patterns({ patterns, points, lost, chosen, canPractise, due, onC
   const row = useRef(null);
   const hasSwiped = useRef(false);
   const shown = keepChosen(patterns, chosen);
+  const costOf = (pattern) => Math.round(points.get(pattern) ?? 0);
   const order = shown.map(({ pattern }) => pattern).join();
   const keepPlace = () => (hasSwiped.current = true);
 
@@ -97,10 +98,10 @@ export function Patterns({ patterns, points, lost, chosen, canPractise, due, onC
               <span className="pattern__bar" aria-hidden="true">
                 <span style={{ width: `${(count / lost) * 100}%` }} />
               </span>
-              {Math.round(points.get(pattern) ?? 0) > 0 && (
-                <span className="pattern__points">{tCount("patternPoints", Math.round(points.get(pattern)))}</span>
-              )}
-              <span className="pattern__advice">{t(ADVICE[pattern])}</span>
+              <span className="pattern__advice">
+                {costOf(pattern) > 0 && <b>{t("patternPoints", { points: costOf(pattern) })} </b>}
+                {t(ADVICE[pattern])}
+              </span>
             </button>
           </li>
         ))}

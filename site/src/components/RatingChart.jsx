@@ -27,7 +27,7 @@ function apart(ends) {
   return placed;
 }
 
-export function RatingChart({ lines, band = null, dots = [], dates, label, describe = null, isChange = false }) {
+export function RatingChart({ lines, band = null, dots = [], dates, label, describe, isChange = false }) {
   const id = useId();
   const [picked, setPicked] = useState(null);
   const values = lines.flatMap(({ points }) => points.map(({ y }) => y));
@@ -51,11 +51,11 @@ export function RatingChart({ lines, band = null, dots = [], dates, label, descr
     <div className="rating-chart">
       <div
         className="rating-chart__plot"
-        onPointerMove={describe ? point : undefined}
-        onPointerDown={describe ? point : undefined}
+        onPointerMove={point}
+        onPointerDown={point}
         onPointerLeave={(event) => event.pointerType === "mouse" && setPicked(null)}
       >
-        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" role="img" aria-label={label}>
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
           {marks.map((mark) => (
             <path key={mark} className="rating-chart__mark" d={`M0 ${at(mark) * HEIGHT}H${WIDTH}`} />
           ))}
@@ -73,7 +73,7 @@ export function RatingChart({ lines, band = null, dots = [], dates, label, descr
           {shown && <path className="rating-chart__cursor" d={`M${shown.x * WIDTH} 0V${HEIGHT}`} />}
         </svg>
         {marks.map((mark) => (
-          <span key={mark} className="rating-chart__value" style={{ top: `${at(mark) * 100}%` }}>
+          <span key={mark} className="rating-chart__value" aria-hidden="true" style={{ top: `${at(mark) * 100}%` }}>
             {write(mark)}
           </span>
         ))}
@@ -81,24 +81,27 @@ export function RatingChart({ lines, band = null, dots = [], dates, label, descr
           <span key={x} className="rating-chart__dot" style={{ left: `${x * 100}%`, top: `${at(y) * 100}%` }} />
         ))}
         {ends.map(({ name, value, top, end }) => (
-          <span key={name} className={`rating-chart__end rating-chart__end--${name}`} style={{ top: `${top}%` }}>
+          <span
+            key={name}
+            aria-hidden="true"
+            className={`rating-chart__end rating-chart__end--${name}`}
+            style={{ top: `${top}%` }}
+          >
             {end ?? write(value)}
           </span>
         ))}
-        {describe && (
-          <input
-            id={id}
-            className="rating-chart__slider"
-            type="range"
-            min="0"
-            max={main.length - 1}
-            value={picked ?? main.length - 1}
-            aria-label={label}
-            aria-valuetext={describe(picked ?? main.length - 1)}
-            onChange={(event) => setPicked(Number(event.target.value))}
-            onBlur={() => setPicked(null)}
-          />
-        )}
+        <input
+          id={id}
+          className="rating-chart__slider"
+          type="range"
+          min="0"
+          max={main.length - 1}
+          value={picked ?? main.length - 1}
+          aria-label={label}
+          aria-valuetext={describe(picked ?? main.length - 1)}
+          onChange={(event) => setPicked(Number(event.target.value))}
+          onBlur={() => setPicked(null)}
+        />
       </div>
       <div className="rating-chart__dates" aria-hidden="true">
         {shown ? (
@@ -112,17 +115,5 @@ export function RatingChart({ lines, band = null, dots = [], dates, label, descr
         )}
       </div>
     </div>
-  );
-}
-
-export function RatingLine({ points }) {
-  const { at } = scaleOf(points);
-  const path = points
-    .map((y, i) => `${i ? "L" : "M"}${((i / (points.length - 1)) * WIDTH).toFixed(1)} ${(at(y) * HEIGHT).toFixed(1)}`)
-    .join("");
-  return (
-    <svg className="rating-line" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
-      <path d={path} />
-    </svg>
   );
 }
