@@ -27,6 +27,10 @@
   order: 1;
 }
 
+.game__story > .mistake-list {
+  order: 4;
+}
+
 @media (width < 900px) {
   .game:has(.level__heading) {
     gap: 14px;

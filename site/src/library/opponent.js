@@ -1,8 +1,10 @@
 import { winningChance } from "@insights/chances.js";
 
-export const CANDIDATES = 8;
-export const OPPONENT_NODES = 4_000;
+export const CANDIDATES = 12;
+export const OPPONENT_NODES = 20_000;
 const WILD = 40;
+export const WEAKEST = 800;
+export const STRONGEST = 2200;
 const LEVELS = [1000, 1500, 2000];
 const HABITS = {
   opening: { calm: [1.61, 2.53, 3.08], wild: [0.58, 0.33, 0.07] },
@@ -11,8 +13,8 @@ const HABITS = {
 };
 
 function between(values, rating) {
-  const place = Math.max(0, Math.min(LEVELS.length - 1, (rating - LEVELS[0]) / (LEVELS[1] - LEVELS[0])));
-  const low = Math.min(LEVELS.length - 2, Math.floor(place));
+  const place = (Math.max(WEAKEST, Math.min(STRONGEST, rating)) - LEVELS[0]) / (LEVELS[1] - LEVELS[0]);
+  const low = Math.max(0, Math.min(LEVELS.length - 2, Math.floor(place)));
   return values[low] + (values[low + 1] - values[low]) * (place - low);
 }
 

@@ -20,6 +20,7 @@ export function PlayOut({
   position,
   played,
   rating,
+  harder,
   isPlaying,
   before = null,
   back,
@@ -46,7 +47,7 @@ export function PlayOut({
           <>
             <h1>{t(`goal_${goalOf(position)}`)}</h1>
             <Card
-              {...describePlay(text, position, play, { then, rating, canGoOn: Boolean(onNext), back })}
+              {...describePlay(text, position, play, { then, rating, harder, canGoOn: Boolean(onNext), back })}
               actions={{
                 ...play,
                 next: onNext,
@@ -83,7 +84,7 @@ export function PlayOut({
   );
 }
 
-function describePlay(text, position, play, { then, rating, canGoOn, back }) {
+function describePlay(text, position, play, { then, rating, harder, canGoOn, back }) {
   const { t, tCount } = text;
   const { slip, end, hint, goal, moves, takenBack, ply, line } = play;
   const link = { action: "back", label: back };
@@ -114,7 +115,7 @@ function describePlay(text, position, play, { then, rating, canGoOn, back }) {
         takenBack > 0 && tCount("playTaken", takenBack),
       ].filter(Boolean),
       buttons: (isGood
-        ? [next, { action: "harder", label: t("harder", { rating: rating + 100 }) }]
+        ? [next, harder && { action: "harder", label: t("harder", { rating: harder }) }]
         : [{ action: "startAgain", label: t("startAgain"), isMain: true }, next]
       ).filter(Boolean),
       link,
@@ -132,7 +133,7 @@ function describePlay(text, position, play, { then, rating, canGoOn, back }) {
   const isCounted = ["opening", "middlegame"].includes(goal);
   return {
     heading: isCounted ? t("playStart", { side, number: Math.min(moves + 1, LENGTH) }) : side,
-    sentences: [t(`goalIs_${goal}`), t("playsLike", { rating })],
+    sentences: [goal !== "win" && t(`goalIs_${goal}`), t("playsLike", { rating })].filter(Boolean),
     buttons: moves > 0 ? [{ action: "takeBack", label: t("undo") }] : [],
     link,
   };

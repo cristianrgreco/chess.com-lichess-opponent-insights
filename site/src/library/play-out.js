@@ -1,4 +1,5 @@
 import { Chess } from "chess.js";
+import { STRONGEST, WEAKEST } from "@/library/opponent.js";
 import { isOpening } from "@/library/parts.js";
 
 export const WON = 95;
@@ -16,7 +17,10 @@ export function goalOf({ part, before }) {
 }
 
 export const opponentRating = (rating, wins = 0) =>
-  Math.round((rating + HARDER_BY + wins * 2 * HARDER_BY) / ROUNDED_TO) * ROUNDED_TO;
+  Math.max(
+    WEAKEST,
+    Math.min(STRONGEST, Math.round((rating + HARDER_BY + wins * 2 * HARDER_BY) / ROUNDED_TO) * ROUNDED_TO),
+  );
 
 export function endOf({ fen, ply, wonFor, moves, chance }, side, goal) {
   const chess = new Chess(fen);

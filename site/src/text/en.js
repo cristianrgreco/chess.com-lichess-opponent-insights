@@ -69,7 +69,7 @@ export default {
       "Stockfish reads the game on your own computer, and a card shows the turning point. Open it here for the whole story: what went wrong, the better move, and a chance to play it yourself.",
     step_reviewTitle: "When you have a minute",
     step_reviewText:
-      "Your games list shows the habits behind your losses, like leaving a piece in danger. Replay those positions until you find the right move.",
+      "Your chess shows which part of the game costs you points. Play out the positions that got away, against a computer near your rating.",
     homePromises: "Fair, private and open",
     promise_fairTitle: "Never during a game",
     promise_fairText:
@@ -489,7 +489,6 @@ export default {
     playTaken_other: "{count} moves taken back.",
     playMoves_one: "{count} move.",
     playMoves_other: "{count} moves.",
-    playClean: "No big mistakes.",
     playNext: "Next position",
     inTheGame: "In the game",
     thisTime: "This time",
@@ -510,8 +509,8 @@ export default {
     endgameFact_one: "You were winning {count} endgame, and won {won}.",
     endgameFact_other: "You were winning {count} endgames, and won {won}.",
     level: "Your chess",
-    goal_opening: "Get the opening right this time",
-    goal_middlegame: "Come out ahead this time",
+    goal_opening: "Get the opening right",
+    goal_middlegame: "Come out ahead",
     goalIs_opening: "Goal: 50% or more when the opening ends.",
     goalIs_middlegame: "Goal: 60% or more after 10 moves.",
     goalIs_win: "Goal: win it.",

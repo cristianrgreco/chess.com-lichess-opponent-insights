@@ -42,7 +42,9 @@ export function LevelPage() {
   };
   const isFromGame = query.has("played");
   const wins = Number(query.get("wins") ?? 0);
-  const opponent = opponentRating(rated?.rating ?? asked.game.players.you.rating, wins);
+  const level = rated?.rating ?? asked.game.players.you.rating;
+  const opponent = opponentRating(level, wins);
+  const harder = opponentRating(level, wins + 1);
 
   const summary = found && (
     <>
@@ -73,6 +75,7 @@ export function LevelPage() {
       played={query.get("played")}
       isPlaying={isPlaying}
       rating={opponent}
+      harder={harder > opponent ? harder : null}
       onHarder={() => replaceQuery({ wins: String(wins + 1) })}
       before={
         <>
@@ -86,7 +89,6 @@ export function LevelPage() {
             onNext={() => show(next, false)}
           />
           <MistakeList games={games} storyOf={storyOf} />
-          <p className="small">{tCount("partsFrom", found?.count ?? 0)}</p>
         </>
       }
       back={t(isFromGame ? "backToGame" : "level")}
@@ -121,7 +123,7 @@ function RatingMenu({ ratings, rated }) {
   );
 }
 
-function Weakness({ part, found: { isClear, lowest, highest }, rating }) {
+function Weakness({ part, found: { count, isClear, lowest, highest }, rating }) {
   const text = useText();
   const { t, tCount } = text;
   const { part: name, mistakeEvery, usualEvery } = part;
@@ -132,6 +134,7 @@ function Weakness({ part, found: { isClear, lowest, highest }, rating }) {
       <p>
         {tCount("mistakeEvery", mistakeEvery, { rating, usual: usualEvery })} {describeFact(text, part)}
       </p>
+      <p className="small">{tCount("partsFrom", count)}</p>
     </section>
   );
 }
@@ -148,7 +151,7 @@ function PositionCard({ position, rating, place, total, onStart, onNext }) {
   return (
     <Card
       heading={t(`goal_${goal}`)}
-      note={place >= 0 ? t("placeOf", { number: place + 1, total }) : ""}
+      note={place >= 0 && total > 1 ? t("placeOf", { number: place + 1, total }) : ""}
       sentences={[
         t(`playFrom_${game.result}`, {
           number: moveNumber(ply),
