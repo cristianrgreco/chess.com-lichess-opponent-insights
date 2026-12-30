@@ -3,16 +3,7 @@
   white-space: nowrap;
 }
 
-.hint[data-state="pointedAt"]::before {
-  content: "";
-  position: absolute;
-  inset: -6px 0 -6px auto;
-  width: min(400px, 100%);
-}
-
 .hint__label {
-  position: relative;
-  z-index: 1;
   margin-block: -10px;
   border: 0;
   padding: 10px 0;
@@ -43,7 +34,7 @@
   bottom: auto;
 }
 
-.hint[data-state="pointedAt"] .hint__text--below {
+.hint[data-state="pointedAt"] .hint__text {
   pointer-events: none;
 }
 

@@ -131,6 +131,27 @@ for (const { lang, locale, looked } of [
       await expect(answer).toHaveCount(0);
     });
 
+    test("keeps the answer open near the top of the window, and lets a click through to the game under it", async ({
+      page,
+    }) => {
+      await rememberPlayer(page);
+      await showChesscomGames(page, READ);
+      const { t } = createText(lang);
+      const answer = page.getByText(t("missingGameWhy"));
+      const question = page.getByRole("button", { name: t("missingGame") });
+      await page.goto("/games");
+      await everythingRead(page);
+      await question.evaluate((label) => scrollTo(0, label.getBoundingClientRect().top + scrollY - 20));
+
+      await question.hover();
+      const { x, y, height } = await answer.boundingBox();
+      await page.mouse.move(x + 100, y + height / 2, { steps: 20 });
+      await expect(answer).toBeVisible();
+      await page.mouse.down();
+      await page.mouse.up();
+      await expect(page).not.toHaveURL(/games$/);
+    });
+
     test("shows every headline whole in the list of games on a phone", async ({ page }) => {
       await showGamesOnPhone(page);
       expect(await tooWide(rows(page).locator(".game-row__text > *"))).toEqual([]);

@@ -14,7 +14,8 @@ const point = () => {
   fireEvent.pointerEnter(label(), MOUSE);
   move();
 };
-const leave = () => fireEvent.pointerLeave(label().parentElement, MOUSE);
+const moveTo = (clientX, clientY) => fireEvent.pointerMove(document.body, { ...MOUSE, clientX, clientY });
+const leave = () => moveTo(900, 900);
 const press = (pointer, click = { detail: 1 }) => {
   fireEvent.pointerDown(label(), pointer);
   fireEvent.click(label(), click);
@@ -43,6 +44,38 @@ test("shows its text at once, for as long as the mouse is over it", () => {
   point();
   expectOpen(true);
   leave();
+  expectOpen(false);
+});
+
+test("stays open while the mouse goes to the text and rests there, also when something else is under it", () => {
+  point();
+  vi.spyOn(label(), "getBoundingClientRect").mockReturnValue({
+    left: 300,
+    right: 400,
+    top: 200,
+    bottom: 220,
+  });
+  vi.spyOn(text(), "getBoundingClientRect").mockReturnValue({ left: 0, right: 400, top: 100, bottom: 190 });
+
+  moveTo(350, 195);
+  moveTo(20, 210);
+  moveTo(20, 110);
+  expectOpen(true);
+
+  moveTo(20, 90);
+  expectOpen(false);
+});
+
+test.each([
+  [
+    "the page is scrolled away from under it",
+    () => fireEvent.pointerOver(other(), { ...MOUSE, clientX: 900, clientY: 900 }),
+  ],
+  ["it leaves the window", () => fireEvent.pointerLeave(document.documentElement, MOUSE)],
+])("closes when the mouse doesn't move but %s", (_, goAway) => {
+  point();
+  goAway();
+
   expectOpen(false);
 });
 

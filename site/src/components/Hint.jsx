@@ -8,7 +8,8 @@ export function Hint({ label, children }) {
   const text = useRef(null);
   const [state, setState] = useState("closed");
   const isPressed = state === "pressed";
-  const isOpen = isPressed || state === "pointedAt";
+  const isPointedAt = state === "pointedAt";
+  const isOpen = isPressed || isPointedAt;
 
   useLayoutEffect(() => {
     if (!isOpen) return;
@@ -32,21 +33,27 @@ export function Hint({ label, children }) {
     };
   }, [isOpen]);
 
+  useEffect(() => {
+    if (!isPointedAt) return;
+    const close = () => setState("closed");
+    const closeWhenAway = (event) => !isAround([hint.current.firstElementChild, text.current], event) && close();
+    document.addEventListener("pointermove", closeWhenAway);
+    document.addEventListener("pointerover", closeWhenAway);
+    document.documentElement.addEventListener("pointerleave", close);
+    return () => {
+      document.removeEventListener("pointermove", closeWhenAway);
+      document.removeEventListener("pointerover", closeWhenAway);
+      document.documentElement.removeEventListener("pointerleave", close);
+    };
+  }, [isPointedAt]);
+
   const enter = () => setState((now) => (now === "dismissed" ? "closed" : now));
   const move = ({ pointerType }) =>
     pointerType === "mouse" && setState((now) => (now === "closed" ? "pointedAt" : now));
-  const leave = () => setState((now) => (now === "pointedAt" ? "closed" : now));
   const press = (event) => !isSecondPress(event) && setState(isPressed ? "dismissed" : "pressed");
 
   return (
-    <div
-      ref={hint}
-      className="hint"
-      data-state={state}
-      onPointerEnter={enter}
-      onPointerMove={move}
-      onPointerLeave={leave}
-    >
+    <div ref={hint} className="hint" data-state={state} onPointerEnter={enter} onPointerMove={move}>
       <PassingButton className="hint__label" aria-expanded={isOpen} onPointerDown={notePointer} onClick={press}>
         {label}
       </PassingButton>
@@ -58,5 +65,15 @@ export function Hint({ label, children }) {
         )}
       </div>
     </div>
+  );
+}
+
+function isAround(elements, { clientX, clientY }) {
+  const boxes = elements.map((element) => element.getBoundingClientRect());
+  return (
+    clientX >= Math.min(...boxes.map(({ left }) => left)) &&
+    clientX <= Math.max(...boxes.map(({ right }) => right)) &&
+    clientY >= Math.min(...boxes.map(({ top }) => top)) &&
+    clientY <= Math.max(...boxes.map(({ bottom }) => bottom))
   );
 }
