@@ -3,7 +3,7 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { buildVersion, commitOf, PACKAGES, REPO, serveWebsite } from "./build-version.mjs";
-import { findDifferences } from "./compare.mjs";
+import { findDifferences, keepVisible } from "./compare.mjs";
 
 const FIRST_PORT = 5210;
 const PLACES = {
@@ -123,7 +123,7 @@ function writePage(sides, shots) {
     const pictures = [before, ...after].map((shot, i) => ({
       ...shot,
       parts: undefined,
-      marks: i === 0 ? differences.flatMap((found) => found.before) : differences[i - 1].after,
+      marks: keepVisible(i === 0 ? differences.flatMap((found) => found.before) : differences[i - 1].after, shot),
     }));
     return {
       name,

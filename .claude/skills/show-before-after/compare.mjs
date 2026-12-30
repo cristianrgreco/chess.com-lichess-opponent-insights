@@ -16,6 +16,11 @@ export function findDifferences(before, after) {
   };
 }
 
+export function keepVisible(boxes, { width, height }) {
+  const isSeen = (box) => box.x < width && box.y < height && box.x + box.width > 0 && box.y + box.height > 0;
+  return Array.from(new Map(boxes.filter(isSeen).map((box) => [Object.values(box).join(), box])).values());
+}
+
 function pairUp(before, after) {
   const lengths = Array.from({ length: before.length + 1 }, () => new Uint16Array(after.length + 1));
   for (let i = before.length - 1; i >= 0; i--) {
