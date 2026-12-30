@@ -15,7 +15,7 @@ export function useLibrary() {
 
   const hasList = ([site]) => Boolean(lists[site]?.games);
   const hasFailed = ([site]) => Boolean(lists[site]?.problem);
-  const hasOnlyLateGames = games.length > 0 && players.every(hasFailed);
+  const isWaitingForAList = !players.some(hasList) && !players.every(hasFailed);
 
   return {
     ...library,
@@ -23,7 +23,7 @@ export function useLibrary() {
     problems,
     late: players.filter((player) => hasList(player) && !hasFailed(player)).flatMap(([site]) => lateGames(lists[site])),
     hasOlder: hasOlder(lists),
-    isFirstTime: !players.some(hasList) && !hasOnlyLateGames && isChecking && areStoriesReady,
+    isFirstTime: (games.length === 0 || isWaitingForAList) && isChecking && areStoriesReady,
     read: readable.filter((game) => stories.has(keyOf(game))).length,
     readable: readable.length,
     batch: currentBatch,

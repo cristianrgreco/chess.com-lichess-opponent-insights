@@ -74,7 +74,7 @@ const listKeyOf = (site, username) => `games/${LIST_VERSION}/${site}/${username.
 export const updateList = (site, username, change) => update(listKeyOf(site, username), change);
 export const readList = (site, username) => get(listKeyOf(site, username));
 
-const handedKeyOf = (site, username) => `handed/${site}/${username.toLowerCase()}`;
+const handedKeyOf = (site, username) => `handed/${LIST_VERSION}/${site}/${username.toLowerCase()}`;
 export const updateHanded = (site, username, change) => update(handedKeyOf(site, username), change);
 export const readHanded = (site, username) => get(handedKeyOf(site, username));
 

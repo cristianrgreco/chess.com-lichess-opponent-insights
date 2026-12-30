@@ -4,7 +4,8 @@ import { setBoard, THREE_MINUTES } from "../../e2e/chesscom-board.js";
 import { finishedGame, readChesscomClocks, toChesscomBoard, writeChesscomModal } from "../../finished-games.js";
 
 const game = finishedGame("heldUntil");
-const NOW = Date.UTC(2026, 11, 28, 18, 30);
+const NOW = new Date(2026, 11, 28, 18, 30).getTime();
+const TODAY = "2026.12.28";
 const isOver = () => identifyFinishedGame(document) !== null;
 const read = () => readFinishedChesscomGame(document, { id: "123456789", game: identifyFinishedGame(document) });
 
@@ -85,8 +86,12 @@ describe("when it ended", () => {
     return read().playedAt;
   };
 
-  test("is now for a game that was just played, which has no time yet", () => {
-    expect(endOf({ Date: "2026.12.28" })).toEqual(NOW);
+  test("is now for a game that was just played, which has no time yet, also just after midnight", () => {
+    expect(endOf({ Date: TODAY })).toEqual(NOW);
+
+    const afterMidnight = new Date(2026, 11, 29, 0, 0, 1).getTime();
+    vi.setSystemTime(afterMidnight);
+    expect(endOf({ Date: TODAY })).toEqual(afterMidnight);
   });
 
   test.each([
@@ -97,9 +102,11 @@ describe("when it ended", () => {
   });
 
   test.each([
-    [{ Date: "2026.05.22", EndDate: "2026.12.28" }],
+    [{ Date: undefined }],
+    [{ Date: "2026.12.26" }],
+    [{ Date: "2026.12.28", EndTime: "03:12:44" }],
     [{ Date: "2026.12.28", EndTime: "soon" }],
-    [{ EndTime: "3:12:44 GMT+0000" }],
+    [{ Date: undefined, EndTime: "3:12:44 GMT+0000" }],
   ])("isn't guessed when the headers don't say (%j)", (headers) => {
     expect(endOf(headers)).toBeNull();
   });

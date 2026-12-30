@@ -137,7 +137,7 @@ export default {
     checkingGames: "Checking for new games…",
     noGames: "No finished games found.",
     lateGames:
-      "Missing a game? Chess.com can take half an hour or more to share it. To open it now, press the button on its card on Chess.com.",
+      "Missing a game? Chess.com can take half an hour or more to share it. If it has a card on Chess.com, press the button there to open it now.",
     compared_better: "You played better than usual",
     compared_worse: "You played worse than usual",
     compared_same: "A typical game for you",

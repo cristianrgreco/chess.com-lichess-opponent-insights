@@ -35,7 +35,7 @@ export function readBoard(document) {
 
 function readFinished({ result, playedAt, line, timeControl }) {
   const moves = line.map(({ san }) => san);
-  if (!timeControl) return { result, playedAt, moves };
+  if (!timeControl) return { result, moves };
 
   const [initial, increment] = [timeControl.baseTime, timeControl.increment].map((ms) => ms / MS_IN_A_SECOND);
   const clocks = [];

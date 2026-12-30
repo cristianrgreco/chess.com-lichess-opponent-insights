@@ -89,6 +89,21 @@ describe("a game that the card handed over", () => {
     expect(listed()).toEqual("ba");
   });
 
+  test("shows with its story and the others of today, whichever is there first", async () => {
+    const saved = Promise.withResolvers();
+    readHanded.mockReturnValueOnce(saved.promise);
+    readAnalysis.mockImplementation(async (read) => ({ story: { kind: read.id } }));
+    readGames.mockResolvedValue({ games: [], next: null });
+    const opened = openLibrary({ chesscom: "somebody" });
+    handOver(played("b", minutesAgo(2)));
+    saved.resolve([played("a", minutesAgo(30))]);
+    await opened;
+    readAnalysis.mockImplementation(async () => undefined);
+
+    expect(listed()).toEqual("ba");
+    expect([...getLibrary().stories.values()].map(({ story }) => story.kind)).toEqual(["a"]);
+  });
+
   test("doesn't hide that Chess.com failed on a first visit", async () => {
     const saved = Promise.withResolvers();
     readList.mockReturnValueOnce(saved.promise);
