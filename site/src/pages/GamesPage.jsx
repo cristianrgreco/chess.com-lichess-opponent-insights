@@ -6,6 +6,8 @@ import { GamesOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PassingButton } from "@/components/PassingButton.jsx";
 import { Patterns, PatternsOutline } from "@/components/Patterns.jsx";
+import { RatingPanel } from "@/components/RatingPanel.jsx";
+import { RatingTiles } from "@/components/RatingTiles.jsx";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
@@ -105,6 +107,7 @@ function GameList({ library }) {
   const canPractise = puzzles.length > 0;
   const history = useRatingHistory(library.players);
   const ratings = ratingsIn(games, history);
+  const rating = ratings.find((item) => item.site === site && item.speed === speed);
   const milestones = new Map(ratings.map(findMilestone).flatMap((found) => (found?.game ? [[found.game, found]] : [])));
   const names = {
     site: siteName,
@@ -112,27 +115,52 @@ function GameList({ library }) {
     ending: (ending) => t(`ending_${ending}`),
     speed: (speed) => t(`speed_${speed}`),
   };
-  const visible = FILTERS.map((filter) => ({
-    filter,
-    options: choicesOf(games, chosen, filter, storyOf).filter(
-      ({ value, count }) => count > 0 || value === chosen[filter],
-    ),
-  })).filter(
-    ({ filter, options }) =>
-      (options.length > 1 || chosen[filter]) && (filter !== "ending" || ["lost", "won"].includes(chosen.result)),
-  );
+  const isTile = (filter) => ratings.length > 0 && ["site", "speed"].includes(filter);
+  const visible = FILTERS.filter((filter) => !isTile(filter))
+    .map((filter) => ({
+      filter,
+      options: choicesOf(games, chosen, filter, storyOf).filter(
+        ({ value, count }) => count > 0 || value === chosen[filter],
+      ),
+    }))
+    .filter(
+      ({ filter, options }) =>
+        (options.length > 1 || chosen[filter]) && (filter !== "ending" || ["lost", "won"].includes(chosen.result)),
+    );
   const choosePattern = (pattern) => {
     countUse("choosePattern");
-    replaceQuery({ pattern, result: pattern && "lost", ending: null });
+    replaceQuery({ pattern, result: pattern && "lost", ending: null, away: null });
   };
 
   return (
     <>
+      {ratings.length > 0 && (
+        <RatingTiles
+          ratings={ratings}
+          chosen={rating?.key}
+          missing={["chesscom", "lichess"].filter((name) => !library.players.some(([known]) => known === name))}
+          onChoose={(picked) => {
+            countUse("chooseFilter");
+            replaceQuery({ site: picked?.site, speed: picked?.speed, pattern: null, away: null, range: null });
+          }}
+        />
+      )}
+      {rating && (
+        <RatingPanel
+          rating={rating}
+          storyOf={storyOf}
+          range={query.get("range")}
+          onRange={(range) => replaceQuery({ range })}
+          isAway={chosen.away}
+          onAway={(isAway) => replaceQuery({ away: isAway && "1", result: null, ending: null, pattern: null })}
+          hasLosses
+        />
+      )}
       {willTell && <PatternsOutline />}
       {patterns.length > 0 && (
         <Patterns
           patterns={patterns}
-          points={pointsByPattern(ratings, storyOf)}
+          points={pointsByPattern(rating ? [rating] : ratings, storyOf)}
           lost={lostStories.length}
           chosen={chosen.pattern}
           canPractise={canPractise}

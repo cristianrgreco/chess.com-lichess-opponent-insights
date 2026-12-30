@@ -102,3 +102,9 @@
     margin-left: auto;
   }
 }
+
+@media (width < 700px) {
+  .games:has(.tiles) .usernames .username--missing {
+    display: none;
+  }
+}
