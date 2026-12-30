@@ -99,6 +99,13 @@ for (const { lang, locale, looked } of [
         return isWithin && [top + 3, bottom - 3].every((y) => document.elementFromPoint(middle, y) === box);
       };
 
+      const pointsAt = (box, label) => {
+        const { left, right, top } = label.getBoundingClientRect();
+        const { x, bottom } = box.getBoundingClientRect();
+        const arrow = x + parseFloat(getComputedStyle(box, "::after").left);
+        return arrow > left && arrow < right && Math.abs(top - bottom) < 10;
+      };
+
       for (const [width, height] of [
         [320, 568],
         [375, 553],
@@ -111,6 +118,7 @@ for (const { lang, locale, looked } of [
         await label.scrollIntoViewIfNeeded();
         await label.evaluate((button) => button.click());
         expect(await answer.evaluate(isSeen), `at ${width}`).toBe(true);
+        expect(await answer.evaluate(pointsAt, await label.elementHandle()), `arrow at ${width}`).toBe(true);
       }
     });
 

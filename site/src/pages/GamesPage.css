@@ -62,7 +62,7 @@
 }
 
 .games__none .hint__text {
-  inset: calc(100% + 6px) auto auto 0;
+  inset: calc(100% + 10px) auto auto 0;
 }
 
 .games__list {

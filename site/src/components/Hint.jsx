@@ -13,8 +13,10 @@ export function Hint({ label, children }) {
 
   useLayoutEffect(() => {
     if (!isOpen) return;
-    const { classList } = text.current;
-    classList.toggle("hint__text--below", text.current.getBoundingClientRect().top < 0);
+    const place = () => pointAt(hint.current.firstElementChild, text.current);
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
   }, [isOpen]);
 
   useEffect(() => {
@@ -66,6 +68,13 @@ export function Hint({ label, children }) {
       </div>
     </div>
   );
+}
+
+function pointAt(label, text) {
+  text.classList.remove("hint__text--below");
+  text.style.setProperty("--label-top", `${label.offsetTop}px`);
+  text.style.setProperty("--label-middle", `${label.offsetLeft + label.offsetWidth / 2 - text.offsetLeft}px`);
+  text.classList.toggle("hint__text--below", text.getBoundingClientRect().top < 0);
 }
 
 function isAround(elements, { clientX, clientY }) {

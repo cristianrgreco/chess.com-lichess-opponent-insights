@@ -17,7 +17,7 @@
 .hint__text {
   position: absolute;
   z-index: 21;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% - var(--label-top));
   right: 0;
   max-width: min(400px, 100%);
   border: 1px solid var(--mute);
@@ -29,8 +29,28 @@
   animation: hint-in 0.12s ease-out;
 }
 
+.hint__text::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: calc(var(--label-middle) - 6px);
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--mute);
+  border-width: 0 1px 1px 0;
+  background: var(--card);
+  rotate: 45deg;
+}
+
+.hint__text--below::after,
+.games__none .hint__text::after {
+  top: -7px;
+  bottom: auto;
+  rotate: 225deg;
+}
+
 .hint__text--below {
-  top: calc(100% + 6px);
+  top: calc(100% + 10px);
   bottom: auto;
 }
 
