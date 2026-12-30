@@ -220,22 +220,20 @@ function CardPicture() {
   );
 }
 
-const HABITS = [
-  ["threat", 5],
-  ["danger", 3],
+const PART_RATINGS = [
+  ["opening", 1450, ""],
+  ["middlegame", 1400, ""],
+  ["endgame", 1150, "bad"],
 ];
 
-function HabitsPicture() {
-  const { t, tCount } = useText();
+function PartsPicture() {
+  const { t } = useText();
   return (
-    <span className="step__habits">
-      {HABITS.map(([pattern, count]) => (
-        <span key={pattern} className="pattern">
-          <b>{t(`pattern_${pattern}`)}</b>
-          <span className="pattern__count">{tCount("patternGames", count)}</span>
-          <span className="pattern__bar">
-            <span style={{ width: `${count * 10}%` }} />
-          </span>
+    <span className="step__parts">
+      {PART_RATINGS.map(([part, rating, look]) => (
+        <span key={part}>
+          {t(`part_${part}`)}
+          <b className={look}>{rating}</b>
         </span>
       ))}
     </span>
@@ -245,7 +243,7 @@ function HabitsPicture() {
 const STEPS = [
   ["during", OpponentPicture],
   ["after", CardPicture],
-  ["review", HabitsPicture],
+  ["review", PartsPicture],
 ];
 
 function Steps() {

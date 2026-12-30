@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 import { withinReach } from "@/library/opponent.js";
 
+const DRAW = 50;
 const WON = 95;
 const LOST = 10;
 const WON_FOR = 5;
@@ -41,19 +42,19 @@ export const countDecided = ({ wonFor, lostFor }, chance) => ({
 
 export function chanceWhenOver(chess) {
   if (chess.isCheckmate()) return 0;
-  return chess.isGameOver() ? 50 : null;
+  return chess.isGameOver() ? DRAW : null;
 }
 
 export function endOf({ fen, ply, wonFor, lostFor, moves, chance }, side, goal) {
   const chess = new Chess(fen);
   const isYourTurn = (ply % 2 === 0) === (side === "white");
   if (chess.isCheckmate()) return isYourTurn ? "missed" : "mate";
-  if (chess.isGameOver()) return goal.name === "win" ? "drawn" : "reached";
+  if (chess.isGameOver()) return goal.chance <= DRAW ? "reached" : "drawn";
   if (!isYourTurn || moves === 0) return null;
   if (wonFor >= WON_FOR) return "resigned";
   if (lostFor >= LOST_FOR) return "missed";
   if (moves < goal.moves) return null;
-  return chance >= goal.chance ? "reached" : "missed";
+  return Math.round(chance) >= goal.chance ? "reached" : "missed";
 }
 
 const GOOD_ENDS = ["mate", "resigned", "reached"];

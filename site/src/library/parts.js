@@ -15,8 +15,10 @@ const MOST_COUNTED = 25;
 export const FEWEST_GAMES = 20;
 const CLEAR_GAP = 200;
 const ROUNDED_TO = 50;
+const DIFFERENCE_ROUNDED_TO = 25;
 const MOST_CANDIDATES = 8;
 const USUAL_LEVEL = 1250;
+const LOWEST_RATING = { chesscom: 100, lichess: 400 };
 const USUAL = {
   opening: { start: -5.05, open: 27.2, openSquared: -19.9, gift: 8.5, per100: -0.131, varies: 276, luck: 1100 },
   middlegame: { start: -2.28, open: 15.5, openSquared: -8.75, gift: 7.05, per100: -0.151, varies: 75, luck: 1400 },
@@ -75,9 +77,10 @@ function movesOf(game, { chances }) {
 
 const kindOf = ({ site, timeControl }) => `${site}-${speedOf(site, timeControl)}`;
 
+const isRated = ({ rated, timeControl, players }) => rated && timeControl && players.you.rating;
+
 export function ratingsNow(games) {
-  const rated = games.filter(({ rated, timeControl, players }) => rated && timeControl && players.you.rating);
-  return Array.from(Map.groupBy(rated, kindOf), ([key, [newest, ...others]]) => {
+  return Array.from(Map.groupBy(games.filter(isRated), kindOf), ([key, [newest, ...others]]) => {
     const [site, speed] = key.split("-");
     return { key, site, speed, rating: newest.players.you.rating, games: [newest, ...others] };
   }).toSorted((a, b) => b.games.length - a.games.length);
@@ -87,15 +90,17 @@ export function levelIn(game, ratings) {
   return ratings.find(({ key }) => key === kindOf(game))?.rating ?? game.players.you.rating ?? USUAL_LEVEL;
 }
 
+export const findRated = (games, storyOf) => games.filter((game) => isRated(game) && storyOf(game));
+
 export function findKinds(games, storyOf) {
-  const told = games.filter((game) => game.timeControl && storyOf(game));
+  const told = findRated(games, storyOf);
   const kinds = ratingsNow(told);
-  if (told.length < FEWEST_GAMES || kinds.length === 0) return [];
+  if (told.length < FEWEST_GAMES) return [];
   const large = kinds.filter((kind) => kind.games.length >= FEWEST_GAMES);
   return kinds.length === 1 ? kinds : [{ ...kinds[0], key: "all", games: told }, ...large];
 }
 
-export function findParts({ games, rating }, storyOf) {
+export function findParts({ games, site, rating }, storyOf) {
   const told = games.map((game) => ({ game, story: storyOf(game) }));
   const moves = told.flatMap(({ game, story }) => movesOf(game, story));
   const measured = PARTS.map((part) => measure(part, moves, rating));
@@ -104,19 +109,28 @@ export function findParts({ games, rating }, storyOf) {
     measured.reduce((sum, { points }, i) => sum + points * weights[i], 0) / weights.reduce((sum, one) => sum + one, 0);
   const parts = measured.map(({ part, points, spread, all }) => {
     const exact = ((points - overall) * USUAL[part].varies ** 2) / spread;
+    const shown = Math.max(LOWEST_RATING[site], rounded(rating + exact));
     return {
       part,
       exact,
-      difference: rounded(rating + exact) - rounded(rating),
-      rating: rounded(rating + exact),
+      difference: Math.round((shown - rating) / DIFFERENCE_ROUNDED_TO) * DIFFERENCE_ROUNDED_TO,
+      rating: shown,
       candidates: findPositions(all, told),
       ...FACTS[part](told),
     };
   });
   const byStrength = parts.toSorted((a, b) => a.exact - b.exact);
-  const [lowest, highest] = [byStrength.at(0), byStrength.at(-1)];
+  const [lowest, middle, highest] = byStrength;
   const isClear = highest.exact - lowest.exact >= CLEAR_GAP;
-  return { parts, count: told.length, isClear, lowest: lowest.part, highest: highest.part };
+  const isWeakest = isClear && lowest.difference < 0 && lowest.rating < middle.rating;
+  const isStrongest = isClear && highest.difference > 0 && highest.rating > middle.rating;
+  return {
+    parts,
+    count: told.length,
+    lowest: lowest.part,
+    weakest: isWeakest ? lowest.part : null,
+    strongest: isStrongest ? highest.part : null,
+  };
 }
 
 function measure(part, moves, rating) {

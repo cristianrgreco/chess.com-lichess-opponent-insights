@@ -1,9 +1,9 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { Chess } from "chess.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
-import { readAgain } from "@/library/background-reading.js";
+import { holdReading, readAgain } from "@/library/background-reading.js";
 import { findKinds, findParts } from "@/library/parts.js";
 import { PracticePage } from "@/pages/PracticePage.jsx";
 import { readPlayedOut, savePlayers } from "@/storage/saved.js";
@@ -18,7 +18,11 @@ vi.mock("@/usage/usage.js", async (original) => ({
   countUse: vi.fn(),
   reportError: vi.fn(),
 }));
-vi.mock("@/library/background-reading.js", async (original) => ({ ...(await original()), readAgain: vi.fn() }));
+vi.mock("@/library/background-reading.js", async (original) => ({
+  ...(await original()),
+  holdReading: vi.fn(),
+  readAgain: vi.fn(),
+}));
 vi.mock("@/library/opponent.js", async (original) => ({
   ...(await original()),
   chooseMove: (candidates) => candidates[0],
@@ -59,6 +63,7 @@ beforeEach(() => {
   savePlayers({ chesscom: "Somebody" });
   window.history.replaceState(null, "", "/practice");
   countUse.mockClear();
+  holdReading.mockReturnValue(() => {});
   chance = 80;
   const look = rememberSides();
   evaluate = vi.fn(async (fen) => {
@@ -137,7 +142,7 @@ test("stays while a few new games are read", () => {
 
 test("says how many games are missing", () => {
   open({ games: told.slice(0, 12).map(({ game }) => game), read: 12, readable: 12 });
-  expect(screen.getByText("12 of 20 games analysed. Your ratings need 20.")).toBeVisible();
+  expect(screen.getByText("Your ratings need 20 rated games with a clock. You have 12 so far.")).toBeVisible();
   expect(screen.getByRole("link", { name: "Your games" })).toHaveAttribute("href", "/games");
 });
 
@@ -149,8 +154,10 @@ test("offers another try when Stockfish couldn't be downloaded for the games", (
 
 test("only offers a position once Stockfish has reached its goal", async () => {
   open();
-  expect(heading()).toEqual("Checking this position");
-  expect(within(card()).queryByRole("button")).toBeNull();
+  const waiting = within(card()).getByRole("button", { name: "Checking…" });
+  expect(waiting).toHaveAttribute("aria-disabled", "true");
+  fireEvent.click(waiting);
+  expect(query("play")).toBeNull();
   expect(document.querySelector(".board__squares button")).toBeNull();
 
   await settle();
@@ -164,7 +171,7 @@ test("leaves out the positions that Stockfish couldn't do either, and remembers 
   chance = 20;
   const { unmount } = open();
   await settle(20_000);
-  expect(screen.getByText("Nothing to play out here.")).toBeVisible();
+  expect(screen.getByText("Nothing to play out here")).toBeVisible();
   unmount();
   evaluate.mockClear();
 
@@ -213,6 +220,7 @@ describe("playing a position out", () => {
     expect(document.querySelector(".card .mark--good")).not.toBeNull();
     expect(card()).toHaveTextContent(`80% after ${moves} moves.`);
     expect([...readPlayedOut()]).toEqual([position.key]);
+    expect(within(card()).getByRole("heading")).toHaveFocus();
     expect(countUse.mock.calls.flat()).toEqual(expect.arrayContaining(["startPlay", "reachGoal"]));
   });
 
@@ -224,6 +232,7 @@ describe("playing a position out", () => {
     const { move } = await playFrom(fen);
 
     expect(heading()).toContain(`${move.san} let it slip`);
+    expect(within(card()).getByRole("heading")).toHaveFocus();
     await press("Take it back");
     expect(heading()).toEqual(`Move 1 of ${position.goal.moves}`);
 
@@ -259,6 +268,33 @@ describe("playing a position out", () => {
     expect(heading()).toEqual(`Move 2 of ${position.goal.moves}`);
   });
 
+  test("keeps the keyboard on the board while the computer thinks", async () => {
+    const position = await start();
+    const { from, to } = firstMove(position.game.positions[position.ply]);
+    fireEvent.click(square(from), { detail: 0 });
+    square(to).focus();
+    fireEvent.click(square(to), { detail: 0 });
+
+    expect(square(to)).toHaveFocus();
+    expect(document.querySelector(".square--movable")).toBeNull();
+    await settle();
+    expect(square(to)).toHaveFocus();
+  });
+
+  test("gets a stronger computer after a win, which stays through the next try", async () => {
+    const position = await start();
+    let fen = position.game.positions[position.ply];
+    for (let i = 0; i < position.goal.moves; i++) fen = (await playFrom(fen)).fen;
+    expect(screen.getByText("1450")).toBeVisible();
+    const entries = window.history.length;
+
+    await press("Now against a 1550");
+    await playFrom(position.game.positions[position.ply]);
+
+    expect(screen.getByText("1550")).toBeVisible();
+    expect(window.history.length).toEqual(entries);
+  });
+
   test("goes back to the same position", async () => {
     const position = await start();
     await playFrom(position.game.positions[position.ply]);
@@ -284,24 +320,81 @@ test("keeps the focus on the part that was chosen", async () => {
   expect(screen.getByRole("button", { name: /^Endgame/ })).toHaveFocus();
 });
 
-test("opens on the position that a game's page asked for", async () => {
+test("plays the position that a game's page asked for, as soon as it's checked", async () => {
   open();
-  const { key } = firstPosition();
-  document.body.replaceChildren();
-  window.history.replaceState(null, "", `/practice?${new URLSearchParams({ position: key })}`);
+  const { key, goal } = firstPosition();
+  cleanup();
+  window.history.replaceState(null, "", `/practice?${new URLSearchParams({ position: key, play: "1" })}`);
   open({ read: 5 });
+  expect(screen.getByText(/^Your ratings need 20 rated games with a clock/)).toBeVisible();
   await settle();
 
   expect(query("position")).toEqual(key);
+  expect(heading()).toEqual(`Move 1 of ${goal.moves}`);
+});
+
+test("takes the game type along to the mistakes and to the rating that the parts are compared with", async () => {
+  const lichess = told.map(({ game, analysis }, i) => ({
+    analysis,
+    game: {
+      ...game,
+      site: "lichess",
+      id: `li${i}`,
+      players: { ...game.players, you: { name: "Somebody", rating: 1620 } },
+    },
+  }));
+  const all = [...told, ...lichess];
+  const stories = new Map(all.map(({ game, analysis }) => [game, analysis]));
+  open({
+    games: all.map(({ game }) => game),
+    storyOf: (game) => stories.get(game),
+    read: all.length,
+    readable: all.length,
+  });
+  await settle();
+  const title = () => document.querySelector(".part-picker__title").textContent;
+  const mistakes = () => document.querySelector(".mistake-list a").getAttribute("href");
+  expect(title()).toEqual("Each part of your game, compared with your 1400 in Chess.com blitz");
+  expect(card()).toHaveTextContent(/plays like a 1450 on Chess\.com|beat a computer that plays like a \d+ on/);
+  expect(mistakes()).not.toContain("site=");
+
+  fireEvent.change(screen.getByRole("combobox", { name: "Game types" }), { target: { value: "lichess-blitz" } });
+  await settle();
+
+  expect(title()).toEqual("Each part of your game, compared with your 1620");
+  expect(mistakes()).toMatch(/^\/games\?site=lichess&speed=blitz&result=lost&pattern=/);
+});
+
+test("goes on checking a position while the games around it are read, and holds them until it's done", async () => {
+  const release = vi.fn();
+  holdReading.mockReturnValue(release);
+  open();
+  const { key, game, ply } = firstPosition();
+  cleanup();
+  window.history.replaceState(null, "", `/practice?${new URLSearchParams({ position: key })}`);
+  evaluate.mockClear();
+  holdReading.mockClear();
+  release.mockClear();
+  const { rerender } = open({ read: 5 });
+  expect(holdReading).toHaveBeenCalledTimes(1);
+  for (let i = 0; i < 5; i++) {
+    const { storyOf, ...known } = useLibrary.getMockImplementation()();
+    useLibrary.mockReturnValue({ ...known, storyOf: (one) => storyOf(one) });
+    rerender(<PracticePage />);
+    await settle(1);
+  }
+  await settle();
+
+  expect(evaluate.mock.calls.filter(([fen]) => fen === game.positions[ply])).toHaveLength(1);
+  expect(release).toHaveBeenCalledTimes(1);
   expect(within(card()).getByRole("button", { name: "Play from here" })).toBeVisible();
-  expect(screen.getByText("5 of 20 games analysed. Your ratings need 20.")).toBeVisible();
 });
 
 test("says so when the position that was asked for is too hard", async () => {
   chance = 20;
   open();
   const { key } = firstPosition();
-  document.body.replaceChildren();
+  cleanup();
   window.history.replaceState(null, "", `/practice?${new URLSearchParams({ position: key })}`);
   open();
   await settle();

@@ -67,12 +67,13 @@ export function Card({
       </div>
       {(buttons.length > 0 || link) && (
         <div className="buttons" onPointerDown={notePointer}>
-          {buttons.map(({ action, label, isMain, isOnward }) => (
+          {buttons.map(({ action, label, isMain, isOnward, isWaiting }) => (
             <button
               key={action}
               type="button"
               className={`button ${isMain ? "button--main" : ""}`}
-              onClick={(event) => press(event, action)}
+              aria-disabled={isWaiting || undefined}
+              onClick={(event) => !isWaiting && press(event, action)}
             >
               <span>
                 <MoveText>{label}</MoveText>

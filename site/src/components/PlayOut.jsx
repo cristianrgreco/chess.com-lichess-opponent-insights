@@ -34,21 +34,33 @@ export function PlayOut({
   const text = useText();
   const { t } = text;
   const [engine] = useState(() => createBrowserEngine());
-  useEffect(() => () => engine.stop(), [engine]);
   const { boardArea, card, showBoard } = useShowBoard();
   const start = () => {
     countUse("startPlay");
-    onStart();
+    if (!isPlaying) onStart();
   };
   const play = usePlayOut({ position, rating, engine, canStart, isPlaying, onStart: start });
   const { game } = position;
   const { end, isGood, answered, ply } = play;
 
-  useEffect(() => (isPlaying ? holdReading() : undefined), [isPlaying]);
+  useEffect(() => {
+    if (!isPlaying) return undefined;
+    const goOnReading = holdReading();
+    return () => {
+      engine.stop();
+      goOnReading();
+    };
+  }, [isPlaying, engine]);
   useEffect(() => {
     if (isGood) savePlayedOut(position.key);
     if (end) countUse(isGood ? "reachGoal" : "missGoal");
   }, [end, isGood, position.key]);
+
+  const hasStopped = Boolean(play.slip || end || play.problem);
+  useEffect(() => {
+    const isFocusLost = document.activeElement === document.body;
+    if (hasStopped && isFocusLost) card.current?.querySelector("h2").focus({ preventScroll: true });
+  }, [hasStopped, card]);
 
   const shown = (action) => () => {
     showBoard();
@@ -105,7 +117,7 @@ export function PlayOut({
         <PlayedBoard
           {...play.board}
           game={against}
-          chance={end === "mate" ? 100 : play.chance}
+          chance={play.chance}
           material={compareMaterial(play.fen, game.side)}
           label={t("board")}
         />

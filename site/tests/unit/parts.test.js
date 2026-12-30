@@ -66,6 +66,11 @@ describe("the kinds of game", () => {
     expect(findKinds(games, storyOf).map(({ key }) => key)).toEqual(["chesscom-blitz"]);
   });
 
+  test("only count rated games, which the ratings are made from", () => {
+    const casual = playerWith(30, (_, i) => ({ rated: i === 0 }));
+    expect(findKinds(casual.games, casual.storyOf)).toEqual([]);
+  });
+
   test("leave out games by post, which have no clock", () => {
     const { games, storyOf } = playerWith(30, (_, i) => ({ timeControl: i < 12 ? null : BLITZ }));
     expect(findKinds(games, storyOf)).toEqual([]);
@@ -101,13 +106,56 @@ describe("the rating of each part", () => {
     const worse = partsOf(losingMore(player, "opening", 6));
 
     expect(worse.lowest).toEqual("opening");
-    expect(worse.isClear).toBe(true);
+    expect(worse.weakest).toEqual("opening");
     expect(worse.parts[0].rating).toBeLessThan(partsOf(player).parts[0].rating);
     expect(worse.parts[0].rating).toBeLessThan(1400);
   });
 
-  test("agrees with the difference beside it", () => {
-    for (const { rating, difference } of partsOf(playerWith(30)).parts) expect(rating - difference).toEqual(1400);
+  test.each([1376, 1400, 1609])("is as far from %i as it says", (rating) => {
+    const players = { you: { name: "Somebody", rating }, opponent: { name: "rookie", rating } };
+    for (const part of partsOf(playerWith(30, () => ({ players }))).parts) {
+      expect(Math.abs(part.rating - part.difference - rating)).toBeLessThan(13);
+    }
+  });
+
+  test("is never below the lowest one that the site gives", () => {
+    const ratingsAt = (site, rating) => {
+      const players = { you: { name: "Somebody", rating }, opponent: { name: "rookie", rating } };
+      const player = losingMore(
+        playerWith(30, () => ({ site, players })),
+        "endgame",
+        15,
+      );
+      return partsOf(player).parts.map((part) => part.rating);
+    };
+    expect(Math.min(...ratingsAt("chesscom", 100))).toEqual(100);
+    expect(Math.min(...ratingsAt("lichess", 400))).toEqual(400);
+  });
+
+  test("only calls a part the weakest or the strongest when the numbers beside it say so", () => {
+    const verdicts = { weakest: 0, strongest: 0 };
+    for (const rating of [100, 250, 1390, 1400, 1425]) {
+      const players = { you: { name: "Somebody", rating }, opponent: { name: "rookie", rating } };
+      for (const part of ["opening", "middlegame", "endgame"]) {
+        for (const extra of [-8, -4, 0, 2, 4, 8]) {
+          const player = playerWith(30, () => ({ players }));
+          const { parts, weakest, strongest } = partsOf(losingMore(player, part, extra));
+          const others = (name) => parts.filter((one) => one.part !== name).map((one) => one.rating);
+          const [low, high] = [weakest, strongest].map((name) => parts.find((one) => one.part === name));
+          if (low) {
+            verdicts.weakest++;
+            expect(low.difference).toBeLessThan(0);
+            expect(low.rating).toBeLessThan(Math.min(...others(weakest)));
+          }
+          if (high) {
+            verdicts.strongest++;
+            expect(high.difference).toBeGreaterThan(0);
+            expect(high.rating).toBeGreaterThan(Math.max(...others(strongest)));
+          }
+        }
+      }
+    }
+    expect(Math.min(...Object.values(verdicts))).toBeGreaterThan(0);
   });
 
   test("is the player's own when they never reached that part", () => {

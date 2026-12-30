@@ -1,9 +1,3 @@
-.practice {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
 .practice__heading {
   display: flex;
   flex-wrap: wrap;

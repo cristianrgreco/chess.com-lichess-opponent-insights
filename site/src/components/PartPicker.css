@@ -72,3 +72,13 @@
     font-size: 0.6875rem;
   }
 }
+
+@media (forced-colors: active) {
+  .part-picker button {
+    border-color: Canvas;
+  }
+
+  .part-picker button[aria-pressed="true"] {
+    border: 3px solid Highlight;
+  }
+}

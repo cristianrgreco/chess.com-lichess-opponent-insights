@@ -34,8 +34,16 @@ const startOf = ({ key, game, ply, before }, attempt = 0) => ({
   previous: null,
 });
 
+const scoreOf = (state, chance) => ({ chance, line: [...state.line, chance] });
+
+function finalScoreOf(state, fen) {
+  const theirs = chanceWhenOver(new Chess(fen));
+  return theirs === null ? {} : scoreOf(state, 100 - theirs);
+}
+
 const play = (state, move) => ({
   ...state,
+  ...finalScoreOf(state, move.fen),
   fen: move.fen,
   ply: state.ply + 1,
   last: move.uci,
@@ -60,8 +68,7 @@ const reply = (state, { uci, san, fen, chance }) => ({
   ply: state.ply + 1,
   last: uci,
   slip: null,
-  chance,
-  line: [...state.line, chance],
+  ...scoreOf(state, chance),
   ...countDecided(state, chance),
 });
 
@@ -144,7 +151,7 @@ export function usePlayOut({ position, rating, engine, canStart, isPlaying, onSt
       targets: picked ? playableMoves(fen, picked).map(({ to }) => to) : [],
       arrows: hint ? [{ uci: hint.uci, tone: "good" }] : [],
       verdict: slip ? { square: last.slice(2, 4), isGood: false } : null,
-      onPick: canMove ? pick : null,
+      onPick: canMove ? pick : isThinking && canStart ? () => {} : null,
       canDrag: (square) => canMove && isYourPiece(fen, square),
     },
     takeBack: () => setState(takenBack()),

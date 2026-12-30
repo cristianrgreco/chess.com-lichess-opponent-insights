@@ -32,8 +32,9 @@ describe("the goal", () => {
 
 test("the computer is a little stronger than the player, and gets stronger with each win", () => {
   expect([0, 1, 2].map((wins) => opponentRating("lichess", 1376, wins))).toEqual([1450, 1550, 1650]);
-  expect([400, 2900].map((rating) => opponentRating("lichess", rating))).toEqual([800, 2300]);
-  expect([400, 2900].map((rating) => opponentRating("chesscom", rating))).toEqual([600, 2100]);
+  expect([400, 2900].map((rating) => opponentRating("lichess", rating))).toEqual([450, 2300]);
+  expect([400, 2900].map((rating) => opponentRating("chesscom", rating))).toEqual([450, 2100]);
+  expect(["lichess", "chesscom"].map((site) => opponentRating(site, 100))).toEqual([400, 200]);
 });
 
 describe("the end", () => {
@@ -42,22 +43,23 @@ describe("the end", () => {
 
   test.each([
     ["the goal was reached", {}, "reached"],
-    ["the chances fell below it", { chance: 64 }, "missed"],
+    ["the chances shown are the goal's", { chance: 64.7 }, "reached"],
+    ["the chances fell below it", { chance: 64.4 }, "missed"],
     ["there are moves left", { moves: 9 }, null],
     ["it's the computer's turn", { ply: 21 }, null],
     ["the computer has nothing left to play for", { moves: 6, wonFor: 5 }, "resigned"],
     ["the player has nothing left to play for", { moves: 6, lostFor: 3 }, "missed"],
     ["the player is mated", { fen: MATED, moves: 4 }, "missed"],
     ["the computer is mated", { fen: MATED, ply: 21, moves: 4 }, "mate"],
-    ["it's a draw", { fen: STALEMATE, moves: 4 }, "reached"],
+    ["it's a draw that the player was ahead in", { fen: STALEMATE, moves: 4 }, "drawn"],
   ])("when %s", (_, change, end) => {
     expect(endOf(at(change), "white", goal)).toEqual(end);
   });
 
-  test("isn't a draw when the goal is to win", () => {
-    const win = goalOf({ part: "endgame", before: 90 });
-    expect(endOf(at({ fen: STALEMATE }), "white", win)).toEqual("drawn");
-    expect(isGoodEnd("drawn")).toBe(false);
+  test("is good after a draw only when the goal was no higher", () => {
+    const drawn = (part, before) => isGoodEnd(endOf(at({ fen: STALEMATE }), "white", goalOf({ part, before })));
+    expect([drawn("endgame", 90), drawn("middlegame", 72)]).toEqual([false, false]);
+    expect([drawn("endgame", 50), drawn("middlegame", 50), drawn("opening", 50)]).toEqual([true, true, true]);
   });
 
   test("only comes once a game has stayed decided", () => {

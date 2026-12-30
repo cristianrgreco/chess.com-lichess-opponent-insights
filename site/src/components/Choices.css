@@ -53,6 +53,7 @@
 }
 
 .choices__menu {
+  field-sizing: content;
   min-height: var(--pill-height);
   border: 1px solid var(--mute);
   border-radius: calc(var(--pill-height) / 2);
@@ -76,7 +77,6 @@
 
 @media (width < 700px) {
   .choices__menu {
-    field-sizing: content;
     padding: 5px 24px 5px 9px;
   }
 
@@ -87,5 +87,11 @@
 
   .choices__select::after {
     right: 11px;
+  }
+}
+
+@media (forced-colors: active) {
+  .choices__option[aria-pressed="true"] {
+    border: 3px solid Highlight;
   }
 }

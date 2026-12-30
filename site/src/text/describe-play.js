@@ -1,11 +1,12 @@
 import { moveNumber } from "@insights/board.js";
 import { nameMove } from "./describe.js";
 
-function describeGoal({ t }, { name, moves, chance }, rating) {
-  return t(name === "win" ? "goalIs_win" : "goalIs", { moves, chance, rating });
+function describeGoal({ t }, { name, moves, chance }, rating, site) {
+  const strength = site ? t("ratedOn", { rating, site }) : rating;
+  return t(name === "win" ? "goalIs_win" : "goalIs", { moves, chance, rating: strength });
 }
 
-export function describePosition(text, position, { rating, place, total, isDone }) {
+export function describePosition(text, position, { rating, site, place, total, isDone, isChecked }) {
   const { t } = text;
   const { game, ply, before, after, times, goal } = position;
   return {
@@ -21,7 +22,7 @@ export function describePosition(text, position, { rating, place, total, isDone 
       }),
       times > 1 && t("timesHad", { count: times }),
     ].filter(Boolean),
-    aim: `${describeGoal(text, goal, rating)} ${t("goalChecked")}`,
+    aim: `${describeGoal(text, goal, rating, site)} ${t(isChecked ? "goalChecked" : "checkingWhy")}`,
   };
 }
 
@@ -78,7 +79,9 @@ function describeEnd(
   const stronger = harder && { action: "harder", label: t("harder", { rating: harder }), isMain: !canGoOn };
   const again = { action: "startAgain", label: t("startAgain"), isMain: true };
   return {
-    heading: end === "drawn" ? t("playDrawn") : t(`${isGood ? "playEnd" : "playMiss"}_${goal.name}`),
+    heading:
+      { mate: t("ending_checkmate"), drawn: t("playDrawn") }[end] ??
+      t(`${isGood ? "playEnd" : "playMiss"}_${goal.name}`),
     verdict: isGood ? "good" : null,
     sentences: [
       end === "resigned" && t("playResigned"),

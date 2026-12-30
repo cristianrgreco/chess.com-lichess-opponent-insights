@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { engineProblemOf } from "@/engine/download.js";
 import { checkKeyOf, isReachable } from "@/library/reachable.js";
@@ -15,20 +15,24 @@ export function sortOut(candidates, checked) {
   return { offered, next: isSettled ? null : candidates[firstUnchecked] };
 }
 
-export function useReachable(lists, { isPaused }) {
+export function useReachable(lists, playing) {
   const [engine] = useState(() => createBrowserEngine({ size: 1 }));
   const [checked, setChecked] = useState(readChecked);
   const [problem, setProblem] = useState(null);
   const sorted = lists.map((candidates) => sortOut(candidates, checked));
-  const next = isPaused || problem ? null : (sorted.find((list) => list.next)?.next ?? null);
+  const isPlaying = playing !== null && checked.get(checkKeyOf(playing)) === true;
+  const next = isPlaying || problem ? null : (sorted.find((list) => list.next)?.next ?? null);
+
+  const nextKey = next && checkKeyOf(next);
+  const checkNext = useEffectEvent(() => isReachable(next, engine));
 
   useEffect(() => {
-    if (!next) return undefined;
+    if (!nextKey) return undefined;
     let isWanted = true;
-    isReachable(next, engine).then(
+    checkNext().then(
       (isPossible) => {
         if (!isWanted) return;
-        saveChecked(checkKeyOf(next), isPossible);
+        saveChecked(nextKey, isPossible);
         setChecked(readChecked());
       },
       (err) => {
@@ -42,7 +46,7 @@ export function useReachable(lists, { isPaused }) {
       isWanted = false;
       engine.stop();
     };
-  }, [next, engine]);
+  }, [nextKey, engine]);
 
   return {
     sorted,

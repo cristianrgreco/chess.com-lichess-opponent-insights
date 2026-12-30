@@ -282,28 +282,35 @@ main:has(> .home) + .footer {
   font-weight: 700;
 }
 
-.step__habits {
+.step__parts {
   display: flex;
   flex-direction: column;
-  gap: 8px;
   width: 100%;
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: var(--edge);
 }
 
-.step__habits .pattern {
-  height: auto;
-  padding: 8px 12px 11px;
-  cursor: inherit;
+.step__parts span {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 7px 14px;
+  color: var(--ink);
   font-size: var(--font-size-detail);
 }
 
-.step__habits .pattern:hover {
-  background: var(--card);
+.step__parts span + span {
+  border-top: 1px solid var(--line);
 }
 
-@container (width < 270px) {
-  .step__habits .pattern__count {
-    display: none;
-  }
+.step__parts b {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.step__parts .bad {
+  color: var(--bad);
 }
 
 .home__extension {

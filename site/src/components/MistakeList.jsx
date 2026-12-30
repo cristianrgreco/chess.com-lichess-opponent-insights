@@ -18,7 +18,7 @@ const ADVICE = {
 };
 const MOST_SHOWN = 4;
 
-export function MistakeList({ games, storyOf }) {
+export function MistakeList({ games, storyOf, filters }) {
   const { t, tCount } = useText();
   const lost = games
     .filter(({ result }) => result === "lost")
@@ -34,7 +34,7 @@ export function MistakeList({ games, storyOf }) {
       <ul>
         {patterns.map(({ pattern, count }, i) => (
           <li key={pattern}>
-            <Link href={`/games?${new URLSearchParams({ result: "lost", pattern })}`}>
+            <Link href={`/games?${new URLSearchParams({ ...filters, result: "lost", pattern })}`}>
               <b>{t(`pattern_${pattern}`)}</b>
               <span className="mistake-list__count">{tCount("patternGames", count)}</span>
               <Arrow />

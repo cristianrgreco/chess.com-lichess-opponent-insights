@@ -165,7 +165,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     },
     playOn: () => {
       countUse("playOn");
-      navigate(`/practice?${new URLSearchParams({ position: gotAway.key })}`);
+      navigate(`/practice?${new URLSearchParams({ position: gotAway.key, play: "1" })}`);
     },
     nextGame: () => {
       countUse("nextGame");
