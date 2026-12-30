@@ -107,7 +107,9 @@ for (const { lang, locale, looked } of [
         await page.setViewportSize({ width, height });
         await page.goto("/games");
         await expect(status(page)).toBeVisible();
-        await page.getByRole("button", { name: t("missingGame") }).evaluate((label) => label.click());
+        const label = page.getByRole("button", { name: t("missingGame") });
+        await label.scrollIntoViewIfNeeded();
+        await label.evaluate((button) => button.click());
         expect(await answer.evaluate(isSeen), `at ${width}`).toBe(true);
       }
     });

@@ -1,10 +1,10 @@
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PassingButton } from "@/components/PassingButton.jsx";
 import { isSecondPress, notePointer } from "@/double-press.js";
-import { prefersStillness } from "@/motion.js";
 import "./Hint.css";
 
-const MOMENT_MS = 200;
+const OPENS_AFTER_MS = 200;
+const CLOSES_AFTER_MS = 500;
 
 export function Hint({ label, children }) {
   const hint = useRef(null);
@@ -16,24 +16,16 @@ export function Hint({ label, children }) {
 
   useEffect(() => () => clearTimeout(moment.current), []);
 
-  useEffect(() => {
-    if (!isPressed) return;
-    text.current.scrollIntoView({ block: "nearest", behavior: prefersStillness() ? "auto" : "smooth" });
-  }, [isPressed]);
-
-  const change = (next) => {
-    clearTimeout(moment.current);
-    setState(next);
-  };
-  const changeAfterAMoment = (next) => {
-    clearTimeout(moment.current);
-    moment.current = setTimeout(() => setState(next), MOMENT_MS);
-  };
-  const dismiss = useEffectEvent(() => change("dismissed"));
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const { classList } = text.current;
+    classList.toggle("hint__text--below", text.current.getBoundingClientRect().top < 0);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
     const { current } = hint;
+    const dismiss = () => setState("dismissed");
     const closeFromOutside = ({ target }) => !current.contains(target) && dismiss();
     const closeWithEscape = ({ key }) => key === "Escape" && dismiss();
     document.addEventListener("pointerup", closeFromOutside);
@@ -46,11 +38,15 @@ export function Hint({ label, children }) {
     };
   }, [isOpen]);
 
+  const changeAfter = (ms, next) => {
+    clearTimeout(moment.current);
+    moment.current = setTimeout(() => setState(next), ms);
+  };
   const enter = () => setState((now) => (now === "dismissed" ? "closed" : now));
   const move = ({ pointerType }) =>
-    pointerType === "mouse" && changeAfterAMoment((now) => (now === "closed" ? "pointedAt" : now));
-  const leave = () => changeAfterAMoment((now) => (now === "pointedAt" ? "closed" : now));
-  const press = (event) => !isSecondPress(event) && change(isPressed ? "dismissed" : "pressed");
+    pointerType === "mouse" && changeAfter(OPENS_AFTER_MS, (now) => (now === "closed" ? "pointedAt" : now));
+  const leave = () => changeAfter(CLOSES_AFTER_MS, (now) => (now === "pointedAt" ? "closed" : now));
+  const press = (event) => !isSecondPress(event) && setState(isPressed ? "dismissed" : "pressed");
 
   return (
     <div ref={hint} className="hint" onPointerEnter={enter} onPointerMove={move} onPointerLeave={leave}>

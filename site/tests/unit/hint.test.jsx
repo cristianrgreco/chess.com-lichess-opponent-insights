@@ -51,14 +51,14 @@ test("shows its text for as long as the mouse is over it", () => {
   point();
   expectOpen(true);
   leave();
-  wait(200);
+  wait(500);
   expectOpen(false);
 });
 
 test("stays open while the mouse crosses the gap between the label and the text", () => {
   point();
   leave();
-  wait(150);
+  wait(400);
   expectOpen(true);
   enter();
   wait(1000);
@@ -79,14 +79,14 @@ test("stays closed while the mouse keeps moving over it", () => {
   expectOpen(false);
 });
 
-test("scrolls its whole text into view when it's pressed, and not when it's pointed at", () => {
-  const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
-  point();
-  expect(scroll).not.toHaveBeenCalled();
-
+test.each([
+  ["upwards", 10, false],
+  ["downwards when there's no room above", -1, true],
+])("opens %s", (_, top, isBelow) => {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top });
   press(MOUSE);
-  expect(scroll.mock.contexts).toEqual([text()]);
-  expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ block: "nearest" }));
+
+  expect(text().classList.contains("hint__text--below")).toBe(isBelow);
 });
 
 test("says its text aloud when it opens", () => {
@@ -111,6 +111,7 @@ test("keeps its text open after a click, until the next click", () => {
 
 test("opens with a tap and closes with the next one", () => {
   fireEvent.pointerEnter(label(), TOUCH);
+  fireEvent.pointerMove(label(), TOUCH);
   wait(1000);
   expectOpen(false);
   press(TOUCH);
@@ -161,6 +162,7 @@ test("gives the focus to the page when it goes away while it's open, without an 
 
 test.each([
   ["Escape", () => fireEvent.keyDown(document.body, { key: "Escape" })],
+  ["a second press", () => press(MOUSE)],
   ["a press elsewhere", () => fireEvent.pointerUp(other())],
   ["the focus going elsewhere", () => act(() => other().focus())],
 ])("closes with %s, also while the mouse is over it", (_, close) => {
