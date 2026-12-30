@@ -209,10 +209,10 @@ They also refuse `localStorage`, IndexedDB and `navigator.locks`, by throwing. S
 - To disable a button that has the focus, use `aria-disabled` and ignore the press, because `disabled` loses the focus too.
 - Every page calls `usePageTitle`. It sets the tab's title, and `OpenPage` in `App.jsx` says it aloud, because going to another page here loads nothing that a screen reader would notice.
 - On a board, the piece picked with the keyboard is marked, and has to stay visible under the ring of the square that has the focus.
-- `Hint` explains something in a word or two that opens its text when it's pointed at, tapped or pressed. It closes with Escape, a press that ends elsewhere, or when the focus goes on. Three things that went wrong before, so keep them:
-  - **The text opens upwards.** Below the label, it covered the first game: a mouse that was only passing opened it, and its click was swallowed. On a phone, it was below the screen. It opens downwards only where there's no room above, near the top of the window, and with no games, where it would cover the title and the usernames.
-  - **The mouse has to rest on it** (`onPointerMove` starts the wait again). `onPointerEnter` isn't enough, because Chromium makes one up when the page moves under a still pointer: with a pen, the text opened again right after it was closed. Closing it keeps it closed until the pointer has left and come back.
-  - **It closes after a moment too,** or the text goes away while the mouse is on its way to it.
+- `Hint` explains something in a word or two that opens its text when it's pointed at, tapped or pressed. It closes with Escape, a press that ends elsewhere, or when the focus goes on. With the mouse, it opens and closes at once: a wait of 200 ms, and of 500 ms to close, felt like lag to the user (30 December 2026). That needs these to stay as they are:
+  - **The text opens upwards.** Below the label, it covered the first game: a mouse that was only passing opened it, and its click was swallowed. On a phone, it was below the screen. It opens downwards only where there's no room above, near the top of the window, and with no games, where it would cover the title and the usernames. Over the games, clicks go through it until it's pressed open.
+  - **An invisible bridge** (`.hint::before`) fills the row between the label and the text, or the text goes away while the mouse is on its way to it.
+  - **`onPointerMove` opens it, not `onPointerEnter`,** because Chromium makes one of those up when the page moves under a still pointer: with a pen, the text opened again right after it was closed. Closing it keeps it closed until the pointer has left and come back.
 
 ## Styles
 

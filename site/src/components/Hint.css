@@ -3,7 +3,16 @@
   white-space: nowrap;
 }
 
+.hint[data-state="pointedAt"]::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0 -6px auto;
+  width: min(400px, 100%);
+}
+
 .hint__label {
+  position: relative;
+  z-index: 1;
   margin-block: -10px;
   border: 0;
   padding: 10px 0;
@@ -26,9 +35,20 @@
   background: var(--card);
   box-shadow: 0 14px 36px rgb(0 0 0 / 30%);
   white-space: normal;
+  animation: hint-in 0.12s ease-out;
 }
 
 .hint__text--below {
   top: calc(100% + 6px);
   bottom: auto;
+}
+
+.hint[data-state="pointedAt"] .hint__text--below {
+  pointer-events: none;
+}
+
+@keyframes hint-in {
+  from {
+    opacity: 0;
+  }
 }

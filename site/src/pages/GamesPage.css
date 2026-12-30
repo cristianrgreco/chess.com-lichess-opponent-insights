@@ -61,6 +61,10 @@
   gap: 10px 12px;
 }
 
+.games__none .hint[data-state="pointedAt"]::before {
+  inset: -6px auto -6px 0;
+}
+
 .games__none .hint__text {
   inset: calc(100% + 6px) auto auto 0;
 }

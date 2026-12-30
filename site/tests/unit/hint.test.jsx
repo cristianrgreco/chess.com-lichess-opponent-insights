@@ -9,15 +9,10 @@ const MOUSE = { pointerType: "mouse" };
 const TOUCH = { pointerType: "touch" };
 const LATER_TAP = { detail: 1, clientX: 300, clientY: 300 };
 
-const wait = (ms) => act(() => vi.advanceTimersByTime(ms));
 const move = () => fireEvent.pointerMove(label(), MOUSE);
-const enter = () => {
+const point = () => {
   fireEvent.pointerEnter(label(), MOUSE);
   move();
-};
-const point = () => {
-  enter();
-  wait(200);
 };
 const leave = () => fireEvent.pointerLeave(label().parentElement, MOUSE);
 const press = (pointer, click = { detail: 1 }) => {
@@ -35,47 +30,19 @@ const page = (hasHint) => (
 );
 
 beforeEach(() => {
-  vi.useFakeTimers();
   ({ rerender } = render(page(true)));
 });
-
-afterEach(() => vi.useRealTimers());
 
 function expectOpen(isOpen) {
   expect(Boolean(text())).toBe(isOpen);
   expect(label()).toHaveAttribute("aria-expanded", String(isOpen));
 }
 
-test("shows its text for as long as the mouse is over it", () => {
+test("shows its text at once, for as long as the mouse is over it", () => {
   expectOpen(false);
   point();
   expectOpen(true);
   leave();
-  wait(500);
-  expectOpen(false);
-});
-
-test("stays open while the mouse crosses the gap between the label and the text", () => {
-  point();
-  leave();
-  wait(400);
-  expectOpen(true);
-  enter();
-  wait(1000);
-
-  expectOpen(true);
-});
-
-test("stays closed while the mouse keeps moving over it", () => {
-  enter();
-  for (let i = 0; i < 5; i++) {
-    wait(150);
-    move();
-  }
-  expectOpen(false);
-  leave();
-  wait(1000);
-
   expectOpen(false);
 });
 
@@ -101,7 +68,6 @@ test("keeps its text open after a click, until the next click", () => {
   point();
   press(MOUSE);
   leave();
-  wait(1000);
   expectOpen(true);
 
   point();
@@ -112,7 +78,6 @@ test("keeps its text open after a click, until the next click", () => {
 test("opens with a tap and closes with the next one", () => {
   fireEvent.pointerEnter(label(), TOUCH);
   fireEvent.pointerMove(label(), TOUCH);
-  wait(1000);
   expectOpen(false);
   press(TOUCH);
   expectOpen(true);
@@ -174,33 +139,17 @@ test.each([
 
   close();
   move();
-  wait(1000);
   expectOpen(false);
 
   leave();
-  wait(200);
   point();
   expectOpen(true);
-});
-
-test.each([
-  ["a press", () => press(MOUSE)],
-  ["Escape", () => fireEvent.keyDown(document.body, { key: "Escape" })],
-])("stays closed after %s that comes before the mouse has rested", (_, close) => {
-  press(MOUSE);
-  enter();
-  wait(100);
-  close();
-  wait(1000);
-
-  expectOpen(false);
 });
 
 test("doesn't open under a pen when the page moves, for which Chromium makes up a mouse that never moves", () => {
   press({ pointerType: "pen" });
   press({ pointerType: "pen" }, LATER_TAP);
   fireEvent.pointerEnter(label(), MOUSE);
-  wait(1000);
 
   expectOpen(false);
 });
