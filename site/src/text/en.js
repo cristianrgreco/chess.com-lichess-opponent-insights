@@ -524,7 +524,7 @@ export default {
     playMiss_ahead: "Not ahead this time",
     allDone: "All {count} done.",
     allKinds: "All games",
-    comparedWith: "Compared with {rating}, your {name} rating.",
+    comparedWith: "Compared with {rating}, your {site} {speed} rating.",
     level: "Your chess",
     goal_opening: "Get the opening right",
     goalIs_win: "Goal: beat a computer that plays like a {rating}.",

@@ -147,7 +147,8 @@ function Weakness({ part, found: { count, isClear, lowest, highest }, kind }) {
   const { part: name, mistakeEvery, usualEvery } = part;
   const { rating } = kind;
   const isWeakest = isClear && name === lowest;
-  const title = !isClear ? "noWeakest" : isWeakest ? `weakest_${name}` : `part_${name}`;
+  const isStrongest = isClear && name === highest;
+  const title = !isClear ? "noWeakest" : isWeakest ? `weakest_${name}` : isStrongest ? `strongest_${name}` : null;
   const facts = [
     isWeakest && mistakeEvery < usualEvery && tCount("mistakeEvery", mistakeEvery, { rating, usual: usualEvery }),
     describeFact(text, part),
@@ -155,10 +156,12 @@ function Weakness({ part, found: { count, isClear, lowest, highest }, kind }) {
   const isMixed = kind.key === "all";
   return (
     <section className="level__part">
-      <h2>{t(isClear && name === highest ? `strongest_${name}` : title)}</h2>
+      {title && <h2>{t(title)}</h2>}
       {facts.length > 0 && <p>{facts.join(" ")}</p>}
       <p className="small">
-        {tCount("partsFrom", count)} {isMixed && t("comparedWith", { name: nameKind(t, kind, true), rating })}
+        {tCount("partsFrom", count)}{" "}
+        {isMixed &&
+          t("comparedWith", { site: siteName(kind.site), speed: t(`speed_${kind.speed}`).toLowerCase(), rating })}
       </p>
     </section>
   );

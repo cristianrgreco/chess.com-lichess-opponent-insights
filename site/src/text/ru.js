@@ -563,7 +563,7 @@ export default {
     playMiss_ahead: "Перевеса пока нет",
     allDone: "Пройдены все {count}.",
     allKinds: "Все партии",
-    comparedWith: "Сравнение с вашим рейтингом {rating} ({name}).",
+    comparedWith: "Сравнение с вашим рейтингом {rating} ({site}, {speed}).",
     level: "Ваша игра",
     goal_opening: "Разыграйте дебют верно",
     goalIs_win: "Цель: победа. Компьютер играет примерно на {rating}.",
