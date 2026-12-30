@@ -93,7 +93,7 @@ function GameList({ library }) {
       : [];
   const shown = applyFilters(games, chosen, storyOf);
   const marks = findMarks(shown);
-  const lastLate = shown.findLast((game) => library.late.includes(game));
+  const newestLate = shown.find((game) => library.late.includes(game));
   const statusOf = (game) => {
     if (storyOf(game) || !isReadable(game) || library.engineProblem) return null;
     return hasStockfish && library.beingRead.has(keyOf(game)) ? "reading" : "waiting";
@@ -179,7 +179,7 @@ function GameList({ library }) {
             key={group.name}
             statusOf={statusOf}
             group={group}
-            hasLateGame={group.games.includes(lastLate)}
+            hasLateGame={group.games.includes(newestLate)}
             storyOf={storyOf}
             marks={marks}
             isFiltered={Boolean(chosen.result)}
@@ -223,6 +223,7 @@ function TimeGroup({ group: { name, games }, hasLateGame, storyOf, marks, status
             ? tCount("groupCount", games.length)
             : `${t("record", record)}${drew > 0 ? t("recordDrawn", { drew }) : ""}`}
         </span>
+        {hasLateGame && <p className="games__late">{t("lateGames")}</p>}
       </div>
       <Rows
         games={games}
@@ -231,7 +232,6 @@ function TimeGroup({ group: { name, games }, hasLateGame, storyOf, marks, status
         statusOf={statusOf}
         isToday={["today", "yesterday"].includes(name)}
       />
-      {hasLateGame && <p className="games__late">{t("lateGames")}</p>}
     </section>
   );
 }

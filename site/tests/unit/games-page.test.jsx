@@ -219,17 +219,14 @@ describe("when Chess.com hasn't listed a game yet", () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: NOON }));
   afterEach(() => vi.useRealTimers());
 
-  test("says why others may be missing, at the end of that day's games", () => {
-    show({ ...library, late: [lost] });
+  test.each([
+    ["Today", [won]],
+    ["Yesterday", [older]],
+    ["Today", [lost, older]],
+  ])("says why others may be missing, beside the heading of the newest day that has one (%s)", (day, late) => {
+    show({ ...library, late });
 
-    expect(within(sectionOf("Today")).getAllByRole("listitem")).toHaveLength(2);
-    expect(sectionOf("Today").lastElementChild).toBe(line());
-  });
-
-  test("says it once, under the earlier day, when both have one", () => {
-    show({ ...library, late: [lost, older] });
-
-    expect(sectionOf("Yesterday").lastElementChild).toBe(line());
+    expect(sectionOf(day).firstElementChild).toContainElement(line());
   });
 
   test.each(["?result=won", "?sort=lessons"])("doesn't say it with %s, where the missing one wouldn't be", (query) => {
