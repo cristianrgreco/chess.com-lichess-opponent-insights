@@ -29,9 +29,7 @@ export function countPatterns(analyses, chosen = null, fewest = FEWEST_TO_BE_A_P
     .toSorted((a, b) => (a.pattern === BETTER_MOVE) - (b.pattern === BETTER_MOVE) || b.count - a.count);
 }
 
-export const isRepeated = ({ count }) => count >= FEWEST_TO_BE_A_PATTERN;
-
 export function countMistakes(analyses, chosen) {
-  const mistakes = countPatterns(analyses, chosen, 1);
-  return mistakes.some(isRepeated) ? countPatterns(analyses, chosen) : mistakes;
+  const repeated = countPatterns(analyses, chosen);
+  return repeated.some(({ count }) => count >= FEWEST_TO_BE_A_PATTERN) ? repeated : countPatterns(analyses, chosen, 1);
 }

@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
-import { isRepeated } from "@/library/patterns.js";
 import { useSeen } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
 import "./Patterns.css";
@@ -70,8 +69,7 @@ export function Patterns({ patterns, lost, chosen, canPractise, due, onChoose })
     <section className="patterns" ref={seen}>
       <div className="patterns__heading">
         <h2>
-          <span>{t(patterns.some(isRepeated) ? "patterns" : "patternsOnce")}</span>{" "}
-          <small>{tCount("patternsFrom", lost)}</small>
+          <span>{t("patterns")}</span> <small>{tCount("patternsFrom", lost)}</small>
         </h2>
         <span className="patterns__practice">
           {due > 0 && <span>{tCount("practiceDue", due)}</span>}

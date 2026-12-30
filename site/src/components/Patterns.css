@@ -57,10 +57,21 @@
 
 .patterns ul {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-columns: minmax(17.5rem, 1fr);
+  grid-auto-flow: column;
   gap: 10px;
-  width: 100%;
+  width: calc(100% + 2 * var(--page-margin));
+  margin: 0 calc(-1 * var(--page-margin));
+  padding: 2px var(--page-margin);
+  overflow-x: auto;
+  scroll-padding: var(--page-margin);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
   list-style: none;
+}
+
+.patterns li {
+  scroll-snap-align: start;
 }
 
 .pattern {
@@ -144,37 +155,26 @@
 .pattern__advice {
   grid-column: 1 / -1;
   color: var(--text);
+  min-height: 2lh;
   font-size: var(--font-size-detail);
   text-wrap: pretty;
 }
 
-@container (width < 72rem) {
-  .patterns ul {
-    grid-auto-columns: 17.5rem;
-    grid-auto-flow: column;
-    grid-template-columns: none;
-    width: calc(100% + 2 * var(--page-margin));
-    margin: 0 calc(-1 * var(--page-margin));
-    padding: 2px var(--page-margin);
-    overflow-x: auto;
-    scroll-padding: var(--page-margin);
-    scroll-snap-type: x proximity;
-    scrollbar-width: none;
-  }
-
-  .patterns li {
-    scroll-snap-align: start;
-  }
-}
-
 @container (width < 40rem) {
   .patterns__heading {
-    flex-direction: column;
-    align-items: flex-start;
+    flex-wrap: nowrap;
+    gap: 12px;
   }
 
   .patterns__heading small {
     display: block;
+  }
+}
+
+@container (width < 21rem) {
+  .patterns__heading {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
