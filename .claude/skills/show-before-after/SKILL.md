@@ -28,6 +28,8 @@ A scene is a Playwright test. It gets the website to the right moment with `open
 
 Once a scene moves the mouse, both show its pointer, except on the phone, which has none: there, tap instead of hovering. In a video, move it with `page.mouse.move(x, y, { steps: 30 })`, so that it can be seen on its way. Pictures without the pointer made the user ask why one of two moves looked different.
 
+For something that doesn't exist yet, such as a new page, start the scene with `test.skip(look.side === 0)`. The page then calls its only picture "New".
+
 The recorded games are in `insights/tests/fixtures`, and the extension's kinds of game in `extensions/chrome/tests/finished-games.js`. `game.panel` and `game.card` are the extension's parts. For anything else, look at how the e2e tests get there: every fixture of theirs works in a scene too.
 
 Both show a little of what's around the target, and the window's whole width if the target fills most of it. Pictures cut at the target's edge made the user think that phones had no margin. For a whole page of the website, take `page.locator(".page")`, which has its header and footer too.
