@@ -70,6 +70,8 @@ It prints each part that differs and the sizes, in English and Russian. Read tha
 
 Commit the rough version and get the UX review of the `review-change` skill, with a new reader if it has to be understood at a glance. Fix what they find and take the pictures again, so that the user decides on something that has nothing obvious left to improve.
 
+When the question is still which direction to take, skip this until the user has picked one, and tell them that it hasn't been reviewed. Show with each direction how a player gets there and how they get back, and use a sample player with everything that the design has to hold, such as several game types and both sites: a rating page shown with only blitz made the user ask where the other types were.
+
 ## 5. Give the user the page
 
 Publish the files in `<folder>/page` as an artifact with `publish_files`, and give the user the link. The page already follows the rules for artifacts. Say in your message what to decide, in a sentence or two, and not on the page. When the design changes, capture again and update the same artifact, with `mode: "replace"`.

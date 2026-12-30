@@ -10,7 +10,7 @@ The user kept having to ask for these reviews, and nearly every one found someth
 ## 1. Which reviews
 
 - **Adversarial, once it's built:** every feature, fix or refactoring in `api/`, `extensions/chrome/`, `insights/` or `site/`, and every change to what's in AWS or to a workflow that deploys or publishes.
-- **UX, twice:** everything that players see, read or press. First on the rough version, before the user gets the before/after page, because they shouldn't have to find what a reviewer would have found. Then on the finished one, because the keyboard, the screen reader and the states without data often only work by then.
+- **UX, twice:** everything that players see, read or press. First on the rough version, before the user gets the before/after page, because they shouldn't have to find what a reviewer would have found. While they're still choosing between directions, such as where something goes, show them the designs first and review the one that they pick (the user, 30 December 2026): a review of the others is wasted. Then on the finished one, because the keyboard, the screen reader and the states without data often only work by then.
 - **A new reader, with the first UX review:** a chart, a colour, a symbol or a heading that has to be understood at a glance.
 
 A small change gets a short review, not none. Only these get none: guidance, docs, tests, remade pictures, and dependency updates that need no change of ours. For a new shade, a few pixels or one word, go through the questions in `ux.md` yourself, and say so in the pull request.

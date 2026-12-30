@@ -86,7 +86,7 @@ Before proposing to remove or replace something that players use, find out why i
 
 ## Showing a change to how something looks or works
 
-Before you build a change to the panels, the card or the website that players would see, make a before/after page with the `show-before-after` skill and give the user its link, without being asked. Build it once they agree. They decide by looking, and versions that were built first had to be redone. Get the UX review below before they see the page.
+Before you build a change to the panels, the card or the website that players would see, make a before/after page with the `show-before-after` skill and give the user its link, without being asked. Build it once they agree. They decide by looking, and versions that were built first had to be redone. Get the UX review below before they see the page, unless they're still choosing between directions: then they see the designs first, and the one that they pick gets the review.
 
 The skill takes both sides from the real components, on a computer and a phone, in both languages, and plays what moves at its real speed. Don't draw the page by hand: a drawing hides what doesn't fit.
 
