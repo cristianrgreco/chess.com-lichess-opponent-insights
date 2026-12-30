@@ -1,6 +1,6 @@
 import { speedOf } from "@insights/clocks.js";
 import { isMine } from "@insights/game.js";
-import { goalOf } from "@/library/play-out.js";
+import { goalOf, placeOf } from "@/library/play-out.js";
 import { gameKeyOf } from "@/storage/saved.js";
 
 export const PARTS = ["opening", "middlegame", "endgame"];
@@ -148,8 +148,6 @@ function measure(part, moves, rating) {
     spread: usual.varies ** 2 + usual.luck ** 2 / Math.max(reached, 0.001),
   };
 }
-
-const placeOf = (fen) => fen.split(" ").slice(0, 4).join(" ");
 
 function countTimes({ game, ply }, told) {
   const place = placeOf(game.positions[ply]);

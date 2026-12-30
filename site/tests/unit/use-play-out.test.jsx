@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { usePlayOut } from "@/hooks/usePlayOut.js";
 import { goalOf } from "@/library/play-out.js";
+import { fenOf } from "./support/fen-of.js";
 
 const MATE_IN_ONE = "6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1";
 const CAN_STALEMATE = "7k/8/5K2/5Q2/8/8/8/8 w - - 0 1";
@@ -70,11 +71,40 @@ test("shows no better move for a position that the player has already moved on f
 });
 
 test("starts from the beginning after the player has left it", () => {
-  const hook = play(positionAt(MATE_IN_ONE), {
-    rank: () => new Promise(() => {}),
-    evaluate: () => new Promise(() => {}),
-  });
+  const waiting = { rank: () => new Promise(() => {}), evaluate: () => new Promise(() => {}) };
+  const hook = play(positionAt(MATE_IN_ONE), waiting);
   move(hook, "f2", "f3");
   hook.rerender({ isPlaying: false });
   expect(hook.result.current).toMatchObject({ moves: 0, board: { fen: MATE_IN_ONE } });
+});
+
+test("leaves no better move on the board after the player has left it", async () => {
+  const engine = { rank: () => new Promise(() => {}), evaluate: async () => ({ cp: 0, mate: null, pv: ["d1d8"] }) };
+  const hook = play(positionAt(MATE_IN_ONE), engine);
+  move(hook, "f2", "f3");
+  await act(async () => hook.result.current.showBetter());
+  expect(hook.result.current).toMatchObject({ takenBack: 1, board: { arrows: [{ uci: "d1d8" }] } });
+
+  hook.rerender({ isPlaying: false });
+  expect(hook.result.current).toMatchObject({ takenBack: 0, hint: null, board: { arrows: [] } });
+});
+
+test("ends in a draw when the same position comes up for the third time", async () => {
+  const answers = ["g8f8", "f8g8"];
+  const engine = {
+    evaluate: async () => ({ cp: 0, mate: null, pv: ["g8f8"] }),
+    rank: async (asked) => [{ cp: 0, mate: null, pv: [fenOf(asked).includes("5k2") ? answers[1] : answers[0]] }],
+  };
+  const hook = play(positionAt(MATE_IN_ONE, "endgame", 50), engine);
+  for (const [from, to] of [
+    ["g1", "f1"],
+    ["f1", "g1"],
+    ["g1", "f1"],
+    ["f1", "g1"],
+  ]) {
+    expect(hook.result.current.end).toBeNull();
+    move(hook, from, to);
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+  }
+  expect(hook.result.current).toMatchObject({ end: "reached", chance: 50, moves: 4 });
 });

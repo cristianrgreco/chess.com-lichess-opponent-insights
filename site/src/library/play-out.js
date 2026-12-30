@@ -40,16 +40,28 @@ export const countDecided = ({ wonFor, lostFor }, chance) => ({
   lostFor: chance < LOST ? lostFor + 1 : 0,
 });
 
-export function chanceWhenOver(chess) {
+const TIMES_FOR_A_DRAW = 3;
+
+export const placeOf = (fen) => fen.split(" ").slice(0, 4).join(" ");
+
+const isRepeated = (fen, path) =>
+  path.filter((earlier) => placeOf(earlier.fen) === placeOf(fen)).length + 1 >= TIMES_FOR_A_DRAW;
+
+const isDrawn = (chess, path) => chess.isGameOver() || isRepeated(chess.fen(), path);
+
+export const positionWithPath = ({ fen, path }) =>
+  path.length === 0 ? fen : `${path[0].fen} moves ${path.map(({ uci }) => uci).join(" ")}`;
+
+export function chanceWhenOver(chess, path) {
   if (chess.isCheckmate()) return 0;
-  return chess.isGameOver() ? DRAW : null;
+  return isDrawn(chess, path) ? DRAW : null;
 }
 
-export function endOf({ fen, ply, wonFor, lostFor, moves, chance }, side, goal) {
+export function endOf({ fen, path, ply, wonFor, lostFor, moves, chance }, side, goal) {
   const chess = new Chess(fen);
   const isYourTurn = (ply % 2 === 0) === (side === "white");
   if (chess.isCheckmate()) return isYourTurn ? "missed" : "mate";
-  if (chess.isGameOver()) return goal.chance <= DRAW ? "reached" : "drawn";
+  if (isDrawn(chess, path)) return goal.chance <= DRAW ? "reached" : "drawn";
   if (!isYourTurn || moves === 0) return null;
   if (wonFor >= WON_FOR) return "resigned";
   if (lostFor >= LOST_FOR) return "missed";

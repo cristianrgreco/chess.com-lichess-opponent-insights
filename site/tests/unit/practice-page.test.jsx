@@ -9,6 +9,7 @@ import { PracticePage } from "@/pages/PracticePage.jsx";
 import { readPlayedOut, savePlayers } from "@/storage/saved.js";
 import { countUse } from "@/usage/usage.js";
 import { analyseRecorded, readableGames } from "../../../insights/tests/support/recorded-analysis.js";
+import { fenOf } from "./support/fen-of.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 
 vi.mock("@/engine/browser-engine.js", async (original) => ({ ...(await original()), createBrowserEngine: vi.fn() }));
@@ -46,6 +47,11 @@ beforeAll(async () => {
 
 const toCp = (share) => Math.round(-Math.log(100 / share - 1) / 0.00368208);
 
+function moveFrom(fen) {
+  const moves = new Chess(fen).moves({ verbose: true }).filter(({ promotion }) => !promotion);
+  return moves[Number(fen.split(" ")[5]) % moves.length];
+}
+
 function rememberSides() {
   const sides = new Map();
   return (fen) => {
@@ -53,7 +59,7 @@ function rememberSides() {
     const side = sides.get(fen) ?? turn;
     const moves = new Chess(fen).moves({ verbose: true });
     moves.forEach(({ after }) => sides.set(after, side));
-    return { isPlayers: side === turn, moves };
+    return side === turn;
   };
 }
 
@@ -68,9 +74,9 @@ beforeEach(() => {
   chance = 80;
   const look = rememberSides();
   stop = vi.fn();
-  evaluate = vi.fn(async (fen) => {
-    const { isPlayers, moves } = look(fen);
-    return { cp: toCp(isPlayers ? chance : 100 - chance), mate: null, pv: [moves[0].lan] };
+  evaluate = vi.fn(async (asked) => {
+    const fen = fenOf(asked);
+    return { cp: toCp(look(fen) ? chance : 100 - chance), mate: null, pv: [moveFrom(fen).lan] };
   });
   createBrowserEngine.mockImplementation(() => ({
     evaluate,
@@ -106,7 +112,6 @@ const press = async (name) => {
 };
 const query = (name) => new URLSearchParams(window.location.search).get(name);
 const square = (name) => document.querySelector(`.board__squares button[aria-label^="${name}"]`);
-const firstMove = (fen) => new Chess(fen).moves({ verbose: true }).find(({ promotion }) => !promotion);
 
 const firstPosition = () => {
   const { games, storyOf } = useLibrary.getMockImplementation()();
@@ -115,12 +120,12 @@ const firstPosition = () => {
 };
 
 async function playFrom(fen) {
-  const move = firstMove(fen);
+  const move = moveFrom(fen);
   fireEvent.click(square(move.from), { detail: 0 });
   square(move.to).focus();
   fireEvent.click(square(move.to), { detail: 0 });
   await settle();
-  const answer = new Chess(move.after).moves({ verbose: true })[0];
+  const answer = moveFrom(move.after);
   return { move, answer, fen: answer?.after };
 }
 
@@ -241,7 +246,7 @@ describe("playing a position out", () => {
 
     await playFrom(fen);
     await press("Show a better move");
-    expect(heading()).toContain(`${new Chess(fen).moves()[0]} was better`);
+    expect(heading()).toContain(`${moveFrom(fen).san} was better`);
     expect(document.querySelectorAll(".arrow")).toHaveLength(1);
   });
 
@@ -273,7 +278,7 @@ describe("playing a position out", () => {
 
   test("keeps the keyboard on the board while the computer thinks", async () => {
     const position = await start();
-    const { from, to } = firstMove(position.game.positions[position.ply]);
+    const { from, to } = moveFrom(position.game.positions[position.ply]);
     fireEvent.click(square(from), { detail: 0 });
     square(to).focus();
     fireEvent.click(square(to), { detail: 0 });
@@ -343,14 +348,14 @@ test("plays the position that a game's page asked for, as soon as it's checked",
   cleanup();
   window.history.replaceState(null, "", `/practice?${new URLSearchParams({ position: key, play: "1" })}`);
   open({ read: 5 });
-  expect(screen.getByText(/^Your ratings need 20 rated games with a clock/)).toBeVisible();
+  expect(screen.getByText("Your ratings will be here once your games are analysed.")).toBeVisible();
   await settle();
 
   expect(query("position")).toEqual(key);
   expect(heading()).toEqual(`Move 1 of ${goal.moves}`);
 });
 
-test("takes the game type along to the mistakes and to the rating that the parts are compared with", async () => {
+function openWithBothSites() {
   const lichess = told.map(({ game, analysis }, i) => ({
     analysis,
     game: {
@@ -368,6 +373,42 @@ test("takes the game type along to the mistakes and to the rating that the parts
     read: all.length,
     readable: all.length,
   });
+}
+const gameTypes = () => screen.getByRole("combobox", { name: "Game types" });
+
+test("keeps the focus on the game types, also when a part turns out to have nothing to play", async () => {
+  openWithBothSites();
+  chance = 20;
+  gameTypes().focus();
+  await settle(60_000);
+  expect(heading()).toEqual("Nothing to play out here");
+  expect(gameTypes()).toHaveFocus();
+
+  chance = 80;
+  fireEvent.change(gameTypes(), { target: { value: "lichess-blitz" } });
+  await settle();
+  expect(gameTypes()).toHaveFocus();
+});
+
+test("says how often a position was reached, also on the way back from playing it", async () => {
+  const twice = told.map(({ game, analysis }) => ({ analysis, game: { ...game, id: `again-${game.id}` } }));
+  const all = [...told, ...twice];
+  const stories = new Map(all.map(({ game, analysis }) => [game, analysis]));
+  open({
+    games: all.map(({ game }) => game),
+    storyOf: (game) => stories.get(game),
+    read: all.length,
+    readable: all.length,
+  });
+  await settle();
+  expect(card()).toHaveTextContent("You’ve had this position in 2 games.");
+  await press("Play from here");
+  await press("Practice");
+  expect(card()).toHaveTextContent("You’ve had this position in 2 games.");
+});
+
+test("takes the game type along to the mistakes and to the rating that the parts are compared with", async () => {
+  openWithBothSites();
   await settle();
   const title = () => document.querySelector(".part-picker__title").textContent;
   const mistakes = () => document.querySelector(".mistake-list a").getAttribute("href");
@@ -375,7 +416,7 @@ test("takes the game type along to the mistakes and to the rating that the parts
   expect(card()).toHaveTextContent(/plays like a 1450 on Chess\.com|beat a computer that plays like a \d+ on/);
   expect(mistakes()).not.toContain("site=");
 
-  fireEvent.change(screen.getByRole("combobox", { name: "Game types" }), { target: { value: "lichess-blitz" } });
+  fireEvent.change(gameTypes(), { target: { value: "lichess-blitz" } });
   await settle();
 
   expect(title()).toEqual("Each part of your game, compared with your 1620");
@@ -405,6 +446,35 @@ test("goes on checking a position while the games around it are read, and holds 
   expect(evaluate.mock.calls.filter(([fen]) => fen === game.positions[ply])).toHaveLength(1);
   expect(release).toHaveBeenCalledTimes(1);
   expect(within(card()).getByRole("button", { name: "Play from here" })).toBeVisible();
+});
+
+test("gives the keyboard back to the page after leaving a position that started at once", async () => {
+  open();
+  const { key } = firstPosition();
+  cleanup();
+  window.history.replaceState(null, "", `/practice?${new URLSearchParams({ position: key, play: "1" })}`);
+  open();
+  await settle();
+  const back = within(card()).getByRole("button", { name: "Practice" });
+  back.focus();
+  await press("Practice");
+  expect(within(card()).getByRole("heading")).toHaveFocus();
+});
+
+test("goes on reading the games when a position couldn't be checked", async () => {
+  vi.spyOn(console, "error").mockReturnValue();
+  open();
+  const { key } = firstPosition();
+  cleanup();
+  const release = vi.fn();
+  holdReading.mockReset().mockReturnValue(release);
+  evaluate.mockRejectedValueOnce(new DownloadError("Failed to fetch"));
+  window.history.replaceState(null, "", `/practice?${new URLSearchParams({ position: key })}`);
+  open({ read: 5 });
+  await settle();
+  expect(heading()).toEqual("Couldn’t download Stockfish");
+  expect(release).toHaveBeenCalledTimes(1);
+  expect(holdReading).toHaveBeenCalledTimes(1);
 });
 
 test("says so when the position that was asked for is too hard", async () => {

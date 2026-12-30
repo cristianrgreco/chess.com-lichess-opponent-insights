@@ -508,6 +508,7 @@ export default {
     tooHard: "This one is too hard",
     tooHardWhy: "Stockfish played it out and couldn’t reach the goal either.",
     computerPlayed: "The computer played {move}.",
+    ratingsWaiting: "Your ratings will be here once your games are analysed.",
     practiceWaiting: "Your games are being analysed. This can take a few minutes the first time. Keep this page open.",
     partRatings: "Each part of your game, compared with your {rating}",
     partRatings_all: "Each part of your game, compared with your {rating} in {site} {speed}",

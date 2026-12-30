@@ -45,12 +45,12 @@ test("reads the games quietly in the background, and shows what lost games have 
   await expect.poll(() => page.workers().length).toBeGreaterThan(0);
   expect(page.workers().length).toBeLessThanOrEqual(6);
 
-  const clock = page.getByRole("button", { name: /Lost on the clock, not on the board/ });
-  await clock.click();
-  await expect(clock).toHaveAttribute("aria-pressed", "true");
+  const mistakes = page.getByRole("combobox", { name: "Mistake" });
+  await expect(mistakes.locator("option", { hasText: "Lost on the clock, not on the board" })).toHaveCount(1);
+  await mistakes.selectOption("clock");
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).first()).toContainText("Winning, but out of time");
-  await clock.click();
+  await mistakes.selectOption("");
   await page.getByLabel("Sort by").selectOption("lessons");
   await expect(rows(page).first()).toContainText(/Winning/);
 

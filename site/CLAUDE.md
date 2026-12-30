@@ -135,13 +135,14 @@ The user found this column cluttered (28 December 2026), so everything under the
 ## Practice
 
 - The page is called Practice because Chess.com and Lichess both use that word for positions with a goal against a computer. "Your chess" said nothing to the user.
-- **Never offer a goal that nobody has reached.** The user asked whether every goal could be done, and the first ones couldn't: from 45%, a middlegame asked for 60%. A goal now asks the player to keep what they had, or to win an endgame that was won, and Stockfish has to reach it against itself first (`isReachable`).
+- **Never offer a goal that nobody has reached.** The user asked whether every goal could be done, and the first ones couldn't: from 45%, a middlegame asked for 60%. A goal now asks the player to keep what they had, or to win an endgame that was won, and Stockfish has to reach it against itself first (`isReachable`). It's told the moves so far (`positionWithPath`), here and while the player plays. With only the position, it repeated some won endgames into a draw.
 - The computer has to be beatable by someone of its rating. `HABITS` in `opponent.js` were fitted to 18,000 moves of Lichess players, so that it loses as much and blunders as often as they do. Chess.com's players play about 200 points stronger than Lichess players of the same rating, so its ratings start higher. The same habits fit Chess.com's beginners down to about 200.
 - The three ratings say how the parts compare for this player, not how strong they are in all. They're centred on the player's own level, because the sites' ratings differ, and pulled towards it, because one endgame says little. Before changing `USUAL`, check on other games of the same players that the weakest part stays the weakest. It does about three times in four when the gap is 200 or more, and a part is only called the weakest then, and only if the numbers on the page say so too: it was once "your weakest part" beside "same as yours".
 - "Usually within 200 points" is what the error came to, not a figure of speech. "Give or take 200" puzzled the user.
 - The ratings only come from rated games with a clock, so count only those (`findRated`) when saying how many are missing. A player with 24 casual games read "24 of 20 games".
 - Playing starts by going to an address with `play=1`, once. Every first move used to go there again, so Back stayed on the page, a phone jumped to the top, and the stronger computer after a win was weak again.
 - What's being checked is known by its key (`checkKeyOf`), not by its object. Each game that's read makes new objects, and the check started again with every one.
+- The page is always one `PlayOut`, with an empty position when there's nothing to play (`NOTHING_TO_PLAY`). Two layouts that took turns moved the page and threw the keyboard off the menu.
 - A game that isn't read yet changes the ratings, so on a first visit the page waits for all of them. Lost games are read first, and the ratings swung while the others came in.
 
 ## Phones

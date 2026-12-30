@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/Card.jsx";
-import { GameFrame } from "@/components/GameFrame.jsx";
 import { PartPicker } from "@/components/PartPicker.jsx";
 import { Link } from "@/components/Link.jsx";
 import { Message } from "@/components/Message.jsx";
 import { MistakeList } from "@/components/MistakeList.jsx";
-import { PlayedBoard } from "@/components/PlayedBoard.jsx";
 import { PlayOut } from "@/components/PlayOut.jsx";
 import { EngineProblem } from "@/components/Problem.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
@@ -25,7 +23,7 @@ import {
   PARTS,
   ratingsNow,
 } from "@/library/parts.js";
-import { opponentRating } from "@/library/play-out.js";
+import { goalOf, opponentRating } from "@/library/play-out.js";
 import { hasPlayers, readPlayedOut } from "@/storage/saved.js";
 import { describePosition } from "@/text/describe-play.js";
 import { siteName } from "@/text/describe.js";
@@ -34,10 +32,18 @@ import "./PracticePage.css";
 
 const MOSTLY = 0.9;
 const NOTHING_TO_PLAY = {
-  players: { you: {}, opponent: {} },
-  side: "white",
-  moves: [],
-  positions: ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"],
+  key: "",
+  part: "opening",
+  ply: 0,
+  before: 50,
+  chances: [50],
+  goal: goalOf({ part: "opening", before: 50 }),
+  game: {
+    players: { you: {}, opponent: {} },
+    side: "white",
+    moves: [],
+    positions: ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"],
+  },
 };
 
 export function PracticePage() {
@@ -56,7 +62,7 @@ export function PracticePage() {
   if (asked || kinds.length > 0) {
     return (
       <>
-        <Training games={games} storyOf={storyOf} kinds={kinds} asked={asked} query={query} />
+        <Training games={games} storyOf={storyOf} kinds={kinds} given={asked} isReading={isReading} query={query} />
         <ReadingStatus library={library} />
       </>
     );
@@ -87,14 +93,15 @@ function TooFew({ count }) {
 
 const rotate = (list, place) => [...list.slice(place + 1), ...list.slice(0, Math.max(0, place))];
 
-function Training({ games, storyOf, kinds, asked, query }) {
+function Training({ games, storyOf, kinds, given, isReading, query }) {
   const { t, tCount } = useText();
   const [pinned, setPinned] = useState(null);
   const [focus, setFocus] = useState(null);
   const kind = kinds.find(({ key }) => key === query.get("rating")) ?? kinds[0];
   const found = useMemo(() => (kind ? findParts(kind, storyOf) : null), [kind, storyOf]);
-  const chosen = PARTS.includes(query.get("part")) ? query.get("part") : (asked?.part ?? found.lowest);
+  const chosen = PARTS.includes(query.get("part")) ? query.get("part") : (given?.part ?? found.lowest);
   const part = found?.parts.find((item) => item.part === chosen);
+  const asked = part?.candidates.find(({ key }) => key === given?.key) ?? given;
   const isMixed = !kind || kind.key === "all";
   const lists = useMemo(() => {
     const others = found?.parts.filter((other) => other !== part) ?? [];
@@ -106,19 +113,19 @@ function Training({ games, storyOf, kinds, asked, query }) {
   const done = readPlayedOut();
   const isUndone = ({ key }) => !done.has(key);
   const first = offered.find(({ key }) => key === pinned && !done.has(key)) ?? offered.find(isUndone) ?? offered[0];
-  const position = asked ?? first ?? next;
+  const position = asked ?? first ?? next ?? NOTHING_TO_PLAY;
   if (first && pinned !== first.key) setPinned(first.key);
 
-  const place = offered.findIndex(({ key }) => key === position?.key);
+  const place = offered.findIndex(({ key }) => key === position.key);
   const others = rotate(offered, place);
   const undone = others.find(isUndone);
-  const verdict = position && isPossible(position);
+  const verdict = isPossible(position);
   const isAskedUnchecked = Boolean(asked) && verdict === null && !problem;
   useEffect(() => (isAskedUnchecked ? holdReading() : undefined), [isAskedUnchecked]);
   const isPlaying = query.has("play") && position === asked && verdict === true;
   const wins = Number(query.get("wins") ?? 0);
-  const level = position && levelIn(position.game, ratingsNow(games));
-  const [opponent, harder] = [wins, wins + 1].map((won) => opponentRating(position?.game.site, level, won));
+  const level = levelIn(position.game, ratingsNow(games));
+  const [opponent, harder] = [wins, wins + 1].map((won) => opponentRating(position.game.site, level, won));
 
   const addressFor = ({ key }, isStarting) =>
     `/practice?${new URLSearchParams({
@@ -137,11 +144,21 @@ function Training({ games, storyOf, kinds, asked, query }) {
     replaceQuery({ part: name, position: null, play: null, wins: null });
   };
 
+  const chooseKind = (key) => {
+    countUse("chooseKind");
+    setFocus(null);
+    replaceQuery({ rating: key, position: null, wins: null });
+  };
+  const goBack = () => {
+    setFocus("card");
+    redirect(addressFor(position, false));
+  };
+
   const summary = (
     <>
       <div className="practice__heading">
         <h1>{t("practice")}</h1>
-        {kind && <KindMenu kinds={kinds} kind={kind} />}
+        {kind && <KindMenu kinds={kinds} kind={kind} onChoose={chooseKind} />}
       </div>
       {found ? (
         <>
@@ -156,7 +173,9 @@ function Training({ games, storyOf, kinds, asked, query }) {
         </>
       ) : (
         <p className="practice__part small">
-          {tCount("notEnough", findRated(games, storyOf).length, { needed: FEWEST_GAMES })}
+          {isReading
+            ? t("ratingsWaiting")
+            : tCount("notEnough", findRated(games, storyOf).length, { needed: FEWEST_GAMES })}
         </p>
       )}
     </>
@@ -166,20 +185,6 @@ function Training({ games, storyOf, kinds, asked, query }) {
   ) : (
     <MistakeList games={kind.games} storyOf={storyOf} filters={{ site: kind.site, speed: kind.speed }} />
   );
-  if (!position) {
-    return (
-      <GameFrame
-        story={
-          <>
-            {summary}
-            <Card heading={t("noPositions")} sentences={[t("noPositionsWhy")]} buttons={[]} />
-            {mistakes}
-          </>
-        }
-        board={<PlayedBoard game={NOTHING_TO_PLAY} chance={50} fen={NOTHING_TO_PLAY.positions[0]} label={t("board")} />}
-      />
-    );
-  }
   return (
     <PlayOut
       position={position}
@@ -191,27 +196,31 @@ function Training({ games, storyOf, kinds, asked, query }) {
       before={
         <>
           {summary}
-          <PositionCard
-            position={position}
-            verdict={verdict}
-            problem={problem}
-            rating={opponent}
-            site={isMixed && hasBothSites(kinds) ? siteName(position.game.site) : null}
-            place={place}
-            total={next || place === -1 ? 0 : offered.length}
-            isDone={!isUndone(position)}
-            takesFocus={focus === "card"}
-            hasOthers={others.length > 0}
-            onStart={start}
-            onNext={() => redirect(addressFor(others[0], false))}
-            onTryAgain={tryAgain}
-          />
+          {position === NOTHING_TO_PLAY ? (
+            <Card heading={t("noPositions")} sentences={[t("noPositionsWhy")]} buttons={[]} />
+          ) : (
+            <PositionCard
+              position={position}
+              verdict={verdict}
+              problem={problem}
+              rating={opponent}
+              site={isMixed && hasBothSites(kinds) ? siteName(position.game.site) : null}
+              place={place}
+              total={next || place === -1 ? 0 : offered.length}
+              isDone={!isUndone(position)}
+              takesFocus={focus === "card"}
+              hasOthers={others.length > 0}
+              onStart={start}
+              onNext={() => redirect(addressFor(others[0], false))}
+              onTryAgain={tryAgain}
+            />
+          )}
           {mistakes}
         </>
       }
       back={t("practice")}
       onStart={start}
-      onBack={() => redirect(addressFor(position, false))}
+      onBack={goBack}
       onNext={undone ? () => redirect(addressFor(undone, true)) : null}
       countDone={!next && offered.length > 1 && !undone ? offered.length : 0}
     />
@@ -230,7 +239,7 @@ function nameKind(t, kind, isSiteNamed) {
   return isSiteNamed ? `${site}, ${speed}` : t(`speed_${kind.speed}`);
 }
 
-function KindMenu({ kinds, kind }) {
+function KindMenu({ kinds, kind, onChoose }) {
   const { t } = useText();
   const isSiteNamed = hasBothSites(kinds);
   const nameOf = (item) => (item.key === "all" ? t("allKinds") : `${nameKind(t, item, isSiteNamed)} ${item.rating}`);
@@ -241,10 +250,7 @@ function KindMenu({ kinds, kind }) {
         className="choices__menu"
         aria-label={t("gameTypes")}
         value={kind.key}
-        onChange={(event) => {
-          countUse("chooseKind");
-          replaceQuery({ rating: event.target.value, position: null, wins: null });
-        }}
+        onChange={(event) => onChoose(event.target.value)}
       >
         {kinds.map((item) => (
           <option key={item.key} value={item.key}>

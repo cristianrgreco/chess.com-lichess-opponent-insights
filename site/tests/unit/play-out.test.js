@@ -1,8 +1,9 @@
 import { Chess } from "chess.js";
 import { chooseMove, luckOf } from "@/library/opponent.js";
-import { countDecided, endOf, goalOf, isGoodEnd, opponentRating } from "@/library/play-out.js";
+import { chanceWhenOver, countDecided, endOf, goalOf, isGoodEnd, opponentRating } from "@/library/play-out.js";
 import { isReachable } from "@/library/reachable.js";
 import { sortOut } from "@/hooks/useReachable.js";
+import { fenOf } from "./support/fen-of.js";
 
 const START = new Chess().fen();
 const MATED = "rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3";
@@ -39,7 +40,16 @@ test("the computer is a little stronger than the player, and gets stronger with 
 
 describe("the end", () => {
   const goal = goalOf({ part: "middlegame", before: 72 });
-  const at = (change) => ({ fen: START, ply: 20, wonFor: 0, lostFor: 0, moves: 10, chance: 70, ...change });
+  const at = (change) => ({
+    fen: START,
+    path: [],
+    ply: 20,
+    wonFor: 0,
+    lostFor: 0,
+    moves: 10,
+    chance: 70,
+    ...change,
+  });
 
   test.each([
     ["the goal was reached", {}, "reached"],
@@ -60,6 +70,15 @@ describe("the end", () => {
     const drawn = (part, before) => isGoodEnd(endOf(at({ fen: STALEMATE }), "white", goalOf({ part, before })));
     expect([drawn("endgame", 90), drawn("middlegame", 72)]).toEqual([false, false]);
     expect([drawn("endgame", 50), drawn("middlegame", 50), drawn("opening", 50)]).toEqual([true, true, true]);
+  });
+
+  test("is a draw when the same position comes up for the third time, whatever the move counters say", () => {
+    const place = START.split(" ").slice(0, 4).join(" ");
+    const path = [`${place} 7 9`, STALEMATE, `${place} 11 14`].map((fen) => ({ fen, uci: "a1a2" }));
+    const win = goalOf({ part: "endgame", before: 90 });
+    expect(endOf(at({ path: path.slice(1) }), "white", win)).toBeNull();
+    expect(endOf(at({ path }), "white", win)).toEqual("drawn");
+    expect(chanceWhenOver(new Chess(START), path)).toEqual(50);
   });
 
   test("only comes once a game has stayed decided", () => {
@@ -105,11 +124,13 @@ describe("before a position is offered, Stockfish", () => {
     goal: goalOf({ part, before }),
   });
   const playing = (chanceAt) => {
-    let asked = 0;
+    let count = 0;
     return {
-      evaluate: vi.fn(async (fen) => {
-        const [move] = new Chess(fen).moves({ verbose: true });
-        const cp = chanceAt(asked++);
+      evaluate: vi.fn(async (asked) => {
+        const fen = fenOf(asked);
+        const moves = new Chess(fen).moves({ verbose: true });
+        const move = moves[Number(fen.split(" ")[5]) % moves.length];
+        const cp = chanceAt(count++);
         return { cp: fen.split(" ")[1] === "w" ? cp : -cp, mate: null, pv: [move.lan] };
       }),
     };
@@ -120,6 +141,16 @@ describe("before a position is offered, Stockfish", () => {
 
     expect(await isReachable(position("opening", 55), engine)).toBe(true);
     expect(engine.evaluate).toHaveBeenCalledTimes(17);
+  });
+
+  test("knows the moves so far, or it would repeat a position until it's a draw", async () => {
+    const engine = playing(() => 60);
+    await isReachable(position("opening", 55), engine);
+    const [[first], [second], [third]] = engine.evaluate.mock.calls;
+    expect(first).toEqual(START);
+    expect(second.split(" moves ")).toEqual([START, expect.stringMatching(/^\w{4}$/)]);
+    expect(third.split(" moves ")).toEqual([START, expect.stringMatching(/^\w{4} \w{4}$/)]);
+    expect(third.startsWith(second)).toBe(true);
   });
 
   test("turns down one where even its own chances fall too far", async () => {
