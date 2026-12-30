@@ -28,19 +28,25 @@ export function PartsPage() {
     <div className="parts-page">
       <div className="games__heading">
         <h1>{t("parts")}</h1>
-        <div className="choices" role="group" aria-label={t("gameTypes")}>
-          {ratings.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              className="choices__option"
-              aria-pressed={item === rated}
-              onClick={() => replaceQuery({ rating: item.key })}
-            >
-              {nameOf(item)} <b>{item.rating}</b>
-            </button>
-          ))}
-        </div>
+        {ratings.length === 1 ? (
+          <p>
+            {nameOf(rated)} <b>{rated.rating}</b>
+          </p>
+        ) : (
+          <div className="choices" role="group" aria-label={t("gameTypes")}>
+            {ratings.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className="choices__option"
+                aria-pressed={item === rated}
+                onClick={() => replaceQuery({ rating: item.key })}
+              >
+                {nameOf(item)} <b>{item.rating}</b>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       <Parts found={found} rating={rated.rating} chosen={chosen} onChoose={(name) => replaceQuery({ part: name })} />
       <p className="small">{tCount("partsFrom", found.count)}</p>
@@ -91,7 +97,7 @@ function PositionLink({ position }) {
     <Link className="position" href={playAddress(position)}>
       <Board fen={game.positions[ply]} isFlipped={game.side === "black"} label="" site={game.site} />
       <span>
-        {text.t("positionChances")}{" "}
+        <span className="visually-hidden">{text.t("positionChances")} </span>
         <b className="bad">{text.t("positionSwing", { before: Math.round(before), after: Math.round(after) })}</b>
       </span>
       <small>{describeOpponent(text, game)}</small>
