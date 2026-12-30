@@ -5,7 +5,7 @@ import { DownloadError } from "@/engine/download.js";
 import { downloadStockfish, prepareStockfish } from "@/engine/stockfish-files.js";
 import { forgetLibrary } from "@/library/library.js";
 import { sendReport } from "@/usage/reports.js";
-import { readBoards, readHasExtension, readPlayers } from "@/storage/saved.js";
+import { readBoards, readHasExtension, readPlayers, savePlayers } from "@/storage/saved.js";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { LINK_FROM_1_9_1 } from "../../../insights/tests/support/released-links.js";
 
@@ -132,6 +132,26 @@ describe("a Chess.com game that was opened from its card", () => {
 
     await vi.waitFor(() => expect(line()).toBeNull());
     expect(rows()).toHaveLength(2);
+  });
+
+  test("waits with the outline for Chess.com when Lichess has failed, so that the list doesn't jump once it's there", async () => {
+    const firstAnswer = Promise.withResolvers();
+    answerWith(() => firstAnswer.promise);
+    const answer = fetch;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url) => (url.includes("lichess") ? new Response("", { status: 429 }) : answer(url))),
+    );
+    savePlayers({ chesscom: "Third", lichess: "Third" });
+    await openFromCard("Third");
+    expect(await screen.findByText(/^Too many requests/)).toBeVisible();
+    expect(outline()).not.toBeNull();
+    expect(rows()).toHaveLength(0);
+
+    firstAnswer.resolve(new Response(JSON.stringify({ games: [] })));
+
+    await vi.waitFor(() => expect(rows()).toHaveLength(1));
+    expect(outline()).toBeNull();
   });
 
   test("is in the list when Chess.com doesn't answer, which is then the only reason given, and while it's asked again", async () => {

@@ -14,7 +14,7 @@ Then use it. A scene of the `show-before-after` skill is a Playwright test that 
 
 - Trying a colour: set `element.style`, because the website's security policy blocks `addStyleTag`.
 - High-contrast mode: `page.emulateMedia({ forcedColors: "active" })`. Compare it with `origin/main`: a border survives there, but a background or a shadow doesn't, so a change from one to the other can make a sign disappear.
-- `openGame` doesn't reload a game that's already open, because only the part after `#` would change. Go to `about:blank` first.
+- `openGame` doesn't reload a game that's already open, because only the part after `#` would change. Go to `about:blank` first, but not in a scene with `rememberPlayer`, whose script can't read `localStorage` there.
 - Colour blindness and touch, through `page.context().newCDPSession(page)`: `Emulation.setEmulatedVisionDeficiency` with `{ type: "deuteranopia" }`, and `Input.dispatchTouchEvent`. Playwright's `tap()` is too quick to show what a finger does.
 
 ## What to ask
@@ -29,7 +29,7 @@ Then use it. A scene of the `show-before-after` skill is a Playwright test that 
 
 **While it's used**
 
-- Does it move while someone is reading or about to press it? For a list or a page that loads, delay the answers by two seconds and log where its first row is on each frame, when it opens, when the player comes back to the tab and after a reload: pictures of the end state miss a jump. Does the page scroll to what just changed, and to nothing else? If a press scrolls it, try it with reduced motion on too, and log what the click lands on: an instant scroll on `pointerup` moved the page before the click arrived, which then pressed something else.
+- Does it move while someone is reading or about to press it? For a list or a page that loads, delay the answers by two seconds and log where its first row is on each frame, when it opens, when the player comes back to the tab and after a reload: pictures of the end state miss a jump. If it asks two sites, also delay one and let the other fail, both ways round. Does the page scroll to what just changed, and to nothing else? If a press scrolls it, try it with reduced motion on too, and log what the click lands on: an instant scroll on `pointerup` moved the page before the click arrived, which then pressed something else.
 - Point at or open something, change the page with the keyboard, move the mouse away and come back. Is anything still lit or open?
 - Does the player see that something happened after each press, and is there a way back?
 - What does it look like while it loads, with nothing to show, with one of something, after a failure, and when they come back? Follow a failure to the next page and back, too: a notice once got lost on the way.
@@ -47,7 +47,7 @@ Then use it. A scene of the `show-before-after` skill is a Playwright test that 
 
 **Words**
 
-- Short, plain, and about what the player can do. An error says what happened and what to do next.
+- Short, plain, and about what the player can do. An error says what happened and what to do next. If a text says to press something in the extension, check in its code what can be pressed, and use that word.
 - Read the Russian as a Russian player would, not as a translation.
 
 A rough version may not have its tests, or the finishing touches of its keyboard and screen reader, yet. Say what the finished one will need, and don't count it as a mistake.

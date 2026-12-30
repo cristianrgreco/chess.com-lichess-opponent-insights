@@ -137,7 +137,7 @@ export default {
     checkingGames: "Checking for new games…",
     noGames: "No finished games found.",
     lateGames:
-      "Missing a game? Chess.com can take half an hour or more to share it. Click the card on its Chess.com page to open it now.",
+      "Missing a game? Chess.com can take half an hour or more to share it. To open it now, press the button on its card on Chess.com.",
     compared_better: "You played better than usual",
     compared_worse: "You played worse than usual",
     compared_same: "A typical game for you",
@@ -673,7 +673,7 @@ export default {
     problem_unfinished: "This game isn’t over yet",
     problem_unfinishedWhy: "Only finished games are read. Open it again once the game has ended.",
     problem_notPublished: "Chess.com hasn’t shared this game yet",
-    problem_notPublishedWhy: "It can take half an hour or more.",
+    problem_notPublishedWhy: "It can take half an hour or more. Open it again later.",
     problem_unsupported: "This kind of game isn’t supported",
     problem_unsupportedWhy: "Only standard chess from the usual starting position is read.",
     problem_unknown: "Something went wrong",
