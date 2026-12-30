@@ -116,11 +116,12 @@
   .part {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
-    padding: 10px 10px 14px;
+    padding: 10px 8px 14px;
   }
 
   .part__name {
-    font-size: var(--font-size-detail);
+    font-size: 0.8125rem;
+    letter-spacing: -0.01em;
   }
 
   .part__rating {
