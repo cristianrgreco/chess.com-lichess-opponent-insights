@@ -6,7 +6,7 @@ import { replaceQuery, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { useText } from "@/hooks/useText.js";
 import { findParts, PARTS, ratingsNow } from "@/library/parts.js";
-import { describeOpponent, siteName } from "@/text/describe.js";
+import { siteName } from "@/text/describe.js";
 import "./PartsPage.css";
 
 export function PartsPage() {
@@ -100,7 +100,9 @@ function PositionLink({ position }) {
         <span className="visually-hidden">{text.t("positionChances")} </span>
         <b className="bad">{text.t("positionSwing", { before: Math.round(before), after: Math.round(after) })}</b>
       </span>
-      <small>{describeOpponent(text, game)}</small>
+      <small>
+        {game.players.opponent.name} {game.players.opponent.rating}
+      </small>
     </Link>
   );
 }

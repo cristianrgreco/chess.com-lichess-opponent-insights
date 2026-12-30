@@ -4,6 +4,10 @@
   gap: 14px;
 }
 
+.parts-page .games__heading {
+  flex-wrap: wrap;
+}
+
 .part-detail {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
