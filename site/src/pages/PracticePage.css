@@ -1,39 +1,43 @@
-.practice__progress {
-  order: 1;
+.practice {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 14px;
 }
 
-.practice__progress ol {
+.practice__heading {
   display: flex;
-  gap: 6px;
-  list-style: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 20px;
 }
 
-.practice__progress li {
-  width: 34px;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--field);
+.practice__heading p {
+  color: var(--ink);
+  font-weight: 600;
 }
 
-.practice__progress .current {
-  background: var(--ink);
+.practice__part {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
-.practice__progress .first {
-  background: var(--good);
+.game__story > :is(.practice__heading, .part-picker, .practice__part),
+.practice__heading ~ .card {
+  order: 1;
 }
 
-.practice__progress .later {
-  background: var(--mute);
+.game__story > .mistake-list {
+  order: 4;
 }
 
-.practice__progress .shown {
-  background: var(--bad);
-}
+@media (width < 900px) {
+  .game:has(.practice__heading) {
+    gap: 14px;
+  }
 
-.practice__from {
-  order: 5;
+  .game__story > .practice__part {
+    order: 3;
+  }
 }

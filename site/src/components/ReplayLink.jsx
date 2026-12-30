@@ -1,16 +1,16 @@
 import { Link } from "@/components/Link.jsx";
-import { leaveFinishedSet } from "@/hooks/usePracticeSession.js";
+import { leaveFinishedSet } from "@/hooks/useReplaySession.js";
 import { useText } from "@/hooks/useText.js";
 
-export function PracticeLink({ pattern = null, isMain = false }) {
+export function ReplayLink({ pattern = null, isMain = false }) {
   const { t } = useText();
   return (
     <Link
       className={`button ${isMain ? "button--main" : ""}`}
-      href={pattern ? `/practice?pattern=${pattern}` : "/practice"}
+      href={pattern ? `/replay?pattern=${pattern}` : "/replay"}
       onClick={leaveFinishedSet}
     >
-      {t(pattern ? "practiceThese" : "practice")}
+      {t(pattern ? "replayThese" : "replay")}
     </Link>
   );
 }

@@ -158,7 +158,7 @@ test("on a phone, goes back to the board while replaying mistakes", async ({ pag
   await page.setViewportSize({ width: 390, height: 664 });
   await showChesscomGames(page, ["chesscom-031", "chesscom-014", "chesscom-003"]);
   await rememberPlayer(page);
-  await page.goto("/practice");
+  await page.goto("/replay");
   const board = page.locator(".game__position .board");
 
   for (const button of ["Skip", "Show me"]) {

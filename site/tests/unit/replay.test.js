@@ -1,9 +1,9 @@
 import { Chess } from "chess.js";
 import { patternOf } from "@/library/patterns.js";
-import { countDue, findPuzzles, hasPuzzles, lessonOf, orderPuzzles, RESULTS } from "@/library/practice.js";
+import { countDue, findPuzzles, hasPuzzles, lessonOf, orderPuzzles, RESULTS } from "@/library/replay.js";
 import { describePuzzleBoard, startPuzzle } from "@/game/puzzle.js";
 import { bestLineOf } from "@/game/lines.js";
-import { describePracticeCard, describePracticeLine } from "@/text/describe-card.js";
+import { describeReplayCard, describeReplayLine } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, readableGames } from "../../../insights/tests/support/recorded-analysis.js";
 
@@ -79,7 +79,7 @@ test("asks each question without giving the answer away, in every language", () 
   for (const code of Object.keys(LANGUAGES)) {
     for (const { game, analysis, moment, quiz } of puzzles) {
       const view = startPuzzle(quiz);
-      const card = describePracticeCard(createText(code), game, analysis, {
+      const card = describeReplayCard(createText(code), game, analysis, {
         view,
         moment,
         isDone: false,
@@ -102,7 +102,7 @@ test.each([
   const [{ game, analysis, moment, quiz }] = puzzles;
   const attempt = { move: { san: "a3" }, status: "failed", problem };
   const text = createText("en");
-  const card = describePracticeCard(text, game, analysis, { view: { ...startPuzzle(quiz), attempt }, moment });
+  const card = describeReplayCard(text, game, analysis, { view: { ...startPuzzle(quiz), attempt }, moment });
 
   expect(card.heading).toEqual(text.t(`problem_${problem}`));
   expect(card.buttons.map(({ action }) => action)).toEqual(expected);
@@ -117,7 +117,7 @@ test.each([
     const { san, after } = new Chess(quiz.fen).moves({ verbose: true }).find((move) => move.san !== quiz.answer);
     const attempt = { move: { san, fen: after }, status: "judged", isGood: true, chance: quiz.top - less, reply: null };
     const view = { ...startPuzzle(quiz), attempt };
-    const card = describePracticeCard(text, game, analysis, { view, moment, isDone: true, canContinue: true });
+    const card = describeReplayCard(text, game, analysis, { view, moment, isDone: true, canContinue: true });
 
     expect(card.heading).toEqual(text.t(heading, { move: san }));
     expect(card.buttons.map(({ action }) => action)).toEqual(expected);
@@ -132,7 +132,7 @@ test("says how the better move compares with the player's, and nothing about the
       .find((move) => ![quiz.answer, quiz.played].includes(move.san));
     const attempt = { move: { san, fen: after }, status: "judged", isGood: true, chance: quiz.top - 8, reply: null };
     const line = bestLineOf(game, analysis, moment);
-    const { heading, sentences } = describePracticeLine(text, game, analysis, {
+    const { heading, sentences } = describeReplayLine(text, game, analysis, {
       view: { ...startPuzzle(quiz), attempt },
       moment,
       line,
@@ -154,7 +154,7 @@ test("doesn't call the player's own move the better one when showing what follow
   const line = { kind: "next", start: quiz.ply, fen: quiz.fen, moves: [own, reply], chance: quiz.top - 8 };
   const view = { ...startPuzzle(quiz), attempt };
 
-  const { heading, sentences } = describePracticeLine(text, game, analysis, { view, moment, line, isLast: false });
+  const { heading, sentences } = describeReplayLine(text, game, analysis, { view, moment, line, isLast: false });
 
   expect(heading).toMatch(/^After /);
   expect(sentences).toEqual(["This is what they could do next."]);
@@ -185,7 +185,7 @@ test("says why a solution works, and only what's true on the board", () => {
       chance: moment.before,
       reply: "a6",
     };
-    const card = describePracticeCard(text, game, analysis, {
+    const card = describeReplayCard(text, game, analysis, {
       view: { ...startPuzzle(quiz), attempt },
       moment,
       isDone: true,

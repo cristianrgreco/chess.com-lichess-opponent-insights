@@ -3,35 +3,36 @@ import { Chess } from "chess.js";
 import { toMove, toUci } from "@insights/board.js";
 import { winningChance } from "@insights/chances.js";
 import { CANDIDATES, chooseMove, luckOf, OPPONENT_NODES } from "@/library/opponent.js";
-import { chanceWhenOver, countDecided, endOf, goalOf } from "@/library/play-out.js";
+import { engineProblemOf } from "@/engine/download.js";
+import { chanceWhenOver, countDecided, endOf, isGoodEnd } from "@/library/play-out.js";
 import { isYourPiece, markMove, playableMoves } from "@/game/puzzle.js";
 import { partAt } from "@/library/parts.js";
+import { reportError } from "@/usage/usage.js";
 
 const CHANCE_NODES = 20_000;
 const HINT_NODES = 40_000;
 const THEIR_MOVE_MS = 500;
 const BIG_MISTAKE = 20;
 
-function startOf({ game, ply, before }, { played = null, attempt = 0 } = {}) {
-  const start = {
-    attempt,
-    fen: game.positions[ply],
-    ply,
-    last: game.moves[ply - 1]?.uci ?? null,
-    chance: before,
-    line: [before],
-    moves: 0,
-    wonFor: 0,
-    lostFor: 0,
-    takenBack: 0,
-    picked: null,
-    slip: null,
-    hint: null,
-    previous: null,
-  };
-  const move = played && playableMoves(start.fen, played.slice(0, 2)).find(({ uci }) => uci === played);
-  return move ? play(start, move) : start;
-}
+const startOf = ({ key, game, ply, before }, attempt = 0) => ({
+  key,
+  attempt,
+  fen: game.positions[ply],
+  ply,
+  last: game.moves[ply - 1]?.uci ?? null,
+  answered: null,
+  chance: before,
+  line: [before],
+  moves: 0,
+  wonFor: 0,
+  lostFor: 0,
+  takenBack: 0,
+  picked: null,
+  slip: null,
+  hint: null,
+  problem: null,
+  previous: null,
+});
 
 const play = (state, move) => ({
   ...state,
@@ -39,6 +40,7 @@ const play = (state, move) => ({
   ply: state.ply + 1,
   last: move.uci,
   tried: move.san,
+  answered: null,
   picked: null,
   hint: null,
   moves: state.moves + 1,
@@ -48,11 +50,12 @@ const play = (state, move) => ({
 function answerWith(fen, uci) {
   const chess = new Chess(fen);
   const move = chess.move(toMove(uci));
-  return { uci: toUci(move), fen: chess.fen(), chance: chanceWhenOver(chess) };
+  return { uci: toUci(move), san: move.san, fen: chess.fen(), chance: chanceWhenOver(chess) };
 }
 
-const reply = (state, { uci, fen, chance }) => ({
+const reply = (state, { uci, san, fen, chance }) => ({
   ...state,
+  answered: san,
   fen,
   ply: state.ply + 1,
   last: uci,
@@ -68,15 +71,14 @@ export function weigh(state, chance, answer) {
   return { ...state, chance, slip: { before: previous.chance, after: chance, answer } };
 }
 
-export function usePlayOut({ position, played = null, rating, engine, isPlaying, onStart }) {
-  const { game, key } = position;
-  const goal = goalOf(position);
-  const [state, setState] = useState(() => startOf(position, { played }));
-  if (!isPlaying && state.moves > 0) setState(startOf(position));
-  const { fen, ply, slip, picked, hint, last, previous, attempt } = state;
+export function usePlayOut({ position, rating, engine, canStart, isPlaying, onStart }) {
+  const { game, key, goal } = position;
+  const [state, setState] = useState(() => startOf(position));
+  if (state.key !== key || (!isPlaying && state.moves > 0)) setState(startOf(position));
+  const { fen, ply, slip, picked, hint, last, previous, attempt, problem } = state;
   const end = endOf(state, game.side, goal);
   const isYours = (ply % 2 === 0) === (game.side === "white");
-  const isThinking = !isYours && !end && !slip;
+  const isThinking = !isYours && !end && !slip && !problem;
   const part = partAt(game, Math.min(position.ply, game.positions.length - 1));
 
   useEffect(() => {
@@ -93,13 +95,18 @@ export function usePlayOut({ position, played = null, rating, engine, isPlaying,
       const chance = answer.chance ?? winningChance(await engine.evaluate(answer.fen, CHANCE_NODES));
       if (isWanted) setState((current) => weigh(current, 100 - winningChance(evaluation), { ...answer, chance }));
     }
-    think().catch((err) => isWanted && console.error("The computer couldn't move", err));
+    think().catch((err) => {
+      if (!isWanted) return;
+      console.error("The computer couldn't move", err);
+      reportError(err);
+      setState((current) => ({ ...current, problem: engineProblemOf(err) }));
+    });
     return () => {
       isWanted = false;
     };
   }, [isThinking, fen, engine, part, rating, key, attempt, ply]);
 
-  const canMove = isYours && !end;
+  const canMove = canStart && isYours && !end;
 
   function pick(square) {
     const move = picked && playableMoves(fen, picked).find(({ to }) => to === square);
@@ -113,15 +120,23 @@ export function usePlayOut({ position, played = null, rating, engine, isPlaying,
   async function showBetter() {
     const before = takenBack();
     setState(before);
-    const { pv } = await engine.evaluate(before.fen, HINT_NODES);
-    const move = playableMoves(before.fen, pv[0].slice(0, 2)).find(({ uci }) => uci === pv[0]);
-    setState((current) => (current === before ? { ...current, hint: move } : current));
+    const change = (next) => setState((current) => (current === before ? { ...current, ...next } : current));
+    try {
+      const { pv } = await engine.evaluate(before.fen, HINT_NODES);
+      const chess = new Chess(before.fen);
+      const { san } = chess.move(toMove(pv[0]));
+      change({ hint: { uci: pv[0], san } });
+    } catch (err) {
+      console.error("Couldn't find a better move", err);
+      reportError(err);
+      change({ problem: engineProblemOf(err) });
+    }
   }
 
   return {
     ...state,
-    goal,
     end,
+    isGood: isGoodEnd(end),
     board: {
       fen,
       marks: { ...(last && markMove(last, slip ? "bad" : "on")), ...(picked && { [picked]: "on" }) },
@@ -133,7 +148,8 @@ export function usePlayOut({ position, played = null, rating, engine, isPlaying,
     },
     takeBack: () => setState(takenBack()),
     playOn: () => setState(reply(state, slip.answer)),
-    startAgain: () => setState(startOf(position, { attempt: attempt + 1 })),
+    startAgain: () => setState(startOf(position, attempt + 1)),
+    tryAgain: () => setState({ ...state, problem: null }),
     showBetter,
   };
 }

@@ -277,16 +277,16 @@ test("A game, was this useful", async ({ page, see, openGame, press, t }) => {
 test("Replaying mistakes", async ({ page, see, press, t }) => {
   await showChesscomGames(page, ["chesscom-031", "chesscom-014", "chesscom-003"]);
   await rememberPlayer(page);
-  await page.goto("/practice");
+  await page.goto("/replay");
   await expect(boardOf(page)).toBeVisible();
   await see("looking for positions");
   await expect(page.getByRole("button", { name: t("showMe") })).toBeVisible();
   await see("your turn");
   await press("showMe");
   await see("shown");
-  await press("practiceSkip");
+  await press("replaySkip");
   await see("your turn, with Black");
-  for (let left = 2; left > 0; left--) await press("practiceSkip");
+  for (let left = 2; left > 0; left--) await press("replaySkip");
   await expect(page.locator("a.game-row").first()).toBeVisible();
   await see("after the last one", WHOLE);
 });
@@ -294,7 +294,7 @@ test("Replaying mistakes", async ({ page, see, press, t }) => {
 test("Replaying mistakes, without any", async ({ page, see }) => {
   await showChesscomGames(page, ["chesscom-010"]);
   await rememberPlayer(page);
-  await page.goto("/practice");
+  await page.goto("/replay");
   await expect(page.locator(".message")).toBeVisible();
   await see();
 });

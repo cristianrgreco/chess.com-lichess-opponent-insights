@@ -5,12 +5,12 @@ import { GameRow } from "@/components/GameRow.jsx";
 import { GamesOutline } from "@/components/GamesOutline.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PassingButton } from "@/components/PassingButton.jsx";
-import { PracticeLink } from "@/components/PracticeLink.jsx";
+import { ReplayLink } from "@/components/ReplayLink.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, changesOf, choicesOf, FILTERS, readChosen, readPattern } from "@/library/filters.js";
 import { countPatterns } from "@/library/patterns.js";
-import { countDue, findPuzzles } from "@/library/practice.js";
+import { countDue, findPuzzles } from "@/library/replay.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
 import { loadOlder, retry } from "@/library/library.js";
 import { isReadable } from "@/library/lists.js";
@@ -92,7 +92,8 @@ function GameList({ library }) {
   const pattern = readPattern(query);
   const puzzles = useMemo(() => findPuzzles(games, storyOf, pattern), [games, storyOf, pattern]);
   const due = countDue(puzzles, readPractised());
-  const canPractise = puzzles.length > 0;
+  const canReplay = puzzles.length > 0;
+  const mayReplay = games.some((game) => game.result !== "won" && isReadable(game) && !storyOf(game));
   const names = {
     site: siteName,
     result: (result) => t(`filter_${result}`),
@@ -132,7 +133,7 @@ function GameList({ library }) {
             />
           );
         })}
-        {patterns.length > 0 && (
+        {lost.length > 0 && (
           <ChoiceMenu
             label={t("filter_pattern")}
             all={t("anyMistake")}
@@ -153,10 +154,10 @@ function GameList({ library }) {
             }}
           />
         )}
-        {canPractise && (
-          <span className="games__practice">
-            {due > 0 && <span>{tCount("practiceDue", due)}</span>}
-            <PracticeLink pattern={chosen.pattern} isMain />
+        {(canReplay || mayReplay) && (
+          <span className={`games__replay ${canReplay ? "" : "games__replay--waiting"}`.trim()}>
+            {due > 0 && <span>{tCount("replayDue", due)}</span>}
+            <ReplayLink pattern={chosen.pattern} isMain />
           </span>
         )}
       </div>

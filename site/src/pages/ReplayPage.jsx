@@ -1,0 +1,353 @@
+import { useEffect, useEffectEvent, useState } from "react";
+import { Arrow } from "@/components/Arrow.jsx";
+import { Board } from "@/components/Board.jsx";
+import { Card } from "@/components/Card.jsx";
+import { GameFrame, Position } from "@/components/GameFrame.jsx";
+import { Link } from "@/components/Link.jsx";
+import { Message } from "@/components/Message.jsx";
+import { PassingButton } from "@/components/PassingButton.jsx";
+import { PlayedBoard } from "@/components/PlayedBoard.jsx";
+import { PlayerRow } from "@/components/PlayerRow.jsx";
+import { StepButtons } from "@/components/StepButtons.jsx";
+import { EngineProblem } from "@/components/Problem.jsx";
+import { createBrowserEngine } from "@/engine/browser-engine.js";
+import { focusOnArrival } from "@/focus.js";
+import { bestLineOf, continueFrom } from "@/game/lines.js";
+import { readAgain } from "@/library/background-reading.js";
+import { readPattern } from "@/library/filters.js";
+import { findPuzzles, lessonOf, RESULTS, SET_SIZE } from "@/library/replay.js";
+import { canContinueFrom, describeLineBoard, describePuzzleBoard, isSolved, startPuzzle } from "@/game/puzzle.js";
+import { useAsking } from "@/hooks/useAsking.js";
+import { useLibrary } from "@/hooks/useLibrary.js";
+import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
+import { addressOf, gamesAddress, useLocation } from "@/hooks/useLocation.js";
+import { usePageTitle } from "@/hooks/usePageTitle.js";
+import { PointerContext } from "@/hooks/usePointer.js";
+import { useReplaySession } from "@/hooks/useReplaySession.js";
+import { usePuzzle } from "@/hooks/usePuzzle.js";
+import { useShowBoard } from "@/hooks/useShowBoard.js";
+import { useText } from "@/hooks/useText.js";
+import { hasPlayers } from "@/storage/saved.js";
+import { countUse } from "@/usage/usage.js";
+import { prefersStillness } from "@/motion.js";
+import { describeReplayCard, describeReplayLine, describePrompt } from "@/text/describe-card.js";
+import { describeAdvice, describeHeadline, describeOpponent, describeReason } from "@/text/describe.js";
+import { localeOf } from "@/text/index.js";
+import "./ReplayPage.css";
+
+const EMPTY_BOARD = "8/8/8/8/8/8/8/8 w - - 0 1";
+const THEIR_MOVE_MS = 500;
+const TONES = { [RESULTS.first]: "good", [RESULTS.later]: "even", [RESULTS.shown]: "bad" };
+
+export function ReplayPage() {
+  const { t } = useText();
+  usePageTitle(t("replay"));
+  const { query } = useLocation();
+  const pattern = readPattern(query);
+  return <Replay key={pattern} pattern={pattern} />;
+}
+
+function Replay({ pattern }) {
+  const { t } = useText();
+  const { games, storyOf, read, readable, isChecking, areStoriesReady, engineProblem } = useLibrary();
+  const puzzles = findPuzzles(games, storyOf, pattern);
+  const session = useReplaySession(pattern, puzzles);
+  const [engine] = useState(() => createBrowserEngine());
+  const [isAnotherSet, setIsAnotherSet] = useState(false);
+  useEffect(() => () => engine.stop(), [engine]);
+
+  const { done, current, waiting } = session;
+  const hasUnread = read < readable;
+  const isOpening = hasPlayers() && !areStoriesReady;
+  const isStillReading = isOpening || isChecking || (hasUnread && !engineProblem);
+  if (current) {
+    const isRecorded = done.some(({ key }) => key === current.key);
+    const total = isStillReading ? SET_SIZE : Math.min(SET_SIZE, done.length + (isRecorded ? 0 : 1) + waiting);
+    return (
+      <Puzzle
+        key={current.key}
+        puzzle={current}
+        session={session}
+        total={total}
+        engine={engine}
+        isFirst={done.length === 0 && !isAnotherSet}
+      />
+    );
+  }
+  if (done.length < SET_SIZE && isStillReading) return <Searching done={done} />;
+  if (done.length > 0) {
+    const startAgain = () => {
+      setIsAnotherSet(true);
+      session.startAgain();
+    };
+    return <Summary done={done} puzzles={puzzles} onStartAgain={startAgain} />;
+  }
+  if (hasUnread && engineProblem) return <EngineProblem name={engineProblem} onTryAgain={readAgain} />;
+  const title = puzzles.length > 0 ? "replayEnough" : "replayNone";
+  return (
+    <Message title={t(title)} action={<GamesLink />}>
+      {t(`${title}Why`)}
+    </Message>
+  );
+}
+
+const GamesLink = () => {
+  const { t } = useText();
+  return (
+    <Link className="button" href={gamesAddress()}>
+      {t("allGames")}
+    </Link>
+  );
+};
+
+function Searching({ done }) {
+  const { t } = useText();
+  return (
+    <GameFrame
+      story={
+        <>
+          <h1>{t("replay")}</h1>
+          <Progress done={done} total={SET_SIZE} />
+          <section className="card">
+            <p role="status">{t("replaySearching")}</p>
+            <progress aria-label={t("replaySearching")} />
+          </section>
+        </>
+      }
+      board={
+        <>
+          <PlayerRow fallback="" />
+          <Position chance={50} side="white">
+            <Board fen={EMPTY_BOARD} label="" />
+          </Position>
+          <PlayerRow fallback="" />
+        </>
+      }
+    />
+  );
+}
+
+function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engine, isFirst }) {
+  const text = useText();
+  const { t, code } = text;
+  const [view, setView] = useState(() => startPuzzle(quiz));
+  const [tries, setTries] = useState({ wasShown: false, hasFailed: false });
+  const [pointed, setPointed] = useState(null);
+  const [isTheirMove, setIsTheirMove] = useState(() => moment.ply > 0 && !prefersStillness());
+  const [shownLine, setShownLine] = useState(null);
+  const { ask, forget, failure } = useAsking(view);
+  const { boardArea, card: cardArea, showBoard } = useShowBoard();
+  const { done } = session;
+
+  const openNext = useEffectEvent(() => !isFirst && showBoard());
+  useEffect(() => {
+    openNext();
+  }, []);
+
+  useLinePlayback(shownLine, setShownLine);
+
+  const line = shownLine?.line ?? null;
+  const showLineOnBoard = useEffectEvent(showBoard);
+  useEffect(() => {
+    if (line) showLineOnBoard();
+  }, [line]);
+
+  useEffect(() => {
+    if (!isTheirMove) return undefined;
+    const timer = setTimeout(() => setIsTheirMove(false), THEIR_MOVE_MS);
+    return () => clearTimeout(timer);
+  }, [isTheirMove]);
+
+  const number = done.length + (done.some(({ key }) => key === session.current.key) ? 0 : 1);
+  const puzzle = usePuzzle({
+    engine,
+    game,
+    view,
+    setView,
+    isActive: !isTheirMove,
+    onSolved: () => session.record(tries.wasShown ? RESULTS.shown : tries.hasFailed ? RESULTS.later : RESULTS.first),
+  });
+  const isDone = isSolved(view) || done.some(({ key }) => key === session.current.key);
+  const isLast = number >= total;
+  const card = shownLine
+    ? describeReplayLine(text, game, analysis, { view, moment, line: shownLine.line, isLast })
+    : describeReplayCard(text, game, analysis, {
+        view,
+        moment,
+        isDone,
+        isLast,
+        canContinue: isSolved(view) && canContinueFrom(view),
+        failure,
+      });
+
+  function showNext() {
+    countUse("showNext");
+    ask(
+      "showNext",
+      () => continueFrom(engine, view),
+      (line) => setShownLine(startLine(line, 1)),
+    );
+    showBoard();
+  }
+
+  function showBest() {
+    countUse("showBetter");
+    setShownLine(startLine(bestLineOf(game, analysis, moment, view.step)));
+  }
+
+  const date = new Date(game.playedAt).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" });
+  const actions = {
+    ...puzzle,
+    takeBack: () => {
+      setTries({ ...tries, hasFailed: true });
+      puzzle.takeBack();
+      showBoard();
+    },
+    showAnswer: () => {
+      setTries({ ...tries, wasShown: true });
+      puzzle.showAnswer();
+      showBoard();
+    },
+    showNext,
+    showBest,
+    backToYourMove: () => {
+      setShownLine(null);
+      showBoard();
+    },
+    skip: session.skip,
+    next: session.next,
+  };
+  const chance = shownLine?.line.chance ?? view.attempt?.chance ?? moment.before;
+  const board = shownLine
+    ? describeLineBoard(shownLine)
+    : isTheirMove
+      ? { fen: game.positions[moment.ply - 1] }
+      : describePuzzleBoard(view);
+
+  return (
+    <PointerContext value={{ point: setPointed, pointed, showBoard }}>
+      <GameFrame
+        story={
+          <>
+            <h1>{t("replay")}</h1>
+            <Progress done={done} total={total} number={number} />
+            <div className="game__card" ref={cardArea}>
+              <Card {...card} actions={actions} onPress={forget} takesFocus={!isFirst}>
+                {isDone && (
+                  <section className="advice">
+                    <h3>{t("nextTime")}</h3>
+                    <p>{describeAdvice(text, game, analysis)}</p>
+                  </section>
+                )}
+              </Card>
+            </div>
+            <p className="small replay__from">
+              {t("replayFrom", { opponent: describeOpponent(text, game), date })}{" "}
+              {isDone && <Link href={addressOf(game)}>{t("replayWholeGame")}</Link>}
+            </p>
+          </>
+        }
+        boardRef={boardArea}
+        board={
+          <>
+            <PlayedBoard
+              {...board}
+              game={game}
+              chance={chance}
+              clocks={{ yours: game.moves[moment.ply - 2]?.clock }}
+              pointed={pointed?.square}
+              label={t("board")}
+              onPick={shownLine ? null : puzzle.pick}
+              canDrag={shownLine ? () => false : puzzle.canDrag}
+              prompt={isTheirMove || shownLine || view.isShown ? null : describePrompt(text, view)}
+            />
+            {shownLine && (
+              <StepButtons
+                position={shownLine.step}
+                last={shownLine.line.moves.length}
+                onMove={(step) => setShownLine({ ...shownLine, step, isWalked: true })}
+              />
+            )}
+          </>
+        }
+      />
+    </PointerContext>
+  );
+}
+
+function Progress({ done, total, number = done.length + 1 }) {
+  const { t } = useText();
+  return (
+    <div className="replay__progress">
+      <span>{t("replayProgress", { number, total })}</span>
+      <ol aria-hidden="true">
+        {Array.from({ length: total }, (_, i) => (
+          <li key={i} className={done[i]?.result ?? (i === number - 1 ? "current" : "")} />
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function Summary({ done, puzzles, onStartAgain }) {
+  const text = useText();
+  const { t } = text;
+  const shown = done.flatMap(({ key, result }) => {
+    const puzzle = puzzles.find((other) => other.key === key);
+    return puzzle ? [{ ...puzzle, result }] : [];
+  });
+  const found = done.filter(({ result }) => result === RESULTS.first).length;
+  useEffect(() => countUse("finishPractice"), []);
+  const lesson = lessonOf(shown);
+
+  return (
+    <div className="games">
+      <h1 ref={focusOnArrival}>{t("replayDone", { found, total: done.length })}</h1>
+      {lesson && (
+        <section className="advice replay__lesson">
+          <h2>
+            {t("replayLesson", {
+              count: lesson.count,
+              total: done.length,
+              pattern: t(`pattern_${lesson.pattern}`).toLowerCase(),
+            })}
+          </h2>
+          <p>{describeAdvice(text, ...lessonExample(shown, lesson))}</p>
+        </section>
+      )}
+      <ul className="games__list">
+        {shown.map(({ key, game, analysis, moment, quiz, result }) => (
+          <li key={key}>
+            <Link className={`game-row game-row--${TONES[result]}`} href={addressOf(game)}>
+              <Board fen={quiz.fen} isFlipped={game.side === "black"} label="" site={game.site} />
+              <span className="game-row__text">
+                <b>{describeHeadline(text, game, analysis)}</b>
+                <span>{t("replayAnswer", { move: quiz.answer })}</span>
+              </span>
+              <span className="game-row__why">
+                {describeReason(text, game, moment, analysis.level, { isRevealed: true })}
+              </span>
+              <span className="game-row__details">
+                <b className={TONES[result]}>{t(`replay_${result}`)}</b>
+                <span>{describeOpponent(text, game)}</span>
+              </span>
+              <Arrow />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {found < done.length && <p>{t("replayTomorrow")}</p>}
+      <div className="buttons">
+        <PassingButton className="button button--main" onClick={onStartAgain}>
+          {t("replayMore")}
+        </PassingButton>
+        <GamesLink />
+      </div>
+    </div>
+  );
+}
+
+function lessonExample(shown, { pattern }) {
+  const { game, analysis } = shown.find((puzzle) => lessonOf([puzzle, puzzle])?.pattern === pattern);
+  return [game, analysis];
+}

@@ -109,6 +109,14 @@ export function findMarks(games) {
   );
 }
 
+const PLAYED_OUT = "played-out";
+export const readPlayedOut = () => new Set(readMarks(PLAYED_OUT));
+export const savePlayedOut = (key) => keepLatest(PLAYED_OUT, key, (other) => other === key);
+
+const CHECKED = "checked";
+export const readChecked = () => new Map(readMarks(CHECKED));
+export const saveChecked = (key, isReachable) => keepLatest(CHECKED, [key, isReachable], ([other]) => other === key);
+
 const HAS_EXTENSION = "has-extension";
 export const readHasExtension = () => lasting.get(HAS_EXTENSION) === "true";
 export const saveHasExtension = () => lasting.set(HAS_EXTENSION, "true");

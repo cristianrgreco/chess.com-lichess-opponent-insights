@@ -2,7 +2,7 @@ import { act, render, renderHook } from "@testing-library/react";
 import { useState } from "react";
 import { DownloadError } from "@/engine/download.js";
 import { startPuzzle } from "@/game/puzzle.js";
-import { usePracticeSession } from "@/hooks/usePracticeSession.js";
+import { useReplaySession } from "@/hooks/useReplaySession.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
 import { countUse, reportError } from "@/usage/usage.js";
 
@@ -42,16 +42,16 @@ describe("replaying mistakes", () => {
     return [view.attempt?.status ?? "waiting", view.attempt?.problem].join(" ");
   }
 
-  function Practice({ engine }) {
-    const practice = usePracticeSession(null, puzzles);
-    const { current, record } = practice;
-    session = practice;
+  function Replay({ engine }) {
+    const replay = useReplaySession(null, puzzles);
+    const { current, record } = replay;
+    session = replay;
     return current && <Puzzle key={current.key} engine={engine} quiz={current.quiz} onSolved={() => record("first")} />;
   }
 
   function playFirstMove() {
     answer = Promise.withResolvers();
-    const { container } = render(<Practice engine={{ evaluate: () => answer.promise }} />);
+    const { container } = render(<Replay engine={{ evaluate: () => answer.promise }} />);
     for (const square of ["e2", "e4"]) {
       act(() => {
         puzzle.pick(square);

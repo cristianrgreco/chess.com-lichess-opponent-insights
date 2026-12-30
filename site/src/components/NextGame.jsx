@@ -1,10 +1,10 @@
 import { Arrow } from "@/components/Arrow.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { Link } from "@/components/Link.jsx";
-import { PracticeLink } from "@/components/PracticeLink.jsx";
+import { ReplayLink } from "@/components/ReplayLink.jsx";
 import { applyFilters, readChosen } from "@/library/filters.js";
 import { isReadable } from "@/library/lists.js";
-import { hasPuzzles } from "@/library/practice.js";
+import { hasPuzzles } from "@/library/replay.js";
 import { findMarks, gameKeyOf } from "@/storage/saved.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { addressOf, gamesAddress } from "@/hooks/useLocation.js";
@@ -48,7 +48,7 @@ export function NextGame({ next }) {
         </>
       )}
       <div className="buttons">
-        {hasPuzzles(games, storyOf) && <PracticeLink />}
+        {hasPuzzles(games, storyOf) && <ReplayLink />}
         <Link className="button" href={gamesAddress()}>
           {t("allGames")}
         </Link>

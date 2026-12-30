@@ -34,13 +34,14 @@ import { useAsking } from "@/hooks/useAsking.js";
 import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
 import { PointerContext } from "@/hooks/usePointer.js";
 import { navigate } from "@/hooks/useLocation.js";
-import { gameKeyOf } from "@/storage/saved.js";
+import { useLibrary } from "@/hooks/useLibrary.js";
 import { useNextInsight } from "@/hooks/useNextInsight.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
 import { useShowBoard } from "@/hooks/useShowBoard.js";
 import { readLearned, saveFinished, saveLearned } from "@/storage/saved.js";
 import { useText } from "@/hooks/useText.js";
+import { findPosition, positionKeyOf, STILL_IN_IT } from "@/library/parts.js";
 import { countUse } from "@/usage/usage.js";
 import { describeAdvice, describeHeadline, moveName } from "@/text/describe.js";
 import { describeCard, describeOnward, describePrompt } from "@/text/describe-card.js";
@@ -71,6 +72,9 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const moment = view.selected === null ? turnOf(analysis) : moments.find(({ ply }) => ply === view.selected);
   const quiz = quizOf(game, analysis, moment);
   const reply = moment && replyLineOf(game, analysis, moment);
+  const { games, storyOf } = useLibrary();
+  const isLost = moment?.mine && game.result !== "won" && moment.before >= STILL_IN_IT;
+  const gotAway = isLost ? findPosition(games, storyOf, positionKeyOf({ game, ply: moment.ply })) : null;
 
   function select(next) {
     if (next) countUse("selectMoment");
@@ -160,9 +164,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
       select(insight);
     },
     playOn: () => {
-      const played = view.attempt?.isGood ? view.attempt.move.uci : null;
-      const query = new URLSearchParams({ position: `${gameKeyOf(game)}/${moment.ply}`, play: "1", played });
-      navigate(`/chess?${query}`);
+      countUse("playOn");
+      navigate(`/practice?${new URLSearchParams({ position: gotAway.key })}`);
     },
     nextGame: () => {
       countUse("nextGame");
@@ -180,7 +183,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     isRevealed,
     objection,
     canContinue: view.mode === "try" && canContinueFrom(view),
-    canPlayOn: Boolean(moment?.mine) && game.result !== "won",
+    canPlayOn: Boolean(gotAway),
     isElsewhere,
     failure,
     onward: analysis.phase === "complete" ? describeOnward(text, insight, next) : null,

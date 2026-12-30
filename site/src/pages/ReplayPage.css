@@ -1,0 +1,39 @@
+.replay__progress {
+  order: 1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.replay__progress ol {
+  display: flex;
+  gap: 6px;
+  list-style: none;
+}
+
+.replay__progress li {
+  width: 34px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--field);
+}
+
+.replay__progress .current {
+  background: var(--ink);
+}
+
+.replay__progress .first {
+  background: var(--good);
+}
+
+.replay__progress .later {
+  background: var(--mute);
+}
+
+.replay__progress .shown {
+  background: var(--bad);
+}
+
+.replay__from {
+  order: 5;
+}

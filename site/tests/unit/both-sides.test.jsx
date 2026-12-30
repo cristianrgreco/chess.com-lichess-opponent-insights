@@ -11,7 +11,7 @@ import { compareMaterial } from "@/game/material.js";
 import { clocksAt } from "@/game/view.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { GamesPage } from "@/pages/GamesPage.jsx";
-import { PracticePage } from "@/pages/PracticePage.jsx";
+import { ReplayPage } from "@/pages/ReplayPage.jsx";
 import { GameView } from "@/pages/game/GameView.jsx";
 import { Reading } from "@/pages/game/Reading.jsx";
 import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
@@ -160,7 +160,7 @@ describe.each(SIDES)("a game with %s", (side) => {
 
   test("has its colours when its mistakes are replayed", async () => {
     await listRecorded(side);
-    await act(async () => renderInEnglish(<PracticePage />));
+    await act(async () => renderInEnglish(<ReplayPage />));
 
     expect(barColours()).toEqual(colours);
     expect(ranks()).toEqual(side === "white" ? "87654321" : "12345678");

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { App } from "@/App.jsx";
 import { forgetLibrary, openLibrary } from "@/library/library.js";
 import { lasting } from "@/storage/browser-storage.js";
@@ -87,20 +87,24 @@ test("looks for new games when the player comes back to the tab", async () => {
 
 test("doesn't look for new games on the other pages, where a finished set of puzzles would be replaced", () => {
   savePlayers({ lichess: "somebody" });
-  open("/practice");
+  open("/replay");
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
   document.dispatchEvent(new Event("visibilitychange"));
 
   expect(openLibrary).toHaveBeenCalledTimes(1);
 });
 
-test("opens the list once a username is given, without a link to the page it's on", () => {
+test("opens the list once a username is given, and marks it as the page it's on", () => {
   open("/games");
   giveUsername();
 
   expect(address()).toEqual("/games");
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Your games");
-  expect(screen.queryByRole("link", { name: "Your games" })).toBeNull();
+  const pages = within(screen.getByRole("navigation")).getAllByRole("link");
+  expect(pages.map((link) => [link.textContent, link.getAttribute("aria-current")])).toEqual([
+    ["Your games", "page"],
+    ["Practice", null],
+  ]);
 });
 
 test("ignores a slash at the end of an address", () => {

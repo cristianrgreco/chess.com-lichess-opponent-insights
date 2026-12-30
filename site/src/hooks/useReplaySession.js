@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { dayOf, orderPuzzles, RESULTS, SET_SIZE } from "@/library/practice.js";
+import { dayOf, orderPuzzles, RESULTS, SET_SIZE } from "@/library/replay.js";
 import { readPractised, savePractised } from "@/storage/saved.js";
 import { passing } from "@/storage/browser-storage.js";
 
@@ -22,7 +22,7 @@ export function leaveFinishedSet() {
   if (session?.done.length >= SET_SIZE) passing.saveJson(SESSION, start(session.pattern));
 }
 
-export function usePracticeSession(pattern, puzzles) {
+export function useReplaySession(pattern, puzzles) {
   const [session, setSession] = useState(() => readSession(pattern));
   const [practised, setPractised] = useState(readPractised);
 

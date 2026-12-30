@@ -261,12 +261,12 @@ function describeQuiz(text, game, analysis, view) {
 
 const nextPuzzle = (t, isLast) => ({
   action: "next",
-  label: t(isLast ? "practiceFinish" : "practiceNext"),
+  label: t(isLast ? "replayFinish" : "replayNext"),
   isMain: true,
   isOnward: !isLast,
 });
 
-export function describePracticeCard(text, game, analysis, options) {
+export function describeReplayCard(text, game, analysis, options) {
   const { view, moment, isDone, isLast, canContinue = false, failure = null } = options;
   const { t } = text;
   const card = failure
@@ -280,11 +280,11 @@ export function describePracticeCard(text, game, analysis, options) {
     sentences: isStart ? [describeReason(text, game, moment, analysis.level), ...card.sentences] : card.sentences,
     buttons: isDone
       ? [nextPuzzle(t, isLast), betterMoveButton(text, view), next, ...others].filter(Boolean)
-      : [...others, { action: "skip", label: t("practiceSkip") }],
+      : [...others, { action: "skip", label: t("replaySkip") }],
   };
 }
 
-export function describePracticeLine(text, game, analysis, { view, moment, line, isLast }) {
+export function describeReplayLine(text, game, analysis, { view, moment, line, isLast }) {
   const card = withWayToTheBetterMove(text, describeLine(text, game, analysis, line, moment, view), line, view);
   return { ...card, buttons: [nextPuzzle(text.t, isLast), ...card.buttons] };
 }

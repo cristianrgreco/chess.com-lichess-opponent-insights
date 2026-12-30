@@ -16,8 +16,8 @@ import { AboutPage } from "@/pages/AboutPage.jsx";
 import { GamePage } from "@/pages/game/GamePage.jsx";
 import { GamesPage } from "@/pages/GamesPage.jsx";
 import { HomePage } from "@/pages/HomePage.jsx";
-import { LevelPage } from "@/pages/LevelPage.jsx";
 import { PracticePage } from "@/pages/PracticePage.jsx";
+import { ReplayPage } from "@/pages/ReplayPage.jsx";
 import { PrivacyPage } from "@/pages/PrivacyPage.jsx";
 import { countUse } from "@/usage/usage.js";
 import { createText, detectLanguage, isLanguage, LANGUAGES, otherLanguages } from "@/text/index.js";
@@ -27,8 +27,8 @@ const GAME_PATH = /^\/(chesscom|lichess)\/([\w-]+)\/?$/;
 const PAGES = {
   "/": { Page: HomePage, use: "openHome" },
   "/games": { Page: GamesPage, use: "openList" },
-  "/practice": { Page: PracticePage, use: "openPractice" },
-  "/chess": { Page: LevelPage },
+  "/replay": { Page: ReplayPage, use: "openPractice" },
+  "/practice": { Page: PracticePage, use: "openParts" },
   "/about": { Page: AboutPage },
   "/privacy": { Page: PrivacyPage },
 };
@@ -100,8 +100,8 @@ export function App() {
                 <Link href={gamesAddress()} aria-current={path === "/games" ? "page" : undefined}>
                   {t("yourGames")}
                 </Link>
-                <Link href="/chess" aria-current={path === "/chess" ? "page" : undefined}>
-                  {t("level")}
+                <Link href="/practice" aria-current={path === "/practice" ? "page" : undefined}>
+                  {t("practice")}
                 </Link>
               </nav>
             )}

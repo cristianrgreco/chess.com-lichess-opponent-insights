@@ -62,17 +62,20 @@ test("shows from the start what comes above the list, so that no game moves whil
   const stories = new Map(analysed.map(({ game, analysis }) => [game.id, analysis]));
   const games = analysed.map(({ game }, i) => ({ ...game, playedAt: 1_797_000_000_000 - i }));
   const players = [["chesscom", "somebody"]];
-  const above = () => ["Your most common mistakes", "Sort by"].map((name) => document.body.textContent.includes(name));
+  const above = () => [
+    ...[...document.querySelectorAll(".games__filters select")].map((menu) => menu.options[0].textContent),
+    ...[...document.querySelectorAll(".games__filters a")].map((link) => link.textContent),
+  ];
   const { rerender } = show({ games, players });
-  expect(above()).toEqual([true, true]);
-  expect(document.querySelectorAll(".pattern")).toHaveLength(4);
-  expect(screen.queryByRole("button", { name: /games?$/ })).toBeNull();
+  const atFirst = above();
+  expect(atFirst).toEqual(expect.arrayContaining(["Any mistake", "Newest first", "Replay your mistakes"]));
+  expect(document.querySelector(".games__replay")).toHaveClass("games__replay--waiting");
 
   useLibrary.mockReturnValue({ ...LIBRARY, games, players, storyOf: ({ id }) => stories.get(id) });
   rerender(<GamesPage />);
 
-  expect(above()).toEqual([true, true]);
-  expect(document.querySelector(".patterns--outline")).toBeNull();
+  expect(above()).toEqual(atFirst);
+  expect(document.querySelector(".games__replay")).not.toHaveClass("games__replay--waiting");
 });
 
 test("keeps no place for mistakes that nothing will find", async () => {
@@ -118,7 +121,11 @@ test("keeps the focus on a button that's busy, and moves it to the page once the
   }
 });
 
-test("counts only the games it lists when a common mistake is chosen", async () => {
+const mistakes = () => screen.getByRole("combobox", { name: "Mistake" });
+const totalOf = (menu) =>
+  [...menu.options].slice(1).reduce((sum, option) => sum + Number(option.textContent.match(/\d+/g).at(-1)), 0);
+
+test("counts only the games it lists when a mistake is chosen", async () => {
   const analysed = await Promise.all(LISTED.map((id) => analyseRecorded(id, { onlyTheStory: true })));
   const stories = new Map(analysed.map(({ game, analysis }) => [game, analysis]));
   const games = [...stories.keys()].map((game, i) => ({ ...game, playedAt: 1_797_000_000_000 - i }));
@@ -127,80 +134,53 @@ test("counts only the games it lists when a common mistake is chosen", async () 
   show({ games, storyOf, players: [["chesscom", "somebody"]] });
   const lostButton = () => within(screen.getByRole("group", { name: "Result" })).getByRole("button", { name: /^Lost/ });
   expect(lostButton()).toHaveTextContent(`Lost${lost}`);
-  expect(screen.getByRole("heading", { name: `Your most common mistakes in ${lost} losses` })).toBeVisible();
 
-  const [mistake] = document.querySelectorAll(".pattern");
-  fireEvent.click(mistake);
+  fireEvent.change(mistakes(), { target: { value: mistakes().options[1].value } });
 
-  expect(mistake).toHaveAttribute("aria-pressed", "true");
   expect(rows().length).toBeLessThan(lost);
   expect(lostButton()).toHaveTextContent(`Lost${rows().length}`);
 
-  fireEvent.click(mistake);
+  fireEvent.change(mistakes(), { target: { value: "" } });
   expect(rows()).toHaveLength(LISTED.length);
 });
 
-test("counts common mistakes only in the games that the site and speed leave", async () => {
+test("counts mistakes only in the games that the site and speed leave", async () => {
   const analysed = await Promise.all(LISTED.map((id) => analyseRecorded(id, { onlyTheStory: true })));
   const [first, ...others] = analysed.map(({ game }, i) => ({ ...game, playedAt: 1_797_000_000_000 - i }));
   const games = [{ ...first, site: "lichess", id: "abcd1234", speed: "rapid" }, ...others];
   const stories = new Map(games.map(({ id }, i) => [id, analysed[i].analysis]));
   const storyOf = ({ id }) => stories.get(id);
-  const lost = games.filter(({ result }) => result === "lost");
-  const openAt = (address) => {
+  const totalAt = (address) => {
     cleanup();
     window.history.replaceState(null, "", address);
     show({ games, storyOf, players: [["chesscom", "somebody"]] });
-    return screen.getByRole("heading", { name: /^Your most common mistakes/ });
+    return totalOf(mistakes());
   };
 
-  expect(lost).toContain(games[0]);
-  expect(openAt("/games")).toHaveTextContent(`in ${lost.length} losses`);
-  expect(openAt("/games?site=chesscom")).toHaveTextContent(`in ${lost.length - 1} losses`);
+  expect(games[0].result).toEqual("lost");
+  expect(totalAt("/games?site=chesscom")).toEqual(totalAt("/games") - 1);
 });
 
-describe("with a common mistake chosen in the address", () => {
-  const KING = "Let them at your king";
+describe("with a mistake chosen in the address", () => {
   const openAt = async (address, { isAnalysed = true, ids = LISTED } = {}) => {
     const analysed = await Promise.all(ids.map((id) => analyseRecorded(id, { onlyTheStory: true })));
     const games = analysed.map(({ game }, i) => ({ ...game, playedAt: 1_797_000_000_000 - i }));
     const storyOf = ({ id }) => (isAnalysed ? analysed.find(({ game }) => game.id === id).analysis : undefined);
     window.history.replaceState(null, "", address);
     show({ games, storyOf, players: [["chesscom", "somebody"]] });
-    return document.querySelector(".pattern[aria-pressed=true]")?.textContent ?? null;
+    return mistakes().selectedOptions[0].textContent;
   };
 
-  test("keeps it in view when four others are more common", async () => {
-    const { game, analysis } = await analyseRecorded(LISTED[0], { onlyTheStory: true });
-    const reasons = ["pieceLeft", "ignoredThreat", "fork", "missesPiece"].flatMap((kind) => [kind, kind]);
-    const stories = new Map(
-      reasons.map((kind, i) => [
-        String(i),
-        { ...analysis, moments: [{ ...analysis.moments.find(({ isTurn }) => isTurn), reason: { kind } }] },
-      ]),
+  test("shows it in the menu, even with too few losses to tell the others", async () => {
+    expect(await openAt("/games?pattern=king&result=lost", { ids: LISTED.slice(0, 1) })).toContain(
+      "Let them at your king",
     );
-    const games = reasons.map((_, i) => ({ ...game, result: "lost", id: String(i), playedAt: 1_797_000_000_000 - i }));
-    window.history.replaceState(null, "", "/games?pattern=king&result=lost");
-    show({ games, storyOf: ({ id }) => stories.get(id), players: [["chesscom", "somebody"]] });
-
-    expect(document.querySelectorAll(".pattern")).toHaveLength(4);
-    expect(document.querySelector(".pattern[aria-pressed=true]")).toHaveTextContent(KING);
-  });
-
-  test("keeps it in view when there are too few losses to tell the others", async () => {
-    expect(await openAt("/games?pattern=king&result=lost", { ids: LISTED.slice(0, 1) })).toContain(KING);
-  });
-
-  test("waits for a first analysis, because no share of nothing can be drawn", async () => {
-    const chosen = await openAt("/games?pattern=king&result=lost", { ids: LISTED.slice(0, 1), isAnalysed: false });
-
-    expect(chosen).toBeNull();
   });
 
   test("ignores one that it doesn't know", async () => {
-    expect(await openAt("/games?pattern=nonsense")).toBeNull();
+    expect(await openAt("/games?pattern=nonsense")).toEqual("Any mistake");
     expect(rows()).toHaveLength(LISTED.length);
-    expect(screen.getByRole("link", { name: /Replay your mistakes/ })).toHaveAttribute("href", "/practice");
+    expect(screen.getByRole("link", { name: /Replay your mistakes/ })).toHaveAttribute("href", "/replay");
   });
 });
 

@@ -2,7 +2,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { GameView } from "@/pages/game/GameView.jsx";
-import { PracticePage } from "@/pages/PracticePage.jsx";
+import { ReplayPage } from "@/pages/ReplayPage.jsx";
 import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
@@ -32,7 +32,7 @@ afterEach(() => vi.useRealTimers());
 
 const openReplay = async ({ game, analysis }) => {
   useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
-  renderInEnglish(<PracticePage />);
+  renderInEnglish(<ReplayPage />);
   await wait();
 };
 const openGame = async ({ game, analysis }) => {

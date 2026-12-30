@@ -15,7 +15,7 @@ import {
 } from "@/game/puzzle.js";
 import { quizOf } from "@/game/quiz.js";
 import { objectionTo, showLine, showMain, showMoment } from "@/game/view.js";
-import { describeCard, describePracticeCard, describePracticeLine } from "@/text/describe-card.js";
+import { describeCard, describeReplayCard, describeReplayLine } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, readableGames } from "../../../insights/tests/support/recorded-analysis.js";
 import { GAPS } from "./support/gaps.js";
@@ -52,7 +52,7 @@ function describeEverywhere({ game, analysis, moment, quiz }, view) {
   const isPractised = moment?.isTurn && moment.mine;
   return texts.flatMap((text) => [
     describeCard(text, game, analysis, { ...options, view: { ...view, mode: "try" } }),
-    ...(isPractised ? [describePracticeCard(text, game, analysis, { ...options, view })] : []),
+    ...(isPractised ? [describeReplayCard(text, game, analysis, { ...options, view })] : []),
   ]);
 }
 
@@ -166,7 +166,7 @@ test("plays the better move from where the player is, after a good one at any st
         const line = bestLineOf(game, analysis, moment, view.step);
         const cards = texts.flatMap((text) => [
           describeCard(text, game, analysis, { view: showLine(tried, { line, step: 0 }), moment, quiz }),
-          describePracticeLine(text, game, analysis, { view: tried, moment, line, isLast: false }),
+          describeReplayLine(text, game, analysis, { view: tried, moment, line, isLast: false }),
         ]);
         const isRight = hasBetterMove(tried) && line.fen === view.fen && line.moves[0]?.san === best;
         const isCompared = cards.every(
