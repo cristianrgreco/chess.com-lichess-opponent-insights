@@ -40,6 +40,15 @@
   font-weight: 600;
 }
 
+.part-picker__blanks {
+  display: contents;
+}
+
+.part-picker__blanks b.blank-text {
+  background-position-y: 50%;
+  background-size: 100% 0.62em;
+}
+
 .part-picker b {
   font-size: 2.125rem;
   font-weight: 800;

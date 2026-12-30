@@ -17,6 +17,10 @@
   gap: 4px;
 }
 
+.practice__outline {
+  font-size: var(--font-size-lead);
+}
+
 .game__story > :is(.practice__heading, .part-picker, .practice__part),
 .practice__heading ~ .card {
   order: 1;

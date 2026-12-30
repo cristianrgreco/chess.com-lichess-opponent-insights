@@ -100,9 +100,18 @@ export function findKinds(games, storyOf) {
   return kinds.length === 1 ? kinds : [{ ...kinds[0], key: "all", games: told }, ...large];
 }
 
+const tell = (games, storyOf) => games.map((game) => ({ game, story: storyOf(game) }));
+const movesIn = (told) => told.flatMap(({ game, story }) => movesOf(game, story));
+
+export function findCandidates(games, storyOf) {
+  const told = tell(games, storyOf);
+  const moves = Map.groupBy(movesIn(told), ({ part }) => part);
+  return PARTS.map((part) => ({ part, candidates: findPositions(moves.get(part) ?? [], told) }));
+}
+
 export function findParts({ games, site, rating }, storyOf) {
-  const told = games.map((game) => ({ game, story: storyOf(game) }));
-  const moves = told.flatMap(({ game, story }) => movesOf(game, story));
+  const told = tell(games, storyOf);
+  const moves = movesIn(told);
   const measured = PARTS.map((part) => measure(part, moves, rating));
   const weights = measured.map(({ spread }) => 1 / spread);
   const overall =
@@ -155,13 +164,14 @@ function countTimes({ game, ply }, told) {
 }
 
 export const positionKeyOf = ({ game, ply }) => `${gameKeyOf(game)}/${ply}`;
+export const costOf = ({ loss, times }) => loss * times;
 const toPosition = (move) => ({ ...move, key: positionKeyOf(move), goal: goalOf(move) });
 
 function findPositions(moves, told) {
   const worst = moves
     .filter(({ game, loss, before }) => game.result !== "won" && loss >= BIG_MISTAKE && before >= STILL_IN_IT)
     .map((move) => ({ ...move, times: countTimes(move, told) }))
-    .toSorted((a, b) => b.loss * b.times - a.loss * a.times);
+    .toSorted((a, b) => costOf(b) - costOf(a));
   const games = new Set();
   return worst
     .filter(({ game }) => !games.has(game) && games.add(game))

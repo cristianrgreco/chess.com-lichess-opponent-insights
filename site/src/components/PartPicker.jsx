@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { useText } from "@/hooks/useText.js";
 import "./PartPicker.css";
 
-export function PartPicker({ title, found: { parts, weakest }, chosen, takesFocus, onChoose }) {
+export function PartPicker({ title, parts, weakest = null, chosen, isWaiting = false, takesFocus, onChoose }) {
   const { t } = useText();
   const group = useRef(null);
   useEffect(() => {
@@ -16,11 +16,26 @@ export function PartPicker({ title, found: { parts, weakest }, chosen, takesFocu
       {parts.map(({ part, rating, difference }) => (
         <button key={part} type="button" aria-pressed={part === chosen} onClick={() => onChoose(part)}>
           <span className="part-picker__part">{t(`part_${part}`)}</span>
-          <b>{rating}</b>
-          <span className={part === weakest ? "bad" : ""}>{describeDifference(t, difference)}</span>
+          {isWaiting && <Blanks />}
+          {rating && (
+            <>
+              <b>{rating}</b>
+              <span className={part === weakest ? "bad" : ""}>{describeDifference(t, difference)}</span>
+            </>
+          )}
         </button>
       ))}
     </div>
+  );
+}
+
+function Blanks() {
+  const { t } = useText();
+  return (
+    <span className="part-picker__blanks" aria-hidden="true">
+      <b className="blank-text">1500</b>
+      <span className="blank-text">{t("partSame")}</span>
+    </span>
   );
 }
 

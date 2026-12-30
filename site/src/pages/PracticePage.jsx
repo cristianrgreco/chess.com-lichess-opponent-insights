@@ -14,7 +14,9 @@ import { useReachable } from "@/hooks/useReachable.js";
 import { useText } from "@/hooks/useText.js";
 import { holdReading, readAgain } from "@/library/background-reading.js";
 import {
+  costOf,
   FEWEST_GAMES,
+  findCandidates,
   findKinds,
   findParts,
   findPosition,
@@ -24,7 +26,8 @@ import {
   ratingsNow,
 } from "@/library/parts.js";
 import { goalOf, opponentRating } from "@/library/play-out.js";
-import { hasPlayers, readPlayedOut } from "@/storage/saved.js";
+import { checkKeyOf } from "@/library/reachable.js";
+import { hasPlayers, readChecked, readPlayedOut } from "@/storage/saved.js";
 import { describePosition } from "@/text/describe-play.js";
 import { siteName } from "@/text/describe.js";
 import { countUse } from "@/usage/usage.js";
@@ -59,19 +62,27 @@ export function PracticePage() {
   const isReading = read < readable * (isWaiting ? 1 : MOSTLY);
   if (isReading !== isWaiting) setIsWaiting(isReading);
   const kinds = useMemo(() => (isReading ? [] : findKinds(games, storyOf)), [isReading, games, storyOf]);
-  if (asked || kinds.length > 0) {
-    return (
-      <>
-        <Training games={games} storyOf={storyOf} kinds={kinds} given={asked} isReading={isReading} query={query} />
-        <ReadingStatus library={library} />
-      </>
-    );
-  }
-  if (isReading && engineProblem) return <EngineProblem name={engineProblem} onTryAgain={readAgain} />;
-  if (!isOpening && !isReading) return <TooFew count={findRated(games, storyOf).length} />;
+  const rated = useMemo(() => findRated(games, storyOf), [games, storyOf]);
+  const unrated = useMemo(
+    () => (kinds.length > 0 ? null : findCandidates(rated, storyOf)),
+    [kinds.length, rated, storyOf],
+  );
+  const hasPositions = Boolean(asked) || kinds.length > 0 || unrated.some(({ candidates }) => candidates.length > 0);
+  const isUnready = isOpening || isReading;
+  if (!hasPositions && isReading && engineProblem) return <EngineProblem name={engineProblem} onTryAgain={readAgain} />;
+  if (!hasPositions && !isUnready) return <TooFew count={rated.length} />;
   return (
     <>
-      <Message title={t("practice")}>{t("practiceWaiting")}</Message>
+      <Training
+        games={games}
+        storyOf={storyOf}
+        kinds={kinds}
+        unrated={unrated}
+        count={rated.length}
+        given={asked}
+        isReading={isUnready}
+        query={query}
+      />
       <ReadingStatus library={library} />
     </>
   );
@@ -93,35 +104,48 @@ function TooFew({ count }) {
 
 const rotate = (list, place) => [...list.slice(place + 1), ...list.slice(0, Math.max(0, place))];
 
-function Training({ games, storyOf, kinds, given, isReading, query }) {
+const isTooHard = (position) => readChecked().get(checkKeyOf(position)) === false;
+
+const findCostliest = (parts) =>
+  parts
+    .flatMap(({ candidates }) => candidates.filter((position) => !isTooHard(position)))
+    .toSorted((a, b) => costOf(b) - costOf(a))[0];
+
+function Training({ games, storyOf, kinds, unrated, count, given, isReading, query }) {
   const { t, tCount } = useText();
   const [pinned, setPinned] = useState(null);
   const [focus, setFocus] = useState(null);
   const kind = kinds.find(({ key }) => key === query.get("rating")) ?? kinds[0];
   const found = useMemo(() => (kind ? findParts(kind, storyOf) : null), [kind, storyOf]);
-  const chosen = PARTS.includes(query.get("part")) ? query.get("part") : (given?.part ?? found.lowest);
-  const part = found?.parts.find((item) => item.part === chosen);
-  const asked = part?.candidates.find(({ key }) => key === given?.key) ?? given;
-  const isMixed = !kind || kind.key === "all";
-  const lists = useMemo(() => {
-    const others = found?.parts.filter((other) => other !== part) ?? [];
-    return [asked ? [asked] : [], part?.candidates ?? [], ...others.map(({ candidates }) => candidates)];
-  }, [asked, part, found]);
-  const { sorted, isPossible, problem, tryAgain } = useReachable(lists, query.has("play") ? asked : null);
-  const [, { offered, next }] = sorted;
-
+  const parts = found?.parts ?? unrated;
   const done = readPlayedOut();
   const isUndone = ({ key }) => !done.has(key);
-  const first = offered.find(({ key }) => key === pinned && !done.has(key)) ?? offered.find(isUndone) ?? offered[0];
-  const position = asked ?? first ?? next ?? NOTHING_TO_PLAY;
-  if (first && pinned !== first.key) setPinned(first.key);
+  const kept = parts
+    .flatMap(({ candidates }) => candidates)
+    .find((position) => position.key === pinned && isUndone(position) && !isTooHard(position));
+  const suggested = kept?.part ?? found?.lowest ?? findCostliest(parts)?.part ?? PARTS[0];
+  const chosen = PARTS.includes(query.get("part")) ? query.get("part") : (given?.part ?? suggested);
+  const part = parts.find((item) => item.part === chosen);
+  const asked = part.candidates.find(({ key }) => key === given?.key) ?? given;
+  const shown = asked ?? (kept?.part === chosen ? kept : null);
+  const isMixed = !kind || kind.key === "all";
+  const lists = useMemo(() => {
+    const others = parts.filter((other) => other !== part);
+    return [shown ? [shown] : [], part.candidates, ...others.map(({ candidates }) => candidates)];
+  }, [shown, part, parts]);
+  const { sorted, isPossible, problem, tryAgain } = useReachable(lists, query.has("play") ? asked : null);
+  const [, { offered: inOrder, next }] = sorted;
+
+  const offered = isReading ? part.candidates.filter(isPossible) : inOrder;
+  const position = shown ?? offered.find(isUndone) ?? offered[0] ?? next ?? NOTHING_TO_PLAY;
+  if (position.key && pinned !== position.key) setPinned(position.key);
 
   const place = offered.findIndex(({ key }) => key === position.key);
   const others = rotate(offered, place);
   const undone = others.find(isUndone);
   const verdict = isPossible(position);
-  const isAskedUnchecked = Boolean(asked) && verdict === null && !problem;
-  useEffect(() => (isAskedUnchecked ? holdReading() : undefined), [isAskedUnchecked]);
+  const isUnchecked = position !== NOTHING_TO_PLAY && verdict === null && !problem;
+  useEffect(() => (isUnchecked ? holdReading() : undefined), [isUnchecked]);
   const isPlaying = query.has("play") && position === asked && verdict === true;
   const wins = Number(query.get("wins") ?? 0);
   const level = levelIn(position.game, ratingsNow(games));
@@ -147,6 +171,7 @@ function Training({ games, storyOf, kinds, given, isReading, query }) {
   const chooseKind = (key) => {
     countUse("chooseKind");
     setFocus(null);
+    setPinned(null);
     replaceQuery({ rating: key, position: null, wins: null });
   };
   const goBack = () => {
@@ -154,30 +179,27 @@ function Training({ games, storyOf, kinds, given, isReading, query }) {
     redirect(addressFor(position, false));
   };
 
+  const titleOfParts = () => {
+    if (found) return t(isMixed ? "partRatings_all" : "partRatings", nameRating(t, kind));
+    return isReading ? t("ratingsWaiting") : tCount("notEnough", count, { needed: FEWEST_GAMES });
+  };
   const summary = (
     <>
       <div className="practice__heading">
         <h1>{t("practice")}</h1>
         {kind && <KindMenu kinds={kinds} kind={kind} onChoose={chooseKind} />}
       </div>
-      {found ? (
-        <>
-          <PartPicker
-            title={t(isMixed ? "partRatings_all" : "partRatings", nameRating(t, kind))}
-            found={found}
-            chosen={chosen}
-            takesFocus={focus === "picker"}
-            onChoose={choosePart}
-          />
-          <Weakness part={part} found={found} />
-        </>
-      ) : (
-        <p className="practice__part small">
-          {isReading
-            ? t("ratingsWaiting")
-            : tCount("notEnough", findRated(games, storyOf).length, { needed: FEWEST_GAMES })}
-        </p>
-      )}
+      <PartPicker
+        title={titleOfParts()}
+        parts={parts}
+        weakest={found?.weakest}
+        chosen={chosen}
+        isWaiting={!found && isReading}
+        takesFocus={focus === "picker"}
+        onChoose={choosePart}
+      />
+      {found && <Weakness part={part} found={found} />}
+      {!found && isReading && <WeaknessOutline />}
     </>
   );
   const mistakes = isMixed ? (
@@ -197,7 +219,11 @@ function Training({ games, storyOf, kinds, given, isReading, query }) {
         <>
           {summary}
           {position === NOTHING_TO_PLAY ? (
-            <Card heading={t("noPositions")} sentences={[t("noPositionsWhy")]} buttons={[]} />
+            <Card
+              heading={t(isReading ? "findingPosition" : "noPositions")}
+              sentences={[t(isReading ? "findingPositionWhy" : "noPositionsWhy")]}
+              buttons={[]}
+            />
           ) : (
             <PositionCard
               position={position}
@@ -206,7 +232,7 @@ function Training({ games, storyOf, kinds, given, isReading, query }) {
               rating={opponent}
               site={isMixed && hasBothSites(kinds) ? siteName(position.game.site) : null}
               place={place}
-              total={next || place === -1 ? 0 : offered.length}
+              total={isReading || next || place === -1 ? 0 : offered.length}
               isDone={!isUndone(position)}
               takesFocus={focus === "card"}
               hasOthers={others.length > 0}
@@ -215,7 +241,7 @@ function Training({ games, storyOf, kinds, given, isReading, query }) {
               onTryAgain={tryAgain}
             />
           )}
-          {mistakes}
+          {!isReading && mistakes}
         </>
       }
       back={t("practice")}
@@ -274,6 +300,23 @@ function Weakness({ part, found: { count, weakest, strongest } }) {
       {title && <h2>{t(title)}</h2>}
       {fact && <p>{fact}</p>}
       <p className="small">{tCount("partsFrom", count)}</p>
+    </section>
+  );
+}
+
+function WeaknessOutline() {
+  const { t, tCount } = useText();
+  return (
+    <section className="practice__part" aria-hidden="true">
+      <p className="practice__outline">
+        <span className="blank-text">{t("noWeakest")}</span>
+      </p>
+      <p>
+        <span className="blank-text">{tCount("endgameFact", 10, { kept: 5 })}</span>
+      </p>
+      <p className="small">
+        <span className="blank-text">{tCount("partsFrom", FEWEST_GAMES)}</span>
+      </p>
     </section>
   );
 }
