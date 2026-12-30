@@ -66,7 +66,7 @@ function movesOf(game, { chances }) {
   return chances.slice(1).flatMap((after, ply) => {
     if (!isMine(game, ply)) return [];
     const before = chances[ply];
-    return [{ game, ply, part: partAt(game, ply), before, after, loss: Math.max(0, before - after) }];
+    return [{ game, ply, chances, part: partAt(game, ply), before, after, loss: Math.max(0, before - after) }];
   });
 }
 
@@ -157,5 +157,5 @@ export const countRead = (games, storyOf) => games.filter(storyOf).length;
 export function findPosition(games, storyOf, key) {
   const game = games.find((other) => key?.startsWith(`${gameKeyOf(other)}/`) && storyOf(other));
   const move = game && movesOf(game, storyOf(game)).find(({ ply }) => key.endsWith(`/${ply}`));
-  return move ? { ...move, key, chances: storyOf(game).chances } : null;
+  return move ? { ...move, key } : null;
 }
