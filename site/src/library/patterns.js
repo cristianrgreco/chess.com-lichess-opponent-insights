@@ -21,10 +21,17 @@ export function costOf(analysis) {
   return ["clock", "resign"].includes(patternOf(analysis)) ? analysis.chances.at(-1) : 0;
 }
 
-export function countPatterns(analyses, chosen = null) {
+export function countPatterns(analyses, chosen = null, fewest = FEWEST_TO_BE_A_PATTERN) {
   const counts = Map.groupBy(analyses, patternOf);
   if (chosen && !counts.has(chosen)) counts.set(chosen, []);
   return Array.from(counts, ([pattern, { length }]) => ({ pattern, count: length }))
-    .filter(({ pattern, count }) => count >= FEWEST_TO_BE_A_PATTERN || pattern === chosen)
+    .filter(({ pattern, count }) => count >= fewest || pattern === chosen)
     .toSorted((a, b) => (a.pattern === BETTER_MOVE) - (b.pattern === BETTER_MOVE) || b.count - a.count);
+}
+
+export const isRepeated = ({ count }) => count >= FEWEST_TO_BE_A_PATTERN;
+
+export function countMistakes(analyses, chosen) {
+  const mistakes = countPatterns(analyses, chosen, 1);
+  return mistakes.some(isRepeated) ? countPatterns(analyses, chosen) : mistakes;
 }

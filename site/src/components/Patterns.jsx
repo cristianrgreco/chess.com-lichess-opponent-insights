@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
+import { isRepeated } from "@/library/patterns.js";
 import { useSeen } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
 import "./Patterns.css";
@@ -18,15 +19,15 @@ const ADVICE = {
 };
 const MOST_SHOWN = 4;
 
-export function PatternsOutline() {
-  const { t } = useText();
+export function PatternsOutline({ children }) {
+  const { t, tCount } = useText();
   return (
     <section className="patterns patterns--outline">
       <div className="patterns__heading">
-        <h2>{t("patterns")}</h2>
-        <span className="blank patterns__blank-button" aria-hidden="true">
-          <span className="blank-text">{t("practice")}</span>
-        </span>
+        <h2>
+          <span>{t("patterns")}</span> <small aria-hidden="true">{tCount("patternsFrom", 10)}</small>
+        </h2>
+        {children}
       </div>
       <ul aria-hidden="true">
         {Array.from({ length: MOST_SHOWN }, (_, i) => (
@@ -34,8 +35,8 @@ export function PatternsOutline() {
             <b>
               <span className="blank-text">{t("pattern_danger")}</span>
             </b>
-            <span className="blank pattern__blank-count" />
             <span className="pattern__bar" />
+            <span className="blank pattern__blank-count" />
             <span className="pattern__advice">
               <span className="blank-text">{t("next_danger")}</span>
             </span>
@@ -69,14 +70,13 @@ export function Patterns({ patterns, lost, chosen, canPractise, due, onChoose })
     <section className="patterns" ref={seen}>
       <div className="patterns__heading">
         <h2>
-          <span>{t("patterns")}</span> <small>{tCount("patternsFrom", lost)}</small>
+          <span>{t(patterns.some(isRepeated) ? "patterns" : "patternsOnce")}</span>{" "}
+          <small>{tCount("patternsFrom", lost)}</small>
         </h2>
-        {canPractise && (
-          <span className="patterns__practice">
-            {due > 0 && <span>{tCount("practiceDue", due)}</span>}
-            <PracticeLink pattern={chosen} isMain />
-          </span>
-        )}
+        <span className="patterns__practice">
+          {due > 0 && <span>{tCount("practiceDue", due)}</span>}
+          <PracticeLink pattern={chosen} isMain isHidden={!canPractise} />
+        </span>
       </div>
       <ul ref={row} onPointerDown={keepPlace} onWheel={keepPlace}>
         {shown.map(({ pattern, count }) => (

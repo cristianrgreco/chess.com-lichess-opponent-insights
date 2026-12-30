@@ -34,7 +34,7 @@ const PLAYERS = {
 };
 const WIDTHS = [320, 390, 600, 768, 960, 1024, 1150, 1280, 1520];
 const LANGUAGES = { en: "en-GB", ru: "ru-RU" };
-const PAGES_AT_ONCE = 6;
+const PAGES_AT_ONCE = 9;
 const FIRST_PORT = 5230;
 const MOST_THAT_NOBODY_SEES = 2;
 const SETTLES_AFTER_MS = 600;

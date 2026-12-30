@@ -11,7 +11,7 @@ import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, changesOf, choicesOf, FILTERS, readChosen, readPattern } from "@/library/filters.js";
-import { countPatterns, ENOUGH_LOST, FEWEST_LOST } from "@/library/patterns.js";
+import { countMistakes, ENOUGH_LOST, FEWEST_LOST } from "@/library/patterns.js";
 import { countDue, findPuzzles } from "@/library/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
 import { loadOlder, retry } from "@/library/library.js";
@@ -95,7 +95,7 @@ function GameList({ library }) {
   const willTell = !isTelling && !isTooFew && !library.engineProblem;
   const patterns =
     isTelling || (isTooFew && lostStories.length > 0 && chosen.pattern)
-      ? countPatterns(lostStories, chosen.pattern)
+      ? countMistakes(lostStories, chosen.pattern)
       : [];
   const shown = applyFilters(games, chosen, storyOf);
   const marks = findMarks(shown);
@@ -107,7 +107,8 @@ function GameList({ library }) {
   const pattern = readPattern(query);
   const puzzles = useMemo(() => findPuzzles(games, storyOf, pattern), [games, storyOf, pattern]);
   const due = countDue(puzzles, readPractised());
-  const canPractise = puzzles.length > 0;
+  const practisable = games.filter((game) => game.result !== "won" && isReadable(game));
+  const canPractise = puzzles.length > 0 || practisable.some((game) => !storyOf(game));
   const names = {
     site: siteName,
     result: (result) => t(`filter_${result}`),
@@ -130,7 +131,11 @@ function GameList({ library }) {
 
   return (
     <>
-      {willTell && <PatternsOutline />}
+      {willTell && (
+        <PatternsOutline>
+          <PracticeLink isMain />
+        </PatternsOutline>
+      )}
       {patterns.length > 0 && (
         <Patterns
           patterns={patterns}
@@ -141,9 +146,9 @@ function GameList({ library }) {
           onChoose={choosePattern}
         />
       )}
-      {patterns.length === 0 && (isTelling || isTooFew) && canPractise && (
+      {patterns.length === 0 && !willTell && practisable.length > 0 && (
         <div className="buttons">
-          <PracticeLink isMain />
+          <PracticeLink isMain isHidden={!canPractise} />
         </div>
       )}
       <div className="games__filters">
