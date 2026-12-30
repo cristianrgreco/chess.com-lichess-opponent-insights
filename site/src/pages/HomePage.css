@@ -302,6 +302,7 @@ main:has(> .home) + .footer {
 
 .step__habits .pattern__count {
   grid-row: 1;
+  align-self: start;
   margin-block: -1px;
 }
 
