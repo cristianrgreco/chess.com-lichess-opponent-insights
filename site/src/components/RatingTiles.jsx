@@ -13,7 +13,7 @@ export function RatingTiles({ ratings, chosen, onChoose, missing = [], isAlwaysC
   const { t, tCount } = useText();
   const hasBothSites = new Set(ratings.map(({ site }) => site)).size > 1;
   return (
-    <ul className="tiles" aria-label={t("gameTypes")}>
+    <ul className="tiles" aria-label={t("gameTypes")} style={{ "--count": ratings.length }}>
       {ratings.map((rating) => {
         const { key, site, speed, games } = rating;
         const isChosen = key === chosen;

@@ -2,6 +2,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 10px;
+  max-width: calc(var(--count) * 420px);
   list-style: none;
 }
 
@@ -98,6 +99,7 @@
   .tiles {
     display: flex;
     gap: 6px;
+    max-width: none;
     margin-inline: -16px;
     padding-inline: 16px;
     overflow-x: auto;
