@@ -11,7 +11,6 @@ import {
   canTry,
   fenShown,
   findMove,
-  isAboutTheTry,
   pathOf,
   pickPiece,
   playFollowing,
@@ -164,13 +163,6 @@ describe("the answers", () => {
     expect(chanceShown(answered, chances)).toEqual(15);
     expect(chanceShown(play(game, answered, "b8", "a7"), chances)).toEqual(15);
   });
-});
-
-test("only says that a threat still leads to mate when the mate was found", () => {
-  const about = (kind) => isAboutTheTry({ mine: true, reason: { kind } });
-
-  expect(about("ignoredMateThreat")).toBe(false);
-  expect(about("allowsMate")).toBe(true);
 });
 
 describe("walking back", () => {

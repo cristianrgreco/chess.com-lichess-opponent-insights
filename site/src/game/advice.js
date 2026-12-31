@@ -38,7 +38,6 @@ const AFTER_A_MOVE = {
   pieceLeft: () => "danger",
   ignoredThreat: () => "threat",
   ignoredMaterialThreat: () => "threat",
-  ignoredMateThreat: () => "threat",
   losesMaterial: theirTactic,
   allowsSacrifice: theirTactic,
   fork: () => "fork",

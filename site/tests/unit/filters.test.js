@@ -79,7 +79,7 @@ test("lists the most frequent pattern first, and what has no pattern last", () =
     story("lostEarly", "better"),
     story("thrownAway", "pieceLeft"),
     story("lostEarly", "ignoredThreat"),
-    story("lostEarly", "ignoredMateThreat"),
+    story("lostEarly", "ignoredMaterialThreat"),
   ];
 
   expect(countPatterns(analyses)).toEqual([

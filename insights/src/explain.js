@@ -177,7 +177,6 @@ const REASONS = [
   findAllowedSacrifice,
   findMaterialLoss,
   ...MISSED_WINS,
-  findMateThreat,
   findMissedCapture,
   findWrongRecapture,
   findKingAttack,
@@ -372,11 +371,6 @@ function findMissedMaterial(context) {
   return won.length && !isSlowPawn(won, bestLine)
     ? { kind: "missesMaterial", gain: won, price: lost, within: bestLine.settledAt }
     : null;
-}
-
-function findMateThreat(context) {
-  const line = findThreat(context);
-  return line && context.threat.mate > 0 ? { kind: "ignoredMateThreat", threat: line.moves[0].san } : null;
 }
 
 function findWrongRecapture({ played, best }) {

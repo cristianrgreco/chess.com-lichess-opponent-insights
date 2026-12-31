@@ -7,15 +7,7 @@ import { isFair, missesSomething, toneOfMark } from "./moments.js";
 import { isYourPiece, markMove, playableMoves } from "./puzzle.js";
 
 const FOLLOWING_MOVES = 4;
-const ABOUT_ANOTHER_MOVE = [
-  "better",
-  "shouldCastle",
-  "wrongRecapture",
-  "lostAdvantage",
-  "gainsTime",
-  "betterDefence",
-  "ignoredMateThreat",
-];
+const ABOUT_ANOTHER_MOVE = ["better", "shouldCastle", "wrongRecapture", "lostAdvantage", "gainsTime", "betterDefence"];
 const CHECKING = { status: "checking" };
 
 export const isAboutTheTry = (moment) =>
