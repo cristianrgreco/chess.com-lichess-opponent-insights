@@ -31,7 +31,7 @@ The extension's card uses files from `src/board`, `src/engine`, `src/game` and `
 - Every text is in `src/text/en.js` and `ru.js`: change both. The snapshots show every sentence for 62 real games, so read the changed lines.
 - "Next time" has to fit the move, and not only its reason. The same reason covers a capture, a check and a quiet move, so one sentence for each reason said "look at every capture they have" about a check, and "anything you can take for free" about a trade. `src/game/advice.js` picks it, and `tests/support/advice-claims.js` says what each one claims about the move: add to it for each new sentence. `advice.test.js` checks the recorded games with it, and the `try-on-real-games` skill checks real ones.
 - **Another language** needs `src/text/<language>.js`, its place in `LANGUAGES` (`src/text/index.js`), a font in `src/styles/tokens.css` if Archivo doesn't have its letters, the `headline` and `why` of each example in `src/pages/examples.json`, a `chesscom-<language>.png` in the extension's `readme/`, and `scripts/store-pictures.js`.
-- `puzzle-journey.test.js` plays every legal move in every puzzle of the recorded games, presses "Show me" where it's offered, and reads the card in both languages. It also presses each button that shows a line, at every key move, and compares "You've won…" with the board. When a card gets a new state, or a button that changes what it says, add that to the walk. Tests that only play the listed answer in a few puzzles missed one that failed in production, although the recorded games had it.
+- `puzzle-journey.test.js` plays every legal move in every puzzle of the recorded games, presses "Show me" where it's offered, and reads the card in both languages. It also presses each button that shows a line, at every key move, and compares "You've won…" with the board. When a card gets a new state, or a button that changes what it says, add that to the walk. Tests that only play the listed answer in a few puzzles missed one that failed in production, although the recorded games had it. For tried moves it takes one in ten, because all 7,000 take two minutes: set `EVERY_FEW` to 1 for one run after changing what a try says.
 
 ## Reading in the background
 
@@ -127,6 +127,23 @@ The user found this column cluttered (28 December 2026), so everything under the
 - A button that folds a section is right beside its heading. At the end of the line, it was up to 490px away.
 - `GameFrame.css` places each part with `order`, because the board stands between them on a phone. A part after the title without one goes under the card. Before that was the default, it went above the title: the replay page's "Next time" was there from the start, and the tests only checked that it was visible.
 
+## Trying any move
+
+The board takes moves everywhere outside a puzzle, for both sides, and Stockfish answers each one ("What if?", agreed with the user on 31 December 2026). In a puzzle it only takes the player's answer.
+
+- **A finger has to tap a piece before it can drag it** (`canScroll` in `Board.jsx`). On a phone the board fills most of the screen, so a finger that scrolls the page nearly always starts on a piece, and it played moves. Until the tap, a touch only counts once it lifts from the same square, and the browser keeps the scrolling (`touch-action: pan-y`). The picked square then takes the whole gesture. A mouse drags at once, and so does a finger in a puzzle, where a move is what the player is there for.
+- **A piece of the side that has just moved takes that move back first** (`findRetry`). The page opens after the player's own mistake, and what they want to try is another move instead of it. "Back to the game" then goes to where the page was (`leftAt`), not one move before it.
+- A second press on the square that a piece has just gone to does nothing for half a second (`useWhatIf`). By the rule above, a double click took the try back.
+- Each tried move keeps its own answer (`answers`), and one that arrives later goes to its move, wherever the player is by then. With one answer for the whole view, stepping back while it was being checked showed the wrong one.
+- A try is a question, not a mistake that was made, so three reasons have words of their own (`whatIf_…`). Reasons about another move, such as "there was something better", aren't told at all: the card names the best answer instead (`isAboutTheTry`).
+- "What if? Try any move" stays under "Back to the game", hidden, so that the row keeps its height and the card below doesn't move. The board points to it with `aria-describedby`, but only while it shows, because a screen reader also reads a hidden description.
+- The board is named after the move that it shows, in a line and a try too. Take that name from `pathOf`, or it stays on the move before them.
+
+## "Was this useful?"
+
+- There's no note under the text box about what's sent. The user had it removed on 31 December 2026: the privacy page says it.
+- A note after "Yes" is a second report about the same answer, so it has `isAddedNote` and isn't counted. An answer after "Change" counts as a new one.
+
 ## Replaying mistakes
 
 - Link to `/practice` only with `PracticeLink`: it starts a new set when the last one is finished. A plain link opened on the last set's result, and "Replay your mistakes" seemed to do nothing. A set that isn't finished goes on, but only on the same day.
@@ -166,7 +183,7 @@ When you add or change a chart, a bar or a symbol, open the same game on both si
 - The pieces' drawings come inside the script (`pictureOf`), so a board never shows without them. As files of their own, they were only found once the page had rendered, and checked again every day, which left boards empty for half a second on a slow line. The extension's card uses the same ones.
 - "Show a better move" is the main button, and "Try it yourself" comes second: the user pointed out that players who knew the better move would have played it.
 - Don't give a second kind of button a grey fill. "Try it yourself" had one, and it stood out less from the card (1.23:1) than the thin border of "Back to the game" (1.33:1), so the ranks were upside down. In light mode it also looked disabled. The user chose the three ranks in `README.md` on 28 December 2026. The border is `--mute`, about 3:1.
-- Buttons that go back say where to ("Back to 13.Qa4"), and there's only ever one. "Back to the game" is only for the whole game's story, in a game without a turning point: it used to name the key move as well, so pressing it twice went to two places. A key move's card has no button back to the turning point, because the user found "See the turning point" confusing: the game opens on it, and its row in the list goes back to it.
+- Buttons that go back say where to ("Back to 13.Qa4"), and there's only ever one. On the card, "Back to the game" is only for the whole game's story, in a game without a turning point: it used to name the key move as well, so pressing it twice went to two places. Under the board, the same words leave a tried move, for wherever the page was before it. A key move's card has no button back to the turning point, because the user found "See the turning point" confusing: the game opens on it, and its row in the list goes back to it.
 - Move names in buttons light up their square on hover, like those in sentences.
 - Whatever says that there's a better move has to offer it right there. A puzzle's "Nd2 is good, but there's better" had no way to see it, and the user noticed (29 December 2026).
 - After a player's own try, compare with that try, not with the move from the game: "They were threatening Qxb1+, and 21.Qa5 didn't stop it" says nothing about the Nd2 that they just played, which may well have stopped it. So `describeLine` only keeps a reason that's about the better move itself.

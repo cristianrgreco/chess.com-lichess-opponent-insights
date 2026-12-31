@@ -97,7 +97,7 @@ The panel follows each site's theme, light or dark, and appears in English or Ru
   <tr>
     <td width="50%">
       <h3>Play it again, better</h3>
-      <p>See the move that decided the game, why it mattered and a better one, or find it yourself on the board.</p>
+      <p>See the move that decided the game, why it mattered and a better one, or find it yourself on the board. Try any other move too, and Stockfish answers it.</p>
     </td>
     <td width="50%"><img src="site/readme/play-again.png" alt="Nf4 works: Bg5+ can't win your queen any more, and you're at 71%"></td>
   </tr>
