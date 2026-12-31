@@ -17,6 +17,26 @@ function BlankCount() {
   );
 }
 
+function RoomForTheTallest() {
+  const { t, tCount } = useText();
+  const kinds = Object.entries(MISTAKE_TIPS);
+  return (
+    <li className="patterns__room" aria-hidden="true">
+      <b>
+        {kinds.map(([pattern]) => (
+          <span key={pattern} data-text={t(`pattern_${pattern}`)} />
+        ))}
+      </b>
+      <span className="pattern__count" data-text={tCount("patternGames", 10)} />
+      <span className="pattern__advice">
+        {kinds.map(([pattern, tip]) => (
+          <span key={pattern} data-text={t(tip)} />
+        ))}
+      </span>
+    </li>
+  );
+}
+
 function BlankCards() {
   const { t } = useText();
   return (
@@ -33,6 +53,7 @@ function BlankCards() {
           </span>
         </li>
       ))}
+      <RoomForTheTallest />
     </ul>
   );
 }
@@ -116,6 +137,7 @@ function Cards({ patterns, lost, chosen, onChoose }) {
             </button>
           </li>
         ))}
+        <RoomForTheTallest />
       </ul>
     </div>
   );
