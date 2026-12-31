@@ -14,9 +14,10 @@ const FEWEST_MOVES = 18;
 const WINS_AFTER = [1, 2, 5, 8, 9, 13, 16, 19];
 const BETTER_MOVE = { from: [0.5, 4.5], to: [2.5, 3.5] };
 const PATTERNS = 4;
+const PATTERN_WIDTH = 345;
 const LANGUAGES = [
-  { language: "en", locale: "en-GB", habitWidth: 290 },
-  { language: "ru", locale: "ru-RU", habitWidth: 345 },
+  { language: "en", locale: "en-GB" },
+  { language: "ru", locale: "ru-RU" },
 ];
 const RATINGS = { you: 1790, opponent: 1843 };
 const LOSSES = { checkmate: "checkmated", resignation: "resigned", time: "timeout" };
@@ -76,7 +77,7 @@ const server = await preview({ preview: { port: PORT, strictPort: true } });
 const browser = await chromium.launch();
 const games = readArchive();
 
-async function takePictures({ language, locale, habitWidth }) {
+async function takePictures({ language, locale }) {
   const context = await browser.newContext({
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 1280, height: 800 },
@@ -131,10 +132,10 @@ async function takePictures({ language, locale, habitWidth }) {
 
   await page.evaluate(() => localStorage.setItem("players", JSON.stringify({ chesscom: "You" })));
   await page.goto("/games");
-  await page.locator(".patterns:not(.patterns--outline) .pattern").first().waitFor({ timeout: 120_000 });
+  await page.locator(".patterns__cards .pattern").first().waitFor({ timeout: 120_000 });
   await page.locator(".reading-status").waitFor({ state: "detached", timeout: 180_000 });
   await page.addStyleTag({
-    content: `.patterns ul { grid-template-columns: repeat(2, ${habitWidth}px) } .pattern { border-color: transparent; border-radius: 0; box-shadow: 0 0 0 4px var(--card) }`,
+    content: `.patterns ul { grid-auto-columns: ${PATTERN_WIDTH}px } .pattern { border-color: transparent; border-radius: 0; box-shadow: 0 0 0 4px var(--card) }`,
   });
   for (let i = 0; i < PATTERNS; i++) await save(page.locator(".pattern").nth(i), `habit-${i + 1}`);
   await context.close();

@@ -5,7 +5,9 @@
   max-width: 1520px;
   min-height: 100svh;
   margin: 0 auto;
-  padding: 14px 16px 24px;
+  padding: 14px var(--page-margin) 24px;
+
+  --page-margin: 16px;
 }
 
 main {
@@ -67,6 +69,8 @@ main {
 @media (width >= 900px) {
   .page {
     gap: 28px;
-    padding: 16px 48px 28px;
+    padding-block: 16px 28px;
+
+    --page-margin: 48px;
   }
 }

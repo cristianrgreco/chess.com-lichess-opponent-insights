@@ -1,5 +1,5 @@
 import { applyFilters, changesOf, choicesOf, FILTERS } from "@/library/filters.js";
-import { costOf, countPatterns, patternOf } from "@/library/patterns.js";
+import { costOf, countMistakes, countPatterns, patternOf } from "@/library/patterns.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, readableGames } from "../../../insights/tests/support/recorded-analysis.js";
 
@@ -106,3 +106,17 @@ test("names a pattern for every recorded loss, in every language", async () => {
   }
   expect(patterns.filter((pattern) => pattern === "betterMove").length).toBeLessThan(patterns.length / 4);
 }, 60_000);
+
+test("counts mistakes that happened once only when none happened twice", () => {
+  const [threat, danger] = ["ignoredThreat", "pieceLeft"].map((reason) => story("lostEarly", reason));
+
+  expect(countMistakes([threat, danger, threat])).toEqual([{ pattern: "threat", count: 2 }]);
+  expect(countMistakes([threat, danger])).toEqual([
+    { pattern: "threat", count: 1 },
+    { pattern: "danger", count: 1 },
+  ]);
+  expect(countMistakes([threat], "danger")).toEqual([
+    { pattern: "threat", count: 1 },
+    { pattern: "danger", count: 0 },
+  ]);
+});

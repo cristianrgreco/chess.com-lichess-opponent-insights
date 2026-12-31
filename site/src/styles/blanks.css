@@ -12,6 +12,14 @@
   box-decoration-break: clone;
 }
 
+@media (forced-colors: active) {
+  .blank,
+  .blank-text,
+  .button--blank {
+    forced-color-adjust: none;
+  }
+}
+
 .blank--board {
   width: 60px;
   aspect-ratio: 1;
