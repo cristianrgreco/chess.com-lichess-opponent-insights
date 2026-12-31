@@ -75,6 +75,23 @@ test("shows from the start what comes above the list, so that no game moves whil
   expect(document.querySelector(".patterns--outline")).toBeNull();
 });
 
+test.each([
+  ["one lost game", "/games", {}],
+  ["only a draw", "/games", { result: "drew", ending: "agreement" }],
+  ["a speed without any loss", "/games?speed=daily", {}],
+])("has the button to replay mistakes beside their heading with %s", async (_, address, changes) => {
+  const { game, analysis } = await analyseRecorded(LISTED[0], { onlyTheStory: true });
+  window.history.replaceState(null, "", address);
+  show({
+    games: [{ ...game, ...changes, playedAt: 1_797_000_000_000 }],
+    players: [["chesscom", "somebody"]],
+    storyOf: () => analysis,
+  });
+
+  const heading = screen.getByRole("heading", { name: /^Your mistakes/ });
+  expect(within(heading.parentElement).getByRole("link", { name: "Replay your mistakes" })).toBeVisible();
+});
+
 test("keeps no place for mistakes that nothing will find", async () => {
   const { game } = await analyseRecorded(LISTED[0], { onlyTheStory: true });
   const games = [1, 2, 3].map((id) => ({ ...game, id: String(id), playedAt: 1_797_000_000_000 - id }));
