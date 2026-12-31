@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { unpackAnswers } from "@insights/answers.js";
 import { decodeGame } from "@insights/handoff.js";
 import { Message } from "@/components/Message.jsx";
 import { EngineProblem, Problem } from "@/components/Problem.jsx";
@@ -17,7 +18,7 @@ import { GameView } from "@/pages/game/GameView.jsx";
 import { Reading } from "@/pages/game/Reading.jsx";
 import { describeOutcome, formatTimeControl, siteName } from "@/text/describe.js";
 
-const ARRIVAL_FLAGS = ["from", "card", "move", "version", "why"];
+const ARRIVAL_FLAGS = ["from", "card", "move", "answers", "version", "why"];
 const SIDES = ["white", "black"];
 const NOT_FETCHED = {
   players: { you: {}, opponent: {} },
@@ -39,8 +40,10 @@ function readArrival({ site, id, hash }) {
   const flags = new URLSearchParams(hash.slice(1));
   const isFromCard = flags.get("from") === "card";
   const hasCard = flags.get("card") !== null;
+  const carried = decodeGame({ site, id, hash });
   return {
-    carried: decodeGame({ site, id, hash }),
+    carried,
+    cardAnswers: carried && isFromCard ? unpackAnswers(carried, flags.get("answers")) : null,
     isFromCard,
     cardReport: hasCard ? reportOfCard(flags) : null,
     isFromExtension: isFromCard || hasCard,
@@ -53,7 +56,7 @@ function readArrival({ site, id, hash }) {
 export function GamePage({ site, id }) {
   const { hash, query } = useLocation();
   const [arrival] = useState(() => readArrival({ site, id, hash }));
-  const { carried, isFromCard, cardReport, isFromExtension, isExample, focus, side } = arrival;
+  const { carried, cardAnswers, isFromCard, cardReport, isFromExtension, isExample, focus, side } = arrival;
   const username = query.get("as") ?? readPlayers()[site];
 
   useEffect(() => dropFlags(ARRIVAL_FLAGS), []);
@@ -76,7 +79,7 @@ export function GamePage({ site, id }) {
   }, [site, player, carried]);
 
   return carried ? (
-    <ReadyGame game={carried} isFromCard={isFromCard} focus={focus} isExample={isExample} />
+    <ReadyGame game={carried} cardAnswers={cardAnswers} isFromCard={isFromCard} focus={focus} isExample={isExample} />
   ) : (
     <FetchedGame
       site={site}
@@ -149,7 +152,14 @@ function GameLine({ game, isExample }) {
   );
 }
 
-function ReadyGame({ game, isFromCard = false, focus = null, isExample = false, meanwhile = null }) {
+function ReadyGame({
+  game,
+  cardAnswers = null,
+  isFromCard = false,
+  focus = null,
+  isExample = false,
+  meanwhile = null,
+}) {
   const { t, tCount } = useText();
   const line = <GameLine game={game} isExample={isExample} />;
 
@@ -174,6 +184,7 @@ function ReadyGame({ game, isFromCard = false, focus = null, isExample = false, 
       key={[game.site, game.id, game.side].join("/")}
       game={game}
       line={line}
+      cardAnswers={cardAnswers}
       isFromCard={isFromCard}
       focus={focus}
       isExample={isExample}
@@ -182,12 +193,12 @@ function ReadyGame({ game, isFromCard = false, focus = null, isExample = false, 
   );
 }
 
-function AnalysedGame({ game, line, isFromCard, focus, isExample, meanwhile }) {
+function AnalysedGame({ game, line, cardAnswers, isFromCard, focus, isExample, meanwhile }) {
   const {
     analysis: latest,
     needsStockfish,
     tryAgain,
-  } = useAnalysis(game, { startsWithHook: isFromCard, focus, isExample });
+  } = useAnalysis(game, { startsWithHook: isFromCard, focus, isExample, cardAnswers });
   const analysis = useFillingBar(latest);
 
   if (analysis.phase === "recalling") return meanwhile;

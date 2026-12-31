@@ -1,13 +1,16 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { analyseGame } from "@insights/analysis.js";
+import { packAnswers } from "@insights/answers.js";
 import { encodeGame } from "@insights/handoff.js";
 import { App } from "@/App.jsx";
 import { DownloadError } from "@/engine/download.js";
+import { createRememberingEngine } from "@/engine/remembering-engine.js";
 import { downloadStockfish, prepareStockfish } from "@/engine/stockfish-files.js";
 import { forgetLibrary } from "@/library/library.js";
 import { getLibrary } from "@/library/store.js";
 import { sendReport } from "@/usage/reports.js";
 import { readBoards, readHasExtension, readPlayers, savePlayers } from "@/storage/saved.js";
-import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
+import { recordedEngine, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { LINK_FROM_1_9_1 } from "../../../insights/tests/support/released-links.js";
 
 vi.mock("@/engine/stockfish-files.js", () => ({
@@ -181,6 +184,24 @@ test.each([
 
   expect(sendReport).toHaveBeenCalledWith({ type: "card", hasStockfish: false, ...expected });
   expect(window.location.hash).toEqual(`#${encodeGame(game)}`);
+});
+
+test("explains a card's game at once with its answers, keeps the address short, and ignores damaged ones", async () => {
+  vi.stubGlobal("Worker", SilentWorker);
+  const game = recordedGame("chesscom-031");
+  const engine = createRememberingEngine(recordedEngine(game));
+  await analyseGame(game, engine, { onlyTheStory: true });
+  const link = `/chesscom/${game.id}#${encodeGame(game)}&card=stockfish&from=card&move=26`;
+  const answers = packAnswers(game, engine.answers);
+
+  open(`${link}&answers=${answers}`);
+  expect(await title("Winning twice, then lost")).toBeVisible();
+  expect(window.location.hash).toEqual(`#${encodeGame(game)}`);
+
+  cleanup();
+  forgetLibrary();
+  open(`${link}&answers=${answers.slice(0, -9)}`);
+  expect(await title("Reading your game")).toBeVisible();
 });
 
 class BlockedWorker {

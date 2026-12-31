@@ -41,6 +41,7 @@ beforeEach(() => {
     const { promise, resolve, reject } = Promise.withResolvers();
     analysis = {
       ask: () => engine.evaluate("fen", 10),
+      askMore: () => engine.evaluate("another fen", 10),
       report: onUpdate,
       showStory: () => onUpdate(STORY),
       finish: () => resolve(ENDED),
@@ -268,6 +269,44 @@ describe("a card's link", () => {
     await act(async () => analysis.fail(new DownloadError("Failed to fetch")));
 
     expect(latest()).toEqual(expected);
+  });
+});
+
+describe("the answers in a card's link", () => {
+  const FROM_CARD = { cardAnswers: ANSWERS, focus: TURN.ply };
+  const HALF_READ = { ...READING, read: 5 };
+
+  test("bring up the story without saying that it's being read, and are used instead of the engine", async () => {
+    list();
+    const { states } = await start(FROM_CARD);
+    act(() => analysis.report(HALF_READ));
+    await analysis.ask();
+    expect(states).toEqual([RECALLING]);
+
+    act(() => analysis.showStory());
+
+    expect(states).toEqual([RECALLING, STORY]);
+    expect(createBrowserEngine.mock.results[0].value.evaluate).not.toHaveBeenCalled();
+    expect(saveAnswers).toHaveBeenCalledExactlyOnceWith(GAME, ANSWERS);
+  });
+
+  test("give way to the usual progress as soon as the engine is needed before the story", async () => {
+    const { states, latest } = await start(FROM_CARD);
+    act(() => analysis.report(HALF_READ));
+
+    await act(async () => analysis.askMore());
+    expect(states).toEqual([RECALLING, HALF_READ]);
+    act(() => analysis.report({ ...HALF_READ, read: 6 }));
+
+    expect(latest()).toEqual({ ...HALF_READ, read: 6 });
+  });
+
+  test("don't stop the visit from being counted", async () => {
+    await start(FROM_CARD);
+    act(() => analysis.showStory());
+    await act(async () => analysis.finish());
+
+    expect(reports()).toEqual([{ type: "analysis", ms: TIME, storyMs: TIME, leftMs: null }]);
   });
 });
 

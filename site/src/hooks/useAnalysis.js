@@ -29,7 +29,7 @@ function hasCardsMove(analysis, { startsWithHook, focus }) {
 function findOpening(game, card) {
   const known = analysisOf(game);
   if (known && hasCardsMove(known, card)) return known;
-  return isListed(getLibrary().lists, game) ? READING : RECALLING;
+  return !card.cardAnswers && isListed(getLibrary().lists, game) ? READING : RECALLING;
 }
 
 function follow(shown, next) {
@@ -44,10 +44,28 @@ function giveUp(shown, known, problem) {
   return story.phase === "complete" ? story : { ...story, phase: "interrupted", problem };
 }
 
+function showOnceAsked(engine, show, { isAsked }) {
+  let latest = READING;
+  return {
+    engine: {
+      evaluate(...question) {
+        if (!isAsked) show(latest);
+        isAsked = true;
+        return engine.evaluate(...question);
+      },
+      stop: () => engine.stop(),
+    },
+    update(next) {
+      latest = next;
+      if (isAsked || hasStory(next)) show(next);
+    },
+  };
+}
+
 const startAgain = (shown) => (hasStory(shown) ? { ...shown, phase: "explaining" } : READING);
 
-export function useAnalysis(game, { startsWithHook, focus = null, isExample = false }) {
-  const [state, setState] = useState(() => findOpening(game, { startsWithHook, focus }));
+export function useAnalysis(game, { startsWithHook, focus = null, isExample = false, cardAnswers = null }) {
+  const [state, setState] = useState(() => findOpening(game, { startsWithHook, focus, cardAnswers }));
   const [needsStockfish, setNeedsStockfish] = useState(!isExample);
   const [attempt, setAttempt] = useState(0);
   const isVisible = useSyncExternalStore(subscribeToShowing, isShowing);
@@ -76,11 +94,12 @@ export function useAnalysis(game, { startsWithHook, focus = null, isExample = fa
       if (signal.aborted) return;
       const kept = recalled && hasCardsMove(recalled, card) ? recalled : null;
       if (kept?.phase === "complete") return finish(kept);
-      update(kept ?? READING);
+      if (kept || !cardAnswers) update(kept ?? READING);
       const known = await readingKnown;
       if (signal.aborted) return;
       if (!known) setNeedsStockfish(true);
-      const remembering = createRememberingEngine(engine, known);
+      const waiting = showOnceAsked(engine, update, { isAsked: !cardAnswers });
+      const remembering = createRememberingEngine(waiting.engine, { ...cardAnswers, ...known });
       answers.current = remembering.answers;
       const isNew = !recalled && !known;
       const started = performance.now();
@@ -88,7 +107,7 @@ export function useAnalysis(game, { startsWithHook, focus = null, isExample = fa
       let storyMs = null;
       function onUpdate(next) {
         if (hasStory(next)) storyMs ??= elapsed();
-        update(next);
+        waiting.update(next);
       }
       if (isNew) {
         countLeaving = () => reportAnalysis({ moves, storyMs, leftMs: elapsed() });
@@ -122,7 +141,7 @@ export function useAnalysis(game, { startsWithHook, focus = null, isExample = fa
       engine.stop();
       release();
     };
-  }, [game, startsWithHook, focus, isExample, isVisible, attempt]);
+  }, [game, startsWithHook, focus, isExample, cardAnswers, isVisible, attempt]);
 
   function tryAgain() {
     isFinished.current = false;
