@@ -3,10 +3,15 @@ import { mkdtempSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { buildVersion, commitOf, serveWebsite } from "../show-before-after/build-version.mjs";
+import { buildVersion, commitOf, REPO, serveWebsite } from "../show-before-after/build-version.mjs";
 
 const BRAVE = "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";
 const FIRST_PORT = 5190;
+const NAME_WITH_KEPT_GAMES = "this-branch";
+const NAME_OF_THIS_FOLDER = path
+  .basename(REPO)
+  .toLowerCase()
+  .replaceAll(/[^a-z0-9]+/g, "-");
 const KEPT_PROFILE = path.join(os.homedir(), ".chess-analytics-brave", "website-profile");
 
 const { values: options, positionals: pages } = parseArgs({
@@ -27,7 +32,7 @@ if (isOpen) {
 }
 
 const versions = [
-  { name: "this-branch", ref: null },
+  { name: NAME_OF_THIS_FOLDER, ref: null },
   ...(options["with-main"] ? [{ name: "main", ref: "origin/main" }] : []),
 ];
 const built = await Promise.all(
@@ -39,9 +44,16 @@ const addresses = [];
 for (const [i, { name, ref }] of versions.entries()) {
   const server = await serveWebsite(built[i], FIRST_PORT + i);
   servers.push(server);
-  const origin = `http://${name}.localhost:${server.port}`;
+  const hasKeptGames = !ref && !options["first-visit"] && server.port === FIRST_PORT;
+  const origin = `http://${hasKeptGames ? NAME_WITH_KEPT_GAMES : name}.localhost:${server.port}`;
   addresses.push(...(pages.length > 0 ? pages : ["/"]).map((page) => `${origin}/${page.replace(/^\//, "")}`));
   console.log(`${origin} is ${ref ? `${ref} (${commitOf(ref)})` : "the code in this folder"}`);
+}
+
+if (new URL(addresses[0]).port !== String(FIRST_PORT)) {
+  console.log(
+    `Port ${FIRST_PORT} is taken, probably by another session's website. Tell the user which window is yours.`,
+  );
 }
 
 const brave = spawn(
