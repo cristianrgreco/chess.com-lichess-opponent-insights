@@ -39,6 +39,7 @@ export const startWhatIf = (view, move) => ({
   step: stepOf(view) + 1,
   status: "checking",
   moment: null,
+  from: view.from ?? { ...view, picked: null },
   picked: null,
   isWalked: true,
 });

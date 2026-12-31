@@ -38,7 +38,7 @@ export function describeCard(text, game, analysis, options) {
     if (!onward || !isSolved(view)) return card;
     return withButton({ ...card, buttons: card.buttons.map((button) => ({ ...button, isMain: false })) }, onward);
   }
-  if (view.mode === "whatIf") return { ...describeWhatIf(text, game, analysis, view), link: back };
+  if (view.mode === "whatIf") return describeWhatIf(text, game, analysis, view);
   const buttons = momentButtons(text, game, moment, quiz, reply);
   const wayBack = isElsewhere ? back : null;
   if (view.selected === null) {

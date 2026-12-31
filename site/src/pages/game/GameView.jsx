@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { moveNumber } from "@insights/board.js";
+import { isMine } from "@insights/game.js";
 import { Arrow } from "@/components/Arrow.jsx";
 import { Card } from "@/components/Card.jsx";
 import { Chart, TimeBars } from "@/components/Chart.jsx";
@@ -7,6 +8,7 @@ import { Compared } from "@/components/Compared.jsx";
 import { Moments } from "@/components/Moments.jsx";
 import { MoveList } from "@/components/MoveList.jsx";
 import { GameFrame } from "@/components/GameFrame.jsx";
+import { PassingButton } from "@/components/PassingButton.jsx";
 import { NextGame, NextGameLink, useNextGame } from "@/components/NextGame.jsx";
 import { PlayedBoard } from "@/components/PlayedBoard.jsx";
 import { StepButtons } from "@/components/StepButtons.jsx";
@@ -44,11 +46,6 @@ import { useText } from "@/hooks/useText.js";
 import { countUse } from "@/usage/usage.js";
 import { describeAdvice, describeHeadline, moveName, nameMove } from "@/text/describe.js";
 import { describeCard, describeOnward, describePrompt } from "@/text/describe-card.js";
-
-const describeTrying = ({ t }, { mode }) =>
-  ["game", "whatIf"].includes(mode)
-    ? { title: t("whatIfTitle"), text: t(mode === "whatIf" ? "whatIfGoOn" : "whatIfHint") }
-    : {};
 
 function nameBoard({ t }, game, view, position) {
   if (view.mode === "whatIf")
@@ -280,7 +277,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
               {...board}
               game={game}
               chance={chanceShown(view, chances)}
-              clocks={clocksAt(game, shownPosition)}
+              clocks={view.mode === "whatIf" ? {} : clocksAt(game, shownPosition)}
               material={compareMaterial(board.fen, game.side)}
               pointed={isBoardOnText ? pointed?.square : null}
               label={nameBoard(text, game, view, shownPosition)}
@@ -289,7 +286,19 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
               canDrag={(square) => puzzle.canDrag(square) || whatIf.canDrag(square)}
               prompt={view.mode === "try" && !view.isShown ? describePrompt(text, view) : null}
             />
-            <StepButtons {...walk}>{describeTrying(text, view)}</StepButtons>
+            <StepButtons {...walk}>
+              {view.mode === "game" && (
+                <p className="steps__words">
+                  <b>{text.t("whatIfTitle")}</b>
+                  <span>{text.t(isMine(game, view.position) ? "whatIfYours" : "whatIfTheirs")}</span>
+                </p>
+              )}
+              {view.mode === "whatIf" && (
+                <PassingButton className="button button--small" onClick={() => setView(view.from)}>
+                  {text.t("backToGame")}
+                </PassingButton>
+              )}
+            </StepButtons>
           </>
         }
         chart={
