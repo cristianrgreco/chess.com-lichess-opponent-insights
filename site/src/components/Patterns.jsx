@@ -78,17 +78,18 @@ function keepChosen(patterns, chosen) {
   return !picked || most.includes(picked) ? most : [...most.slice(0, MOST_SHOWN - 1), picked];
 }
 
-export function Patterns({ patterns, lost, chosen, due, onChoose, practiceLink }) {
+export function Patterns({ isWaiting, patterns, lost, chosen, due, onChoose, practiceLink }) {
   const { tCount } = useText();
   return (
     <section className="patterns">
-      <Heading count={patterns ? <small>{tCount("patternsFrom", lost)}</small> : <BlankCount />}>
+      <Heading count={isWaiting ? <BlankCount /> : lost > 0 && <small>{tCount("patternsFrom", lost)}</small>}>
         <span className="patterns__practice">
           {due > 0 && <span>{tCount("practiceDue", due)}</span>}
           {practiceLink}
         </span>
       </Heading>
-      {patterns ? <Cards patterns={patterns} lost={lost} chosen={chosen} onChoose={onChoose} /> : <BlankCards />}
+      {isWaiting && <BlankCards />}
+      {patterns.length > 0 && <Cards patterns={patterns} lost={lost} chosen={chosen} onChoose={onChoose} />}
     </section>
   );
 }

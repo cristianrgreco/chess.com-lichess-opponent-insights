@@ -126,17 +126,16 @@ function GameList({ library }) {
 
   return (
     <>
-      {isWaiting || mistakes.length > 0 ? (
+      {(hasLost || practiceLink) && (
         <Patterns
-          patterns={isWaiting ? null : mistakes}
+          isWaiting={isWaiting}
+          patterns={mistakes}
           lost={from}
           chosen={chosen.pattern}
           due={due}
           onChoose={choosePattern}
           practiceLink={practiceLink}
         />
-      ) : (
-        practiceLink && <div className="buttons">{practiceLink}</div>
       )}
       <div className="games__filters">
         {visible.map(({ filter, options }) => {
