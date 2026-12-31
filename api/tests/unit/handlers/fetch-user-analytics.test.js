@@ -8,6 +8,8 @@ import { mockLichessPlayer } from "../../support/lichess.js";
 import { stallFetch } from "../../support/stall-fetch.js";
 
 const CORS = { "Access-Control-Allow-Origin": "*" };
+const JSON_TYPE = { "Content-Type": "application/json" };
+const REUSABLE = { "Cache-Control": "private, max-age=30" };
 
 function event(params, headers = {}) {
   return { queryStringParameters: params, headers };
@@ -31,7 +33,7 @@ describe("Lichess", () => {
     const response = await fetchUserAnalytics(event(lichessParams, lichessAuth));
 
     expect(response.statusCode).toEqual(200);
-    expect(response.headers).toEqual({ ...CORS, "Content-Type": "application/json" });
+    expect(response.headers).toEqual({ ...CORS, ...JSON_TYPE, ...REUSABLE });
     const body = JSON.parse(response.body);
     expectValidAnalytics(body);
     expect(body.games.stats.numberOfGames).toEqual(20);
@@ -59,7 +61,7 @@ describe("Lichess", () => {
     const response = await fetchUserAnalytics(event(lichessParams));
 
     expect(response.statusCode).toEqual(401);
-    expect(response.headers).toEqual(expect.objectContaining(CORS));
+    expect(response.headers).toEqual({ ...CORS, ...JSON_TYPE });
     expect(JSON.parse(response.body)).toEqual({ message: expect.any(String) });
   });
 
@@ -75,7 +77,7 @@ describe("Lichess", () => {
     const response = await fetchUserAnalytics(event(lichessParams, lichessAuth));
 
     expect(response.statusCode).toEqual(expectedStatus);
-    expect(response.headers).toEqual(expect.objectContaining(CORS));
+    expect(response.headers).toEqual({ ...CORS, ...JSON_TYPE });
     expect(JSON.parse(response.body)).toEqual({ message: expect.any(String) });
   });
 
@@ -111,6 +113,7 @@ describe("Chess.com", () => {
     const response = await fetchUserAnalytics(event(chesscomParams));
 
     expect(response.statusCode).toEqual(200);
+    expect(response.headers).toEqual({ ...CORS, ...JSON_TYPE, ...REUSABLE });
     const body = JSON.parse(response.body);
     expectValidAnalytics(body);
     expect(body.performance.totalNumberOfGames).toEqual(5);
@@ -193,7 +196,7 @@ describe("Chess.com", () => {
     const response = await fetchUserAnalytics(event(chesscomParams));
 
     expect(response.statusCode).toEqual(504);
-    expect(response.headers).toMatchObject(CORS);
+    expect(response.headers).toEqual({ ...CORS, ...JSON_TYPE });
     expect(JSON.parse(response.body).message).toMatch(/took too long/);
   });
 
@@ -239,7 +242,7 @@ describe("validation", () => {
     const response = await fetchUserAnalytics(event(params, lichessAuth));
 
     expect(response.statusCode).toEqual(400);
-    expect(response.headers).toEqual(expect.objectContaining(CORS));
+    expect(response.headers).toEqual({ ...CORS, ...JSON_TYPE });
     expect(JSON.parse(response.body)).toEqual({ message: expect.any(String) });
   });
 });

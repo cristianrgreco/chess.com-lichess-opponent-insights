@@ -1,9 +1,9 @@
 import corsHeaders from "./cors-headers.js";
 
-export function response(statusCode, body) {
+export function response(statusCode, body, headers = {}) {
   return {
     statusCode,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
+    headers: { ...corsHeaders, "Content-Type": "application/json", ...headers },
     body: JSON.stringify(body),
   };
 }
