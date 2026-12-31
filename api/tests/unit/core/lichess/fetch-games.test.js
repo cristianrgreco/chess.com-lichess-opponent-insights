@@ -108,6 +108,7 @@ describe("when Lichess sends the games slowly", () => {
       await expect(fetching).resolves.toHaveLength(count);
     } else {
       await expect(fetching).rejects.toThrow("terminated");
+      expect(console.log).not.toHaveBeenCalledWith(expect.stringContaining("Gave up"));
     }
   });
 
@@ -118,7 +119,16 @@ describe("when Lichess sends the games slowly", () => {
     await expect(fetchGames("Bearer token", "DrNykterstein", "blitz", "white")).rejects.toMatchObject({
       name: "TimeoutError",
     });
+    expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^Gave up with 39 games after \d+ ms$/));
   });
+});
+
+test("should not say how many games came when Lichess itself gave up", async () => {
+  vi.spyOn(console, "log").mockImplementation(() => {});
+  nock("https://lichess.org").get("/api/games/user/DrNykterstein").query(true).reply(504, "");
+
+  await expect(fetchGames("Bearer token", "DrNykterstein", "blitz", "white")).rejects.toMatchObject({ status: 504 });
+  expect(console.log).not.toHaveBeenCalledWith(expect.stringContaining("Gave up"));
 });
 
 test("should wait longer than for other requests, as Lichess can take ~10s to export some players' games", async () => {

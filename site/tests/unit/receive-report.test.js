@@ -90,6 +90,18 @@ test("only logs what the visitor's line or device did, so that it sends no email
   expect(recorded()).toEqual([]);
 });
 
+test("says which report it refused, and nothing that was in it", async () => {
+  expect(await send({ type: "analysis", ms: 600_001 })).toEqual({ statusCode: 400 });
+  expect(await send({ type: "somebody" })).toEqual({ statusCode: 400 });
+  expect(await receiveReport({ body: "somebody" })).toEqual({ statusCode: 400 });
+
+  expect(lines()).toEqual([
+    { event: "refused", type: "analysis" },
+    { event: "refused", type: "unknown" },
+    { event: "refused", type: "unknown" },
+  ]);
+});
+
 test("keeps the feedback, and nothing that wasn't asked for", async () => {
   await send({ ...FEEDBACK, username: "somebody" });
 
@@ -206,7 +218,9 @@ test.each([
   ["no counts", { body: JSON.stringify({ type: "use", counts: null, before: null }) }],
   ["a visit from an address", { body: JSON.stringify({ ...VISIT, from: "https://x.com/somebody" }) }],
   ["a huge report", { body: JSON.stringify({ ...FEEDBACK, padding: "a".repeat(3000) }) }],
-])("turns away %s, and keeps none of it", async (_, event) => {
+])("turns away %s, and keeps no more than its type", async (_, event) => {
   expect(await receiveReport(event)).toEqual({ statusCode: 400 });
-  expect(written).not.toHaveBeenCalled();
+  expect(lines()).toEqual([
+    { event: "refused", type: expect.stringMatching(/^(?:analysis|card|feedback|player|unknown|use|visit)$/) },
+  ]);
 });

@@ -45,11 +45,11 @@ show "Failed requests from real players" "site, status, player, speed, how many"
   | sort n desc"
 show "Errors in our code, newest first" "when, request, message" \
   'filter @message like /ERROR/ | sort @timestamp desc | display @timestamp, @requestId, @message | limit 10'
-LOG_FUNCTION=chess-analytics-site-prod-receiveReport show "Errors in the website's code" "message, page, browser, blank page, times, where in the script, latest build, last seen" \
-  'filter event = "error" | stats count(*) as n, latest(at), latest(build), latest(@timestamp) by message, where, browser, isBlank | sort n desc | limit 20'
+LOG_FUNCTION=chess-analytics-site-prod-receiveReport show "Errors in the website's code" "message, page, browser, blank page, controlled by a program, times, where in the script, latest build, last seen" \
+  'filter event = "error" | stats count(*) as n, latest(at), latest(build), latest(@timestamp) by message, where, browser, isBlank, isAutomated | sort n desc | limit 20'
 show "Upstream problems" "kind, how many; with the live tests" \
-  'filter @message like /timed out|responded with|Continuing without|Settled for|ERROR/
-  | parse @message /(?<kind>timed out|responded with \d+|Continuing without|Settled for|ERROR)/
+  'filter @message like /timed out|responded with|Continuing without|Settled for|Gave up with|ERROR/
+  | parse @message /(?<kind>timed out|responded with \d+|Continuing without|Settled for|Gave up with|ERROR)/
   | stats count(*) as n by kind
   | sort n desc'
 show "Response times by site" "site, whether they're the live tests, how many, ms: typical, slowest 10%" \
