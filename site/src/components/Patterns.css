@@ -10,7 +10,8 @@
   visibility: hidden;
 }
 
-.patterns--stopped ::after {
+.patterns--stopped .blank::after,
+.patterns--stopped .button--blank::after {
   animation: none;
 }
 
@@ -45,7 +46,7 @@
   width: 100%;
 }
 
-.pattern__blank-count {
+.blank.pattern__blank-count {
   width: 4.5rem;
   height: calc(1.45em + 2px);
   font-size: var(--font-size-detail);
@@ -136,10 +137,14 @@
   grid-row: 2;
   grid-column: 1;
   align-self: center;
+  overflow: hidden;
+}
+
+.pattern__bar,
+.blank.pattern__bar {
   height: 6px;
   border-radius: 3px;
   background: var(--line);
-  overflow: hidden;
 }
 
 .pattern__bar span {

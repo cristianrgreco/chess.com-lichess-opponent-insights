@@ -18,6 +18,7 @@ Then use it. A scene of the `show-before-after` skill is a Playwright test that 
 - High-contrast mode: `page.emulateMedia({ forcedColors: "active" })`. Compare it with `origin/main`: a border survives there, but a background or a shadow doesn't, so a change from one to the other can make a sign disappear.
 - `openGame` doesn't reload a game that's already open, because only the part after `#` would change. Go to `about:blank` first, but not in a scene with `rememberPlayer`, whose script can't read `localStorage` there.
 - Colour blindness and touch, through `page.context().newCDPSession(page)`: `Emulation.setEmulatedVisionDeficiency` with `{ type: "deuteranopia" }`, and `Input.dispatchTouchEvent`. Playwright's `tap()` is too quick to show what a finger does.
+- Something faint or moving that the extension has too: measure both. `api.hold()` in an extension scene keeps the panel loading. Read a pixel in the middle of each shape every 50 ms, and compare the numbers.
 
 ## What to ask
 
