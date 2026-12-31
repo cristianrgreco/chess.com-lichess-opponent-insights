@@ -232,7 +232,7 @@ export default {
     patternGames_one: "{count} партия",
     patternGames_few: "{count} партии",
     patternGames_many: "{count} партий",
-    pattern_clock: "Проиграли лишь по времени",
+    pattern_clock: "Подвело время",
     pattern_resign: "Рано сдались",
     pattern_danger: "Оставили фигуру под ударом",
     pattern_threat: "Не заметили угрозу",

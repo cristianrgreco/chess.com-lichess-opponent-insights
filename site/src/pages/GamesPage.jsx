@@ -102,7 +102,8 @@ function GameList({ library }) {
   const isBroken = engineProblem === "engine";
   const isLooking = !isBroken && practisable.some((game) => !storyOf(game));
   const canPractise = puzzles.length > 0;
-  const [hasPlace] = useState(hasPuzzles(games, storyOf) || isLooking);
+  const [hasPlace, setHasPlace] = useState(hasPuzzles(games, storyOf));
+  if (isLooking && !hasPlace) setHasPlace(true);
   const practised = mistakes.length > 0 ? chosen.pattern : null;
   const blankLink = (isLooking || hasPlace) && <BlankPracticeLink pattern={practised} isHidden={!isLooking} />;
   const hasMistakes = isWaiting || mistakes.length > 0 || canPractise || isLooking;

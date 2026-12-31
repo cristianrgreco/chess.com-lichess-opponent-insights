@@ -19,7 +19,7 @@ function BlankCount() {
 function BlankCards() {
   const { t } = useText();
   return (
-    <ul className="patterns__blank-cards" aria-hidden="true" tabIndex={-1}>
+    <ul aria-hidden="true" inert>
       {Array.from({ length: MOST_SHOWN }, (_, i) => (
         <li key={i} className="pattern">
           <b>
@@ -71,7 +71,9 @@ function Cards({ patterns, lost, chosen, onChoose }) {
   const order = shown.map(({ pattern }) => pattern).join();
   const keepPlace = () => (hasSwiped.current = true);
   const showWhole = ({ target }) => {
-    if (target.matches(":focus-visible")) target.scrollIntoView({ block: "nearest", inline: "nearest" });
+    if (!target.matches(":focus-visible")) return;
+    keepPlace();
+    target.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
 
   useLayoutEffect(() => {

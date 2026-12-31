@@ -10,13 +10,6 @@
   visibility: hidden;
 }
 
-@keyframes rise {
-  from {
-    opacity: 0;
-    translate: 0 -8px;
-  }
-}
-
 .patterns__heading {
   display: flex;
   align-items: center;
@@ -42,16 +35,12 @@
 
 .patterns__cards {
   width: 100%;
-  animation: rise 0.35s ease-out;
-}
-
-.patterns__blank-cards {
-  pointer-events: none;
 }
 
 .pattern__blank-count {
-  width: 72px;
-  height: 24px;
+  width: 4.5rem;
+  height: calc(1.45em + 2px);
+  font-size: var(--font-size-detail);
   border-radius: 14px;
 }
 
@@ -61,8 +50,8 @@
   grid-auto-flow: column;
   gap: 10px;
   width: calc(100% + 2 * var(--page-margin));
-  margin: 0 calc(-1 * var(--page-margin));
-  padding: 2px var(--page-margin);
+  margin: -3px calc(-1 * var(--page-margin));
+  padding: 5px var(--page-margin);
   overflow-x: auto;
   scroll-padding: var(--page-margin);
   scroll-snap-type: x proximity;
@@ -223,7 +212,7 @@
 @media (hover: hover) and (pointer: fine) {
   @container (width < 72rem) {
     .patterns ul {
-      padding-bottom: 8px;
+      padding-bottom: 11px;
       overflow-x: scroll;
       scrollbar-color: var(--mute) transparent;
       scrollbar-width: thin;
@@ -232,7 +221,7 @@
 
   @container (width < 82rem) {
     .patterns:lang(ru) ul {
-      padding-bottom: 8px;
+      padding-bottom: 11px;
       overflow-x: scroll;
       scrollbar-color: var(--mute) transparent;
       scrollbar-width: thin;

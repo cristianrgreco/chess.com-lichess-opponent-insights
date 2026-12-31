@@ -144,6 +144,52 @@ describe("before the games are read", () => {
     expect(cards()).toHaveLength(shown);
   });
 
+  test("shows the cards after ten losses, without waiting for the rest", async () => {
+    const [{ game, analysis }] = await Promise.all([analyseRecorded(LISTED[0], { onlyTheStory: true })]);
+    const games = Array.from({ length: 12 }, (_, i) => ({ ...game, id: String(i), playedAt: 1_797_000_000_000 - i }));
+    const read = openWith({ games, analyses: games.map(() => analysis) });
+
+    read(9);
+    expect(blankCards()).toHaveLength(4);
+
+    read(10);
+    expect(screen.getByRole("heading", { name: "Your mistakes in 10 losses" })).toBeVisible();
+    expect(cards()).toHaveLength(1);
+  });
+
+  test("waits for nothing when the only loss is too short to be read", async () => {
+    const { games, analyses } = await analyseAll(LISTED.slice(0, 1));
+
+    openWith({ games: [{ ...games[0], moves: games[0].moves.slice(0, 2) }], analyses });
+
+    expect(document.querySelector(".patterns")).toBeNull();
+  });
+
+  test.each(["download", "engine"])(
+    "shows what was found before a problem with Stockfish (%s)",
+    async (engineProblem) => {
+      const read = openWith(await analyseAll(LISTED));
+
+      read(3, { engineProblem });
+
+      expect(blankCards()).toHaveLength(0);
+      expect(cards()).not.toHaveLength(0);
+    },
+  );
+
+  test("keeps the button's place for a loss that comes later and has nothing to replay", async () => {
+    const { games, analyses } = await analyseAll(["chesscom-047"]);
+    const won = { ...games[0], id: "9", result: "won", ending: "resignation" };
+    const read = openWith({ games: [won], analyses });
+    expect(document.querySelector(".patterns")).toBeNull();
+
+    read(0, { games: [games[0], won] });
+    expect(blankButton()).not.toHaveClass("button--hidden");
+
+    read(1, { games: [games[0], won] });
+    expect(blankButton()).toHaveClass("button--hidden");
+  });
+
   test("keeps the place while Stockfish can be downloaded again, and not when it can't start", async () => {
     const read = openWith(await analyseAll(LISTED));
 
@@ -274,7 +320,7 @@ describe("with a mistake chosen in the address", () => {
     const stories = new Map(
       reasons.map((kind, i) => [
         String(i),
-        { ...analysis, moments: [{ ...analysis.moments.find(({ isTurn }) => isTurn), reason: { kind } }] },
+        { ...analysis, moments: [{ ...analysis.moments.find(({ isTurn }) => isTurn), mine: false, reason: { kind } }] },
       ]),
     );
     const games = reasons.map((_, i) => ({ ...game, result: "lost", id: String(i), playedAt: 1_797_000_000_000 - i }));
