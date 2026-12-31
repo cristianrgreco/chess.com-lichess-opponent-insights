@@ -50,7 +50,16 @@ export function Feedback({ game, ply, kind, sentence }) {
   if (saved && !draft) {
     return (
       <div key="saved" className="feedback" role="status" ref={arrival}>
-        <span>{t(saved.isUseful ? "feedbackThanks" : "feedbackThanksNo")}</span>
+        <span>{t(saved.isUseful ? (saved.note ? "feedbackThanksNote" : "feedbackThanks") : "feedbackThanksNo")}</span>
+        {saved.isUseful && !saved.note && (
+          <button
+            type="button"
+            className="button button--small"
+            onClick={() => answer(saved, { isUseful: true, reasons: [], note: "" })}
+          >
+            {t("feedbackAdd")}
+          </button>
+        )}
         <button type="button" className="button button--small" onClick={() => answer(null)}>
           {t("feedbackChange")}
         </button>
@@ -74,7 +83,7 @@ export function Feedback({ game, ply, kind, sentence }) {
           type="button"
           className="button button--small"
           aria-disabled={isSending}
-          onClick={unlessSending(() => answer(saved, { reasons: [], note: "" }))}
+          onClick={unlessSending(() => answer(saved, { isUseful: false, reasons: [], note: "" }))}
         >
           {t("feedbackNo")}
         </button>
@@ -90,27 +99,29 @@ export function Feedback({ game, ply, kind, sentence }) {
       ref={arrival}
       onSubmit={(event) => {
         event.preventDefault();
-        if (!isSending) save({ isUseful: false, reasons: draft.reasons, note: draft.note.trim() });
+        if (!isSending) save({ ...draft, note: draft.note.trim() });
       }}
     >
-      <fieldset>
-        <legend>{t("feedbackWhy")}</legend>
-        <div className="feedback__reasons">
-          {REASONS.map((reason) => (
-            <label key={reason} className="feedback__reason">
-              <input
-                type="checkbox"
-                checked={draft.reasons.includes(reason)}
-                aria-disabled={isSending}
-                onChange={unlessSending(() => toggle(reason))}
-              />
-              {t(`feedbackReason_${reason}`)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {!draft.isUseful && (
+        <fieldset>
+          <legend>{t("feedbackWhy")}</legend>
+          <div className="feedback__reasons">
+            {REASONS.map((reason) => (
+              <label key={reason} className="feedback__reason">
+                <input
+                  type="checkbox"
+                  checked={draft.reasons.includes(reason)}
+                  aria-disabled={isSending}
+                  onChange={unlessSending(() => toggle(reason))}
+                />
+                {t(`feedbackReason_${reason}`)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <label className="feedback__note" htmlFor={id}>
-        {t("feedbackNote")}
+        {t(draft.isUseful ? "feedbackAddWhy" : "feedbackNote")}
       </label>
       <textarea
         id={id}

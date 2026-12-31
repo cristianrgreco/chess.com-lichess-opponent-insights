@@ -12,6 +12,14 @@
   touch-action: none;
 }
 
+.board--scrolls {
+  touch-action: pan-y;
+}
+
+.board--scrolls .square--movable {
+  touch-action: none;
+}
+
 .board--dragging {
   cursor: grabbing;
 }

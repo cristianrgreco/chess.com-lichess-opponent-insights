@@ -3,6 +3,7 @@ import { moveNumber } from "@insights/board.js";
 import { answerOf, answerPlyOf, isFair, isFound, isPlain, missesSomething, toneOf, turnOf } from "../game/moments.js";
 import { expectedMove, hasBetterMove, isPlayedOut, isSolved } from "../game/puzzle.js";
 import { REASONS } from "../game/reasons.js";
+import { branchOf, isAboutTheTry } from "../game/what-if.js";
 import {
   describeDecision,
   describeMoment,
@@ -37,6 +38,7 @@ export function describeCard(text, game, analysis, options) {
     if (!onward || !isSolved(view)) return card;
     return withButton({ ...card, buttons: card.buttons.map((button) => ({ ...button, isMain: false })) }, onward);
   }
+  if (view.mode === "whatIf") return { ...describeWhatIf(text, game, analysis, view), link: back };
   const buttons = momentButtons(text, game, moment, quiz, reply);
   const wayBack = isElsewhere ? back : null;
   if (view.selected === null) {
@@ -52,6 +54,39 @@ export function describeCard(text, game, analysis, options) {
     buttons: buttons.filter(({ action }) => action !== "showReply"),
     link: wayBack ?? toTheStory,
   };
+}
+
+function describeWhatIf(text, game, analysis, view) {
+  const { t } = text;
+  const { position, tried, following, moment, status, problem } = view;
+  const ply = position + tried.length - 1;
+  const move = nameMove(ply, tried.at(-1).san);
+  if (status === "checking") return { heading: t("thinking", { move }), sentences: [], buttons: [] };
+  if (status === "failed") return describeFailure(text, { action: "askAgain", problem });
+  const isUnchanged = isFair(moment);
+  return {
+    heading: t("whatIf", { move }),
+    swing:
+      isUnchanged && !isPlain(analysis)
+        ? t("accuracy", { accuracy: Math.round(moment.after) })
+        : describeSwing(text, moment, analysis.level),
+    isGood: isUnchanged ? moment.after >= 50 : toneOf(moment) === "good",
+    sentences: [explainWhatIf(text, game, analysis, view)],
+    buttons: following.length > 0 ? [{ action: "playOn", label: t("whatIfNext"), isMain: true }] : [],
+  };
+}
+
+function explainWhatIf(text, game, analysis, { position, tried, following, moment }) {
+  const { t } = text;
+  const [answer] = following;
+  if (!answer) return t("endsGame");
+  const reply = nameMove(position + tried.length, answer.san);
+  if (isAboutTheTry(moment))
+    return describeReason(text, branchOf(game, { position, tried }), moment, analysis.level, {
+      isRevealed: true,
+      isTry: true,
+    });
+  return t(moment.mine ? "whatIfAnswer" : "whatIfYourAnswer", { reply });
 }
 
 export function describeOnward({ t }, insight, next) {

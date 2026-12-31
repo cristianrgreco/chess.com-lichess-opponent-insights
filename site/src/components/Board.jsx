@@ -40,6 +40,7 @@ export function Board({
   site = "chesscom",
   label,
   onPick = null,
+  canScroll = false,
   canDrag = () => false,
   verdict = null,
   prompt = null,
@@ -95,7 +96,12 @@ export function Board({
   return (
     <div
       ref={board}
-      className={["board", onPick && "board--playable", dragging?.isMoving && "board--dragging"]
+      className={[
+        "board",
+        onPick && "board--playable",
+        canScroll && "board--scrolls",
+        dragging?.isMoving && "board--dragging",
+      ]
         .filter(Boolean)
         .join(" ")}
       style={{
@@ -116,6 +122,7 @@ export function Board({
     >
       {onPick ? (
         <PlayableSquares
+          label={label}
           squares={squares}
           pieces={pieces}
           marks={marks}
@@ -234,7 +241,7 @@ export const Mark = ({ isGood }) => (
   </svg>
 );
 
-function PlayableSquares({ squares, pieces, marks, onPick, canDrag }) {
+function PlayableSquares({ label, squares, pieces, marks, onPick, canDrag }) {
   const { t, language } = useText();
   const codes = new Map(pieces.map(({ square, code }) => [square, code]));
   const [active, setActive] = useState(() => pieces[0]?.square ?? squares[0].name);
@@ -259,7 +266,7 @@ function PlayableSquares({ squares, pieces, marks, onPick, canDrag }) {
   }
 
   return (
-    <div className="board__squares" role="group" aria-label={t("board")}>
+    <div className="board__squares" role="group" aria-label={label || t("board")}>
       {squares.map((square, index) => (
         <button
           key={square.name}

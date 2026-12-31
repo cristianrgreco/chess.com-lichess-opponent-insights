@@ -1,8 +1,16 @@
 import { isMine } from "@insights/game.js";
 import { findObjection } from "./lines.js";
 import { arrowOf, missesSomething, openingMoment, toneOfMark } from "./moments.js";
-import { canContinueFrom, describeLineBoard, describePuzzleBoard, markMove, startPuzzle } from "./puzzle.js";
+import {
+  canContinueFrom,
+  describeLineBoard,
+  describePuzzleBoard,
+  markMove,
+  playableMoves,
+  startPuzzle,
+} from "./puzzle.js";
 import { mateQuiz } from "./quiz.js";
+import { describeWhatIfBoard } from "./what-if.js";
 
 const mainPosition = (game, { story }) => (story.turn === null ? game.positions.length - 1 : story.turn + 1);
 
@@ -39,7 +47,8 @@ export function positionShown({ mode, position, line, quiz }) {
   return mode === "try" ? quiz.ply : position;
 }
 
-export function chanceShown({ mode, position, line, quiz, attempt }, chances) {
+export function chanceShown({ mode, position, line, quiz, attempt, moment }, chances) {
+  if (mode === "whatIf") return moment?.after ?? chances[position];
   if (mode === "line") return line.chance;
   return mode === "try" ? (attempt?.chance ?? chances[quiz.ply]) : chances[position];
 }
@@ -47,7 +56,8 @@ export function chanceShown({ mode, position, line, quiz, attempt }, chances) {
 export function describeBoard(game, view, moment, isRevealed) {
   if (view.mode === "line") return describeLineBoard(view);
   if (view.mode === "try") return describePuzzleBoard(view);
-  const { position } = view;
+  if (view.mode === "whatIf") return describeWhatIfBoard(game, view);
+  const { position, picked = null } = view;
   const last = game.moves[position - 1];
   const isMoment = moment?.ply === position - 1;
   const tone = isMoment ? toneOfMark(moment) : "on";
@@ -55,8 +65,9 @@ export function describeBoard(game, view, moment, isRevealed) {
   const arrow = isMoment && (isRevealed || !isAnswer) && arrowOf(moment);
   return {
     fen: game.positions[position],
-    marks: last ? markMove(last.uci, tone) : {},
-    arrows: arrow ? [arrow] : [],
+    marks: { ...(last && markMove(last.uci, tone)), ...(picked && { [picked]: "on" }) },
+    targets: picked ? playableMoves(game.positions[position], picked).map(({ to }) => to) : [],
+    arrows: arrow && !picked ? [arrow] : [],
     momentPly: isMoment ? moment.ply : null,
   };
 }
