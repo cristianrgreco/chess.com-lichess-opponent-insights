@@ -10,7 +10,7 @@ const MOST_SHOWN = 4;
 function BlankCount() {
   const { tCount } = useText();
   return (
-    <small aria-hidden="true">
+    <small className="sweep" aria-hidden="true">
       <span className="blank-text">{tCount("patternsFrom", 10)}</span>
     </small>
   );
@@ -19,7 +19,7 @@ function BlankCount() {
 function BlankCards() {
   const { t } = useText();
   return (
-    <ul aria-hidden="true" inert>
+    <ul className="sweep" aria-hidden="true" inert>
       {Array.from({ length: MOST_SHOWN }, (_, i) => (
         <li key={i} className="pattern">
           <b>
