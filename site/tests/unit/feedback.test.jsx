@@ -84,7 +84,6 @@ test("sends what wasn't useful about an explanation, and says when it can't", as
   press("No");
   fireEvent.click(screen.getByLabelText("Hard to follow"));
   fireEvent.change(screen.getByLabelText("Anything else? (optional)"), { target: { value: "Which bishop? " } });
-  expect(screen.getByText(/but not your name/)).toBeVisible();
   press("Send");
   expect(await screen.findByRole("alert")).toHaveTextContent("That couldn’t be sent. Try again.");
 

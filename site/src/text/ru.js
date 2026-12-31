@@ -759,7 +759,6 @@ export default {
     aboutEngineLicence: "Лицензия",
     aboutEngineSource: "Исходный код",
     aboutPieces: "Фигуры нарисовал Colin M.L. Burnett, лицензия GPL 2.0 или новее.",
-    feedbackPrivacy: "Мы получим это вместе с ходом и позицией, но без вашего имени. Не пишите ничего личного.",
     feedbackFailed: "Не удалось отправить. Попробуйте ещё раз.",
   },
 };

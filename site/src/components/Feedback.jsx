@@ -131,7 +131,6 @@ export function Feedback({ game, ply, kind, sentence }) {
         readOnly={isSending}
         onChange={(event) => setDraft({ ...draft, note: event.target.value })}
       />
-      <p className="small">{t("feedbackPrivacy")}</p>
       {hasFailed && <p role="alert">{t("feedbackFailed")}</p>}
       <div className="feedback__actions">
         <small>{t("feedbackLength", { length: draft.note.length, longest: LONGEST_NOTE })}</small>

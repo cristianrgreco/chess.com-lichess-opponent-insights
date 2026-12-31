@@ -720,8 +720,6 @@ export default {
     aboutEngineLicence: "Licence",
     aboutEngineSource: "Source code",
     aboutPieces: "The pieces are by Colin M.L. Burnett, under the GPL 2.0 licence or later.",
-    feedbackPrivacy:
-      "We’ll get this, with the move and position it’s about, but not your name. Leave out anything private.",
     feedbackFailed: "That couldn’t be sent. Try again.",
   },
 };
