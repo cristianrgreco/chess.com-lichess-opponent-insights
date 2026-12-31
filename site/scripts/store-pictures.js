@@ -131,10 +131,10 @@ async function takePictures({ language, locale, habitWidth }) {
 
   await page.evaluate(() => localStorage.setItem("players", JSON.stringify({ chesscom: "You" })));
   await page.goto("/games");
-  await page.locator(".patterns:not(.patterns--outline) .pattern").first().waitFor({ timeout: 120_000 });
+  await page.locator(".patterns__cards .pattern").first().waitFor({ timeout: 120_000 });
   await page.locator(".reading-status").waitFor({ state: "detached", timeout: 180_000 });
   await page.addStyleTag({
-    content: `.patterns ul { grid-template-columns: repeat(2, ${habitWidth}px) } .pattern { border-color: transparent; border-radius: 0; box-shadow: 0 0 0 4px var(--card) }`,
+    content: `.patterns ul { grid-auto-columns: ${habitWidth}px } .pattern { border-color: transparent; border-radius: 0; box-shadow: 0 0 0 4px var(--card) }`,
   });
   for (let i = 0; i < PATTERNS; i++) await save(page.locator(".pattern").nth(i), `habit-${i + 1}`);
   await context.close();

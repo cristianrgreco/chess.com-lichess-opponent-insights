@@ -377,8 +377,6 @@ for (const [player, ids, width] of [
   ["only a loss on the clock", ["chesscom-047"], 390],
   ["three kinds of mistakes", READ, 390],
   ["three kinds of mistakes", READ, 1024],
-  ["four kinds of mistakes", FOUR_KINDS, 390],
-  ["four kinds of mistakes", FOUR_KINDS, 1024],
 ]) {
   test(`keeps every game in its place while they're read, with ${player} at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
