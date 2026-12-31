@@ -106,7 +106,15 @@ test("keeps the feedback, and nothing that wasn't asked for", async () => {
   await send({ ...FEEDBACK, username: "somebody" });
 
   const { type, ...feedback } = FEEDBACK;
-  expect(logged()).toEqual([{ event: type, ...feedback, isUseful: 0, reasons: "unclear notTheReason" }]);
+  const kept = { ...feedback, isUseful: 0, isAddedNote: 0, reasons: "unclear notTheReason" };
+  expect(logged()).toEqual([{ event: type, ...kept }]);
+});
+
+test('keeps a note that was added after "Yes", without counting a second answer', async () => {
+  await send({ ...FEEDBACK, isUseful: true, isAddedNote: true, reasons: [] });
+
+  expect(logged()).toMatchObject([{ event: "feedback", isUseful: 1, isAddedNote: 1, note: "Which bishop?" }]);
+  expect(recorded()).toEqual([]);
 });
 
 test("writes a line for each thing that was used, so that they can be added up", async () => {
@@ -212,6 +220,7 @@ test.each([
   ["a note that's too long", { body: JSON.stringify({ ...FEEDBACK, note: "a".repeat(281) }) }],
   ["a reason we don't offer", { body: JSON.stringify({ ...FEEDBACK, reasons: ["rude"] }) }],
   ["a position that isn't one", { body: JSON.stringify({ ...FEEDBACK, position: "somebody lost" }) }],
+  ["an added note that's neither yes nor no", { body: JSON.stringify({ ...FEEDBACK, isAddedNote: "somebody" }) }],
   ["a move that isn't one", { body: JSON.stringify({ ...FEEDBACK, move: "<script>" }) }],
   ["an exact rating", { body: JSON.stringify({ type: "player", site: "lichess", rating: 1456, speed: "blitz" }) }],
   ["a use we don't know", { body: JSON.stringify({ type: "use", counts: { spy: 1 }, before: { spy: 0 } }) }],

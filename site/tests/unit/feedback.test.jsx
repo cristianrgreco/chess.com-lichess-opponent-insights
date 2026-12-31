@@ -1,5 +1,5 @@
 import { createHash, webcrypto } from "node:crypto";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { Feedback } from "@/components/Feedback.jsx";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
@@ -8,6 +8,7 @@ vi.mock("@/config.js", async (original) => ({ ...(await original()), SENDS_REPOR
 
 const press = (name) => fireEvent.click(screen.getByRole("button", { name }));
 
+beforeEach(() => localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
 test("takes the focus along from the question to the form and the answer, and back", async () => {
@@ -37,7 +38,6 @@ describe("while an answer is on its way", () => {
   const note = () => screen.getByRole("textbox");
 
   beforeEach(() => {
-    localStorage.clear();
     vi.stubGlobal("crypto", webcrypto);
     const answer = new Promise((resolve) => (arrive = (ok) => act(async () => resolve({ ok }))));
     vi.stubGlobal("fetch", vi.fn().mockReturnValueOnce(answer).mockResolvedValue({ ok: true }));
@@ -72,6 +72,56 @@ describe("while an answer is on its way", () => {
     press("Send");
     expect(await screen.findByRole("status")).toHaveTextContent("Thanks. This helps us improve it.");
     expect(sent().map(({ note }) => note)).toEqual(["Which bishop?", "Which bishop?"]);
+  });
+});
+
+describe('a note after "Yes"', () => {
+  const sent = () => fetch.mock.calls.map(([, { body }]) => JSON.parse(body));
+  const status = () => screen.findByRole("status");
+
+  beforeEach(async () => {
+    vi.stubGlobal("crypto", webcrypto);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+    renderInEnglish(<Feedback game={recordedGame("chesscom-031")} ply={26} kind="ignoredThreat" sentence="Why" />);
+    press("Yes");
+    expect(await status()).toHaveTextContent("Thanks, glad it helped.");
+  });
+
+  async function add(note) {
+    press("Add a note");
+    fireEvent.change(screen.getByLabelText("What would you like to tell us?"), { target: { value: note } });
+    press("Send");
+    expect(await status()).toHaveTextContent("Thanks for your note.");
+  }
+
+  test("asks for no reasons, and is sent as an addition, not as another answer", async () => {
+    press("Add a note");
+    expect(document.querySelector(".feedback")).toHaveFocus();
+    expect(screen.queryAllByRole("checkbox")).toEqual([]);
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    press("Cancel");
+
+    await add(" Show the board after it ");
+
+    expect(sent().map(({ isUseful, note, isAddedNote }) => [isUseful, note, isAddedNote])).toEqual([
+      [true, "", undefined],
+      [true, "Show the board after it", true],
+    ]);
+    expect(screen.queryByRole("button", { name: "Add a note" })).toBeNull();
+  });
+
+  test('is there the next time, and an answer after "Change" is a new one', async () => {
+    await add("Which bishop?");
+    cleanup();
+    renderInEnglish(<Feedback game={recordedGame("chesscom-031")} ply={26} kind="ignoredThreat" sentence="Why" />);
+    expect(await status()).toHaveTextContent("Thanks for your note.");
+
+    press("Change");
+    press("Yes");
+    expect(await status()).toHaveTextContent("Thanks, glad it helped.");
+
+    expect(sent().at(-1)).toMatchObject({ isUseful: true, note: "" });
+    expect(sent().at(-1)).not.toHaveProperty("isAddedNote");
   });
 });
 

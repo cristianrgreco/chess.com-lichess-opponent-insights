@@ -38,7 +38,15 @@
 .steps__middle {
   display: grid;
   grid-area: 1 / 3;
-  place-content: center;
+  place-items: center;
+}
+
+.steps__middle > * {
+  grid-area: 1 / 1;
+}
+
+.steps__middle .button {
+  padding-block: 0;
 }
 
 .steps__words {

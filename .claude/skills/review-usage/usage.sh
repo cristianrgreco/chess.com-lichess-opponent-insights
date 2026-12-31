@@ -45,7 +45,7 @@ show "How long analysing takes, by the device's cores" "cores (8 is 8 or more), 
 show "Who left before the analysis ended" "whether they saw the story, cores, players, ms until they left: typical, slowest 10%" \
   "filter event = 'analysis' and $people and leftMs >= 0 | stats count(*) as n, pct(leftMs, 50), pct(leftMs, 90) by storyMs >= 0 as sawStory, cores | sort n desc"
 show "Explanations, by kind" "kind, answers, useful" \
-  'filter event = "feedback" | stats count(*) as n, sum(isUseful) by kind | sort n desc'
-show "What wasn't useful, newest first" "when, kind, position, explanation, reasons, move, note" \
-  'filter event = "feedback" and isUseful = 0 | sort @timestamp desc | display @timestamp, kind, position, sentence, reasons, move, note | limit 40'
+  'filter event = "feedback" and coalesce(isAddedNote, 0) = 0 | stats count(*) as n, sum(isUseful) by kind | sort n desc'
+show "What wasn't useful, and every note, newest first" "when, useful, kind, position, explanation, reasons, move, note" \
+  'filter event = "feedback" and (isUseful = 0 or note != "") | sort @timestamp desc | display @timestamp, isUseful, kind, position, sentence, reasons, move, note | limit 40'
 show_all

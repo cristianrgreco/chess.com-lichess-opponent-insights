@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useState } from "react";
 import { moveNumber } from "@insights/board.js";
 import { Arrow } from "@/components/Arrow.jsx";
 import { Card } from "@/components/Card.jsx";
@@ -59,6 +59,7 @@ const isStillThere = (view, moments) =>
 
 export function GameView({ game, analysis, line, isFromCard, focus = null, onTryAgain }) {
   const text = useText();
+  const hint = useId();
   const [engine] = useState(() => createBrowserEngine());
   const [chosenView, setView] = useState(null);
   const [pointed, setPointed] = useState(null);
@@ -220,6 +221,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
         : { position: shownPosition, last: game.positions.length - 1, onMove: scrub };
   const slip = slipBehindSuccess(game, analysis);
   const isLineOver = view.mode === "line" && (view.isWalked || view.step === view.line.moves.length);
+  const isHintShown = view.mode === "game" || isLineOver;
 
   const stepThrough = useEffectEvent((event) => {
     if (event.defaultPrevented) return;
@@ -292,18 +294,17 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
               material={compareMaterial(board.fen, game.side)}
               pointed={isBoardOnText ? pointed?.square : null}
               label={nameBoard(text, game, view, shownPosition)}
+              describedBy={isHintShown ? hint : undefined}
               onPick={puzzle.pick ?? whatIf.pick}
               canScroll={view.mode !== "try"}
               canDrag={(square) => puzzle.canDrag(square) || whatIf.canDrag(square)}
               prompt={view.mode === "try" && !view.isShown ? describePrompt(text, view) : null}
             />
             <StepButtons {...walk}>
-              {(view.mode === "game" || isLineOver) && (
-                <p className="steps__words">
-                  <b>{text.t("whatIfTitle")}</b>
-                  <span>{text.t("whatIfHint")}</span>
-                </p>
-              )}
+              <p id={hint} className="steps__words" style={{ visibility: isHintShown ? "visible" : "hidden" }}>
+                <b>{text.t("whatIfTitle")}</b>
+                <span>{text.t("whatIfHint")}</span>
+              </p>
               {view.mode === "whatIf" && (
                 <PassingButton className="button button--small" onClick={() => setView(backToGame(view))}>
                   {text.t("whatIfBack")}

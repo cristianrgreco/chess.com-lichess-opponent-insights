@@ -13,7 +13,7 @@ import {
   withAnswer,
 } from "@/game/what-if.js";
 import { prefersStillness } from "@/motion.js";
-import { reportError } from "@/usage/usage.js";
+import { countUse, reportError } from "@/usage/usage.js";
 
 const STEP_MS = 1000;
 
@@ -45,6 +45,7 @@ export function useWhatIf({ engine, game, view, setView, onTry }) {
   function pick(square) {
     const move = findMove(game, view, square);
     if (move) {
+      countUse("tryAnyMove");
       onTry();
       ask(startWhatIf(game, view, move), move);
       return null;

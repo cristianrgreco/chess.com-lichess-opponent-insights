@@ -21,8 +21,9 @@ export function Feedback({ game, ply, kind, sentence }) {
     const move = game.moves[ply]?.san ?? null;
     const position = game.positions[move ? ply : game.positions.length - 1];
     const entry = { isUseful, reasons, note, kind, position, move, language: code, sentence };
+    const isAddedNote = isUseful && Boolean(saved?.isUseful);
     setIsSending(true);
-    const isSent = await sendReport({ type: "feedback", ...entry });
+    const isSent = await sendReport({ type: "feedback", ...entry, ...(isAddedNote && { isAddedNote }) });
     setIsSending(false);
     setHasFailed(!isSent);
     if (!isSent) return;
