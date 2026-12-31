@@ -224,6 +224,10 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const isLineOver = view.mode === "line" && (view.isWalked || view.step === view.line.moves.length);
   const isHintShown = view.mode === "game" || isLineOver;
 
+  const explained = view.selected ?? "story";
+  const [asked, setAsked] = useState([]);
+  if (!asked.includes(explained)) setAsked([...asked, explained]);
+
   function leaveTry(event) {
     if (isFromKeyboard(event)) focusBoard();
     setView(backToGame(view));
@@ -278,14 +282,16 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                     )}
                   </section>
                 )}
-                <div key={view.selected ?? "story"} className="card__foot" hidden={!isExplaining}>
-                  <Feedback
-                    game={game}
-                    ply={view.selected ?? analysis.story.turn}
-                    kind={moment?.reason.kind ?? analysis.story.kind}
-                    sentence={[card.heading, ...card.sentences].join(" ")}
-                  />
-                </div>
+                {asked.map((part) => (
+                  <div key={part} className="card__foot" hidden={!isExplaining || part !== explained}>
+                    <Feedback
+                      game={game}
+                      ply={part === "story" ? analysis.story.turn : part}
+                      kind={moment?.reason.kind ?? analysis.story.kind}
+                      sentence={[card.heading, ...card.sentences].join(" ")}
+                    />
+                  </div>
+                ))}
               </Card>
             </div>
           </>

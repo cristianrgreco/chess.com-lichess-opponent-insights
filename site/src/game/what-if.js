@@ -13,8 +13,6 @@ const CHECKING = { status: "checking" };
 export const isAboutTheTry = (moment) =>
   !isFair(moment) && !missesSomething(moment) && !ABOUT_ANOTHER_MOVE.includes(moment.reason.kind);
 
-export const isEnginesChoice = (moment) => moment.isEnginesChoice && !isAboutTheTry(moment);
-
 export const canTry = ({ mode }) => ["game", "line", "whatIf"].includes(mode);
 
 const followingOf = ({ tried, answers }) => answers.get(tried.at(-1))?.following ?? [];
@@ -138,7 +136,7 @@ export function describePicked(game, view) {
   return { picked, targets };
 }
 
-const toneOfTry = (moment) => (moment.mine && isEnginesChoice(moment) ? "good" : toneOfMark(moment));
+const toneOfTry = (moment) => (moment.mine && moment.isEnginesChoice ? "good" : toneOfMark(moment));
 
 export function describeWhatIfBoard(game, view) {
   const { answer } = triedShown(view);

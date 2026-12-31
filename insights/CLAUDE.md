@@ -23,7 +23,7 @@ Explains a finished game, for the website and for the extension's card. `README.
 ## Adding a reason to a finished game
 
 1. Detect it in `src/explain.js`.
-2. Prove it on the board in `tests/support/truth.js`. A reason without a check fails there, unless it's in `UNPROVEN`. Then ask when it comes up at all: the reasons before it in `REASONS` take their cases first. "They were already threatening mate" came after "allows mate", so it was only left with the moves that had stopped the mate, and all four in 1,205 real games were false.
+2. Prove it on the board in `tests/support/truth.js`. A reason without a check fails there, unless it's in `UNPROVEN`. Then ask when it comes up at all: the reasons before it in `REASONS` take their cases first. "They were already threatening mate" came after "allows mate", so it was only left with the moves after which Stockfish found no mate, and all four in 1,205 real games were false.
 3. Write it in `site/src/text/en.js` and `ru.js`: `why_` and `their_`, `plain_` where players under 1000 need simpler words, and `tease_` if the usual sentence would give away the answer to the puzzle.
 4. Add it to `REASONS` in `site/src/game/reasons.js`, with its pattern and whether it wins something. A test in `site/` fails while it or one of its messages is missing. If a rule of thumb would have prevented it, add that to `site/src/game/advice.js`, and what it claims about the move to `site/tests/support/advice-claims.js`.
 5. Update the snapshots with `npx vitest run -u` here, in `site/` and in `extensions/chrome/`, and read every changed line. The extension's card shows the reason too, so its longest text has to fit there: see "The card after a game" in `extensions/chrome/CLAUDE.md`.

@@ -229,14 +229,21 @@ test("only names a threat that the move left standing", () => {
   expect(explainMove(queenSteppedAway)).toMatchObject({ kind: "better", reply: "Nxc5" });
 });
 
-test("doesn't talk about a threatened mate that the move stopped", () => {
-  const madeRoomForTheKing = {
-    fen: "8/p7/4p3/3Pk3/Q7/8/4qPPP/6K1 w - - 0 42",
-    san: "h3",
-    before: evaluation(420, ["g2g3", "e2e1", "g1g2"]),
-    after: evaluation(0, ["e2e1", "g1h2", "e1f2", "d5e6", "e5e6"]),
-    threat: { cp: null, mate: 1, pv: ["e2e1"] },
-  };
-
-  expect(explainMove(madeRoomForTheKing)).toMatchObject({ kind: "lostAdvantage", reply: "Qe1+" });
+test.each([
+  [
+    "8/p7/4p3/3Pk3/Q7/8/4qPPP/6K1 w - - 0 42",
+    "h3",
+    evaluation(420, ["g2g3", "e2e1", "g1g2"]),
+    evaluation(0, ["e2e1", "g1h2", "e1f2", "d5e6", "e5e6"]),
+    { cp: null, mate: 1, pv: ["e2e1"] },
+  ],
+  [
+    "5r2/1pp3kp/p2p2p1/8/7q/1B2Q3/PP6/K4R2 w - - 7 39",
+    "Qd3",
+    evaluation(560, ["f1f8", "g7f8", "e3h6", "f8e7"]),
+    evaluation(-11, ["f8f1", "d3f1", "h4e7", "a2a3", "c7c6", "f1c4"]),
+    { cp: null, mate: 3, pv: ["f8f1", "b3d1", "f1d1", "e3c1", "d1c1"] },
+  ],
+])("doesn't talk about a threatened mate that the move stopped: %s, %s", (fen, san, before, after, threat) => {
+  expect(explainMove({ fen, san, before, after, threat })).toMatchObject({ kind: "lostAdvantage" });
 });

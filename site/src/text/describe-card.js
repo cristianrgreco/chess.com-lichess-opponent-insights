@@ -3,7 +3,7 @@ import { moveNumber } from "@insights/board.js";
 import { answerOf, answerPlyOf, isFair, isFound, isPlain, missesSomething, toneOf, turnOf } from "../game/moments.js";
 import { expectedMove, hasBetterMove, isPlayedOut, isSolved } from "../game/puzzle.js";
 import { REASONS } from "../game/reasons.js";
-import { branchOf, isAboutTheTry, isEnginesChoice, triedShown } from "../game/what-if.js";
+import { branchOf, isAboutTheTry, triedShown } from "../game/what-if.js";
 import {
   describeDecision,
   describeMoment,
@@ -104,7 +104,7 @@ function explainWhatIf(text, game, analysis, view) {
     return [describeReason(text, branchOf(game, view), moment, analysis.level, { isRevealed: true, isTry: true })];
   }
   return [
-    ...(isEnginesChoice(moment) ? [t("whatIfBest")] : []),
+    ...(moment.isEnginesChoice ? [t("whatIfBest")] : []),
     t(moment.mine ? "whatIfAnswer" : "whatIfYourAnswer", { reply: nameMove(ply + 1, following[0].san) }),
   ];
 }

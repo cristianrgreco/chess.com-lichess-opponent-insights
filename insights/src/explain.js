@@ -408,7 +408,7 @@ function findGainOfTime({ fen, best, bestLine, mover, foe }) {
 function findBetterDefence({ fen, mover, threat, reply, best, bestLine }) {
   if (!threat?.pv?.length || !best) return null;
   const line = followLine(passTurn(fen), threat.pv, mover);
-  const isSerious = threat.mate > 0 || (line.gain !== null && line.gain <= -3);
+  const isSerious = line.gain !== null && line.gain <= -3;
   const [first] = line.moves;
   const isAnswered = reply?.san !== first?.san;
   return first && isSerious && !isAnswered && bestLine.moves[1]?.san !== first.san

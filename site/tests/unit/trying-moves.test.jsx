@@ -197,16 +197,21 @@ test("goes back to where the page was after a second try with the same piece", a
   expect(position()).toHaveAccessibleName("After 14.Nb5");
 });
 
-test("keeps a note that's being written", async () => {
+test.each([
+  ["a move is tried", () => tryMove("a4", "c2"), "Back to the game"],
+  ["another key move shows", () => press("Previous move"), "Next move"],
+  ["a better move shows", () => press("Show a better move"), /^Back to ?14/],
+  ["the player looks for a better move", () => press("Try it yourself"), /^Back to ?14/],
+])("keeps a note that's being written while %s", async (_, leave, back) => {
   localStorage.clear();
   await open();
   await press("No");
   const note = () => screen.getByRole("textbox");
   fireEvent.change(note(), { target: { value: "Why not Qxc2?" } });
 
-  await tryMove("a4", "c2");
+  await leave();
   expect(screen.queryByRole("textbox")).toBeNull();
-  await press("Back to the game");
+  await press(back);
 
   expect(note()).toHaveValue("Why not Qxc2?");
 });

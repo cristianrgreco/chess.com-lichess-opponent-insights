@@ -150,7 +150,7 @@ The board takes moves everywhere outside a puzzle, for both sides, and Stockfish
 
 ## "Was this useful?"
 
-- It's only hidden while the player looks at something else, such as a move they try, so that a note they're writing is still there when they come back.
+- Each key move and the story keep a form of their own, which is only hidden while the player looks at something else (`asked` in `GameView`), so that a note they're writing is still there when they come back. Leaving the page loses it.
 - There's no note under the text box about what's sent. The user had it removed on 31 December 2026: the privacy page says it.
 - A note after "Yes" is a second report about the same answer, so it has `isAddedNote` and isn't counted. An answer after "Change" counts as a new one.
 

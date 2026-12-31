@@ -68,3 +68,18 @@
     line-height: 1.15;
   }
 }
+
+@media (width >= 600px) and (height < 300px) {
+  .steps--around {
+    grid-template-columns: 28px minmax(0, 1fr) 28px;
+  }
+
+  .steps--around .steps__middle {
+    grid-area: 1 / 2;
+  }
+
+  .steps--around > .steps__button:first-of-type,
+  .steps--around > .steps__button:last-of-type {
+    display: none;
+  }
+}
