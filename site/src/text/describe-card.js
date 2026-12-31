@@ -3,7 +3,7 @@ import { moveNumber } from "@insights/board.js";
 import { answerOf, answerPlyOf, isFair, isFound, isPlain, missesSomething, toneOf, turnOf } from "../game/moments.js";
 import { expectedMove, hasBetterMove, isPlayedOut, isSolved } from "../game/puzzle.js";
 import { REASONS } from "../game/reasons.js";
-import { branchOf, isAboutTheTry } from "../game/what-if.js";
+import { branchOf, isAboutTheTry, triedShown } from "../game/what-if.js";
 import {
   describeDecision,
   describeMoment,
@@ -14,6 +14,7 @@ import {
   moveName,
   nameMove,
 } from "./describe.js";
+import { sentenceCase } from "./index.js";
 
 export function describeCard(text, game, analysis, options) {
   const { view, moment, quiz, reply, isRevealed, objection = null, canContinue = false } = options;
@@ -58,35 +59,49 @@ export function describeCard(text, game, analysis, options) {
 
 function describeWhatIf(text, game, analysis, view) {
   const { t } = text;
-  const { position, tried, following, moment, status, problem } = view;
-  const ply = position + tried.length - 1;
-  const move = nameMove(ply, tried.at(-1).san);
-  if (status === "checking") return { heading: t("thinking", { move }), sentences: [], buttons: [] };
+  const { move, ply, answer } = triedShown(view);
+  const name = nameMove(ply, move.san);
+  if (!answer) return { heading: t("afterMove", { move: name }), sentences: [], buttons: [] };
+  const { status, moment, problem, following } = answer;
+  if (status === "checking") return { heading: t("thinking", { move: name }), sentences: [], buttons: [] };
   if (status === "failed") return describeFailure(text, { action: "askAgain", problem });
-  const isUnchanged = isFair(moment);
+  const isLast = move === view.tried.at(-1);
+  const canPlay = isLast && !view.isPlayed && following.length > 0;
   return {
-    heading: t("whatIf", { move }),
-    swing:
-      isUnchanged && !isPlain(analysis)
-        ? t("accuracy", { accuracy: Math.round(moment.after) })
-        : describeSwing(text, moment, analysis.level),
-    isGood: isUnchanged ? moment.after >= 50 : toneOf(moment) === "good",
-    sentences: [explainWhatIf(text, game, analysis, view)],
-    buttons: following.length > 0 ? [{ action: "playOn", label: t("whatIfNext"), isMain: true }] : [],
+    heading: t("whatIf", { move: name }),
+    ...describeTriedSwing(text, analysis, moment),
+    sentences: [
+      isLast && view.isPlayed
+        ? t("whatIfLine_played", {
+            moves: formatMoves(
+              ply + 1,
+              following.map(({ san }) => san),
+            ),
+          })
+        : explainWhatIf(text, game, analysis, view),
+    ],
+    buttons: canPlay ? [{ action: "playOn", label: t("whatIfNext"), isMain: true }] : [],
   };
 }
 
-function explainWhatIf(text, game, analysis, { position, tried, following, moment }) {
+function describeTriedSwing(text, analysis, moment) {
+  const swing = isFair(moment) ? "" : describeSwing(text, moment, analysis.level);
+  if (swing) return { swing, isGood: toneOf(moment) === "good" };
+  const now = isPlain(analysis)
+    ? sentenceCase(describeChance(text, moment.after))
+    : text.t("accuracy", { accuracy: Math.round(moment.after) });
+  return { swing: now, isGood: null };
+}
+
+function explainWhatIf(text, game, analysis, view) {
   const { t } = text;
-  const [answer] = following;
-  if (!answer) return t("endsGame");
-  const reply = nameMove(position + tried.length, answer.san);
-  if (isAboutTheTry(moment))
-    return describeReason(text, branchOf(game, { position, tried }), moment, analysis.level, {
-      isRevealed: true,
-      isTry: true,
-    });
-  return t(moment.mine ? "whatIfAnswer" : "whatIfYourAnswer", { reply });
+  const { ply, answer } = triedShown(view);
+  const { moment, following } = answer;
+  if (following.length === 0) return t("endsGame");
+  if (isAboutTheTry(moment)) {
+    return describeReason(text, branchOf(game, view), moment, analysis.level, { isRevealed: true, isTry: true });
+  }
+  return t(moment.mine ? "whatIfAnswer" : "whatIfYourAnswer", { reply: nameMove(ply + 1, following[0].san) });
 }
 
 export function describeOnward({ t }, insight, next) {

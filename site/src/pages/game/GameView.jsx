@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { moveNumber } from "@insights/board.js";
-import { isMine } from "@insights/game.js";
 import { Arrow } from "@/components/Arrow.jsx";
 import { Card } from "@/components/Card.jsx";
 import { Chart, TimeBars } from "@/components/Chart.jsx";
@@ -33,8 +32,9 @@ import {
   showQuiz,
 } from "@/game/view.js";
 import { useAsking } from "@/hooks/useAsking.js";
-import { startLine, useLinePlayback, useWhatIfPlayback } from "@/hooks/useLinePlayback.js";
+import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
 import { useWhatIf } from "@/hooks/useWhatIf.js";
+import { backToGame, pathOf, walkTo } from "@/game/what-if.js";
 import { PointerContext } from "@/hooks/usePointer.js";
 import { navigate } from "@/hooks/useLocation.js";
 import { useNextInsight } from "@/hooks/useNextInsight.js";
@@ -48,8 +48,9 @@ import { describeAdvice, describeHeadline, moveName, nameMove } from "@/text/des
 import { describeCard, describeOnward, describePrompt } from "@/text/describe-card.js";
 
 function nameBoard({ t }, game, view, position) {
-  if (view.mode === "whatIf")
-    return t("afterMove", { move: nameMove(view.position + view.tried.length - 1, view.tried.at(-1).san) });
+  if (view.mode === "whatIf") {
+    return t("afterMove", { move: nameMove(view.base.ply + view.step - 1, pathOf(view)[view.step - 1].san) });
+  }
   return position === 0 ? t("start") : t("afterMove", { move: moveName(game, position - 1) });
 }
 
@@ -66,7 +67,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const { moments, chances } = analysis;
   const view = isStillThere(chosenView, moments) ? chosenView : openingView(game, analysis, { isFromCard, focus });
   const { ask, forget, failure } = useAsking(chosenView);
-  const { boardArea, card: cardArea, showBoard, showBoardOrCard } = useShowBoard();
+  const { boardArea, card: cardArea, showBoard, showBoardOrCard, showBoardAndAnswer } = useShowBoard();
   const next = useNextGame(game);
 
   useEffect(() => () => engine.stop(), [engine]);
@@ -75,8 +76,16 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   usePageTitle(headline);
 
   useLinePlayback(view.mode === "line" ? view : null, setView);
-  useWhatIfPlayback(view, setView);
-  const whatIf = useWhatIf({ engine, game, view, setView, forget });
+  const whatIf = useWhatIf({
+    engine,
+    game,
+    view,
+    setView,
+    onTry() {
+      forget();
+      showBoardAndAnswer();
+    },
+  });
 
   const moment = view.selected === null ? turnOf(analysis) : moments.find(({ ply }) => ply === view.selected);
   const quiz = quizOf(game, analysis, moment);
@@ -199,16 +208,17 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
       ? {
           position: view.step,
           last: view.line.moves.length,
-          onMove: (step) => setView({ ...view, step, isWalked: true }),
+          onMove: (step) => setView({ ...view, step, picked: null, isWalked: true }),
         }
       : view.mode === "whatIf"
         ? {
             position: view.step,
-            last: view.tried.length + view.following.length,
-            onMove: (step) => setView({ ...view, step, picked: null, isWalked: true }),
+            last: pathOf(view).length,
+            onMove: (step) => setView(walkTo(view, step)),
           }
         : { position: shownPosition, last: game.positions.length - 1, onMove: scrub };
   const slip = slipBehindSuccess(game, analysis);
+  const isLineOver = view.mode === "line" && (view.isWalked || view.step === view.line.moves.length);
 
   const stepThrough = useEffectEvent((event) => {
     if (event.defaultPrevented) return;
@@ -242,7 +252,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
             <div className="game__card" ref={cardArea}>
               <Card
                 {...card}
-                isAboutChances={view.mode === "game" && !isPlain(analysis)}
+                isAboutChances={["game", "whatIf"].includes(view.mode) && !isPlain(analysis)}
                 actions={actions}
                 onPress={forget}
               >
@@ -287,14 +297,14 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
               prompt={view.mode === "try" && !view.isShown ? describePrompt(text, view) : null}
             />
             <StepButtons {...walk}>
-              {view.mode === "game" && (
+              {(view.mode === "game" || isLineOver) && (
                 <p className="steps__words">
                   <b>{text.t("whatIfTitle")}</b>
-                  <span>{text.t(isMine(game, view.position) ? "whatIfYours" : "whatIfTheirs")}</span>
+                  <span>{text.t("whatIfHint")}</span>
                 </p>
               )}
               {view.mode === "whatIf" && (
-                <PassingButton className="button button--small" onClick={() => setView(view.from)}>
+                <PassingButton className="button button--small" onClick={() => setView(backToGame(view))}>
                   {text.t("backToGame")}
                 </PassingButton>
               )}

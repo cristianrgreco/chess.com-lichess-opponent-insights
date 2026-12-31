@@ -16,7 +16,7 @@
   touch-action: pan-y;
 }
 
-.board--scrolls .square--movable {
+.board--scrolls .square--picked {
   touch-action: none;
 }
 

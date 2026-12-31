@@ -32,7 +32,8 @@ function usePieces(fen) {
 export function Board({
   fen,
   isFlipped = false,
-  marks = {},
+  marks: moved = {},
+  picked = null,
   targets = [],
   arrows = [],
   pointed = null,
@@ -46,6 +47,8 @@ export function Board({
   prompt = null,
 }) {
   const pieces = usePieces(fen);
+  const marks = picked ? { ...moved, [picked]: "on" } : moved;
+  const tapped = useRef(null);
   const [light, dark] = useBoardColours(site);
   const [dragging, setDragging] = useState(null);
   const [readPrompt, setReadPrompt] = useState(null);
@@ -71,13 +74,18 @@ export function Board({
   function startDrag(event) {
     const square = squareUnder(event);
     if (!onPick || event.button !== 0 || !square) return;
+    if (canScroll && event.pointerType === "touch" && square !== picked) {
+      tapped.current = square;
+      return;
+    }
     if (!canDrag(square)) {
       onPick(square);
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
-    setDragging({ square, ...pointAt(event), isMoving: false, wasPicked: marks[square] === "on" });
-    if (marks[square] !== "on") onPick(square);
+    const wasPicked = square === picked;
+    const held = wasPicked ? square : onPick(square);
+    setDragging({ pressed: square, square: held ?? square, ...pointAt(event), isMoving: false, wasPicked });
   }
 
   function moveDrag(event) {
@@ -86,11 +94,14 @@ export function Board({
   }
 
   function endDrag(event) {
-    if (!dragging) return;
     const target = squareUnder(event);
+    const tap = tapped.current;
+    tapped.current = null;
+    if (tap && tap === target) onPick(tap);
+    if (!dragging) return;
     setDragging(null);
-    if (target && target !== dragging.square) onPick(target);
-    else if (target === dragging.square && dragging.wasPicked && !dragging.isMoving) onPick(target);
+    if (target && target !== dragging.pressed) onPick(target);
+    else if (target === dragging.pressed && dragging.wasPicked && !dragging.isMoving) onPick(target);
   }
 
   return (
@@ -118,7 +129,11 @@ export function Board({
       }}
       onPointerMove={moveDrag}
       onPointerUp={endDrag}
-      onPointerCancel={() => setDragging(null)}
+      onPointerCancel={() => {
+        tapped.current = null;
+        setDragging(null);
+      }}
+      onMouseDown={(event) => onPick && event.preventDefault()}
     >
       {onPick ? (
         <PlayableSquares
@@ -126,6 +141,7 @@ export function Board({
           squares={squares}
           pieces={pieces}
           marks={marks}
+          picked={picked}
           onPick={(square) => {
             if (prompt) setReadPrompt(prompt.key);
             onPick(square);
@@ -241,7 +257,7 @@ export const Mark = ({ isGood }) => (
   </svg>
 );
 
-function PlayableSquares({ label, squares, pieces, marks, onPick, canDrag }) {
+function PlayableSquares({ label, squares, pieces, marks, picked, onPick, canDrag }) {
   const { t, language } = useText();
   const codes = new Map(pieces.map(({ square, code }) => [square, code]));
   const [active, setActive] = useState(() => pieces[0]?.square ?? squares[0].name);
@@ -274,7 +290,13 @@ function PlayableSquares({ label, squares, pieces, marks, onPick, canDrag }) {
             buttons.current[square.name] = button;
           }}
           type="button"
-          className={`${classOf(square, marks)} ${canDrag(square.name) ? "square--movable" : ""}`.trim()}
+          className={[
+            classOf(square, marks),
+            canDrag(square.name) && "square--movable",
+            square.name === picked && "square--picked",
+          ]
+            .filter(Boolean)
+            .join(" ")}
           aria-label={describe(square.name)}
           tabIndex={square.name === active ? 0 : -1}
           onKeyDown={(event) => move(event, index)}

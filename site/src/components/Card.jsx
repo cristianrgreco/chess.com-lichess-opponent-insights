@@ -51,7 +51,7 @@ export function Card({
           {swing && (
             <span className="card__swing">
               {isAboutChances && <small>{t("chancesWere")} </small>}
-              <b className={isGood ? "good" : "bad"}>{swing}</b>
+              <b className={isGood === null ? undefined : isGood ? "good" : "bad"}>{swing}</b>
             </span>
           )}
         </div>
