@@ -28,6 +28,7 @@ describe.skipIf(!API_URL)("deployed API (needs API_URL)", () => {
     );
 
     expect(response.status).toEqual(404);
+    expect(response.headers.get("cache-control")).toEqual("no-store");
   });
 
   test("should return 400 for invalid parameters", async () => {
