@@ -216,6 +216,24 @@ describe("when only a part of the game was explained", () => {
     expect(onTryAgain).toHaveBeenCalledOnce();
   });
 
+  test("waits with the tip and the question about it while another move could replace the tip", async () => {
+    const onlyTurn = (await analyseRecorded("chesscom-010")).analysis.moments.filter(({ isTurn }) => isTurn);
+    const advice = () => document.querySelector(".advice");
+    const question = () => screen.queryByText("Was this useful?");
+
+    const { update } = await open("chesscom-010", { phase: "explaining", moments: onlyTurn });
+    expect(advice()).toHaveTextContent("Next timeChecking your other moves…");
+    expect(question()).toBeNull();
+
+    update({ phase: "complete" });
+    expect(advice()).toHaveTextContent("Rxd8. It took you 1 second");
+    expect(question()).toBeVisible();
+
+    update({ phase: "interrupted", problem: "download", moments: onlyTurn });
+    expect(advice()).toBeNull();
+    expect(question()).toBeVisible();
+  });
+
   test("offers nothing when this browser can't go on", async () => {
     await open("chesscom-031", { phase: "interrupted", problem: "engine" });
 

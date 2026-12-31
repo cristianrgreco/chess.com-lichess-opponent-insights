@@ -14,7 +14,7 @@ import { Feedback } from "@/components/Feedback.jsx";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { answerObjection, askForLine, bestLineOf, continueFrom, replyLineOf } from "@/game/lines.js";
 import { compareMaterial } from "@/game/material.js";
-import { isPlain, slipBehindSuccess, turnOf } from "@/game/moments.js";
+import { isAdviceKnown, isPlain, slipBehindSuccess, turnOf } from "@/game/moments.js";
 import { canContinueFrom } from "@/game/puzzle.js";
 import { insightKeyOf, quizOf } from "@/game/quiz.js";
 import {
@@ -186,7 +186,9 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
           onMove: (step) => setView({ ...view, step, isWalked: true }),
         }
       : { position: shownPosition, last: game.positions.length - 1, onMove: scrub };
-  const slip = slipBehindSuccess(game, analysis);
+  const hasAdvice = isAdviceKnown(game, analysis);
+  const isAdviceComing = !hasAdvice && analysis.phase === "explaining";
+  const slip = hasAdvice ? slipBehindSuccess(game, analysis) : null;
 
   const stepThrough = useEffectEvent((event) => {
     const isTyping = event.target.closest("input, textarea, select");
@@ -223,10 +225,10 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                 actions={actions}
                 onPress={forget}
               >
-                {isExplaining && view.selected === null && (
+                {isExplaining && view.selected === null && (hasAdvice || isAdviceComing) && (
                   <section className="advice">
                     <h3>{text.t("nextTime")}</h3>
-                    <p>{describeAdvice(text, game, analysis)}</p>
+                    <p>{hasAdvice ? describeAdvice(text, game, analysis) : text.t("checkingYourMoves")}</p>
                     {slip && (
                       <button type="button" className="button button--small" onClick={() => select(slip)}>
                         <span>{text.t("goToMove", { number: moveNumber(slip.ply) })}</span>
@@ -235,7 +237,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                     )}
                   </section>
                 )}
-                {isExplaining && (
+                {isExplaining && (view.selected !== null || !isAdviceComing) && (
                   <Feedback
                     key={view.selected ?? "story"}
                     game={game}

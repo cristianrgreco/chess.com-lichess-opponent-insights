@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { unpackAnswers } from "@insights/answers.js";
 import { decodeGame } from "@insights/handoff.js";
+import { GameFrame } from "@/components/GameFrame.jsx";
 import { Message } from "@/components/Message.jsx";
+import { PlayedBoard } from "@/components/PlayedBoard.jsx";
 import { EngineProblem, Problem } from "@/components/Problem.jsx";
 import { prepareStockfish } from "@/engine/stockfish-files.js";
 import { handOver, openLibrary } from "@/library/library.js";
@@ -20,6 +22,7 @@ import { describeOutcome, formatTimeControl, siteName } from "@/text/describe.js
 
 const ARRIVAL_FLAGS = ["from", "card", "move", "answers", "version", "why"];
 const SIDES = ["white", "black"];
+const NOTHING_YET = "\u00a0";
 const NOT_FETCHED = {
   players: { you: {}, opponent: {} },
   moves: [],
@@ -193,6 +196,21 @@ function ReadyGame({
   );
 }
 
+function Opening({ game, line, focus }) {
+  const { t } = useText();
+  return (
+    <GameFrame
+      story={
+        <>
+          {line}
+          <h1 aria-hidden="true">{NOTHING_YET}</h1>
+        </>
+      }
+      board={<PlayedBoard game={game} chance={50} fen={game.positions[(focus ?? -1) + 1]} label={t("board")} />}
+    />
+  );
+}
+
 function AnalysedGame({ game, line, cardAnswers, isFromCard, focus, isExample, meanwhile }) {
   const {
     analysis: latest,
@@ -201,7 +219,9 @@ function AnalysedGame({ game, line, cardAnswers, isFromCard, focus, isExample, m
   } = useAnalysis(game, { startsWithHook: isFromCard, focus, isExample, cardAnswers });
   const analysis = useFillingBar(latest);
 
-  if (analysis.phase === "recalling") return meanwhile;
+  if (analysis.phase === "recalling") {
+    return cardAnswers ? <Opening game={game} line={line} focus={focus} /> : meanwhile;
+  }
   if (analysis.phase === "failed") return <EngineProblem name={analysis.problem} onTryAgain={tryAgain} />;
   if (analysis.phase === "reading") {
     return (

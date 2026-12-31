@@ -247,6 +247,7 @@ export default {
     gettingGame: "Getting the game from {site}",
     readingMove: "Move {move} of {total}",
     explaining: "Working out why…",
+    checkingYourMoves: "Checking your other moves…",
     movesAhead: "Looking {movesAhead} moves ahead",
     downloading: "Downloading Stockfish",
     downloaded: "{received} MB",

@@ -195,6 +195,9 @@ test("explains a card's game at once with its answers, keeps the address short, 
   const answers = packAnswers(game, engine.answers);
 
   open(`${link}&answers=${answers}`);
+  const pieces = document.querySelectorAll(".board .piece").length;
+  expect(pieces).toEqual(game.positions[27].split(" ")[0].replace(/[^a-z]/gi, "").length);
+  expect(screen.queryByRole("heading")).toBeNull();
   expect(await title("Winning twice, then lost")).toBeVisible();
   expect(window.location.hash).toEqual(`#${encodeGame(game)}`);
 

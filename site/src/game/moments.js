@@ -1,4 +1,5 @@
-import { LEVELS } from "@insights/story.js";
+import { isMine } from "@insights/game.js";
+import { findSwings, LEVELS } from "@insights/story.js";
 import { STORIES } from "./reasons.js";
 
 const WINNING = 80;
@@ -46,10 +47,20 @@ export function howItTurned({ result }, { story }, { mine, before }) {
   return before >= AHEAD ? "lostLead" : "turned";
 }
 
+const canHideSlip = (game, analysis) =>
+  game.result !== "lost" && !STORIES[analysis.story.kind] && !turnOf(analysis)?.mine;
+
+export function isAdviceKnown(game, analysis) {
+  if (analysis.phase === "complete" || !canHideSlip(game, analysis)) return true;
+  const explained = new Set(analysis.moments.map(({ ply }) => ply));
+  return !findSwings(analysis.chances).some(
+    ({ ply, change }) => isMine(game, ply) && change <= -REAL_SLIP && !explained.has(ply),
+  );
+}
+
 export function slipBehindSuccess(game, analysis) {
-  const { story, moments } = analysis;
-  if (game.result === "lost" || STORIES[story.kind] || turnOf(analysis)?.mine) return null;
-  const slips = moments.filter(
+  if (!canHideSlip(game, analysis)) return null;
+  const slips = analysis.moments.filter(
     (moment) => moment.mine && !moment.isTurn && !isFair(moment) && moment.before - moment.after >= REAL_SLIP,
   );
   return slips.toSorted((a, b) => b.before - b.after - (a.before - a.after))[0] ?? null;

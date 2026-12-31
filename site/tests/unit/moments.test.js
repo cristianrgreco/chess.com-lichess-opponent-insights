@@ -1,8 +1,17 @@
 import { Chess } from "chess.js";
+import { analyseGame } from "@insights/analysis.js";
 import { explainMove } from "@insights/explain.js";
 import { findTemptingCapture } from "@insights/missed.js";
 import { bestLineOf, findObjection, replyLineOf } from "@/game/lines.js";
-import { arrowOf, howItTurned, isSmall, openingMoment, turnOf } from "@/game/moments.js";
+import {
+  arrowOf,
+  howItTurned,
+  isAdviceKnown,
+  isSmall,
+  openingMoment,
+  slipBehindSuccess,
+  turnOf,
+} from "@/game/moments.js";
 import {
   expectedMove,
   isPlayedOut,
@@ -15,7 +24,7 @@ import {
 import { isAllLearned, mateQuiz, nextInsight, quizOf } from "@/game/quiz.js";
 import { describeCard } from "@/text/describe-card.js";
 import { createText } from "@/text/index.js";
-import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
+import { analyseRecorded, readableGames, recordedEngine } from "../../../insights/tests/support/recorded-analysis.js";
 
 test("offers the lost game's turning move again", async () => {
   const { game, analysis } = await analyseRecorded("chesscom-031");
@@ -37,6 +46,24 @@ test("offers the winning answer to their mistake, unless the player found it", a
   expect(turn.mine).toBe(false);
   expect(quizOf(found.game, found.analysis, turn)).toBeNull();
   expect(replyLineOf(found.game, found.analysis, turn)).toBeNull();
+});
+
+test("never gives a tip that the moves still to be explained would replace", async () => {
+  let held = 0;
+  for (const game of readableGames().filter(({ result }) => result !== "lost")) {
+    const slips = [];
+    const analysis = await analyseGame(game, recordedEngine(game), {
+      onUpdate(latest) {
+        if (latest.phase !== "explaining") return;
+        if (isAdviceKnown(game, latest)) slips.push(slipBehindSuccess(game, latest)?.ply);
+        else held++;
+      },
+    });
+
+    const slip = slipBehindSuccess(game, analysis)?.ply;
+    expect(slips.filter((shown) => shown !== slip)).toEqual([]);
+  }
+  expect(held).toBeGreaterThan(0);
 });
 
 test("offers a safe move after losing on time", async () => {
