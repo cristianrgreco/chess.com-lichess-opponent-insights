@@ -125,7 +125,7 @@ test.each([
   ["a move without its score", seal(PARTS.replace("GVAB", "GV"))],
   ["a search that isn't known", seal(PARTS.replace("*CAE", "*_AE"))],
   ["a score without a line", seal(PARTS.replace("8-tBS", ""))],
-  ["a checkmate that isn't one", seal(PARTS.replace("CAEfSnk", "CAEfSnj"))],
+  ["a checkmate that isn't one", seal(PARTS.replace("CAEfSnk", "CAEfSn1"))],
 ])("asks the engine again instead of trusting %s", (_, packed) => {
   expect(unpackAnswers(PLAYED, packed)).toBeNull();
 });

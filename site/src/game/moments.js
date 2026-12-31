@@ -1,5 +1,4 @@
-import { isMine } from "@insights/game.js";
-import { findSwings, LEVELS } from "@insights/story.js";
+import { LEVELS } from "@insights/story.js";
 import { STORIES } from "./reasons.js";
 
 const WINNING = 80;
@@ -50,13 +49,7 @@ export function howItTurned({ result }, { story }, { mine, before }) {
 const canHideSlip = (game, analysis) =>
   game.result !== "lost" && !STORIES[analysis.story.kind] && !turnOf(analysis)?.mine;
 
-export function isAdviceKnown(game, analysis) {
-  if (analysis.phase === "complete" || !canHideSlip(game, analysis)) return true;
-  const explained = new Set(analysis.moments.map(({ ply }) => ply));
-  return !findSwings(analysis.chances).some(
-    ({ ply, change }) => isMine(game, ply) && change <= -REAL_SLIP && !explained.has(ply),
-  );
-}
+export const isAdviceKnown = (game, analysis) => analysis.phase === "complete" || !canHideSlip(game, analysis);
 
 export function slipBehindSuccess(game, analysis) {
   if (!canHideSlip(game, analysis)) return null;

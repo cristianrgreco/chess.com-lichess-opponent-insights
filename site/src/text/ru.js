@@ -274,7 +274,7 @@ export default {
     gettingGame: "Получаем партию с {site}",
     readingMove: "Ход {move} из {total}",
     explaining: "Выясняем причину…",
-    checkingYourMoves: "Проверяем другие ваши ходы…",
+    checkingOtherMoves: "Проверяем остальные ходы…",
     movesAhead: "{movesAhead} ходов вперёд",
     downloading: "Загружаем Stockfish",
     downloaded: "{received} МБ",

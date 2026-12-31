@@ -188,6 +188,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
       : { position: shownPosition, last: game.positions.length - 1, onMove: scrub };
   const hasAdvice = isAdviceKnown(game, analysis);
   const isAdviceComing = !hasAdvice && analysis.phase === "explaining";
+  const [asksIfUseful, setAsksIfUseful] = useState(!isAdviceComing);
+  if (!isAdviceComing && !asksIfUseful) setAsksIfUseful(true);
   const slip = hasAdvice ? slipBehindSuccess(game, analysis) : null;
 
   const stepThrough = useEffectEvent((event) => {
@@ -228,7 +230,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                 {isExplaining && view.selected === null && (hasAdvice || isAdviceComing) && (
                   <section className="advice">
                     <h3>{text.t("nextTime")}</h3>
-                    <p>{hasAdvice ? describeAdvice(text, game, analysis) : text.t("checkingYourMoves")}</p>
+                    <p>{hasAdvice ? describeAdvice(text, game, analysis) : text.t("checkingOtherMoves")}</p>
                     {slip && (
                       <button type="button" className="button button--small" onClick={() => select(slip)}>
                         <span>{text.t("goToMove", { number: moveNumber(slip.ply) })}</span>
@@ -237,7 +239,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                     )}
                   </section>
                 )}
-                {isExplaining && (view.selected !== null || !isAdviceComing) && (
+                {isExplaining && (view.selected !== null || asksIfUseful) && (
                   <Feedback
                     key={view.selected ?? "story"}
                     game={game}

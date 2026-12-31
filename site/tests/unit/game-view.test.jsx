@@ -222,16 +222,26 @@ describe("when only a part of the game was explained", () => {
     const question = () => screen.queryByText("Was this useful?");
 
     const { update } = await open("chesscom-010", { phase: "explaining", moments: onlyTurn });
-    expect(advice()).toHaveTextContent("Next timeChecking your other moves…");
+    expect(advice()).toHaveTextContent("Next timeChecking the other moves…");
     expect(question()).toBeNull();
 
     update({ phase: "complete" });
     expect(advice()).toHaveTextContent("Rxd8. It took you 1 second");
     expect(question()).toBeVisible();
+  });
 
-    update({ phase: "interrupted", problem: "download", moments: onlyTurn });
-    expect(advice()).toBeNull();
-    expect(question()).toBeVisible();
+  test("leaves out a tip that it can't be sure of, and keeps a reply that's being written while it tries again", async () => {
+    const onlyTurn = (await analyseRecorded("chesscom-010")).analysis.moments.filter(({ isTurn }) => isTurn);
+    const { update } = await open("chesscom-010", { phase: "interrupted", problem: "download", moments: onlyTurn });
+    expect(document.querySelector(".advice")).toBeNull();
+    await press("No");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "half a sentence" } });
+
+    update({ phase: "explaining", moments: onlyTurn });
+    expect(document.querySelector(".advice")).toHaveTextContent("Checking the other moves…");
+    update({ phase: "complete" });
+
+    expect(screen.getByRole("textbox")).toHaveValue("half a sentence");
   });
 
   test("offers nothing when this browser can't go on", async () => {
