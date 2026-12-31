@@ -33,6 +33,7 @@
 
 .steps--around {
   grid-template-columns: 1fr 1fr minmax(0, 3.4fr) 1fr 1fr;
+  align-items: center;
 }
 
 .steps__middle {
@@ -55,4 +56,14 @@
   font-size: var(--font-size-detail);
   line-height: 1.25;
   text-align: center;
+}
+
+@media (width >= 600px) and (height < 380px) {
+  .steps__middle > * {
+    font-size: 0.8125rem;
+  }
+
+  .steps__middle .button {
+    padding-inline: 5px;
+  }
 }
