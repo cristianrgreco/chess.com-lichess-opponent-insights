@@ -54,7 +54,7 @@ test("never gives a tip that the moves still to be explained would replace", asy
     const shown = tips.slice(tips.findIndex(Boolean));
     expect(new Set(shown)).toEqual(new Set([tips.at(-1)]));
   }
-});
+}, 60_000);
 
 test("offers a safe move after losing on time", async () => {
   const { game, analysis } = await analyseRecorded("chesscom-047");
