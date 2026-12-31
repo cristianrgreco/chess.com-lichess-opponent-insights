@@ -202,6 +202,56 @@ describe("before the games are read", () => {
   });
 });
 
+test("keeps the button's place when the chosen mistake has nothing to replay and others do", async () => {
+  const analysed = await Promise.all(["chesscom-031", "chesscom-047"].map((id) => analyseRecorded(id)));
+  const games = analysed.map(({ game }, i) => ({ ...game, id: String(i), playedAt: 1_797_000_000_000 - i }));
+  window.history.replaceState(null, "", "/games?result=lost&pattern=clock");
+  show({ games, players: [["chesscom", "somebody"]], storyOf: ({ id }) => analysed[id].analysis });
+
+  expect(screen.getByRole("button", { name: /Lost only on the clock/ })).toHaveAttribute("aria-pressed", "true");
+  expect(document.querySelector(".patterns .button--hidden")).toBeInTheDocument();
+});
+
+describe("when the order of the mistakes changes", () => {
+  const LOST_LATER = ["chesscom-014", "chesscom-014"];
+  let scrollIntoView;
+
+  beforeEach(() => {
+    scrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = vi.fn();
+  });
+  afterEach(() => {
+    Element.prototype.scrollIntoView = scrollIntoView;
+  });
+
+  test.each([
+    ["starts the row again from the most common", false, 0],
+    ["leaves the row where it is for a card that the keyboard is on", true, 300],
+  ])("%s", async (_, isFocused, scrolled) => {
+    const analysed = await Promise.all(["chesscom-031", ...LOST_LATER].map((id) => analyseRecorded(id)));
+    const games = analysed.map(({ game }, i) => ({ ...game, id: String(i), playedAt: 1_797_000_000_000 - i }));
+    const libraryWith = (count) => ({
+      ...LIBRARY,
+      games: games.slice(0, count),
+      players: [["chesscom", "somebody"]],
+      storyOf: ({ id }) => analysed[id].analysis,
+    });
+    useLibrary.mockReturnValue(libraryWith(2));
+    const { rerender } = renderInEnglish(<GamesPage />);
+    const row = document.querySelector(".patterns__cards ul");
+    row.scrollLeft = 300;
+    const last = [...row.querySelectorAll("button")].at(-1);
+    vi.spyOn(last, "matches").mockReturnValue(true);
+    if (isFocused) fireEvent.focus(last);
+
+    useLibrary.mockReturnValue(libraryWith(3));
+    rerender(<GamesPage />);
+
+    expect(row.querySelectorAll("button")).toHaveLength(1);
+    expect(row.scrollLeft).toBe(scrolled);
+  });
+});
+
 test("names what went wrong in each lost game when no mistake happened twice", async () => {
   const analysed = await Promise.all(["chesscom-031", "chesscom-014"].map((id) => analyseRecorded(id)));
   const games = analysed.map(({ game }, i) => ({ ...game, id: String(i), playedAt: 1_797_000_000_000 - i }));
