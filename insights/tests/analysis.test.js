@@ -1,11 +1,12 @@
 import { Chess } from "chess.js";
-import { analyseGame, NODES } from "../src/analysis.js";
+import { analyseGame, explainTry, NODES } from "../src/analysis.js";
 import { toUci } from "../src/board.js";
 import { createGame } from "../src/game.js";
 import { countPositions } from "../src/progress.js";
 import { readAnswers } from "./support/games.js";
-import { readableGames } from "./support/recorded-analysis.js";
+import { analyseRecorded, readableGames, recordedEngine } from "./support/recorded-analysis.js";
 import { createRecordedEngine } from "./support/recorded-engine.js";
+import { checkReason } from "./support/truth.js";
 
 const STEPS = ["check", "explain", "dig"];
 const ANSWERS = readAnswers();
@@ -212,5 +213,77 @@ describe("the chances when the game ended", () => {
 
   test("are only checked once when they're clear", async () => {
     expect(await chancesAfter(() => 90)).toEqual({ end: 90, deepest: NODES.recheck });
+  });
+});
+
+describe("a move tried on the board", () => {
+  const FOOLS_MATE = "rnbqkbnr/pppp1ppp/8/4p3/6P1/5P2/PPPPP2P/RNBQKBNR b KQkq - 0 2";
+  const swingOf = ({ before, after }) => after - before;
+
+  function tryPlayed(game, ply) {
+    const move = { san: game.moves[ply].san, fen: game.positions[ply + 1] };
+    return explainTry(recordedEngine(game), { fen: game.positions[ply], move, mine: game.moves[ply].mine });
+  }
+
+  function tryMove(fen, san, mine) {
+    const next = new Chess(fen);
+    next.move(san);
+    const engine = {
+      async evaluate(asked) {
+        const [move] = new Chess(asked).moves({ verbose: true });
+        return { cp: 0, mate: null, pv: [toUci(move)] };
+      },
+    };
+    return explainTry(engine, { fen, move: { san, fen: next.fen() }, mine });
+  }
+
+  test("is explained truthfully, and with the chances of the player rather than of whoever moves", async () => {
+    for (const { id } of readableGames()) {
+      const { game, analysis } = await analyseRecorded(id);
+      for (const { ply, mine, ...known } of analysis.moments) {
+        const tried = await tryPlayed(game, ply);
+
+        expect(checkReason(game, { ply, reason: tried.reason }), id).toEqual([]);
+        expect(tried.mine).toEqual(mine);
+        expect(Math.abs(swingOf(tried) - swingOf(known)), `${id}, ${game.moves[ply].san}`).toBeLessThan(15);
+      }
+    }
+  });
+
+  test("comes with the engine's answer, which can be played from there", async () => {
+    const { game, analysis } = await analyseRecorded("chesscom-031");
+    for (const { ply } of analysis.moments) {
+      const { line } = await tryPlayed(game, ply);
+      const chess = new Chess(game.positions[ply + 1]);
+
+      expect(line).not.toEqual([]);
+      for (const uci of line) chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+    }
+  });
+
+  test.each([
+    ["the player", true, 100],
+    ["the opponent", false, 0],
+  ])("can mate at once for %s, with nothing to answer", async (_, mine, after) => {
+    expect(await tryMove(FOOLS_MATE, "Qh4#", mine)).toMatchObject({ mine, after, line: [] });
+  });
+
+  test("has no reason that a quick look and a longer one disagree on", async () => {
+    const { game, analysis } = await analyseRecorded("chesscom-031");
+    const { ply } = analysis.moments.find(({ reason }) => reason.kind === "pieceMovedIntoDanger");
+    const recorded = recordedEngine(game);
+    const fen = game.positions[ply];
+    const move = { san: game.moves[ply].san, fen: game.positions[ply + 1] };
+    const [quiet] = new Chess(move.fen).moves({ verbose: true }).filter(({ captured }) => !captured);
+    const engine = {
+      async evaluate(asked, nodes) {
+        const answer = await recorded.evaluate(asked, nodes);
+        return asked === move.fen && nodes === NODES.recheck ? { ...answer, pv: [toUci(quiet)] } : answer;
+      },
+    };
+
+    const { reason } = await explainTry(engine, { fen, move, mine: true });
+
+    expect(reason.kind).not.toEqual("pieceMovedIntoDanger");
   });
 });
