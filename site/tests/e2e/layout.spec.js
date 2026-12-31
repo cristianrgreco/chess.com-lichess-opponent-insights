@@ -367,6 +367,8 @@ test("keeps the mistakes in one row on phones, so that a game shows without scro
   expect(await mistakes.count()).toBeGreaterThan(1);
   const tops = await mistakes.evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().top));
   expect(new Set(tops).size).toEqual(1);
+  const heading = await page.getByRole("heading", { name: "Your mistakes" }).boundingBox();
+  expect((await mistakes.first().boundingBox()).x).toEqual(heading.x);
   await expect(rows(page).first()).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toEqual(390);
   await mistakes.last().click();
