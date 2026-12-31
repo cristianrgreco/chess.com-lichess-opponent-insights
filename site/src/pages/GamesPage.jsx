@@ -132,6 +132,7 @@ function GameList({ library }) {
       {(hasMistakes || (hasPlace && !isBroken)) && (
         <Patterns
           isWaiting={isWaiting}
+          isStopped={Boolean(engineProblem)}
           isEmpty={!hasMistakes}
           patterns={mistakes}
           lost={from}

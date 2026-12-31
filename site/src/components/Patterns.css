@@ -10,6 +10,10 @@
   visibility: hidden;
 }
 
+.patterns--stopped .sweep {
+  animation: none;
+}
+
 .patterns__heading {
   display: flex;
   align-items: center;

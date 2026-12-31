@@ -10,8 +10,8 @@ const MOST_SHOWN = 4;
 function BlankCount() {
   const { tCount } = useText();
   return (
-    <small className="sweep" aria-hidden="true">
-      <span className="blank-text">{tCount("patternsFrom", 10)}</span>
+    <small aria-hidden="true">
+      <span className="blank-text sweep">{tCount("patternsFrom", 10)}</span>
     </small>
   );
 }
@@ -42,10 +42,20 @@ function keepChosen(patterns, chosen) {
   return !picked || most.includes(picked) ? most : [...most.slice(0, MOST_SHOWN - 1), picked];
 }
 
-export function Patterns({ isWaiting, isEmpty, patterns, lost, chosen, due, onChoose, practiceLink }) {
+export function Patterns({
+  isWaiting,
+  isStopped = false,
+  isEmpty,
+  patterns,
+  lost,
+  chosen,
+  due,
+  onChoose,
+  practiceLink,
+}) {
   const { t, tCount } = useText();
   return (
-    <section className={`patterns ${isEmpty ? "patterns--empty" : ""}`}>
+    <section className={`patterns ${isEmpty ? "patterns--empty" : ""} ${isStopped ? "patterns--stopped" : ""}`}>
       <div className={`patterns__heading ${due > 0 ? "patterns__heading--due" : ""}`}>
         <h2>
           <span>{t("patterns")}</span> {isWaiting && <BlankCount />}
