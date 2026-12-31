@@ -20,7 +20,15 @@ const oldestRead = ({ next }) => next ?? -Infinity;
 export const withOlderSaved = (list, saved) =>
   saved?.games && oldestRead(saved) < oldestRead(list) ? joinLists(saved, list) : list;
 
-const allGames = (lists) => Object.values(lists).flatMap(({ games }) => games ?? []);
+const LONGEST_DELAY_MS = 24 * 60 * 60_000;
+export const mayBeLate = ({ playedAt }) => Math.abs(Date.now() - playedAt) < LONGEST_DELAY_MS;
+
+export function lateGames({ games = [], handed = [] }) {
+  const listed = new Set(games.map(gameKeyOf));
+  return handed.filter((game) => mayBeLate(game) && !listed.has(gameKeyOf(game)));
+}
+
+const allGames = (lists) => Object.values(lists).flatMap((list) => [...lateGames(list), ...(list.games ?? [])]);
 export const isListed = (lists, game) =>
   allGames(lists).some((other) => other.id === game.id && keyOf(other) === keyOf(game));
 

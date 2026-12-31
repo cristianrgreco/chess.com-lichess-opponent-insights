@@ -1,11 +1,11 @@
 import { prepareStockfish } from "@/engine/stockfish-files.js";
 import { isConnectionFast } from "@/library/connection.js";
-import { forgetLibrary, loadOlder, openLibrary, retry, showSavedGames } from "@/library/library.js";
-import { hasOlder, shownGames } from "@/library/lists.js";
+import { forgetLibrary, handOver, loadOlder, openLibrary, retry, showSavedGames } from "@/library/library.js";
+import { hasOlder, lateGames, shownGames } from "@/library/lists.js";
 import { readInBackground } from "@/library/background-reading.js";
 import { PROBLEMS, readGames, SiteError } from "@/library/sites.js";
 import { getLibrary, subscribe } from "@/library/store.js";
-import { keyOf, readAnalysis, readList, updateList } from "@/storage/saved.js";
+import { keyOf, readAnalysis, readHanded, readList, updateHanded, updateList } from "@/storage/saved.js";
 
 vi.mock("@/engine/stockfish-files.js", () => ({ prepareStockfish: vi.fn() }));
 vi.mock("@/library/connection.js", () => ({ isConnectionFast: vi.fn(() => true) }));
@@ -15,6 +15,8 @@ vi.mock("@/storage/saved.js", async (original) => ({
   ...(await original()),
   readList: vi.fn(async () => undefined),
   updateList: vi.fn(async () => {}),
+  readHanded: vi.fn(async () => undefined),
+  updateHanded: vi.fn(async () => {}),
   readAnalysis: vi.fn(async () => undefined),
 }));
 
@@ -29,6 +31,110 @@ const game = (id, playedAt, site = "chesscom") => ({
 const idsOf = (games) => games.map(({ id }) => id).join("");
 const listSaved = ([site, username, change], before) => ({ site, username, ...change(before) });
 const lastSaved = (before) => listSaved(updateList.mock.lastCall, before);
+
+describe("a game that the card handed over", () => {
+  const MINUTE = 60_000;
+  const minutesAgo = (minutes) => Date.now() - minutes * MINUTE;
+  const played = (id, playedAt, { name = "Somebody", site = "chesscom" } = {}) => ({
+    ...game(id, playedAt, site),
+    players: { you: { name }, opponent: {} },
+  });
+  const listed = () => idsOf(shownGames(getLibrary().lists));
+  const late = () => idsOf(lateGames(getLibrary().lists.chesscom));
+
+  beforeEach(() => {
+    forgetLibrary();
+    updateHanded.mockClear();
+  });
+
+  test("is listed at once, and only once when Chess.com has it", async () => {
+    readGames.mockResolvedValueOnce({ games: [game("a", minutesAgo(90))], next: null });
+    const opened = openLibrary({ chesscom: "somebody" });
+    const justPlayed = played("b", minutesAgo(2));
+    handOver(justPlayed);
+    expect(listed()).toEqual("b");
+    await opened;
+    expect([listed(), late()]).toEqual(["ba", "b"]);
+
+    readGames.mockResolvedValueOnce({ games: [justPlayed, game("a", minutesAgo(90))], next: null });
+    retry();
+    await vi.waitFor(() => expect(getLibrary().isChecking).toBe(false));
+
+    expect([listed(), late()]).toEqual(["ba", ""]);
+  });
+
+  test("is kept for the next visit, with the others of the last day", async () => {
+    readGames.mockResolvedValue({ games: [], next: null });
+    await openLibrary({ chesscom: "somebody" });
+    handOver(played("c", minutesAgo(2)));
+
+    const [site, username, change] = updateHanded.mock.lastCall;
+    const known = [played("c", minutesAgo(2)), played("b", minutesAgo(30)), played("a", minutesAgo(25 * 60))];
+    expect([site, username.toLowerCase(), idsOf(change()), idsOf(change(known))]).toEqual([
+      "chesscom",
+      "somebody",
+      "c",
+      "cb",
+    ]);
+  });
+
+  test("shows in a tab that was open before, once the player comes back to it", async () => {
+    readGames.mockResolvedValue({ games: [game("a", minutesAgo(90))], next: null });
+    await openLibrary({ chesscom: "somebody" });
+    expect(listed()).toEqual("a");
+
+    readHanded.mockResolvedValueOnce([played("b", minutesAgo(2))]);
+    await openLibrary({ chesscom: "somebody" });
+
+    expect(listed()).toEqual("ba");
+  });
+
+  test("shows with its story and the others of today, whichever is there first", async () => {
+    const saved = Promise.withResolvers();
+    readHanded.mockReturnValueOnce(saved.promise);
+    readAnalysis.mockImplementation(async (read) => ({ story: { kind: read.id } }));
+    readGames.mockResolvedValue({ games: [], next: null });
+    const opened = openLibrary({ chesscom: "somebody" });
+    handOver(played("b", minutesAgo(2)));
+    saved.resolve([played("a", minutesAgo(30))]);
+    await opened;
+    readAnalysis.mockImplementation(async () => undefined);
+
+    expect(listed()).toEqual("ba");
+    expect([...getLibrary().stories.values()].map(({ story }) => story.kind)).toEqual(["a"]);
+  });
+
+  test("doesn't hide that Chess.com failed on a first visit", async () => {
+    const saved = Promise.withResolvers();
+    readList.mockReturnValueOnce(saved.promise);
+    readGames.mockRejectedValue(new SiteError(PROBLEMS.noAnswer));
+    const opened = openLibrary({ chesscom: "somebody" });
+    handOver(played("b", minutesAgo(2)));
+    saved.resolve(undefined);
+    await opened;
+    await openLibrary({ chesscom: "somebody" });
+
+    expect(getLibrary().lists.chesscom.problem).toEqual(PROBLEMS.noAnswer);
+    expect(listed()).toEqual("b");
+  });
+
+  test.each([
+    ["it's another player's", () => played("b", minutesAgo(2), { name: "Another" })],
+    ["it has no player's name", () => played("b", minutesAgo(2), { name: null })],
+    ["the card didn't say when it ended", () => played("b", undefined)],
+    ["the time isn't one", () => played("b", NaN)],
+    ["it's an old game", () => played("b", minutesAgo(25 * 60))],
+    ["it's from far in the future", () => played("b", minutesAgo(-25 * 60))],
+    ["it's from Lichess, which lists a game at once", () => played("b", minutesAgo(2), { site: "lichess" })],
+  ])("isn't added when %s", async (_, create) => {
+    readGames.mockResolvedValue({ games: [], next: null });
+    await openLibrary({ chesscom: "somebody", lichess: "somebody" });
+    handOver(create());
+
+    expect(listed()).toEqual("");
+    expect(updateHanded).not.toHaveBeenCalled();
+  });
+});
 
 describe("reading a player's games", () => {
   beforeEach(forgetLibrary);

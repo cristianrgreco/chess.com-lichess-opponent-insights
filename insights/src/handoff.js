@@ -6,6 +6,7 @@ const PROMOTION = ".";
 const CLOCK_SEPARATOR = ".";
 const NEVER = "no";
 const TENTHS = 10;
+const MS_IN_A_SECOND = 1000;
 const BASE = 36;
 const MOVE = /([\w-])([\w-])(?:\.([nbrq]))?/g;
 
@@ -19,7 +20,19 @@ const decodeSquare = (letter) => {
 const encodeMove = (uci) =>
   encodeSquare(uci.slice(0, 2)) + encodeSquare(uci.slice(2, 4)) + (uci[4] ? PROMOTION + uci[4] : "");
 
-export function encodeGame({ site, side, result, ending, speed, players, timeControl, mayBerserk, finalClock, moves }) {
+export function encodeGame({
+  site,
+  side,
+  result,
+  ending,
+  speed,
+  playedAt,
+  players,
+  timeControl,
+  mayBerserk,
+  finalClock,
+  moves,
+}) {
   const clocks = moves.map(({ clock }) => clock);
   const hasClocks = clocks.every((clock) => clock !== null);
   return new URLSearchParams({
@@ -27,6 +40,7 @@ export function encodeGame({ site, side, result, ending, speed, players, timeCon
     result,
     ending,
     ...(speed === "daily" && { speed }),
+    ...(playedAt && { ended: Math.round(playedAt / MS_IN_A_SECOND).toString(BASE) }),
     you: players.you.name ?? "",
     them: players.opponent.name ?? "",
     ratings: [players.you.rating, players.opponent.rating].map((rating) => rating ?? "").join("-"),
@@ -56,6 +70,7 @@ export function decodeGame({ site, id, hash }) {
     result: text("result"),
     ending: text("ending"),
     speed: text("speed") || null,
+    ...(text("ended") && { playedAt: parseInt(text("ended"), BASE) * MS_IN_A_SECOND }),
     players: {
       you: { name: text("you") || null, rating: yourRating },
       opponent: { name: text("them") || null, rating: theirRating ?? null },

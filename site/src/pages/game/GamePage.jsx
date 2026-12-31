@@ -3,7 +3,7 @@ import { decodeGame } from "@insights/handoff.js";
 import { Message } from "@/components/Message.jsx";
 import { EngineProblem, Problem } from "@/components/Problem.jsx";
 import { prepareStockfish } from "@/engine/stockfish-files.js";
-import { openLibrary } from "@/library/library.js";
+import { handOver, openLibrary } from "@/library/library.js";
 import { isReadable } from "@/library/lists.js";
 import { readPlayers, saveHasExtension, savePlayers, saveViewed } from "@/storage/saved.js";
 import { PROBLEMS, problemOf, readGame } from "@/library/sites.js";
@@ -69,10 +69,11 @@ export function GamePage({ site, id }) {
   }, [isFromExtension]);
 
   useEffect(() => {
-    if (!player || readPlayers()[site]) return;
-    savePlayers({ ...readPlayers(), [site]: player });
+    if (!player) return;
+    if (!readPlayers()[site]) savePlayers({ ...readPlayers(), [site]: player });
     openLibrary(readPlayers());
-  }, [site, player]);
+    handOver(carried);
+  }, [site, player, carried]);
 
   return carried ? (
     <ReadyGame game={carried} isFromCard={isFromCard} focus={focus} isExample={isExample} />
