@@ -77,5 +77,6 @@ Pull requests don't run them. To run them with CI's Lichess token, push the bran
 
 - The API job tests the branch's own code against the real sites. The deployed-API test and the extension's live tests call the deployed API, so they fail on anything that isn't deployed yet.
 - The jobs in CI share one token and run in parallel, so they can make each other slow. Compare timings across runs before blaming a change. A runner can also have an address that Lichess slows, and then every lookup in that run takes about 10 seconds.
+- A failed live test waits a minute before its one retry (`retry` in `vitest.config.js`), because Lichess asks for that after a 429. A retry at once got a second 429, and a deploy that had worked looked broken.
 - Locally, a password manager's CLI waits for the user to approve reading the token and gives up after about a minute, so warn them before running it.
 - A new test player has to be added to `TEST_PLAYERS` in `src/handlers/lookup-metrics.js` and to the queries in the `check-production` skill, or the tests count as real lookups.
