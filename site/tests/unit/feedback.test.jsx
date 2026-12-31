@@ -31,59 +31,47 @@ test("takes the focus along from the question to the form and the answer, and ba
   expect(screen.getByRole("group", { name: "Was this useful?" })).toHaveFocus();
 });
 
-test("sends an answer once, however often it's pressed, and can send another after that", async () => {
-  vi.stubGlobal("crypto", webcrypto);
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
-  renderInEnglish(<Feedback game={recordedGame("chesscom-031")} ply={null} kind="lostEarly" sentence="Why" />);
-
-  press("Yes");
-  press("Yes");
-  await screen.findByRole("alert");
-  expect(fetch).toHaveBeenCalledTimes(1);
-
-  fetch.mockResolvedValue({ ok: true });
-  press("Yes");
-  await screen.findByText("Thanks, glad it helped.");
-  expect(fetch).toHaveBeenCalledTimes(2);
-});
-
 describe("while an answer is on its way", () => {
-  const NOTE = { target: { value: "Which bishop?" } };
-  const answers = [];
-  const sent = () => fetch.mock.calls.map(([, { body }]) => JSON.parse(body)).map(({ isUseful }) => isUseful);
-  const arrive = () => act(async () => answers.forEach((resolve) => resolve({ ok: true })));
+  let arrive;
+  const sent = () => fetch.mock.calls.map(([, { body }]) => JSON.parse(body));
+  const note = () => screen.getByRole("textbox");
 
   beforeEach(() => {
     localStorage.clear();
-    answers.length = 0;
     vi.stubGlobal("crypto", webcrypto);
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(() => new Promise((resolve) => answers.push(resolve))),
-    );
+    const answer = new Promise((resolve) => (arrive = (ok) => act(async () => resolve({ ok }))));
+    vi.stubGlobal("fetch", vi.fn().mockReturnValueOnce(answer).mockResolvedValue({ ok: true }));
     renderInEnglish(<Feedback game={recordedGame("chesscom-031")} ply={null} kind="lostEarly" sentence="Why" />);
   });
 
-  test("a change to No is sent too, and is the one that's kept", async () => {
+  test("takes no other answer, and shows that one", async () => {
+    screen.getByRole("button", { name: "Yes" }).focus();
     press("Yes");
-    await waitFor(() => expect(sent()).toEqual([true]));
+    press("Yes");
     press("No");
-    fireEvent.change(screen.getByRole("textbox"), NOTE);
-    press("Send");
-    await waitFor(() => expect(sent()).toEqual([true, false]));
+    expect(screen.getByRole("button", { name: "Yes" })).toHaveFocus();
 
-    await arrive();
-    expect(screen.getByRole("status")).toHaveTextContent("Thanks. This helps us improve it.");
+    await arrive(true);
+    expect(await screen.findByRole("status")).toHaveTextContent("Thanks, glad it helped.");
+    expect(sent().map(({ isUseful }) => isUseful)).toEqual([true]);
   });
 
-  test("a note that's being written stays when it arrives", async () => {
-    press("Yes");
-    await waitFor(() => expect(sent()).toEqual([true]));
+  test("keeps the form as it was sent, and lets the player try again when it fails", async () => {
     press("No");
-    fireEvent.change(screen.getByRole("textbox"), NOTE);
+    fireEvent.change(note(), { target: { value: "Which bishop?" } });
+    press("Send");
+    press("Send");
+    press("Cancel");
+    fireEvent.click(screen.getByLabelText("Hard to follow"));
+    expect(note()).toHaveAttribute("readonly");
+    expect(screen.getByLabelText("Hard to follow")).not.toBeChecked();
 
-    await arrive();
-    expect(screen.getByRole("textbox")).toHaveValue("Which bishop?");
+    await arrive(false);
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(note()).not.toHaveAttribute("readonly");
+    press("Send");
+    expect(await screen.findByRole("status")).toHaveTextContent("Thanks. This helps us improve it.");
+    expect(sent().map(({ note }) => note)).toEqual(["Which bishop?", "Which bishop?"]);
   });
 });
 
