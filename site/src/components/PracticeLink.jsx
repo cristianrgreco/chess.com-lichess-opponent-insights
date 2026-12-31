@@ -20,8 +20,8 @@ export function PracticeLink({ pattern = null, isMain = false }) {
 export function BlankPracticeLink({ pattern = null, isHidden = false }) {
   const { t } = useText();
   return (
-    <span className={`button button--blank ${isHidden ? "button--hidden" : "sweep"}`} aria-hidden="true">
-      <span className="blank-text">{t(nameOf(pattern))}</span>
+    <span className={`button button--blank ${isHidden ? "button--hidden" : ""}`} aria-hidden="true">
+      {t(nameOf(pattern))}
     </span>
   );
 }

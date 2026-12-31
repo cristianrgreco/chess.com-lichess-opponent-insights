@@ -10,7 +10,7 @@
   visibility: hidden;
 }
 
-.patterns--stopped .sweep {
+.patterns--stopped ::after {
   animation: none;
 }
 
@@ -22,6 +22,10 @@
 }
 
 .patterns__heading h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
   margin-right: auto;
 }
 
@@ -171,6 +175,7 @@
   }
 
   .patterns__heading h2 {
+    display: block;
     grid-row: 1 / span 2;
   }
 

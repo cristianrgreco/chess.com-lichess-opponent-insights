@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { Blank } from "@/components/Blank.jsx";
 import { BlankPracticeLink } from "@/components/PracticeLink.jsx";
 import { useSeen } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
@@ -11,7 +12,7 @@ function BlankCount() {
   const { tCount } = useText();
   return (
     <small aria-hidden="true">
-      <span className="blank-text sweep">{tCount("patternsFrom", 10)}</span>
+      <Blank>{tCount("patternsFrom", 10)}</Blank>
     </small>
   );
 }
@@ -19,16 +20,16 @@ function BlankCount() {
 function BlankCards() {
   const { t } = useText();
   return (
-    <ul className="sweep" aria-hidden="true" inert>
+    <ul aria-hidden="true" inert>
       {Array.from({ length: MOST_SHOWN }, (_, i) => (
         <li key={i} className="pattern">
           <b>
-            <span className="blank-text">{t("pattern_danger")}</span>
+            <Blank>{t("pattern_danger")}</Blank>
           </b>
-          <span className="pattern__bar" />
+          <span className="blank pattern__bar" />
           <span className="blank pattern__blank-count" />
           <span className="pattern__advice">
-            <span className="blank-text">{t("next_danger")}</span>
+            <Blank width="88%" /> <Blank width="46%" />
           </span>
         </li>
       ))}

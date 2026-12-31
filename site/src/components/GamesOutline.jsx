@@ -1,11 +1,10 @@
+import { Blank } from "@/components/Blank.jsx";
 import { PatternsOutline } from "@/components/Patterns.jsx";
 import { useText } from "@/hooks/useText.js";
 
 const ROWS = 9;
 const RESULTS = [44, 80, 78, 84];
 const MENUS = [118, 136];
-
-const Blank = ({ width }) => <span className="blank" style={{ width, height: "0.8em" }} />;
 
 export function GamesOutline({ mayBeMissing }) {
   const { t } = useText();
@@ -15,7 +14,7 @@ export function GamesOutline({ mayBeMissing }) {
         {t("readingGames")}
       </p>
       <PatternsOutline />
-      <div className="games__filters sweep" aria-hidden="true">
+      <div className="games__filters" aria-hidden="true">
         <div className="choices">
           {RESULTS.map((width) => (
             <span key={width} className="blank blank--choice" style={{ width }} />
@@ -26,23 +25,23 @@ export function GamesOutline({ mayBeMissing }) {
         ))}
       </div>
       <section className="games__group" aria-hidden="true">
-        <div className="games__group-heading sweep">
+        <div className="games__group-heading">
           <h2>
-            <span className="blank-text">{t("group_today")}</span>
+            <Blank>{t("group_today")}</Blank>
           </h2>
           <span>
-            <span className="blank-text">{t("record", { won: 3, lost: 3 })}</span>
+            <Blank>{t("record", { won: 3, lost: 3 })}</Blank>
           </span>
           {mayBeMissing && (
             <div className="hint">
-              <span className="blank-text">{t("missingGame")}</span>
+              <Blank>{t("missingGame")}</Blank>
             </div>
           )}
         </div>
         <ul className="games__list">
           {Array.from({ length: ROWS }, (_, i) => (
             <li key={i}>
-              <div className="game-row sweep">
+              <div className="game-row">
                 <span className="blank blank--board" />
                 <span className="game-row__text">
                   <b>

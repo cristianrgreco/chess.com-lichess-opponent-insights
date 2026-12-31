@@ -68,6 +68,7 @@
 .button.button--blank {
   border-color: transparent;
   background: var(--field);
+  color: transparent;
   pointer-events: none;
 }
 
