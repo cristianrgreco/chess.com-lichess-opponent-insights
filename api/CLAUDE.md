@@ -11,6 +11,8 @@ The Lambda function that looks up an opponent's last games and returns how they 
 - Check any change to what the API asks for against the real site, with the live tests or a script, before merging: merging deploys it. Mocks only show what you expect. For example, Lichess's game export is one streamed response that can hold more games than asked for: asking for 64 streams 90. `fetchGames` stops reading at the 64th game.
 - Every request that the API makes to the sites names the app and our website in its `User-Agent` (`upstream.js`). Lichess's API docs require one, and Chess.com uses the contact details in it to get in touch before blocking an app (both read on 22 December 2026).
 - API Gateway ends a request after 29 seconds with a 504 that the extension can't read. `timeouts.deadlineMs` stays below that, and each upstream timeout below the deadline.
+- **The browser reuses a successful answer for 30 seconds** (`Cache-Control` in `fetch-user-analytics.js`). Every tab with the game on it has a panel that looks the opponent up, and Chrome holds identical requests back until the first is answered, so three tabs used to wait for three lookups in a row. Don't make it much longer: from the third game of a run of rematches, the opponent has the same colour again and so the same address, and the old answer would lack the last two games and could show a streak that has ended. In two weeks of lookups that was very rare up to a minute, but at two minutes over half of what it saved on Lichess (31 December 2026).
+  - On Back, Chrome uses whatever it kept while the page loads again, however old. So errors are `no-store`: without that, one could come back after the API worked again, and nothing asked for a new answer.
 
 Both sites limit how much we can ask for, and all our players share the API's addresses, so it asks a site for one thing at a time. Read the limits again before changing who sends a request, how many go at once, or whether a token goes with it. On 22 December 2026 they were:
 
@@ -77,5 +79,6 @@ Pull requests don't run them. To run them with CI's Lichess token, push the bran
 
 - The API job tests the branch's own code against the real sites. The deployed-API test and the extension's live tests call the deployed API, so they fail on anything that isn't deployed yet.
 - The jobs in CI share one token and run in parallel, so they can make each other slow. Compare timings across runs before blaming a change. A runner can also have an address that Lichess slows, and then every lookup in that run takes about 10 seconds.
+- A failed live test waits a minute before its one retry (`retry` in `vitest.config.js`), because Lichess asks for that after a 429. A retry at once got a second 429, and a deploy that had worked looked broken.
 - Locally, a password manager's CLI waits for the user to approve reading the token and gives up after about a minute, so warn them before running it.
 - A new test player has to be added to `TEST_PLAYERS` in `src/handlers/lookup-metrics.js` and to the queries in the `check-production` skill, or the tests count as real lookups.

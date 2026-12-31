@@ -45,7 +45,7 @@ test("reads the games quietly in the background, and shows what lost games have 
   await expect.poll(() => page.workers().length).toBeGreaterThan(0);
   expect(page.workers().length).toBeLessThanOrEqual(6);
 
-  const clock = page.getByRole("button", { name: /Lost on the clock, not on the board/ });
+  const clock = page.getByRole("button", { name: /Lost only on the clock/ });
   await clock.click();
   await expect(clock).toHaveAttribute("aria-pressed", "true");
   await expect(rows(page)).toHaveCount(2);

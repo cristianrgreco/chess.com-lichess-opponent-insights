@@ -1,8 +1,6 @@
 import { turnOf } from "@/game/moments.js";
 import { REASONS, STORIES } from "@/game/reasons.js";
 
-export const FEWEST_LOST = 3;
-export const ENOUGH_LOST = 10;
 const FEWEST_TO_BE_A_PATTERN = 2;
 const BETTER_MOVE = "betterMove";
 const PATTERNS = new Set(
@@ -21,10 +19,15 @@ export function costOf(analysis) {
   return ["clock", "resign"].includes(patternOf(analysis)) ? analysis.chances.at(-1) : 0;
 }
 
-export function countPatterns(analyses, chosen = null) {
+export function countPatterns(analyses, chosen = null, fewest = FEWEST_TO_BE_A_PATTERN) {
   const counts = Map.groupBy(analyses, patternOf);
   if (chosen && !counts.has(chosen)) counts.set(chosen, []);
   return Array.from(counts, ([pattern, { length }]) => ({ pattern, count: length }))
-    .filter(({ pattern, count }) => count >= FEWEST_TO_BE_A_PATTERN || pattern === chosen)
+    .filter(({ pattern, count }) => count >= fewest || pattern === chosen)
     .toSorted((a, b) => (a.pattern === BETTER_MOVE) - (b.pattern === BETTER_MOVE) || b.count - a.count);
+}
+
+export function countMistakes(analyses, chosen = null) {
+  const repeated = countPatterns(analyses, chosen);
+  return repeated.some(({ count }) => count >= FEWEST_TO_BE_A_PATTERN) ? repeated : countPatterns(analyses, chosen, 1);
 }
