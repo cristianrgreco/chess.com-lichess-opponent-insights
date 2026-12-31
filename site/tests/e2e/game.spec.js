@@ -203,6 +203,70 @@ test("drags a piece to try a move, on a board turned to Black's side", async ({ 
   await expect(card(page)).toContainText("They answered Nc3. Find move 2 of 2.");
 });
 
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 664 }, isMobile: true, hasTouch: true });
+
+  const square = async (page, name) => {
+    const { x, y, width } = await page.locator(".game__position .board").boundingBox();
+    const [column, row] = ["abcdefgh".indexOf(name[0]), 8 - Number(name[1])];
+    return { x: x + ((column + 0.5) * width) / 8, y: y + ((row + 0.5) * width) / 8 };
+  };
+
+  async function swipe(page, from, { across = 0, down = 0 }) {
+    const session = await page.context().newCDPSession(page);
+    const { x, y } = await square(page, from);
+    const touch = (type, share) =>
+      session.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: x + across * share, y: y + down * share }],
+      });
+    await touch("touchStart", 0);
+    for (const share of [0.2, 0.4, 0.6, 0.8, 1]) await touch("touchMove", share);
+    await touch("touchEnd", 1);
+  }
+
+  const tap = async (page, name) => {
+    const { x, y } = await square(page, name);
+    await page.touchscreen.tap(x, y);
+  };
+
+  test("scrolls past the board without playing, and tries a move by tapping or dragging", async ({ page }) => {
+    await page.goto(addressOf(gameCalled("chesscom-031")));
+    await isExplained(page);
+    const scrolled = () => page.evaluate(() => Math.round(scrollY));
+    const picked = page.locator(".square--picked");
+    const before = await scrolled();
+
+    for (const pressed of ["h2", "a4"]) await swipe(page, pressed, { down: -50 });
+
+    await expect.poll(scrolled).toBeGreaterThan(before);
+    await expect(heading(page)).toHaveText(MAIN_HEADING);
+    await expect(picked).toHaveCount(0);
+
+    await tap(page, "a4");
+    await expect(picked).toHaveAccessibleName("a4, queen, White");
+    await tap(page, "a7");
+    await expect(heading(page)).toHaveText("What if 14.Qxa7+?");
+    await expect(card(page)).toContainText("puts your queen where their king can take it");
+    await expect(card(page).locator(".card__text p")).toBeInViewport({ ratio: 1 });
+
+    await page.getByRole("button", { name: "See what follows" }).click();
+    await expect(card(page)).toContainText(/The engine expects 14….?Kxa7/);
+
+    await page.getByRole("button", { name: "Back to the game" }).click();
+    await expect(heading(page)).toHaveText(MAIN_HEADING);
+
+    await tap(page, "a4");
+    await expect(picked).toHaveCount(1);
+    const { width } = await page.locator(".game__position .board").boundingBox();
+    const still = await scrolled();
+    await swipe(page, "a4", { across: width / 4, down: width / 4 });
+
+    await expect(heading(page)).toHaveText("What if 14.Qxc2?");
+    expect(await scrolled()).toEqual(still);
+  });
+});
+
 test("shows on the board where a move in the text goes", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
   await expect(heading(page)).toHaveText(MAIN_HEADING);
