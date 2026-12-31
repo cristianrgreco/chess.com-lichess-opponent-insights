@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Last updated: 30 December 2026*
+*Last updated: 31 December 2026*
 
 This policy covers the [Chess.com/Lichess Opponent Insights](https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg) Chrome extension, the API behind it, and our website, [Chess Game Insights](https://chessgameinsights.com).
 

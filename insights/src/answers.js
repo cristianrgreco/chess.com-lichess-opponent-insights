@@ -25,6 +25,11 @@ function encodeScore({ cp, mate }) {
   return encodeNumber((mate > 0 ? MATES : MATES_AGAINST) + Math.min(LONGEST_MATE, Math.abs(mate)));
 }
 
+export function checksumOf(text) {
+  const sum = Array.from(text).reduce((total, letter) => (total * 31 + letter.charCodeAt(0)) % ALPHABET.length ** 2, 0);
+  return encodeNumber(sum);
+}
+
 function insist(isRight) {
   if (!isRight) throw new Error("These answers are damaged");
 }
@@ -83,14 +88,18 @@ export function packAnswers(game, answers) {
     else deeper.push(header + score + answer.pv.slice(0, LONGEST_LINE).map(encodeMove).join(""));
   }
   const grouped = Array.from(moves, ([header, scores]) => header + scores);
-  return FORMAT + [quick.join(""), ...deeper, ...grouped].map((part) => part + END).join("");
+  const packed = [quick.join(""), ...deeper, ...grouped].join(END);
+  return FORMAT + checksumOf(packed) + packed;
 }
 
-function playLine(fen, text) {
+function playLine(fen, text, { mate }) {
   const chess = new Chess(fen);
   const line = decodeMoves(text);
-  insist(line.map(encodeMove).join("") === text);
-  line.forEach((uci) => chess.move(toMove(uci)));
+  insist(line.length > 0 && line.map(encodeMove).join("") === text);
+  line.forEach((uci, i) => {
+    chess.move(toMove(uci));
+    insist(i > 0 || mate !== 1 || chess.isCheckmate());
+  });
   return line;
 }
 
@@ -108,12 +117,15 @@ function readPart({ positions }, part) {
     });
   }
   const asked = kind === "threat" ? passTurn(fen) : fen;
-  return [[`${nodes} ${asked}`, { ...decodeScore(body.slice(0, 2)), pv: playLine(asked, body.slice(2)) }]];
+  const score = decodeScore(body.slice(0, 2));
+  return [[`${nodes} ${asked}`, { ...score, pv: playLine(asked, body.slice(2), score) }]];
 }
 
 export function unpackAnswers(game, text) {
-  if (!text?.startsWith(FORMAT) || !text.endsWith(END)) return null;
-  const [quick, ...parts] = text.slice(FORMAT.length, -END.length).split(END);
+  if (!text?.startsWith(FORMAT)) return null;
+  const [checksum, packed] = [text.slice(1, 3), text.slice(3)];
+  if (checksum !== checksumOf(packed)) return null;
+  const [quick, ...parts] = packed.split(END);
   const scores = quick.match(/../g) ?? [];
   if (scores.length !== game.positions.length) return null;
   try {

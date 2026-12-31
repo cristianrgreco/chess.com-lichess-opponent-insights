@@ -1,11 +1,10 @@
 import { useEffect, useState } from "react";
-import { unpackAnswers } from "@insights/answers.js";
-import { decodeGame } from "@insights/handoff.js";
 import { GameFrame } from "@/components/GameFrame.jsx";
 import { Message } from "@/components/Message.jsx";
 import { PlayedBoard } from "@/components/PlayedBoard.jsx";
 import { EngineProblem, Problem } from "@/components/Problem.jsx";
 import { prepareStockfish } from "@/engine/stockfish-files.js";
+import { ARRIVAL_FLAGS, readArrival } from "@/game/arrival.js";
 import { handOver, openLibrary } from "@/library/library.js";
 import { isReadable } from "@/library/lists.js";
 import { readPlayers, saveHasExtension, savePlayers, saveViewed } from "@/storage/saved.js";
@@ -20,7 +19,6 @@ import { GameView } from "@/pages/game/GameView.jsx";
 import { Reading } from "@/pages/game/Reading.jsx";
 import { describeOutcome, formatTimeControl, siteName } from "@/text/describe.js";
 
-const ARRIVAL_FLAGS = ["from", "card", "move", "answers", "version", "why"];
 const SIDES = ["white", "black"];
 const NOTHING_YET = "\u00a0";
 const NOT_FETCHED = {
@@ -29,7 +27,9 @@ const NOT_FETCHED = {
   positions: ["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"],
 };
 
-function reportOfCard(flags) {
+function reportOfCard(hash) {
+  const flags = new URLSearchParams(hash.slice(1));
+  if (!flags.has("card")) return null;
   const [version, why] = [flags.get("version"), flags.get("why")];
   return {
     type: "card",
@@ -39,27 +39,11 @@ function reportOfCard(flags) {
   };
 }
 
-function readArrival({ site, id, hash }) {
-  const flags = new URLSearchParams(hash.slice(1));
-  const isFromCard = flags.get("from") === "card";
-  const hasCard = flags.get("card") !== null;
-  const carried = decodeGame({ site, id, hash });
-  return {
-    carried,
-    cardAnswers: carried && isFromCard ? unpackAnswers(carried, flags.get("answers")) : null,
-    isFromCard,
-    cardReport: hasCard ? reportOfCard(flags) : null,
-    isFromExtension: isFromCard || hasCard,
-    isExample: flags.has("example"),
-    side: flags.get("side"),
-    focus: isFromCard && flags.has("move") ? Number(flags.get("move")) : null,
-  };
-}
-
 export function GamePage({ site, id }) {
   const { hash, query } = useLocation();
   const [arrival] = useState(() => readArrival({ site, id, hash }));
-  const { carried, cardAnswers, isFromCard, cardReport, isFromExtension, isExample, focus, side } = arrival;
+  const [cardReport] = useState(() => reportOfCard(hash));
+  const { carried, cardAnswers, isFromCard, isFromExtension, isExample, focus, side } = arrival;
   const username = query.get("as") ?? readPlayers()[site];
 
   useEffect(() => dropFlags(ARRIVAL_FLAGS), []);

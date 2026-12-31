@@ -1,5 +1,5 @@
 import { analyseGame, NODES } from "../src/analysis.js";
-import { packAnswers, unpackAnswers } from "../src/answers.js";
+import { checksumOf, packAnswers, unpackAnswers } from "../src/answers.js";
 import { passTurn } from "../src/board.js";
 import { winningChance } from "../src/chances.js";
 import { createGame } from "../src/game.js";
@@ -29,7 +29,7 @@ const ANSWERS = {
   [`400000 ${LAST}`]: { cp: null, mate: 1, pv: ["h5e5"] },
   [`10000 ${AFTER_KNIGHT}`]: { cp: -2400, mate: null, pv: ["b8c6"] },
 };
-const PACKED = "1QHAAAAAAfS*FACO8-tBS*CAEfSnk*IACGVAB*";
+const PACKED = "15bQHAAAAAAfS*FACO8-tBS*CAEfSnk*IACGVAB";
 
 function remember(engine, known = {}) {
   const answers = { ...known };
@@ -97,22 +97,35 @@ test.each([
 
 test("carries every size of search that the analysis makes", () => {
   const asked = Object.values(NODES).map((nodes) => `${nodes} ${LAST}`);
-  const answers = Object.fromEntries(asked.map((question) => [question, { cp: 20, mate: null, pv: [] }]));
+  const answers = Object.fromEntries(asked.map((question) => [question, { cp: 20, mate: null, pv: ["h5e5"] }]));
 
-  expect(unpackAnswers(PLAYED, packAnswers(PLAYED, answers))).toEqual(answers);
+  expect(Object.keys(unpackAnswers(PLAYED, packAnswers(PLAYED, answers)))).toEqual(Object.keys(answers));
+});
+
+const seal = (packed) => `1${checksumOf(packed)}${packed}`;
+const PARTS = PACKED.slice(3);
+
+test("notices every letter that was lost or changed on the way", () => {
+  for (let i = 0; i < PACKED.length; i++) {
+    expect(unpackAnswers(PLAYED, PACKED.slice(0, i))).toBeNull();
+    expect(
+      unpackAnswers(PLAYED, PACKED.slice(0, i) + (PACKED[i] === "B" ? "C" : "B") + PACKED.slice(i + 1)),
+    ).toBeNull();
+  }
 });
 
 test.each([
   ["nothing", null],
   ["a newer format", PACKED.replace("1", "2")],
-  ["one that was cut off", PACKED.slice(0, -3)],
-  ["one of another game", PACKED.replace("AAAAAA", "AAAA")],
-  ["a move that can't be played", PACKED.replace("8-tBS", "8-tBA")],
-  ["a position that isn't there", PACKED.replace("*CAE", "*CzE")],
-  ["a score that can't be", PACKED.replace("GVAB", "GV__")],
-  ["half a move", PACKED.replace("8-tBS", "8-tB")],
-  ["a move without its score", PACKED.replace("GVAB", "GV")],
-  ["a search that isn't known", PACKED.replace("*CAE", "*_AE")],
+  ["answers for another game", seal(PARTS.replace("AAAAAA", "AAAA"))],
+  ["a move that can't be played", seal(PARTS.replace("8-tBS", "8-tBA"))],
+  ["a position that isn't there", seal(PARTS.replace("*CAE", "*CzE"))],
+  ["a score that can't be", seal(PARTS.replace("GVAB", "GV__"))],
+  ["half a move", seal(PARTS.replace("8-tBS", "8-tB"))],
+  ["a move without its score", seal(PARTS.replace("GVAB", "GV"))],
+  ["a search that isn't known", seal(PARTS.replace("*CAE", "*_AE"))],
+  ["a score without a line", seal(PARTS.replace("8-tBS", ""))],
+  ["a checkmate that isn't one", seal(PARTS.replace("CAEfSnk", "CAEfSnj"))],
 ])("asks the engine again instead of trusting %s", (_, packed) => {
   expect(unpackAnswers(PLAYED, packed)).toBeNull();
 });

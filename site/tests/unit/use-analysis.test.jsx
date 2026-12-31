@@ -301,6 +301,17 @@ describe("the answers in a card's link", () => {
     expect(latest()).toEqual({ ...HALF_READ, read: 6 });
   });
 
+  test("fill in for those that an earlier visit didn't get to, and never replace them", async () => {
+    readAnswers.mockResolvedValueOnce({ "10 other fen": { cp: 70 }, "10 fen": { cp: 30 } });
+    await start({ cardAnswers: { ...ANSWERS, "20 fen": { cp: 25 } } });
+
+    expect(analyseGame.mock.lastCall[1].answers).toEqual({
+      "10 fen": { cp: 30 },
+      "10 other fen": { cp: 70 },
+      "20 fen": { cp: 25 },
+    });
+  });
+
   test("don't stop the visit from being counted", async () => {
     await start(FROM_CARD);
     act(() => analysis.showStory());

@@ -20,7 +20,7 @@ Explains a finished game, for the website and for the extension's card. `README.
 - `src/board.js` must not import chess.js. The extension's script on every page of both sites uses `board.js`, and only reading a finished game needs chess.js.
 - Merging deploys the website with the new code at once, while installed extensions keep the old copy for days. So the website has to keep reading every link that an older card can make: the game (`handoff.js`), and the `card`, `from`, `move`, `answers`, `version`, `why` and `board` that the extension adds after it. When the format changes, leave `tests/support/released-links.js` as it is, because it holds a link that installed extensions still make.
 - `answers.js` writes only what the website can't work out from the moves: two characters for a score, two for a move of a line, and which position it's about. General compression made it about twice as long. The first character is the format. Raise it when the format changes, and keep reading the old one, unless its answers shouldn't be used any more, such as after a better engine: then stop reading it, and the website reads those games itself. A size of search that isn't in its `SEARCHES` is left out of the link, so add new `NODES` there, at the end.
-- Anything wrong with the answers in a link means that none of them is used. Half of them could tell another story than the card did.
+- Anything wrong with the answers in a link means that none of them is used: a letter that was lost or changed doesn't fit the checksum, and a made-up answer has to be one that an engine could give. Without that last part, a link could break a game's page for good, because the page keeps what it got.
 
 ## Adding a reason to a finished game
 
