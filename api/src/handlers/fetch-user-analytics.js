@@ -11,6 +11,8 @@ const GAME_TYPES = {
   chesscom: ["bullet", "blitz", "rapid", "daily"],
 };
 const COLOURS = ["white", "black"];
+const REUSABLE_FOR_SECONDS = 30;
+const REUSABLE_BY_THE_BROWSER = { "Cache-Control": `private, max-age=${REUSABLE_FOR_SECONDS}` };
 
 export const fetchUserAnalytics = withResponseLog(async function fetchUserAnalytics(event) {
   const params = event.queryStringParameters ?? {};
@@ -55,7 +57,7 @@ function recordAnswer({ queryStringParameters }, answer) {
 async function analyticsResponse(fetchAnalytics) {
   const analytics = await withDeadline(fetchAnalytics);
   console.log(`Opponent rating: ${ratingBand(analytics.performance)}`);
-  return response(200, analytics);
+  return response(200, analytics, REUSABLE_BY_THE_BROWSER);
 }
 
 function upstreamErrorResponse(err) {
