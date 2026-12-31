@@ -14,11 +14,7 @@ export function GamesOutline({ mayBeMissing }) {
       <p className="visually-hidden" role="status">
         {t("readingGames")}
       </p>
-      <PatternsOutline>
-        <span className="blank patterns__blank-button" aria-hidden="true">
-          <span className="blank-text">{t("practice")}</span>
-        </span>
-      </PatternsOutline>
+      <PatternsOutline />
       <div className="games__filters sweep" aria-hidden="true">
         <div className="choices">
           {RESULTS.map((width) => (

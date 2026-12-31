@@ -38,11 +38,6 @@
   pointer-events: none;
 }
 
-.patterns__blank-button {
-  padding: 11px 20px;
-  font-weight: 600;
-}
-
 .pattern__blank-count {
   width: 72px;
   height: 24px;

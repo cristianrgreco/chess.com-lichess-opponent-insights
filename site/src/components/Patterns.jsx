@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { BlankPracticeLink } from "@/components/PracticeLink.jsx";
 import { useSeen } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
 import "./Patterns.css";
@@ -59,13 +60,10 @@ function BlankCards() {
 }
 
 export function PatternsOutline() {
-  const { t } = useText();
   return (
     <section className="patterns">
       <Heading count={<BlankCount />}>
-        <span className="blank patterns__blank-button" aria-hidden="true">
-          <span className="blank-text">{t("practice")}</span>
-        </span>
+        <BlankPracticeLink />
       </Heading>
       <BlankCards />
     </section>

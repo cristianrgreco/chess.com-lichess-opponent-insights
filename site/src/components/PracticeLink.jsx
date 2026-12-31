@@ -2,15 +2,26 @@ import { Link } from "@/components/Link.jsx";
 import { leaveFinishedSet } from "@/hooks/usePracticeSession.js";
 import { useText } from "@/hooks/useText.js";
 
-export function PracticeLink({ pattern = null, isMain = false, isHidden = false }) {
+const nameOf = (pattern) => (pattern ? "practiceThese" : "practice");
+
+export function PracticeLink({ pattern = null, isMain = false }) {
   const { t } = useText();
   return (
     <Link
-      className={`button ${isMain ? "button--main" : ""} ${isHidden ? "button--hidden" : ""}`}
+      className={`button ${isMain ? "button--main" : ""}`}
       href={pattern ? `/practice?pattern=${pattern}` : "/practice"}
       onClick={leaveFinishedSet}
     >
-      {t(pattern ? "practiceThese" : "practice")}
+      {t(nameOf(pattern))}
     </Link>
+  );
+}
+
+export function BlankPracticeLink({ pattern = null, isHidden = false }) {
+  const { t } = useText();
+  return (
+    <span className={`button button--blank ${isHidden ? "button--hidden" : ""}`} aria-hidden="true">
+      <span className="blank-text">{t(nameOf(pattern))}</span>
+    </span>
   );
 }

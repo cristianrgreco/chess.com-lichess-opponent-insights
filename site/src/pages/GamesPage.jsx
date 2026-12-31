@@ -7,7 +7,7 @@ import { Hint } from "@/components/Hint.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PassingButton } from "@/components/PassingButton.jsx";
 import { Patterns } from "@/components/Patterns.jsx";
-import { PracticeLink } from "@/components/PracticeLink.jsx";
+import { BlankPracticeLink, PracticeLink } from "@/components/PracticeLink.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, changesOf, choicesOf, FILTERS, readChosen, readPattern } from "@/library/filters.js";
@@ -99,11 +99,12 @@ function GameList({ library }) {
   const puzzles = useMemo(() => findPuzzles(games, storyOf, pattern), [games, storyOf, pattern]);
   const due = countDue(puzzles, readPractised());
   const practisable = games.filter((game) => game.result !== "won" && isReadable(game));
-  const canPractise = puzzles.length > 0 || (engineProblem !== "engine" && practisable.some((game) => !storyOf(game)));
-  const [couldPractise] = useState(canPractise);
-  const practiceLink = (canPractise || couldPractise) && (
-    <PracticeLink pattern={mistakes.length > 0 ? chosen.pattern : null} isMain isHidden={!canPractise} />
-  );
+  const isLooking = engineProblem !== "engine" && practisable.some((game) => !storyOf(game));
+  const canPractise = puzzles.length > 0;
+  const [hasPlace] = useState(canPractise || isLooking);
+  const practised = mistakes.length > 0 ? chosen.pattern : null;
+  const blankLink = (isLooking || hasPlace) && <BlankPracticeLink pattern={practised} isHidden={!isLooking} />;
+  const practiceLink = canPractise ? <PracticeLink pattern={practised} isMain /> : blankLink;
   const names = {
     site: siteName,
     result: (result) => t(`filter_${result}`),
