@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { otherSide } from "@insights/board.js";
 import { createGame } from "@insights/game.js";
 import { contrastOf, luminanceOf } from "@/board/colours.js";
@@ -24,6 +24,10 @@ vi.mock("@/hooks/useSeen.js", () => ({ useSeen: () => undefined }));
 
 const SIDES = ["white", "black"];
 const RECORDED = { white: "chesscom-031", black: "chesscom-014" };
+const TRIED = {
+  white: { squares: ["a4", "c2"], move: "14.Qxc2" },
+  black: { squares: ["h6", "g7"], move: "15…\u2060Bg7" },
+};
 const WHITE_IS_BEHIND = 27;
 const LIBRARY = {
   players: [["chesscom", "somebody"]],
@@ -143,6 +147,27 @@ describe.each(SIDES)("a game with %s", (side) => {
     expect(barColours()).toEqual(colours);
     expect(graphColours()).toEqual(colours);
     expect(timeColours()).toEqual(colours);
+    expect(ranks()).toEqual(side === "white" ? "87654321" : "12345678");
+  });
+
+  test("has its colours after a tried move, with chances that are the player's own", async () => {
+    const { game, analysis } = await listRecorded(side);
+    const isLost = (fen) => fen.split(" ")[1] === game.colour;
+    createBrowserEngine.mockReturnValue({
+      evaluate: async (fen) => ({ ...(await sayItIsLosing(fen)), cp: isLost(fen) ? -1000 : 1000 }),
+      stop: vi.fn(),
+    });
+    renderInEnglish(<GameView game={game} analysis={analysis} line={null} onTryAgain={vi.fn()} />);
+    const { squares, move } = TRIED[side];
+
+    for (const square of squares) {
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${square}\\b`) })));
+    }
+
+    expect(document.querySelector(".card h2")).toHaveTextContent(`What if ${move}?`);
+    expect(document.querySelector(".card")).toHaveTextContent("Their best answer is");
+    expect(barColours()).toEqual(colours);
+    expect(parseFloat(document.querySelector(".chance-bar > div").style.height)).toBeLessThan(10);
     expect(ranks()).toEqual(side === "white" ? "87654321" : "12345678");
   });
 

@@ -15,12 +15,14 @@ import {
 } from "@/game/puzzle.js";
 import { quizOf } from "@/game/quiz.js";
 import { objectionTo, showLine, showMain, showMoment } from "@/game/view.js";
+import { answerWhatIf, playFollowing, startWhatIf, withAnswer } from "@/game/what-if.js";
 import { describeCard, describePracticeCard, describePracticeLine } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
-import { analyseRecorded, readableGames } from "../../../insights/tests/support/recorded-analysis.js";
+import { analyseRecorded, readableGames, recordedEngine } from "../../../insights/tests/support/recorded-analysis.js";
 import { GAPS } from "./support/gaps.js";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
+const EVERY_FEW = 10;
 const SCORES_FOR_THEM = [-1000, 0, 1000];
 const GOOD = { isGood: true, chance: 90, reply: null };
 const texts = Object.keys(LANGUAGES).map(createText);
@@ -150,6 +152,45 @@ test("shows a line after every button of every key move, in every language", asy
 
   expect(problems).toEqual([]);
   expect(Array.from(pressed).sort()).toEqual(["showBest", "showNext", "showReply", "showWhatIf"]);
+}, 60_000);
+
+test("answers a tried move at every key move, in every language", async () => {
+  const problems = [];
+  const kinds = new Set();
+
+  async function read({ game, analysis }, position, move, engine) {
+    const asked = startWhatIf(game, { mode: "game", selected: null, position }, move);
+    const answered = withAnswer(asked, move, await answerWhatIf(engine, game, asked, move));
+    const failed = withAnswer(asked, move, { status: "failed", problem: "download" });
+    const cards = [asked, failed, answered, playFollowing(answered, true)].map((view) =>
+      texts.map((text) => describeCard(text, game, analysis, { view, moment: null })),
+    );
+    const gaps = cards
+      .flat()
+      .flatMap(wordsOn)
+      .filter((words) => typeof words !== "string" || GAPS.test(words));
+    if (gaps.length > 0) problems.push([game.id, position, move.san, ...gaps]);
+    kinds.add(answered.answers.get(move).moment.reason.kind);
+  }
+
+  for (const { game, analysis } of analysed) {
+    for (const { ply } of analysis.moments) {
+      const moves = legalMoves(game.positions[ply]);
+      const some = moves.filter((_, i) => i % EVERY_FEW === ply % EVERY_FEW);
+      const real = moves.find(({ uci }) => uci === game.moves[ply].uci);
+      if (real) await read({ game, analysis }, ply, real, recordedEngine(game));
+      for (const [i, move] of some.entries()) {
+        const cp = SCORES_FOR_THEM[i % SCORES_FOR_THEM.length];
+        const engine = { evaluate: async (fen) => ({ ...(await sayItIsLosing(fen)), cp }) };
+        await read({ game, analysis }, ply, move, engine).catch(({ message }) =>
+          problems.push([game.id, ply, move.san, message]),
+        );
+      }
+    }
+  }
+
+  expect(problems).toEqual([]);
+  expect(kinds.size).toBeGreaterThan(15);
 }, 60_000);
 
 test("plays the better move from where the player is, after a good one at any step of any puzzle", () => {

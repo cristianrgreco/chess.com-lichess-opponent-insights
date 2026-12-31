@@ -1,4 +1,4 @@
-const DOUBLE_TAP_MS = 500;
+export const DOUBLE_TAP_MS = 500;
 const SAME_PLACE_PX = 40;
 
 let isTouch = false;

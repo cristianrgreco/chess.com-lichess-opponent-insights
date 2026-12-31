@@ -48,9 +48,8 @@ import { describeAdvice, describeHeadline, moveName, nameMove } from "@/text/des
 import { describeCard, describeOnward, describePrompt } from "@/text/describe-card.js";
 
 function nameBoard({ t }, game, view, position) {
-  if (view.mode === "whatIf") {
-    return t("afterMove", { move: nameMove(view.base.ply + view.step - 1, pathOf(view)[view.step - 1].san) });
-  }
+  const last = pathOf(view)[view.step - 1];
+  if (last) return t("afterMove", { move: nameMove(position + view.step - 1, last.san) });
   return position === 0 ? t("start") : t("afterMove", { move: moveName(game, position - 1) });
 }
 

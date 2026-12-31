@@ -1,4 +1,5 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { DOUBLE_TAP_MS } from "@/double-press.js";
 import { engineProblemOf } from "@/engine/download.js";
 import {
   answerWhatIf,
@@ -20,6 +21,7 @@ const STEP_MS = 1000;
 export function useWhatIf({ engine, game, view, setView, onTry }) {
   const isPlaying = view.mode === "whatIf" && !view.isWalked && view.step < pathOf(view).length;
   const { tried, step } = view;
+  const lastPlayed = useRef(null);
 
   useEffect(() => {
     if (!isPlaying) return undefined;
@@ -42,8 +44,13 @@ export function useWhatIf({ engine, game, view, setView, onTry }) {
     }
   }
 
+  const wasJustPlayedTo = (square) =>
+    lastPlayed.current?.square === square && Date.now() - lastPlayed.current.at < DOUBLE_TAP_MS;
+
   function pick(square) {
+    if (wasJustPlayedTo(square)) return null;
     const move = findMove(game, view, square);
+    lastPlayed.current = move ? { square, at: Date.now() } : null;
     if (move) {
       countUse("tryAnyMove");
       onTry();
