@@ -11,7 +11,7 @@ import { BlankPracticeLink, PracticeLink } from "@/components/PracticeLink.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, changesOf, choicesOf, FILTERS, readChosen, readPattern } from "@/library/filters.js";
-import { countDue, findPuzzles } from "@/library/practice.js";
+import { countDue, findPuzzles, hasPuzzles } from "@/library/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
 import { loadOlder, retry } from "@/library/library.js";
 import { isReadable } from "@/library/lists.js";
@@ -102,7 +102,7 @@ function GameList({ library }) {
   const isBroken = engineProblem === "engine";
   const isLooking = !isBroken && practisable.some((game) => !storyOf(game));
   const canPractise = puzzles.length > 0;
-  const [hasPlace] = useState(canPractise || isLooking);
+  const [hasPlace] = useState(hasPuzzles(games, storyOf) || isLooking);
   const practised = mistakes.length > 0 ? chosen.pattern : null;
   const blankLink = (isLooking || hasPlace) && <BlankPracticeLink pattern={practised} isHidden={!isLooking} />;
   const hasMistakes = isWaiting || mistakes.length > 0 || canPractise || isLooking;

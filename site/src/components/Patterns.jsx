@@ -19,7 +19,7 @@ function BlankCount() {
 function BlankCards() {
   const { t } = useText();
   return (
-    <ul className="patterns__blank-cards" aria-hidden="true">
+    <ul className="patterns__blank-cards" aria-hidden="true" tabIndex={-1}>
       {Array.from({ length: MOST_SHOWN }, (_, i) => (
         <li key={i} className="pattern">
           <b>
@@ -46,15 +46,13 @@ export function Patterns({ isWaiting, isEmpty, patterns, lost, chosen, due, onCh
   const { t, tCount } = useText();
   return (
     <section className={`patterns ${isEmpty ? "patterns--empty" : ""}`}>
-      <div className="patterns__heading">
+      <div className={`patterns__heading ${due > 0 ? "patterns__heading--due" : ""}`}>
         <h2>
           <span>{t("patterns")}</span> {isWaiting && <BlankCount />}
           {!isWaiting && lost > 0 && <small>{tCount("patternsFrom", lost)}</small>}
         </h2>
-        <span className="patterns__practice">
-          {due > 0 && <span>{tCount("practiceDue", due)}</span>}
-          {practiceLink}
-        </span>
+        {due > 0 && <span className="patterns__due">{tCount("practiceDue", due)}</span>}
+        {practiceLink}
       </div>
       {isWaiting && <BlankCards />}
       {patterns.length > 0 && <Cards patterns={patterns} lost={lost} chosen={chosen} onChoose={onChoose} />}

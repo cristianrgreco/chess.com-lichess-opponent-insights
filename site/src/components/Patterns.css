@@ -19,19 +19,25 @@
 
 .patterns__heading {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 20px;
+  gap: 14px;
   width: 100%;
 }
 
-.patterns__heading small {
-  display: inline-block;
+.patterns__heading h2 {
+  margin-right: auto;
+}
+
+.patterns__heading small,
+.patterns__due {
   color: var(--text);
   font-size: var(--font-size-detail);
   font-weight: 400;
   letter-spacing: 0;
+}
+
+.patterns__heading .button {
+  flex-shrink: 0;
 }
 
 .patterns__cards {
@@ -47,14 +53,6 @@
   width: 72px;
   height: 24px;
   border-radius: 14px;
-}
-
-.patterns__practice {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  font-size: var(--font-size-detail);
 }
 
 .patterns ul {
@@ -157,9 +155,13 @@
 .pattern__advice {
   grid-column: 1 / -1;
   color: var(--text);
-  min-height: 2lh;
+  min-height: 2.9em;
   font-size: var(--font-size-detail);
   text-wrap: pretty;
+}
+
+.patterns:lang(ru) ul {
+  grid-auto-columns: minmax(min(20rem, 100cqw), 24.25rem);
 }
 
 @container ((33rem <= width < 38.5rem) or (49rem <= width < 54.5rem)) {
@@ -168,27 +170,62 @@
   }
 }
 
-@container (width < 40rem) {
+@container (width < 48rem) {
   .patterns__heading {
-    flex-wrap: nowrap;
-    gap: 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 12px;
   }
 
   .patterns__heading small {
     display: block;
   }
+
+  .patterns__heading--due small {
+    display: none;
+  }
+
+  .patterns__due {
+    grid-row: 2;
+    align-self: start;
+    line-height: 1.2;
+  }
+
+  .patterns__heading--due h2 {
+    align-self: end;
+  }
+
+  .patterns__heading .button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
 }
 
 @container (width < 21rem) {
   .patterns__heading {
-    flex-direction: column;
-    align-items: flex-start;
+    grid-template-columns: auto;
+    justify-content: start;
+  }
+
+  .patterns__heading .button {
+    grid-column: 1;
+    grid-row: 3;
+    margin-top: 12px;
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   @container (width < 72rem) {
     .patterns ul {
+      padding-bottom: 8px;
+      overflow-x: scroll;
+      scrollbar-color: var(--mute) transparent;
+      scrollbar-width: thin;
+    }
+  }
+
+  @container (width < 82rem) {
+    .patterns:lang(ru) ul {
       padding-bottom: 8px;
       overflow-x: scroll;
       scrollbar-color: var(--mute) transparent;

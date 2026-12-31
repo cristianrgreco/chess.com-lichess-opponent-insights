@@ -7,6 +7,17 @@ import { everythingRead, LISTED, rememberPlayer, showChesscomGames } from "../..
 import { replayEngine } from "../../../site/tests/e2e/recorded-engine.js";
 import { buildVersion, commitOf, serveWebsite } from "../show-before-after/build-version.mjs";
 
+const FOUR_KINDS = [
+  "chesscom-031",
+  "chesscom-033",
+  "chesscom-014",
+  "chesscom-003",
+  "chesscom-022",
+  "chesscom-071",
+  "chesscom-030",
+  "chesscom-011",
+];
+const HAS_REPLAYED = "four kinds of mistakes, replayed before";
 const PLAYERS = {
   "only wins": ["chesscom-001", "chesscom-002", "chesscom-004"],
   "two lost games": ["chesscom-031", "chesscom-047"],
@@ -15,19 +26,15 @@ const PLAYERS = {
   "nothing to replay": ["chesscom-073", "chesscom-099", "chesscom-047"],
   "two kinds of mistakes": [...LISTED.slice(0, 5), "chesscom-061", "chesscom-000"],
   "three kinds of mistakes": [...LISTED, "chesscom-061", "chesscom-000", "chesscom-033"],
-  "four kinds of mistakes": [
-    "chesscom-031",
-    "chesscom-033",
-    "chesscom-014",
-    "chesscom-003",
-    "chesscom-022",
-    "chesscom-071",
-    "chesscom-030",
-    "chesscom-011",
-  ],
+  "four kinds of mistakes": FOUR_KINDS,
+  [HAS_REPLAYED]: FOUR_KINDS,
 };
 const WIDTHS = [320, 390, 600, 768, 960, 1024, 1150, 1280, 1520];
-const LANGUAGES = { en: "en-GB", ru: "ru-RU" };
+const LANGUAGES = {
+  en: { locale: "en-GB" },
+  ru: { locale: "ru-RU" },
+  "ru in a wide font": { locale: "ru-RU", font: "Verdana" },
+};
 const FIRST_PORT = 5230;
 const MOST_THAT_NOBODY_SEES = 2;
 const SETTLES_AFTER_MS = 600;
@@ -70,14 +77,16 @@ async function watchEveryone(address) {
 }
 
 async function watch(address, { player, language, width }) {
+  const { locale, font } = LANGUAGES[language];
   const context = await browser.newContext({
     baseURL: address,
-    locale: LANGUAGES[language],
+    locale,
     viewport: { width, height: 800 },
   });
   await replayEngine(context);
   const page = await context.newPage();
-  await page.addInitScript(logFirstRow);
+  await page.addInitScript(logFirstRow, font);
+  if (player === HAS_REPLAYED) await page.addInitScript(rememberReplays);
   await rememberPlayer(page);
   await showChesscomGames(page, PLAYERS[player]);
   const readTops = async () => {
@@ -93,9 +102,18 @@ async function watch(address, { player, language, width }) {
   return { opened, reloaded };
 }
 
-function logFirstRow() {
+function rememberReplays() {
+  const replays = {};
+  for (let id = 1; id <= 20; id++)
+    for (let ply = 0; ply < 200; ply++)
+      for (const side of ["white", "black"]) replays[`chesscom/${id}/${side}/${ply}`] = { day: 0, result: "shown" };
+  localStorage.setItem("practised", JSON.stringify(replays));
+}
+
+function logFirstRow(font) {
   window.tops = { outline: [], list: [] };
   const look = () => {
+    if (font) document.documentElement.style.fontFamily = font;
     const row = document.querySelector(".game-row");
     if (row) {
       const tops = row.matches("a") ? window.tops.list : window.tops.outline;
