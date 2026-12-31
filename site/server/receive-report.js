@@ -176,8 +176,11 @@ function readReport({ body, isBase64Encoded }) {
 
 export async function receiveReport(event) {
   const report = readReport(event);
-  const type = Object.hasOwn(REPORTS, report?.type ?? "") ? REPORTS[report.type] : null;
-  if (!type?.isValid(report)) return { statusCode: 400 };
-  type.record(report);
+  const type = Object.keys(REPORTS).find((name) => name === report?.type) ?? UNKNOWN;
+  if (!REPORTS[type]?.isValid(report)) {
+    log("refused", { type });
+    return { statusCode: 400 };
+  }
+  REPORTS[type].record(report);
   return { statusCode: 204 };
 }

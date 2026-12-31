@@ -31,6 +31,22 @@ test("takes the focus along from the question to the form and the answer, and ba
   expect(screen.getByRole("group", { name: "Was this useful?" })).toHaveFocus();
 });
 
+test("sends an answer once, however often it's pressed, and can send another after that", async () => {
+  vi.stubGlobal("crypto", webcrypto);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));
+  renderInEnglish(<Feedback game={recordedGame("chesscom-031")} ply={null} kind="lostEarly" sentence="Why" />);
+
+  press("Yes");
+  press("Yes");
+  await screen.findByRole("alert");
+  expect(fetch).toHaveBeenCalledTimes(1);
+
+  fetch.mockResolvedValue({ ok: true });
+  press("Yes");
+  await screen.findByText("Thanks, glad it helped.");
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
 test("sends what wasn't useful about an explanation, and says when it can't", async () => {
   const game = recordedGame("chesscom-031");
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false }));

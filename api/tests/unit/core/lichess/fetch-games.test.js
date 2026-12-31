@@ -118,6 +118,7 @@ describe("when Lichess sends the games slowly", () => {
     await expect(fetchGames("Bearer token", "DrNykterstein", "blitz", "white")).rejects.toMatchObject({
       name: "TimeoutError",
     });
+    expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/^Gave up with 39 games after \d+ ms$/));
   });
 });
 

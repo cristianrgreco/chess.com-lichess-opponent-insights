@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { focusOnArrival } from "@/focus.js";
 import { readVerdicts, saveVerdicts } from "@/storage/saved.js";
 import { useText } from "@/hooks/useText.js";
@@ -14,13 +14,17 @@ export function Feedback({ game, ply, kind, sentence }) {
   const [draft, setDraft] = useState(null);
   const [hasFailed, setHasFailed] = useState(false);
   const [hasAnswered, setHasAnswered] = useState(false);
+  const isSending = useRef(false);
   const arrival = hasAnswered ? focusOnArrival : null;
 
   async function save({ isUseful, reasons, note = "" }) {
+    if (isSending.current) return;
+    isSending.current = true;
     const move = game.moves[ply]?.san ?? null;
     const position = game.positions[move ? ply : game.positions.length - 1];
     const entry = { isUseful, reasons, note, kind, position, move, language: code, sentence };
     const isSent = await sendReport({ type: "feedback", ...entry });
+    isSending.current = false;
     setHasFailed(!isSent);
     if (!isSent) return;
     saveVerdicts({ ...readVerdicts(), [key]: entry });
