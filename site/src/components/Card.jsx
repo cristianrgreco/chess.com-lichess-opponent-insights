@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Arrow } from "@/components/Arrow.jsx";
 import { Mark } from "@/components/Board.jsx";
+import { Downloading } from "@/components/Downloading.jsx";
 import { MoveText } from "@/components/MoveText.jsx";
 import { isFromKeyboard, isSecondPress, notePointer } from "@/double-press.js";
 import { useText } from "@/hooks/useText.js";
@@ -13,6 +14,7 @@ export function Card({
   swing = "",
   isGood = false,
   verdict = null,
+  isWaiting = false,
   sentences,
   buttons,
   link = null,
@@ -58,6 +60,7 @@ export function Card({
         <p>
           <MoveText>{sentences.join(" ")}</MoveText>
         </p>
+        {isWaiting && <Downloading />}
       </div>
       {(buttons.length > 0 || link) && (
         <div className="buttons" onPointerDown={notePointer}>

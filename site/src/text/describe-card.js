@@ -63,7 +63,8 @@ function describeWhatIf(text, game, analysis, view) {
   const name = nameMove(ply, move.san);
   if (!answer) return { heading: t("afterMove", { move: name }), sentences: [], buttons: [] };
   const { status, moment, problem, following } = answer;
-  if (status === "checking") return { heading: t("thinking", { move: name }), sentences: [], buttons: [] };
+  if (status === "checking")
+    return { heading: t("thinking", { move: name }), isWaiting: true, sentences: [], buttons: [] };
   if (status === "failed") return describeFailure(text, { action: "askAgain", problem });
   const isLast = move === view.tried.at(-1);
   const canPlay = isLast && !view.isPlayed && following.length > 0;
@@ -278,7 +279,8 @@ function describeQuiz(text, game, analysis, view) {
     };
   }
   const { move, status, problem } = attempt;
-  if (status === "checking") return { heading: t("thinking", { move: move.san }), sentences: [], buttons: [] };
+  if (status === "checking")
+    return { heading: t("thinking", { move: move.san }), isWaiting: true, sentences: [], buttons: [] };
   if (status === "failed") return describeFailure(text, { action: "checkAgain", problem });
   if (attempt.isOnLine && !isPlayedOut(view)) {
     return {

@@ -66,7 +66,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const [learned, setLearned] = useState(() => new Set(readLearned(game)));
   const { moments, chances } = analysis;
   const view = isStillThere(chosenView, moments) ? chosenView : openingView(game, analysis, { isFromCard, focus });
-  const { ask, forget, failure } = useAsking(chosenView);
+  const { ask, forget, isAsking, failure } = useAsking(chosenView);
   const { boardArea, card: cardArea, showBoard, showBoardOrCard, showBoardAndAnswer } = useShowBoard();
   const next = useNextGame(game);
 
@@ -254,6 +254,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
             <div className="game__card" ref={cardArea}>
               <Card
                 {...card}
+                isWaiting={card.isWaiting || isAsking}
                 isAboutChances={["game", "whatIf"].includes(view.mode) && !isPlain(analysis)}
                 actions={actions}
                 onPress={forget}

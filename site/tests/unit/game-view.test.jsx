@@ -5,7 +5,7 @@ import { toUci } from "@insights/board.js";
 import { formatClock } from "@insights/clocks.js";
 import { createGame } from "@insights/game.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
-import { DownloadError } from "@/engine/download.js";
+import { download, DownloadError } from "@/engine/download.js";
 import { GameView } from "@/pages/game/GameView.jsx";
 import { prefersStillness } from "@/motion.js";
 import { countUse } from "@/usage/usage.js";
@@ -266,6 +266,25 @@ describe("when Stockfish can't be downloaded for the move that the player asks a
 
     expect(heading()).toHaveTextContent(expected);
     vi.useRealTimers();
+  });
+
+  test.each([
+    ["a tried move", "chesscom-031", ["Try it yourself", /^a4\b/, /^c2\b/]],
+    ["a better move", "chesscom-047", ["Show a better move"]],
+  ])("says that Stockfish is downloading while %s waits for it, and not after that", async (_, id, steps) => {
+    const answer = Promise.withResolvers();
+    await open(id, { evaluate: vi.fn(async (fen) => (await answer.promise)(fen)) });
+    const waiting = () => document.querySelector(".card__text .card__download");
+    act(() => download.set({ share: 0.5, isReady: false }));
+    expect(waiting()).toBeNull();
+
+    for (const name of steps) await press(name);
+    expect(waiting()).toHaveTextContent(/^Downloading Stockfish[\d.]+ MB$/);
+
+    act(() => download.set({ share: null, isReady: true }));
+    expect(waiting()).toBeNull();
+    await act(async () => answer.resolve(sayItIsLosing));
+    expect(waiting()).toBeNull();
   });
 
   test("goes back to the game when the player prefers that", async () => {

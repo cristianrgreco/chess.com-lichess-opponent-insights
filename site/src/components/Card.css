@@ -17,6 +17,15 @@
   font-size: var(--font-size-lead);
 }
 
+.card__download {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  font-size: var(--font-size-detail);
+  font-variant-numeric: tabular-nums;
+}
+
 .card__heading {
   display: flex;
   flex-wrap: wrap;
