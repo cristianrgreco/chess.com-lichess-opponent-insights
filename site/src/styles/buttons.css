@@ -60,7 +60,7 @@
   cursor: not-allowed;
 }
 
-.button.button--main:disabled {
+.button.button--main:is(:disabled, [aria-disabled="true"]) {
   background: var(--good-disabled);
   color: var(--text);
 }

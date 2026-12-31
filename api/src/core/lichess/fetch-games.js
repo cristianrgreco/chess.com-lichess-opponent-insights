@@ -46,6 +46,9 @@ export async function fetchGames(authorisation, username, gameType, colour) {
     }
   } catch (err) {
     if (games.length < ENOUGH_GAMES) {
+      if (err.name === "TimeoutError") {
+        console.log(`Gave up with ${games.length} games after ${Date.now() - started} ms`);
+      }
       throw err;
     }
     isCut = true;

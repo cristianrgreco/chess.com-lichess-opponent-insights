@@ -1,5 +1,5 @@
 import { createHash, webcrypto } from "node:crypto";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { Feedback } from "@/components/Feedback.jsx";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
@@ -29,6 +29,50 @@ test("takes the focus along from the question to the form and the answer, and ba
 
   press("Change");
   expect(screen.getByRole("group", { name: "Was this useful?" })).toHaveFocus();
+});
+
+describe("while an answer is on its way", () => {
+  let arrive;
+  const sent = () => fetch.mock.calls.map(([, { body }]) => JSON.parse(body));
+  const note = () => screen.getByRole("textbox");
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal("crypto", webcrypto);
+    const answer = new Promise((resolve) => (arrive = (ok) => act(async () => resolve({ ok }))));
+    vi.stubGlobal("fetch", vi.fn().mockReturnValueOnce(answer).mockResolvedValue({ ok: true }));
+    renderInEnglish(<Feedback game={recordedGame("chesscom-031")} ply={null} kind="lostEarly" sentence="Why" />);
+  });
+
+  test("takes no other answer, and shows that one", async () => {
+    screen.getByRole("button", { name: "Yes" }).focus();
+    press("Yes");
+    press("Yes");
+    press("No");
+    expect(screen.getByRole("button", { name: "Yes" })).toHaveFocus();
+
+    await arrive(true);
+    expect(await screen.findByRole("status")).toHaveTextContent("Thanks, glad it helped.");
+    expect(sent().map(({ isUseful }) => isUseful)).toEqual([true]);
+  });
+
+  test("keeps the form as it was sent, and lets the player try again when it fails", async () => {
+    press("No");
+    fireEvent.change(note(), { target: { value: "Which bishop?" } });
+    press("Send");
+    press("Send");
+    press("Cancel");
+    fireEvent.click(screen.getByLabelText("Hard to follow"));
+    expect(note()).toHaveAttribute("readonly");
+    expect(screen.getByLabelText("Hard to follow")).not.toBeChecked();
+
+    await arrive(false);
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(note()).not.toHaveAttribute("readonly");
+    press("Send");
+    expect(await screen.findByRole("status")).toHaveTextContent("Thanks. This helps us improve it.");
+    expect(sent().map(({ note }) => note)).toEqual(["Which bishop?", "Which bishop?"]);
+  });
 });
 
 test("sends what wasn't useful about an explanation, and says when it can't", async () => {
