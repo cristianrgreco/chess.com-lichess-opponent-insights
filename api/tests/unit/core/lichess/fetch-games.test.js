@@ -108,6 +108,7 @@ describe("when Lichess sends the games slowly", () => {
       await expect(fetching).resolves.toHaveLength(count);
     } else {
       await expect(fetching).rejects.toThrow("terminated");
+      expect(console.log).not.toHaveBeenCalledWith(expect.stringContaining("Gave up"));
     }
   });
 

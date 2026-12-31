@@ -1,6 +1,6 @@
 import { ENOUGH_GAMES, NUMBER_OF_GAMES } from "../analytics.js";
 import { parseNdjson } from "../ndjson.js";
-import { fetchFromUpstream, isTimeout, timeouts } from "../upstream.js";
+import { fetchFromUpstream, timeouts } from "../upstream.js";
 import { authorisationHeaders, LICHESS_API, PLATFORM } from "./utils.js";
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -46,7 +46,7 @@ export async function fetchGames(authorisation, username, gameType, colour) {
     }
   } catch (err) {
     if (games.length < ENOUGH_GAMES) {
-      if (isTimeout(err)) {
+      if (err.name === "TimeoutError") {
         console.log(`Gave up with ${games.length} games after ${Date.now() - started} ms`);
       }
       throw err;

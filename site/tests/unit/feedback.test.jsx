@@ -1,5 +1,5 @@
 import { createHash, webcrypto } from "node:crypto";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { Feedback } from "@/components/Feedback.jsx";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
@@ -45,6 +45,46 @@ test("sends an answer once, however often it's pressed, and can send another aft
   press("Yes");
   await screen.findByText("Thanks, glad it helped.");
   expect(fetch).toHaveBeenCalledTimes(2);
+});
+
+describe("while an answer is on its way", () => {
+  const NOTE = { target: { value: "Which bishop?" } };
+  const answers = [];
+  const sent = () => fetch.mock.calls.map(([, { body }]) => JSON.parse(body)).map(({ isUseful }) => isUseful);
+  const arrive = () => act(async () => answers.forEach((resolve) => resolve({ ok: true })));
+
+  beforeEach(() => {
+    localStorage.clear();
+    answers.length = 0;
+    vi.stubGlobal("crypto", webcrypto);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise((resolve) => answers.push(resolve))),
+    );
+    renderInEnglish(<Feedback game={recordedGame("chesscom-031")} ply={null} kind="lostEarly" sentence="Why" />);
+  });
+
+  test("a change to No is sent too, and is the one that's kept", async () => {
+    press("Yes");
+    await waitFor(() => expect(sent()).toEqual([true]));
+    press("No");
+    fireEvent.change(screen.getByRole("textbox"), NOTE);
+    press("Send");
+    await waitFor(() => expect(sent()).toEqual([true, false]));
+
+    await arrive();
+    expect(screen.getByRole("status")).toHaveTextContent("Thanks. This helps us improve it.");
+  });
+
+  test("a note that's being written stays when it arrives", async () => {
+    press("Yes");
+    await waitFor(() => expect(sent()).toEqual([true]));
+    press("No");
+    fireEvent.change(screen.getByRole("textbox"), NOTE);
+
+    await arrive();
+    expect(screen.getByRole("textbox")).toHaveValue("Which bishop?");
+  });
 });
 
 test("sends what wasn't useful about an explanation, and says when it can't", async () => {

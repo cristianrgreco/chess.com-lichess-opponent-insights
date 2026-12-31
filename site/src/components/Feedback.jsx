@@ -14,17 +14,19 @@ export function Feedback({ game, ply, kind, sentence }) {
   const [draft, setDraft] = useState(null);
   const [hasFailed, setHasFailed] = useState(false);
   const [hasAnswered, setHasAnswered] = useState(false);
-  const isSending = useRef(false);
+  const sending = useRef(null);
   const arrival = hasAnswered ? focusOnArrival : null;
 
   async function save({ isUseful, reasons, note = "" }) {
-    if (isSending.current) return;
-    isSending.current = true;
     const move = game.moves[ply]?.san ?? null;
     const position = game.positions[move ? ply : game.positions.length - 1];
     const entry = { isUseful, reasons, note, kind, position, move, language: code, sentence };
+    const answered = JSON.stringify(entry);
+    if (sending.current === answered) return;
+    sending.current = answered;
     const isSent = await sendReport({ type: "feedback", ...entry });
-    isSending.current = false;
+    if (sending.current !== answered) return;
+    sending.current = null;
     setHasFailed(!isSent);
     if (!isSent) return;
     saveVerdicts({ ...readVerdicts(), [key]: entry });
@@ -32,6 +34,7 @@ export function Feedback({ game, ply, kind, sentence }) {
   }
 
   function answer(next, nextDraft = null) {
+    sending.current = null;
     setSaved(next);
     setDraft(nextDraft);
     setHasFailed(false);
