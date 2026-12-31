@@ -14,13 +14,16 @@ export function Feedback({ game, ply, kind, sentence }) {
   const [draft, setDraft] = useState(null);
   const [hasFailed, setHasFailed] = useState(false);
   const [hasAnswered, setHasAnswered] = useState(false);
+  const [isSending, setIsSending] = useState(false);
   const arrival = hasAnswered ? focusOnArrival : null;
 
   async function save({ isUseful, reasons, note = "" }) {
     const move = game.moves[ply]?.san ?? null;
     const position = game.positions[move ? ply : game.positions.length - 1];
     const entry = { isUseful, reasons, note, kind, position, move, language: code, sentence };
+    setIsSending(true);
     const isSent = await sendReport({ type: "feedback", ...entry });
+    setIsSending(false);
     setHasFailed(!isSent);
     if (!isSent) return;
     saveVerdicts({ ...readVerdicts(), [key]: entry });
@@ -33,6 +36,8 @@ export function Feedback({ game, ply, kind, sentence }) {
     setHasFailed(false);
     setHasAnswered(true);
   }
+
+  const unlessSending = (act) => () => !isSending && act();
 
   const toggle = (reason) =>
     setDraft({
@@ -57,10 +62,20 @@ export function Feedback({ game, ply, kind, sentence }) {
     return (
       <div key="question" className="feedback" role="group" aria-label={t("feedbackQuestion")} ref={arrival}>
         <span>{t("feedbackQuestion")}</span>
-        <button type="button" className="button button--small" onClick={() => save({ isUseful: true, reasons: [] })}>
+        <button
+          type="button"
+          className="button button--small"
+          aria-disabled={isSending}
+          onClick={unlessSending(() => save({ isUseful: true, reasons: [] }))}
+        >
           {t("feedbackYes")}
         </button>
-        <button type="button" className="button button--small" onClick={() => answer(saved, { reasons: [], note: "" })}>
+        <button
+          type="button"
+          className="button button--small"
+          aria-disabled={isSending}
+          onClick={unlessSending(() => answer(saved, { reasons: [], note: "" }))}
+        >
           {t("feedbackNo")}
         </button>
         {hasFailed && <span role="alert">{t("feedbackFailed")}</span>}
@@ -75,7 +90,7 @@ export function Feedback({ game, ply, kind, sentence }) {
       ref={arrival}
       onSubmit={(event) => {
         event.preventDefault();
-        save({ isUseful: false, reasons: draft.reasons, note: draft.note.trim() });
+        if (!isSending) save({ isUseful: false, reasons: draft.reasons, note: draft.note.trim() });
       }}
     >
       <fieldset>
@@ -83,7 +98,12 @@ export function Feedback({ game, ply, kind, sentence }) {
         <div className="feedback__reasons">
           {REASONS.map((reason) => (
             <label key={reason} className="feedback__reason">
-              <input type="checkbox" checked={draft.reasons.includes(reason)} onChange={() => toggle(reason)} />
+              <input
+                type="checkbox"
+                checked={draft.reasons.includes(reason)}
+                aria-disabled={isSending}
+                onChange={unlessSending(() => toggle(reason))}
+              />
               {t(`feedbackReason_${reason}`)}
             </label>
           ))}
@@ -97,18 +117,25 @@ export function Feedback({ game, ply, kind, sentence }) {
         rows={2}
         maxLength={LONGEST_NOTE}
         value={draft.note}
+        readOnly={isSending}
         onChange={(event) => setDraft({ ...draft, note: event.target.value })}
       />
       <p className="small">{t("feedbackPrivacy")}</p>
       {hasFailed && <p role="alert">{t("feedbackFailed")}</p>}
       <div className="feedback__actions">
         <small>{t("feedbackLength", { length: draft.note.length, longest: LONGEST_NOTE })}</small>
-        <button type="button" className="button button--back" onClick={() => answer(saved)}>
+        <button
+          type="button"
+          className="button button--back"
+          aria-disabled={isSending}
+          onClick={unlessSending(() => answer(saved))}
+        >
           {t("cancel")}
         </button>
         <button
           type="submit"
           className="button button--main"
+          aria-disabled={isSending}
           disabled={draft.reasons.length === 0 && !draft.note.trim()}
         >
           {t("feedbackSend")}
