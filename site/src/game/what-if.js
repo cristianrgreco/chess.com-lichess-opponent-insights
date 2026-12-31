@@ -3,15 +3,25 @@ import { explainTry } from "@insights/analysis.js";
 import { toMove } from "@insights/board.js";
 import { isMine } from "@insights/game.js";
 import { replay, untilQuiet } from "./lines.js";
-import { arrowOf, isFair, missesSomething, toneOfMark } from "./moments.js";
+import { isFair, missesSomething, toneOfMark } from "./moments.js";
 import { isYourPiece, markMove, playableMoves } from "./puzzle.js";
 
 const FOLLOWING_MOVES = 4;
-const ABOUT_ANOTHER_MOVE = ["better", "shouldCastle", "wrongRecapture", "lostAdvantage", "gainsTime", "betterDefence"];
+const ABOUT_ANOTHER_MOVE = [
+  "better",
+  "shouldCastle",
+  "wrongRecapture",
+  "lostAdvantage",
+  "gainsTime",
+  "betterDefence",
+  "ignoredMateThreat",
+];
 const CHECKING = { status: "checking" };
 
 export const isAboutTheTry = (moment) =>
   !isFair(moment) && !missesSomething(moment) && !ABOUT_ANOTHER_MOVE.includes(moment.reason.kind);
+
+export const isEnginesChoice = (moment) => moment.isEnginesChoice && !isAboutTheTry(moment);
 
 export const canTry = ({ mode }) => ["game", "line", "whatIf"].includes(mode);
 
@@ -53,7 +63,7 @@ function findRetry(game, view, square) {
   const { uci } = pathOf(view)[stepOf(view) - 1] ?? game.moves[view.position - 1];
   const picked = square === uci.slice(2, 4) ? uci.slice(0, 2) : square;
   if (!isYourPiece(fenShown(game, before), picked)) return null;
-  return view.mode === "game" ? { ...before, picked, leftAt: view.position } : { ...before, picked };
+  return before.mode === "game" ? { ...before, picked, leftAt: view.position } : { ...before, picked };
 }
 
 export const canPick = (game, view, square) =>
@@ -136,14 +146,16 @@ export function describePicked(game, view) {
   return { picked, targets };
 }
 
+const toneOfTry = (moment) => (moment.mine && isEnginesChoice(moment) ? "good" : toneOfMark(moment));
+
 export function describeWhatIfBoard(game, view) {
   const { answer } = triedShown(view);
   const moment = view.step <= view.tried.length ? answer?.moment : null;
-  const arrow = moment && !view.picked && arrowOf(moment);
+  const reply = moment && !view.picked && !isFair(moment) && answer.following[0];
   return {
     fen: fenShown(game, view),
-    marks: markMove(pathOf(view)[view.step - 1].uci, moment ? toneOfMark(moment) : "on"),
-    arrows: arrow ? [arrow] : [],
+    marks: markMove(pathOf(view)[view.step - 1].uci, moment ? toneOfTry(moment) : "on"),
+    arrows: reply ? [{ uci: reply.uci, tone: moment.mine ? "bad" : "good" }] : [],
     momentPly: null,
     ...describePicked(game, view),
   };

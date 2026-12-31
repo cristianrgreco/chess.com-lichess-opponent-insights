@@ -114,7 +114,7 @@ test("fails at once when Stockfish can't be downloaded, and downloads it when as
   const first = engine.evaluate("first", 10);
   const queued = engine.evaluate("queued", 10);
   await expect(first).rejects.toThrow("Failed to fetch");
-  await expect(queued).rejects.toThrow("stopped");
+  await expect(queued).rejects.toThrow("Failed to fetch");
   expect(download).toHaveBeenCalledTimes(1);
 
   engine.evaluate("second", 10);

@@ -85,6 +85,7 @@ What the player sees of it (the user chose this on 27 December 2026):
 - The megabytes are of the unpacked file, and so is `WASM_BYTES`, because that's all the browser tells the page.
 - The first 0.3 seconds aren't mentioned (`SHOWN_AFTER_MS`), or it would flash on every visit that has the file already. The row stays empty until then, because no move is being read.
 - Only a page that waits for it mentions it (`needsStockfish`). An example doesn't, although the list may be downloading it at that moment. A kept story stays as it is while Stockfish downloads.
+- Everything that was waiting for a failed download gets that same `DownloadError` (`failure` in `browser-engine.js`), and not "stopped": a second move asked about in the meantime said that the browser was too old.
 - A failed download is a `DownloadError`, and offers "Try again" wherever the player waited for it: instead of a game, under the key moves so far, after a move that it should have judged, and after a button such as "What if" (`useAsking`). Anything else is `problem_engine`, "This browser may be too old", without a button. The list goes on by itself once another page has downloaded it.
 - Only `isReady` may render the list, and not each number, as with `sharesRead`. A screen reader hears that it's downloading, and not the numbers.
 
@@ -138,15 +139,18 @@ The user found this column cluttered (28 December 2026), so everything under the
 The board takes moves everywhere outside a puzzle, for both sides, and Stockfish answers each one ("What if?", agreed with the user on 31 December 2026). In a puzzle it only takes the player's answer.
 
 - **A finger has to tap a piece before it can drag it** (`canScroll` in `Board.jsx`). On a phone the board fills most of the screen, so a finger that scrolls the page nearly always starts on a piece, and it played moves. Until the tap, a touch only counts once it lifts from the same square, and the browser keeps the scrolling (`touch-action: pan-y`). The picked square then takes the whole gesture. A mouse drags at once, and so does a finger in a puzzle, where a move is what the player is there for.
-- **A piece of the side that has just moved takes that move back first** (`findRetry`). The page opens after the player's own mistake, and what they want to try is another move instead of it. "Back to the game" then goes to where the page was (`leftAt`), not one move before it.
+- **A piece of the side that has just moved takes that move back first** (`findRetry`). The page opens after the player's own mistake, and what they want to try is another move instead of it. "Back to the game" then goes to where the page was (`leftAt`), not one move before it, also after a second try with the same piece.
 - A second press on the square that a piece has just gone to does nothing for half a second (`useWhatIf`). By the rule above, a double click took the try back.
 - Each tried move keeps its own answer (`answers`), and one that arrives later goes to its move, wherever the player is by then. With one answer for the whole view, stepping back while it was being checked showed the wrong one.
-- A try is a question, not a mistake that was made, so three reasons have words of their own (`whatIf_…`). Reasons about another move, such as "there was something better", aren't told at all: the card names the best answer instead (`isAboutTheTry`).
+- A try is a question, not a mistake that was made, so two reasons have words of their own (`whatIf_…`). Reasons about another move, such as "there was something better", aren't told at all: the card names the best answer instead (`isAboutTheTry`). Neither is `ignoredMateThreat`: a mate that Stockfish finds after the move is `allowsMate`, so this one only comes up when it found none.
+- The arrow is always the answer that the card names, never a better move for the player: that one disagreed with the text, and gave away the puzzle of the same position.
+- When Stockfish would have played the same move, the card says that, not that it's the best one: a deeper search may prefer another, and "Show a better move" then shows it.
 - "What if? Try any move" stays under "Back to the game", hidden, so that the row keeps its height and the card below doesn't move. The board points to it with `aria-describedby`, but only while it shows, because a screen reader also reads a hidden description.
 - The board is named after the move that it shows, in a line and a try too. Take that name from `pathOf`, or it stays on the move before them.
 
 ## "Was this useful?"
 
+- It's only hidden while the player looks at something else, such as a move they try, so that a note they're writing is still there when they come back.
 - There's no note under the text box about what's sent. The user had it removed on 31 December 2026: the privacy page says it.
 - A note after "Yes" is a second report about the same answer, so it has `isAddedNote` and isn't counted. An answer after "Change" counts as a new one.
 
@@ -231,7 +235,7 @@ They also refuse `localStorage`, IndexedDB and `navigator.locks`, by throwing. S
   - A button needs its action as its `key`, or React keeps the pressed one, with the focus, for what's shown next: pressing Enter twice on "Back to 21.Nd2" also went back from there, and the try was gone.
 - To disable a button that has the focus, use `aria-disabled` and ignore the press, because `disabled` loses the focus too.
 - Every page calls `usePageTitle`. It sets the tab's title, and `OpenPage` in `App.jsx` says it aloud, because going to another page here loads nothing that a screen reader would notice.
-- On a board, the piece picked with the keyboard is marked, and has to stay visible under the ring of the square that has the focus.
+- On a board, the piece picked with the keyboard is marked, and has to stay visible under the ring of the square that has the focus. That ring is white and dark blue, because one colour can't stand out from both kinds of square on every board.
 - `Hint` explains something in a word or two that opens its text when it's pointed at, tapped or pressed. It closes with Escape, a press that ends elsewhere, or when the focus goes on. With the mouse, it opens and closes at once: a wait of 200 ms, and of 500 ms to close, felt like lag to the user (30 December 2026). That needs these to stay as they are:
   - **The text opens upwards.** Below the label, it covered the first game: a mouse that was only passing opened it, and its click was swallowed. On a phone, it was below the screen. It opens downwards only where there's no room above when it opens, near the top of the window, and with no games, where it would cover the title and the usernames.
   - **The text and its arrow follow the label, not its row** (`pointAt`): where the label wraps, as in Russian on phones, the arrow pointed at the day instead, and at 490 to 580px, between the widths that the tests had, it stood apart from its box. It's placed again on every render, but its side is chosen only once: chosen again, it jumped over the first game when the player had scrolled while games were read. The user asked for the arrow, and why it isn't on the left: there, it hid more of the filters, reached the heading's record below 1200px, and phones have no room (30 December 2026).

@@ -97,7 +97,7 @@ export function Feedback({ game, ply, kind, sentence }) {
     <form
       className="feedback feedback--details"
       aria-label={t("feedbackQuestion")}
-      ref={arrival}
+      ref={draft.isUseful ? null : arrival}
       onSubmit={(event) => {
         event.preventDefault();
         if (!isSending) save({ ...draft, note: draft.note.trim() });
@@ -126,6 +126,7 @@ export function Feedback({ game, ply, kind, sentence }) {
       </label>
       <textarea
         id={id}
+        ref={draft.isUseful ? arrival : null}
         rows={2}
         maxLength={LONGEST_NOTE}
         value={draft.note}

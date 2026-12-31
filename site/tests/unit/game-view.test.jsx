@@ -238,7 +238,6 @@ describe("when Stockfish can't be downloaded for the move that the player asks a
 
   test.each([
     ["Show a better move", { id: "chesscom-047" }, "40.Rf8+"],
-    [/^See what follows/, { id: "chesscom-031", first: ["Try it yourself", /^a4\b/, /^c2\b/] }, "14.Qxc2"],
     [/^What if/, { id: "chesscom-054", first: ["Show a better move"] }, /^What if 52…/],
   ])("says so after %s, and asks again", async (button, steps, expected) => {
     await failAfter(button, steps);

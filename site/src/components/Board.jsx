@@ -266,6 +266,7 @@ function PlayableSquares({ label, describedBy, squares, pieces, marks, picked, o
   const buttons = useRef({});
 
   function move(event, index) {
+    if (event.key === "Escape" && picked) onPick(picked);
     const step = STEPS[event.key];
     if (!step) return;
     event.preventDefault();
@@ -300,6 +301,7 @@ function PlayableSquares({ label, describedBy, squares, pieces, marks, picked, o
             .filter(Boolean)
             .join(" ")}
           aria-label={describe(square.name)}
+          aria-pressed={square.name === picked || undefined}
           tabIndex={square.name === active ? 0 : -1}
           onKeyDown={(event) => move(event, index)}
           onClick={(event) => {

@@ -10,6 +10,10 @@
   box-shadow: var(--edge);
 }
 
+.card--waiting {
+  min-height: 164px;
+}
+
 .card__text {
   display: flex;
   flex-direction: column;

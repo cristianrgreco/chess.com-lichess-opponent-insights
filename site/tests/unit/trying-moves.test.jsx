@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { DOUBLE_TAP_MS } from "@/double-press.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
 import { GameView } from "@/pages/game/GameView.jsx";
@@ -135,7 +136,8 @@ describe("when Stockfish can't be downloaded for the answer", () => {
 });
 
 describe("while the answer is on its way", () => {
-  const others = () => Array.from(document.querySelectorAll("button:not(.square)"));
+  const others = () =>
+    Array.from(document.querySelectorAll("button:not(.square)")).filter((button) => !button.closest("[hidden]"));
 
   test("does what each other button says, and stays there when the answer arrives", async () => {
     const held = holdAnswers();
@@ -181,6 +183,103 @@ describe("while the answer is on its way", () => {
     await press("Previous move");
     expect(heading()).toEqual("What if 14.Qxa7+?");
   });
+});
+
+test("goes back to where the page was after a second try with the same piece", async () => {
+  await open();
+  await tryMove("a4", "c2");
+  await new Promise((resolve) => setTimeout(resolve, DOUBLE_TAP_MS));
+
+  await tryMove("c2", "a7");
+  expect(position()).toHaveAccessibleName("After 14.Qxa7+");
+  await press("Back to the game");
+
+  expect(position()).toHaveAccessibleName("After 14.Nb5");
+});
+
+test("keeps a note that's being written", async () => {
+  localStorage.clear();
+  await open();
+  await press("No");
+  const note = () => screen.getByRole("textbox");
+  fireEvent.change(note(), { target: { value: "Why not Qxc2?" } });
+
+  await tryMove("a4", "c2");
+  expect(screen.queryByRole("textbox")).toBeNull();
+  await press("Back to the game");
+
+  expect(note()).toHaveValue("Why not Qxc2?");
+});
+
+test("asks the engine about the position before the move only once", async () => {
+  const engine = await open();
+  await tryMove("a4", "c2");
+  const asked = engine.evaluate.mock.calls.length;
+  await press("Back to the game");
+
+  await tryMove("a4", "a7");
+
+  expect(engine.evaluate.mock.calls.length - asked).toBeLessThan(asked);
+});
+
+test("says when the engine would play the same move", async () => {
+  await open();
+  await press("First move");
+  const engineChoice = "What if 1.a3?";
+
+  await tryMove("a2", "a3");
+  expect(heading()).toEqual(engineChoice);
+  expect(words()).toMatch(/^That’s the engine’s choice too\. Their best answer is 1…/);
+
+  await press("Back to the game");
+  await tryMove("e2", "e4");
+  expect(words()).toMatch(/^Their best answer is 1…/);
+});
+
+test("tells a screen reader which piece is picked, and lets go of it with Escape", async () => {
+  await open();
+  const square = screen.getByRole("button", { name: /^a4\b/ });
+  expect(square).not.toHaveAttribute("aria-pressed");
+
+  await act(async () => fireEvent.click(square));
+  expect(square).toHaveAttribute("aria-pressed", "true");
+  await act(async () => fireEvent.keyDown(square, { key: "Escape" }));
+
+  expect(square).not.toHaveAttribute("aria-pressed");
+  expect(document.querySelectorAll(".target")).toHaveLength(0);
+});
+
+test("goes back to the game with the keyboard on the board", async () => {
+  await open();
+  await tryMove("a4", "c2");
+  screen.getByRole("button", { name: "Back to the game" }).focus();
+
+  await press("Back to the game");
+
+  expect(document.activeElement).toHaveAccessibleName(/^c2\b/);
+});
+
+test("moves between squares with the arrow keys, and steps through the game only from elsewhere", async () => {
+  await open();
+  const square = screen.getByRole("button", { name: /^a4\b/ });
+  act(() => square.focus());
+
+  await act(async () => fireEvent.keyDown(square, { key: "ArrowRight" }));
+  expect(document.activeElement).toHaveAccessibleName(/^b4\b/);
+  expect(position()).toHaveAccessibleName("After 14.Nb5");
+
+  await act(async () => fireEvent.keyDown(document.body, { key: "ArrowRight" }));
+  expect(position()).not.toHaveAccessibleName("After 14.Nb5");
+});
+
+test("shows no clocks beside a move that was never played", async () => {
+  await open();
+  const clocks = () => document.querySelectorAll(".player__clock").length;
+  expect(clocks()).toBe(2);
+
+  await tryMove("a4", "c2");
+
+  expect(clocks()).toBe(0);
 });
 
 describe("pressing twice", () => {

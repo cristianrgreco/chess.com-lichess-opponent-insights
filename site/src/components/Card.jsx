@@ -43,7 +43,7 @@ export function Card({
   }
 
   return (
-    <section className="card">
+    <section className={`card ${isWaiting ? "card--waiting" : ""}`.trim()}>
       <div className="card__text" aria-live="polite">
         <div className="card__heading">
           <h2 ref={title} tabIndex={-1}>

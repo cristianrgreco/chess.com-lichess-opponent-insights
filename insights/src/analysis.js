@@ -207,7 +207,7 @@ async function explainPly(game, engine, learn, ply, progress) {
   return isConcrete(backed) || !isConcrete(quick) ? backed : agreeOn(quick, settled);
 }
 
-export async function explainTry(engine, { fen, move: { san, fen: next }, mine }) {
+export async function explainTry(engine, { fen, move: { uci, san, fen: next }, mine }) {
   const [threat, quickBefore, quickAfter, before, after] = await Promise.all([
     findThreat(engine, fen),
     evaluatePosition(engine, fen, NODES.recheck),
@@ -219,6 +219,7 @@ export async function explainTry(engine, { fen, move: { san, fen: next }, mine }
   const yours = (chance) => (mine ? chance : 100 - chance);
   return {
     mine,
+    isEnginesChoice: before.pv[0] === uci,
     before: yours(winningChance(before)),
     after: yours(100 - winningChance(after)),
     reason: agreeOn(explain(quickBefore, quickAfter), explain(before, after)),

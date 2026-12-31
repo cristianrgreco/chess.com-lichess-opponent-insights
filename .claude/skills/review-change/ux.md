@@ -33,6 +33,8 @@ Then use it. A scene of the `show-before-after` skill is a Playwright test that 
 
 - Try it first from the state in which the page opens, and not from the one that a scene prepares. Scenes that stepped back once hid that the player's own pieces didn't respond on the opening position.
 - For anything that waits for an answer, press every other control during the wait, and look again after eight seconds. A card once said "Checking…" for good.
+- When a wait can fail, ask for something else during it, let it fail, and read both messages. Then bring the connection back and return to each. One said that the browser was too old.
+- When a text and an arrow show together, check over a few dozen tries that they're about the same move, and that the arrow doesn't give away the answer to a puzzle that's still on offer.
 - On a board, or anything else that can be dragged, flick 50 to 90px from each piece with `Input.dispatchTouchEvent`. A long swipe played nothing, and a short one played a move.
 - When something shows before everything is known, compare its texts then and at the end, for every recorded game (`readableGames()` with `recordedEngine`). One tip, "Nothing big to fix here", was replaced in 15 of 60 games, and one open page shows only one game.
 - When a wait moves to later, press every button during it, with the `.wasm` held back and with it refused: what used to come after the wait can now be reached before it.

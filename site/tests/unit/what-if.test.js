@@ -11,6 +11,7 @@ import {
   canTry,
   fenShown,
   findMove,
+  isAboutTheTry,
   pathOf,
   pickPiece,
   playFollowing,
@@ -165,6 +166,13 @@ describe("the answers", () => {
   });
 });
 
+test("only says that a threat still leads to mate when the mate was found", () => {
+  const about = (kind) => isAboutTheTry({ mine: true, reason: { kind } });
+
+  expect(about("ignoredMateThreat")).toBe(false);
+  expect(about("allowsMate")).toBe(true);
+});
+
 describe("walking back", () => {
   test("goes through the tried moves into the game", () => {
     const view = play(game, play(game, at(26), "a4", "a7"), "b8", "a7");
@@ -274,9 +282,9 @@ describe("the board", () => {
     const view = play(game, at(26), "a4", "a7");
     const [move] = view.tried;
     expect(describeBoard(game, view, null, true)).toMatchObject({ fen: move.fen, marks: { a4: "on", a7: "on" } });
-    const moment = { mine: true, before: 92, after: 15, reason: { kind: "losesMaterial", replyUci: "b8a7" } };
+    const moment = { mine: true, before: 92, after: 15, reason: { kind: "losesMaterial" } };
 
-    const answered = withAnswer(view, move, { status: "answered", moment, following: [] });
+    const answered = withAnswer(view, move, { status: "answered", moment, following: [{ uci: "b8a7" }] });
 
     expect(describeBoard(game, answered, null, true)).toMatchObject({
       marks: { a4: "bad", a7: "bad" },
@@ -286,6 +294,37 @@ describe("the board", () => {
       arrows: [],
       picked: "b8",
       targets: expect.arrayContaining(["a7"]),
+    });
+  });
+
+  test("points to the answer that the card names, and never to a better move that's still hidden", () => {
+    const view = play(game, at(26), "a4", "c4");
+    const reason = { kind: "missesPiece", bestUci: "a4c2" };
+    const moment = { mine: true, before: 92, after: 60, reason };
+
+    const answered = withAnswer(view, view.tried[0], { status: "answered", moment, following: [{ uci: "d7d5" }] });
+
+    expect(describeBoard(game, answered, null, true).arrows).toEqual([{ uci: "d7d5", tone: "bad" }]);
+  });
+
+  test.each([
+    ["the player's", 26, "a4", "c2", "good"],
+    ["the opponent's", 27, "f6", "e4", "on"],
+  ])("marks %s move that the engine would play too", (_, position, from, to, tone) => {
+    const view = play(game, at(position), from, to);
+    const moment = {
+      mine: position === 26,
+      isEnginesChoice: true,
+      before: 92,
+      after: 92,
+      reason: { kind: "notAMistake" },
+    };
+
+    const answered = withAnswer(view, view.tried[0], { status: "answered", moment, following: [{ uci: "d7d5" }] });
+
+    expect(describeBoard(game, answered, null, true)).toMatchObject({
+      marks: { [from]: tone, [to]: tone },
+      arrows: [],
     });
   });
 

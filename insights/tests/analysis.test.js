@@ -221,20 +221,21 @@ describe("a move tried on the board", () => {
   const swingOf = ({ before, after }) => after - before;
 
   function tryPlayed(game, ply) {
-    const move = { san: game.moves[ply].san, fen: game.positions[ply + 1] };
+    const { uci, san } = game.moves[ply];
+    const move = { uci, san, fen: game.positions[ply + 1] };
     return explainTry(recordedEngine(game), { fen: game.positions[ply], move, mine: game.moves[ply].mine });
   }
 
   function tryMove(fen, san, mine) {
     const next = new Chess(fen);
-    next.move(san);
+    const uci = toUci(next.move(san));
     const engine = {
       async evaluate(asked) {
         const [move] = new Chess(asked).moves({ verbose: true });
         return { cp: 0, mate: null, pv: [toUci(move)] };
       },
     };
-    return explainTry(engine, { fen, move: { san, fen: next.fen() }, mine });
+    return explainTry(engine, { fen, move: { uci, san, fen: next.fen() }, mine });
   }
 
   test("is explained truthfully, and with the chances of the player rather than of whoever moves", async () => {
@@ -266,6 +267,13 @@ describe("a move tried on the board", () => {
     ["the opponent", false, 0],
   ])("can mate at once for %s, with nothing to answer", async (_, mine, after) => {
     expect(await tryMove(FOOLS_MATE, "Qh4#", mine)).toMatchObject({ mine, after, line: [] });
+  });
+
+  test("says whether the engine would have played it", async () => {
+    const [first, second] = new Chess(FOOLS_MATE).moves();
+
+    expect(await tryMove(FOOLS_MATE, first, true)).toMatchObject({ isEnginesChoice: true });
+    expect(await tryMove(FOOLS_MATE, second, true)).toMatchObject({ isEnginesChoice: false });
   });
 
   test("has no reason that a quick look and a longer one disagree on", async () => {

@@ -3,7 +3,7 @@ import { moveNumber } from "@insights/board.js";
 import { answerOf, answerPlyOf, isFair, isFound, isPlain, missesSomething, toneOf, turnOf } from "../game/moments.js";
 import { expectedMove, hasBetterMove, isPlayedOut, isSolved } from "../game/puzzle.js";
 import { REASONS } from "../game/reasons.js";
-import { branchOf, isAboutTheTry, triedShown } from "../game/what-if.js";
+import { branchOf, isAboutTheTry, isEnginesChoice, triedShown } from "../game/what-if.js";
 import {
   describeDecision,
   describeMoment,
@@ -71,16 +71,17 @@ function describeWhatIf(text, game, analysis, view) {
   return {
     heading: t("whatIf", { move: name }),
     ...describeTriedSwing(text, analysis, moment),
-    sentences: [
+    sentences:
       isLast && view.isPlayed
-        ? t("whatIfLine_played", {
-            moves: formatMoves(
-              ply + 1,
-              following.map(({ san }) => san),
-            ),
-          })
+        ? [
+            t("whatIfLine_played", {
+              moves: formatMoves(
+                ply + 1,
+                following.map(({ san }) => san),
+              ),
+            }),
+          ]
         : explainWhatIf(text, game, analysis, view),
-    ],
     buttons: canPlay ? [{ action: "playOn", label: t("whatIfNext"), isMain: true }] : [],
   };
 }
@@ -98,11 +99,14 @@ function explainWhatIf(text, game, analysis, view) {
   const { t } = text;
   const { ply, answer } = triedShown(view);
   const { moment, following } = answer;
-  if (following.length === 0) return t("endsGame");
+  if (following.length === 0) return [t("endsGame")];
   if (isAboutTheTry(moment)) {
-    return describeReason(text, branchOf(game, view), moment, analysis.level, { isRevealed: true, isTry: true });
+    return [describeReason(text, branchOf(game, view), moment, analysis.level, { isRevealed: true, isTry: true })];
   }
-  return t(moment.mine ? "whatIfAnswer" : "whatIfYourAnswer", { reply: nameMove(ply + 1, following[0].san) });
+  return [
+    ...(isEnginesChoice(moment) ? [t("whatIfBest")] : []),
+    t(moment.mine ? "whatIfAnswer" : "whatIfYourAnswer", { reply: nameMove(ply + 1, following[0].san) }),
+  ];
 }
 
 export function describeOnward({ t }, insight, next) {

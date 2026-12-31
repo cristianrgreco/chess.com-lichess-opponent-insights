@@ -12,7 +12,9 @@ import { NextGame, NextGameLink, useNextGame } from "@/components/NextGame.jsx";
 import { PlayedBoard } from "@/components/PlayedBoard.jsx";
 import { StepButtons } from "@/components/StepButtons.jsx";
 import { Feedback } from "@/components/Feedback.jsx";
+import { isFromKeyboard } from "@/double-press.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
+import { createRememberingEngine } from "@/engine/remembering-engine.js";
 import { answerObjection, askForLine, bestLineOf, continueFrom, replyLineOf } from "@/game/lines.js";
 import { compareMaterial } from "@/game/material.js";
 import { isPlain, slipBehindSuccess, turnOf } from "@/game/moments.js";
@@ -59,7 +61,7 @@ const isStillThere = (view, moments) =>
 export function GameView({ game, analysis, line, isFromCard, focus = null, onTryAgain }) {
   const text = useText();
   const hint = useId();
-  const [engine] = useState(() => createBrowserEngine());
+  const [engine] = useState(() => createRememberingEngine(createBrowserEngine()));
   const [chosenView, setView] = useState(null);
   const [pointed, setPointed] = useState(null);
   const [revealed, setRevealed] = useState(() => new Set());
@@ -67,7 +69,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const { moments, chances } = analysis;
   const view = isStillThere(chosenView, moments) ? chosenView : openingView(game, analysis, { isFromCard, focus });
   const { ask, forget, isAsking, failure } = useAsking(chosenView);
-  const { boardArea, card: cardArea, showBoard, showBoardOrCard, showBoardAndAnswer } = useShowBoard();
+  const { boardArea, card: cardArea, showBoard, showBoardOrCard, showBoardAndAnswer, focusBoard } = useShowBoard();
   const next = useNextGame(game);
 
   useEffect(() => () => engine.stop(), [engine]);
@@ -222,6 +224,11 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const isLineOver = view.mode === "line" && (view.isWalked || view.step === view.line.moves.length);
   const isHintShown = view.mode === "game" || isLineOver;
 
+  function leaveTry(event) {
+    if (isFromKeyboard(event)) focusBoard();
+    setView(backToGame(view));
+  }
+
   const stepThrough = useEffectEvent((event) => {
     if (event.defaultPrevented) return;
     const isTyping = event.target.closest("input, textarea, select");
@@ -271,15 +278,14 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                     )}
                   </section>
                 )}
-                {isExplaining && (
+                <div key={view.selected ?? "story"} hidden={!isExplaining}>
                   <Feedback
-                    key={view.selected ?? "story"}
                     game={game}
                     ply={view.selected ?? analysis.story.turn}
                     kind={moment?.reason.kind ?? analysis.story.kind}
                     sentence={[card.heading, ...card.sentences].join(" ")}
                   />
-                )}
+                </div>
               </Card>
             </div>
           </>
@@ -306,7 +312,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                 <span>{text.t("whatIfHint")}</span>
               </p>
               {view.mode === "whatIf" && (
-                <PassingButton className="button button--small" onClick={() => setView(backToGame(view))}>
+                <PassingButton className="button button--small" onClick={leaveTry}>
                   {text.t("whatIfBack")}
                 </PassingButton>
               )}

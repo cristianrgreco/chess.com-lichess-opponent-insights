@@ -96,7 +96,7 @@ describe('a note after "Yes"', () => {
 
   test("asks for no reasons, and is sent as an addition, not as another answer", async () => {
     press("Add a note");
-    expect(document.querySelector(".feedback")).toHaveFocus();
+    expect(screen.getByRole("textbox")).toHaveFocus();
     expect(screen.queryAllByRole("checkbox")).toEqual([]);
     expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
     press("Cancel");
