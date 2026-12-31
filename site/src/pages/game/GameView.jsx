@@ -278,7 +278,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                     )}
                   </section>
                 )}
-                <div key={view.selected ?? "story"} hidden={!isExplaining}>
+                <div key={view.selected ?? "story"} className="card__foot" hidden={!isExplaining}>
                   <Feedback
                     game={game}
                     ply={view.selected ?? analysis.story.turn}

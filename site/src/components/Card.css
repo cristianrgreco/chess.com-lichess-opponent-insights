@@ -104,6 +104,10 @@
   padding: 14px var(--card-padding) 0;
 }
 
+.card__foot {
+  margin: 0 calc(-1 * var(--card-padding)) calc(-1 * var(--card-padding));
+}
+
 .card .advice p {
   grid-column: 1 / -1;
 }
