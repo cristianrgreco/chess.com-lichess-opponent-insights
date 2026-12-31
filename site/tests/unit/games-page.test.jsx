@@ -57,22 +57,112 @@ test("turns the board of each site that it's asking, and covers no games", async
   expect(screen.getByRole("status")).toHaveClass("visually-hidden");
 });
 
-test("shows from the start what comes above the list, so that no game moves while they're read", async () => {
-  const analysed = await Promise.all(LISTED.map((id) => analyseRecorded(id, { onlyTheStory: true })));
-  const stories = new Map(analysed.map(({ game, analysis }) => [game.id, analysis]));
-  const games = analysed.map(({ game }, i) => ({ ...game, playedAt: 1_797_000_000_000 - i }));
-  const players = [["chesscom", "somebody"]];
-  const above = () => ["Your most common mistakes", "Sort by"].map((name) => document.body.textContent.includes(name));
-  const { rerender } = show({ games, players });
-  expect(above()).toEqual([true, true]);
-  expect(document.querySelectorAll(".pattern")).toHaveLength(4);
-  expect(screen.queryByRole("button", { name: /games?$/ })).toBeNull();
+describe("before the games are read", () => {
+  const blankCards = () => document.querySelectorAll("[aria-hidden] > .pattern");
+  const cards = () => screen.queryAllByRole("button", { name: /\d games?/ });
+  const blankButton = () => document.querySelector(".patterns .button--blank");
+  const replayLink = () => screen.queryByRole("link", { name: "Replay your mistakes" });
+  const analyseAll = async (ids) => {
+    const analysed = await Promise.all(ids.map((id) => analyseRecorded(id, { onlyTheStory: true })));
+    const games = analysed.map(({ game }, i) => ({ ...game, id: String(i), playedAt: 1_797_000_000_000 - i }));
+    return { games, analyses: analysed.map(({ analysis }) => analysis) };
+  };
+  const openWith = ({ games, analyses }) => {
+    const libraryWith = (read, changes) => ({
+      ...LIBRARY,
+      games,
+      players: [["chesscom", "somebody"]],
+      storyOf: ({ id }) => (Number(id) < read ? analyses[id] : undefined),
+      ...changes,
+    });
+    useLibrary.mockReturnValue(libraryWith(0));
+    const { rerender } = renderInEnglish(<GamesPage />);
+    return (read, changes) => {
+      useLibrary.mockReturnValue(libraryWith(read, changes));
+      rerender(<GamesPage />);
+    };
+  };
 
-  useLibrary.mockReturnValue({ ...LIBRARY, games, players, storyOf: ({ id }) => stories.get(id) });
-  rerender(<GamesPage />);
+  test("shows the mistakes and the button in grey, without a number that isn't known", async () => {
+    openWith(await analyseAll(LISTED));
 
-  expect(above()).toEqual([true, true]);
-  expect(document.querySelector(".patterns--outline")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Your mistakes" })).toBeVisible();
+    expect(screen.getByText("Sort by")).toBeInTheDocument();
+    expect(blankCards()).toHaveLength(4);
+    expect(blankButton()).toBeVisible();
+    expect(cards()).toHaveLength(0);
+    expect(replayLink()).toBeNull();
+  });
+
+  test("offers to replay the first mistake as soon as it's found, and shows the cards once every loss is read", async () => {
+    const everything = await analyseAll(LISTED);
+    const read = openWith(everything);
+
+    read(1);
+    expect(replayLink()).toBeVisible();
+    expect(blankButton()).toBeNull();
+    expect(blankCards()).toHaveLength(4);
+
+    read(LISTED.length);
+    expect(replayLink()).toBeVisible();
+    expect(blankCards()).toHaveLength(0);
+    expect(cards()).not.toHaveLength(0);
+  });
+
+  test("keeps the button's place, but nothing in it, when there's nothing to replay", async () => {
+    const read = openWith(await analyseAll(["chesscom-047"]));
+    expect(blankButton()).not.toHaveClass("button--hidden");
+
+    read(1);
+
+    expect(cards()).toHaveLength(1);
+    expect(replayLink()).toBeNull();
+    expect(blankButton()).toHaveClass("button--hidden");
+  });
+
+  test("leaves only an empty place for a player who only drew, without a mistake", async () => {
+    const { games, analyses } = await analyseAll(["chesscom-047"]);
+    const read = openWith({ games: [{ ...games[0], result: "drew", ending: "agreement" }], analyses });
+    const section = document.querySelector(".patterns");
+    expect(section).not.toHaveClass("patterns--empty");
+
+    read(1);
+
+    expect(section).toBeInTheDocument();
+    expect(section).toHaveClass("patterns--empty");
+  });
+
+  test("keeps the cards when another loss is waiting to be read", async () => {
+    const { games, analyses } = await analyseAll(LISTED);
+    const read = openWith({ games: games.slice(1), analyses });
+    read(LISTED.length);
+    const shown = cards().length;
+
+    read(LISTED.length, { games: [{ ...games[0], id: "99" }, ...games.slice(1)] });
+
+    expect(blankCards()).toHaveLength(0);
+    expect(cards()).toHaveLength(shown);
+  });
+
+  test("keeps the place while Stockfish can be downloaded again, and not when it can't start", async () => {
+    const read = openWith(await analyseAll(LISTED));
+
+    read(0, { engineProblem: "download" });
+    expect(blankCards()).toHaveLength(4);
+    expect(blankButton()).toBeVisible();
+
+    read(0, { engineProblem: "engine" });
+    expect(document.querySelector(".patterns")).toBeNull();
+  });
+});
+
+test("names what went wrong in each lost game when no mistake happened twice", async () => {
+  const analysed = await Promise.all(["chesscom-031", "chesscom-014"].map((id) => analyseRecorded(id)));
+  const games = analysed.map(({ game }, i) => ({ ...game, id: String(i), playedAt: 1_797_000_000_000 - i }));
+  show({ games, players: [["chesscom", "somebody"]], storyOf: ({ id }) => analysed[id].analysis });
+
+  expect(screen.getByRole("heading", { name: "Your mistakes in 2 losses" })).toBeVisible();
+  expect(screen.getAllByRole("button", { name: /1 game/ })).toHaveLength(2);
 });
 
 test.each([
@@ -90,15 +180,6 @@ test.each([
 
   const heading = screen.getByRole("heading", { name: /^Your mistakes/ });
   expect(within(heading.parentElement).getByRole("link", { name: "Replay your mistakes" })).toBeVisible();
-});
-
-test("keeps no place for mistakes that nothing will find", async () => {
-  const { game } = await analyseRecorded(LISTED[0], { onlyTheStory: true });
-  const games = [1, 2, 3].map((id) => ({ ...game, id: String(id), playedAt: 1_797_000_000_000 - id }));
-
-  show({ games, players: [["chesscom", "somebody"]], engineProblem: "engine" });
-
-  expect(screen.queryByRole("heading", { name: /most common mistakes/ })).toBeNull();
 });
 
 test("keeps the focus on a button that's busy, and moves it to the page once the button is gone", async () => {
@@ -135,7 +216,7 @@ test("keeps the focus on a button that's busy, and moves it to the page once the
   }
 });
 
-test("counts only the games it lists when a common mistake is chosen", async () => {
+test("counts only the games it lists when a mistake is chosen", async () => {
   const analysed = await Promise.all(LISTED.map((id) => analyseRecorded(id, { onlyTheStory: true })));
   const stories = new Map(analysed.map(({ game, analysis }) => [game, analysis]));
   const games = [...stories.keys()].map((game, i) => ({ ...game, playedAt: 1_797_000_000_000 - i }));
@@ -144,7 +225,7 @@ test("counts only the games it lists when a common mistake is chosen", async () 
   show({ games, storyOf, players: [["chesscom", "somebody"]] });
   const lostButton = () => within(screen.getByRole("group", { name: "Result" })).getByRole("button", { name: /^Lost/ });
   expect(lostButton()).toHaveTextContent(`Lost${lost}`);
-  expect(screen.getByRole("heading", { name: `Your most common mistakes in ${lost} losses` })).toBeVisible();
+  expect(screen.getByRole("heading", { name: `Your mistakes in ${lost} losses` })).toBeVisible();
 
   const [mistake] = document.querySelectorAll(".pattern");
   fireEvent.click(mistake);
@@ -157,7 +238,7 @@ test("counts only the games it lists when a common mistake is chosen", async () 
   expect(rows()).toHaveLength(LISTED.length);
 });
 
-test("counts common mistakes only in the games that the site and speed leave", async () => {
+test("counts mistakes only in the games that the site and speed leave", async () => {
   const analysed = await Promise.all(LISTED.map((id) => analyseRecorded(id, { onlyTheStory: true })));
   const [first, ...others] = analysed.map(({ game }, i) => ({ ...game, playedAt: 1_797_000_000_000 - i }));
   const games = [{ ...first, site: "lichess", id: "abcd1234", speed: "rapid" }, ...others];
@@ -168,7 +249,7 @@ test("counts common mistakes only in the games that the site and speed leave", a
     cleanup();
     window.history.replaceState(null, "", address);
     show({ games, storyOf, players: [["chesscom", "somebody"]] });
-    return screen.getByRole("heading", { name: /^Your most common mistakes/ });
+    return screen.getByRole("heading", { name: /^Your mistakes/ });
   };
 
   expect(lost).toContain(games[0]);
@@ -176,7 +257,7 @@ test("counts common mistakes only in the games that the site and speed leave", a
   expect(openAt("/games?site=chesscom")).toHaveTextContent(`in ${lost.length - 1} losses`);
 });
 
-describe("with a common mistake chosen in the address", () => {
+describe("with a mistake chosen in the address", () => {
   const KING = "Let them at your king";
   const openAt = async (address, { isAnalysed = true, ids = LISTED } = {}) => {
     const analysed = await Promise.all(ids.map((id) => analyseRecorded(id, { onlyTheStory: true })));

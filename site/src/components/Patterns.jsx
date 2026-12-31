@@ -2,33 +2,10 @@ import { useLayoutEffect, useRef } from "react";
 import { BlankPracticeLink } from "@/components/PracticeLink.jsx";
 import { useSeen } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
+import { MISTAKE_TIPS } from "@/library/mistake-tips.js";
 import "./Patterns.css";
 
-const ADVICE = {
-  clock: "next_clock",
-  resign: "next_resign",
-  danger: "next_danger",
-  threat: "next_threat",
-  tactic: "next_theirForcing",
-  king: "next_king",
-  mate: "next_kingSafety",
-  chance: "next_yourForcing",
-  slide: "next_slide",
-  betterMove: "next_betterMove",
-};
 const MOST_SHOWN = 4;
-
-function Heading({ count, children }) {
-  const { t } = useText();
-  return (
-    <div className="patterns__heading">
-      <h2>
-        <span>{t("patterns")}</span> {count}
-      </h2>
-      {children}
-    </div>
-  );
-}
 
 function BlankCount() {
   const { tCount } = useText();
@@ -59,38 +36,33 @@ function BlankCards() {
   );
 }
 
-export function PatternsOutline() {
-  return (
-    <section className="patterns">
-      <Heading count={<BlankCount />}>
-        <BlankPracticeLink />
-      </Heading>
-      <BlankCards />
-    </section>
-  );
-}
-
 function keepChosen(patterns, chosen) {
   const most = patterns.slice(0, MOST_SHOWN);
   const picked = patterns.find(({ pattern }) => pattern === chosen);
   return !picked || most.includes(picked) ? most : [...most.slice(0, MOST_SHOWN - 1), picked];
 }
 
-export function Patterns({ isWaiting, patterns, lost, chosen, due, onChoose, practiceLink }) {
-  const { tCount } = useText();
+export function Patterns({ isWaiting, isEmpty, patterns, lost, chosen, due, onChoose, practiceLink }) {
+  const { t, tCount } = useText();
   return (
-    <section className="patterns">
-      <Heading count={isWaiting ? <BlankCount /> : lost > 0 && <small>{tCount("patternsFrom", lost)}</small>}>
+    <section className={`patterns ${isEmpty ? "patterns--empty" : ""}`}>
+      <div className="patterns__heading">
+        <h2>
+          <span>{t("patterns")}</span> {isWaiting && <BlankCount />}
+          {!isWaiting && lost > 0 && <small>{tCount("patternsFrom", lost)}</small>}
+        </h2>
         <span className="patterns__practice">
           {due > 0 && <span>{tCount("practiceDue", due)}</span>}
           {practiceLink}
         </span>
-      </Heading>
+      </div>
       {isWaiting && <BlankCards />}
       {patterns.length > 0 && <Cards patterns={patterns} lost={lost} chosen={chosen} onChoose={onChoose} />}
     </section>
   );
 }
+
+export const PatternsOutline = () => <Patterns isWaiting patterns={[]} practiceLink={<BlankPracticeLink />} />;
 
 function Cards({ patterns, lost, chosen, onChoose }) {
   const { t, tCount } = useText();
@@ -129,7 +101,7 @@ function Cards({ patterns, lost, chosen, onChoose }) {
               <span className="pattern__bar" aria-hidden="true">
                 <span style={{ width: `${(count / lost) * 100}%` }} />
               </span>
-              <span className="pattern__advice">{t(ADVICE[pattern])}</span>
+              <span className="pattern__advice">{t(MISTAKE_TIPS[pattern])}</span>
             </button>
           </li>
         ))}

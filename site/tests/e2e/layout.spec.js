@@ -1,3 +1,4 @@
+import { MISTAKE_TIPS } from "../../src/library/mistake-tips.js";
 import { createText } from "../../src/text/index.js";
 import { addressOf, card, expect, gameCalled, heading, holdEngine, isExplained, showMoves, test } from "./fixtures.js";
 import {
@@ -12,6 +13,7 @@ import {
 } from "./player-games.js";
 
 const READ = [...LISTED, "chesscom-061", "chesscom-000", "chesscom-033"];
+const FOUR_KINDS = ["031", "033", "014", "003", "022", "071", "030", "011"].map((id) => `chesscom-${id}`);
 
 async function showGamesOnPhone(page) {
   await page.setViewportSize({ width: 390, height: 664 });
@@ -353,9 +355,7 @@ test("uses the page's whole width for the list and the patterns", async ({ page 
   expect(await widthOf(".game-row")).toEqual(width);
 });
 
-test("keeps the most common mistakes in one row on phones, so that a game shows without scrolling", async ({
-  page,
-}) => {
+test("keeps the mistakes in one row on phones, so that a game shows without scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await showChesscomGames(page, READ);
   await rememberPlayer(page);
@@ -372,23 +372,91 @@ test("keeps the most common mistakes in one row on phones, so that a game shows 
   await expect(mistakes.last()).toBeInViewport({ ratio: 0.99 });
 });
 
-test("keeps every game in its place while the games are read", async ({ page }) => {
-  await showChesscomGames(page, READ);
-  await rememberPlayer(page);
-  const start = await holdEngine(page);
-  await page.goto("/games");
-  await expect(status(page)).toBeVisible();
-  const topOf = async (width) => {
+for (const [player, ids, width] of [
+  ["one loss", ["chesscom-031"], 1280],
+  ["only a loss on the clock", ["chesscom-047"], 390],
+  ["three kinds of mistakes", READ, 390],
+  ["three kinds of mistakes", READ, 1024],
+  ["four kinds of mistakes", FOUR_KINDS, 390],
+  ["four kinds of mistakes", FOUR_KINDS, 1024],
+]) {
+  test(`keeps every game in its place while they're read, with ${player} at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    return (await rows(page).first().boundingBox()).y;
-  };
-  const before = [await topOf(1280), await topOf(390)];
+    await showChesscomGames(page, ids);
+    await rememberPlayer(page);
+    await page.addInitScript(() => {
+      window.tops = new Set();
+      const look = () => {
+        const row = document.querySelector("a.game-row");
+        if (row) window.tops.add(Math.round(row.getBoundingClientRect().top + window.scrollY));
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    const start = await holdEngine(page);
+    await page.goto("/games");
+    await expect(status(page)).toBeVisible();
 
-  start();
+    start();
+    await everythingRead(page);
+    await expect(page.locator(".pattern__count").first()).toBeVisible();
+
+    const tops = await page.evaluate(() => [...window.tops]);
+    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+  });
+}
+
+for (const { language, locale, width } of [
+  { language: "en", locale: "en-GB", width: 390 },
+  { language: "ru", locale: "ru-RU", width: 600 },
+]) {
+  test.describe(`the mistakes in ${language}`, () => {
+    test.use({ locale });
+
+    test("have a title of one line and a tip of two at most, so that they're all as tall as each other", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await rememberPlayer(page);
+      await showChesscomGames(page, ["chesscom-031", "chesscom-014"]);
+      await page.goto("/games");
+      await everythingRead(page);
+      const { t } = createText(language);
+      const texts = Object.entries(MISTAKE_TIPS).map(([kind, tip]) => [t(`pattern_${kind}`), t(tip)]);
+
+      const tooLong = await page
+        .locator(".pattern")
+        .first()
+        .evaluate((card, all) => {
+          const linesIn = (element, text) => {
+            element.textContent = text;
+            const range = document.createRange();
+            range.selectNodeContents(element);
+            return Math.round(range.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight));
+          };
+          const [title, tip] = ["b", ".pattern__advice"].map((part) => card.querySelector(part));
+          return all.filter(([name, advice]) => linesIn(title, name) > 1 || linesIn(tip, advice) > 2);
+        }, texts);
+
+      expect(tooLong).toEqual([]);
+    });
+  });
+}
+
+test("brings a mistake that's cut off into view when the keyboard reaches it", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await showChesscomGames(page, FOUR_KINDS);
+  await rememberPlayer(page);
+  await page.goto("/games");
   await everythingRead(page);
+  const last = page.locator(".pattern").last();
+  await expect(last).not.toBeInViewport({ ratio: 0.99 });
 
-  const moved = [await topOf(1280), await topOf(390)].map((top, i) => Math.abs(top - before[i]));
-  expect(Math.max(...moved)).toBeLessThanOrEqual(24);
+  await page.getByRole("link", { name: "Replay your mistakes" }).focus();
+  for (let i = await page.locator(".pattern").count(); i > 0; i--) await page.keyboard.press("Tab");
+
+  await expect(last).toBeFocused();
+  await expect(last).toBeInViewport({ ratio: 0.99 });
 });
 
 test("shows a game on the first screen of a phone", async ({ page }) => {

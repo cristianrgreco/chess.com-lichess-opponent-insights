@@ -6,6 +6,10 @@
   gap: 10px;
 }
 
+.patterns--empty {
+  visibility: hidden;
+}
+
 @keyframes rise {
   from {
     opacity: 0;
@@ -32,6 +36,7 @@
 
 .patterns__cards {
   width: 100%;
+  animation: rise 0.35s ease-out;
 }
 
 .patterns__blank-cards {
@@ -53,7 +58,6 @@
 }
 
 .patterns ul {
-  animation: rise 0.35s ease-out;
   display: grid;
   grid-auto-columns: minmax(17.5rem, 24.25rem);
   grid-auto-flow: column;

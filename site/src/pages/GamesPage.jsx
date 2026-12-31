@@ -99,12 +99,13 @@ function GameList({ library }) {
   const puzzles = useMemo(() => findPuzzles(games, storyOf, pattern), [games, storyOf, pattern]);
   const due = countDue(puzzles, readPractised());
   const practisable = games.filter((game) => game.result !== "won" && isReadable(game));
-  const isLooking = engineProblem !== "engine" && practisable.some((game) => !storyOf(game));
+  const isBroken = engineProblem === "engine";
+  const isLooking = !isBroken && practisable.some((game) => !storyOf(game));
   const canPractise = puzzles.length > 0;
   const [hasPlace] = useState(canPractise || isLooking);
   const practised = mistakes.length > 0 ? chosen.pattern : null;
   const blankLink = (isLooking || hasPlace) && <BlankPracticeLink pattern={practised} isHidden={!isLooking} />;
-  const practiceLink = canPractise ? <PracticeLink pattern={practised} isMain /> : blankLink;
+  const hasMistakes = isWaiting || mistakes.length > 0 || canPractise || isLooking;
   const names = {
     site: siteName,
     result: (result) => t(`filter_${result}`),
@@ -127,15 +128,16 @@ function GameList({ library }) {
 
   return (
     <>
-      {(hasLost || practiceLink) && (
+      {(hasMistakes || (hasPlace && !isBroken)) && (
         <Patterns
           isWaiting={isWaiting}
+          isEmpty={!hasMistakes}
           patterns={mistakes}
           lost={from}
           chosen={chosen.pattern}
           due={due}
           onChoose={choosePattern}
-          practiceLink={practiceLink}
+          practiceLink={canPractise ? <PracticeLink pattern={practised} isMain /> : blankLink}
         />
       )}
       <div className="games__filters">
