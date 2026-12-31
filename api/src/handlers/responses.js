@@ -1,5 +1,7 @@
 import corsHeaders from "./cors-headers.js";
 
+const NEVER_KEPT = { "Cache-Control": "no-store" };
+
 export function response(statusCode, body, headers = {}) {
   return {
     statusCode,
@@ -9,7 +11,7 @@ export function response(statusCode, body, headers = {}) {
 }
 
 export function errorResponse(statusCode, message) {
-  return response(statusCode, { message });
+  return response(statusCode, { message }, NEVER_KEPT);
 }
 
 export function withResponseLog(handler, record = () => {}) {

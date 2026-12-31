@@ -5,6 +5,7 @@ The pages in `pages` copy the sites' base styles. If a site changes, update the 
 - To run one test in Docker, build first and name it: `npx vite build && node scripts/e2e-docker.mjs lichess.spec --grep "<title>"`, adding `--update-snapshots` to update its baselines. `scripts/e2e-docker.mjs` neither builds nor leaves out the `@live`, `@timing` and `@sites` tests on its own.
 - A pull request's checks leave out `live.spec.js`, so after changing a text or a number that it reads, run `gh workflow run live.yml --ref <branch>`. Otherwise the nightly run finds it, or an API deploy's smoke test.
 - The mock API answers in every tab of the browser. The copies of the sites' pages come with the `page` fixture, so a test that only takes `context` opens the real sites.
+- Playwright's routes turn Chromium's HTTP cache off, so nothing here shows that the browser reuses the API's answers for 30 seconds. `timing.spec.js` depends on that, because it opens the same opponent three times: without a route, two of the three would take no time.
 - It answers with an empty player until the test sets `api.userAnalytics`, for example to `createAnalytics()`. Without that, the panel shows no insights.
 - Never start two Playwright runs in the same folder at once: the second one empties `test-results`, and the first fails for no real reason.
 - Every test game has the same number, so finishing the same moves twice in one test shows the card that was kept from the first time, without Stockfish. `answerAnalysisWith` forgets the kept cards, so that a new answer shows.
