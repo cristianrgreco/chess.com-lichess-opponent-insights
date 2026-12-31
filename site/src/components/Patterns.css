@@ -201,6 +201,12 @@
   }
 }
 
+@container (width < 25rem) {
+  .patterns__heading .button {
+    padding-inline: 12px;
+  }
+}
+
 @container (width < 21rem) {
   .patterns__heading {
     grid-template-columns: auto;
