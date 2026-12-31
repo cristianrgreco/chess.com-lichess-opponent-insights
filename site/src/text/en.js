@@ -581,6 +581,7 @@ export default {
     whatIfTitle: "What if?",
     whatIfHint: "Try any move",
     whatIfLine_played: "The engine expects {moves}.",
+    whatIfBack: "Back to the game",
     whatIfNext: "See what follows",
     whatIf_ignoredThreat: "{move} doesn’t stop {threat}, which takes your {piece:name}.",
     whatIf_ignoredMaterialThreat: "{move} doesn’t stop {threat}, which wins {trade}.",

@@ -189,7 +189,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     },
   };
   const isBoardOnText = view.mode !== "game" || board.momentPly !== null;
-  const isElsewhere = view.mode === "game" && moment !== null && board.momentPly === null;
+  const isTakingBack = Boolean(view.picked) && view.leftAt !== undefined;
+  const isElsewhere = view.mode === "game" && !isTakingBack && moment !== null && board.momentPly === null;
   const isExplaining = view.mode === "game" && !failure;
   const card = describeCard(text, game, analysis, {
     view,
@@ -305,7 +306,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
               )}
               {view.mode === "whatIf" && (
                 <PassingButton className="button button--small" onClick={() => setView(backToGame(view))}>
-                  {text.t("backToGame")}
+                  {text.t("whatIfBack")}
                 </PassingButton>
               )}
             </StepButtons>

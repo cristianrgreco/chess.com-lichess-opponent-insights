@@ -619,6 +619,7 @@ export default {
     whatIfTitle: "А если?",
     whatIfHint: "Сделайте ход",
     whatIfLine_played: "Движок ожидает {moves}.",
+    whatIfBack: "К партии",
     whatIfNext: "Что будет дальше",
     whatIf_ignoredThreat: "{move} не мешает сопернику сыграть {threat} и забрать {piece:yourAcc}.",
     whatIf_ignoredMaterialThreat: "{move} не мешает ходу {threat}, который выигрывает {trade}.",
