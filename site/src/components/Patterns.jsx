@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import { Blank } from "@/components/Blank.jsx";
 import { BlankPracticeLink } from "@/components/PracticeLink.jsx";
-import { useSeen } from "@/hooks/useSeen.js";
+import { useSeen, useSeenOnce } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
 import { FACT_NAMES } from "@/library/level.js";
 import { MISTAKE_TIPS } from "@/library/mistake-tips.js";
@@ -180,7 +180,7 @@ const saysSameAs = ({ name }, pattern) => name === "onTime" && pattern === "cloc
 function Cards({ isWaiting, facts, startsWithFacts, patterns, lost, chosen, onChoose }) {
   const { t, tCount } = useText();
   const seen = useSeen("seePatterns");
-  const averageSeen = useSeen("seeAverage");
+  const averageSeen = useSeenOnce("seeAverage");
   const row = useRef(null);
   const hasSwiped = useRef(false);
   const shown = keepChosen(patterns, chosen).filter(

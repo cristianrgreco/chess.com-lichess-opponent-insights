@@ -44,6 +44,7 @@ import { navigate } from "@/hooks/useLocation.js";
 import { usePlayedMoves } from "@/hooks/usePlayedMoves.js";
 import { useNextInsight } from "@/hooks/useNextInsight.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
+import { useSeenOnce } from "@/hooks/useSeen.js";
 import { useSettled } from "@/hooks/useSettled.js";
 import { useSinceReplayed } from "@/hooks/useSinceReplayed.js";
 import { useShowBoard } from "@/hooks/useShowBoard.js";
@@ -283,6 +284,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
           }
         : { position: shownPosition, last: game.positions.length - 1, onMove: scrub };
   const since = useSinceReplayed(game, analysis);
+  const sinceSeen = useSeenOnce("seeRepeated");
   const hasAdvice = isAdviceKnown(game, analysis);
   const isAdviceComing = !hasAdvice && analysis.phase === "explaining";
   const advice = useSettled(hasAdvice ? describeAdvice(text, game, analysis) : null, text.code);
@@ -354,7 +356,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                     )}
                   </section>
                 )}
-                {isExplaining && view.selected === null && since && <SinceReplayed since={since} />}
+                {isExplaining && view.selected === null && since && <SinceReplayed since={since} ref={sinceSeen} />}
                 {asked.map((part) => (
                   <div key={part} className="card__foot" hidden={!isExplaining || part !== explained}>
                     <Feedback

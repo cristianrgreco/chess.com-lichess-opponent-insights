@@ -1,5 +1,5 @@
 import { render } from "@testing-library/react";
-import { useSeen } from "@/hooks/useSeen.js";
+import { useSeen, useSeenOnce } from "@/hooks/useSeen.js";
 import { countUse } from "@/usage/usage.js";
 
 vi.mock("@/usage/usage.js", () => ({ countUse: vi.fn() }));
@@ -52,6 +52,21 @@ test("counts a section that appears after the page", () => {
   showOnScreen(true);
 
   expect(countUse.mock.calls).toEqual([["seeCompared"]]);
+});
+
+test("counts once for all that share it, however often they come and go", () => {
+  function Cards({ names }) {
+    const seen = useSeenOnce("seeAverage");
+    return names.map((name) => <p key={name} ref={seen} />);
+  }
+  const { rerender } = render(<Cards names={["behind", "letGo"]} />);
+  showOnScreen(true);
+  for (const names of [[], ["behind"]]) {
+    rerender(<Cards names={names} />);
+    showOnScreen(true);
+  }
+
+  expect(countUse.mock.calls).toEqual([["seeAverage"]]);
 });
 
 test("stops watching a section that has gone", () => {
