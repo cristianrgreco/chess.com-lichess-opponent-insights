@@ -643,7 +643,7 @@ export default {
     played_mate: "{move} — мат",
     theyPlayed_slip: "{move} соперника — ошибка",
     fact_behind: "Отставание по времени",
-    factWhat_behind: "К 20-му ходу у вас меньше времени.",
+    factWhat_behind: "Меньше времени к 20-му ходу.",
     factWhat_onTime: "У вас кончилось время.",
     yourPlay: "Ваша игра",
     yourPlayIn_one: "в {count} партии",
