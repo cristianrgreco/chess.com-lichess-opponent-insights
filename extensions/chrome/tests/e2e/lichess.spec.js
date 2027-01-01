@@ -14,7 +14,9 @@ import {
 } from "./fixtures.js";
 import { openLichessGame } from "./games.js";
 import {
+  backgroundContrasts,
   chartColours,
+  expectColumnsToStandOut,
   expectNothingMoved,
   lowestTextContrast,
   runningAnimations,
@@ -315,21 +317,20 @@ test.describe("when connected", () => {
     await expect(page.getByRole("tab", { name: "Finishes", selected: true })).toBeVisible();
   });
 
-  test("keeps the colours of its charts in Windows' high-contrast mode", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(LICHESS_GAME_URL);
-    const panel = loadedPanel(page, "lichess");
-    await expect(panel).toBeVisible();
+  for (const colorScheme of ["dark", "light"]) {
+    test(`draws its charts in ${colorScheme} colours of Windows' high-contrast mode`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active", colorScheme });
+      await page.goto(LICHESS_GAME_URL);
+      const panel = loadedPanel(page, "lichess");
+      await expect(panel).toBeVisible();
 
-    for (const name of TABS) {
-      await openTab(page, name);
-      const usual = await chartColours(panel);
-      expect(new Set(usual).size, name).toBeGreaterThan(3);
-      await page.emulateMedia({ forcedColors: "active" });
-      expect(await chartColours(panel), name).toEqual(usual);
-      await page.emulateMedia({ forcedColors: "none" });
-    }
-  });
+      for (const name of TABS) {
+        await openTab(page, name);
+        expect(new Set(await chartColours(panel)).size, name).toBeGreaterThan(3);
+      }
+      expectColumnsToStandOut(await backgroundContrasts(page, ".ca_tile--shade:not(.ca_tile--merged)"));
+    });
+  }
 
   test.describe("themes", () => {
     for (const theme of ["light", "transp"]) {

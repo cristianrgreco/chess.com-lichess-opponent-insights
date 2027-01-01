@@ -12,7 +12,9 @@ import {
   updateExtension,
 } from "./fixtures.js";
 import {
+  backgroundContrasts,
   chartColours,
+  expectColumnsToStandOut,
   expectNothingMoved,
   lowestTextContrast,
   pauseAnimations,
@@ -69,17 +71,17 @@ test("shows insights about the opponent", async ({ page }) => {
   await expect(page).toHaveScreenshot("panel.png");
 });
 
-test("keeps the colours of its charts in Windows' high-contrast mode", async ({ page }) => {
-  await page.goto(CHESSCOM_GAME_URL);
-  const panel = panelWithInsights(page);
-  await expect(panel).toBeVisible();
-  const usual = await chartColours(panel);
-  expect(new Set(usual).size).toBeGreaterThan(5);
+for (const colorScheme of ["dark", "light"]) {
+  test(`draws its charts in ${colorScheme} colours of Windows' high-contrast mode`, async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active", colorScheme });
+    await page.goto(CHESSCOM_GAME_URL);
+    const panel = panelWithInsights(page);
+    await expect(panel).toBeVisible();
 
-  await page.emulateMedia({ forcedColors: "active" });
-
-  expect(await chartColours(panel)).toEqual(usual);
-});
+    expect(new Set(await chartColours(panel)).size).toBeGreaterThan(5);
+    expectColumnsToStandOut(await backgroundContrasts(page, ".ca_clock i"));
+  });
+}
 
 test.describe("themes", () => {
   test("follows Chess.com's light theme", async ({ page }) => {

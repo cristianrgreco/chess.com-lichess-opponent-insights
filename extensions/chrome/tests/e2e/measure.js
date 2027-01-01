@@ -97,28 +97,46 @@ export function findMisplacedText(panel, { mayWrap = false, longOpeningName = ""
 }
 
 export async function lowestTextContrast(page, selector) {
-  const texts = await page.evaluate((root) => {
-    const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-    const toRgba = (colour) => {
-      context.clearRect(0, 0, 1, 1);
-      context.fillStyle = colour;
-      context.fillRect(0, 0, 1, 1);
-      return Array.from(context.getImageData(0, 0, 1, 1).data);
-    };
-    return Array.from(document.querySelectorAll(`${root} *`))
-      .filter((element) => Array.from(element.childNodes).some((node) => node.nodeType === 3 && node.data.trim()))
-      .map((element) => {
-        let surface = element;
-        while (surface.parentElement && toRgba(getComputedStyle(surface).backgroundColor)[3] < 255) {
-          surface = surface.parentElement;
-        }
-        return {
-          colour: toRgba(getComputedStyle(element).color),
-          surface: toRgba(getComputedStyle(surface).backgroundColor),
-        };
-      });
-  }, selector);
-  return Math.min(...texts.map(({ colour, surface }) => contrast(colour, surface)));
+  return Math.min(...(await contrasts(page, `${selector} *`, "color")));
+}
+
+export const backgroundContrasts = (page, selector) => contrasts(page, selector, "backgroundColor");
+
+async function contrasts(page, selector, property) {
+  const parts = await page.evaluate(
+    ({ selector, property }) => {
+      const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      const toRgba = (colour) => {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = colour;
+        context.fillRect(0, 0, 1, 1);
+        return Array.from(context.getImageData(0, 0, 1, 1).data);
+      };
+      const isText = property === "color";
+      const hasText = ({ childNodes }) =>
+        Array.from(childNodes).some((node) => node.nodeType === 3 && node.data.trim());
+      return Array.from(document.querySelectorAll(selector))
+        .filter((element) => !isText || hasText(element))
+        .map((element) => {
+          let surface = isText ? element : element.parentElement;
+          while (surface.parentElement && toRgba(getComputedStyle(surface).backgroundColor)[3] < 255) {
+            surface = surface.parentElement;
+          }
+          return {
+            colour: toRgba(getComputedStyle(element)[property]),
+            surface: toRgba(getComputedStyle(surface).backgroundColor),
+          };
+        });
+    },
+    { selector, property },
+  );
+  return parts.map(({ colour, surface }) => contrast(colour, surface));
+}
+
+export function expectColumnsToStandOut(columns) {
+  const [slowest, ...others] = columns.toSorted((a, b) => b - a);
+  expect(slowest).toBeGreaterThan(10);
+  expect(others.filter((column) => column >= 3).length).toBeGreaterThanOrEqual(columns.length / 2);
 }
 
 function contrast([r, g, b, alpha], surface) {
