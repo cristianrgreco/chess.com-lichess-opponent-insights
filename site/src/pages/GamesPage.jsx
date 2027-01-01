@@ -146,7 +146,6 @@ function GameList({ library }) {
           lost={from}
           chosen={chosen.pattern ?? chosen.fact}
           facts={facts}
-          played={replayed.length}
           due={due}
           onChoose={choosePattern}
           practiceLink={isOffered ? <PracticeLink pattern={practised} site={site} speed={speed} isMain /> : blankLink}

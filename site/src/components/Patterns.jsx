@@ -7,6 +7,7 @@ import { MISTAKE_TIPS } from "@/library/mistake-tips.js";
 import "./Patterns.css";
 
 const MOST_SHOWN = 4;
+const MOST_FACTS = 2;
 
 function BlankCount() {
   const { tCount } = useText();
@@ -57,27 +58,32 @@ function keepChosen(patterns, chosen) {
   return !picked || most.includes(picked) ? most : [...most.slice(0, MOST_SHOWN - 1), picked];
 }
 
+function keepPicked(facts, chosen) {
+  const most = facts.slice(0, MOST_FACTS);
+  const picked = facts.find(({ name }) => name === chosen);
+  return !picked || most.includes(picked) ? most : [...most.slice(0, MOST_FACTS - 1), picked];
+}
+
 export function Patterns({
   isWaiting,
   isStopped = false,
   isEmpty,
-  facts = [],
+  facts: allFacts = [],
   patterns,
   lost,
-  played = 0,
   chosen,
   due,
   onChoose,
   practiceLink,
 }) {
   const { t, tCount } = useText();
+  const facts = keepPicked(allFacts, chosen);
   const hasFacts = facts.length > 0;
   return (
     <section className={`patterns ${isEmpty ? "patterns--empty" : ""} ${isStopped ? "patterns--stopped" : ""}`}>
       <div className={`patterns__heading ${due > 0 ? "patterns__heading--due" : ""}`}>
         <h2>
           <span>{t(hasFacts ? "yourPlay" : "patterns")}</span> {isWaiting && !hasFacts && <BlankCount />}
-          {hasFacts && <small>{tCount("yourPlayIn", played)}</small>}
           {!isWaiting && !hasFacts && lost > 0 && <small>{tCount("patternsFrom", lost)}</small>}
         </h2>
         {due > 0 && <span className="patterns__due">{tCount("practiceDue", due)}</span>}
@@ -99,15 +105,15 @@ export function Patterns({
 
 export const PatternsOutline = () => <Patterns isWaiting patterns={[]} practiceLink={<BlankPracticeLink />} />;
 
-function Measure({ label, count, total }) {
+function Measure({ label, count, total, isPill = false }) {
   const { t } = useText();
   return (
     <>
-      <span className="pattern__whose">{label}</span>{" "}
+      <span className={`pattern__whose ${isPill ? "" : "pattern__whose--average"}`}>{label}</span>{" "}
       <span className="pattern__bar" aria-hidden="true">
         <span style={{ width: `${(count / Math.max(1, total)) * 100}%` }} />
       </span>
-      <span className="pattern__of">{t("factCount", { count, total })}</span>
+      <span className={isPill ? "pattern__count" : "pattern__of"}>{t("factCount", { count, total })}</span>
     </>
   );
 }
@@ -122,9 +128,9 @@ function Fact({ fact: { name, count, total, usual, isGood = false }, isChosen, o
       onClick={onPress}
     >
       <b>{t(`fact_${name}`)}</b>
-      {isChosen && <Cross />}
       <span className="pattern__measures">
-        <Measure label={t("factYou")} count={count} total={total} />
+        <Measure label={t("factYou")} count={count} total={total} isPill />
+        {isChosen && <Cross />}
         <Measure label={t("factAverage")} count={usual} total={total} />
       </span>
       <span className="pattern__advice">{t(`factWhat_${name}`)}</span>
