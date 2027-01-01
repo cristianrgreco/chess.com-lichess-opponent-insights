@@ -30,10 +30,12 @@ async function findCard({ location, opponentColour }, { signal, onReading }) {
   }
 }
 
-export async function findFirstCard({ opponentColour }) {
+export const findCardShownBefore = ({ opponentColour }) =>
+  findShownCard({ site: "lichess", id: getLichessGameId(document.location), side: otherSide(opponentColour) });
+
+export async function findFirstCard(gameInfo) {
   if (!hasFinishedWithEnoughMoves(document)) return null;
-  const game = { site: "lichess", id: getLichessGameId(document.location), side: otherSide(opponentColour) };
-  return (await findShownCard(game)) ?? OPENING;
+  return (await findCardShownBefore(gameInfo)) ?? OPENING;
 }
 
 export default function usePostgameCard({ opponentColour, isSignedOut, firstCard, hasFinished = firstCard !== null }) {

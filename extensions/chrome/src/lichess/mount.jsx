@@ -2,7 +2,7 @@ import LichessApp from "@/lichess/LichessApp.jsx";
 import LichessFinishedGame from "@/lichess/LichessFinishedGame.jsx";
 import { getLichessGameInfo, isLichessGamePage, readOwnFinishedGame } from "@/lichess/game-info.js";
 import { CONNECTION, findConnection } from "@/lichess/hooks/useLichessAuth.js";
-import { findFirstCard } from "@/lichess/hooks/usePostgameCard.js";
+import { findCardShownBefore, findFirstCard } from "@/lichess/hooks/usePostgameCard.js";
 import { readSavedTab } from "@/lichess/hooks/useSavedTab.js";
 import { renderPanel } from "@/shared/render-panel.jsx";
 
@@ -47,7 +47,7 @@ async function mountBesideFinishedGame() {
   const game = readOwnFinishedGame(document);
   if (!game) return;
 
-  const [{ state }, firstCard] = await Promise.all([findConnection(), findFirstCard(game)]);
+  const [{ state }, firstCard] = await Promise.all([findConnection(), findCardShownBefore(game)]);
   if (state !== CONNECTION.connected) return;
 
   const container = document.createElement("div");
