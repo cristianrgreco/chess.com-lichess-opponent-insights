@@ -33,6 +33,7 @@ import {
   showMoment,
 } from "@/game/view.js";
 import { useAsking } from "@/hooks/useAsking.js";
+import { useCountOnce } from "@/hooks/useCountOnce.js";
 import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
 import { useTries } from "@/hooks/useTries.js";
 import { useView } from "@/hooks/useView.js";
@@ -49,7 +50,7 @@ import { useShowBoard } from "@/hooks/useShowBoard.js";
 import { readHasTriedAMove, readLearned, saveFinished, saveHasTriedAMove, saveLearned } from "@/storage/saved.js";
 import { useText } from "@/hooks/useText.js";
 import { countUse } from "@/usage/usage.js";
-import { describeAdvice, describeHeadline, moveName, nameMove } from "@/text/describe.js";
+import { describeAdvice, describeHeadline, describeLevel, moveName, nameMove } from "@/text/describe.js";
 import { describeCard, describeOnward, describePrompt } from "@/text/describe-card.js";
 
 function nameBoard({ t }, game, view, position) {
@@ -59,7 +60,7 @@ function nameBoard({ t }, game, view, position) {
   return position === 0 ? t("start") : t("afterMove", { move: moveName(game, position - 1) });
 }
 
-const slipIn = (played) => (played?.reason && verdictOf(played) === "slip" ? played : null);
+const isSlip = (played) => played !== null && verdictOf(played) === "slip";
 
 export function GameView({ game, analysis, line, isFromCard, focus = null, onTryAgain }) {
   const text = useText();
@@ -105,7 +106,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
 
   useLinePlayback(view.mode === "line" ? view : null, setView);
   const turn = turnOf(analysis);
-  const slipPlayed = slipIn(played);
+  const slipPlayed = isSlip(played) && played.reason ? played : null;
   const momentOf = ({ selected }) => (selected === null ? turn : moments.find(({ ply }) => ply === selected));
   const moment = isOrdinary ? slipPlayed : momentOf(view);
   const quiz = isOrdinary && !slipPlayed ? null : quizOf(game, analysis, moment);
@@ -288,6 +289,13 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const slip = hasAdvice ? slipBehindSuccess(game, analysis) : null;
 
   const explained = view.selected ?? "story";
+  const subjectIf = (isShown) => (isExplaining && isShown ? explained : null);
+  const [level = null] = describeLevel(text, view.selected === null ? ((turn?.mine ? turn : slip) ?? {}) : view);
+  const said = [...card.sentences, view.selected === null ? advice : ""].join(" ");
+  useCountOnce("seeBestMove", subjectIf(view.selected === null && Boolean(analysis.story.best)));
+  useCountOnce("seeSlip", subjectIf(isSlip(played)));
+  useCountOnce("readSlip", subjectIf(slipPlayed !== null));
+  useCountOnce("seeLevel", subjectIf(level !== null && said.includes(level)));
   const [asked, setAsked] = useState([]);
   const isTimeToAsk = !isOrdinary && (view.selected !== null || !isAdviceComing);
   if (isTimeToAsk && !asked.includes(explained)) setAsked([...asked, explained]);

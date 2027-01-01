@@ -48,12 +48,14 @@ export function useTries({
   const progress = useRef(new Map());
   const progressOf = (ply) => progress.current.get(ply) ?? NEW_TRY;
   const note = (ply, changes) => progress.current.set(ply, { ...progressOf(ply), ...changes });
-  const startQuestion = useEffectEvent(() => {
-    if (progressOf(questionPly).isStarted) return;
-    note(questionPly, { isStarted: true });
+  function start(ply, how = null) {
+    if (progressOf(ply).isStarted) return;
+    note(ply, { isStarted: true });
+    if (how) countUse(how);
     countUse("startTry");
     if (isReplay) countUse("startReplay");
-  });
+  }
+  const startQuestion = useEffectEvent(() => start(questionPly));
   useEffect(() => {
     if (isActive && questionPly !== null) startQuestion();
   }, [isActive, questionPly]);
@@ -126,8 +128,8 @@ export function useTries({
     if (!isAnsweringQuestion(asked)) return countUse("tryAnyMove");
     const { question } = asked;
     const { ply } = question.quiz;
-    const { isStarted, goes, wasShown } = progressOf(ply);
-    if (!isStarted) countUse("startOnBoard");
+    start(ply, "startOnBoard");
+    const { goes, wasShown } = progressOf(ply);
     if (goesOn(question, move)) return countUse("solvePart");
     note(ply, { goes: goes + 1 });
     unjudged.current.set(move, { question, result: wasShown ? "shown" : goes > 0 ? "later" : "first" });

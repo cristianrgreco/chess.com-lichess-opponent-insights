@@ -3,12 +3,14 @@ import { useLibrary } from "@/hooks/useLibrary.js";
 import { replaceQuery } from "@/hooks/useLocation.js";
 import { loadOlder, retry } from "@/library/library.js";
 import { GamesPage } from "@/pages/GamesPage.jsx";
+import { countUse } from "@/usage/usage.js";
 import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 
 vi.mock("@/hooks/useLibrary.js", () => ({ useLibrary: vi.fn() }));
 vi.mock("@/library/library.js", async (original) => ({ ...(await original()), loadOlder: vi.fn(), retry: vi.fn() }));
 vi.mock("@/hooks/useSeen.js", () => ({ useSeen: () => undefined }));
+vi.mock("@/usage/usage.js", async (original) => ({ ...(await original()), countUse: vi.fn() }));
 
 const LIBRARY = {
   games: [],
@@ -376,6 +378,17 @@ describe("compared with the player's level", () => {
 
     expect(card()).toHaveAttribute("aria-pressed", "true");
     expect(rows()).toHaveLength(10);
+  });
+
+  test("counts pressing it apart from pressing a mistake", async () => {
+    const { games, players, analysis } = await behind(10);
+    show({ games, players, storyOf: () => analysis });
+
+    act(() => fireEvent.click(card()));
+    act(() => fireEvent.click(card()));
+    act(() => fireEvent.click(screen.getByRole("button", { name: /10 losses/ })));
+
+    expect(countUse.mock.calls.flat()).toEqual(["chooseAverage", "chooseAverage", "choosePattern"]);
   });
 
   describe("with what Stockfish found", () => {

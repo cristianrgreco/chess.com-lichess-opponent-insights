@@ -12,6 +12,14 @@ export function usePlayedMoves({ engine, game, ply, moments }) {
   const wanted = useRef([]);
   const isAsking = useRef(false);
 
+  const noteProblem = useCallback((plies, err) => {
+    const problem = engineProblemOf(err);
+    setExplained(
+      (known) =>
+        new Map([...known, ...plies.filter((one) => !known.get(one)?.reason).map((one) => [one, { problem }])]),
+    );
+  }, []);
+
   const explain = useCallback(
     (next) => {
       const explaining =
@@ -23,13 +31,14 @@ export function usePlayedMoves({ engine, game, ply, moments }) {
           },
           (err) => {
             asked.current.delete(next);
+            noteProblem([next], err);
             throw err;
           },
         );
       asked.current.set(next, explaining);
       return explaining;
     },
-    [engine, game],
+    [engine, game, noteProblem],
   );
 
   useEffect(() => {
@@ -48,8 +57,8 @@ export function usePlayedMoves({ engine, game, ply, moments }) {
         try {
           await explain(next);
         } catch (err) {
+          noteProblem(wanted.current, err);
           wanted.current = [];
-          setExplained((known) => new Map(known).set(next, { problem: engineProblemOf(err) }));
           console.error("Couldn't explain the move", err);
           reportError(err);
         }
@@ -57,7 +66,7 @@ export function usePlayedMoves({ engine, game, ply, moments }) {
       isAsking.current = false;
     }
     explainAll();
-  }, [explain, game, ply, moments, attempt]);
+  }, [explain, noteProblem, game, ply, moments, attempt]);
 
   function explainAgain() {
     setExplained((known) => new Map([...known].filter(([, { problem }]) => !problem)));

@@ -1,7 +1,7 @@
 import { levelToAsk } from "@insights/at-your-level.js";
 import PeopleWorker from "./people-worker.js?worker";
 import { DownloadError } from "@/engine/download.js";
-import { reportError } from "@/usage/usage.js";
+import { countUse, reportError } from "@/usage/usage.js";
 
 const LONGEST_WAIT_MS = 1000;
 
@@ -53,6 +53,7 @@ export function askPeople(game) {
   if (level === null) return null;
   let hasFailed = false;
   let arriving = null;
+  let isCounted = false;
   async function askUnlessFailed(positions) {
     if (hasFailed) return null;
     try {
@@ -68,7 +69,11 @@ export function askPeople(game) {
   const prepare = () => (arriving ??= askUnlessFailed(null).then(() => !hasFailed));
   return {
     prepare,
-    guessMoves: async (positions) =>
-      (await Promise.race([prepare(), giveUpWaiting()])) ? askUnlessFailed(positions) : null,
+    async guessMoves(positions) {
+      const hasArrived = await Promise.race([prepare(), giveUpWaiting()]);
+      if (!isCounted) countUse(hasArrived ? "findLevel" : "missLevel");
+      isCounted = true;
+      return hasArrived ? askUnlessFailed(positions) : null;
+    },
   };
 }

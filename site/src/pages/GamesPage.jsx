@@ -135,7 +135,7 @@ function GameList({ library }) {
       (filter !== "ending" || ["lost", "won"].includes(chosen.result)),
   );
   const choosePattern = (pattern) => {
-    countUse("choosePattern");
+    countUse(isFact(pattern ?? chosen.fact) ? "chooseAverage" : "choosePattern");
     replaceQuery({ pattern, result: pattern && !isFact(pattern) ? "lost" : null, ending: null });
   };
 

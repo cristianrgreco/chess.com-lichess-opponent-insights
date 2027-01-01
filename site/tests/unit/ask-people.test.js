@@ -1,6 +1,6 @@
-import { reportError } from "@/usage/usage.js";
+import { countUse, reportError } from "@/usage/usage.js";
 
-vi.mock("@/usage/usage.js", () => ({ reportError: vi.fn() }));
+vi.mock("@/usage/usage.js", () => ({ countUse: vi.fn(), reportError: vi.fn() }));
 const workers = [];
 vi.mock("@/people/people-worker.js?worker", () => ({
   default: class {
@@ -60,6 +60,7 @@ test("gets the network of the player's level once, in one worker for all questio
   await answerNext({ guesses: [] });
 
   expect(await Promise.all(answers)).toEqual([GUESSES, []]);
+  expect(countUse.mock.calls).toEqual([["findLevel"]]);
   expect(workers).toHaveLength(1);
 });
 
@@ -93,6 +94,7 @@ test("doesn't keep a game waiting for a slow download, which goes on for the nex
 
   expect(await next).toEqual(GUESSES);
   expect(workers[0].isStopped).toBe(false);
+  expect(countUse.mock.calls).toEqual([["missLevel"]]);
 });
 
 test("waits for a guess for as long as it takes once the network is there", async () => {

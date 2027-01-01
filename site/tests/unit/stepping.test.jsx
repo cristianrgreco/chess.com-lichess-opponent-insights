@@ -242,6 +242,92 @@ test("offers to try again when Stockfish can't be downloaded for a move", async 
   expect(heading()).toMatch(/^11\.Re1/);
 });
 
+describe("when an explanation fails after the player has done something else", () => {
+  const SLIP = 23;
+  const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+  const openHeld = async () => {
+    vi.spyOn(console, "error").mockReturnValue();
+    const waiting = [];
+    const { game } = await open("chesscom-001", {
+      evaluate: (fen) => new Promise((resolve, reject) => waiting.push({ fen, resolve, reject })),
+    });
+    const holdBack = (ply) => {
+      const at = waiting.findIndex(({ fen }) => fen === game.positions[ply + 1]);
+      return waiting.splice(at, 1)[0];
+    };
+    const settle = (how) =>
+      act(async () => {
+        while (waiting.length > 0) {
+          how(waiting.shift());
+          await new Promise((resolve) => setTimeout(resolve));
+        }
+      });
+    const fail = ({ reject }) => reject(new DownloadError("Failed to fetch"));
+    const answer = ({ fen, resolve }) => resolve(sayItIsLosing(fen));
+    return { holdBack, settle, fail, answer };
+  };
+  const expectAnotherTry = () => {
+    expect(words()).not.toMatch(/Checking/);
+    expect(buttons()).toContain("Try again");
+  };
+
+  test("the card says so when a piece was picked up meanwhile", async () => {
+    const { settle, fail } = await openHeld();
+    await stepTo(SLIP);
+    expect(words()).toMatch(/Checking/);
+    await press(/^b5\b/);
+    await settle(fail);
+    expectAnotherTry();
+  });
+
+  test("the card says so at the move that the player has stepped on to", async () => {
+    const { settle, fail } = await openHeld();
+    await stepTo(SLIP - 1);
+    await stepTo(SLIP);
+    await settle(fail);
+    expectAnotherTry();
+  });
+
+  test("the card says so at a slip that a tried move had asked about", async () => {
+    const { holdBack, settle, fail, answer } = await openHeld();
+    await stepTo(SLIP - 1);
+    await press(/^e8\b/);
+    await press(/^f8\b/);
+    await press("Previous move");
+    await stepTo(SLIP);
+    const last = holdBack(SLIP);
+    await settle(answer);
+    await act(async () => fail(last));
+    expectAnotherTry();
+  });
+});
+
+test("counts a try on the board once as started, however often the player goes back while it's being checked", async () => {
+  const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+  const { game } = await analyseRecorded(PLAYER);
+  const recorded = recordedEngine(game);
+  const answer = (fen, nodes) => recorded.evaluate(fen, nodes).catch(() => sayItIsLosing(fen));
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  const isSlip = (fen) => [20, 21].some((ply) => fen === game.positions[ply]);
+  await open(PLAYER, {
+    ...withoutBothSlips,
+    evaluate: (fen, nodes) => (isSlip(fen) ? held.then(() => answer(fen, nodes)) : answer(fen, nodes)),
+  });
+  await stepTo(MISSED_A_PAWN - 1);
+  for (const to of [/^a3\b/, /^a4\b/]) {
+    await press(/^a2\b/);
+    await press(to);
+    await press("Previous move");
+  }
+
+  await act(async () => release());
+
+  await waitFor(() => expect(countUse).toHaveBeenCalledWith("startOnBoard"));
+  const count = (name) => countUse.mock.calls.filter(([use]) => use === name).length;
+  expect([count("startOnBoard"), count("startTry")]).toEqual([1, 1]);
+});
+
 test("talks about the opponent's move when the player steps onto it, and not about the answer that follows", async () => {
   await open("chesscom-053");
 

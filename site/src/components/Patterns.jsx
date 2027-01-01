@@ -180,6 +180,7 @@ const saysSameAs = ({ name }, pattern) => name === "onTime" && pattern === "cloc
 function Cards({ isWaiting, facts, startsWithFacts, patterns, lost, chosen, onChoose }) {
   const { t, tCount } = useText();
   const seen = useSeen("seePatterns");
+  const averageSeen = useSeen("seeAverage");
   const row = useRef(null);
   const hasSwiped = useRef(false);
   const shown = keepChosen(patterns, chosen).filter(
@@ -189,7 +190,7 @@ function Cards({ isWaiting, facts, startsWithFacts, patterns, lost, chosen, onCh
   const isBlank = isWaiting && facts.length === 0;
   const press = (name) => onChoose(chosen === name ? null : name);
   const compare = (fact) => (
-    <li key={fact.name}>
+    <li key={fact.name} ref={averageSeen}>
       <Fact fact={fact} isChosen={chosen === fact.name} onPress={() => press(fact.name)} />
     </li>
   );

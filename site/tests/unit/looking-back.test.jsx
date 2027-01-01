@@ -1,8 +1,9 @@
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { RESULTS, practisedKeyOf } from "@/library/practice.js";
 import { GameView } from "@/pages/game/GameView.jsx";
 import { readPractised } from "@/storage/saved.js";
+import { countUse } from "@/usage/usage.js";
 import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 
@@ -10,6 +11,8 @@ vi.mock("@/engine/browser-engine.js", () => ({
   createBrowserEngine: vi.fn(() => ({ evaluate: vi.fn(), stop: vi.fn() })),
 }));
 vi.mock("@/hooks/useLibrary.js", () => ({ useLibrary: vi.fn() }));
+vi.mock("@/hooks/useSeen.js", () => ({ useSeen: () => undefined }));
+vi.mock("@/usage/usage.js", async (original) => ({ ...(await original()), countUse: vi.fn() }));
 vi.mock("@/storage/saved.js", async (original) => ({ ...(await original()), readPractised: vi.fn() }));
 
 const NOW = Date.UTC(2026, 11, 20, 12);
@@ -42,6 +45,8 @@ test("says that the player replayed the same mistake before, and leads to that g
   );
   const link = within(section()).getByRole("link", { name: /^See/ });
   expect(link).toHaveAttribute("href", expect.stringMatching(/^\/chesscom\/earlier#/));
+  fireEvent.click(link);
+  expect(countUse).toHaveBeenCalledWith("openRepeated");
 });
 
 test("waits until every move has been looked at", async () => {
