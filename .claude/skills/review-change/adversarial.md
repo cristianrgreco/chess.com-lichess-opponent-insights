@@ -13,6 +13,7 @@ Read the root `CLAUDE.md` and those of the packages that the change touches. The
 - **Does it do what was asked?** Compare it with the user's words, case by case. A rule that's only applied in some cases looks finished.
 - **What's missing, late or twice:** `null`, empty, one instead of many, answers in another order, a refused or cancelled request, a slow line, a reload halfway, two tabs, storage that's full or blocked.
 - **A guard against doing something twice:** hold the first press or request open, and do something _different_, such as the opposite answer, or Cancel and then the other button. A guard that dropped every second press also dropped a player's change of mind.
+- **An extension update while something new shows:** for every state that the change adds to a panel, run `updateExtension` in it, then switch tabs and back. A component that mounts afterwards and reads `chrome.runtime` in an effect removes the whole panel.
 - **What older versions left behind:** games saved by the released website, links from an older card, an older extension calling the new API.
 - **The other half:** Black, the other site, the other language, a phone, the other theme, an opponent without a rating or a name, a game against a bot, a narrow window with a mouse, a pen, and each width at which a part is hidden: does what's new go away with it?
 - **Leaving while it's open:** open what the change adds, press the browser's Back, six times, and watch `pageerror`. The next page moves the focus before effects are cleaned up.

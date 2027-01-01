@@ -36,28 +36,30 @@ async function readColours(address) {
 
 const giveUpAfter = (ms) => new Promise((resolve) => setTimeout(() => resolve(null), ms));
 
-async function findKept(address) {
-  const kept = await readStored("session", KEPT_COLOURS, null);
+const readKept = () => readStored("session", KEPT_COLOURS, {});
+
+async function findKept(site, address) {
+  const { [site]: kept } = await readKept();
   return kept?.address === address ? kept : null;
 }
 
 export async function knowsBoardColours(site) {
   const address = findPicture(BOARDS[site]);
-  return address === null || (await findKept(address)) !== null;
+  return address === null || (await findKept(site, address)) !== null;
 }
 
-async function readOnce(address) {
-  const kept = await findKept(address);
+async function readOnce(site, address) {
+  const kept = await findKept(site, address);
   if (kept) return kept.colours;
   const colours = await readColours(address);
-  await store("session", KEPT_COLOURS, { address, colours });
+  await store("session", KEPT_COLOURS, { ...(await readKept()), [site]: { address, colours } });
   return colours;
 }
 
 export async function readBoardColours(site) {
   try {
     const address = findPicture(BOARDS[site]);
-    return address && (await Promise.race([readOnce(address), giveUpAfter(LONGEST_WAIT_MS)]));
+    return address && (await Promise.race([readOnce(site, address), giveUpAfter(LONGEST_WAIT_MS)]));
   } catch (err) {
     console.log("Couldn't read the board's colours", err);
     return null;

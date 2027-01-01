@@ -13,6 +13,7 @@ const PICTURES = {
 };
 const [BLUE, BROWN] = Object.keys(PICTURES);
 const SQUARE = 100;
+const usualGetComputedStyle = getComputedStyle;
 
 let loaded;
 
@@ -54,6 +55,19 @@ test("knows the colours of a board whose picture it has read, and of one without
   expect(await knowsBoardColours("chesscom")).toBe(false);
 
   document.body.innerHTML = "";
+  expect(await knowsBoardColours("chesscom")).toBe(true);
+});
+
+test("knows the board of each site, for players who use both", async () => {
+  showBoard(BLUE);
+  await readBoardColours("chesscom");
+  document.body.innerHTML = "<cg-board></cg-board>";
+  vi.stubGlobal("getComputedStyle", () => ({ backgroundImage: `url("${BROWN}")` }));
+  await readBoardColours("lichess");
+  expect(await knowsBoardColours("lichess")).toBe(true);
+  vi.stubGlobal("getComputedStyle", usualGetComputedStyle);
+
+  showBoard(BLUE);
   expect(await knowsBoardColours("chesscom")).toBe(true);
 });
 
