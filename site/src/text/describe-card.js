@@ -124,7 +124,6 @@ function describeSlip(text, game, analysis, played) {
   const isAboutTheAnswer = !mine && isVague && reason.reply;
   return {
     heading: t(mine ? "played_slip" : "theyPlayed_slip", { move: moveName(game, ply) }),
-    verdict: mine ? "bad" : null,
     swing: describeSwing(text, played, analysis.level),
     isGood: !mine,
     sentences: [

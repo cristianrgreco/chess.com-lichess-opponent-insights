@@ -49,7 +49,12 @@ export function Moments({ game, analysis, selected, revealed, onSelect, onTryAga
             <button
               key={moment.ply}
               type="button"
-              className={["moment", isSelected && "moment--selected", moment.isTurn && "moment--turn"]
+              className={[
+                "moment",
+                isSelected && "moment--selected",
+                moment.isTurn && "moment--turn",
+                isYours && "moment--found",
+              ]
                 .filter(Boolean)
                 .join(" ")}
               aria-pressed={isSelected}
@@ -58,8 +63,8 @@ export function Moments({ game, analysis, selected, revealed, onSelect, onTryAga
               <span className="moment__move">
                 <b>{moveName(game, isYours ? moment.ply + 1 : moment.ply)}</b>
                 <small>
-                  {isYours && <Sign isGood />}
                   {t(moment.mine || isYours ? "you" : "them")}
+                  {isYours && <Sign isGood />}
                 </small>
               </span>
               <span className="moment__text">
