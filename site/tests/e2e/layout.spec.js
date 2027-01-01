@@ -553,9 +553,10 @@ for (const { language, locale } of [
       await everythingRead(page);
       const { t } = createText(language);
       const mistakes = Object.entries(MISTAKE_TIPS).map(([kind, tip]) => [t(`pattern_${kind}`), t(tip), 2]);
-      const facts = Object.keys(LANGUAGES[language])
+      const facts = Object.keys(LANGUAGES[language].messages)
         .filter((name) => name.startsWith("fact_"))
         .map((name) => [t(name), t(name.replace("fact", "factWhat")), 1]);
+      expect(facts.length).toBeGreaterThan(4);
 
       const tooLong = await page
         .locator(".pattern")
