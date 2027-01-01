@@ -8,12 +8,10 @@ const STEPS = [
   { name: "last", shape: "M17 4h2v16h-2zM5 4v16l10-8z", to: (_, last) => last },
 ];
 
-export function StepButtons({ position, last, onMove, children: middle }) {
-  const hasMiddle = middle !== undefined;
+export function StepButtons({ position, last, onMove }) {
   const { t } = useText();
   return (
-    <div className={`steps ${hasMiddle ? "steps--around" : ""}`} role="group" aria-label={t("moves")}>
-      {hasMiddle && <div className="steps__middle">{middle}</div>}
+    <div className="steps" role="group" aria-label={t("moves")}>
       {STEPS.map(({ name, shape, to }) => {
         const isAtEnd = position === (["first", "previous"].includes(name) ? 0 : last);
         return (

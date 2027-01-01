@@ -1,24 +1,26 @@
 import { act, render, renderHook } from "@testing-library/react";
 import { useState } from "react";
 import { DownloadError } from "@/engine/download.js";
-import { startPuzzle } from "@/game/puzzle.js";
+import { judgedTry, triedShown } from "@/game/what-if.js";
 import { usePracticeSession } from "@/hooks/usePracticeSession.js";
-import { usePuzzle } from "@/hooks/usePuzzle.js";
+import { useTries } from "@/hooks/useTries.js";
 import { countUse, reportError } from "@/usage/usage.js";
+import { askQuiz } from "./support/answered.js";
+import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
 vi.mock("@/usage/usage.js", () => ({ countUse: vi.fn(), reportError: vi.fn() }));
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-const GAME = { positions: [START], moves: [] };
+const GAME = { side: "white", colour: "w", positions: [START], moves: [] };
 const QUIZ = { ply: 0, fen: START, line: [], answer: "d4", top: 55, wins: { kind: "better" } };
-const GOOD_MOVE = { cp: -20, mate: null, pv: ["e7e5"] };
+const GOOD_MOVE = { cp: -20 };
+const BAD_MOVE = { cp: 500 };
 
 const counted = (name) => countUse.mock.calls.filter(([used]) => used === name).length;
 
 test("counts one try for a puzzle that the page opens on, however often it's drawn", () => {
   const { rerender } = renderHook(
-    ({ isActive }) =>
-      usePuzzle({ game: GAME, view: startPuzzle({ ...QUIZ }), setView: () => {}, isActive, onSolved: () => {} }),
+    ({ isActive }) => useTries({ game: GAME, view: askQuiz({ ...QUIZ }), setView: () => {}, isActive }),
     { initialProps: { isActive: true } },
   );
   rerender({ isActive: true });
@@ -33,30 +35,50 @@ test("counts one try for a puzzle that the page opens on, however often it's dra
 describe("replaying mistakes", () => {
   const puzzles = ["first", "second"].map((key) => ({ key, quiz: QUIZ, game: GAME }));
   let session;
-  let puzzle;
+  let tries;
   let answer;
+  let evaluate;
+
+  const nameOf = ({ hasMissed, wasShown }) => (wasShown ? "shown" : hasMissed ? "later" : "first");
 
   function Puzzle({ engine, quiz, onSolved }) {
-    const [view, setView] = useState(() => startPuzzle(quiz));
-    puzzle = usePuzzle({ engine, game: GAME, view, setView, isActive: true, onSolved });
-    return [view.attempt?.status ?? "waiting", view.attempt?.problem].join(" ");
+    const [view, setView] = useState(() => askQuiz(quiz));
+    tries = useTries({ engine, game: GAME, view, setView, isActive: true, onTry: () => {}, onSolved });
+    if (view.mode === "try") return "waiting";
+    const verdict = judgedTry(view);
+    const { status, problem } = triedShown(view).answer;
+    return verdict ? (verdict.attempt.isGood ? "good" : "bad") : [status, problem].join(" ");
   }
 
   function Practice({ engine }) {
     const practice = usePracticeSession({ pattern: null, site: null, speed: null }, puzzles);
     const { current, record } = practice;
     session = practice;
-    return current && <Puzzle key={current.key} engine={engine} quiz={current.quiz} onSolved={() => record("first")} />;
+    return (
+      current && (
+        <Puzzle
+          key={current.key}
+          engine={engine}
+          quiz={current.quiz}
+          onSolved={(progress) => record(nameOf(progress))}
+        />
+      )
+    );
+  }
+
+  function play(from, to) {
+    answer = Promise.withResolvers();
+    for (const square of [from, to]) {
+      act(() => {
+        tries.pick(square);
+      });
+    }
   }
 
   function playFirstMove() {
-    answer = Promise.withResolvers();
-    const { container } = render(<Practice engine={{ evaluate: () => answer.promise }} />);
-    for (const square of ["e2", "e4"]) {
-      act(() => {
-        puzzle.pick(square);
-      });
-    }
+    evaluate = vi.fn(async (fen) => ({ ...(await sayItIsLosing(fen)), ...(await answer.promise) }));
+    const { container } = render(<Practice engine={{ evaluate }} />);
+    play("e2", "e4");
     expect(container).toHaveTextContent("checking");
     return container;
   }
@@ -71,9 +93,29 @@ describe("replaying mistakes", () => {
 
     await act(async () => answer.resolve(GOOD_MOVE));
 
-    expect(container).toHaveTextContent("judged");
+    expect(container).toHaveTextContent("good");
     expect(session.done).toEqual([{ key: "first", result: "first" }]);
     expect(counted("solveFirst")).toEqual(1);
+  });
+
+  test("records a good move after a wrong one as found later, once, however much is tried after it", async () => {
+    const container = playFirstMove();
+    await act(async () => answer.resolve(BAD_MOVE));
+    expect(container).toHaveTextContent("bad");
+    expect(session.done).toEqual([]);
+
+    for (const [from, to] of [
+      ["d2", "d4"],
+      ["c2", "c4"],
+    ]) {
+      play(from, to);
+      await act(async () => answer.resolve(GOOD_MOVE));
+      expect(container).toHaveTextContent("good");
+    }
+
+    expect(session.done).toEqual([{ key: "first", result: "later" }]);
+    expect(["startTry", "miss", "solveFirst", "solveLater"].map(counted)).toEqual([1, 1, 0, 1]);
+    expect(counted("tryAnyMove")).toEqual(0);
   });
 
   test("judges the same move when asked again after Stockfish couldn't be downloaded", async () => {
@@ -87,12 +129,12 @@ describe("replaying mistakes", () => {
 
     answer = Promise.withResolvers();
     act(() => {
-      puzzle.checkAgain();
+      tries.askAgain();
     });
     expect(container).toHaveTextContent("checking");
     await act(async () => answer.resolve(GOOD_MOVE));
 
-    expect(container).toHaveTextContent("judged");
+    expect(container).toHaveTextContent("good");
     expect(session.done).toEqual([{ key: "first", result: "first" }]);
   });
 

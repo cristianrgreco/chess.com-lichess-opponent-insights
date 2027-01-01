@@ -16,6 +16,7 @@ const PLAYER = "chesscom-031";
 const MISSED_A_PAWN = 20;
 const ANSWERED_WELL = 16;
 const FOUND_THE_ANSWER = 17;
+const FEW_AVOID_IT = /Only\s2\sin\s10/;
 const heading = () => document.querySelector(".card h2").textContent;
 const words = () => document.querySelector(".card__text").textContent;
 const buttons = () =>
@@ -27,7 +28,7 @@ const stepTo = (ply) =>
     fireEvent.change(screen.getByRole("slider", { name: "Your chances" }), { target: { value: ply + 1 } }),
   );
 
-async function open(id, { leaveOut = () => false, evaluate } = {}) {
+async function open(id, { leaveOut = () => false, change = (moment) => moment, evaluate } = {}) {
   const { game, analysis } = await analyseRecorded(id);
   const recorded = recordedEngine(game);
   const engine = {
@@ -35,7 +36,7 @@ async function open(id, { leaveOut = () => false, evaluate } = {}) {
     stop: vi.fn(),
   };
   createBrowserEngine.mockReturnValue(engine);
-  const moments = analysis.moments.filter((moment) => !leaveOut(moment));
+  const moments = analysis.moments.filter((moment) => !leaveOut(moment)).map(change);
   renderInEnglish(<GameView game={game} analysis={{ ...analysis, moments }} line={null} />);
   return { game, analysis, engine };
 }
@@ -90,6 +91,41 @@ describe("the check", () => {
 
     expect(heading()).toBe("11.Re1 was a slip");
     expect(document.querySelectorAll(".card h2 .sign, .moment .sign.bad")).toHaveLength(0);
+  });
+});
+
+describe("when a move has been tried, still has what it said before", () => {
+  const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+
+  test("about the opponent's slip that the player had stepped to", async () => {
+    await open("chesscom-053");
+    await stepTo(ANSWERED_WELL);
+    const before = words();
+    expect(heading()).toBe("Their 9.Qf3 was a slip");
+
+    await press(/^b8\b/);
+    expect(words()).toBe(before);
+    await press(/^c6\b/);
+    expect(heading()).toBe("What if 9…\u2060Nc6?");
+    await press(/^Back to ?9/);
+
+    expect(words()).toBe(before);
+  });
+
+  test.each([["straight away"], ["in the puzzle"]])("about how few avoid the mistake, tried %s", async (how) => {
+    const { analysis } = await open(PLAYER, { change: (moment) => ({ ...moment, avoiding: 2 }) });
+    const chosen = analysis.moments.find(({ ply, mine, isTurn }) => ply === MISSED_A_PAWN && mine && !isTurn);
+    expect(chosen).toBeDefined();
+    await press(/^11\.Re1/);
+    expect(words()).toMatch(FEW_AVOID_IT);
+
+    if (how === "in the puzzle") await press("Try it yourself");
+    await press(/^a2\b/);
+    await press(/^a3\b/);
+    expect(words()).not.toMatch(FEW_AVOID_IT);
+    await press(/^Back to ?11/);
+
+    expect(words()).toMatch(FEW_AVOID_IT);
   });
 });
 

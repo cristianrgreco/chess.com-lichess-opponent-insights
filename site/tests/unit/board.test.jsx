@@ -126,13 +126,14 @@ describe("a board that takes moves", () => {
   describe("on a page that scrolls", () => {
     const finger = { pointerType: "touch" };
 
-    test("waits for a finger to lift from the square, because it may be about to scroll", async () => {
+    test("waits until a finger's tap is over, because it may be about to scroll", async () => {
       const { board } = show({ canScroll: true });
       const pointer = pointerOn(board, finger);
 
       await pointer.down("e2");
-      expect(picks()).toEqual([]);
       await pointer.up("e2");
+      expect(picks()).toEqual([]);
+      await pointer.click("e2");
       expect(picks()).toEqual(["e2"]);
     });
 

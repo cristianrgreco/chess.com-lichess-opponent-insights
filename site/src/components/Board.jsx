@@ -73,14 +73,12 @@ export function Board({
   }
 
   function startDrag(event) {
+    tapped.current = null;
     const square = squareUnder(event);
     if (!onPick || event.button !== 0 || !square) return;
-    if (canScroll && event.pointerType === "touch" && square !== picked) {
+    const isScrolling = canScroll && event.pointerType === "touch" && square !== picked;
+    if (isScrolling || !canDrag(square)) {
       tapped.current = square;
-      return;
-    }
-    if (!canDrag(square)) {
-      onPick(square);
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -96,13 +94,16 @@ export function Board({
 
   function endDrag(event) {
     const target = squareUnder(event);
-    const tap = tapped.current;
-    tapped.current = null;
-    if (tap && tap === target) onPick(tap);
     if (!dragging) return;
     setDragging(null);
     if (target && target !== dragging.pressed) onPick(target);
     else if (target === dragging.pressed && dragging.wasPicked && !dragging.isMoving) onPick(target);
+  }
+
+  function endTap(event) {
+    const tap = tapped.current;
+    tapped.current = null;
+    if (tap && tap === squareUnder(event)) onPick(tap);
   }
 
   return (
@@ -135,6 +136,7 @@ export function Board({
         setDragging(null);
       }}
       onMouseDown={(event) => onPick && event.preventDefault()}
+      onClick={endTap}
     >
       {onPick ? (
         <PlayableSquares

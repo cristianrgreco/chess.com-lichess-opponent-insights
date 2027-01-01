@@ -38,8 +38,8 @@ export function Card({
   function press(event, action) {
     if (isSecondPress(event)) return;
     setIsKeyboardUsed(isFromKeyboard(event));
-    onPress();
-    actions[action]();
+    onPress?.();
+    actions[action](event);
   }
 
   return (
@@ -66,12 +66,13 @@ export function Card({
       </div>
       {(buttons.length > 0 || link) && (
         <div className="buttons" onPointerDown={notePointer}>
-          {buttons.map(({ action, label, isMain, isOnward }) => (
+          {buttons.map(({ action, label, isMain, isOnward, isComing = false }) => (
             <button
               key={action}
               type="button"
               className={`button ${isMain ? "button--main" : ""}`}
-              onClick={(event) => press(event, action)}
+              aria-disabled={isComing || undefined}
+              onClick={(event) => !isComing && press(event, action)}
             >
               <span>
                 <MoveText>{label}</MoveText>

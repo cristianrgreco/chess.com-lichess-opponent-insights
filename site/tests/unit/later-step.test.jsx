@@ -48,6 +48,8 @@ test.each([
   createBrowserEngine.mockReturnValue({ evaluate, stop: vi.fn() });
   await open(await analyseRecorded("lichess-204"));
   await play("f3", "e5");
+  expect(heading()).toHaveTextContent("Nxe5 works");
+  await press("Find move 2 of 3");
   await play("d5", "d6");
   expect(heading()).toHaveTextContent("d6 is good, but there’s better");
 

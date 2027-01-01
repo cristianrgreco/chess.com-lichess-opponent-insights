@@ -4,7 +4,7 @@ import { toMove } from "@insights/board.js";
 import { isMine } from "@insights/game.js";
 import { replay, untilQuiet } from "./lines.js";
 import { isFair, missesSomething, toneOfMark } from "./moments.js";
-import { isYourPiece, markMove, playableMoves } from "./puzzle.js";
+import { goesOn, isYourPiece, judge, markMove, placeOf, playableMoves, showQuiz } from "./puzzle.js";
 
 const FOLLOWING_MOVES = 4;
 const ABOUT_ANOTHER_MOVE = ["better", "shouldCastle", "wrongRecapture", "lostAdvantage", "gainsTime", "betterDefence"];
@@ -13,18 +13,23 @@ const CHECKING = { status: "checking" };
 export const isAboutTheTry = (moment) =>
   !isFair(moment) && !missesSomething(moment) && !ABOUT_ANOTHER_MOVE.includes(moment.reason.kind);
 
-export const canTry = ({ mode }) => ["game", "line", "whatIf"].includes(mode);
+const askedAt = ({ question }) => (question ? question.step * 2 : 0);
 
 const followingOf = ({ tried, answers }) => answers.get(tried.at(-1))?.following ?? [];
-const stepOf = (view) => (view.mode === "game" ? 0 : view.step);
+function stepOf(view) {
+  if (view.mode === "try") return view.step * 2;
+  return view.mode === "game" ? 0 : view.step;
+}
 
 export function pathOf(view) {
   if (view.mode === "line") return view.line.moves;
+  if (view.mode === "try") return replay(view.quiz.fen, view.quiz.line.slice(0, view.step * 2));
   return view.mode === "whatIf" ? [...view.tried, ...followingOf(view)] : [];
 }
 
 function baseOf(game, view) {
   if (view.mode === "line") return { ply: view.line.start, fen: view.line.fen };
+  if (view.mode === "try") return { ply: view.quiz.ply, fen: view.quiz.fen };
   return view.mode === "whatIf" ? view.base : { ply: view.position, fen: game.positions[view.position] };
 }
 
@@ -36,13 +41,40 @@ export function triedShown(view) {
   return { index, move, ply: view.base.ply + index, answer: view.answers.get(move) ?? null };
 }
 
-export const backToGame = ({ selected, position }) => ({ mode: "game", selected, position });
-export const walkTo = (view, step) => (step === 0 ? view.from : { ...view, step, picked: null, isWalked: true });
+export const backToGame = (view) => ({ mode: "game", ...placeOf(view) });
+export const walkTo = (view, step) =>
+  step <= askedAt(view) ? view.from : { ...view, step, picked: null, answered: null, isWalked: true };
+
+export function questionFor(view, quiz) {
+  if (view.mode === "try") return { ...view, picked: null, answered: null };
+  if (view.mode === "whatIf") return view.question;
+  const { position, leftAt = position } = view;
+  return view.mode === "game" && position === quiz?.ply ? showQuiz({ ...view, position: leftAt }, quiz) : null;
+}
+
+export function judgedTry(view) {
+  const { mode, question } = view;
+  if (mode !== "whatIf" || !question) return null;
+  const { index, move, answer } = triedShown(view);
+  const verdict = index === askedAt(view) ? judge(question, move, answer?.moment) : null;
+  if (!verdict) return null;
+  const { quiz, step, fen } = question;
+  const attempt = { move, ...verdict, goesOn: goesOn(question, move), reply: answer?.following?.[0]?.san ?? null };
+  return { quiz, step, fen, attempt };
+}
+
+export function isSolved(view) {
+  const { attempt } = judgedTry(view) ?? {};
+  return Boolean(attempt?.isGood) && !attempt.goesOn;
+}
+
+export const toldOf = (view) => (view.picked && view.answered) || view;
 
 function beforeLastMove(view) {
   if (view.mode === "whatIf") return walkTo(view, view.step - 1);
+  if (view.mode === "try") return null;
   if (view.mode === "line") return view.step > 0 ? { ...view, step: view.step - 1, isWalked: true } : null;
-  return view.position > 0 ? { mode: "game", selected: view.selected, position: view.position - 1 } : null;
+  return view.position > 0 ? { ...backToGame(view), position: view.position - 1 } : null;
 }
 
 function findRetry(game, view, square) {
@@ -53,33 +85,38 @@ function findRetry(game, view, square) {
   const { uci } = pathOf(view)[stepOf(view) - 1] ?? game.moves[view.position - 1];
   const picked = square === uci.slice(2, 4) ? uci.slice(0, 2) : square;
   if (!isYourPiece(fenShown(game, before), picked)) return null;
-  return before.mode === "game" ? { ...before, picked, leftAt: view.position } : { ...before, picked };
+  const answered = view.mode === "whatIf" ? view : null;
+  return before.mode === "game"
+    ? { ...before, picked, answered, leftAt: view.position }
+    : { ...before, picked, answered };
 }
 
 export const canPick = (game, view, square) =>
   isYourPiece(fenShown(game, view), square) || (!view.picked && findRetry(game, view, square) !== null);
 
+const letGo = (view) => view.answered ?? { ...view, picked: null };
+
 export function pickPiece(game, view, square) {
   if (isYourPiece(fenShown(game, view), square)) {
-    return { ...view, picked: square === view.picked ? null : square, isWalked: true };
+    return square === view.picked ? letGo(view) : { ...view, picked: square, isWalked: true };
   }
-  return (!view.picked && findRetry(game, view, square)) || { ...view, picked: null };
+  return (!view.picked && findRetry(game, view, square)) || letGo(view);
 }
 
 export const findMove = (game, view, square) =>
   view.picked ? playableMoves(fenShown(game, view), view.picked).find(({ to }) => to === square) : undefined;
 
-export function startWhatIf(game, view, move) {
-  const { selected, position, leftAt = position } = view;
+export function startWhatIf(game, view, move, question = null) {
+  const { position, leftAt = position } = view;
   const isGoingOn = view.mode === "whatIf";
   const tried = [...pathOf(view).slice(0, stepOf(view)), move];
-  const leaving =
-    view.mode === "line" ? { ...view, step: 0, picked: null, isWalked: true } : { mode: "game", selected, position };
+  const leaving = view.mode === "line" ? { ...view, step: 0, picked: null, isWalked: true } : backToGame(view);
   return {
     mode: "whatIf",
-    selected,
+    ...placeOf(view),
     position: leftAt,
-    from: isGoingOn ? view.from : leaving,
+    question,
+    from: isGoingOn ? view.from : view.mode === "try" ? question : leaving,
     base: baseOf(game, view),
     tried,
     answers: new Map(isGoingOn ? view.answers : []).set(move, CHECKING),
@@ -100,17 +137,22 @@ export function playFollowing(view, isStill) {
   return { ...view, step, picked: null, isPlayed: true, isWalked: isStill };
 }
 
-export async function answerWhatIf(engine, game, { base, tried }, move) {
+export async function answerWhatIf(engine, game, asked, move) {
+  const { base, tried } = asked;
   const index = tried.indexOf(move);
   const ply = base.ply + index;
   const fen = tried[index - 1]?.fen ?? base.fen;
   const { line, ...found } = await explainTry(engine, { fen, move, mine: isMine(game, ply) });
   const chess = new Chess(move.fen);
   const sans = line.map((uci) => chess.move(toMove(uci)).san);
+  const { question } = asked;
+  const isAnswer = index === askedAt(asked) && Boolean(question);
+  const before = (isAnswer ? question.quiz.top : null) ?? found.before;
+  const next = isAnswer && goesOn(question, move) ? question.quiz.line.slice(question.step * 2 + 1) : sans;
   return {
     status: "answered",
-    moment: { ply, ...found },
-    following: replay(move.fen, untilQuiet(sans, FOLLOWING_MOVES)),
+    moment: { ply, ...found, before },
+    following: replay(move.fen, untilQuiet(next, FOLLOWING_MOVES)),
   };
 }
 
@@ -141,11 +183,16 @@ const toneOfTry = (moment) => (moment.mine && moment.isEnginesChoice ? "good" : 
 export function describeWhatIfBoard(game, view) {
   const { answer } = triedShown(view);
   const moment = view.step <= view.tried.length ? answer?.moment : null;
-  const reply = moment && !view.picked && !isFair(moment) && answer.following[0];
+  const reply = moment && !view.picked && answer.following[0];
+  const last = pathOf(view)[view.step - 1];
+  const judged = view.step <= view.tried.length && !view.picked ? judgedTry(view) : null;
+  const isGood = judged?.attempt.isGood;
+  const tone = moment ? toneOfTry(moment) : "on";
   return {
     fen: fenShown(game, view),
-    marks: markMove(pathOf(view)[view.step - 1].uci, moment ? toneOfTry(moment) : "on"),
-    arrows: reply ? [{ uci: reply.uci, tone: moment.mine ? "bad" : "good" }] : [],
+    marks: markMove(last.uci, judged ? (isGood ? "good" : "bad") : tone),
+    arrows: reply ? [{ uci: reply.uci, tone: "plain" }] : [],
+    verdict: judged ? { square: last.uci.slice(2, 4), isGood } : null,
     momentPly: null,
     ...describePicked(game, view),
   };

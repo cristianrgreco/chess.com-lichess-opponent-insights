@@ -13,6 +13,7 @@ import {
   test,
   title,
 } from "./fixtures.js";
+import { DOUBLE_TAP_MS } from "../../src/double-press.js";
 import { replayEngine } from "./recorded-engine.js";
 
 const MAIN_HEADING = "Move 14 decided it";
@@ -55,7 +56,9 @@ test("plays a win through to the end, answering for the opponent, and says what 
 
   await page.getByRole("button", { name: "b8, knight, Black" }).click();
   await page.getByLabel("c6", { exact: true }).click();
+  await expect(heading(page)).toHaveText("Nc6 works");
 
+  await page.getByRole("button", { name: "Find move 2 of 2" }).click();
   await expect(card(page)).toContainText("They answered Nc3. Find move 2 of 2.");
   await page.getByRole("button", { name: "Show me" }).click();
   await expect(card(page)).toContainText("It was Qxd4.");
@@ -199,7 +202,7 @@ test("drags a piece to try a move, on a board turned to Black's side", async ({ 
   await page.mouse.move(...centreOf(5, 5), { steps: 4 });
   await page.mouse.up();
 
-  await expect(card(page)).toContainText("They answered Nc3. Find move 2 of 2.");
+  await expect(heading(page)).toHaveText("Nc6 works");
 });
 
 test.describe("on a phone", () => {
@@ -245,14 +248,14 @@ test.describe("on a phone", () => {
     await tap(page, "a4");
     await expect(picked).toHaveAccessibleName("a4, queen, White");
     await tap(page, "a7");
-    await expect(heading(page)).toHaveText("What if 14.Qxa7+?");
+    await expect(heading(page)).toHaveText("Qxa7+ isn’t best");
     await expect(card(page)).toContainText("puts your queen where their king can take it");
     await expect(card(page).locator(".card__text p")).toBeInViewport({ ratio: 1 });
 
     await page.getByRole("button", { name: "See what follows" }).click();
     await expect(card(page)).toContainText(/The engine expects 14….?Kxa7/);
 
-    await page.getByRole("button", { name: "Back to the game" }).click();
+    await page.getByRole("button", { name: /^Back to 14/ }).click();
     await expect(heading(page)).toHaveText(MAIN_HEADING);
 
     await tap(page, "a4");
@@ -261,8 +264,25 @@ test.describe("on a phone", () => {
     const still = await scrolled();
     await swipe(page, "a4", { across: width / 4, down: width / 4 });
 
-    await expect(heading(page)).toHaveText("What if 14.Qxc2?");
+    await expect(heading(page)).toHaveText("Qxc2 works");
     expect(await scrolled()).toEqual(still);
+  });
+
+  test("keeps a tapped move when the page moves under the finger to show its answer", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(addressOf(gameCalled("chesscom-031")));
+    await isExplained(page);
+    await page.evaluate(() => scrollTo(0, 0));
+
+    await tap(page, "a4");
+    await expect(page.locator(".square--picked")).toHaveCount(1);
+    const { y } = await square(page, "b5");
+    await tap(page, "b5");
+
+    const steps = page.locator(".steps");
+    await expect.poll(async () => (await steps.boundingBox()).y).toBeLessThan(y);
+    await expect(heading(page)).toHaveText(/^Qb5 /);
   });
 });
 
@@ -421,9 +441,8 @@ test("says when it's your turn, marks a wrong and a right move, and counts how i
   await expect(board.locator(".verdict--bad")).toBeVisible();
   await expect(card(page).locator(".sign.bad")).toBeVisible();
   await expect(card(page)).not.toContainText("Your turn");
-  await page.getByRole("button", { name: "Take it back" }).click();
-  await expect(card(page)).toContainText("Your turn");
-  await play("e5", "d5");
+  await page.clock.runFor(DOUBLE_TAP_MS);
+  await play("g5", "d5");
   await expect(board.locator(".verdict--good")).toBeVisible();
   await expect(heading(page)).toHaveText("Checkmate");
   await page.clock.runFor(16_000);

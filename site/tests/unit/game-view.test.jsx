@@ -167,13 +167,13 @@ describe("after a good move that isn't the best", () => {
     expect(heading()).toHaveFocus();
   });
 
-  test("stays on the player's own when the answer to an earlier question arrives", async () => {
+  test("stays on the player's own when the answer to a move after it arrives", async () => {
     const answer = Promise.withResolvers();
     evaluate.mockImplementation(async (fen) => {
       await answer.promise;
       return say(fen);
     });
-    await press(/^See what follows/);
+    for (const name of [/^g8\b/, /^f8\b/, "Previous move"]) await press(name);
     await press("Show a better move");
     await press(/^Back to.*Nd2$/);
 
@@ -196,7 +196,7 @@ describe("after a good move that isn't the best", () => {
 
   test("still offers it after what follows the player's own", async () => {
     await press(/^See what follows/);
-    expect(heading()).toHaveTextContent("After 21.Nd2");
+    expect(document.querySelector(".card")).toHaveTextContent("The engine expects");
 
     await press("Show a better move");
     expect(heading()).toHaveTextContent("21.Rb7 is better");

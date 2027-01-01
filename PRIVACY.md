@@ -67,7 +67,7 @@ The visits, times, errors and failed lookups come with a rough description of yo
 
 Nothing we receive has an ID that says which of it came from the same person. It never includes your username, your opponent's username or the game's address. A position from a public game could in theory be looked up, so an answer isn't completely anonymous. It's kept for a year, and totals for 15 months. To keep a browser out of the counts, press "Don't count my visits" on the website's [privacy page](https://chessgameinsights.com/privacy), or turn on Global Privacy Control in your browser. A browser that doesn't let our website save anything isn't counted either.
 
-Your usernames, results, which games and moves you've looked at, and the dates of your first and last visit stay in your browser's storage. The website has no cookies and no third-party trackers.
+Your usernames, results, which games and moves you've looked at, whether you've tried a move on the board, and the dates of your first and last visit stay in your browser's storage. The website has no cookies and no third-party trackers.
 
 ## Who else receives data
 

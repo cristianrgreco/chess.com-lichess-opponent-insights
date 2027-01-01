@@ -14,6 +14,11 @@
   min-height: 164px;
 }
 
+.card__hint {
+  margin-top: -4px;
+  font-size: var(--font-size-detail);
+}
+
 .card__text {
   display: flex;
   flex-direction: column;
@@ -115,6 +120,12 @@
 .card :is(.advice, .since-replayed) .button {
   grid-area: 1 / 2;
   margin: -4px 0 2px;
+}
+
+@media (width < 600px) {
+  .card--waiting {
+    min-height: 210px;
+  }
 }
 
 @media (width >= 900px) {

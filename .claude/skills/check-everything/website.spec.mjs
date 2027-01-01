@@ -248,6 +248,15 @@ test("A game, trying a move", async ({ page, see, openGame, press }) => {
   await see("a move tried");
 });
 
+test("A game, trying any move", async ({ page, see, openGame }) => {
+  await openGame("chesscom-031");
+  await page.locator(".steps__button").first().click();
+  await playOn(boardOf(page))("e2", "e4");
+  await expect(card(page).locator(".card--waiting")).toHaveCount(0);
+  await expect(card(page).locator(".button--back")).toBeVisible();
+  await see("what a move does");
+});
+
 test("A game, trying a move with Black", async ({ page, see, openGame, press }) => {
   await openGame("chesscom-033");
   await press("tryYourself");

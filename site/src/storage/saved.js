@@ -117,6 +117,10 @@ const HAS_EXTENSION = "has-extension";
 export const readHasExtension = () => lasting.get(HAS_EXTENSION) === "true";
 export const saveHasExtension = () => lasting.set(HAS_EXTENSION, "true");
 
+const HAS_TRIED_A_MOVE = "has-tried-a-move";
+export const readHasTriedAMove = () => lasting.get(HAS_TRIED_A_MOVE) === "true";
+export const saveHasTriedAMove = () => lasting.set(HAS_TRIED_A_MOVE, "true");
+
 const BOARDS = "boards";
 export const readBoards = () => lasting.readJson(BOARDS, {});
 export const saveBoards = (boards) => lasting.saveJson(BOARDS, boards);

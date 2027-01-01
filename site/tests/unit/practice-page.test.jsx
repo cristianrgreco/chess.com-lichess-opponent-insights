@@ -27,7 +27,7 @@ beforeEach(() => {
   createBrowserEngine.mockReturnValue({ evaluate: sayItIsLosing, stop: vi.fn() });
 });
 
-test("offers another try, beside the next position, when Stockfish can't be downloaded for what comes next", async () => {
+test("offers another try, beside the next position, when Stockfish can't be downloaded for a move after the answer", async () => {
   vi.spyOn(console, "error").mockReturnValue();
   const evaluate = vi.fn(sayItIsLosing);
   createBrowserEngine.mockReturnValue({ evaluate, stop: vi.fn() });
@@ -37,17 +37,17 @@ test("offers another try, beside the next position, when Stockfish can't be down
   const heading = () => document.querySelector(".card h2");
   const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
   await screen.findByRole("button", { name: /^a4\b/ });
-  await press(/^a4\b/);
-  await press(/^c2\b/);
+  for (const square of [/^a4\b/, /^c2\b/]) await press(square);
   expect(screen.getByRole("heading", { name: "Next time" }).closest(".card")).not.toBeNull();
-  evaluate.mockRejectedValueOnce(new DownloadError("Failed to fetch"));
+  evaluate.mockRejectedValue(new DownloadError("Failed to fetch"));
 
-  await press(/^See what follows/);
+  for (const square of [/^f6\b/, /^e4\b/]) await press(square);
   expect(heading()).toHaveTextContent("Couldn’t download Stockfish");
   expect(screen.getByRole("button", { name: "See how you did" })).toBeVisible();
+  evaluate.mockImplementation(sayItIsLosing);
   await press("Try again");
 
-  expect(heading()).toHaveTextContent("14.Qxc2");
+  expect(heading()).toHaveTextContent(/^What if 14….?Ne4\?$/);
 });
 
 test("remembers when a mistake was replayed, so that later games can be compared with it", async () => {
@@ -126,13 +126,15 @@ describe("after a good move that isn't the best", () => {
     expect(countUse.mock.calls.filter(([use]) => use === "showBetter")).toHaveLength(1);
   });
 
-  test("keeps it on the board when the answer to an earlier question arrives", async () => {
+  test("keeps it on the board when the answer to a move after the player's own arrives", async () => {
     const answer = Promise.withResolvers();
     evaluate.mockImplementation(async (fen) => {
       await answer.promise;
       return say(fen);
     });
-    await press(/^See what follows/);
+    for (const name of [/^g8\b/, /^f8\b/, "Previous move"]) {
+      await act(async () => fireEvent.click(screen.getByRole("button", { name })));
+    }
     await press("Show a better move");
     await act(async () => answer.resolve());
     expect(heading()).toHaveTextContent("21.Rb7 is better");
@@ -141,27 +143,20 @@ describe("after a good move that isn't the best", () => {
     expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
   });
 
-  test.each([
-    ["had failed", false],
-    ["fails later", true],
-  ])("goes back to the player's own, and not to a question that %s", async (_, isLate) => {
-    vi.spyOn(console, "error").mockReturnValue();
-    const answer = Promise.withResolvers();
-    const fail = () => act(async () => answer.reject(new DownloadError("Failed to fetch")));
-    evaluate.mockReturnValueOnce(answer.promise);
-    await press(/^See what follows/);
-    if (!isLate) await fail();
+  test("plays it while another piece is picked up", async () => {
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /^c3\b/ })));
+    expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
 
     await press("Show a better move");
-    await press(/^Back to/);
-    if (isLate) await fail();
+    expect(heading()).toHaveTextContent("21.Rb7 is better");
 
+    await press(/^Back to/);
     expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
   });
 
   test("still offers it once the player has seen what comes next", async () => {
     await press(/^See what follows/);
-    expect(heading()).toHaveTextContent("After 21.Nd2");
+    expect(document.querySelector(".card")).toHaveTextContent("The engine expects");
 
     await press("Show a better move");
     expect(heading()).toHaveTextContent("21.Rb7");
@@ -205,7 +200,7 @@ describe("after a good move that isn't the best", () => {
   });
 });
 
-test("stays in the puzzle when the player plays it again before an earlier question is answered", async () => {
+test("stays in the puzzle when the player plays it again before their move is answered", async () => {
   const evaluate = vi.fn(sayItIsLosing);
   createBrowserEngine.mockReturnValue({ evaluate, stop: vi.fn() });
   const { game, analysis } = await analyseRecorded("chesscom-003");
@@ -213,14 +208,13 @@ test("stays in the puzzle when the player plays it again before an earlier quest
   renderInEnglish(<PracticePage />);
   const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
   await screen.findByRole("button", { name: /^e5\b/ });
-  await press(/^e5\b/);
-  await press(/^h8\b/);
   const answer = Promise.withResolvers();
   evaluate.mockImplementation(async (fen) => {
     await answer.promise;
     return sayItIsLosing(fen);
   });
-  await press(/^See what follows/);
+  await press(/^e5\b/);
+  await press(/^h8\b/);
   await press("Play it again");
   const asked = document.querySelector(".card h2").textContent;
 

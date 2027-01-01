@@ -1,9 +1,10 @@
+import { Chess } from "chess.js";
 import { isMine } from "@insights/game.js";
 import { findObjection } from "./lines.js";
 import { arrowOf, missesSomething, openingMoment, toneOfMark } from "./moments.js";
-import { canContinueFrom, describeLineBoard, describePuzzleBoard, markMove, startPuzzle } from "./puzzle.js";
+import { describeLineBoard, describePuzzleBoard, markMove, placeOf, showQuiz } from "./puzzle.js";
 import { mateQuiz } from "./quiz.js";
-import { chanceOfTry, describePicked, describeWhatIfBoard } from "./what-if.js";
+import { chanceOfTry, describePicked, describeWhatIfBoard, judgedTry } from "./what-if.js";
 
 const mainPosition = (game, { story }) => (story.turn === null ? game.positions.length - 1 : story.turn + 1);
 
@@ -18,15 +19,11 @@ export const showMoment = ({ ply, isTurn, avoiding = null }) => ({
   position: ply + 1,
   avoiding,
 });
-export const showQuiz = (view, quiz) => ({ ...view, mode: "try", line: null, ...startPuzzle(quiz) });
-export const showLine = (view, { line, step, isWalked = false }) => ({
-  ...view,
-  mode: "line",
-  line,
-  step,
-  isWalked,
-  tried: view.mode === "try" ? view : (view.tried ?? null),
-});
+export function showLine(view, { line, step, isWalked = false }) {
+  const judged = judgedTry(view);
+  const yours = judged ? { ...judged, view } : (view.yours ?? null);
+  return { mode: "line", ...placeOf(view), line, step, isWalked, yours };
+}
 
 export const isSameView = (one, other) => one === other || Boolean(one?.line && one.line === other?.line);
 
@@ -52,10 +49,10 @@ export function positionShown({ mode, position, line, quiz, base }) {
 }
 
 export function chanceShown(view, chances) {
-  const { mode, position, line, quiz, attempt } = view;
+  const { mode, position, line, quiz } = view;
   if (mode === "whatIf") return chanceOfTry(view) ?? chanceShown(view.from, chances);
   if (mode === "line") return line.chance;
-  return mode === "try" ? (attempt?.chance ?? chances[quiz.ply]) : chances[position];
+  return chances[mode === "try" ? quiz.ply : position];
 }
 
 export function describeBoard(game, view, moment, isRevealed) {
@@ -90,8 +87,10 @@ export function objectionTo(game, view) {
     const { kind, start, fen, moves } = view.line;
     return kind === "best" && isMine(game, start) ? findObjection(start, fen, moves[0], moves[1]?.san) : null;
   }
-  if (view.mode !== "try" || !canContinueFrom(view)) return null;
-  const { attempt, quiz, step, fen } = view;
-  const reply = attempt.reply ?? quiz.wins?.bestMoves?.[1];
-  return findObjection(quiz.ply + step * 2, fen, attempt.move, reply);
+  const { quiz, step, fen, attempt } = judgedTry(view) ?? {};
+  const isDiscussed = attempt?.isGood && attempt.reply && !quiz.isMate && !view.isPlayed;
+  if (!isDiscussed || (attempt.isOnLine && quiz.line.length > 1)) return null;
+  return new Chess(attempt.move.fen).isGameOver()
+    ? null
+    : findObjection(quiz.ply + step * 2, fen, attempt.move, attempt.reply);
 }

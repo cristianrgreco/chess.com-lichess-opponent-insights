@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { prefersStillness } from "@/motion.js";
 
-const ANSWER_HEIGHT = 130;
+const ANSWER_HEIGHT = 200;
 
 export function useShowBoard() {
   const boardArea = useRef(null);
