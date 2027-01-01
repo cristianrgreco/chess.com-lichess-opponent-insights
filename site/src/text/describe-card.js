@@ -145,8 +145,10 @@ function describeVerdict(text, analysis, judged) {
 
 function helps(text, analysis, { quiz, attempt }) {
   if (quiz.isMate || quiz.after === undefined || attempt.chance < quiz.after + CLEARLY_BETTER) return false;
-  return !isPlain(analysis) || describeChance(text, attempt.chance) !== describeChance(text, quiz.after);
+  return !isPlain(analysis) || changesWord(text, attempt.chance, quiz.after);
 }
+
+const changesWord = (text, one, other) => describeChance(text, one) !== describeChance(text, other);
 
 const describePlayed = (text, analysis, { played, after }) =>
   isPlain(analysis)
@@ -418,7 +420,7 @@ function describeSolution(text, analysis, { fen, quiz, attempt: { move, chance, 
     isStopped && describeStopped(t, quiz.wins),
     isGuarded && t("solution_guards", { reply: quiz.wins.reply.replace("#", "") }),
   ].filter(Boolean);
-  if (quiz.after === undefined) {
+  if (quiz.after === undefined || (isPlain(analysis) && !changesWord(text, chance, quiz.after))) {
     const now = isPlain(analysis)
       ? t("nowAt_plain", { chance: describeChance(text, chance) })
       : t("worksWhy", { reply, chance: Math.round(chance) });
