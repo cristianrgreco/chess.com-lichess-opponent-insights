@@ -7,7 +7,8 @@ const MIN_GAMES_TO_BE_REGULAR = 3;
 const MIN_ANALYSED_GAMES = 3;
 const MIN_GAMES_FOR_A_SHARE = 10;
 export const CLOCK_COLUMNS = 10;
-export const CLOCK_SHADES = { slowest: 0.92, usual: 0.45, unsure: 0.16 };
+export const USUAL_CLOCK_HEIGHTS = [0.45, 0.8, 0.95, 0.95, 0.9, 0.8, 0.7, 0.6, 0.45, 0.25];
+export const CLOCK_SHADES = { slowest: 0.92, usual: 0.45, unsure: 0.28 };
 
 const ENDINGS = [
   { key: "mate", label: t("checkmate"), rate: "mateRate" },

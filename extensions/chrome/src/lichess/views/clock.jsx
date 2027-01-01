@@ -1,8 +1,8 @@
 import ViewText from "@/lichess/components/ViewText.jsx";
-import { blankText, mergeIntoBar, SHORTEST_BAR, TILES, times, VIEW_HEIGHT } from "@/lichess/tiles.js";
+import { blankText, mergeIntoBar, SHORTEST_BAR, TILES, VIEW_HEIGHT } from "@/lichess/tiles.js";
 import { clockTime, secondsPerMove } from "@/shared/format.js";
 import { t } from "@/shared/i18n.js";
-import { CLOCK_COLUMNS } from "@/shared/summary.js";
+import { CLOCK_COLUMNS, USUAL_CLOCK_HEIGHTS } from "@/shared/summary.js";
 
 const CLOCK_TOP = 34;
 const CLOCK_HEIGHT = 123;
@@ -30,7 +30,7 @@ function layOut({ clock }, width) {
 function outline(width) {
   return {
     tiles: [],
-    tracks: times(CLOCK_COLUMNS, (i) => clockColumn(i, 0.5, width)),
+    tracks: USUAL_CLOCK_HEIGHTS.map((height, i) => clockColumn(i, height, width)),
     blanks: [blankText(0, CLOCK_AXIS_TOP - 1, BLANK_CLOCK_START_WIDTH)],
   };
 }
