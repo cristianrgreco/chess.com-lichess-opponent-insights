@@ -1,6 +1,6 @@
 ---
 name: review-change
-description: Have a change reviewed by agents that haven't seen the work - an adversarial review of every feature and fix, and a UX and accessibility review of everything that players see. Use without being asked, before giving the user a before/after page and before saying that a change is ready, and when asked for a review of a change or a pull request.
+description: Have a change reviewed by agents that haven't seen the work - an adversarial review of every feature and fix, a UX and accessibility review of everything that players see, and AI players of four levels who judge the built website when it explains or advises in a new way. Use without being asked, before giving the user a before/after page and before saying that a change is ready, and when asked for a review of a change or a pull request.
 ---
 
 # Have a change reviewed
@@ -12,6 +12,7 @@ The user kept having to ask for these reviews, and nearly every one found someth
 - **Adversarial, once it's built:** every feature, fix or refactoring in `api/`, `extensions/chrome/`, `insights/` or `site/`, and every change to what's in AWS or to a workflow that deploys or publishes.
 - **UX, twice:** everything that players see, read or press. First on the rough version, before the user gets the before/after page, because they shouldn't have to find what a reviewer would have found. Then on the finished one, because the keyboard, the screen reader and the states without data often only work by then.
 - **A new reader, with the first UX review:** a chart, a colour, a symbol or a heading that has to be understood at a glance.
+- **Players of four levels, once it's built:** a new kind of explanation or advice on the website, or several new features at once. They use the built site with a real player's games, and say what's false, useless or missing at their level. It costs the most, about 25 minutes of four agents, so leave it out for anything smaller. In #250, three new parts were taken out because of what they said.
 
 A small change gets a short review, not none. Only these get none: guidance, docs, tests, remade pictures, and dependency updates that need no change of ours. For a new shade, a few pixels or one word, go through the questions in `ux.md` yourself, and say so in the pull request.
 
@@ -36,6 +37,24 @@ Time: <10 minutes for a small change, 30 for a large one>
 The built-in `code-review` skill isn't enough here: that was the reviewer in #202, and it found one of four problems.
 
 **The new reader** gets two or three pictures of the new version, with White and with Black, and nothing else: no explanation, no folder of the project, and file names such as `a.png`. "You're a chess player rated about 1200, and see this for the first time. What does it tell you, how sure are you, and what was slow or confusing? What would you press or point at, and what do you expect to happen?" Compare the answers with the truth. One misread two of five small graphs, which nobody who knew the design had noticed.
+
+**The players** need the website running with real games. Start this in the background from the top of your worktree, after `npm ci` in `site`, `insights` and `extensions/chrome`, and stop it once all four have reported:
+
+```bash
+node .claude/skills/review-change/start-players.mjs "$CLAUDE_JOB_DIR/tmp/players"
+```
+
+It builds your last commit (`--commit` for another), finds a beginner, a club player, a strong player and a master on Chess.com and Lichess, and prints each one's rating and "Ready", usually after a minute or two. If a site stops answering, run it again: it goes on where it was. The folder names real players, so it stays outside the repo, and their names out of the pull request. Then start one `Agent` of the type `general-purpose` for each level, without `isolation`, because they only read:
+
+```
+Read <this worktree>/.claude/skills/review-change/player.md and do what it says.
+You play as: <level>, <the line that the script printed>
+Folder: <the players' folder, as a full path>
+What's new: <each new part in a few neutral words, where it shows, and for whom>
+Time: 25 minutes
+```
+
+To have fixes judged, run the script again with the same folder: it keeps the players, and forgets what the site had remembered about them. Two levels are enough then: in #250, the club player and the master found three more wrong sentences.
 
 ## 3. Deal with what they find
 
