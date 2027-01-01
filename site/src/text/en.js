@@ -622,7 +622,7 @@ export default {
     before_king: "You let them at your king on {date}, and replayed it since.",
     before_chance: "You missed a chance on {date}, and replayed it since.",
     seeGameOf: "See {date}",
-    levelMost: "{count}\u00a0in\u00a010 players at your level avoid this.",
+    levelMost: "{count}\u00a0in\u00a010 players at your level avoid this mistake.",
     levelFew: "Only {count}\u00a0in\u00a010 players at your level do better here.",
     whatIfBest: "That’s the engine’s choice too.",
     playedBetter: "{best} was a little better.",

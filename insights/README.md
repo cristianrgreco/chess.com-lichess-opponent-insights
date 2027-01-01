@@ -31,7 +31,7 @@ An engine is anything with `evaluate(fen, nodes, onLooked)` that resolves to `{ 
 
 ## Players at your level
 
-Maia's networks say how likely Lichess players of about one rating are to play each move. `findShareSlipping` adds up the moves that would have lost at least half as much as the player's own slip, and `countWhoAvoid` turns that into "9 in 10 players at your level avoid this", or "Only 2 in 10 players at your level do better here".
+Maia's networks say how likely Lichess players of about one rating are to play each move. `findShareSlipping` adds up the moves that would have lost at least half as much as the player's own slip, and `countWhoAvoid` turns that into "9 in 10 players at your level avoid this mistake", or "Only 2 in 10 players at your level do better here".
 
 Measured on 1 January 2027, on games of Lichess players that we had collected:
 

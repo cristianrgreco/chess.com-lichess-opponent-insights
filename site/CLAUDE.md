@@ -154,7 +154,7 @@ Stepping through the game explains each move, not only the key ones (the user, 1
 - `verdictOf` has three: good (under 5 points), fine (under 10) and a slip. The reason comes only with a slip, because a reason for an ordinary move is noise, and most good moves get no sentence at all. A good move that met a real threat says so.
 - The verdict goes by the same chances as the graph, and the deeper look at one move only adds the reason. So `analyseGame` looks again at every swing that could be a slip (`recheckTheRest`) before it's `complete`. Without that, 43 of 206 slips turned into something milder when the player opened them.
 - The next two moves are explained ahead (`usePlayedMoves`), so that they're there when the player steps on.
-- "9 in 10 players at your level avoid this" stands with "Next time" on the game's first card, and at the end of the text on the other key moves. It can come a moment after the rest, when a card's link brought the story, so it mustn't push a button.
+- "9 in 10 players at your level avoid this mistake" stands with "Next time" on the game's first card, and at the end of the text on the other key moves. It can come a moment after the rest, when a card's link brought the story, so it mustn't push a button.
 
 ## Since you replayed it
 

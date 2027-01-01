@@ -64,10 +64,9 @@ exports[`chesscom-006 > tells the expected story 1`] = `
 headline: inControl 30
 card: whatWon
 accuracy: 83 and 75
-* they 2…Bc5 47>77 fork
+  they 2…Bc5 47>77 fork
   you 27.c3 88>46 ignoredThreat
-  they 30…Kh6 28>85 losesMaterial
-best move: 3.Qxe5+, others 51"
+* they 30…Kh6 28>85 losesMaterial"
 `;
 
 exports[`chesscom-007 > tells the expected story 1`] = `
@@ -418,7 +417,7 @@ exports[`chesscom-073 > tells the expected story 1`] = `
 "lost by resignation: outplayed, middle
 headline: outplayed
 card: whereTurned
-accuracy: 90 and 96
+accuracy: 91 and 96
   you 7…d6 23>13 better"
 `;
 
@@ -526,7 +525,7 @@ exports[`chesscom-099 > tells the expected story 1`] = `
 "lost by resignation: outplayed, strong
 headline: outplayed
 card: missedPiece
-accuracy: 71 and 83
+accuracy: 73 and 82
   they 4.f3 47>56 missesMaterial
   you 4…Nf6 56>46 ignoredMaterialThreat, 9 in 10 avoid it
   they 6.d5 37>49 missesMaterial
