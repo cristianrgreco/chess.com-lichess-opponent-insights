@@ -212,10 +212,12 @@ describe("replaying mistakes", () => {
 
     test("until the player steps away from it, and not when they only lift a piece", async () => {
       playFirstMove();
-      act(() => {
-        tries.pick("c2");
-      });
-      expect(reported()).toEqual([]);
+      for (let press = 0; press < 2; press++) {
+        act(() => {
+          tries.pick("c2");
+        });
+        expect(reported()).toEqual([]);
+      }
 
       act(() => tries.stepBack());
 
