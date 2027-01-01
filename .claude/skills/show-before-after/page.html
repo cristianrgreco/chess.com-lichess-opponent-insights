@@ -381,7 +381,12 @@
           const visible = looks.filter(({ theme, language }) => theme === chosen.theme && language === chosen.language);
           const names = new Set([...list.map(({ name }) => name), ...visible.map(({ name }) => name)]);
           const sections = [...names].map((name) => {
-            const { why, words = [], points = [], sides: names = sides } = list.find((item) => item.name === name) ?? {};
+            const {
+              why,
+              words = [],
+              points = [],
+              sides: names = sides,
+            } = list.find((item) => item.name === name) ?? {};
             return make("section", { id: idOf(name) }, [
               make("h2", { textContent: numberOf(name) + name }),
               ...(why ? [make("p", { textContent: why })] : []),
