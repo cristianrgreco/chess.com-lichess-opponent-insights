@@ -29,14 +29,33 @@ export async function openLichessGame(
   await page.goto(LICHESS_GAME_URL);
 }
 
+const RESULT =
+  '<div class="rmoves"><div class="moves"><div class="result-wrap"><p class="result">½-½</p><p class="status">Game over</p></div></div></div>';
+
+function describeFinishedGame(game) {
+  const moves = Math.ceil(toLichessExport(game).moves.split(" ").length / 2);
+  return `White (1500) played Black (1500) in a rated Blitz (3+2) game of chess. White won by checkmate after ${moves} moves. Click to replay, analyse, and discuss the game!`;
+}
+
+const finishOnTheServer = (html, game) =>
+  html
+    .replace("</head>", `<meta property="og:description" content="${describeFinishedGame(game)}" /></head>`)
+    .replace('class="playing fixed-scroll"', "")
+    .replace(/<\/section>/, '<section class="status">Checkmate • White is victorious</section></section>');
+
+const drawResult = (result) =>
+  document.addEventListener("DOMContentLoaded", () =>
+    setTimeout(() => document.querySelector("main.round").insertAdjacentHTML("beforeend", result), 15),
+  );
+
 export async function reopenLichessGame(page, game) {
   await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill({ json: toLichessExport(game) }));
   await openLichessGame(page, game, (html) =>
-    html
-      .replace('class="playing fixed-scroll"', "")
-      .replace(/<\/section>/, '<section class="status">Checkmate • White is victorious</section></section>'),
+    finishOnTheServer(html, game).replace(
+      "</body>",
+      () => `<script>(${drawResult})(${JSON.stringify(RESULT)});</script></body>`,
+    ),
   );
-  await finishLichessGame(page, game);
 }
 
 export const LICHESS_WIDEST_COLUMN = 350;
@@ -55,27 +74,18 @@ function rebuildAsLichessDoes(delay) {
 export async function openFinishedLichessGame(page, game) {
   await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill({ json: toLichessExport(game) }));
   await openLichessGame(page, game, (html) =>
-    html
-      .replace('class="playing fixed-scroll"', "")
+    finishOnTheServer(html, game)
       .replace(".round__side {", ".analyse__side {")
       .replace("margin-top: var(---block-gap);", "margin-top: 0;")
       .replace('<main class="round">', '<main class="analyse">')
       .replace('<aside class="round__side">', '<aside class="analyse__side">')
-      .replace("</body>", () => `<script>(${rebuildAsLichessDoes})(${PIECES_LOAD_MS});</script></body>`)
-      .replace(/<\/section>/, '<section class="status">Checkmate • White is victorious</section></section>'),
+      .replace("</body>", () => `<script>(${rebuildAsLichessDoes})(${PIECES_LOAD_MS});</script></body>`),
   );
 }
 
 export async function finishLichessGame(page, game, answer = { json: toLichessExport(game) }) {
   await page.route(LICHESS_EXPORT_URL, (route) => route.fulfill(answer));
-  await page
-    .locator("main.round")
-    .evaluate((round) =>
-      round.insertAdjacentHTML(
-        "beforeend",
-        '<div class="rmoves"><div class="moves"><div class="result-wrap"><p class="result">½-½</p><p class="status">Game over</p></div></div></div>',
-      ),
-    );
+  await page.locator("main.round").evaluate((round, result) => round.insertAdjacentHTML("beforeend", result), RESULT);
 }
 
 export async function finishChesscomGame(page, game) {

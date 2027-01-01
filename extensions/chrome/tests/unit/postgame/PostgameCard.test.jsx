@@ -8,16 +8,16 @@ import { createEvent } from "../chrome-event.js";
 
 const READING = { isReading: true };
 
-async function renderOutline(language) {
+async function renderOutline(language, card = READING) {
   const onMessage = createEvent();
   vi.resetModules();
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   vi.stubGlobal("chrome", {
     i18n: createI18n(language),
-    runtime: { onMessage },
+    runtime: { id: "extension", onMessage },
   });
   const { default: PostgameCard } = await import("@/postgame/components/PostgameCard.jsx");
-  const { container, unmount } = render(<PostgameCard card={READING} site="chesscom" />);
+  const { container, unmount } = render(<PostgameCard card={card} site="chesscom" />);
   const tell = (progress) => act(() => onMessage.tell({ action: "POSTGAME_PROGRESS", ...progress }));
   const shown = () => [
     container.querySelector("h2").textContent,
@@ -27,6 +27,21 @@ async function renderOutline(language) {
   const counted = () => container.querySelector(".ca_postgame__looked").textContent;
   return { tell, shown, counted, unmount };
 }
+
+test("keeps the outline when it opens on a page left open while the extension was updated", async () => {
+  const { default: PostgameCard } = await import("@/postgame/components/PostgameCard.jsx");
+  vi.stubGlobal("chrome", CHROME_AFTER_AN_UPDATE);
+
+  render(<PostgameCard card={{ ...READING, isOpening: true }} site="lichess" />);
+
+  expect(screen.getByRole("heading")).toHaveTextContent("Reading your game");
+});
+
+test("doesn't say that Stockfish is starting before it does", async () => {
+  const { shown } = await renderOutline("en", { ...READING, isOpening: true });
+
+  expect(shown()).toEqual(["Reading your game", "\u00a0", "0%"]);
+});
 
 const COUNTS = { en: "3.81", ru: "3,81" };
 const TITLES = {

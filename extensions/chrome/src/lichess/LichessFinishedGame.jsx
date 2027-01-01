@@ -8,8 +8,8 @@ import PostgameCard from "@/postgame/components/PostgameCard.jsx";
 import useRatingRequest from "@/postgame/hooks/useRatingRequest.js";
 import { locale, t } from "@/shared/i18n.js";
 
-export default function LichessFinishedGame({ opponentColour }) {
-  const card = usePostgameCard({ opponentColour, isSignedOut: false, hasFinished: true });
+export default function LichessFinishedGame({ opponentColour, firstCard = null }) {
+  const card = usePostgameCard({ opponentColour, isSignedOut: false, firstCard, hasFinished: true });
 
   return card && <FinishedGameCard card={card} />;
 }

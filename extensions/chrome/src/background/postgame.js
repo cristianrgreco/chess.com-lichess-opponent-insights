@@ -1,6 +1,6 @@
 import { SHORTEST_GAME } from "@insights/game.js";
-import { findKeptCard, keepCard } from "@/background/kept-cards.js";
 import { createFactCard, createSettledCard } from "@/postgame/create-card.js";
+import { findKeptCard, keepCard } from "@/postgame/kept-cards.js";
 import { readGame } from "@/postgame/read-game.js";
 
 const ANALYSIS_PAGE = "src/offscreen/index.html";
@@ -69,10 +69,13 @@ function addOrigin(card, why) {
   return { ...card, address: `${card.address}&${origin}` };
 }
 
-async function readWithStockfish(game, payload, request) {
-  const { card, why } = await analyse(payload, request);
-  if (card) await keepCard(game, payload.language, card);
-  return addOrigin(card ?? createFactCard(game), why);
+async function createCard(game, payload, request) {
+  const settled = createSettledCard(game);
+  const { card, why } = settled ? { card: settled } : await analyse(payload, request);
+  if (!card) return addOrigin(createFactCard(game), why);
+  const created = addOrigin(card);
+  await keepCard(game, payload.language, created);
+  return created;
 }
 
 export async function findCard(payload, page) {
@@ -83,8 +86,7 @@ export async function findCard(payload, page) {
   const request = { page, stop: () => controller.abort() };
   requests.add(request);
   try {
-    const ready = (await findKeptCard(game, payload.language)) ?? createSettledCard(game);
-    return ready ? addOrigin(ready) : await readWithStockfish(game, payload, { page, signal });
+    return (await findKeptCard(game, payload.language)) ?? (await createCard(game, payload, { page, signal }));
   } finally {
     requests.delete(request);
   }
