@@ -57,7 +57,7 @@ const PLAYERS = {
   "worse after the opening": WORSE_AFTER_THE_OPENING,
   [HAS_REPLAYED]: FOUR_KINDS,
 };
-const WIDTHS = [320, 390, 600, 768, 960, 1024, 1150, 1280, 1520];
+const WIDTHS = [320, 360, 390, 600, 768, 960, 1024, 1150, 1280, 1520];
 const LOOKS = {
   en: { locale: "en-GB", widths: WIDTHS },
   ru: { locale: "ru-RU", widths: WIDTHS },
