@@ -1,8 +1,9 @@
 import { Chess } from "chess.js";
+import { analyseGame } from "@insights/analysis.js";
 import { explainMove } from "@insights/explain.js";
 import { findTemptingCapture } from "@insights/missed.js";
 import { bestLineOf, findObjection, replyLineOf } from "@/game/lines.js";
-import { arrowOf, howItTurned, isSmall, openingMoment, turnOf } from "@/game/moments.js";
+import { arrowOf, howItTurned, isAdviceKnown, isSmall, openingMoment, turnOf } from "@/game/moments.js";
 import {
   expectedMove,
   isPlayedOut,
@@ -14,8 +15,9 @@ import {
 } from "@/game/puzzle.js";
 import { isAllLearned, mateQuiz, nextInsight, quizOf } from "@/game/quiz.js";
 import { describeCard } from "@/text/describe-card.js";
+import { describeAdvice } from "@/text/describe.js";
 import { createText } from "@/text/index.js";
-import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
+import { analyseRecorded, readableGames, recordedEngine } from "../../../insights/tests/support/recorded-analysis.js";
 
 test("offers the lost game's turning move again", async () => {
   const { game, analysis } = await analyseRecorded("chesscom-031");
@@ -38,6 +40,21 @@ test("offers the winning answer to their mistake, unless the player found it", a
   expect(quizOf(found.game, found.analysis, turn)).toBeNull();
   expect(replyLineOf(found.game, found.analysis, turn)).toBeNull();
 });
+
+test("never gives a tip that the moves still to be explained would replace", async () => {
+  const text = createText("en");
+  for (const game of readableGames().filter(({ result }) => result !== "lost")) {
+    const tips = [];
+    await analyseGame(game, recordedEngine(game), {
+      onUpdate(latest) {
+        if (latest.phase !== "reading") tips.push(isAdviceKnown(game, latest) && describeAdvice(text, game, latest));
+      },
+    });
+
+    const shown = tips.slice(tips.findIndex(Boolean));
+    expect(new Set(shown)).toEqual(new Set([tips.at(-1)]));
+  }
+}, 60_000);
 
 test("offers a safe move after losing on time", async () => {
   const { game, analysis } = await analyseRecorded("chesscom-047");

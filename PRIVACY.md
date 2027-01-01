@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Last updated: 30 December 2026*
+*Last updated: 31 December 2026*
 
 This policy covers the [Chess.com/Lichess Opponent Insights](https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg) Chrome extension, the API behind it, and our website, [Chess Game Insights](https://chessgameinsights.com).
 
@@ -21,7 +21,7 @@ It doesn't send your own username, your moves or the position on the board. It r
 
 Once your game is over, or when you open one of your finished games again, the extension reads its moves and clocks, and when it ended, from the page on Chess.com and from Lichess's public game export on Lichess. Stockfish analyses the game on your own computer. None of this goes to our API.
 
-The card it shows links to our website. The link has the site and the game's number, which our website's server receives when you click it. The rest comes after a `#`, a part of the address that browsers don't send: the moves and clocks, when the game ended, both usernames and ratings, and your board's colours. Nothing opens until you click it.
+The card it shows links to our website. The link has the site and the game's number, which our website's server receives when you click it. The rest comes after a `#`, a part of the address that browsers don't send: the moves and clocks, when the game ended, both usernames and ratings, your board's colours, and what Stockfish found in the game. Nothing opens until you click it.
 
 ## What our API does with it
 
@@ -39,7 +39,7 @@ Chrome's extension storage keeps:
 
 - your Lichess access token, so you don't have to connect every time
 - how you left our panel, so it looks the same next time: whether it was open, and which of its own views was showing, such as Results or Openings. This is never about your browser's tabs or the pages you visit
-- the cards of the last ten games that Stockfish read, so that opening a game again shows its card at once. A card has what its link has: the game's number, its moves and clocks, when it ended, and both usernames and ratings. They're only kept in memory, until you close the browser
+- the cards of the last ten games that Stockfish read, so that opening a game again shows its card at once. A card has what its link has: the game's number, its moves and clocks, when it ended, both usernames and ratings, and what Stockfish found in it. They're only kept in memory, until you close the browser
 - the numbers of your first five finished games, to count each one once, after which it shows a link to rate it, and whether you've closed that. We never receive either, or know whether you clicked
 
 If you have Chrome sync turned on, Chrome may copy the token, the panel's last view and what it keeps for the rating link to your other devices through your Google account. Removing the extension clears its storage in your browser.
