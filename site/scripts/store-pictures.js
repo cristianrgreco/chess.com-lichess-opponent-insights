@@ -115,7 +115,7 @@ async function takePictures({ language, locale }) {
   const click = ([file, rank]) => page.mouse.click(x + (width * file) / 8, y + (width * rank) / 8);
   await click(BETTER_MOVE.from);
   await click(BETTER_MOVE.to);
-  await page.locator(".card .mark--good").waitFor();
+  await page.locator(".card .sign.good").waitFor();
   await page.mouse.move(0, 0);
   const [position, story] = await Promise.all(
     [".game__position", ".game__story"].map((part) => page.locator(part).boundingBox()),
@@ -132,12 +132,12 @@ async function takePictures({ language, locale }) {
 
   await page.evaluate(() => localStorage.setItem("players", JSON.stringify({ chesscom: "You" })));
   await page.goto("/games");
-  await page.locator(".patterns__cards .pattern").first().waitFor({ timeout: 120_000 });
+  await page.locator("button.pattern").first().waitFor({ timeout: 120_000 });
   await page.locator(".reading-status").waitFor({ state: "detached", timeout: 180_000 });
   await page.addStyleTag({
     content: `.patterns ul { grid-auto-columns: ${PATTERN_WIDTH}px !important } .pattern { border-color: transparent; border-radius: 0; box-shadow: 0 0 0 4px var(--card) }`,
   });
-  for (let i = 0; i < PATTERNS; i++) await save(page.locator(".pattern").nth(i), `habit-${i + 1}`);
+  for (let i = 0; i < PATTERNS; i++) await save(page.locator("button.pattern").nth(i), `habit-${i + 1}`);
   await context.close();
   return pictures;
 }

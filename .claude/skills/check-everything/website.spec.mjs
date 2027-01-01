@@ -244,7 +244,7 @@ test("A game, trying a move", async ({ page, see, openGame, press }) => {
   await press("tryYourself");
   await see("your turn");
   await playOn(boardOf(page))("a4", "b3");
-  await expect(card(page).locator(".mark")).toBeVisible();
+  await expect(card(page).locator(".sign")).toBeVisible();
   await see("a move tried");
 });
 
@@ -261,7 +261,7 @@ test("A game, trying a move with Black", async ({ page, see, openGame, press }) 
   await openGame("chesscom-033");
   await press("tryYourself");
   await playOn(boardOf(page))("h5", "f4");
-  await expect(card(page).locator(".mark")).toBeVisible();
+  await expect(card(page).locator(".sign")).toBeVisible();
   await see("a move tried");
 });
 
