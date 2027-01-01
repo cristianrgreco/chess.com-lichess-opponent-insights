@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Arrow } from "@/components/Arrow.jsx";
-import { Mark } from "@/components/Board.jsx";
 import { MoveText } from "@/components/MoveText.jsx";
 import { PassingButton } from "@/components/PassingButton.jsx";
+import { Sign } from "@/components/Sign.jsx";
 import {
   howItTurned,
   isBestMove,
@@ -58,7 +58,7 @@ export function Moments({ game, analysis, selected, revealed, onSelect, onTryAga
               <span className="moment__move">
                 <b>{moveName(game, isYours ? moment.ply + 1 : moment.ply)}</b>
                 <small>
-                  {isYours && <Mark isGood />}
+                  {isYours && <Sign isGood />}
                   {t(moment.mine || isYours ? "you" : "them")}
                 </small>
               </span>

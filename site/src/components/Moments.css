@@ -83,11 +83,11 @@
   flex-direction: column;
 }
 
-.moment__move .mark {
+.moment__move .sign {
   width: 15px;
   height: 15px;
-  margin-right: 5px;
-  vertical-align: -3px;
+  margin: 0 4px 0 -1px;
+  vertical-align: -2px;
 }
 
 .moment__swing {

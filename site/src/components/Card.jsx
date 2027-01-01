@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Arrow } from "@/components/Arrow.jsx";
-import { Mark } from "@/components/Board.jsx";
 import { Downloading } from "@/components/Downloading.jsx";
 import { MoveText } from "@/components/MoveText.jsx";
+import { Sign } from "@/components/Sign.jsx";
 import { isFromKeyboard, isSecondPress, notePointer } from "@/double-press.js";
 import { useText } from "@/hooks/useText.js";
 import "./Card.css";
@@ -47,7 +47,7 @@ export function Card({
       <div className="card__text" aria-live="polite">
         <div className="card__heading">
           <h2 ref={title} tabIndex={-1}>
-            {verdict && <Mark isGood={verdict === "good"} />}
+            {verdict && <Sign isGood={verdict === "good"} />}
             <MoveText>{heading}</MoveText>
           </h2>
           {swing && (
