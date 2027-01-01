@@ -1,40 +1,40 @@
 {
-  "finalPosition": "r1b2RB1/pppk4/2np4/4p3/1P2P2p/PN1P3P/2P3P1/RN4K1 w - - 1 19",
+  "finalPosition": "1r3r1k/1bp3p1/p3p3/1p1qQ3/3P4/P1PB4/5PPP/R3R1K1 b - - 2 23",
   "cards": {
     "en": {
       "words": {
-        "title": "You were winning until move 14",
-        "text": "They were already threatening Bg5+, which wins a queen. 14…⁠d6 didn’t stop it.",
-        "button": "See move 14"
+        "title": "Ahead for 11 moves, lost on move 23",
+        "text": "23.Rfe1 let them checkmate you straight away.",
+        "button": "See move 23"
       },
-      "position": "r1bq1bB1/ppp1k3/2np4/4p2n/1P2P2p/PN1P3P/2P2RP1/RNB3K1 w - - 0 15",
+      "position": "1r3r1k/1bp3p1/p3p3/1p1qQ3/3P4/P1PB4/5PPP/R3R1K1 b - - 2 23",
       "played": {
-        "uci": "d7d6",
+        "uci": "f1e1",
         "tone": "bad"
       },
       "arrow": {
-        "uci": "c1g5",
+        "uci": "d5g2",
         "tone": "bad"
       },
-      "side": "black",
+      "side": "white",
       "address": "https://chessgameinsights.com"
     },
     "ru": {
       "words": {
-        "title": "Вы выигрывали до 14-го хода",
-        "text": "Соперник уже грозил ходом Bg5+, выигрывая ферзя. 14…⁠d6 этому не мешает.",
-        "button": "Показать ход 14"
+        "title": "11 ходов с перевесом, поражение на 23-⁠м",
+        "text": "После 23.Rfe1 соперник мог сразу поставить мат.",
+        "button": "Показать ход 23"
       },
-      "position": "r1bq1bB1/ppp1k3/2np4/4p2n/1P2P2p/PN1P3P/2P2RP1/RNB3K1 w - - 0 15",
+      "position": "1r3r1k/1bp3p1/p3p3/1p1qQ3/3P4/P1PB4/5PPP/R3R1K1 b - - 2 23",
       "played": {
-        "uci": "d7d6",
+        "uci": "f1e1",
         "tone": "bad"
       },
       "arrow": {
-        "uci": "c1g5",
+        "uci": "d5g2",
         "tone": "bad"
       },
-      "side": "black",
+      "side": "white",
       "address": "https://chessgameinsights.com"
     }
   }

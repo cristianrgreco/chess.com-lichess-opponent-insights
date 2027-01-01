@@ -1,22 +1,16 @@
 export const STORE_TEXTS = {
   en: {
-    panel: ["Know your opponent before <em>move one</em>", "How they play, beside your board, as the game starts."],
-    turningPoint: [
-      "The move that <em>decided it</em>",
-      "When your game ends, Stockfish finds the turning point on your own computer.",
-    ],
-    again: ["Play it again. <em>Better.</em>", "On <u>chessgameinsights.com</u>. Free, with no account."],
-    habits: ["Stop losing the <em>same way</em>", "See the habits behind your losses, then replay them."],
-    lichess: ["On <em>Lichess</em>, too", "Their results, openings, finishes and clock, one tab each."],
+    opponent: ["Know your opponent before <em>move one</em>", "From their public games. Never looks at your position."],
+    turningPoint: ["The move that <em>decided it</em>", "A free game analysis, as soon as your game ends."],
+    again: ["Find the move you <em>missed</em>", "On <u>chessgameinsights.com</u>. Free, with no account."],
+    habits: ["Stop losing the <em>same way</em>", "See what keeps costing you games, then replay it."],
+    sites: ["Free on <em>Chess.com</em> and <em>Lichess</em>", "Start a game and it’s there. No ads, and open source."],
   },
   ru: {
-    panel: ["Узнайте соперника до <em>первого хода</em>", "Как он играет, рядом с вашей доской, с начала партии."],
-    turningPoint: [
-      "Ход, который <em>всё решил</em>",
-      "После партии Stockfish находит переломный момент прямо на вашем компьютере.",
-    ],
-    again: ["Сыграйте снова. <em>И лучше.</em>", "На <u>chessgameinsights.com</u>. Бесплатно, без регистрации."],
-    habits: ["Хватит проигрывать <em>одинаково</em>", "Привычки, которые стоят вам партий, и работа над ними."],
-    lichess: ["И на <em>Lichess</em> тоже", "Итоги, дебюты, концовки и часы соперника, каждому своя вкладка."],
+    opponent: ["Узнайте соперника до <em>первого хода</em>", "По его публичным партиям. На вашу позицию расширение не смотрит."],
+    turningPoint: ["Ход, который <em>всё решил</em>", "Бесплатный анализ сразу после партии."],
+    again: ["Найдите <em>упущенный</em> ход", "На <u>chessgameinsights.com</u>. Бесплатно, без регистрации."],
+    habits: ["Хватит проигрывать <em>одинаково</em>", "Увидьте свои частые ошибки и сыграйте эти моменты заново."],
+    sites: ["Бесплатно на <em>Chess.com</em> и <em>Lichess</em>", "Начните партию, и панель появится. Без рекламы, с открытым кодом."],
   },
 };

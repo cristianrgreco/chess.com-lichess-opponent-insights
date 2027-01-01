@@ -1,24 +1,28 @@
-Know your opponent before the first move, and find the move that decided the game after the last.
+See how your opponent plays as soon as a game starts, and the move that decided it as soon as it's over. Free opponent stats and game analysis for Chess.com and Lichess.
 
-WHEN A GAME STARTS
-A panel beside the board shows how your opponent plays, from their recent public games. No profile digging, no extra tabs.
+During a game, this extension only reads your opponent's public game history. It never looks at your position or suggests moves.
+
+OPPONENT STATS, WHEN A GAME STARTS
+A panel opens beside the board by itself, in bullet, blitz and rapid. No profile digging, no extra tabs.
 
 • Results: wins, draws and losses in their last 64 games at this speed, with the colour they have now
-• Openings: what they play most, which variations they choose, and how they score with each opening
-• Clock habits: when they think longest, and whether they lose on time
+• Openings: what they play most, which variations they choose, and how they score with each one
+• Clock: when they think longest, and whether they lose on time
 • How their games end: checkmate, resignation or time
 • Form: their current streak, and their rating against their best
 • Puzzle rating, accuracy and how often they disconnect
 
-WHEN IT'S OVER
-A card shows the turning point: the move that mattered most, and why. Stockfish finds it on your own computer, in a few seconds. One click opens the whole game on our website, Chess Game Insights (chessgameinsights.com), where you can play the move again and see your most common mistakes. The website is free and needs no account.
+GAME ANALYSIS, WHEN IT'S OVER
+A card shows the move that decided the game, and why. Stockfish finds it on your own computer, in a few seconds.
+
+One click opens the full review on our website, Chess Game Insights (chessgameinsights.com). Play the move again until you find a better one, and see which mistakes keep costing you games. The website is free and needs no account.
 
 GETTING STARTED
 • Chess.com: nothing to set up. Start a game against another player.
 • Lichess: press "Connect with Lichess" in the panel once, because Lichess only shares a player's games with signed-in users.
 The panel doesn't appear in daily games, variants, or games against Chess.com's bots or guests.
 
-FAIR PLAY AND PRIVACY
-During a game, this extension only reads your opponent's public game history. It never looks at your position or suggests moves. Stockfish only runs once the game is over. There are no ads, and we never sell data.
+PRIVACY
+Stockfish only runs once the game is over, and your own games stay in your browser. There are no ads, and we never sell data.
 
 An independent, open source project. It isn't affiliated with or endorsed by Chess.com or Lichess.

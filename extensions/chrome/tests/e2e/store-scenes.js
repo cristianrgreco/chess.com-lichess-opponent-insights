@@ -1,10 +1,7 @@
-const HABITS = [1, 2, 3, 4];
-
 const picture = (name) => `<img src="/pictures/${name}.png" alt="" />`;
 const light = (at, bright, middle, dark) =>
   `<div class="light" style="background: radial-gradient(900px 680px at ${at}, ${bright} 0, ${middle} 44%, ${dark} 79%)"></div>`;
 const shown = (name, style) => `<div class="shown" style="${style}">${picture(name)}</div>`;
-const lifted = (name, style) => `<div class="lifted" style="${style}">${picture(name)}</div>`;
 
 export function createScenes(language, texts) {
   const words = ([headline, line], { width, lineWidth, place = "" }) => `
@@ -12,36 +9,35 @@ export function createScenes(language, texts) {
         <h1 style="max-width: ${width}px">${headline}</h1>
         <h2 style="max-width: ${lineWidth}px">${line}</h2>
       </div>`;
+  const middle = "top: 50%; translate: 0 -50%";
 
   return {
-    "1-panel": `
+    "1-opponent": `
       ${light("78% 30%", "#23766d", "#123634", "#0a1113")}
-      ${words(texts.panel, { width: 640, lineWidth: 520 })}
-      ${shown("panel", "right: 60px; top: 40px; width: 460px")}
-      ${["strong-opening", "time-trouble", "slowest"]
-        .map((name, i) => lifted(name, `left: 60px; top: ${452 + i * 100}px; width: 640px; padding: 20px 26px`))
-        .join("")}`,
+      ${words(texts.opponent, { width: 620, lineWidth: 560 })}
+      ${shown("game", "left: 60px; top: 424px; width: 560px; padding: 0 14px; background: #302e2b")}
+      ${shown("panel", "right: 60px; top: 40px; width: 570px")}`,
 
     "2-turning-point": `
       ${light("74% 70%", "#7c2a1a", "#28130f", "#0b0c0d")}
-      ${words(texts.turningPoint, { width: 520, lineWidth: 500, place: "top: 50%; translate: 0 -50%" })}
-      ${shown("card", "right: 60px; top: 130px; width: 600px")}`,
+      ${words(texts.turningPoint, { width: 380, lineWidth: 370, place: middle })}
+      ${shown("card", "right: 50px; top: 50%; translate: 0 -50%; width: 770px; padding: 16px; background: #1c1b19")}`,
 
-    "3-play-again": `
+    "3-try-again": `
       ${light("30% 82%", "#1c7a6f", "#103532", "#0a1012")}
-      ${words(texts.again, { width: 1160, lineWidth: 1160 })}
-      ${shown("solved", "left: 60px; top: 238px; width: 1160px")}`,
+      ${shown("answer", "left: 60px; top: 80px; width: 640px")}
+      ${words(texts.again, { width: 480, lineWidth: 480, place: "left: 740px; top: 80px" })}
+      ${shown("answer-card", "right: 60px; bottom: 80px; width: 480px")}`,
 
     "4-habits": `
-      ${light("56% 62%", "#8a3b27", "#2f1c18", "#0b1012")}
-      ${words(texts.habits, { width: 900, lineWidth: 800 })}
-      <div class="habits">${HABITS.map((habit) => `<div>${picture(`habit-${habit}`)}</div>`).join("")}</div>`,
+      ${light("74% 50%", "#8a3b27", "#2f1c18", "#0b1012")}
+      ${words(texts.habits, { width: 480, lineWidth: 440, place: middle })}
+      ${shown("habits", "right: 60px; top: 50%; translate: 0 -50%; width: 620px")}`,
 
-    "5-lichess": `
+    "5-both-sites": `
       ${light("50% 64%", "#8a6743", "#3a2b1d", "#0f0d0b")}
-      ${words(texts.lichess, { width: 1100, lineWidth: 1100 })}
-      ${shown("openings", "left: 60px; top: 300px; width: 400px; filter: brightness(0.8)")}
-      ${shown("clock", "right: 60px; top: 300px; width: 400px; filter: brightness(0.8)")}
-      ${shown("results", "z-index: 5; left: 410px; top: 250px; width: 460px")}`,
+      ${words(texts.sites, { width: 1160, lineWidth: 1160 })}
+      ${shown("panel", "left: 60px; top: 268px; width: 569px")}
+      ${shown("openings", "right: 60px; top: 268px; width: 569px")}`,
   };
 }

@@ -8,13 +8,15 @@ import { readGames, toGame } from "../../insights/tests/support/games.js";
 const PICTURES = path.resolve(import.meta.dirname, "../../extensions/chrome/tests/e2e/pages/website");
 const PORT = 5182;
 const NOW = new Date("2026-12-21T20:15:00Z");
-const TURNING_POINT = "chesscom-033";
+const TURNING_POINT = "chesscom-020";
 const LISTED = { lost: 21, won: 8 };
 const FEWEST_MOVES = 18;
 const WINS_AFTER = [1, 2, 5, 8, 9, 13, 16, 19];
-const BETTER_MOVE = { from: [0.5, 4.5], to: [2.5, 3.5] };
-const PATTERNS = 4;
-const PATTERN_WIDTH = 345;
+const BETTER_MOVE = { from: [4.5, 3.5], to: [6.5, 5.5] };
+const PATTERNS = 2;
+const PATTERN_WIDTH = 340;
+const CARD_WIDTH = 360;
+const CARD_PADDING = 20;
 const LANGUAGES = [
   { language: "en", locale: "en-GB" },
   { language: "ru", locale: "ru-RU" },
@@ -24,7 +26,7 @@ const LOSSES = { checkmate: "checkmated", resignation: "resigned", time: "timeou
 
 const recorded = readGames().filter(({ recorded: isRecorded }) => isRecorded);
 function addressOfGame() {
-  const game = toGame({ ...recorded.find(({ id }) => id === TURNING_POINT), ratings: RATINGS });
+  const game = toGame({ ...readGames().find(({ id }) => id === TURNING_POINT), ratings: RATINGS });
   const players = {
     you: { name: "You", rating: RATINGS.you },
     opponent: { name: "YourOpponent", rating: RATINGS.opponent },
@@ -81,7 +83,7 @@ async function takePictures({ language, locale }) {
   const context = await browser.newContext({
     baseURL: `http://localhost:${PORT}`,
     viewport: { width: 1280, height: 800 },
-    deviceScaleFactor: 2,
+    deviceScaleFactor: 3,
     colorScheme: "dark",
     reducedMotion: "reduce",
     bypassCSP: true,
@@ -106,38 +108,35 @@ async function takePictures({ language, locale }) {
   await page.goto(addressOfGame());
   await page.locator(".moments").waitFor({ timeout: 60_000 });
   await page.locator(".moments__note").waitFor({ state: "detached", timeout: 60_000 });
+  await page.addStyleTag({
+    content: `[class*=label] { visibility: hidden } .card { width: ${CARD_WIDTH}px !important }`,
+  });
+  const position = page.locator(".game__position .board");
+  await save(position, "mistake");
   await page.locator(".card .button:not(.button--main)").first().click();
-  await page.locator(".card .button").first().click();
-  await page.locator(".arrow--good").waitFor();
-  await page.addStyleTag({ content: "[class*=label] { visibility: hidden }" });
-  const board = page.locator(".game__position .board");
-  const { x, y, width } = await board.boundingBox();
+  const { x, y, width } = await position.boundingBox();
   const click = ([file, rank]) => page.mouse.click(x + (width * file) / 8, y + (width * rank) / 8);
   await click(BETTER_MOVE.from);
   await click(BETTER_MOVE.to);
   await page.locator(".card .mark--good").waitFor();
   await page.mouse.move(0, 0);
-  const [position, story] = await Promise.all(
-    [".game__position", ".game__story"].map((part) => page.locator(part).boundingBox()),
-  );
-  const area = {
-    x: position.x - 12,
-    y: position.y - 12,
-    right: story.x + story.width + 12,
-    bottom: position.y + position.height + 12,
-  };
-  pictures[`solved-${language}.png`] = await page.screenshot({
-    clip: { x: area.x, y: area.y, width: area.right - area.x, height: area.bottom - area.y },
-  });
+  await save(position, "answer");
+  await page.addStyleTag({ content: `.card .button:not(.button--main) { display: none !important }` });
+  await save(page.locator(".card").first(), "answer-card");
 
   await page.evaluate(() => localStorage.setItem("players", JSON.stringify({ chesscom: "You" })));
   await page.goto("/games");
   await page.locator(".patterns__cards .pattern").first().waitFor({ timeout: 120_000 });
   await page.locator(".reading-status").waitFor({ state: "detached", timeout: 180_000 });
   await page.addStyleTag({
-    content: `.patterns ul { grid-auto-columns: ${PATTERN_WIDTH}px !important } .pattern { border-color: transparent; border-radius: 0; box-shadow: 0 0 0 4px var(--card) }`,
+    content: `
+      .patterns { box-sizing: border-box; width: ${PATTERN_WIDTH}px !important; padding: 20px; background: var(--background) }
+      .patterns__heading > :not(h2), .patterns li:nth-child(n + ${PATTERNS + 1}) { display: none !important }
+      .patterns ul { grid-auto-flow: row; grid-template-columns: 1fr; width: 100%; margin: 0; padding: 0; overflow: visible }
+      .patterns li { grid-area: auto !important }
+    `,
   });
-  for (let i = 0; i < PATTERNS; i++) await save(page.locator(".pattern").nth(i), `habit-${i + 1}`);
+  await save(page.locator(".patterns"), "habits");
   await context.close();
   return pictures;
 }

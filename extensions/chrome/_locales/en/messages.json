@@ -3,10 +3,10 @@
     "message": "en"
   },
   "extensionName": {
-    "message": "Chess.com/Lichess Opponent Insights"
+    "message": "Opponent Insights & Game Analysis for Chess.com and Lichess"
   },
   "extensionDescription": {
-    "message": "Opponent stats as your game starts: openings, form, clock habits. When it’s over, a free analysis of the move that decided it."
+    "message": "Opponent stats as your game starts: openings, form, clock. When it’s over, a free game analysis: the move that decided it, and why."
   },
   "panelLabel": {
     "message": "Opponent insights"

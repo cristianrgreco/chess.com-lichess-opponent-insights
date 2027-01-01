@@ -9,6 +9,7 @@ import {
   HEADLINE_FONT,
   LICHESS_GAME_URL,
   loadedPanel,
+  readPage,
   setLichessAccessToken,
   test,
 } from "./fixtures.js";
@@ -16,8 +17,15 @@ import { readFullBoardAnalytics, routeFinishedShowcase, routeShowcases } from ".
 import { createScenes } from "./store-scenes.js";
 import { STORE_TEXTS } from "./store-texts.js";
 
+const START_OF_THE_GAME = [
+  ["rnbqkb1r/ppp2ppp/4pn2/3p4/3P1B2/4PN2/PPP2PPP/RN1QKB1R", "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR"],
+  ["4:41", "5:00"],
+  ["4:37", "5:00"],
+];
+const showcasePage = (language) => readPage("chesscom-showcase.html").replace('lang="en"', `lang="${language}"`);
+const BROWN_BOARD = ".board .light { background: #f0d9b5 } .board .dark { background: #b58863 }";
 const SCENE_URL = "https://store.test/";
-const WEBSITE_PICTURES = ["solved", "habit-1", "habit-2", "habit-3", "habit-4"];
+const WEBSITE_PICTURES = ["answer", "answer-card", "habits"];
 
 for (const language of LANGUAGES) {
   test.describe(language, () => {
@@ -33,19 +41,21 @@ for (const language of LANGUAGES) {
       await routeShowcases(page, language);
 
       api.userAnalytics = { status: 200, body: readFullBoardAnalytics("chesscom-analytics.json") };
+      await page.route(CHESSCOM_GAME_URL, async (route) => {
+        const html = START_OF_THE_GAME.reduce((page, [from, to]) => page.replace(from, to), showcasePage(language));
+        return route.fulfill({ body: html, contentType: "text/html" });
+      });
       await page.goto(CHESSCOM_GAME_URL);
       await expect(loadedPanel(page, "chesscom")).toHaveAttribute("data-open", "true");
       await take("panel", page.locator(".ca_chesscom__content"));
-      const [, opening, time, clock] = await page.locator(".ca_insight").all();
-      await take("strong-opening", opening);
-      await take("time-trouble", time);
-      await take("slowest", clock);
+      await page.addStyleTag({ content: BROWN_BOARD });
+      await take("game", page.locator(".layout > div").first());
 
       api.userAnalytics = { status: 200, body: readFullBoardAnalytics("lichess-analytics.json") };
       await setLichessAccessToken(serviceWorker);
       await page.goto(LICHESS_GAME_URL);
       await expect(loadedPanel(page, "lichess")).toBeVisible();
-      for (const tab of ["openings", "clock", "results"]) {
+      for (const tab of ["openings"]) {
         await page.getByRole("tab", { name: messages[tab].message }).click();
         await page.evaluate(() => document.activeElement.blur());
         await take(tab, page.locator(".ca_lichess"));
@@ -54,7 +64,7 @@ for (const language of LANGUAGES) {
       await routeFinishedShowcase(page, serviceWorker, language);
       await page.goto(LICHESS_GAME_URL);
       await expect(page.locator(".ca_postgame").getByRole("link")).toBeVisible();
-      await take("card", page.locator(".ca_lichess"));
+      await take("card", page.locator(".ca_postgame"));
 
       await page.route(`${SCENE_URL}**`, (route) => {
         const [, folder, ...names] = new URL(route.request().url()).pathname.split("/");
@@ -88,10 +98,12 @@ test("small promo tile", async ({ page }) => {
   await page.route("https://promo.test/icons/logo.png", (route) =>
     route.fulfill({ path: path.join(import.meta.dirname, "..", "..", "icons", "logo.png") }),
   );
+  await page.route("https://promo.test/pictures/mistake.png", (route) =>
+    route.fulfill({ path: fixture("pages", "website", "mistake-en.png") }),
+  );
   await page.setViewportSize({ width: 440, height: 280 });
   await page.goto(tileUrl);
 
-  await expect(page.locator(".board i")).toHaveCount(64);
   await page.evaluate(() => document.fonts.ready);
   await expect(page).toHaveScreenshot(["promo", "small-tile.png"]);
 });
