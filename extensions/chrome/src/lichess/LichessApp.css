@@ -132,7 +132,7 @@
 }
 
 .ca_panel.ca_lichess--slim .ca_position {
-  width: min(100cqh, max(50cqw, 100cqw - 113px), 100cqw - 106px);
+  width: min(100cqh, max(50cqw, 100cqw - 113px), 100cqw - 106px, 156px);
 }
 
 .ca_lichess--slim .ca_rating {
