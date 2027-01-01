@@ -247,6 +247,20 @@ describe("a move where a better one is known", () => {
     expect(shared.length).toBeGreaterThan(10);
   }, 60_000);
 
+  test("doesn't know the move from the game after the opponent's slip when it was nearly as good", async () => {
+    const replyAt = async (id, ply) => {
+      const played = await analyseRecorded(id);
+      return quizAt(
+        played,
+        played.analysis.moments.find((moment) => moment.ply === ply - 1),
+      );
+    };
+
+    expect(await replyAt("chesscom-061", 42)).toMatchObject({ isReply: true, answer: "Nxe5" });
+    expect(await replyAt("chesscom-061", 42)).not.toHaveProperty("played");
+    expect(await replyAt("chesscom-062", 52)).toMatchObject({ isReply: true, played: "Rc7+" });
+  });
+
   test("is still asked from the opponent's move when the player's own has nothing to ask", async () => {
     const played = await analyseRecorded("chesscom-035");
     const [theirs, own] = [23, 24].map((at) => played.analysis.moments.find(({ ply }) => ply === at));
@@ -298,6 +312,22 @@ describe("a move where a better one is known", () => {
 
     expect((await answerTo(quiz.played)).after).toEqual(quiz.after);
     expect((await answerTo("Qxa7+")).after).not.toEqual(quiz.after);
+  });
+
+  test.each([
+    [77, false],
+    [85, true],
+  ])("never calls a move good that's worse than the one from the game, which isn't: %i%%", async (chance, isGood) => {
+    const won = await analyseRecorded("chesscom-062");
+    const reply = quizAt(
+      won,
+      won.analysis.moments.find(({ ply }) => ply === 51),
+    );
+    expect([reply.top, reply.after].map(Math.round)).toEqual([95, 84]);
+
+    const king = answerWith(won.game, askQuiz(reply), moveTo(reply.fen, "Kh1"), { chance });
+
+    expect(judgedTry(king).attempt).toMatchObject({ isGood, chance });
   });
 
   test("is judged on its own, and the moves after it aren't", () => {

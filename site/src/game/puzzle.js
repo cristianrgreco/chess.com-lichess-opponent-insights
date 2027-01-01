@@ -58,8 +58,9 @@ export function judge(question, move, moment) {
   if (!moment) return null;
   const chance = moment.after;
   if (isPlayedMove(question, move)) return { isGood: false, chance };
-  const isEnough = chance >= (quiz.isSafeMove ? STILL_WINNING : GOOD_ENOUGH);
-  return { isGood: chance >= (quiz.top ?? moment.before) - CLOSE_ENOUGH || isEnough, chance };
+  const isCloseToBest = chance >= (quiz.top ?? moment.before) - CLOSE_ENOUGH;
+  const enough = Math.max(quiz.isSafeMove ? STILL_WINNING : GOOD_ENOUGH, quiz.after ?? 0);
+  return { isGood: isCloseToBest || chance >= enough, chance };
 }
 
 export const hasBetterMove = ({ quiz, step, attempt }) =>
