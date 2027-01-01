@@ -6,7 +6,7 @@ import Facts from "@/shared/components/Facts.jsx";
 import LookingUp from "@/shared/components/LookingUp.jsx";
 import ScoreOutline from "@/shared/components/ScoreOutline.jsx";
 import { t } from "@/shared/i18n.js";
-import { CLOCK_COLUMNS, ENDING_NAMES } from "@/shared/summary.js";
+import { ENDING_NAMES, USUAL_CLOCK_HEIGHTS } from "@/shared/summary.js";
 
 const INSIGHT_WIDTHS = [
   { text: 128, detail: 70 },
@@ -89,9 +89,9 @@ export default function InsightsOutline({ opponentColour }) {
       <section aria-hidden="true">
         <h2>{t("timePerMove")}</h2>
         <div className="ca_clock ca_clock--blank">
-          {Array.from({ length: CLOCK_COLUMNS }, (_, i) => (
+          {USUAL_CLOCK_HEIGHTS.map((height, i) => (
             <span key={i} className="ca_clock__column">
-              <i className="ca_shine" />
+              <i className="ca_shine" style={{ "--ca-height": height }} />
             </span>
           ))}
         </div>
