@@ -130,7 +130,7 @@ test("keeps the answer on the card for a piece that goes back, until the player 
   expect(picked).toMatchObject({ step: 1, picked: "b8" });
   expect(toldOf(picked)).toBe(second);
 
-  const walked = pickPiece(game, walkTo(picked, 1), "b8");
+  const walked = pickPiece(game, withAnswers(walkTo(picked, 1), picked.answered.answers), "b8");
 
   expect(toldOf(walked)).toBe(walked);
 });
@@ -169,7 +169,7 @@ describe("the answers", () => {
     const other = play(game, walkTo(first, 0), "a4", "c2");
 
     expect(triedShown(withAnswer(other, queen, answeredWith(15))).answer.status).toEqual("checking");
-    for (const view of [at(26), null]) expect(withAnswers(view, new Map([[queen, answeredWith(15)]]))).toBe(view);
+    for (const view of [at(26), null]) expect(withAnswers(view, new Map([[queen, answeredWith(15)]]))).toEqual(view);
   });
 
   test("show the last chance that's known until the next one arrives", () => {

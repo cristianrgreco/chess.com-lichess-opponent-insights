@@ -43,10 +43,10 @@ export function triedShown(view) {
 
 export const backToGame = ({ selected, position }) => ({ mode: "game", selected, position });
 export const walkTo = (view, step) =>
-  step <= askedAt(view) ? view.from : { ...view, step, picked: null, answered: null, isWalked: true };
+  step <= askedAt(view) ? view.from : { ...view, step, picked: null, isWalked: true };
 
 export function questionFor(game, view, findQuestion) {
-  if (view.mode === "try") return { ...view, picked: null, answered: null };
+  if (view.mode === "try") return { ...view, picked: null };
   if (view.mode === "whatIf") return view.question;
   const { position, leftAt = position } = view;
   const found = stepOf(view) === 0 && findQuestion(fenShown(game, view));
@@ -72,7 +72,7 @@ export function isSolved(view) {
   return Boolean(attempt?.isGood) && !attempt.goesOn;
 }
 
-export const toldOf = (view) => (view.picked && view.answered) || view;
+export const toldOf = (view) => view.answered ?? view;
 
 function beforeLastMove(view) {
   if (view.mode === "whatIf") return walkTo(view, view.step - 1);
@@ -116,9 +116,7 @@ export function startWhatIf(game, view, move, question = null) {
   const isGoingOn = view.mode === "whatIf";
   const tried = [...pathOf(view).slice(0, stepOf(view)), move];
   const leaving =
-    view.mode === "line"
-      ? { ...view, step: 0, picked: null, answered: null, isWalked: true }
-      : { mode: "game", selected, position };
+    view.mode === "line" ? { ...view, step: 0, picked: null, isWalked: true } : { mode: "game", selected, position };
   return {
     mode: "whatIf",
     selected,
@@ -135,8 +133,10 @@ export function startWhatIf(game, view, move, question = null) {
 }
 
 export function withAnswers(view, answers) {
-  if (view?.answered) return { ...view, answered: withAnswers(view.answered, answers) };
-  return view?.mode === "whatIf" ? { ...view, answers } : view;
+  if (!view) return view;
+  const { answered, ...rest } = view;
+  if (answered && view.picked) return { ...rest, answered: withAnswers(answered, answers) };
+  return view.mode === "whatIf" ? { ...rest, answers } : rest;
 }
 
 export function playFollowing(view, isStill) {

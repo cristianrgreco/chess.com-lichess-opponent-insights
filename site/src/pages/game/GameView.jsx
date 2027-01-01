@@ -226,7 +226,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
       ? {
           position: view.step,
           last: view.line.moves.length,
-          onMove: (step) => setView({ ...view, step, picked: null, answered: null, isWalked: true }),
+          onMove: (step) => setView({ ...view, step, picked: null, isWalked: true }),
         }
       : view.mode === "whatIf"
         ? {
