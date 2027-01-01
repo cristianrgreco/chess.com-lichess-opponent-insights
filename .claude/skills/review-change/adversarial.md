@@ -4,7 +4,7 @@ You haven't seen this change before, and its author was sure of it. Assume that 
 
 ## Set up
 
-You're in a git worktree of your own, and git only works there, so read the commit there and not in the author's folder. Run `git fetch`, then `git switch --detach <commit>`. Put Node 26 first (`.nvmrc`; often `export PATH=/opt/homebrew/bin:$PATH`), and run `npm ci` in the packages that you need. `site` and `extensions/chrome` need it in `insights` too.
+You're in a git worktree of your own, and git only works there, so it's refused in the author's folder, even for reading. The commit is already in the shared repository, so `git switch --detach <commit>` works there without a push. Run `git fetch` too, to compare with `origin/main`. Put Node 26 first (`.nvmrc`; often `export PATH=/opt/homebrew/bin:$PATH`), and run `npm ci` in the packages that you need. `site` and `extensions/chrome` need it in `insights` too.
 
 Read the root `CLAUDE.md` and those of the packages that the change touches. Then read the diff, and only after that the pull request's description, so that its claims don't lead you.
 
@@ -19,6 +19,11 @@ Read the root `CLAUDE.md` and those of the packages that the change touches. The
 - **What's kept in `sessionStorage` is missing in a tab opened with Cmd-click.** Open every link that leads to the change that way, and go through the whole journey there.
 - **What older versions left behind:** games saved by the released website, links from an older card, an older extension calling the new API.
 - **The other half:** Black, the other site, the other language, a phone, the other theme, an opponent without a rating or a name, a game against a bot, a narrow window with a mouse, a pen, and each width at which a part is hidden: does what's new go away with it?
+- **Somebody else's game:** open a link to a game of two other players, of the player's opponent's side, and of the same name on the other site. Whatever looks back at "your" games has to leave those out.
+- **When an update waits for a second source,** such as a download, leave that source unanswered, then refused, then late, and compare what's shown with the finished analysis. Press "Forget everything on this device" during the wait, and see what's saved after it. Time each part with the optional download blocked: the explanations once stood still for a sentence that only some games have.
+- **Averages and "usually":** split them by time control, site and rating, and run the rule on sets of 30 games of ordinary players. Count how many get the message by luck.
+- **When a sentence says what share of players do something,** compare it with the share who played this very move. "9 in 10 avoid this" once stood beside a move that a third of them play.
+- **Verdicts where nothing is left to lose:** lost and won positions, the last move, checkmate, a resignation with a second on the clock.
 - **Leaving while it's open:** open what the change adds, press the browser's Back, six times, and watch `pageerror`. The next page moves the focus before effects are cleaned up.
 - **Listeners on `document` that read a ref:** React clears refs before it cleans up `useEffect`, so an event in between finds `null`. Send 60 passes through CDP with 4 to 8ms between moves and the CPU slowed 6x (`Emulation.setCPUThrottlingRate`), and watch `pageerror`: a few passes with `page.mouse` don't show it.
 - **What's placed by numbers,** such as an arrow or a popup: every width from 300 to 1300px in steps of 5, in both languages, with a long record in the heading and with 150% text. An arrow stood apart from its box only between the widths that the tests used.

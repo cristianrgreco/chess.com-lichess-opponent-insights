@@ -121,8 +121,9 @@ The first read takes about a second, and checking the key moves takes up to five
 Two cards can stand before the mistakes: "Behind on the clock" and "Lost on time" (`src/library/level.js`, agreed with the user on 1 January 2027).
 
 - They need only the moves and the clocks, so they're there with the list, before Stockfish has read anything.
-- A card only shows if luck alone would do that in fewer than 1 in 20 players, over at least ten games. About one in six players gets one.
-- "At your level" comes from games that we collected, by speed (`USUALLY_LOST_ON_TIME`): about 1,700 in each from 45 Chess.com players in December 2026, and more from Lichess. It hardly changes with the rating, so there's no table for that. At move 20, one of the two players is behind, so the usual is half.
+- A card only shows if luck alone would do that in fewer than 1 in 20 players, over at least ten games. Of 220 Lichess players, one in four had one in their last 30 games (1 January 2027). Luck alone would give one to one in ten at most.
+- "Usually" comes from games that we collected, for each time control on its own (`USUALLY_LOST_ON_TIME`): about 1,250 games and 43 players in each of Chess.com's, and fewer on Lichess. By speed alone, a player of 60+0 was compared with 60+1, where a quarter fewer games are lost on time. A control that isn't in the table doesn't count. It hardly changes with the rating, so there's no table for that.
+- At move 20, one of the two players is behind, so the usual is half. Only a gap of at least 5% of the starting time counts, because being two seconds behind isn't.
 - Games without clocks don't count, nor those in which the player went berserk, which halves their time.
 - Wins that were let go, wins kept and losses saved were tried and left out: in 13 players, none was further from the usual than luck allows.
 
@@ -149,20 +150,22 @@ The user found this column cluttered (28 December 2026), so everything under the
 
 ## What it says about every move
 
-Stepping through the game explains each move, not only the key ones (the user, 1 January 2027). Chess.com does that for paying players.
+Stepping through the game explains each slip, not only the key moves (the user, 1 January 2027). Chess.com does that for paying players.
 
-- `verdictOf` has three: good (under 5 points), fine (under 10) and a slip. The reason comes only with a slip, because a reason for an ordinary move is noise, and most good moves get no sentence at all. A good move that met a real threat says so.
-- The verdict goes by the same chances as the graph, and the deeper look at one move only adds the reason. So `analyseGame` looks again at every swing that could be a slip (`recheckTheRest`) before it's `complete`. Without that, 43 of 206 slips turned into something milder when the player opened them.
-- The next two moves are explained ahead (`usePlayedMoves`), so that they're there when the player steps on.
-- "9 in 10 players at your level avoid this mistake" stands with "Next time" on the game's first card, and at the end of the text on the other key moves. It can come a moment after the rest, when a card's link brought the story, so it mustn't push a button.
+- **It only speaks when there's something to say.** Every move had a verdict at first, and four AI agents, judging as players from 800 to 2300, all called "was good" and "was fine" noise. So a move that cost under 5 points has only its name, unless it met a real threat, one under 10 says what was a little better, and from 10 it's a slip with its reason (`verdictOf`). A move in a lost position has no verdict either, because there's nothing left to lose.
+- The verdict goes by the same chances as the graph, and the deeper look at one move only adds the reason. So `analyseGame` looks again at every swing that could be a slip (`settleSwings`) before it's `complete`. Without that, 43 of 206 slips turned into something milder when the player opened them.
+- The next two moves are explained ahead (`usePlayedMoves`), so that they're there when the player steps on. If Stockfish can't be downloaded for one, the card offers "Try again".
+- Stepping onto the opponent's slip talks about that move (`isStepped`). Chosen from the list, the same row is about the player's answer.
+- "Only 2 in 10 players at your level avoid this mistake" stands with "Next time" on the game's first card, and at the end of the text on the other key moves. It can come a moment after the rest. So "Next time" may still change for 3 seconds after it first shows, and then stays (`useSettled`), and a key move keeps the sentence that it was opened with.
 
 ## Since you replayed it
 
-`src/library/since-replayed.js` looks back at the mistakes that the player has replayed. "Not the first time" means that this game turned on the same kind of mistake again, and "You saw it this time" that they met a threat or took a chance that at least 3 in 10 at their level would have missed (`spotted` in `insights/`).
+`src/library/since-replayed.js` looks back at the mistakes that the player has replayed. "Not the first time" means that this game turned on the same kind of mistake again.
 
-- Both are facts about two games, so never say that replaying helped.
+- It's a fact about two games, so never say that replaying helped or didn't.
 - Only a mistake whose better move the player found before this game ended counts (`at` in `practised`). "Skip" and "Show me" are kept as `shown`, and that isn't replaying it. Entries from before 1 January 2027 have only the day.
-- In 130 games of ten players who were treated as having replayed every loss, half had one of the two to show. With real players it's far fewer, because most mistakes are never replayed.
+- Only the player's own games count (`isOwnGame`): a linked game can be somebody else's.
+- "You saw it this time", for a threat that was met or a chance that was taken, was built and dropped the same day. The moves that it praised were often forced or obvious, and it compared two games that only shared a word.
 
 ## Trying any move
 

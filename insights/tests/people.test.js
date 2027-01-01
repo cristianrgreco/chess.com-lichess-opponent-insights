@@ -1,9 +1,15 @@
+import { readFileSync } from "node:fs";
+import { likeliest } from "../src/at-your-level.js";
 import { toUci } from "../src/board.js";
 import { guessMoves } from "../src/people/guess-moves.js";
-import { networkFor } from "../scripts/people.js";
+import { askPeople, networkFor } from "../scripts/people.js";
+import { PEOPLES_GUESSES } from "./support/games.js";
+import { packGuesses } from "./support/recorded-engine.js";
+import { recordedGame } from "./support/recorded-analysis.js";
 import { Chess } from "chess.js";
 
 const LEVEL = 1500;
+const EVERY = 8;
 
 function positionsOf(moves) {
   const chess = new Chess();
@@ -68,4 +74,17 @@ test("knows that stronger players fall for the scholar's mate less often", () =>
   const blunder = (level) => shareOf(guess(moves, level), "Nf6");
 
   expect(blunder(1900)).toBeLessThan(blunder(1100) / 2);
+});
+
+test("still guesses what was recorded", async () => {
+  const guessed = Object.entries(JSON.parse(readFileSync(PEOPLES_GUESSES, "utf8")));
+  const some = guessed.filter(([, positions], i) => i % EVERY === 0 && Object.keys(positions).length > 0);
+
+  for (const [id, positions] of some) {
+    const game = recordedGame(id);
+    const [ply, recorded] = Object.entries(positions).at(-1);
+    const guesses = await askPeople(game)(game.positions.slice(0, Number(ply) + 1));
+    expect(packGuesses(likeliest(guesses)), id).toBe(recorded);
+  }
+  expect(some.length).toBeGreaterThan(4);
 });

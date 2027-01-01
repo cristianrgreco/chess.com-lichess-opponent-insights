@@ -15,9 +15,8 @@ It returns facts, not sentences, so each language can be written properly. For e
 | `explain.js`           | Gives a move its **reason**, such as a fork or a missed mate.                                                                                        |
 | `analysis.js`          | Asks the engine, and puts all of this together (`analyseGame`). Also explains a move that wasn't played (`explainTry`).                              |
 | `best-move.js`         | Finds the player's **best move** in a game they won: the one that took a chance, when any other move would have given much of it back.               |
-| `at-your-level.js`     | Says how many players at the same level avoid a slip, from the moves that they're likely to play.                                                    |
+| `at-your-level.js`     | Says when only a few players at the same level avoid a slip, from the moves that they're likely to play.                                             |
 | `people/`              | Says how likely players of one rating are to play each move, with a small neural network.                                                            |
-| `spotted.js`           | Finds the threats that the player met and the chances that they took, where many at their level wouldn't have.                                       |
 | `progress.js`          | Says how far the engine has got with that, for the website and the card to show meanwhile.                                                           |
 | `handoff.js`           | Packs a whole game into a link, the **handoff** from the extension's card to the website.                                                            |
 | `answers.js`           | Packs Stockfish's answers into that link too, so that the website doesn't read the same game again.                                                  |
@@ -31,16 +30,14 @@ An engine is anything with `evaluate(fen, nodes, onLooked)` that resolves to `{ 
 
 ## Players at your level
 
-Maia's networks say how likely Lichess players of about one rating are to play each move. `findShareSlipping` adds up the moves that would have lost at least half as much as the player's own slip, and `countWhoAvoid` turns that into "9 in 10 players at your level avoid this mistake", or "Only 2 in 10 players at your level do better here".
+Maia's networks say how likely Lichess players of about one rating are to play each move. `countFewWhoAvoid` adds up the moves that would have lost at least half as much as the player's own slip, and if nearly all of them do, the player reads "Only 2 in 10 players at your level avoid this mistake". It says nothing when four or more in ten avoid it, nor when a quick look at the board doesn't show what's wrong with the move that was played. In 57 games of four players, about one in five had that sentence.
 
 Measured on 1 January 2027, on games of Lichess players that we had collected:
 
 - The network's favourite move was the one played in 50% of 2,607 positions, and in 46 to 55% at every level, as its authors report.
-- In 3,016 positions, players slipped about as often as it says: 1% where it said under 2%, 16% for 10 to 15%, 32% for 30 to 40%, and 83% for over 90%. So its high shares are a little too high (`OVERSTATED`). For a move that was played, they're a little too low (`AMONG_THOSE_WHO_SLIPPED`), because players who just did it do it more often.
-- Under 1100 it doesn't know how often beginners slip, and over 1900 it expects too many slips, so each end of the scale says nothing that it can't know (`KNOWN`).
+- In 3,016 positions, players slipped about as often as it says, but its high shares are a little too high: where it said at least 75% (89% on average), 76% did. So `OVERSTATED` takes that off.
+- Its networks go from 1100 to 1900, and a player outside that gets the nearest one. Above 2050 there's no sentence at all, and nothing is downloaded.
 - On Chess.com, the network that fits a player best is about 300 points above their rating there.
-
-Between 4 and 7 in 10, it says nothing, because that helps nobody.
 
 ## Tests
 
