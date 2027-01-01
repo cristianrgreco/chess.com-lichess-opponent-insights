@@ -347,6 +347,22 @@ describe("compared with the player's level", () => {
     expect(screen.getByRole("button", { name: /10 losses/ })).toBeVisible();
   });
 
+  test("still puts it first when the other site's games show it, while the mistakes are grey", async () => {
+    const { games, players, analysis } = await behind(20);
+    const both = { players, storyOf: () => undefined };
+    const { rerender } = show({ ...both, games: games.slice(0, 5) });
+    expect(card()).toBeNull();
+
+    useLibrary.mockReturnValue({ ...LIBRARY, ...both, games });
+    rerender(<GamesPage />);
+    expect(document.querySelector(".patterns li button")).toBe(card());
+
+    useLibrary.mockReturnValue({ ...LIBRARY, ...both, games, storyOf: () => analysis });
+    rerender(<GamesPage />);
+    expect(document.querySelector(".patterns li button")).toBe(card());
+    expect(screen.getByRole("heading", { name: "Your play" })).toBeVisible();
+  });
+
   test("lists the games that it counted when it's pressed", async () => {
     const { games, players } = await behind(11);
     const ahead = {

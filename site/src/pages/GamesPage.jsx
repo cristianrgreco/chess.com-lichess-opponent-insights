@@ -103,7 +103,7 @@ function GameList({ library }) {
   const due = countDue(puzzles, readPractised());
   const isBroken = engineProblem === "engine";
   const isLooking = !isBroken && mayFindMore(replayed, storyOf);
-  const { facts, startsWithFacts } = useComparisons(library, replayed, chosen);
+  const { facts, startsWithFacts } = useComparisons(library, replayed, chosen, { isWaiting });
   const canPractise = puzzles.length > 0;
   const areCardsComing = isWaiting && !engineProblem;
   const gamesChosen = `${site} ${speed}`;
