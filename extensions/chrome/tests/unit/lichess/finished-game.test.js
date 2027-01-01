@@ -1,5 +1,10 @@
 import { vi } from "vitest";
-import { fetchFinishedLichessGame, getLichessGameId, isLichessGameOver } from "@/lichess/finished-game.js";
+import {
+  fetchFinishedLichessGame,
+  getLichessGameId,
+  hasFinishedWithEnoughMoves,
+  isLichessGameOver,
+} from "@/lichess/finished-game.js";
 import { finishedGame, toLichessExport } from "../../finished-games.js";
 import { loadPage } from "../page-fixtures.js";
 
@@ -43,6 +48,32 @@ test("knows when a game is over, in any language, and ignores an aborted one", (
   expect(isLichessGameOver(loadPage("lichess-game.html"))).toBe(false);
   expect(isLichessGameOver(loadPage("lichess-game.html", addResult("0-1")))).toBe(true);
   expect(isLichessGameOver(loadPage("lichess-game.html", addResult("")))).toBe(false);
+});
+
+describe("knowing from the page that a finished game will have a card", () => {
+  const STATUS = '<section class="status">Мат • Белые победили</section></section>';
+  const describe = (html, result) =>
+    html.replace("</head>", `<meta property="og:description" content="White played Black. ${result}." /></head>`);
+  const finishWith = (result) => (html) => describe(html.replace("</section>", STATUS), result);
+
+  test.each([
+    ["White won by checkmate after 34 moves", true],
+    ["Game is a draw after 6 moves", true],
+    ["White won by checkmate after 5 moves", false],
+    ["Game aborted after 1 move", false],
+    ["Game ended", false],
+  ])("%s: %s", (result, expected) => {
+    expect(hasFinishedWithEnoughMoves(loadPage("lichess-game.html", finishWith(result)))).toBe(expected);
+  });
+
+  test("never while the game is on, or without a description", () => {
+    const isOn = (html) => describe(html, "Game is still ongoing after 34 moves");
+
+    expect(hasFinishedWithEnoughMoves(loadPage("lichess-game.html", isOn))).toBe(false);
+    expect(
+      hasFinishedWithEnoughMoves(loadPage("lichess-game.html", (html) => html.replace("</section>", STATUS))),
+    ).toBe(false);
+  });
 });
 
 test("asks at once", async () => {

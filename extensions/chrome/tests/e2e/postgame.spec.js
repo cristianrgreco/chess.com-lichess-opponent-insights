@@ -14,12 +14,13 @@ import {
   answerAnalysisWith,
   finishChesscomGame,
   finishLichessGame,
+  LICHESS_EXPORT_URL,
   LICHESS_WIDEST_COLUMN,
   openFinishedLichessGame,
   openLichessGame,
   reopenLichessGame,
 } from "./games.js";
-import { lowestTextContrast, runningAnimations } from "./measure.js";
+import { expectToStandOut, lowestTextContrast, runningAnimations } from "./measure.js";
 
 const ENGINE_TIMEOUT_MS = 90_000;
 const TOP_OF_CHESSCOMS_AD = 249;
@@ -115,6 +116,8 @@ test.describe("on Lichess", () => {
     await expect(outline).toContainText("Move 12 of 38");
     expect(await heightOf(panel)).toEqual(height);
     await expect(panel).toHaveScreenshot("lichess-reading.png");
+    await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
+    await expectToStandOut(page, [".ca_postgame__progress", ".ca_postgame__progress span"]);
     await serviceWorker.evaluate(() => self.answerAnalysis(null));
     await expect(card(page).getByRole("heading")).toHaveText("What won it for you?");
   });
@@ -168,6 +171,33 @@ test.describe("on Lichess", () => {
     await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
     await postgameTab(page).press("ArrowRight");
     await expect(loadedPanel(page, "lichess")).toContainText("Last 60 games");
+  });
+
+  test("starts with the card when a finished game is reloaded, without asking Lichess for it again", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.seen = [];
+      new MutationObserver(() => {
+        const tab = document.querySelector(".ca_tabs [aria-selected=true]")?.textContent;
+        const state = `${tab}: ${document.querySelector(".ca_postgame h2")?.textContent}`;
+        if (tab && state !== window.seen.at(-1)) window.seen.push(state);
+      }).observe(document, { childList: true, subtree: true, attributes: true, characterData: true });
+    });
+    const exports = [];
+    page.on("request", (request) => LICHESS_EXPORT_URL.test(request.url()) && exports.push(request.url()));
+    await reopenLichessGame(page, finishedGame("missedMate"));
+    await expect(card(page).getByRole("link")).toBeVisible();
+    const seen = () => page.evaluate(() => window.seen);
+    expect(await seen()).toEqual(["Review: Reading your game", "Review: You missed checkmate"]);
+    expect(exports).toHaveLength(1);
+
+    await page.reload();
+
+    await expect(card(page).getByRole("link")).toBeVisible();
+    await expect(loadedPanel(page, "lichess")).toContainText("Peak");
+    expect(await seen()).toEqual(["Review: You missed checkmate"]);
+    expect(exports).toHaveLength(1);
   });
 
   test("shows the card on the analysis page of a finished game", async ({ page }) => {
@@ -403,6 +433,16 @@ test.describe("on Chess.com", () => {
     await expect(card(page).getByRole("link")).toBeVisible();
     expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
     await expect(card(page)).toHaveScreenshot("chesscom-light.png");
+  });
+
+  test("keeps the words on its button in Windows' high-contrast mode", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(loadedPanel(page, "chesscom")).toBeVisible();
+
+    await finishChesscomGame(page, finishedGame("missedMate"));
+
+    await expect(card(page).getByRole("link")).toHaveScreenshot("chesscom-button-high-contrast.png");
   });
 });
 

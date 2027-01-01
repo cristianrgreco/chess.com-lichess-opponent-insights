@@ -31,7 +31,7 @@ const SLIM_SIGN_IN_HEIGHT = 300;
 const PREVIEW_TOP = 106;
 const SIGNED_OUT = new Set([CONNECTION.connect, CONNECTION.waiting, CONNECTION.refused, CONNECTION.expired]);
 
-export default function LichessApp({ gameInfo, savedConnection, savedTab }) {
+export default function LichessApp({ gameInfo, savedConnection, savedTab, firstCard = null }) {
   const [chosenTab, chooseTab] = useSavedTab(savedTab);
   const [leftPostgame, setLeftPostgame] = useState(false);
   const [viewRef, width] = useWidth();
@@ -47,7 +47,7 @@ export default function LichessApp({ gameInfo, savedConnection, savedTab }) {
   const summary = useMemo(() => userAnalytics && summarise(userAnalytics), [userAnalytics]);
 
   const signedOut = SIGNED_OUT.has(connection);
-  const card = usePostgameCard({ opponentColour: gameInfo.opponentColour, isSignedOut: signedOut });
+  const card = usePostgameCard({ opponentColour: gameInfo.opponentColour, isSignedOut: signedOut, firstCard });
   const { asksForRating, closeRatingRequest } = useRatingRequest(card);
   const showsPostgame = card !== null && !leftPostgame;
   const postgameTab = width < ROOM_FOR_FIVE_NAMES ? { ...POSTGAME, icon: <Flag /> } : POSTGAME;

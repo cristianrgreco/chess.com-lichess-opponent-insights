@@ -1,8 +1,13 @@
 import { useEffect, useState } from "react";
 import { otherSide, SHORTEST_GAME } from "@insights/board.js";
-import { fetchFinishedLichessGame, getLichessGameId, isLichessGameOver } from "@/lichess/finished-game.js";
+import {
+  fetchFinishedLichessGame,
+  getLichessGameId,
+  hasFinishedWithEnoughMoves,
+  isLichessGameOver,
+} from "@/lichess/finished-game.js";
 import { createLinkCard } from "@/postgame/create-link-card.js";
-import { canRequestCards, requestCard } from "@/postgame/request-card.js";
+import { canRequestCards, findShownCard, OPENING, requestCard } from "@/postgame/request-card.js";
 
 const READING = { isReading: true };
 
@@ -24,9 +29,21 @@ async function findCard({ location, opponentColour }, { signal, onReading }) {
   }
 }
 
-export default function usePostgameCard({ opponentColour, isSignedOut, hasFinished = false }) {
+const findKeptCard = ({ opponentColour }) =>
+  findShownCard({ site: "lichess", id: getLichessGameId(document.location), side: otherSide(opponentColour) });
+
+export async function findCardShownBefore(gameInfo) {
+  const card = await findKeptCard(gameInfo);
+  return card?.isReading ? null : card;
+}
+
+export const findFirstCard = async (gameInfo) =>
+  (await findKeptCard(gameInfo)) ?? (hasFinishedWithEnoughMoves(document) ? OPENING : null);
+
+export default function usePostgameCard({ opponentColour, isSignedOut, firstCard, hasFinished = firstCard !== null }) {
   const [isOver, setIsOver] = useState(hasFinished);
-  const [card, setCard] = useState(null);
+  const [card, setCard] = useState(firstCard);
+  const isShown = firstCard !== null && !firstCard.isReading;
 
   useEffect(() => {
     if (isOver) return undefined;
@@ -38,13 +55,13 @@ export default function usePostgameCard({ opponentColour, isSignedOut, hasFinish
   }, [isOver]);
 
   useEffect(() => {
-    if (!isOver || isSignedOut) return undefined;
+    if (!isOver || isSignedOut || isShown) return undefined;
     const controller = new AbortController();
     const { signal } = controller;
     const show = (latest) => !signal.aborted && setCard(latest);
     findCard({ location: document.location, opponentColour }, { signal, onReading: () => show(READING) }).then(show);
     return () => controller.abort();
-  }, [isOver, isSignedOut, opponentColour]);
+  }, [isOver, isSignedOut, isShown, opponentColour]);
 
   return isSignedOut ? null : card;
 }
