@@ -69,6 +69,7 @@ const deviceOf = ({ browser, system, cores, memory, isPhone, isAutomated, build 
 });
 const isTimeOrNull = (value) => orNull(value, (ms) => isCount(ms, LONGEST_ANALYSIS_MS));
 const isCardKind = (value) => isMissingOr(value, () => CARD_KINDS.includes(value));
+const nameOf = (value) => (value === undefined ? UNKNOWN : (value ?? "none"));
 
 const REPORTS = {
   card: {
@@ -146,16 +147,20 @@ const REPORTS = {
       isMissingOr(moves, () => isCount(moves, MOST_MOVES)) &&
       isDevice(device),
     record: ({ ms, storyMs = null, leftMs = null, leftTo, cardKind, moves = null, ...device }) => {
-      const left = { leftMs, leftTo: leftTo ?? "none" };
-      log("analysis", { ms, storyMs, ...left, cardKind: cardKind ?? "none", moves, ...deviceOf(device) });
+      const left = { leftMs, leftTo: nameOf(leftTo) };
+      log("analysis", { ms, storyMs, ...left, cardKind: nameOf(cardKind), moves, ...deviceOf(device) });
       if (ms !== null) recordMetrics({ AnalysisTime: ms });
     },
   },
   return: {
-    isValid: ({ awayMs, storyMs, cardKind, ...device }) =>
-      isCount(awayMs, LONGEST_AWAY_MS) && isTimeOrNull(storyMs) && isCardKind(cardKind) && isDevice(device),
-    record: ({ awayMs, storyMs, cardKind, ...device }) =>
-      log("return", { awayMs, storyMs, cardKind: cardKind ?? "none", ...deviceOf(device) }),
+    isValid: ({ awayMs, leftMs, storyMs, cardKind, ...device }) =>
+      isCount(awayMs, LONGEST_AWAY_MS) &&
+      isCount(leftMs, LONGEST_ANALYSIS_MS) &&
+      isTimeOrNull(storyMs) &&
+      isCardKind(cardKind) &&
+      isDevice(device),
+    record: ({ awayMs, leftMs, storyMs, cardKind, ...device }) =>
+      log("return", { awayMs, leftMs, storyMs, cardKind: nameOf(cardKind), ...deviceOf(device) }),
   },
   feedback: {
     isValid: ({ isUseful, reasons, note, kind, position, move, language, sentence }) =>

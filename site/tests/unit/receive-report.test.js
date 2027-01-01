@@ -164,7 +164,8 @@ test.each([
   expect(await send({ type: "analysis", ms: 9000, ...DEVICE, ...detail })).toEqual({ statusCode: 400 });
 });
 
-const NOT_LEFT = { leftMs: null, leftTo: "none", cardKind: "none" };
+const NOT_LEFT = { leftMs: null, leftTo: "unknown", cardKind: "unknown" };
+const RETURN = { type: "return", awayMs: 45_000, leftMs: 4000, storyMs: null, cardKind: "answered" };
 
 test("keeps which extension made a card, why it had no Stockfish, and how long the story took", async () => {
   await send({ type: "card", hasStockfish: false, version: "1.10.0", why: "slow", username: "somebody" });
@@ -187,8 +188,8 @@ test("keeps how long a player stayed who left before the end, without calling it
 
 test("keeps where a player went, what the card had brought, and that they came back", async () => {
   await send({ type: "analysis", ms: null, leftMs: 4000, leftTo: "elsewhere", cardKind: "answered", ...DEVICE });
-  await send({ type: "return", awayMs: 45_000, storyMs: null, cardKind: "answered", ...DEVICE, username: "somebody" });
-  await send({ type: "return", awayMs: 86_400_000, storyMs: 3000, cardKind: null, ...DEVICE });
+  await send({ ...RETURN, ...DEVICE, username: "somebody" });
+  await send({ ...RETURN, awayMs: 86_400_000, storyMs: 3000, cardKind: null, ...DEVICE });
 
   expect(logged()).toEqual([
     {
@@ -201,8 +202,8 @@ test("keeps where a player went, what the card had brought, and that they came b
       cardKind: "answered",
       ...KEPT_DEVICE,
     },
-    { event: "return", awayMs: 45_000, storyMs: null, cardKind: "answered", ...KEPT_DEVICE },
-    { event: "return", awayMs: 86_400_000, storyMs: 3000, cardKind: "none", ...KEPT_DEVICE },
+    { event: "return", awayMs: 45_000, leftMs: 4000, storyMs: null, cardKind: "answered", ...KEPT_DEVICE },
+    { event: "return", awayMs: 86_400_000, leftMs: 4000, storyMs: 3000, cardKind: "none", ...KEPT_DEVICE },
   ]);
   expect(recorded()).toEqual([]);
 });
@@ -235,8 +236,10 @@ test.each([
   ["leaving after a week", { body: JSON.stringify({ type: "analysis", ms: null, leftMs: 604_800_000 }) }],
   ["leaving for an address", { body: JSON.stringify({ type: "analysis", ms: null, leftTo: "https://x.com" }) }],
   ["a made-up kind of card", { body: JSON.stringify({ type: "analysis", ms: 10, cardKind: "somebody's" }) }],
-  ["coming back after a month", { body: JSON.stringify({ type: "return", awayMs: 2_592_000_000, storyMs: null }) }],
-  ["coming back after no time at all", { body: JSON.stringify({ type: "return", storyMs: null }) }],
+  ["coming back after a month", { body: JSON.stringify({ ...RETURN, awayMs: 2_592_000_000 }) }],
+  ["coming back without having left", { body: JSON.stringify({ ...RETURN, leftMs: null }) }],
+  ["coming back to somebody's story", { body: JSON.stringify({ ...RETURN, storyMs: "somebody's" }) }],
+  ["coming back to a made-up kind of card", { body: JSON.stringify({ ...RETURN, cardKind: "somebody's" }) }],
   ["a version that isn't one", { body: JSON.stringify({ type: "card", hasStockfish: true, version: "somebody" }) }],
   ["a made-up why", { body: JSON.stringify({ type: "card", hasStockfish: false, why: "somebody lost" }) }],
   ["a note that's too long", { body: JSON.stringify({ ...FEEDBACK, note: "a".repeat(281) }) }],

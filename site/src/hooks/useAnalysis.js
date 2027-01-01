@@ -9,8 +9,8 @@ import { holdReading } from "@/library/background-reading.js";
 import { readExampleAnswers } from "@/library/example-answers.js";
 import { isListed } from "@/library/lists.js";
 import { getLibrary } from "@/library/store.js";
-import { readAnswers } from "@/storage/saved.js";
-import { countUse, reportAnalysis, reportError, reportReturn } from "@/usage/usage.js";
+import { keyOf, readAnswers } from "@/storage/saved.js";
+import { countUse, reportAnalysis, reportError, reportLeaving, reportReturnTo } from "@/usage/usage.js";
 
 const RECALLING = { phase: "recalling" };
 const READING = { phase: "reading", read: 0, chances: [] };
@@ -74,7 +74,6 @@ export function useAnalysis(
   const isVisible = useSyncExternalStore(subscribeToShowing, isShowing);
   const answers = useRef(null);
   const isFinished = useRef(state.phase === "complete");
-  const leaving = useRef(null);
 
   useEffect(() => {
     if (!isVisible || isFinished.current) return undefined;
@@ -84,8 +83,7 @@ export function useAnalysis(
     const controller = new AbortController();
     const { signal } = controller;
     let countLeaving = () => {};
-    if (leaving.current) reportReturn(leaving.current);
-    leaving.current = null;
+    const isBack = reportReturnTo(keyOf(game));
     const update = (next) => !signal.aborted && setState((shown) => follow(shown, next));
     function finish(last) {
       isFinished.current = true;
@@ -107,7 +105,7 @@ export function useAnalysis(
       const waiting = showOnceAsked(engine, update, { isAsked: !cardAnswers });
       const remembering = createRememberingEngine(waiting.engine, { ...cardAnswers, ...known });
       answers.current = remembering.answers;
-      const isNew = !recalled && !known;
+      const isNew = !isBack && !recalled && !known;
       const started = performance.now();
       const elapsed = () => Math.round(performance.now() - started);
       let storyMs = null;
@@ -116,11 +114,7 @@ export function useAnalysis(
         waiting.update(next);
       }
       if (isNew) {
-        countLeaving = () => {
-          const leftTo = isShowing() ? "page" : "elsewhere";
-          reportAnalysis({ moves, storyMs, leftMs: elapsed(), leftTo, cardKind });
-          leaving.current = { leftAt: Date.now(), storyMs, cardKind };
-        };
+        countLeaving = () => reportLeaving({ game: keyOf(game), moves, storyMs, leftMs: elapsed(), cardKind });
       }
       const analysis = await analyse(game, remembering, { signal, onUpdate, ...card });
       if (signal.aborted) return;

@@ -19,6 +19,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ now: new Date("2026-12-21T12:00:00Z") });
   vi.spyOn(navigator, "hardwareConcurrency", "get").mockReturnValue(4);
   localStorage.clear();
+  sessionStorage.clear();
   window.history.replaceState(null, "", "/");
   await openInNewTab();
 });
@@ -123,16 +124,46 @@ test("says how long an analysis took on what kind of device, without its exact h
   ]);
 });
 
+const LEFT = { game: "chesscom/1", moves: 81, storyMs: null, leftMs: 9876, cardKind: "answered" };
+const leaveTab = () => vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+
 test.each([
-  ["a minute", 60_000, 60_000],
+  ["a minute", 60_999, 60_000],
   ["a week, as a day", 604_800_000, 86_400_000],
   ["no time, after the clock was set back", -5_000, 0],
-])("says that a player was away for %s", (_, passed, awayMs) => {
-  usage.reportReturn({ leftAt: Date.now() - passed, storyMs: null, cardKind: "answered" });
+])("says once that a player was away for %s, to the second", (_, passed, awayMs) => {
+  const clock = vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
+  leaveTab();
+  usage.reportLeaving(LEFT);
+  clock.mockReturnValue(1_800_000_000_000 + passed);
 
-  const [report] = sent("return");
-  expect(report).toMatchObject({ storyMs: null, cardKind: "answered", build: "local" });
-  expect(Math.abs(report.awayMs - awayMs)).toBeLessThan(1000);
+  expect(usage.reportReturnTo("chesscom/2")).toBe(false);
+  expect(usage.reportReturnTo("chesscom/1")).toBe(true);
+  expect(usage.reportReturnTo("chesscom/1")).toBe(false);
+
+  expect(sent("analysis")).toMatchObject([{ leftMs: 9876, leftTo: "elsewhere" }]);
+  expect(sent("return")).toEqual([
+    {
+      type: "return",
+      awayMs,
+      leftMs: 9000,
+      storyMs: null,
+      cardKind: "answered",
+      ...DEVICE,
+      cores: expect.any(Number),
+      build: "local",
+    },
+  ]);
+});
+
+test("remembers nothing of a game that's left by a player who isn't counted", () => {
+  usage.saveIsUncounted(true);
+  leaveTab();
+
+  usage.reportLeaving(LEFT);
+
+  expect(sessionStorage).toHaveLength(0);
+  expect(usage.reportReturnTo("chesscom/1")).toBe(false);
 });
 
 test("says which site gave no games and what it answered, and reports the error when it's ours", () => {

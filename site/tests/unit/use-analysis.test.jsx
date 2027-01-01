@@ -34,6 +34,7 @@ const TIME = expect.any(Number);
 
 let analysis;
 beforeEach(() => {
+  sessionStorage.clear();
   stopReading();
   emptyLibrary();
   createBrowserEngine.mockReturnValue({ evaluate: vi.fn(async () => ANSWERS["10 fen"]), stop: vi.fn() });
@@ -107,18 +108,53 @@ test("keeps the story's time when the tab is hidden before the end, and counts t
 
 test.each([
   ["before the story", () => {}, null],
-  ["after the story", () => analysis.showStory(), TIME],
+  ["after the story", () => analysis.showStory(), 2000],
 ])("says that a player who left %s came back, and how long they were away", async (_, read, storyMs) => {
   const clock = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
+  const passed = vi.spyOn(performance, "now").mockReturnValue(0);
   await start({ cardKind: "unanswered" });
+  passed.mockReturnValue(2345);
   act(read);
+  passed.mockReturnValue(6789);
 
   await show("hidden");
   expect(returns()).toEqual([]);
-  clock.mockReturnValue(1_045_000);
+  clock.mockReturnValue(1_045_678);
   await show("visible");
 
-  expect(returns()).toEqual([expect.objectContaining({ awayMs: 45_000, storyMs, cardKind: "unanswered" })]);
+  expect(returns()).toEqual([
+    expect.objectContaining({ awayMs: 45_000, leftMs: 6000, storyMs, cardKind: "unanswered" }),
+  ]);
+});
+
+test("takes a page that loads again for a player who came back, and not for another analysis", async () => {
+  const page = await start({ cardKind: "unanswered" });
+  await show("hidden");
+  page.unmount();
+  emptyLibrary();
+  analyseGame.mockClear();
+
+  await show("visible");
+  await start();
+  await act(async () => analysis.finish());
+
+  expect(sendReport.mock.calls.map(([{ type, cardKind }]) => [type, cardKind])).toEqual([
+    ["analysis", "unanswered"],
+    ["return", "unanswered"],
+  ]);
+});
+
+test("doesn't take another game, or another page of ours, for a player who came back", async () => {
+  const page = await start();
+  page.unmount();
+  analyseGame.mockClear();
+  await start();
+  expect(returns()).toEqual([]);
+
+  await show("hidden");
+  sessionStorage.setItem("left", sessionStorage.getItem("left").replace(GAME.id, "another"));
+  await show("visible");
+  expect(returns()).toEqual([]);
 });
 
 test("doesn't say that a player came back who left once the analysis had ended", async () => {

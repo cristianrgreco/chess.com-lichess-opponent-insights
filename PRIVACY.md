@@ -56,8 +56,8 @@ It sends our website's server:
 - once a day for each site, your rating to within 200 points and your game's speed
 - how often parts of the website are used, such as "Show a better move", and how often that browser had already used them that day
 - a count when you open it from the card, with the extension's version and whether Stockfish had read that game. If it hadn't, also why: it was stopped, took too long or failed
-- how long analysing a game took and how long until its main explanation showed, or that it failed, how many moves the game had, and whether you came from the extension's card and its link had Stockfish's answers
-- if you leave or switch tabs before the analysis ends: how long it had run, whether you went to another of our pages, and, when you come back, how long you were away
+- how long analysing a game took and how long until its main explanation showed, or that it failed, how many moves the game had, and, if you came from the extension's card, whether Stockfish had read the game there and its answers came with the link
+- if you leave or switch tabs before the analysis ends: how long it had run, whether you went to another of our pages, and, when you come back, how long you were away. To know that you came back, your browser remembers which game you left and when, until you close the tab
 - errors in our own code: the message, where in the code it happened, the kind of page, its language, and whether it left the page blank
 - when we can't get your games: which site it was, and its answer, such as "403"
 - if you answer "Was this useful?": your answer, the reasons you pick, your note, the explanation and its language, and the move and position it's about
