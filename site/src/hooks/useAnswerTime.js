@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
 import { download } from "@/engine/download.js";
 import { reportAnswer } from "@/usage/usage.js";
 
@@ -19,7 +19,7 @@ export function useAnswerTime(view) {
     const status = view.tried?.includes(move) ? view.answers.get(move).status : "left";
     if (status !== "checking") end(status);
   });
-  useEffect(() => follow(), [view]);
+  useLayoutEffect(() => follow(), [view]);
 
   const leave = useEffectEvent(() => end("left"));
   useEffect(() => {

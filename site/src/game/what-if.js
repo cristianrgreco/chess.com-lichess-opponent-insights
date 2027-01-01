@@ -116,7 +116,9 @@ export function startWhatIf(game, view, move, question = null) {
   const isGoingOn = view.mode === "whatIf";
   const tried = [...pathOf(view).slice(0, stepOf(view)), move];
   const leaving =
-    view.mode === "line" ? { ...view, step: 0, picked: null, isWalked: true } : { mode: "game", selected, position };
+    view.mode === "line"
+      ? { ...view, step: 0, picked: null, answered: null, isWalked: true }
+      : { mode: "game", selected, position };
   return {
     mode: "whatIf",
     selected,

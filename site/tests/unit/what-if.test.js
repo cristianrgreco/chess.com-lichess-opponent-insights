@@ -238,10 +238,25 @@ describe("a move where a better one is known", () => {
         shared.push(id);
         expect(quiz).toEqual(quizzes[i + 1]);
         expect(quiz.played).toEqual(played.game.moves[quiz.ply].san);
+        const moments = played.analysis.moments.filter(({ mine, ply }) => !mine || ply !== quiz.ply);
+        const theirs = moments.find(({ ply }) => ply === quiz.ply - 1);
+        const early = quizOf(played.game, { ...played.analysis, moments }, theirs);
+        expect(early).toMatchObject({ isReply: true, played: quiz.played, after: quiz.after });
       }
     }
     expect(shared.length).toBeGreaterThan(10);
   }, 60_000);
+
+  test("is still asked from the opponent's move when the player's own has nothing to ask", async () => {
+    const played = await analyseRecorded("chesscom-035");
+    const [theirs, own] = [23, 24].map((at) => played.analysis.moments.find(({ ply }) => ply === at));
+    const fair = { ...own, reason: { ...own.reason, kind: "notAMistake" } };
+    const moments = played.analysis.moments.map((moment) => (moment === own ? fair : moment));
+
+    const quiz = quizOf(played.game, { ...played.analysis, moments }, theirs);
+
+    expect(quiz).toMatchObject({ isReply: true, answer: "Qxg4" });
+  });
 
   test("is found by its position, whichever key move the page shows", () => {
     const moments = [undefined, ...analysis.moments];

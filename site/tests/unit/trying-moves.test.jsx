@@ -216,6 +216,22 @@ test("asks about the end of a game that the clock decided, whichever key move wa
   expect(heading()).toEqual("Your clock");
 });
 
+test("forgets a try that was taken back once the player returns to the line that it came from", async () => {
+  await open(PLAYER_WITH_WHITE, say({ cp: 1000 }));
+  await press("Show a better move");
+  await press("First move");
+  await tryMove("a4", "b3");
+  await new Promise((resolve) => setTimeout(resolve, DOUBLE_TAP_MS));
+  await tryMove("b3", "a7");
+  expect(heading()).toEqual("Qxa7+ isn’t best");
+  await press("Previous move");
+  const shown = readCard();
+
+  await press(/^c3\b/);
+
+  expect(readCard()).toEqual(shown);
+});
+
 test("forgets the last answer when the player goes on through a line, whatever they pick up there", async () => {
   await open(PLAYER_WITH_WHITE, say({ cp: 1000 }));
   await press("Show a better move");
@@ -318,7 +334,7 @@ test("compares a move that only helps with the one from the game", async () => {
 });
 
 test.each([
-  ["stays the same", 300, "Qc8 isn’t best", /^(?!.*O-O left you)/],
+  ["stays the same", 250, "Qc8 isn’t best", /^(?!.*O-O left you)/],
   ["changes", 170, "Qc8 helps, but there’s better", /^After O-O you were losing\./],
 ])("says that a move helps a player who reads words only when the word %s", async (_, cp, title, comparison) => {
   await open("chesscom-000", say({ cp }));

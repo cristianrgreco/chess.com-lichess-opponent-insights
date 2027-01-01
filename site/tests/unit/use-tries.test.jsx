@@ -1,6 +1,6 @@
 import { act, render, renderHook } from "@testing-library/react";
 import { download, DownloadError } from "@/engine/download.js";
-import { judgedTry, triedShown } from "@/game/what-if.js";
+import { judgedTry, triedShown, walkTo } from "@/game/what-if.js";
 import { usePracticeSession } from "@/hooks/usePracticeSession.js";
 import { useTries } from "@/hooks/useTries.js";
 import { useView } from "@/hooks/useView.js";
@@ -41,8 +41,11 @@ describe("replaying mistakes", () => {
 
   function Puzzle({ engine, quiz, onSolved }) {
     const shown = useView(() => askQuiz(quiz));
-    const { view } = shown;
-    tries = useTries({ ...shown, engine, game: GAME, isActive: true, onTry: () => {}, onSolved });
+    const { view, setView } = shown;
+    tries = {
+      ...useTries({ ...shown, engine, game: GAME, isActive: true, onTry: () => {}, onSolved }),
+      stepBack: () => setView(walkTo(view, 0)),
+    };
     if (view.mode === "try") return "waiting";
     const verdict = judgedTry(view);
     const { status, problem } = triedShown(view).answer;
@@ -203,6 +206,18 @@ describe("replaying mistakes", () => {
       playFirstMove();
 
       leave();
+
+      expect(reported()).toEqual([{ leftMs: A_WHILE, hadStockfish: false }]);
+    });
+
+    test("until the player steps away from it, and not when they only lift a piece", async () => {
+      playFirstMove();
+      act(() => {
+        tries.pick("c2");
+      });
+      expect(reported()).toEqual([]);
+
+      act(() => tries.stepBack());
 
       expect(reported()).toEqual([{ leftMs: A_WHILE, hadStockfish: false }]);
     });

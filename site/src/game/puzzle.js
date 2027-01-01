@@ -3,7 +3,7 @@ import { toUci } from "@insights/board.js";
 import { replay } from "./lines.js";
 
 const GOOD_ENOUGH = 75;
-const CLOSE_ENOUGH = 10;
+export const CLOSE_ENOUGH = 10;
 const CLEARLY_LESS = 5;
 
 export const startPuzzle = (quiz) => ({
