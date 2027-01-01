@@ -9,7 +9,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 8px 20px;
 }
 
 .notice {
@@ -91,6 +91,10 @@
   .games__heading {
     justify-content: flex-start;
     gap: 4px 12px;
+  }
+
+  .games__heading h1 {
+    margin-inline-end: -4px;
   }
 
   .games__filters {
