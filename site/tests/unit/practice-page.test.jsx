@@ -260,6 +260,21 @@ test("skips one puzzle after a double tap", async () => {
   expect(countUse.mock.calls.filter(([name]) => name === "skip")).toHaveLength(1);
 });
 
+test("doesn't skip a puzzle with a second press where the button with the answer was", async () => {
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, engineProblem: null });
+  renderInEnglish(<PracticePage />);
+
+  for (const name of ["Show me", "Skip"]) {
+    const button = screen.getByRole("button", { name });
+    fireEvent.pointerDown(button, { pointerType: "mouse" });
+    await act(async () => fireEvent.click(button, { detail: 1, clientX: 700, clientY: 700 }));
+  }
+
+  expect(document.querySelector(".card__text")).toHaveTextContent(/It was Qxc2/);
+  expect(countUse.mock.calls.filter(([name]) => name === "skip")).toEqual([]);
+});
+
 test("asks on the board, and lets a finger scroll it, only when that's what the player expects", async () => {
   prefersStillness.mockReturnValue(true);
   const { game, analysis } = await analyseRecorded("chesscom-031");
@@ -300,9 +315,9 @@ test("leads to the answer from a wrong move, and from the moves after it", async
     await press(from);
     await press(to);
     expect(heading()).toHaveTextContent(title);
-    expect(screen.getByRole("button", { name: "Show me" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Show the move" })).toBeVisible();
   }
-  await press("Show me");
+  await press("Show the move");
 
   expect(document.querySelector(".card__text")).toHaveTextContent(/It was Qxc2/);
   const counted = countUse.mock.calls.map(([name]) => name);

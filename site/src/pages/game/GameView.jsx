@@ -35,6 +35,7 @@ import {
 import { useAsking } from "@/hooks/useAsking.js";
 import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
 import { useTries } from "@/hooks/useTries.js";
+import { useView } from "@/hooks/useView.js";
 import { askQuestion, homeOf, judgedTry, pathOf, stepOf, toldOf, walkTo } from "@/game/what-if.js";
 import { PointerContext } from "@/hooks/usePointer.js";
 import { isFromKeyboard } from "@/double-press.js";
@@ -64,7 +65,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const text = useText();
   const hint = useId();
   const [engine] = useState(() => createRememberingEngine(createBrowserEngine()));
-  const [chosenView, setView] = useState(null);
+  const shown = useView(null);
+  const { chosen, setView } = shown;
   const [pointed, setPointed] = useState(null);
   const [revealed, setRevealed] = useState(() => new Set());
   const [hasTriedAMove, setHasTriedAMove] = useState(readHasTriedAMove);
@@ -75,7 +77,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     () => keepSentence(openingView(game, analysis, { isFromCard, focus }), openedOn),
     [game, analysis, isFromCard, focus, openedOn],
   );
-  const view = chosenView ?? opening;
+  const view = shown.view ?? opening;
   const isOrdinary = view.selected !== null && !moments.some(({ ply }) => ply === view.selected);
   const {
     explained: explainedMoves,
@@ -92,7 +94,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     () => (isOrdinary ? playedAt(game, analysis, view.selected, explainedMove) : null),
     [isOrdinary, game, analysis, view.selected, explainedMove],
   );
-  const { ask, forget, isAsking, failure } = useAsking(chosenView);
+  const { ask, forget, isAsking, failure } = useAsking(chosen);
   const { boardArea, card: cardArea, showBoard, showBoardOrCard, showBoardAndAnswer, focusBoard } = useShowBoard();
   const next = useNextGame(game);
 
@@ -104,11 +106,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   useLinePlayback(view.mode === "line" ? view : null, setView);
   const turn = turnOf(analysis);
   const slipPlayed = slipIn(played);
-  const moment = isOrdinary
-    ? slipPlayed
-    : view.selected === null
-      ? turn
-      : (moments.find(({ ply }) => ply === view.selected) ?? null);
+  const momentOf = ({ selected }) => (selected === null ? turn : moments.find(({ ply }) => ply === selected));
+  const moment = isOrdinary ? slipPlayed : momentOf(view);
   const quiz = isOrdinary && !slipPlayed ? null : quizOf(game, analysis, moment);
   const reply = moment && replyLineOf(game, analysis, moment);
 
@@ -128,11 +127,12 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     });
   }
 
-  function reveal() {
-    const known = new Set(learned).add(insightKeyOf(moment));
+  function reveal(about) {
+    if (about === undefined) return;
+    const known = new Set(learned).add(insightKeyOf(about));
     setLearned(known);
     saveLearned(game, [...known]);
-    if (moment) setRevealed((before) => new Set(before).add(moment.ply));
+    if (about) setRevealed((before) => new Set(before).add(about.ply));
   }
 
   function findQuestion(fen, explained = explainedMoves) {
@@ -150,10 +150,10 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   }
 
   const tries = useTries({
+    ...shown,
     engine,
     game,
     view,
-    setView,
     findQuestion,
     findLate,
     onTry() {
@@ -164,19 +164,19 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
       forget();
       showBoardAndAnswer();
     },
-    onSolved: reveal,
+    onSolved: (_, question) => reveal(momentOf(question)),
   });
 
   const told = toldOf(view);
   const askAndShow = (action, question, step) =>
     ask(action, question, (line) =>
-      setView((current) => (isSameView(current, chosenView) ? showLine(told, startLine(line, step)) : current)),
+      setView((current) => (isSameView(current, chosen) ? showLine(told, startLine(line, step)) : current)),
     );
 
   function showBest() {
     countUse("showBetter");
     showBoard();
-    reveal();
+    reveal(moment);
     if (quiz) tries.noteShown(quiz.ply);
     const step = (judgedTry(told) ?? told.yours)?.step ?? 0;
     if (moment) return setView(showLine(told, startLine(bestLineOf(game, analysis, moment, step))));
@@ -225,7 +225,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     },
     showAnswer: () => {
       showBoard();
-      reveal();
+      reveal(moment);
       tries.showAnswer();
     },
     askNext: () => {

@@ -18,12 +18,11 @@ import { howItTurned, isRepeatedByYourMiss, slipBehindSuccess, turnOf } from "@/
 import { quizOf } from "@/game/quiz.js";
 import { playableMoves, showQuiz } from "@/game/puzzle.js";
 import { showLine, showMain, showMoment } from "@/game/view.js";
-import { startWhatIf } from "@/game/what-if.js";
 import { startLine } from "@/hooks/useLinePlayback.js";
 import { describeCard } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, recordedGames } from "../../../insights/tests/support/recorded-analysis.js";
-import { answerWith } from "./support/answered.js";
+import { answerWith, playMove } from "./support/answered.js";
 import { GAPS } from "./support/gaps.js";
 
 const GAMES_BY_STORY = {
@@ -469,7 +468,7 @@ test("a button that goes back names the place, and never gives two places the sa
         { view: start, failure: { action: "showBest", problem: "download" } },
         quiz && { view: question },
         quiz && { view: answerWith(game, question, answer, { chance: 90 }) },
-        tried && { view: startWhatIf(game, start, tried) },
+        tried && { view: playMove(game, start, tried) },
         moment?.reason.bestMoves && { view: showLine(start, startLine(bestLineOf(game, analysis, moment))) },
       ].filter(Boolean);
       for (const state of states) {

@@ -25,7 +25,7 @@ test("offers the lost game's turning move again", async () => {
 test("offers the winning answer to their mistake, unless the player found it", async () => {
   const missed = await analyseRecorded("chesscom-014");
   const chance = missed.analysis.moments.find(({ ply }) => ply === 28);
-  expect(quizOf(missed.game, missed.analysis, chance)).toMatchObject({ ply: 29, isReply: true, answer: "Nc6" });
+  expect(quizOf(missed.game, missed.analysis, chance)).toMatchObject({ ply: 29, answer: "Nc6", played: "Bh6" });
 
   const found = await analyseRecorded("chesscom-037");
   const turn = turnOf(found.analysis);

@@ -1,9 +1,9 @@
 import { act, render, renderHook } from "@testing-library/react";
-import { useState } from "react";
-import { DownloadError } from "@/engine/download.js";
-import { judgedTry, triedShown } from "@/game/what-if.js";
+import { download, DownloadError } from "@/engine/download.js";
+import { judgedTry, triedShown, walkTo } from "@/game/what-if.js";
 import { usePracticeSession } from "@/hooks/usePracticeSession.js";
 import { useTries } from "@/hooks/useTries.js";
+import { useView } from "@/hooks/useView.js";
 import { countUse, reportAnswer, reportError } from "@/usage/usage.js";
 import { askQuiz } from "./support/answered.js";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
@@ -20,7 +20,7 @@ const counted = (name) => countUse.mock.calls.filter(([used]) => used === name).
 
 test("counts one try for a puzzle that the page opens on, however often it's drawn", () => {
   const { rerender } = renderHook(
-    ({ isActive }) => useTries({ game: GAME, view: askQuiz({ ...QUIZ }), setView: () => {}, isActive }),
+    ({ isActive }) => useTries({ ...useView(() => askQuiz({ ...QUIZ })), game: GAME, isActive }),
     { initialProps: { isActive: true } },
   );
   rerender({ isActive: true });
@@ -40,8 +40,12 @@ describe("replaying mistakes", () => {
   let evaluate;
 
   function Puzzle({ engine, quiz, onSolved }) {
-    const [view, setView] = useState(() => askQuiz(quiz));
-    tries = useTries({ engine, game: GAME, view, setView, isActive: true, onTry: () => {}, onSolved });
+    const shown = useView(() => askQuiz(quiz));
+    const { view, setView } = shown;
+    tries = {
+      ...useTries({ ...shown, engine, game: GAME, isActive: true, onTry: () => {}, onSolved }),
+      stepBack: () => setView(walkTo(view, 0)),
+    };
     if (view.mode === "try") return "waiting";
     const verdict = judgedTry(view);
     const { status, problem } = triedShown(view).answer;
@@ -132,6 +136,39 @@ describe("replaying mistakes", () => {
     expect(container).toHaveTextContent("bad");
   });
 
+  test("shows an answer that came just before the player picked up another piece", async () => {
+    const container = playFirstMove();
+
+    await act(async () => {
+      answer.resolve(BAD_MOVE);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(container).toHaveTextContent("checking");
+      tries.pick("c2");
+    });
+
+    act(() => {
+      tries.pick("c2");
+    });
+    expect(container).toHaveTextContent("bad");
+  });
+
+  test.each([
+    ["a good move", GOOD_MOVE, [{ key: "first", result: "first" }], "solveFirst"],
+    ["a wrong move", BAD_MOVE, [], "miss"],
+  ])("judges %s even if the player has played on before its answer", async (_, score, done, name) => {
+    playFirstMove();
+    play("e7", "e5");
+
+    await act(async () => answer.resolve(score));
+
+    expect(session.done).toEqual(done);
+    expect(["solveFirst", "solveLater", "miss", "tryAnyMove"].filter((use) => counted(use) > 0)).toEqual([
+      name,
+      "tryAnyMove",
+    ]);
+    expect(counted(name)).toEqual(1);
+  });
+
   describe("reports how long a move waited", () => {
     const reported = () => reportAnswer.mock.calls.map(([times]) => times);
     const A_WHILE = expect.any(Number);
@@ -143,6 +180,16 @@ describe("replaying mistakes", () => {
       await act(async () => answer.resolve(GOOD_MOVE));
 
       expect(reported()).toEqual([{ ms: A_WHILE, hadStockfish: false }]);
+    });
+
+    test("and whether Stockfish was there when it was made", async () => {
+      download.set({ isReady: true });
+      playFirstMove();
+      download.set({ isReady: false });
+
+      await act(async () => answer.resolve(GOOD_MOVE));
+
+      expect(reported()).toEqual([{ ms: A_WHILE, hadStockfish: true }]);
     });
 
     test.each([
@@ -159,6 +206,20 @@ describe("replaying mistakes", () => {
       playFirstMove();
 
       leave();
+
+      expect(reported()).toEqual([{ leftMs: A_WHILE, hadStockfish: false }]);
+    });
+
+    test("until the player steps away from it, and not when they only lift a piece", async () => {
+      playFirstMove();
+      for (let press = 0; press < 2; press++) {
+        act(() => {
+          tries.pick("c2");
+        });
+        expect(reported()).toEqual([]);
+      }
+
+      act(() => tries.stepBack());
 
       expect(reported()).toEqual([{ leftMs: A_WHILE, hadStockfish: false }]);
     });

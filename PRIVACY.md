@@ -60,7 +60,7 @@ It sends our website's server:
 - a count when you open it from the card, with the extension's version and whether Stockfish had read that game. If it hadn't, also why: it was stopped, took too long or failed
 - how long analysing a game took and how long until its main explanation showed, or that it failed, how many moves the game had, and, if you came from the extension's card, whether Stockfish had read the game there and its answers came with the link
 - if you leave or switch tabs before the analysis ends: how long it had run, whether you went to another of our pages, and, when you come back, how long you were away. To know that you came back, your browser remembers which game you left and when, until you close the tab
-- when you try a move on the board: how long Stockfish took to answer it, or how long you waited before you went on, and whether Stockfish was already downloaded
+- when you try a move on the board: how long Stockfish took to answer it, how long you waited if you went on first, or that it couldn't answer, and whether Stockfish was already downloaded
 - errors in our own code: the message, where in the code it happened, the kind of page, its language, and whether it left the page blank
 - when we can't get your games: which site it was, and its answer, such as "403"
 - if you answer "Was this useful?": your answer, the reasons you pick, your note, the explanation and its language, and the move and position it's about

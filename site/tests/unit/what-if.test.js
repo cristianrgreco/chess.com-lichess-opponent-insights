@@ -17,14 +17,13 @@ import {
   pickPiece,
   playFollowing,
   questionFor,
-  startWhatIf,
   toldOf,
   triedShown,
   walkTo,
-  withAnswer,
+  withAnswers,
 } from "@/game/what-if.js";
 import { analyseRecorded, recordedGames } from "../../../insights/tests/support/recorded-analysis.js";
-import { answerWith, askQuiz } from "./support/answered.js";
+import { answerWith, askQuiz, playMove, withAnswer } from "./support/answered.js";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
 const WHITE_LOST = "chesscom-031";
@@ -38,7 +37,7 @@ const answersOf = ({ tried, answers }) => tried.map((move) => answers.get(move)?
 
 function play(game, view, from, to) {
   const picked = pickPiece(game, view, from);
-  return startWhatIf(
+  return playMove(
     game,
     picked,
     findMove(game, picked, to),
@@ -86,7 +85,7 @@ describe("trying the move that was just played again", () => {
     const picked = pickPiece(game, opening, "a4");
     expect(picked).toMatchObject({ position: 26, picked: "a4" });
 
-    const view = startWhatIf(game, picked, findMove(game, picked, "c2"));
+    const view = playMove(game, picked, findMove(game, picked, "c2"));
 
     expect(triedShown(view).ply).toEqual(26);
     expect(backToGame(view)).toEqual(opening);
@@ -125,6 +124,17 @@ describe("trying the move that was just played again", () => {
   });
 });
 
+test("keeps the answer on the card for a piece that goes back, until the player steps elsewhere", () => {
+  const second = play(game, play(game, at(26), "a4", "a7"), "b8", "a7");
+  const picked = pickPiece(game, second, "a7");
+  expect(picked).toMatchObject({ step: 1, picked: "b8" });
+  expect(toldOf(picked)).toBe(second);
+
+  const walked = pickPiece(game, withAnswers(walkTo(picked, 1), picked.answered.answers), "b8");
+
+  expect(toldOf(walked)).toBe(walked);
+});
+
 describe("the answers", () => {
   let first;
   let second;
@@ -158,7 +168,8 @@ describe("the answers", () => {
     const [queen] = first.tried;
     const other = play(game, walkTo(first, 0), "a4", "c2");
 
-    for (const view of [other, at(26), null]) expect(withAnswer(view, queen, answeredWith(15))).toBe(view);
+    expect(triedShown(withAnswer(other, queen, answeredWith(15))).answer.status).toEqual("checking");
+    for (const view of [at(26), null]) expect(withAnswers(view, new Map([[queen, answeredWith(15)]]))).toEqual(view);
   });
 
   test("show the last chance that's known until the next one arrives", () => {
@@ -217,6 +228,36 @@ describe("a move where a better one is known", () => {
     expect(questionFor(game, shown(1), () => ({ quiz }))).toBeNull();
   });
 
+  test("is the same one for both key moves that lead to it, and knows the move from the game", async () => {
+    const shared = [];
+    for (const { id } of recordedGames()) {
+      const played = await analyseRecorded(id);
+      const quizzes = played.analysis.moments.map((moment) => quizAt(played, moment)).filter(Boolean);
+      for (const [i, quiz] of quizzes.entries()) {
+        if (quiz.ply !== quizzes[i + 1]?.ply) continue;
+        shared.push(id);
+        expect(quiz).toEqual(quizzes[i + 1]);
+        expect(quiz.played).toEqual(played.game.moves[quiz.ply].san);
+        const moments = played.analysis.moments.filter(({ mine, ply }) => !mine || ply !== quiz.ply);
+        const theirs = moments.find(({ ply }) => ply === quiz.ply - 1);
+        const early = quizOf(played.game, { ...played.analysis, moments }, theirs);
+        expect(early).toMatchObject({ isReply: true, played: quiz.played, after: quiz.after });
+      }
+    }
+    expect(shared.length).toBeGreaterThan(10);
+  }, 60_000);
+
+  test("is still asked from the opponent's move when the player's own has nothing to ask", async () => {
+    const played = await analyseRecorded("chesscom-035");
+    const [theirs, own] = [23, 24].map((at) => played.analysis.moments.find(({ ply }) => ply === at));
+    const fair = { ...own, reason: { ...own.reason, kind: "notAMistake" } };
+    const moments = played.analysis.moments.map((moment) => (moment === own ? fair : moment));
+
+    const quiz = quizOf(played.game, { ...played.analysis, moments }, theirs);
+
+    expect(quiz).toMatchObject({ isReply: true, answer: "Qxg4" });
+  });
+
   test("is found by its position", () => {
     const asked = analysis.moments.map((moment) => quizOf(game, analysis, moment)).filter(Boolean);
     expect(asked.length).toBeGreaterThan(2);
@@ -240,8 +281,7 @@ describe("a move where a better one is known", () => {
 
   test("is the player's own when the opponent's move before it was a slip too", async () => {
     const played = await analyseRecorded("chesscom-035");
-    const [theirs, yours] = [23, 24].map((ply) => played.analysis.moments.find((moment) => moment.ply === ply));
-    expect(quizOf(played.game, played.analysis, theirs)).toMatchObject({ isReply: true, played: "Qg3" });
+    const yours = played.analysis.moments.find(({ ply }) => ply === 24);
 
     const { moment } = questionAt(played.game, played.analysis, new Map(), played.game.positions[24]);
 
@@ -252,7 +292,7 @@ describe("a move where a better one is known", () => {
     const question = askQuiz(quiz);
     const answerTo = async (san) => {
       const move = moveTo(quiz.fen, san);
-      const asked = startWhatIf(game, question, move, question);
+      const asked = playMove(game, question, move, question);
       return (await answerWhatIf({ evaluate: sayItIsLosing }, game, asked, move)).moment;
     };
 
@@ -281,7 +321,7 @@ describe("a move where a better one is known", () => {
     expect(pickPiece(game, picked, "c3")).toBe(answered);
     expect(pickPiece(game, picked, "h8")).toBe(answered);
 
-    const next = startWhatIf(game, picked, findMove(game, picked, "b5"), questionFor(game, picked, findQuestion));
+    const next = playMove(game, picked, findMove(game, picked, "b5"), questionFor(game, picked, findQuestion));
     expect(toldOf(next)).toBe(next);
     expect(sansOf(next)).toEqual(["Nb5"]);
   });
@@ -289,7 +329,7 @@ describe("a move where a better one is known", () => {
   test("compares it with the chance that the story gives the best move", async () => {
     const question = askQuiz(quiz);
     const move = moveTo(quiz.fen, "Qxa7+");
-    const asked = startWhatIf(game, question, move, question);
+    const asked = playMove(game, question, move, question);
 
     const { moment } = await answerWhatIf({ evaluate: sayItIsLosing }, game, asked, move);
 
@@ -302,7 +342,7 @@ describe("a move where a better one is known", () => {
     expect(longer.line).toEqual(["Nc6", "Nc3", "Qxd4"]);
     const first = askQuiz(longer);
     const knight = moveTo(longer.fen, "Nc6");
-    const asked = startWhatIf(won.game, first, knight, first);
+    const asked = playMove(won.game, first, knight, first);
     const { following } = await answerWhatIf({ evaluate: sayItIsLosing }, won.game, asked, knight);
     expect(following.map(({ san }) => san)).toEqual(["Nc3", "Qxd4"]);
 
@@ -476,7 +516,7 @@ test("never picks a piece that can't be moved, and never plays an illegal move",
         if (!isPicked) continue;
         const fen = fenShown(recorded, picked);
         for (const target of describeBoard(recorded, picked, null, true).targets) {
-          const view = startWhatIf(recorded, picked, findMove(recorded, picked, target));
+          const view = playMove(recorded, picked, findMove(recorded, picked, target));
           played++;
           const [{ san, fen: after }] = pathOf(view);
           if (new Chess(fen).move(san).after !== after) problems.push([recorded.id, position, square, target]);

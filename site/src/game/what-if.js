@@ -8,7 +8,7 @@ import { goesOn, isPlayedMove, isYourPiece, judge, markMove, placeOf, playableMo
 
 const FOLLOWING_MOVES = 4;
 const ABOUT_ANOTHER_MOVE = ["better", "shouldCastle", "wrongRecapture", "lostAdvantage", "gainsTime", "betterDefence"];
-const CHECKING = { status: "checking" };
+export const CHECKING = { status: "checking" };
 
 export const isAboutTheTry = (moment) =>
   !isFair(moment) && !missesSomething(moment) && !ABOUT_ANOTHER_MOVE.includes(moment.reason.kind);
@@ -44,10 +44,10 @@ export function triedShown(view) {
 export const backToGame = (view) => ({ mode: "game", ...placeOf(view), home: undefined });
 export const homeOf = (view) => view.home ?? { ...backToGame(view), position: view.leftAt ?? view.position };
 export const walkTo = (view, step) =>
-  step <= askedAt(view) ? view.from : { ...view, step, picked: null, answered: null, isWalked: true };
+  step <= askedAt(view) ? view.from : { ...view, step, picked: null, isWalked: true };
 
 export function questionFor(game, view, findQuestion) {
-  if (view.mode === "try") return { ...view, picked: null, answered: null };
+  if (view.mode === "try") return { ...view, picked: null };
   if (view.mode === "whatIf") return view.question;
   const found = stepOf(view) === 0 && findQuestion(fenShown(game, view));
   return found ? askQuestion(found, homeOf(view)) : null;
@@ -79,7 +79,7 @@ export function isSolved(view) {
   return Boolean(attempt?.isGood) && !attempt.goesOn;
 }
 
-export const toldOf = (view) => (view.picked && view.answered) || view;
+export const toldOf = (view) => view.answered ?? view;
 
 function beforeLastMove(view) {
   if (view.mode === "whatIf") return walkTo(view, view.step - 1);
@@ -131,7 +131,6 @@ export function startWhatIf(game, view, move, question = null) {
     from: isGoingOn ? view.from : view.mode === "try" ? question : leaving,
     base: baseOf(game, view),
     tried,
-    answers: new Map(isGoingOn ? view.answers : []).set(move, CHECKING),
     step: tried.length,
     picked: null,
     isPlayed: false,
@@ -139,16 +138,14 @@ export function startWhatIf(game, view, move, question = null) {
   };
 }
 
-function changeTry(view, move, change) {
-  const known = view?.mode === "whatIf" && view.tried.includes(move) ? change(view) : view;
-  return known?.answered ? { ...known, answered: changeTry(known.answered, move, change) } : known;
+export function withAnswers(view, answers = new Map()) {
+  if (!view) return view;
+  const { answered, ...rest } = view;
+  if (answered && view.picked) return { ...rest, answered: withAnswers(answered, answers) };
+  if (view.mode !== "whatIf") return rest;
+  const late = rest.question ? null : answers.get(rest.tried[0])?.question;
+  return { ...rest, ...(late && { ...placeOf(late), question: late }), answers };
 }
-
-export const withAnswer = (view, move, answer) =>
-  changeTry(view, move, (known) => ({ ...known, answers: new Map(known.answers).set(move, answer) }));
-
-export const withQuestion = (view, move, question) =>
-  changeTry(view, move, (known) => ({ ...known, ...placeOf(question), question }));
 
 export function playFollowing(view, isStill) {
   const step = isStill ? pathOf(view).length : view.tried.length;

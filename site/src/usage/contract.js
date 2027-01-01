@@ -10,6 +10,7 @@ export const USES = [
   "showWhatIf",
   "showNext",
   "tryAnyMove",
+  "findBoard",
   "startTry",
   "startOnBoard",
   "startReplay",

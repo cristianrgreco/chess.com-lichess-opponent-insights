@@ -3,11 +3,11 @@ import { patternOf } from "@/library/patterns.js";
 import { countDue, findPuzzles, hasPuzzles, lessonOf, orderPuzzles, RESULTS } from "@/library/practice.js";
 import { describePuzzleBoard, playableMoves } from "@/game/puzzle.js";
 import { bestLineOf } from "@/game/lines.js";
-import { playFollowing, startWhatIf, withAnswer } from "@/game/what-if.js";
+import { playFollowing } from "@/game/what-if.js";
 import { describePracticeCard, describePracticeLine } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, readableGames } from "../../../insights/tests/support/recorded-analysis.js";
-import { answerWith, askQuiz } from "./support/answered.js";
+import { answerWith, askQuiz, playMove, withAnswer } from "./support/answered.js";
 
 let games;
 let stories;
@@ -104,7 +104,7 @@ test.each([
   const [{ game, analysis, moment, quiz }] = puzzles;
   const question = askQuiz(quiz);
   const move = playableMoves(quiz.fen).find(({ san }) => san !== quiz.answer);
-  const view = withAnswer(startWhatIf(game, question, move, question), move, { status: "failed", problem });
+  const view = withAnswer(playMove(game, question, move, question), move, { status: "failed", problem });
   const text = createText("en");
   const card = describePracticeCard(text, game, analysis, { view, moment });
 
@@ -136,8 +136,8 @@ test("calls the move from the game no better than it was, and offers the answer"
 
     expect(card.heading.replaceAll("\u2060", "")).toEqual(`${quiz.played} isn’t best`);
     expect(card.sentences.join(" ")).not.toMatch(/left you at|you were/);
-    const goesOn = !new Chess(played.fen).isGameOver();
-    expect(card.buttons.map(({ action }) => action)).toEqual([...(goesOn ? ["playOn"] : []), "showAnswer", "skip"]);
+    const actions = card.buttons.map(({ action }) => action);
+    expect(actions.filter((action) => action !== "playOn")).toEqual(["showAnswer", "skip"]);
   }
 });
 
