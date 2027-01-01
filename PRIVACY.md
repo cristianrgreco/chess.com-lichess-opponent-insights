@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Last updated: 31 December 2026*
+*Last updated: 1 January 2027*
 
 This policy covers the [Chess.com/Lichess Opponent Insights](https://chromewebstore.google.com/detail/lichess-opponent-informat/ldopalelffalhfdpfnljnepkglbocdgg) Chrome extension, the API behind it, and our website, [Chess Game Insights](https://chessgameinsights.com).
 
@@ -56,7 +56,8 @@ It sends our website's server:
 - once a day for each site, your rating to within 200 points and your game's speed
 - how often parts of the website are used, such as "Show a better move", and how often that browser had already used them that day
 - a count when you open it from the card, with the extension's version and whether Stockfish had read that game. If it hadn't, also why: it was stopped, took too long or failed
-- how long analysing a game took and how long until its main explanation showed, how long it had run if you left or switched tabs first, or that it failed, and how many moves the game had
+- how long analysing a game took and how long until its main explanation showed, or that it failed, how many moves the game had, and whether you came from the extension's card and its link had Stockfish's answers
+- if you leave or switch tabs before the analysis ends: how long it had run, whether you went to another of our pages, and, when you come back, how long you were away
 - errors in our own code: the message, where in the code it happened, the kind of page, its language, and whether it left the page blank
 - when we can't get your games: which site it was, and its answer, such as "403"
 - if you answer "Was this useful?": your answer, the reasons you pick, your note, the explanation and its language, and the move and position it's about

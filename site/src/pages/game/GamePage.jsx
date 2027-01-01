@@ -43,7 +43,7 @@ export function GamePage({ site, id }) {
   const { hash, query } = useLocation();
   const [arrival] = useState(() => readArrival({ site, id, hash }));
   const [cardReport] = useState(() => reportOfCard(hash));
-  const { carried, cardAnswers, isFromCard, isFromExtension, isExample, focus, side } = arrival;
+  const { carried, cardAnswers, cardKind, isFromCard, isFromExtension, isExample, focus, side } = arrival;
   const username = query.get("as") ?? readPlayers()[site];
 
   useEffect(() => dropFlags(ARRIVAL_FLAGS), []);
@@ -66,7 +66,14 @@ export function GamePage({ site, id }) {
   }, [site, player, carried]);
 
   return carried ? (
-    <ReadyGame game={carried} cardAnswers={cardAnswers} isFromCard={isFromCard} focus={focus} isExample={isExample} />
+    <ReadyGame
+      game={carried}
+      cardAnswers={cardAnswers}
+      cardKind={cardKind}
+      isFromCard={isFromCard}
+      focus={focus}
+      isExample={isExample}
+    />
   ) : (
     <FetchedGame
       site={site}
@@ -142,6 +149,7 @@ function GameLine({ game, isExample }) {
 function ReadyGame({
   game,
   cardAnswers = null,
+  cardKind = null,
   isFromCard = false,
   focus = null,
   isExample = false,
@@ -172,6 +180,7 @@ function ReadyGame({
       game={game}
       line={line}
       cardAnswers={cardAnswers}
+      cardKind={cardKind}
       isFromCard={isFromCard}
       focus={focus}
       isExample={isExample}
@@ -195,12 +204,12 @@ function Opening({ game, line, focus }) {
   );
 }
 
-function AnalysedGame({ game, line, cardAnswers, isFromCard, focus, isExample, meanwhile }) {
+function AnalysedGame({ game, line, cardAnswers, cardKind, isFromCard, focus, isExample, meanwhile }) {
   const {
     analysis: latest,
     needsStockfish,
     tryAgain,
-  } = useAnalysis(game, { startsWithHook: isFromCard, focus, isExample, cardAnswers });
+  } = useAnalysis(game, { startsWithHook: isFromCard, focus, isExample, cardAnswers, cardKind });
   const analysis = useFillingBar(latest);
 
   if (analysis.phase === "recalling") {

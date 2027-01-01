@@ -108,8 +108,31 @@ test("says how long an analysis took on what kind of device, without its exact h
   usage.reportAnalysis({ moves: 81, ms: 9000, storyMs: 3000 });
 
   expect(sent("analysis")).toEqual([
-    { type: "analysis", moves: 81, ms: 9000, storyMs: 3000, leftMs: null, ...DEVICE, cores: 8, build: "local" },
+    {
+      type: "analysis",
+      moves: 81,
+      ms: 9000,
+      storyMs: 3000,
+      leftMs: null,
+      leftTo: null,
+      cardKind: null,
+      ...DEVICE,
+      cores: 8,
+      build: "local",
+    },
   ]);
+});
+
+test.each([
+  ["a minute", 60_000, 60_000],
+  ["a week, as a day", 604_800_000, 86_400_000],
+  ["no time, after the clock was set back", -5_000, 0],
+])("says that a player was away for %s", (_, passed, awayMs) => {
+  usage.reportReturn({ leftAt: Date.now() - passed, storyMs: null, cardKind: "answered" });
+
+  const [report] = sent("return");
+  expect(report).toMatchObject({ storyMs: null, cardKind: "answered", build: "local" });
+  expect(Math.abs(report.awayMs - awayMs)).toBeLessThan(1000);
 });
 
 test("says which site gave no games and what it answered, and reports the error when it's ours", () => {

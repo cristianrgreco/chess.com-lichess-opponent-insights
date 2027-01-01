@@ -42,8 +42,12 @@ show "How long analysing takes" "stories shown, ms until then: typical, slowest 
   "filter event = 'analysis' and $people | stats sum(storyMs >= 0), pct(storyMs, 50), pct(storyMs, 90), sum(ms >= 0), pct(ms, 50), pct(ms, 90)"
 show "How long analysing takes, by the device's cores" "cores (8 is 8 or more), stories shown, ms until then: typical, slowest 10%" \
   "filter event = 'analysis' and $people and storyMs >= 0 | stats count(*), pct(storyMs, 50), pct(storyMs, 90) by cores | sort cores"
+show "How long analysing takes, by what the card's link brought" "card (answered, unanswered or none), analyses, stories shown, ms until then: typical, slowest 10%" \
+  "filter event = 'analysis' and $people and ispresent(cardKind) | stats count(*) as n, sum(storyMs >= 0), pct(storyMs, 50), pct(storyMs, 90) by cardKind | sort n desc"
 show "Who left before the analysis ended" "whether they saw the story, cores, players, ms until they left: typical, slowest 10%" \
   "filter event = 'analysis' and $people and leftMs >= 0 | stats count(*) as n, pct(leftMs, 50), pct(leftMs, 90) by storyMs >= 0 as sawStory, cores | sort n desc"
+show "Who left, and came back" "whether they saw the story, card, left for another tab or for good, of whom came back, ms away: typical, went to another page of ours" \
+  "filter event in ['analysis', 'return'] and $people and ispresent(cardKind) | stats sum(leftTo = 'elsewhere'), sum(event = 'return'), pct(awayMs, 50), sum(leftTo = 'page') by storyMs >= 0 as sawStory, cardKind | sort cardKind, sawStory"
 show "Explanations, by kind" "kind, answers, useful" \
   'filter event = "feedback" | stats count(*) as n, sum(isUseful) by kind | sort n desc'
 show "What wasn't useful, newest first" "when, kind, position, explanation, reasons, move, note" \

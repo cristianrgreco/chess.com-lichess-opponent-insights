@@ -99,7 +99,8 @@ export default {
     privacy_useText:
       "which parts of the website, how often in a day, and visits from the extension’s card, with the extension’s version and whether Stockfish had read the game or why not.",
     privacy_readingTitle: "Reading a game:",
-    privacy_readingText: "how long it takes, or had taken when you left or switched tabs, with the number of moves.",
+    privacy_readingText:
+      "how long it takes, the number of moves, and whether the extension’s card had already read the game. If you leave or switch tabs first, also when, and how long until you come back.",
     privacy_problemsTitle: "Problems:",
     privacy_problemsText: "errors in our code, and which site didn’t give us your games and what it answered.",
     privacy_deviceTitle: "Your device, roughly:",

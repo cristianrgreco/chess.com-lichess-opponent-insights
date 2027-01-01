@@ -1,6 +1,9 @@
 import { recordMetrics } from "../../api/src/core/metrics.js";
 import {
+  CARD_KINDS,
   EXTENSION_VERSION,
+  LEFT_TO,
+  LONGEST_AWAY_MS,
   LONGEST_MESSAGE,
   LONGEST_NOTE,
   MOST_CORES,
@@ -65,6 +68,7 @@ const deviceOf = ({ browser, system, cores, memory, isPhone, isAutomated, build 
   build: build ?? UNKNOWN,
 });
 const isTimeOrNull = (value) => orNull(value, (ms) => isCount(ms, LONGEST_ANALYSIS_MS));
+const isCardKind = (value) => isMissingOr(value, () => CARD_KINDS.includes(value));
 
 const REPORTS = {
   card: {
@@ -135,14 +139,23 @@ const REPORTS = {
       log("problem", { problem, site, answer: answer ?? "none", ...deviceOf(device) }),
   },
   analysis: {
-    isValid: ({ ms, storyMs = null, leftMs = null, moves, ...device }) =>
+    isValid: ({ ms, storyMs = null, leftMs = null, leftTo, cardKind, moves, ...device }) =>
       [ms, storyMs, leftMs].every(isTimeOrNull) &&
+      isMissingOr(leftTo, () => LEFT_TO.includes(leftTo)) &&
+      isCardKind(cardKind) &&
       isMissingOr(moves, () => isCount(moves, MOST_MOVES)) &&
       isDevice(device),
-    record: ({ ms, storyMs = null, leftMs = null, moves = null, ...device }) => {
-      log("analysis", { ms, storyMs, leftMs, moves, ...deviceOf(device) });
+    record: ({ ms, storyMs = null, leftMs = null, leftTo, cardKind, moves = null, ...device }) => {
+      const left = { leftMs, leftTo: leftTo ?? "none" };
+      log("analysis", { ms, storyMs, ...left, cardKind: cardKind ?? "none", moves, ...deviceOf(device) });
       if (ms !== null) recordMetrics({ AnalysisTime: ms });
     },
+  },
+  return: {
+    isValid: ({ awayMs, storyMs, cardKind, ...device }) =>
+      isCount(awayMs, LONGEST_AWAY_MS) && isTimeOrNull(storyMs) && isCardKind(cardKind) && isDevice(device),
+    record: ({ awayMs, storyMs, cardKind, ...device }) =>
+      log("return", { awayMs, storyMs, cardKind: cardKind ?? "none", ...deviceOf(device) }),
   },
   feedback: {
     isValid: ({ isUseful, reasons, note, kind, position, move, language, sentence }) =>

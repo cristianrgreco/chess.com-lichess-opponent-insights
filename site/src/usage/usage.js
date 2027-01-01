@@ -1,7 +1,7 @@
 import { speedOf } from "@insights/clocks.js";
 import { readHasExtension, readLanguage } from "@/storage/saved.js";
 import { lasting } from "@/storage/browser-storage.js";
-import { APP_NAME, LONGEST_MESSAGE, PAGE, RATING_BAND } from "@/usage/contract.js";
+import { APP_NAME, LONGEST_AWAY_MS, LONGEST_MESSAGE, PAGE, RATING_BAND } from "@/usage/contract.js";
 import { readDevice } from "@/usage/device.js";
 import { sendReport } from "@/usage/reports.js";
 import { detectLanguage } from "@/text/index.js";
@@ -111,8 +111,16 @@ export function countUse(name) {
 
 const withoutAddresses = (message) => message.replace(/\S*[/@#?=]\S*/g, "…").slice(0, LONGEST_MESSAGE);
 
-export const reportAnalysis = ({ moves, ms = null, storyMs = null, leftMs = null }) =>
-  sendWithDevice({ type: "analysis", moves, ms, storyMs, leftMs });
+export const reportAnalysis = ({ moves, ms = null, storyMs = null, leftMs = null, leftTo = null, cardKind = null }) =>
+  sendWithDevice({ type: "analysis", moves, ms, storyMs, leftMs, leftTo, cardKind });
+
+export const reportReturn = ({ leftAt, storyMs, cardKind }) =>
+  sendWithDevice({
+    type: "return",
+    awayMs: Math.min(LONGEST_AWAY_MS, Math.max(0, Date.now() - leftAt)),
+    storyMs,
+    cardKind,
+  });
 
 const positionsIn = ({ stack = "" }) =>
   Array.from(String(stack).matchAll(/:(\d+:\d+)\)?$/gm), ([, position]) => position)
