@@ -13,7 +13,7 @@ import {
   missesSomething,
   turnOf,
 } from "./moments.js";
-import { givesMate, playableMoves } from "./puzzle.js";
+import { CLOSE_ENOUGH, givesMate, playableMoves } from "./puzzle.js";
 import { REASONS } from "./reasons.js";
 
 const STORIES_WITHOUT_A_MOVE = ["outOfTimeAhead", "resignedEven"];
@@ -22,9 +22,24 @@ const REAL_WIN = 2;
 const STAYS_WON = 4;
 
 export function quizOf(game, analysis, moment) {
+  const quiz = makeQuiz(game, analysis, moment);
+  const own = quiz?.isReply && analysis.moments.find(({ ply, mine }) => mine && ply === quiz.ply);
+  return (own && makeQuiz(game, analysis, own)) || quiz;
+}
+
+function makeQuiz(game, analysis, moment) {
   const quiz = findQuiz(game, analysis, moment);
   if (!quiz || needsAnotherPiece(quiz)) return null;
   return { ...quiz, last: game.moves[quiz.ply - 1]?.uci ?? null, won: winOf(game, quiz, moment) };
+}
+
+export function questionAt(game, analysis, moments, fen) {
+  const isNear = (moment) => !moment || [0, 1].some((later) => game.positions[moment.ply + later] === fen);
+  for (const moment of moments.filter(isNear)) {
+    const quiz = quizOf(game, analysis, moment);
+    if (quiz?.fen === fen) return { moment, quiz };
+  }
+  return null;
 }
 
 const promotesToAnother = (san) => /=[RBN]/.test(san);
@@ -80,6 +95,8 @@ function replyQuiz(game, { chances }, moment) {
   const ply = moment.ply + 1;
   const isOver = ply >= chances.length - 1 && new Chess(game.positions[ply]).isGameOver();
   if (missesSomething(moment) || isOver) return null;
+  const after = chances[ply + 1];
+  const isSlip = moment.after - after > CLOSE_ENOUGH;
   return {
     ply,
     fen: game.positions[ply],
@@ -87,6 +104,7 @@ function replyQuiz(game, { chances }, moment) {
     answer: moment.reason.reply,
     wins: moment.reason,
     top: moment.after,
+    ...(isSlip && { played: game.moves[ply].san, after }),
     isReply: true,
   };
 }

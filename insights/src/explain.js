@@ -177,7 +177,6 @@ const REASONS = [
   findAllowedSacrifice,
   findMaterialLoss,
   ...MISSED_WINS,
-  findMateThreat,
   findMissedCapture,
   findWrongRecapture,
   findKingAttack,
@@ -374,11 +373,6 @@ function findMissedMaterial(context) {
     : null;
 }
 
-function findMateThreat(context) {
-  const line = findThreat(context);
-  return line && context.threat.mate > 0 ? { kind: "ignoredMateThreat", threat: line.moves[0].san } : null;
-}
-
 function findWrongRecapture({ played, best }) {
   const takesTheSame = played.captured && best?.captured && played.to === best.to;
   return takesTheSame && played.piece !== best.piece
@@ -414,7 +408,7 @@ function findGainOfTime({ fen, best, bestLine, mover, foe }) {
 function findBetterDefence({ fen, mover, threat, reply, best, bestLine }) {
   if (!threat?.pv?.length || !best) return null;
   const line = followLine(passTurn(fen), threat.pv, mover);
-  const isSerious = threat.mate > 0 || (line.gain !== null && line.gain <= -3);
+  const isSerious = line.gain !== null && line.gain <= -3;
   const [first] = line.moves;
   const isAnswered = reply?.san !== first?.san;
   return first && isSerious && !isAnswered && bestLine.moves[1]?.san !== first.san

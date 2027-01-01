@@ -4,19 +4,12 @@ import { explainMove } from "@insights/explain.js";
 import { findTemptingCapture } from "@insights/missed.js";
 import { bestLineOf, findObjection, replyLineOf } from "@/game/lines.js";
 import { arrowOf, howItTurned, isAdviceKnown, isSmall, openingMoment, turnOf } from "@/game/moments.js";
-import {
-  expectedMove,
-  isPlayedOut,
-  judge,
-  judgeOnLine,
-  playableMoves,
-  playAnswer,
-  startPuzzle,
-} from "@/game/puzzle.js";
+import { askNext, expectedMove, goesOn, judge, nextReplyOf, playableMoves, startPuzzle } from "@/game/puzzle.js";
 import { isAllLearned, mateQuiz, nextInsight, quizOf } from "@/game/quiz.js";
 import { describeCard } from "@/text/describe-card.js";
 import { describeAdvice } from "@/text/describe.js";
 import { createText } from "@/text/index.js";
+import { answerWith, askQuiz } from "./support/answered.js";
 import { analyseRecorded, readableGames, recordedEngine } from "../../../insights/tests/support/recorded-analysis.js";
 
 test("offers the lost game's turning move again", async () => {
@@ -32,7 +25,7 @@ test("offers the lost game's turning move again", async () => {
 test("offers the winning answer to their mistake, unless the player found it", async () => {
   const missed = await analyseRecorded("chesscom-014");
   const chance = missed.analysis.moments.find(({ ply }) => ply === 28);
-  expect(quizOf(missed.game, missed.analysis, chance)).toMatchObject({ ply: 29, isReply: true, answer: "Nc6" });
+  expect(quizOf(missed.game, missed.analysis, chance)).toMatchObject({ ply: 29, answer: "Nc6", played: "Bh6" });
 
   const found = await analyseRecorded("chesscom-037");
   const turn = turnOf(found.analysis);
@@ -101,19 +94,27 @@ test("only a mate solves a mate puzzle", async () => {
   const quiz = mateQuiz(game, analysis.hook.ply);
 
   expect(quiz.answer).toMatch(/#$/);
-  expect(await judge(null, game, quiz, { san: quiz.answer })).toMatchObject({ isGood: true });
-  expect(await judge(null, game, quiz, { san: quiz.played })).toMatchObject({ isGood: false });
+  const question = startPuzzle(quiz);
+  expect(judge(question, { san: quiz.answer })).toMatchObject({ isGood: true });
+  expect(judge(question, { san: quiz.played })).toMatchObject({ isGood: false });
 });
 
 test.each([
-  [-60, true],
-  [300, false],
-])("judges a move by what it leaves you with: %i for them", async (cp, isGood) => {
-  const engine = { evaluate: async () => ({ cp, mate: null, pv: ["e7e5"] }) };
-  const game = { positions: [new Chess().fen()] };
-  const [move] = playableMoves(game.positions[0], "e2").filter(({ to }) => to === "e4");
+  ["nearly as much as the best", 55, 46, true],
+  ["clearly less than the best", 55, 44, false],
+  ["enough to win, if less than the best", 95, 76, true],
+])("judges a move that leaves you %s: %i%% and %i%%", (_, top, after, isGood) => {
+  const question = { step: 0, quiz: { line: [], top } };
 
-  expect(await judge(engine, game, { ply: 0, top: 55 }, move)).toMatchObject({ isGood, reply: "e5" });
+  expect(judge(question, { san: "e4" }, { before: 20, after })).toEqual({ isGood, chance: after });
+});
+
+test("judges nothing before Stockfish has answered, unless the move is the puzzle's own", async () => {
+  const { game, analysis } = await analyseRecorded("chesscom-014");
+  const quiz = quizOf(game, analysis, turnOf(analysis));
+
+  expect(judge(startPuzzle(quiz), { san: "a6" })).toBeNull();
+  expect(judge(startPuzzle(quiz), { san: "Nc6" })).toEqual({ isGood: true, isOnLine: true, chance: quiz.top });
 });
 
 test("promotes to a queen", () => {
@@ -139,24 +140,21 @@ test.each([
 
 test("asks for every move of a win, with their best answers in between", async () => {
   const { game, analysis } = await analyseRecorded("chesscom-014");
-  let view = { step: 0, quiz: quizOf(game, analysis, turnOf(analysis)) };
-  view = { ...view, fen: view.quiz.fen };
-  const play = (san) => {
-    const move = new Chess(view.fen).move(san);
-    return { move: { san: move.san, fen: move.after }, ...judgeOnLine(view, move) };
-  };
+  const first = askQuiz(quizOf(game, analysis, turnOf(analysis)));
+  const play = ({ fen }, san) => playableMoves(fen).find((move) => move.san === san);
 
-  expect(judgeOnLine(view, { san: "a6" })).toBeNull();
-  view = { ...view, attempt: play("Nc6") };
-  expect(view.attempt).toMatchObject({ isOnLine: true, reply: "Nc3" });
-  expect(isPlayedOut(view)).toBe(false);
+  expect(goesOn(first, play(first, "a6"))).toBe(false);
+  const knight = play(first, "Nc6");
+  expect(goesOn(first, knight)).toBe(true);
+  expect(nextReplyOf(first)).toEqual("Nc3");
 
-  view = playAnswer(view);
-  expect(view).toMatchObject({ step: 1, attempt: null, answer: { san: "Nc3" } });
-  expect(expectedMove(view)).toEqual("Qxd4");
-  view = { ...view, attempt: play("Qxd4") };
-  expect(view.attempt).toMatchObject({ isOnLine: true, reply: null });
-  expect(isPlayedOut(view)).toBe(true);
+  const second = askNext(first, knight);
+  expect(second).toMatchObject({ mode: "try", step: 1, answer: { san: "Nc3" } });
+  expect(second.fen).toEqual(new Chess(knight.fen).move("Nc3").after);
+  expect(expectedMove(second)).toEqual("Qxd4");
+  const queen = play(second, "Qxd4");
+  expect(judge(second, queen)).toMatchObject({ isGood: true, isOnLine: true });
+  expect(goesOn(second, queen)).toBe(false);
 });
 
 test("shows a better move until what it wins is on the board", async () => {
@@ -292,7 +290,7 @@ test("says where a pawn promoted, whatever the reason was", async () => {
     won: { gain: [{ piece: "q", count: 1 }], price: [{ piece: "p", count: 1 }] },
   };
   const [move] = playableMoves(fen, "e7");
-  const view = { ...startPuzzle(quiz), mode: "try", attempt: { move, status: "judged", isGood: true, isOnLine: true } };
+  const view = answerWith(game, askQuiz(quiz), move, { chance: 90 });
 
   const { sentences } = describeCard(createText("en"), game, analysis, { view, moment: { ply: 0, reason }, quiz });
 

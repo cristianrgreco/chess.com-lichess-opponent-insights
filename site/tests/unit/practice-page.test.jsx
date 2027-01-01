@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
-import { DownloadError } from "@/engine/download.js";
+import { download, DownloadError } from "@/engine/download.js";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { readAgain } from "@/library/background-reading.js";
@@ -26,7 +26,7 @@ beforeEach(() => {
   createBrowserEngine.mockReturnValue({ evaluate: sayItIsLosing, stop: vi.fn() });
 });
 
-test("offers another try, beside the next position, when Stockfish can't be downloaded for what comes next", async () => {
+test("offers another try, beside the next position, when Stockfish can't be downloaded for a move after the answer", async () => {
   vi.spyOn(console, "error").mockReturnValue();
   const evaluate = vi.fn(sayItIsLosing);
   createBrowserEngine.mockReturnValue({ evaluate, stop: vi.fn() });
@@ -36,17 +36,32 @@ test("offers another try, beside the next position, when Stockfish can't be down
   const heading = () => document.querySelector(".card h2");
   const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
   await screen.findByRole("button", { name: /^a4\b/ });
-  await press(/^a4\b/);
-  await press(/^c2\b/);
+  for (const square of [/^a4\b/, /^c2\b/]) await press(square);
   expect(screen.getByRole("heading", { name: "Next time" }).closest(".card")).not.toBeNull();
-  evaluate.mockRejectedValueOnce(new DownloadError("Failed to fetch"));
+  evaluate.mockRejectedValue(new DownloadError("Failed to fetch"));
 
-  await press(/^See what follows/);
+  for (const square of [/^f6\b/, /^e4\b/]) await press(square);
   expect(heading()).toHaveTextContent("Couldn’t download Stockfish");
   expect(screen.getByRole("button", { name: "See how you did" })).toBeVisible();
+  evaluate.mockImplementation(sayItIsLosing);
   await press("Try again");
 
-  expect(heading()).toHaveTextContent("14.Qxc2");
+  expect(heading()).toHaveTextContent(/^What if 14….?Ne4\?$/);
+});
+
+test("says that Stockfish is downloading while a move waits for it", async () => {
+  createBrowserEngine.mockReturnValue({ evaluate: () => new Promise(() => {}), stop: vi.fn() });
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
+  renderInEnglish(<PracticePage />);
+  await screen.findByRole("button", { name: /^a4\b/ });
+  act(() => download.set({ share: 0.5, isReady: false }));
+  expect(document.querySelector(".card__download")).toBeNull();
+
+  for (const name of [/^a4\b/, /^c2\b/]) await act(async () => fireEvent.click(screen.getByRole("button", { name })));
+
+  expect(document.querySelector(".card__download")).toHaveTextContent("Downloading Stockfish");
+  act(() => download.set({ share: null, isReady: false }));
 });
 
 test("marks the square of a move in the text after a tap, and brings the board into view", async () => {
@@ -96,13 +111,28 @@ describe("after a good move that isn't the best", () => {
     expect(countUse.mock.calls.filter(([use]) => use === "showBetter")).toHaveLength(1);
   });
 
-  test("keeps it on the board when the answer to an earlier question arrives", async () => {
+  test("brings the board into view, and takes no moves until it's the player's own again", async () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    const squares = () => document.querySelectorAll(".game__position .board button").length;
+    expect(squares()).toBe(64);
+
+    await press("Show a better move");
+    expect(scroll.mock.contexts.map(({ className }) => className)).toEqual(["game__board"]);
+    expect(squares()).toBe(0);
+
+    await press(/^Back to/);
+    expect(squares()).toBe(64);
+  });
+
+  test("keeps it on the board when the answer to a move after the player's own arrives", async () => {
     const answer = Promise.withResolvers();
     evaluate.mockImplementation(async (fen) => {
       await answer.promise;
       return say(fen);
     });
-    await press(/^See what follows/);
+    for (const name of [/^g8\b/, /^f8\b/, "Previous move"]) {
+      await act(async () => fireEvent.click(screen.getByRole("button", { name })));
+    }
     await press("Show a better move");
     await act(async () => answer.resolve());
     expect(heading()).toHaveTextContent("21.Rb7 is better");
@@ -111,38 +141,39 @@ describe("after a good move that isn't the best", () => {
     expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
   });
 
-  test.each([
-    ["had failed", false],
-    ["fails later", true],
-  ])("goes back to the player's own, and not to a question that %s", async (_, isLate) => {
-    vi.spyOn(console, "error").mockReturnValue();
-    const answer = Promise.withResolvers();
-    const fail = () => act(async () => answer.reject(new DownloadError("Failed to fetch")));
-    evaluate.mockReturnValueOnce(answer.promise);
-    await press(/^See what follows/);
-    if (!isLate) await fail();
+  test("plays it while another piece is picked up", async () => {
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: /^c3\b/ })));
+    expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
 
     await press("Show a better move");
-    await press(/^Back to/);
-    if (isLate) await fail();
+    expect(heading()).toHaveTextContent("21.Rb7 is better");
 
+    await press(/^Back to/);
     expect(heading()).toHaveTextContent("Nd2 is good, but there’s better");
   });
 
   test("still offers it once the player has seen what comes next", async () => {
     await press(/^See what follows/);
-    expect(heading()).toHaveTextContent("After 21.Nd2");
+    expect(document.querySelector(".card")).toHaveTextContent("The engine expects");
 
     await press("Show a better move");
     expect(heading()).toHaveTextContent("21.Rb7");
   });
 
   test("keeps the keyboard on the card when the pressed button goes away", async () => {
-    for (const name of [/^See what follows/, "Show a better move", /^Back to/]) {
+    for (const name of ["Show a better move", /^Back to/]) {
       button(name).focus();
       await press(name);
       expect(heading(), String(name)).toHaveFocus();
     }
+  });
+
+  test("keeps the keyboard on the button that plays the line, which can be pressed again", async () => {
+    button(/^See what follows/).focus();
+
+    await press(/^See what follows/);
+
+    expect(button(/^See what follows/)).toHaveFocus();
   });
 
   test.each([
@@ -175,7 +206,7 @@ describe("after a good move that isn't the best", () => {
   });
 });
 
-test("stays in the puzzle when the player plays it again before an earlier question is answered", async () => {
+test("stays in the puzzle when the player plays it again before their move is answered", async () => {
   const evaluate = vi.fn(sayItIsLosing);
   createBrowserEngine.mockReturnValue({ evaluate, stop: vi.fn() });
   const { game, analysis } = await analyseRecorded("chesscom-003");
@@ -183,14 +214,13 @@ test("stays in the puzzle when the player plays it again before an earlier quest
   renderInEnglish(<PracticePage />);
   const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
   await screen.findByRole("button", { name: /^e5\b/ });
-  await press(/^e5\b/);
-  await press(/^h8\b/);
   const answer = Promise.withResolvers();
   evaluate.mockImplementation(async (fen) => {
     await answer.promise;
     return sayItIsLosing(fen);
   });
-  await press(/^See what follows/);
+  await press(/^e5\b/);
+  await press(/^h8\b/);
   await press("Play it again");
   const asked = document.querySelector(".card h2").textContent;
 
@@ -212,6 +242,71 @@ test("skips one puzzle after a double tap", async () => {
   }
 
   expect(document.querySelector(".practice__progress")).toHaveTextContent("2 of 3");
+  expect(countUse.mock.calls.filter(([name]) => name === "skip")).toHaveLength(1);
+});
+
+test("doesn't skip a puzzle with a second press where the button with the answer was", async () => {
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, engineProblem: null });
+  renderInEnglish(<PracticePage />);
+
+  for (const name of ["Show me", "Skip"]) {
+    const button = screen.getByRole("button", { name });
+    fireEvent.pointerDown(button, { pointerType: "mouse" });
+    await act(async () => fireEvent.click(button, { detail: 1, clientX: 700, clientY: 700 }));
+  }
+
+  expect(document.querySelector(".card__text")).toHaveTextContent(/It was Qxc2/);
+  expect(countUse.mock.calls.filter(([name]) => name === "skip")).toEqual([]);
+});
+
+test("asks on the board, and lets a finger scroll it, only when that's what the player expects", async () => {
+  prefersStillness.mockReturnValue(true);
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, engineProblem: null });
+  renderInEnglish(<PracticePage />);
+  const board = () => document.querySelector(".game__position .board");
+  const prompt = () => board().querySelector(".board__prompt");
+  const chance = () => document.querySelector(".chance-bar").innerHTML;
+  const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+  await screen.findByRole("button", { name: /^a4\b/ });
+  expect(prompt()).toHaveTextContent("White to play");
+  expect(board()).not.toHaveClass("board--scrolls");
+  const before = chance();
+
+  await press(/^a4\b/);
+  await press(/^c2\b/);
+
+  expect(prompt()).toBeNull();
+  expect(board()).toHaveClass("board--scrolls");
+  expect(chance()).not.toEqual(before);
+  prefersStillness.mockReturnValue(false);
+});
+
+test("leads to the answer from a wrong move, and from the moves after it", async () => {
+  const evaluate = async (fen) => ({ ...(await sayItIsLosing(fen)), cp: 1000 });
+  createBrowserEngine.mockReturnValue({ evaluate, stop: vi.fn() });
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, engineProblem: null });
+  renderInEnglish(<PracticePage />);
+  const heading = () => document.querySelector(".card h2");
+  const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+  await screen.findByRole("button", { name: /^a4\b/ });
+
+  for (const [from, to, title] of [
+    [/^a4\b/, /^a7\b/, "Qxa7+ isn’t best"],
+    [/^b8\b/, /^a7\b/, /^What if 14….?Kxa7\?$/],
+  ]) {
+    await press(from);
+    await press(to);
+    expect(heading()).toHaveTextContent(title);
+    expect(screen.getByRole("button", { name: "Show the move" })).toBeVisible();
+  }
+  await press("Show the move");
+
+  expect(document.querySelector(".card__text")).toHaveTextContent(/It was Qxc2/);
+  const counted = countUse.mock.calls.map(([name]) => name);
+  expect(counted).toEqual(["startTry", "startReplay", "miss", "tryAnyMove", "showAnswer"]);
 });
 
 test("replays every mistake when the address has one that it doesn't know", async () => {

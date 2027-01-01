@@ -106,7 +106,15 @@ test("keeps the feedback, and nothing that wasn't asked for", async () => {
   await send({ ...FEEDBACK, username: "somebody" });
 
   const { type, ...feedback } = FEEDBACK;
-  expect(logged()).toEqual([{ event: type, ...feedback, isUseful: 0, reasons: "unclear notTheReason" }]);
+  const kept = { ...feedback, isUseful: 0, isAddedNote: 0, reasons: "unclear notTheReason" };
+  expect(logged()).toEqual([{ event: type, ...kept }]);
+});
+
+test('keeps a note that was added after "Yes", without counting a second answer', async () => {
+  await send({ ...FEEDBACK, isUseful: true, isAddedNote: true, reasons: [] });
+
+  expect(logged()).toMatchObject([{ event: "feedback", isUseful: 1, isAddedNote: 1, note: "Which bishop?" }]);
+  expect(recorded()).toEqual([]);
 });
 
 test("writes a line for each thing that was used, so that they can be added up", async () => {
@@ -177,6 +185,21 @@ test("keeps which extension made a card, why it had no Stockfish, and how long t
   ]);
 });
 
+test("keeps how long a tried move waited for its answer, or that the player didn't", async () => {
+  await send({ type: "answer", ms: 900, leftMs: null, hadStockfish: true, ...DEVICE, username: "somebody" });
+  await send({ type: "answer", ms: null, leftMs: 600_000, hadStockfish: false, ...DEVICE });
+  await send({ type: "answer", ms: null, leftMs: null, hadStockfish: false, ...DEVICE });
+
+  expect(logged()).toEqual([
+    { event: "answer", ms: 900, leftMs: null, hadStockfish: 1, ...KEPT_DEVICE },
+    { event: "answer", ms: null, leftMs: 600_000, hadStockfish: 0, ...KEPT_DEVICE },
+    { event: "answer", ms: null, leftMs: null, hadStockfish: 0, ...KEPT_DEVICE },
+  ]);
+  expect(recorded()).toEqual([]);
+  expect(await send({ type: "answer", ms: 900 })).toEqual({ statusCode: 400 });
+  expect(await send({ type: "answer", ms: 600_001, hadStockfish: true })).toEqual({ statusCode: 400 });
+});
+
 test("keeps how long a player stayed who left before the end, without calling it a failure", async () => {
   await send({ type: "analysis", ms: null, storyMs: 3000, leftMs: 4000 });
 
@@ -245,6 +268,7 @@ test.each([
   ["a note that's too long", { body: JSON.stringify({ ...FEEDBACK, note: "a".repeat(281) }) }],
   ["a reason we don't offer", { body: JSON.stringify({ ...FEEDBACK, reasons: ["rude"] }) }],
   ["a position that isn't one", { body: JSON.stringify({ ...FEEDBACK, position: "somebody lost" }) }],
+  ["an added note that's neither yes nor no", { body: JSON.stringify({ ...FEEDBACK, isAddedNote: "somebody" }) }],
   ["a move that isn't one", { body: JSON.stringify({ ...FEEDBACK, move: "<script>" }) }],
   ["an exact rating", { body: JSON.stringify({ type: "player", site: "lichess", rating: 1456, speed: "blitz" }) }],
   ["a use we don't know", { body: JSON.stringify({ type: "use", counts: { spy: 1 }, before: { spy: 0 } }) }],

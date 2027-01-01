@@ -29,7 +29,7 @@ async function withStore(mode, run) {
   }
 }
 
-const ANALYSIS_VERSION = 8;
+const ANALYSIS_VERSION = 9;
 const ANSWERS_VERSION = 3;
 const LIST_VERSION = 2;
 const HASH_SIZE = 2 ** 32;
@@ -116,6 +116,10 @@ export function findMarks(games) {
 const HAS_EXTENSION = "has-extension";
 export const readHasExtension = () => lasting.get(HAS_EXTENSION) === "true";
 export const saveHasExtension = () => lasting.set(HAS_EXTENSION, "true");
+
+const HAS_TRIED_A_MOVE = "has-tried-a-move";
+export const readHasTriedAMove = () => lasting.get(HAS_TRIED_A_MOVE) === "true";
+export const saveHasTriedAMove = () => lasting.set(HAS_TRIED_A_MOVE, "true");
 
 const BOARDS = "boards";
 export const readBoards = () => lasting.readJson(BOARDS, {});

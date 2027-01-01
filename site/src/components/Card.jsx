@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Arrow } from "@/components/Arrow.jsx";
 import { Mark } from "@/components/Board.jsx";
+import { Downloading } from "@/components/Downloading.jsx";
 import { MoveText } from "@/components/MoveText.jsx";
 import { isFromKeyboard, isSecondPress, notePointer } from "@/double-press.js";
 import { useText } from "@/hooks/useText.js";
@@ -13,6 +14,7 @@ export function Card({
   swing = "",
   isGood = false,
   verdict = null,
+  isWaiting = false,
   sentences,
   buttons,
   link = null,
@@ -34,14 +36,14 @@ export function Card({
   }, [isKeyboardUsed, offered]);
 
   function press(event, action) {
-    if (isSecondPress(event)) return;
+    if (isSecondPress(event, action)) return;
     setIsKeyboardUsed(isFromKeyboard(event));
-    onPress();
-    actions[action]();
+    onPress?.();
+    actions[action](event);
   }
 
   return (
-    <section className="card">
+    <section className={`card ${isWaiting ? "card--waiting" : ""}`.trim()}>
       <div className="card__text" aria-live="polite">
         <div className="card__heading">
           <h2 ref={title} tabIndex={-1}>
@@ -51,22 +53,24 @@ export function Card({
           {swing && (
             <span className="card__swing">
               {isAboutChances && <small>{t("chancesWere")} </small>}
-              <b className={isGood ? "good" : "bad"}>{swing}</b>
+              <b className={isGood === null ? undefined : isGood ? "good" : "bad"}>{swing}</b>
             </span>
           )}
         </div>
         <p>
           <MoveText>{sentences.join(" ")}</MoveText>
         </p>
+        {isWaiting && <Downloading />}
       </div>
       {(buttons.length > 0 || link) && (
         <div className="buttons" onPointerDown={notePointer}>
-          {buttons.map(({ action, label, isMain, isOnward }) => (
+          {buttons.map(({ action, label, isMain, isOnward, isComing = false }) => (
             <button
               key={action}
               type="button"
               className={`button ${isMain ? "button--main" : ""}`}
-              onClick={(event) => press(event, action)}
+              aria-disabled={isComing || undefined}
+              onClick={(event) => !isComing && press(event, action)}
             >
               <span>
                 <MoveText>{label}</MoveText>

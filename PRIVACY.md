@@ -59,6 +59,7 @@ It sends our website's server:
 - a count when you open it from the card, with the extension's version and whether Stockfish had read that game. If it hadn't, also why: it was stopped, took too long or failed
 - how long analysing a game took and how long until its main explanation showed, or that it failed, how many moves the game had, and, if you came from the extension's card, whether Stockfish had read the game there and its answers came with the link
 - if you leave or switch tabs before the analysis ends: how long it had run, whether you went to another of our pages, and, when you come back, how long you were away. To know that you came back, your browser remembers which game you left and when, until you close the tab
+- when you try a move on the board: how long Stockfish took to answer it, how long you waited if you went on first, or that it couldn't answer, and whether Stockfish was already downloaded
 - errors in our own code: the message, where in the code it happened, the kind of page, its language, and whether it left the page blank
 - when we can't get your games: which site it was, and its answer, such as "403"
 - if you answer "Was this useful?": your answer, the reasons you pick, your note, the explanation and its language, and the move and position it's about
@@ -67,7 +68,7 @@ The visits, times, errors and failed lookups come with a rough description of yo
 
 Nothing we receive has an ID that says which of it came from the same person. It never includes your username, your opponent's username or the game's address. A position from a public game could in theory be looked up, so an answer isn't completely anonymous. It's kept for a year, and totals for 15 months. To keep a browser out of the counts, press "Don't count my visits" on the website's [privacy page](https://chessgameinsights.com/privacy), or turn on Global Privacy Control in your browser. A browser that doesn't let our website save anything isn't counted either.
 
-Your usernames, results, which games and moves you've looked at, and the dates of your first and last visit stay in your browser's storage. The website has no cookies and no third-party trackers.
+Your usernames, results, which games and moves you've looked at, whether you've tried a move on the board, and the dates of your first and last visit stay in your browser's storage. The website has no cookies and no third-party trackers.
 
 ## Who else receives data
 

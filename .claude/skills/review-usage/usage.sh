@@ -50,8 +50,10 @@ for part in cardKind cores; do
   show "Who left, and who came back, by $part" "whether they saw the story, whether they had stayed 10 s, $part, left for another tab or for good, of whom came back, ms away: typical, went to another page of ours" \
     "filter event in ['analysis', 'return'] and $people and leftMs >= 0 and ispresent(cardKind) and cardKind != 'unknown' | stats sum(leftTo = 'elsewhere'), sum(event = 'return'), pct(awayMs, 50), sum(leftTo = 'page') by storyMs >= 0 as sawStory, leftMs >= 10000 as stayed, $part | sort sawStory, stayed, $part"
 done
+show "How long a tried move waits for Stockfish's answer" "whether Stockfish was there already, cores, moves tried, answered, ms until then: typical, slowest 10%, left first, ms until then: typical, longest, left after 10 s or more (the rest failed)" \
+  "filter event = 'answer' and $people | stats count(*) as n, sum(ms >= 0), pct(ms, 50), pct(ms, 90), sum(leftMs >= 0), pct(leftMs, 50), max(leftMs), sum(leftMs >= 10000) by hadStockfish, cores | sort n desc"
 show "Explanations, by kind" "kind, answers, useful" \
-  'filter event = "feedback" | stats count(*) as n, sum(isUseful) by kind | sort n desc'
-show "What wasn't useful, newest first" "when, kind, position, explanation, reasons, move, note" \
-  'filter event = "feedback" and isUseful = 0 | sort @timestamp desc | display @timestamp, kind, position, sentence, reasons, move, note | limit 40'
+  'filter event = "feedback" and coalesce(isAddedNote, 0) = 0 | stats count(*) as n, sum(isUseful) by kind | sort n desc'
+show "What wasn't useful, and every note, newest first" "when, useful, kind, position, explanation, reasons, move, note" \
+  'filter event = "feedback" and (isUseful = 0 or note != "") | sort @timestamp desc | display @timestamp, isUseful, kind, position, sentence, reasons, move, note | limit 40'
 show_all

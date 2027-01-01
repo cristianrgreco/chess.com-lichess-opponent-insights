@@ -207,6 +207,26 @@ async function explainPly(game, engine, learn, ply, progress) {
   return isConcrete(backed) || !isConcrete(quick) ? backed : agreeOn(quick, settled);
 }
 
+export async function explainTry(engine, { fen, move: { uci, san, fen: next }, mine }) {
+  const [threat, quickBefore, quickAfter, before, after] = await Promise.all([
+    findThreat(engine, fen),
+    evaluatePosition(engine, fen, NODES.recheck),
+    evaluatePosition(engine, next, NODES.recheck),
+    evaluatePosition(engine, fen, NODES.reason),
+    evaluatePosition(engine, next, NODES.reason),
+  ]);
+  const explain = (was, is) => explainMove({ fen, san, before: was, after: is, threat });
+  const yours = (chance) => (mine ? chance : 100 - chance);
+  return {
+    mine,
+    isEnginesChoice: before.pv[0] === uci,
+    before: yours(winningChance(before)),
+    after: yours(100 - winningChance(after)),
+    reason: agreeOn(explain(quickBefore, quickAfter), explain(before, after)),
+    line: after.pv,
+  };
+}
+
 export async function explainCostliest(engine, question, mine, nodes = NODES.read) {
   const reason = explainMove(question);
   const missedWin = mine ? explainMissedWin(question) : null;

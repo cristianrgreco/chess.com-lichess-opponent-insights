@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useId, useMemo, useState } from "react";
 import { moveNumber } from "@insights/board.js";
 import { Arrow } from "@/components/Arrow.jsx";
 import { Card } from "@/components/Card.jsx";
@@ -12,11 +12,12 @@ import { PlayedBoard } from "@/components/PlayedBoard.jsx";
 import { StepButtons } from "@/components/StepButtons.jsx";
 import { Feedback } from "@/components/Feedback.jsx";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
-import { answerObjection, askForLine, bestLineOf, continueFrom, replyLineOf } from "@/game/lines.js";
+import { createRememberingEngine } from "@/engine/remembering-engine.js";
+import { answerObjection, askForLine, bestLineOf, replyLineOf } from "@/game/lines.js";
 import { compareMaterial } from "@/game/material.js";
 import { isAdviceKnown, isPlain, slipBehindSuccess, turnOf } from "@/game/moments.js";
-import { canContinueFrom } from "@/game/puzzle.js";
-import { insightKeyOf, quizOf } from "@/game/quiz.js";
+import { showQuiz } from "@/game/puzzle.js";
+import { insightKeyOf, questionAt, quizOf } from "@/game/quiz.js";
 import {
   chanceShown,
   clocksAt,
@@ -28,36 +29,48 @@ import {
   showLine,
   showMain,
   showMoment,
-  showQuiz,
 } from "@/game/view.js";
 import { useAsking } from "@/hooks/useAsking.js";
 import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
+import { useTries } from "@/hooks/useTries.js";
+import { useView } from "@/hooks/useView.js";
+import { backToGame, judgedTry, pathOf, stepOf, toldOf, walkTo } from "@/game/what-if.js";
 import { PointerContext } from "@/hooks/usePointer.js";
+import { isFromKeyboard } from "@/double-press.js";
 import { navigate } from "@/hooks/useLocation.js";
 import { useNextInsight } from "@/hooks/useNextInsight.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
-import { usePuzzle } from "@/hooks/usePuzzle.js";
 import { useShowBoard } from "@/hooks/useShowBoard.js";
-import { readLearned, saveFinished, saveLearned } from "@/storage/saved.js";
+import { readHasTriedAMove, readLearned, saveFinished, saveHasTriedAMove, saveLearned } from "@/storage/saved.js";
 import { useText } from "@/hooks/useText.js";
 import { countUse } from "@/usage/usage.js";
-import { describeAdvice, describeHeadline, moveName } from "@/text/describe.js";
+import { describeAdvice, describeHeadline, moveName, nameMove } from "@/text/describe.js";
 import { describeCard, describeOnward, describePrompt } from "@/text/describe-card.js";
+
+function nameBoard({ t }, game, view, position) {
+  const step = stepOf(view);
+  const last = pathOf(view)[step - 1];
+  if (last) return t("afterMove", { move: nameMove(position + step - 1, last.san) });
+  return position === 0 ? t("start") : t("afterMove", { move: moveName(game, position - 1) });
+}
 
 const isStillThere = (view, moments) =>
   view !== null && (view.selected === null || moments.some(({ ply }) => ply === view.selected));
 
 export function GameView({ game, analysis, line, isFromCard, focus = null, onTryAgain }) {
   const text = useText();
-  const [engine] = useState(() => createBrowserEngine());
-  const [chosenView, setView] = useState(null);
+  const hint = useId();
+  const [engine] = useState(() => createRememberingEngine(createBrowserEngine()));
+  const shown = useView(null);
+  const { chosen, setView } = shown;
   const [pointed, setPointed] = useState(null);
   const [revealed, setRevealed] = useState(() => new Set());
+  const [hasTriedAMove, setHasTriedAMove] = useState(readHasTriedAMove);
   const [learned, setLearned] = useState(() => new Set(readLearned(game)));
   const { moments, chances } = analysis;
-  const view = isStillThere(chosenView, moments) ? chosenView : openingView(game, analysis, { isFromCard, focus });
-  const { ask, forget, failure } = useAsking(chosenView);
-  const { boardArea, card: cardArea, showBoard, showBoardOrCard } = useShowBoard();
+  const view = isStillThere(chosen, moments) ? shown.view : openingView(game, analysis, { isFromCard, focus });
+  const { ask, forget, isAsking, failure } = useAsking(chosen);
+  const { boardArea, card: cardArea, showBoard, showBoardOrCard, showBoardAndAnswer, focusBoard } = useShowBoard();
   const next = useNextGame(game);
 
   useEffect(() => () => engine.stop(), [engine]);
@@ -66,8 +79,9 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   usePageTitle(headline);
 
   useLinePlayback(view.mode === "line" ? view : null, setView);
-
-  const moment = view.selected === null ? turnOf(analysis) : moments.find(({ ply }) => ply === view.selected);
+  const momentOf = ({ selected }) =>
+    selected === null ? turnOf(analysis) : moments.find(({ ply }) => ply === selected);
+  const moment = momentOf(view);
   const quiz = quizOf(game, analysis, moment);
   const reply = moment && replyLineOf(game, analysis, moment);
 
@@ -83,25 +97,47 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     setView({ mode: "game", selected: here ? showMoment(here).selected : view.selected, position });
   }
 
-  function reveal() {
-    const known = new Set(learned).add(insightKeyOf(moment));
+  function reveal(about) {
+    if (about === undefined) return;
+    const known = new Set(learned).add(insightKeyOf(about));
     setLearned(known);
     saveLearned(game, [...known]);
-    if (moment) setRevealed((before) => new Set(before).add(moment.ply));
+    if (about) setRevealed((before) => new Set(before).add(about.ply));
   }
-  const puzzle = usePuzzle({ engine, game, view, setView, isActive: view.mode === "try", onSolved: reveal });
+  function findQuestion(fen) {
+    const found = questionAt(game, analysis, [moment, turnOf(analysis), ...moments], fen);
+    return found && { quiz: found.quiz, selected: found.moment ? showMoment(found.moment).selected : null };
+  }
+  const tries = useTries({
+    ...shown,
+    engine,
+    game,
+    view,
+    findQuestion,
+    onTry() {
+      if (view.mode !== "try") {
+        setHasTriedAMove(true);
+        saveHasTriedAMove();
+      }
+      forget();
+      showBoardAndAnswer();
+    },
+    onSolved: (_, question) => reveal(momentOf(question)),
+  });
 
+  const told = toldOf(view);
   const askAndShow = (action, question, step) =>
     ask(action, question, (line) =>
-      setView((current) => (isSameView(current, chosenView) ? showLine(view, startLine(line, step)) : current)),
+      setView((current) => (isSameView(current, chosen) ? showLine(told, startLine(line, step)) : current)),
     );
 
   function showBest() {
     countUse("showBetter");
     showBoard();
-    reveal();
-    const step = (view.mode === "try" ? view : view.tried)?.step ?? 0;
-    if (moment) return setView(showLine(view, startLine(bestLineOf(game, analysis, moment, step))));
+    reveal(moment);
+    if (quiz) tries.noteShown(quiz.ply);
+    const step = (judgedTry(told) ?? told.yours)?.step ?? 0;
+    if (moment) return setView(showLine(told, startLine(bestLineOf(game, analysis, moment, step))));
     askAndShow("showBest", () => askForLine(engine, game, analysis, quiz));
   }
 
@@ -110,13 +146,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     if (isFinished) saveFinished(game);
   }, [isFinished, game]);
 
-  const objection = useMemo(() => objectionTo(game, view), [game, view]);
-
-  function showNext() {
-    countUse("showNext");
-    showBoard();
-    askAndShow("showNext", () => continueFrom(engine, view), 1);
-  }
+  const objection = useMemo(() => objectionTo(game, toldOf(view)), [game, view]);
 
   function showWhatIf() {
     countUse("showWhatIf");
@@ -130,11 +160,21 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const actions = {
     startQuiz: () => {
       showBoard();
-      setView(showQuiz(view, quiz));
+      setView(showQuiz(moment ? showMoment(moment) : showMain(game, analysis), quiz));
     },
     showBest,
-    showNext,
     showWhatIf,
+    askAgain: tries.askAgain,
+    leaveTry: (event) => {
+      countUse("leaveTry");
+      if (isFromKeyboard(event)) focusBoard();
+      showBoard();
+      setView(backToGame(told));
+    },
+    playOn: () => {
+      showBoard();
+      tries.playOn();
+    },
     showReply: () => {
       countUse("showReply");
       showBoard();
@@ -142,16 +182,18 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     },
     showAnswer: () => {
       showBoard();
-      reveal();
-      puzzle.showAnswer();
+      reveal(moment);
+      tries.showAnswer();
     },
-    checkAgain: puzzle.checkAgain,
-    takeBack: puzzle.takeBack,
-    startAgain: puzzle.startAgain,
+    askNext: () => {
+      showBoard();
+      tries.askNext();
+    },
+    startAgain: tries.startAgain,
     backToMoment: () => setView(moment ? showMoment(moment) : showMain(game, analysis)),
     backToYourMove: () => {
       showBoard();
-      setView(view.tried);
+      setView(told.yours.view);
     },
     backToMain: () => select(null),
     nextInsight: () => {
@@ -164,16 +206,17 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     },
   };
   const isBoardOnText = view.mode !== "game" || board.momentPly !== null;
-  const isElsewhere = view.mode === "game" && moment !== null && board.momentPly === null;
-  const isExplaining = view.mode === "game" && !failure;
+  const isTakingBack = Boolean(view.picked) && view.leftAt !== undefined;
+  const isElsewhere = view.mode === "game" && !isTakingBack && moment !== null && board.momentPly === null;
+  const isExplaining = told.mode === "game" && !failure;
+  const isHintShown = isExplaining && !hasTriedAMove;
   const card = describeCard(text, game, analysis, {
-    view,
+    view: told,
     moment,
     quiz,
     reply,
     isRevealed,
     objection,
-    canContinue: view.mode === "try" && canContinueFrom(view),
     isElsewhere,
     failure,
     onward: analysis.phase === "complete" ? describeOnward(text, insight, next) : null,
@@ -183,18 +226,28 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
       ? {
           position: view.step,
           last: view.line.moves.length,
-          onMove: (step) => setView({ ...view, step, isWalked: true }),
+          onMove: (step) => setView({ ...view, step, picked: null, isWalked: true }),
         }
-      : { position: shownPosition, last: game.positions.length - 1, onMove: scrub };
+      : view.mode === "whatIf"
+        ? {
+            position: view.step,
+            last: pathOf(view).length,
+            onMove: (step) => setView(walkTo(view, step)),
+          }
+        : { position: shownPosition, last: game.positions.length - 1, onMove: scrub };
   const hasAdvice = isAdviceKnown(game, analysis);
   const isAdviceComing = !hasAdvice && analysis.phase === "explaining";
-  const [asksIfUseful, setAsksIfUseful] = useState(!isAdviceComing);
-  if (!isAdviceComing && !asksIfUseful) setAsksIfUseful(true);
   const slip = hasAdvice ? slipBehindSuccess(game, analysis) : null;
 
+  const explained = view.selected ?? "story";
+  const [asked, setAsked] = useState([]);
+  const isTimeToAsk = view.selected !== null || !isAdviceComing;
+  if (isTimeToAsk && !asked.includes(explained)) setAsked([...asked, explained]);
+
   const stepThrough = useEffectEvent((event) => {
+    if (event.defaultPrevented) return;
     const isTyping = event.target.closest("input, textarea, select");
-    const isSolving = view.mode === "try" && !view.attempt?.isGood;
+    const isSolving = view.mode === "try";
     if (isTyping || isSolving || event.altKey || event.ctrlKey || event.metaKey) return;
     const { position, last, onMove } = walk;
     const steps = { ArrowLeft: position - 1, ArrowRight: position + 1, Home: 0, End: last };
@@ -223,10 +276,16 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
             <div className="game__card" ref={cardArea}>
               <Card
                 {...card}
-                isAboutChances={view.mode === "game" && !isPlain(analysis)}
+                isWaiting={card.isWaiting || isAsking}
+                isAboutChances={["game", "whatIf"].includes(told.mode) && !isPlain(analysis)}
                 actions={actions}
                 onPress={forget}
               >
+                {isHintShown && (
+                  <p id={hint} className="card__hint">
+                    {text.t("whatIfHint")}
+                  </p>
+                )}
                 {isExplaining && view.selected === null && (hasAdvice || isAdviceComing) && (
                   <section className="advice">
                     <h3>{text.t("nextTime")}</h3>
@@ -239,15 +298,16 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                     )}
                   </section>
                 )}
-                {isExplaining && (view.selected !== null || asksIfUseful) && (
-                  <Feedback
-                    key={view.selected ?? "story"}
-                    game={game}
-                    ply={view.selected ?? analysis.story.turn}
-                    kind={moment?.reason.kind ?? analysis.story.kind}
-                    sentence={[card.heading, ...card.sentences].join(" ")}
-                  />
-                )}
+                {asked.map((part) => (
+                  <div key={part} className="card__foot" hidden={!isExplaining || part !== explained}>
+                    <Feedback
+                      game={game}
+                      ply={part === "story" ? analysis.story.turn : part}
+                      kind={moment?.reason.kind ?? analysis.story.kind}
+                      sentence={[card.heading, ...card.sentences].join(" ")}
+                    />
+                  </div>
+                ))}
               </Card>
             </div>
           </>
@@ -258,15 +318,15 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
               {...board}
               game={game}
               chance={chanceShown(view, chances)}
-              clocks={clocksAt(game, shownPosition)}
+              clocks={view.mode === "whatIf" ? {} : clocksAt(game, shownPosition)}
               material={compareMaterial(board.fen, game.side)}
               pointed={isBoardOnText ? pointed?.square : null}
-              label={
-                shownPosition === 0 ? text.t("start") : text.t("afterMove", { move: moveName(game, shownPosition - 1) })
-              }
-              onPick={puzzle.pick}
-              canDrag={puzzle.canDrag}
-              prompt={view.mode === "try" && !view.isShown ? describePrompt(text, view) : null}
+              label={nameBoard(text, game, view, shownPosition)}
+              describedBy={isHintShown ? hint : undefined}
+              onPick={tries.pick}
+              canScroll={view.mode !== "try"}
+              canDrag={tries.canDrag}
+              prompt={view.mode === "try" && !view.isShown && !view.answered ? describePrompt(text, view) : null}
             />
             <StepButtons {...walk} />
           </>

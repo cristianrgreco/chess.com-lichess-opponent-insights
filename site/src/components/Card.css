@@ -10,11 +10,29 @@
   box-shadow: var(--edge);
 }
 
+.card--waiting {
+  min-height: 164px;
+}
+
+.card__hint {
+  margin-top: -4px;
+  font-size: var(--font-size-detail);
+}
+
 .card__text {
   display: flex;
   flex-direction: column;
   gap: 10px;
   font-size: var(--font-size-lead);
+}
+
+.card__download {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 8px;
+  font-size: var(--font-size-detail);
+  font-variant-numeric: tabular-nums;
 }
 
 .card__heading {
@@ -91,6 +109,10 @@
   padding: 14px var(--card-padding) 0;
 }
 
+.card__foot {
+  margin: 0 calc(-1 * var(--card-padding)) calc(-1 * var(--card-padding));
+}
+
 .card .advice p {
   grid-column: 1 / -1;
 }
@@ -98,6 +120,12 @@
 .card .advice .button {
   grid-area: 1 / 2;
   margin: -4px 0 2px;
+}
+
+@media (width < 600px) {
+  .card--waiting {
+    min-height: 210px;
+  }
 }
 
 @media (width >= 900px) {

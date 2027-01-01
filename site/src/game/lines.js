@@ -10,7 +10,6 @@ const BEST_MOVES = { plain: 3, middle: 3, strong: 7 };
 const REPLIES = { plain: 3, middle: 3, strong: 5 };
 const LONGEST_LINE = 14;
 const ANSWER_LENGTH = 3;
-const NEXT_MOVES = 4;
 
 export function replay(fen, moves) {
   const chess = new Chess(fen);
@@ -92,18 +91,6 @@ export async function answerObjection(engine, { start, fen, move, tempting }) {
     fen,
     moves: replay(fen, [move.san, tempting.san, ...moves]),
     chance,
-    tone: "good",
-  };
-}
-
-export async function continueFrom(engine, { quiz, step, fen, attempt: { move } }) {
-  const { moves, chance } = await askWhatFollows(engine, move.fen, NEXT_MOVES);
-  return {
-    kind: "next",
-    start: quiz.ply + step * 2,
-    fen,
-    moves: replay(fen, [move.san, ...moves]),
-    chance: 100 - chance,
     tone: "good",
   };
 }

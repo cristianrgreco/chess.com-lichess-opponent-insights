@@ -32,19 +32,24 @@ function usePieces(fen) {
 export function Board({
   fen,
   isFlipped = false,
-  marks = {},
+  marks: moved = {},
+  picked = null,
   targets = [],
   arrows = [],
   pointed = null,
   hasLabels = false,
   site = "chesscom",
   label,
+  describedBy,
   onPick = null,
+  canScroll = false,
   canDrag = () => false,
   verdict = null,
   prompt = null,
 }) {
   const pieces = usePieces(fen);
+  const marks = picked ? { ...moved, [picked]: "on" } : moved;
+  const tapped = useRef(null);
   const [light, dark] = useBoardColours(site);
   const [dragging, setDragging] = useState(null);
   const [readPrompt, setReadPrompt] = useState(null);
@@ -68,15 +73,18 @@ export function Board({
   }
 
   function startDrag(event) {
+    tapped.current = null;
     const square = squareUnder(event);
     if (!onPick || event.button !== 0 || !square) return;
-    if (!canDrag(square)) {
-      onPick(square);
+    const isScrolling = canScroll && event.pointerType === "touch" && square !== picked;
+    if (isScrolling || !canDrag(square)) {
+      tapped.current = square;
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
-    setDragging({ square, ...pointAt(event), isMoving: false, wasPicked: marks[square] === "on" });
-    if (marks[square] !== "on") onPick(square);
+    const wasPicked = square === picked;
+    const held = wasPicked ? square : onPick(square);
+    setDragging({ pressed: square, square: held ?? square, ...pointAt(event), isMoving: false, wasPicked });
   }
 
   function moveDrag(event) {
@@ -85,17 +93,28 @@ export function Board({
   }
 
   function endDrag(event) {
-    if (!dragging) return;
     const target = squareUnder(event);
+    if (!dragging) return;
     setDragging(null);
-    if (target && target !== dragging.square) onPick(target);
-    else if (target === dragging.square && dragging.wasPicked && !dragging.isMoving) onPick(target);
+    if (target && target !== dragging.pressed) onPick(target);
+    else if (target === dragging.pressed && dragging.wasPicked && !dragging.isMoving) onPick(target);
+  }
+
+  function endTap(event) {
+    const tap = tapped.current;
+    tapped.current = null;
+    if (tap && tap === squareUnder(event)) onPick(tap);
   }
 
   return (
     <div
       ref={board}
-      className={["board", onPick && "board--playable", dragging?.isMoving && "board--dragging"]
+      className={[
+        "board",
+        onPick && "board--playable",
+        canScroll && "board--scrolls",
+        dragging?.isMoving && "board--dragging",
+      ]
         .filter(Boolean)
         .join(" ")}
       style={{
@@ -112,16 +131,24 @@ export function Board({
       }}
       onPointerMove={moveDrag}
       onPointerUp={endDrag}
-      onPointerCancel={() => setDragging(null)}
+      onPointerCancel={() => {
+        tapped.current = null;
+        setDragging(null);
+      }}
+      onMouseDown={(event) => onPick && event.preventDefault()}
+      onClick={endTap}
     >
       {onPick ? (
         <PlayableSquares
+          label={label}
+          describedBy={describedBy}
           squares={squares}
           pieces={pieces}
           marks={marks}
+          picked={picked}
           onPick={(square) => {
             if (prompt) setReadPrompt(prompt.key);
-            onPick(square);
+            return onPick(square);
           }}
           canDrag={canDrag}
         />
@@ -234,21 +261,33 @@ export const Mark = ({ isGood }) => (
   </svg>
 );
 
-function PlayableSquares({ squares, pieces, marks, onPick, canDrag }) {
+function PlayableSquares({ label, describedBy, squares, pieces, marks, picked, onPick, canDrag }) {
   const { t, language } = useText();
   const codes = new Map(pieces.map(({ square, code }) => [square, code]));
   const [active, setActive] = useState(() => pieces[0]?.square ?? squares[0].name);
   const buttons = useRef({});
+  const pickedFrom = useRef(null);
+
+  function goTo(square) {
+    setActive(square);
+    buttons.current[square].focus();
+  }
+
+  function pick(square) {
+    const from = square === picked ? pickedFrom.current : null;
+    const held = onPick(square);
+    pickedFrom.current = held && held !== square ? square : null;
+    if (from ?? held) goTo(from ?? held);
+  }
 
   function move(event, index) {
+    if (event.key === "Escape" && picked) pick(picked);
     const step = STEPS[event.key];
     if (!step) return;
     event.preventDefault();
     const column = Math.min(7, Math.max(0, (index % 8) + step[0]));
     const row = Math.min(7, Math.max(0, Math.floor(index / 8) + step[1]));
-    const { name } = squares[row * 8 + column];
-    setActive(name);
-    buttons.current[name].focus();
+    goTo(squares[row * 8 + column].name);
   }
 
   function describe(name) {
@@ -259,7 +298,7 @@ function PlayableSquares({ squares, pieces, marks, onPick, canDrag }) {
   }
 
   return (
-    <div className="board__squares" role="group" aria-label={t("board")}>
+    <div className="board__squares" role="group" aria-label={label || t("board")} aria-describedby={describedBy}>
       {squares.map((square, index) => (
         <button
           key={square.name}
@@ -267,13 +306,20 @@ function PlayableSquares({ squares, pieces, marks, onPick, canDrag }) {
             buttons.current[square.name] = button;
           }}
           type="button"
-          className={`${classOf(square, marks)} ${canDrag(square.name) ? "square--movable" : ""}`.trim()}
+          className={[
+            classOf(square, marks),
+            canDrag(square.name) && "square--movable",
+            square.name === picked && "square--picked",
+          ]
+            .filter(Boolean)
+            .join(" ")}
           aria-label={describe(square.name)}
+          aria-pressed={square.name === picked || undefined}
           tabIndex={square.name === active ? 0 : -1}
           onKeyDown={(event) => move(event, index)}
           onClick={(event) => {
             setActive(square.name);
-            if (event.detail === 0) onPick(square.name);
+            if (event.detail === 0) pick(square.name);
           }}
         />
       ))}

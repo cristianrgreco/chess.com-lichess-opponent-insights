@@ -9,12 +9,20 @@ export const USES = [
   "showReply",
   "showWhatIf",
   "showNext",
+  "tryAnyMove",
+  "findBoard",
   "startTry",
+  "startOnBoard",
+  "startReplay",
+  "solvePart",
+  "findNext",
   "solveFirst",
   "solveLater",
   "solveShown",
   "miss",
   "showAnswer",
+  "leaveTry",
+  "skip",
   "selectMoment",
   "stepThrough",
   "nextInsight",
@@ -44,6 +52,7 @@ export const WITHOUT_STOCKFISH = ["stopped", "slow", "failed"];
 export const CARD_KINDS = ["answered", "unanswered", "unread"];
 export const LEFT_TO = ["page", "elsewhere"];
 export const LONGEST_AWAY_MS = 86_400_000;
+export const LONGEST_WAIT_MS = 600_000;
 export const EXTENSION_VERSION = /^\d{1,5}(?:\.\d{1,5}){1,3}$/;
 export const APP_NAME = /^(?!(?:card|direct)$)[a-z0-9-]{2,40}$/;
 export const LONGEST_NOTE = 280;

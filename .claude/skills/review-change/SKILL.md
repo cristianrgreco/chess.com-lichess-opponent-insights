@@ -51,6 +51,8 @@ Stop when nothing is left that must be fixed. A reviewer can always think of som
 
 A reviewer's clean worktree goes by itself, but its branch sometimes stays. Delete those of your reviewers that are left with `git branch -d worktree-agent-<id>`.
 
+The counts are part of the change: a reviewer who finds that something is counted wrongly, or that nobody would notice when it breaks, has found something that must be fixed.
+
 ## 5. Say what came of it
 
 Keep the pull request a draft until the reviews are done. Then give it a section called "Reviews", with:

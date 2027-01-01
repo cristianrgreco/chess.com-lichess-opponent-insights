@@ -1,5 +1,16 @@
 import { AxeBuilder } from "@axe-core/playwright";
-import { addressOf, card, expect, gameCalled, holdEngine, isExplained, playOn, showMoves, test } from "./fixtures.js";
+import {
+  addressOf,
+  card,
+  expect,
+  gameCalled,
+  heading,
+  holdEngine,
+  isExplained,
+  playOn,
+  showMoves,
+  test,
+} from "./fixtures.js";
 import { everythingRead, json, LISTED, rememberPlayer, rows, showChesscomGames, showGames } from "./player-games.js";
 
 const UNMEASURABLE = [".blank", ".button--blank", ".board__labels", ".reading-status"];
@@ -97,6 +108,23 @@ for (const colorScheme of ["light", "dark"]) {
       await isReadable(page);
     });
 
+    test("on a move that's tried, and in a note after an answer", async ({ page }) => {
+      await page.route("**/report", (route) => route.fulfill({ status: 204 }));
+      await page.goto(addressOf(gameCalled("chesscom-031")));
+      await isExplained(page);
+      await page.getByRole("button", { name: "Yes", exact: true }).click();
+      await isReadable(page);
+      await page.getByRole("button", { name: "Add a note" }).click();
+      await isReadable(page);
+
+      await playOn(page.locator(".game__position .board"))("a4", "a7");
+      await expect(heading(page)).toHaveText("Qxa7+ isn’t best");
+      await isReadable(page);
+      await page.getByRole("button", { name: "See what follows" }).click();
+      await expect(card(page)).toContainText("The engine expects");
+      await isReadable(page);
+    });
+
     test("beside the player's other games", async ({ page }) => {
       await showChesscomGames(page, Array(10).fill("chesscom-003"));
       await rememberPlayer(page);
@@ -120,7 +148,7 @@ for (const colorScheme of ["light", "dark"]) {
       await play("e5", "g5");
       await expect(board.locator(".verdict--bad")).toBeVisible();
       await isReadable(page);
-      await page.getByRole("button", { name: "Take it back" }).click();
+      await page.getByRole("button", { name: "Previous move" }).click();
       await play("e5", "d5");
       await expect(board.locator(".verdict--good")).toBeVisible();
       await isReadable(page);

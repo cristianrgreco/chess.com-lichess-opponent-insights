@@ -114,7 +114,7 @@ test("fails at once when Stockfish can't be downloaded, and downloads it when as
   const first = engine.evaluate("first", 10);
   const queued = engine.evaluate("queued", 10);
   await expect(first).rejects.toThrow("Failed to fetch");
-  await expect(queued).rejects.toThrow("stopped");
+  await expect(queued).rejects.toThrow("Failed to fetch");
   expect(download).toHaveBeenCalledTimes(1);
 
   engine.evaluate("second", 10);
@@ -123,6 +123,20 @@ test("fails at once when Stockfish can't be downloaded, and downloads it when as
   const [failed, worker] = FakeWorker.all;
   expect(failed).toMatchObject({ isStopped: true, commands: [] });
   expect(worker.commands).toContain("position fen second");
+});
+
+test("says that a question was stopped, and not that a download failed before it", async () => {
+  download.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  const engine = start(1);
+  await expect(engine.evaluate("first", 10)).rejects.toThrow("Failed to fetch");
+  engine.evaluate("second", 10).catch(() => {});
+  const third = engine.evaluate("third", 10);
+  await settle();
+
+  engine.stop();
+  FakeWorker.all.at(-1).finish(0);
+
+  await expect(third).rejects.toThrow("stopped");
 });
 
 test("tells a worker whose file didn't arrive from one that can't run", async () => {

@@ -1,5 +1,6 @@
 import { bestLineOf } from "@/game/lines.js";
 import { turnOf } from "@/game/moments.js";
+import { playableMoves, showQuiz } from "@/game/puzzle.js";
 import { quizOf } from "@/game/quiz.js";
 import {
   chanceShown,
@@ -10,9 +11,9 @@ import {
   showLine,
   showMain,
   showMoment,
-  showQuiz,
 } from "@/game/view.js";
 import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
+import { answerWith } from "./support/answered.js";
 
 describe("the view that a game opens on", () => {
   test("is the turning point, with nothing selected", async () => {
@@ -78,7 +79,8 @@ test("shows the position, the chances and the board of the game, a puzzle and a 
     chances[26],
     line.chance,
   ]);
-  expect(chanceShown({ ...onQuiz, attempt: { chance: 12 } }, chances)).toEqual(12);
+  const [move] = playableMoves(onQuiz.fen);
+  expect(chanceShown(answerWith(game, onQuiz, move, { chance: 12 }), chances)).toEqual(12);
   expect(describeBoard(game, onGame, turn, true).fen).toEqual(game.positions[27]);
   expect(describeBoard(game, onQuiz, turn, true).fen).toEqual(game.positions[26]);
   expect(describeBoard(game, onLine, turn, true).fen).toEqual(line.fen);
@@ -112,7 +114,9 @@ test("starts a puzzle without the line that was shown before it", async () => {
   const turn = turnOf(analysis);
   const onLine = showLine(showMoment(turn), { line: bestLineOf(game, analysis, turn), step: 2 });
 
-  expect(showQuiz(onLine, quizOf(game, analysis, turn))).toMatchObject({ mode: "try", line: null, step: 0 });
+  const onQuiz = showQuiz(onLine, quizOf(game, analysis, turn));
+  expect(onQuiz).toMatchObject({ mode: "try", step: 0 });
+  expect(onQuiz.line).toBeUndefined();
 });
 
 test("shows each player's clock after their last move, and the full time before it", () => {

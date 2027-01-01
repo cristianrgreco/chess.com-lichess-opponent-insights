@@ -2,6 +2,7 @@ import { act } from "react";
 import { fireEvent, screen } from "@testing-library/react";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
+import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { download } from "@/engine/download.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { GamesPage } from "@/pages/GamesPage.jsx";
@@ -9,11 +10,17 @@ import { GameView } from "@/pages/game/GameView.jsx";
 import { keyOf } from "@/storage/saved.js";
 import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
+import { sayItIsLosing } from "./support/say-it-is-losing.js";
 import { translatePage } from "./support/translate-page.js";
 
+vi.mock("@/engine/browser-engine.js", async (original) => ({
+  ...(await original()),
+  createBrowserEngine: vi.fn(() => ({ evaluate: vi.fn(), stop: vi.fn() })),
+}));
 vi.mock("@/hooks/useLibrary.js", () => ({ useLibrary: vi.fn() }));
 
 const ID = "chesscom-031";
+const WAY_BACK = /^Back to/;
 const LIBRARY = {
   games: [],
   players: [],
@@ -44,6 +51,29 @@ test("steps through a game and shows a better move after a translator has replac
   translatePage();
   press("Show a better move");
   expect(heading()).toHaveTextContent("14.Qxc2");
+});
+
+test("tries a move, plays on and goes back after a translator has replaced the page's text", async () => {
+  createBrowserEngine.mockReturnValue({ evaluate: vi.fn(sayItIsLosing), stop: vi.fn() });
+  const { game, analysis } = await analyseRecorded(ID);
+  renderInEnglish(<GameView game={game} analysis={analysis} line={null} />);
+  const heading = () => document.querySelector(".card h2");
+  const pressAndTranslate = async (name) => {
+    translatePage();
+    await act(async () => press(name));
+  };
+
+  await pressAndTranslate(/^a4\b/);
+  await pressAndTranslate(/^c2\b/);
+  expect(heading()).toHaveTextContent("Qxc2 works");
+  expect(document.querySelector(".card")).toHaveTextContent("That takes their bishop.");
+
+  await pressAndTranslate("See what follows");
+  expect(document.querySelector(".card")).toHaveTextContent("The engine expects");
+
+  await pressAndTranslate(WAY_BACK);
+  expect(heading()).toHaveTextContent("Move 14 decided it");
+  expect(screen.queryByRole("button", { name: WAY_BACK })).toBeNull();
 });
 
 test("goes from explaining a game to a failed download after a translator has replaced the page's text", async () => {

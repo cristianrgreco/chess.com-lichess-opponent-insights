@@ -42,6 +42,7 @@ function createLane({ createWorker, download }) {
   let queue = Promise.resolve();
   let waiting = 0;
   let generation = 0;
+  let failure = null;
 
   const failWith = (reject) => {
     worker.onerror = (event) => {
@@ -61,7 +62,8 @@ function createLane({ createWorker, download }) {
       commands.forEach((command) => worker.postMessage(command));
     });
 
-  function stop() {
+  function stop(cause = null) {
+    failure = cause;
     generation++;
     worker?.terminate();
     worker = null;
@@ -70,7 +72,7 @@ function createLane({ createWorker, download }) {
   }
 
   function checkIsWanted(asked) {
-    if (asked !== generation) throw new DOMException("The engine was stopped", "AbortError");
+    if (asked !== generation) throw failure ?? new DOMException("The engine was stopped", "AbortError");
   }
 
   async function setUp(asked) {
@@ -88,7 +90,7 @@ function createLane({ createWorker, download }) {
     try {
       await step();
     } catch (err) {
-      if (asked === generation) stop();
+      if (asked === generation) stop(err);
       throw err;
     }
   }
@@ -109,7 +111,7 @@ function createLane({ createWorker, download }) {
   }
 
   return {
-    stop,
+    stop: () => stop(),
     waiting: () => waiting,
     evaluate(fen, nodes, onLooked = () => {}) {
       waiting++;

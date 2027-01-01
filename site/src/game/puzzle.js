@@ -1,11 +1,9 @@
 import { Chess } from "chess.js";
-import { evaluatePosition, NODES } from "@insights/analysis.js";
-import { toMove, toUci } from "@insights/board.js";
-import { winningChance } from "@insights/chances.js";
+import { toUci } from "@insights/board.js";
 import { replay } from "./lines.js";
 
 const GOOD_ENOUGH = 75;
-const CLOSE_ENOUGH = 10;
+export const CLOSE_ENOUGH = 10;
 const CLEARLY_LESS = 5;
 
 export const startPuzzle = (quiz) => ({
@@ -14,7 +12,6 @@ export const startPuzzle = (quiz) => ({
   fen: quiz.fen,
   answer: null,
   picked: null,
-  attempt: null,
   isShown: false,
 });
 
@@ -36,43 +33,38 @@ function promotionOf(moves, { from, to }) {
 }
 
 export const expectedMove = ({ quiz, step }) => quiz.line[step * 2] ?? quiz.answer ?? null;
-export const isPlayedOut = ({ quiz, step }) => step * 2 + 1 >= quiz.line.length;
-export const isSolved = (view) => Boolean(view.attempt?.isGood) && (!view.attempt.isOnLine || isPlayedOut(view));
+const isPlayedOut = ({ quiz, step }) => step * 2 + 1 >= quiz.line.length;
+const isOnLine = ({ quiz, step }, { san }) => san === quiz.line[step * 2];
 
-export const hasBetterMove = (view) =>
-  Boolean(view.attempt?.isGood) &&
-  view.quiz.top !== undefined &&
-  view.attempt.move.san !== expectedMove(view) &&
-  view.attempt.chance < view.quiz.top - CLEARLY_LESS;
+export const showQuiz = ({ selected, position }, quiz) => ({ mode: "try", selected, position, ...startPuzzle(quiz) });
 
-export const canContinueFrom = ({ attempt, quiz }) =>
-  Boolean(attempt?.isGood) &&
-  !quiz.isMate &&
-  !new Chess(attempt.move.fen).isGameOver() &&
-  (!attempt.isOnLine || quiz.line.length === 1);
+export const goesOn = (question, move) => isOnLine(question, move) && !isPlayedOut(question);
 
-export function judgeOnLine({ quiz, step }, { san }) {
-  if (san !== quiz.line[step * 2]) return null;
-  return { isGood: true, isOnLine: true, chance: quiz.top, reply: quiz.line[step * 2 + 1] ?? null };
+export const isPlayedMove = ({ quiz, step }, { san }) => step === 0 && san === quiz.played;
+
+export function judge(question, move, moment) {
+  const { quiz } = question;
+  if (quiz.isMate) return { isGood: givesMate(move.san), chance: null };
+  if (isOnLine(question, move)) return { isGood: true, isOnLine: true, chance: quiz.top };
+  if (!moment) return null;
+  const chance = moment.after;
+  if (isPlayedMove(question, move)) return { isGood: false, chance };
+  const isCloseToBest = chance >= (quiz.top ?? moment.before) - CLOSE_ENOUGH;
+  return { isGood: isCloseToBest || chance >= Math.max(GOOD_ENOUGH, quiz.after ?? 0), chance };
 }
 
-export async function judge(engine, game, quiz, { san, fen }) {
-  if (quiz.isMate) return { isGood: givesMate(san), chance: null, reply: null };
-  const top = quiz.top ?? winningChance(await evaluatePosition(engine, game.positions[quiz.ply], NODES.recheck));
-  const evaluation = await evaluatePosition(engine, fen, NODES.recheck);
-  const chance = 100 - winningChance(evaluation);
-  const [replyUci = null] = evaluation.pv;
-  return {
-    isGood: chance >= top - CLOSE_ENOUGH || chance >= GOOD_ENOUGH,
-    chance,
-    reply: replyUci && new Chess(fen).move(toMove(replyUci)).san,
-    replyUci,
-  };
-}
+export const hasBetterMove = ({ quiz, step, attempt }) =>
+  attempt.isGood &&
+  quiz.top !== undefined &&
+  attempt.chance !== null &&
+  attempt.move.san !== expectedMove({ quiz, step }) &&
+  attempt.chance < quiz.top - CLEARLY_LESS;
 
-export function playAnswer(view) {
-  const [answer] = replay(view.attempt.move.fen, [view.attempt.reply]);
-  return { ...view, step: view.step + 1, fen: answer.fen, answer, picked: null, attempt: null, isShown: false };
+export const nextReplyOf = ({ quiz, step }) => quiz.line[step * 2 + 1];
+
+export function askNext({ quiz, step, ...question }, move) {
+  const [answer] = replay(move.fen, [nextReplyOf({ quiz, step })]);
+  return { ...question, quiz, step: step + 1, fen: answer.fen, answer, picked: null, isShown: false };
 }
 
 export const markMove = (uci, tone) => ({ [uci.slice(0, 2)]: tone, [uci.slice(2, 4)]: tone });
@@ -82,26 +74,15 @@ function uciOf(fen, san) {
   return move ? move.from + move.to : null;
 }
 
-export function describePuzzleBoard(view) {
-  const { fen, quiz, answer, picked, attempt, isShown } = view;
-  if (!attempt) {
-    const targets = picked ? playableMoves(fen, picked).map(({ to }) => to) : [];
-    const last = answer?.uci ?? quiz.last;
-    const shown = isShown && uciOf(fen, expectedMove(view));
-    return {
-      fen,
-      marks: { ...(last && markMove(last, "on")), ...(picked && { [picked]: "on" }) },
-      targets,
-      arrows: shown ? [{ uci: shown, tone: "good" }] : [],
-    };
-  }
-  const { move, status, isGood, replyUci } = attempt;
-  const tone = status === "judged" ? (isGood ? "good" : "bad") : "on";
+export function describePuzzleBoard({ fen, quiz, step, answer, picked, isShown }) {
+  const last = answer?.uci ?? quiz.last;
+  const shown = isShown && uciOf(fen, expectedMove({ quiz, step }));
   return {
-    fen: move.fen,
-    marks: markMove(move.uci, tone),
-    arrows: replyUci && !isGood ? [{ uci: replyUci, tone: "bad" }] : [],
-    verdict: status === "judged" ? { square: move.uci.slice(2, 4), isGood } : null,
+    fen,
+    marks: last ? markMove(last, "on") : {},
+    picked,
+    targets: picked ? playableMoves(fen, picked).map(({ to }) => to) : [],
+    arrows: shown ? [{ uci: shown, tone: "good" }] : [],
   };
 }
 

@@ -1,6 +1,8 @@
 import { useRef } from "react";
 import { prefersStillness } from "@/motion.js";
 
+const ANSWER_HEIGHT = 200;
+
 export function useShowBoard() {
   const boardArea = useRef(null);
   const card = useRef(null);
@@ -23,5 +25,12 @@ export function useShowBoard() {
     if (top < 0 || bottom > window.innerHeight) scrollTo(card, "start");
   }
 
-  return { boardArea, card, showBoard, showBoardOrCard };
+  function showBoardAndAnswer() {
+    const isAnswerBelow = card.current.getBoundingClientRect().top + ANSWER_HEIGHT > window.innerHeight;
+    if (fitsAboveCard() && isAnswerBelow) scrollTo(boardArea, "start");
+  }
+
+  const focusBoard = () => boardArea.current.querySelector(".square[tabindex='0']").focus({ preventScroll: true });
+
+  return { focusBoard, showBoardAndAnswer, boardArea, card, showBoard, showBoardOrCard };
 }
