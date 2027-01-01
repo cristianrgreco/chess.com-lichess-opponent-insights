@@ -1,7 +1,9 @@
 import { expect, gameCalled } from "./fixtures.js";
 
 export const LISTED = ["chesscom-031", "chesscom-037", "chesscom-014", "chesscom-047", "chesscom-003", "chesscom-047"];
-export const BEHIND_ON_THE_CLOCK = Array.from({ length: 12 }, (_, i) => `chesscom-${["011", "082", "061"][i % 3]}`);
+const twelveOf = (ids) => Array.from({ length: 12 }, (_, i) => `chesscom-${ids[i % ids.length]}`);
+export const BEHIND_ON_THE_CLOCK = twelveOf(["011", "082", "061"]);
+export const WORSE_AFTER_THE_OPENING = twelveOf(["003", "033", "073", "107", "014", "099"]);
 const ENDINGS = { checkmate: "checkmated", resignation: "resigned", time: "timeout" };
 
 export const json = (body, status = 200) => ({

@@ -419,7 +419,7 @@ test("says when it's your turn, marks a wrong and a right move, and counts how i
 
   await play("e5", "g5");
   await expect(board.locator(".verdict--bad")).toBeVisible();
-  await expect(card(page).locator(".mark--bad")).toBeVisible();
+  await expect(card(page).locator(".sign.bad")).toBeVisible();
   await expect(card(page)).not.toContainText("Your turn");
   await page.getByRole("button", { name: "Take it back" }).click();
   await expect(card(page)).toContainText("Your turn");

@@ -188,7 +188,9 @@
   grid-column: 1 / -1;
   align-items: center;
   gap: 2px 10px;
+  color: var(--text);
   font-size: var(--font-size-detail);
+  line-height: 1.3;
 }
 
 .pattern[aria-pressed="true"] .pattern__measures {
@@ -199,44 +201,37 @@
   grid-row: 1;
 }
 
-.pattern__measures .pattern__bar {
-  grid-column: 2;
+.pattern__measures > .pattern__average {
+  grid-row: 2;
 }
 
-.pattern__measures .pattern__count {
-  grid-column: 3;
+.pattern__measures .pattern__bar {
+  grid-column: 2;
 }
 
 .pattern__measures .pattern__cross {
   grid-column: 4;
 }
 
-.pattern__of {
+.pattern__measures .pattern__count {
   grid-column: 3;
+  color: var(--ink);
+  line-height: var(--line-height);
+}
+
+.pattern__measures .pattern__of {
   padding-right: 11px;
-  color: var(--text);
-  line-height: 1.3;
   font-variant-numeric: tabular-nums;
   text-align: right;
+  white-space: nowrap;
 }
 
-.pattern__whose--average,
-.pattern__whose--average + .pattern__bar,
-.pattern__of {
-  grid-row: 2;
-}
-
-.pattern__whose--average {
-  color: var(--text);
-  line-height: 1.3;
-}
-
-.pattern__whose--average + .pattern__bar span {
+.pattern__average.pattern__bar span {
   background: var(--faint);
 }
 
-.pattern--good .pattern__whose:not(.pattern__whose--average) + .pattern__bar span {
-  background: var(--good);
+.pattern[aria-pressed="true"] .pattern__average.pattern__bar span {
+  background: var(--text);
 }
 
 .pattern__advice {

@@ -75,7 +75,7 @@ export function describeCard(text, game, analysis, options) {
   const isYours = isYourFind(game, moment);
   return {
     heading: moveName(game, isYours ? moment.ply + 1 : moment.ply),
-    verdict: isYours ? "good" : null,
+    verdict: isYours ? "found" : null,
     swing: isMate || isYours || isFair(moment) ? "" : describeSwing(text, moment, analysis.level),
     isGood: toneOf(moment) === "good",
     sentences: [...describeMoment(text, game, analysis, moment, { isRevealed }), ...describeLevel(text, view)],
@@ -92,7 +92,7 @@ function describePlayed(text, game, analysis, played) {
   if (found && isBestMove(analysis, found)) return describeBestMove(text, game, analysis, found);
   if (found) {
     const sentences = describeMoment(text, game, analysis, found, { isRevealed: true });
-    return { heading: move, verdict: mine ? "good" : null, sentences };
+    return { heading: move, verdict: mine ? "found" : null, sentences };
   }
   if (game.moves[ply].san.endsWith("#")) {
     return { heading: t("played_mate", { move }), verdict: mine ? "good" : null, sentences: [] };
@@ -106,7 +106,7 @@ function describePlayed(text, game, analysis, played) {
 
 const describeOrdinary = ({ t }, heading, { ply, met }) =>
   met
-    ? { heading, verdict: "good", sentences: [t("playedMet", { threat: nameMove(ply + 1, met) })] }
+    ? { heading, verdict: "found", sentences: [t("playedMet", { threat: nameMove(ply + 1, met) })] }
     : { heading, sentences: [] };
 
 function describeDoubt(text, analysis, { ply, reason, isEnginesChoice, before, after }) {

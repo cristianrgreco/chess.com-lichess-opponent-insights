@@ -15,6 +15,7 @@ vi.mock("@/usage/usage.js", async (original) => ({ ...(await original()), countU
 const PLAYER = "chesscom-031";
 const MISSED_A_PAWN = 20;
 const ANSWERED_WELL = 16;
+const FOUND_THE_ANSWER = 17;
 const heading = () => document.querySelector(".card h2").textContent;
 const words = () => document.querySelector(".card__text").textContent;
 const buttons = () =>
@@ -60,6 +61,36 @@ test("says why a slip that isn't a key move was one, and shows the better move w
   expect(heading()).toBe("11.Re1 was a slip");
   expect(words()).toMatch(/wins a pawn/);
   expect(buttons()).toEqual(["Show a better move", "Back to 14.Nb5"]);
+});
+
+describe("the check", () => {
+  const checkIn = (selector) => within(document.querySelector(selector)).queryByRole("img", { name: "Good move" });
+
+  test("says that a move was good when its heading doesn't, to a screen reader too", async () => {
+    await open("chesscom-053");
+
+    await stepTo(FOUND_THE_ANSWER);
+
+    expect(heading()).toBe("9…\u2060Bxc3+");
+    expect(checkIn(".card h2")).toBeVisible();
+  });
+
+  test("marks what the player found in the list, and is silent beside 'Your best move'", async () => {
+    await open("chesscom-053");
+
+    expect(heading()).toMatch(/^Your best move/);
+    expect(document.querySelector(".card h2 .sign")).toHaveAttribute("aria-hidden", "true");
+    expect(checkIn(".moment--found")).toBeVisible();
+  });
+
+  test("has no cross for a slip, which the words call one", async () => {
+    await open(PLAYER, withoutThePawn);
+
+    await stepTo(MISSED_A_PAWN);
+
+    expect(heading()).toBe("11.Re1 was a slip");
+    expect(document.querySelectorAll(".card h2 .sign, .moment .sign.bad")).toHaveLength(0);
+  });
 });
 
 test("has the next two moves explained before the player gets there", async () => {

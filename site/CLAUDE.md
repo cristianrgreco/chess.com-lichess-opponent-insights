@@ -118,14 +118,18 @@ The first read takes about a second, and checking the key moves takes up to five
 
 ### Compared with your level
 
-Two cards can stand before the mistakes: "Behind on the clock" and "Lost on time" (`src/library/level.js`, agreed with the user on 1 January 2027).
+Up to two cards can stand before the mistakes, and say what happens to the player more often than to others: "Behind on the clock", "Lost on time", "Worse after the opening", "Wins let go" and "Rushed mistakes" (`src/library/level.js`, agreed with the user on 1 January 2027).
 
-- They need only the moves and the clocks, so they're there with the list, before Stockfish has read anything.
-- A card only shows if luck alone would do that in fewer than 1 in 20 players, over at least ten games. Of 220 Lichess players, one in four had one in their last 30 games (1 January 2027). Luck alone would give one to one in ten at most.
-- "Usually" comes from games that we collected, for each time control on its own (`USUALLY_LOST_ON_TIME`): about 1,250 games and 43 players in each of Chess.com's, and fewer on Lichess. By speed alone, a player of 60+0 was compared with 60+1, where a quarter fewer games are lost on time. A control that isn't in the table doesn't count. It hardly changes with the rating, so there's no table for that.
-- At move 20, one of the two players is behind, so the usual is half. Only a gap of at least 5% of the starting time counts, because being two seconds behind isn't.
-- Games without clocks don't count, nor those in which the player went berserk, which halves their time.
-- Wins that were let go, wins kept and losses saved were tried and left out: in 13 players, none was further from the usual than luck allows.
+- **Two bars, "You" and "Average", each with its number.** The average was a mark on the player's own bar at first, with "Usually: 5 of 10" in bold under it. The user didn't like the look of that, and the mark needed explaining. A tooltip would hide the number, and a tap on a phone already filters the list.
+- **A card only shows if luck alone would do that in fewer than 1 in 20 players,** over at least ten games. Never show one that's ordinary, or better than usual: the user asked why it would always be there.
+- The two about the clock need only the moves, so they're there with the list. The others need Stockfish, and wait for 25 games (`useComparisons`), because a share of a few games jumps about. When they come while the page is open, they go after the mistakes, because in front of them they'd push away what the player is reaching for. On the next visit they come first.
+- Each counts games, never moves, so that pressing it lists as many games as it says. So "Rushed mistakes" is about the worst mistake of each game.
+- At move 20, one of the two players is behind, and after the opening, one of them is worse, so the usual is half. Only a gap of at least 5% of the starting time counts, and only chances up to 40% or from 60%.
+- "Lost on time" has a table for each time control (`USUALLY_LOST_ON_TIME`), from about 1,250 games and 43 players in each of Chess.com's, and fewer on Lichess. By speed alone, a player of 60+0 was compared with 60+1, where a quarter fewer games are lost on time. A control that isn't in it doesn't count. It hardly changes with the rating.
+- "Wins let go" and "Rushed mistakes" change with the rating and the time, so they have a formula for each site (`LET_GO`, `RUSHED`), fitted to 15,571 games of 225 players on Lichess, and to GAMES games of 113 on Chess.com. With Lichess's formula, Chess.com's players would rush 22% of their worst mistakes instead of 31%.
+- A mistake isn't rushed with under a tenth of the time left, because then the clock was the reason, and "Behind on the clock" says so. Bullet doesn't count either: everything is fast there.
+- Games without clocks don't count for the clock, nor those in which the player went berserk, which halves their time.
+- Of 225 Lichess players, half had at least one of the five in their last 30 games, and one in seven would by luck alone. What was found was still true in 8 or 9 of 10 players' other games (1 January 2027). Try a new one with more than 200 players: with 13, "Wins let go" looked like luck.
 
 ## The home page
 
@@ -223,6 +227,7 @@ When you add or change a chart, a bar or a symbol, open the same game on both si
 ## The board and its buttons
 
 - When the board takes moves, it says so: "Your turn" on the card, and words on the board that fade after two seconds. It has no frame, because the user didn't like a teal one. A move is marked with a check or a cross as well as a colour.
+- **The ringed check and cross (`Mark`) are only for the board,** where they sit on a piece's square. In cards and lists, a good move has a bare check in the line style of the other icons (`Sign`), and a slip has nothing, because its heading says so. Two discs in one card drew more attention than the words (the user asked whether they fit, 1 January 2027). Only an answer to a puzzle has a cross there too. When no words say that the move was good, the check has a label for screen readers.
 - Surfaces are neutral greys. Teal is only for what to press, good moves and where you are: the user found it tiring when everything was tinted.
 - Arrows are each site's own, in colour and shape (`ARROWS` in `src/board/colours.js`), because players are used to them. They were read from Chess.com's board and Lichess's chessground on 21 December 2026. The user didn't like an outline or a shadow around them.
 - The arrow for a missed chance can start from an empty square, when the better move was with the piece that moved. The square is marked as part of the move played, so both moves can be seen at once. The user chose this on 25 December 2026 over going back to the board before the move, which also moves the clock and the chart, and loses the move played. The extension's card does the same.

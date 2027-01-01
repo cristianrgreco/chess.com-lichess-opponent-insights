@@ -4,10 +4,12 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { chromium } from "../../../site/node_modules/@playwright/test/index.mjs";
 import {
+  BEHIND_ON_THE_CLOCK,
   everythingRead,
   LISTED,
   rememberPlayer,
   showChesscomGames,
+  WORSE_AFTER_THE_OPENING,
 } from "../../../site/tests/e2e/player-games.js";
 import { replayEngine } from "../../../site/tests/e2e/recorded-engine.js";
 import {
@@ -51,6 +53,8 @@ const PLAYERS = {
     "chesscom-033",
   ],
   "four kinds of mistakes": FOUR_KINDS,
+  "behind on the clock": BEHIND_ON_THE_CLOCK,
+  "worse after the opening": WORSE_AFTER_THE_OPENING,
   [HAS_REPLAYED]: FOUR_KINDS,
 };
 const WIDTHS = [320, 390, 600, 768, 960, 1024, 1150, 1280, 1520];

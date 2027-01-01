@@ -1,5 +1,5 @@
 import { MISTAKE_TIPS } from "../../src/library/mistake-tips.js";
-import { createText } from "../../src/text/index.js";
+import { createText, LANGUAGES } from "../../src/text/index.js";
 import {
   addressOf,
   card,
@@ -22,6 +22,7 @@ import {
   showChesscomGames,
   showGames,
   status,
+  WORSE_AFTER_THE_OPENING,
 } from "./player-games.js";
 
 const READ = [...LISTED, "chesscom-061", "chesscom-000", "chesscom-033"];
@@ -461,11 +462,41 @@ for (const [player, visit] of [
   ["a mistake to look at again", { ids: FOUR_KINDS, width: 390, hasReplayed: true }],
   ["someone behind on the clock", { ids: BEHIND_ON_THE_CLOCK, width: 390 }],
   ["someone behind on the clock", { ids: BEHIND_ON_THE_CLOCK, width: 1280 }],
+  ["someone worse after the opening", { ids: WORSE_AFTER_THE_OPENING, width: 390 }],
+  ["someone worse after the opening", { ids: WORSE_AFTER_THE_OPENING, width: 1280 }],
 ]) {
   test(`keeps every game in its place while they're read, with ${player} at ${visit.width}px`, async ({ page }) => {
     await keepsEveryGameInPlace(page, visit);
   });
 }
+
+test("draws the player's bar above the average's, each between its words and its number", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await rememberPlayer(page);
+  await showChesscomGames(page, BEHIND_ON_THE_CLOCK);
+  await page.goto("/games");
+  const fact = page.getByRole("button", { name: /^Behind on the clock/ });
+  await fact.click();
+
+  const parts = await fact.locator(".pattern__measures > *").evaluateAll((all) =>
+    all.map((part) => {
+      const { left, right, top } = part.getBoundingClientRect();
+      return { name: part.textContent || part.getAttribute("class"), left, right, top };
+    }),
+  );
+  const [you, yours, count, cross, average, others, usual] = parts;
+  for (const row of [
+    [you, yours, count, cross],
+    [average, others, usual],
+  ]) {
+    for (const [i, part] of row.slice(1).entries()) {
+      expect(part.left, `${part.name} after ${row[i].name}`).toBeGreaterThan(row[i].right);
+    }
+  }
+  expect(yours.right - yours.left).toBeGreaterThan(40);
+  expect([others.left, others.right]).toEqual([yours.left, yours.right]);
+  expect(others.top).toBeGreaterThan(yours.top);
+});
 
 test.describe("in Russian", () => {
   test.use({ locale: "ru-RU" });
@@ -511,10 +542,9 @@ for (const { language, locale } of [
       await everythingRead(page);
       const { t } = createText(language);
       const mistakes = Object.entries(MISTAKE_TIPS).map(([kind, tip]) => [t(`pattern_${kind}`), t(tip), 2]);
-      const facts = ["behind", "onTime"].flatMap((name) => [
-        [t(`fact_${name}`), t(`factWhat_${name}`), 1],
-        [t(`fact_${name}`), `| ${t("factUsual", { usual: 100, total: 200 })}`, 1],
-      ]);
+      const facts = Object.keys(LANGUAGES[language])
+        .filter((name) => name.startsWith("fact_"))
+        .map((name) => [t(name), t(name.replace("fact", "factWhat")), 1]);
 
       const tooLong = await page
         .locator(".pattern")

@@ -36,7 +36,7 @@ const hasPattern = (story, pattern) => Boolean(story) && patternOf(story) === pa
 const matches = (game, chosen, storyOf) =>
   FILTERS.every((filter) => !chosen[filter] || READERS[filter](game) === chosen[filter]) &&
   (!chosen.pattern || hasPattern(storyOf(game), chosen.pattern)) &&
-  (!chosen.fact || isOneOf(chosen.fact, game));
+  (!chosen.fact || isOneOf(chosen.fact, game, storyOf(game)));
 
 export const changesOf = (filter, value) => ({
   [filter]: value,

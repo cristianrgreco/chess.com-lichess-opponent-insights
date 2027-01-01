@@ -332,7 +332,7 @@ chesscom-037
   You won by checkmate as White.
   In control from move 10
   Your best move: 11.d5
-  89%
+  90%
   Their 10…⁠Be6 allows 11.d5, which attacks their knight and bishop at the same time.
   No other move gave you more than 72%.
   It took you 2 seconds.
@@ -412,7 +412,7 @@ chesscom-053
   You won by resignation as Black.
   In control from move 11
   Your best move: 11…⁠fxe4
-  84%
+  89%
   Their 11.Ne2 allows 11…⁠fxe4, which attacks their queen and bishop at the same time.
   No other move gave you more than 71%.
   It took you 5 seconds.
@@ -1148,7 +1148,7 @@ chesscom-037
   Вы поставили мат, играя за белых.
   Всё под контролем с 10-⁠го хода
   Ваш лучший ход: 11.d5
-  89%
+  90%
   10…⁠Be6 допускает 11.d5, двойной удар по коню и слону.
   С любым другим ходом было бы не больше 72%.
   На ответ ушло 2 секунды.
@@ -1228,7 +1228,7 @@ chesscom-053
   Соперник сдался, вы играли за чёрных.
   Всё под контролем с 11-⁠го хода
   Ваш лучший ход: 11…⁠fxe4
-  84%
+  89%
   11.Ne2 допускает 11…⁠fxe4, двойной удар по ферзю и слону.
   С любым другим ходом было бы не больше 71%.
   На ответ ушло 5 секунд.

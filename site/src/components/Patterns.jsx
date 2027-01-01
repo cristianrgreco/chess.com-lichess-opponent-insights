@@ -38,6 +38,27 @@ function RoomForTheTallest() {
   );
 }
 
+function RoomForTheAverage() {
+  const { t } = useText();
+  const count = t("factCount", { count: 10, total: 10 });
+  return (
+    <li className="patterns__room" aria-hidden="true">
+      <b>
+        <span data-text={t("fact_behind")} />
+      </b>
+      <span className="pattern__measures">
+        <span data-text={t("factYou")} />
+        <span className="pattern__count" data-text={count} />
+        <span className="pattern__average" data-text={t("factAverage")} />
+        <span className="pattern__average pattern__of" data-text={count} />
+      </span>
+      <span className="pattern__advice">
+        <span data-text={t("factWhat_behind")} />
+      </span>
+    </li>
+  );
+}
+
 const blankCards = (t) =>
   Array.from({ length: MOST_SHOWN }, (_, i) => (
     <li key={`blank ${i}`} className="pattern" aria-hidden="true" inert>
@@ -105,34 +126,25 @@ export function Patterns({
 
 export const PatternsOutline = () => <Patterns isWaiting patterns={[]} practiceLink={<BlankPracticeLink />} />;
 
-function Measure({ label, count, total, isPill = false }) {
-  const { t } = useText();
+function Bar({ count, total, isAverage = false }) {
   return (
-    <>
-      <span className={`pattern__whose ${isPill ? "" : "pattern__whose--average"}`}>{label}</span>{" "}
-      <span className="pattern__bar" aria-hidden="true">
-        <span style={{ width: `${(count / Math.max(1, total)) * 100}%` }} />
-      </span>
-      <span className={isPill ? "pattern__count" : "pattern__of"}>{t("factCount", { count, total })}</span>
-    </>
+    <span className={`pattern__bar ${isAverage ? "pattern__average" : ""}`} aria-hidden="true">
+      <span style={{ width: `${(count / Math.max(1, total)) * 100}%` }} />
+    </span>
   );
 }
 
-function Fact({ fact: { name, count, total, usual, isGood = false }, isChosen, onPress }) {
+function Fact({ fact: { name, count, total, usual }, isChosen, onPress }) {
   const { t } = useText();
   return (
-    <button
-      type="button"
-      className={`pattern pattern--fact ${isGood ? "pattern--good" : ""}`}
-      aria-pressed={isChosen}
-      onClick={onPress}
-    >
-      <b>{t(`fact_${name}`)}</b>
+    <button type="button" className="pattern" aria-pressed={isChosen} onClick={onPress}>
+      <b>{t(`fact_${name}`)}</b>{" "}
       <span className="pattern__measures">
-        <Measure label={t("factYou")} count={count} total={total} isPill />
-        {isChosen && <Cross />}
-        <Measure label={t("factAverage")} count={usual} total={total} />
-      </span>
+        <span>{t("factYou")}</span> <Bar count={count} total={total} />
+        <span className="pattern__count">{t("factCount", { count, total })}</span> {isChosen && <Cross />}
+        <span className="pattern__average">{t("factAverage")}</span> <Bar count={usual} total={total} isAverage />
+        <span className="pattern__average pattern__of">{t("factCount", { count: usual, total })}</span>
+      </span>{" "}
       <span className="pattern__advice">{t(`factWhat_${name}`)}</span>
     </button>
   );
@@ -156,6 +168,12 @@ function Cards({ isWaiting, facts, patterns, lost, chosen, onChoose }) {
   );
   const order = [...facts.map(({ name }) => name), ...shown.map(({ pattern }) => pattern)].join();
   const isBlank = isWaiting && facts.length === 0;
+  const press = (name) => onChoose(chosen === name ? null : name);
+  const compare = (fact) => (
+    <li key={fact.name}>
+      <Fact fact={fact} isChosen={chosen === fact.name} onPress={() => press(fact.name)} />
+    </li>
+  );
   const keepPlace = () => (hasSwiped.current = true);
   const showWhole = ({ target }) => {
     if (!target.matches(":focus-visible")) return;
@@ -177,23 +195,10 @@ function Cards({ isWaiting, facts, patterns, lost, chosen, onChoose }) {
         onWheel={keepPlace}
         onFocus={showWhole}
       >
-        {facts.map((fact) => (
-          <li key={fact.name}>
-            <Fact
-              fact={fact}
-              isChosen={chosen === fact.name}
-              onPress={() => onChoose(chosen === fact.name ? null : fact.name)}
-            />
-          </li>
-        ))}
+        {facts.filter(({ isLate }) => !isLate).map(compare)}
         {shown.map(({ pattern, count }) => (
           <li key={pattern}>
-            <button
-              type="button"
-              className="pattern"
-              aria-pressed={chosen === pattern}
-              onClick={() => onChoose(chosen === pattern ? null : pattern)}
-            >
+            <button type="button" className="pattern" aria-pressed={chosen === pattern} onClick={() => press(pattern)}>
               <b>{t(`pattern_${pattern}`)}</b>
               <span className="pattern__count">
                 {tCount(facts.length > 0 ? "patternLosses" : "patternGames", count)}
@@ -207,7 +212,9 @@ function Cards({ isWaiting, facts, patterns, lost, chosen, onChoose }) {
           </li>
         ))}
         {isWaiting && blankCards(t)}
+        {facts.filter(({ isLate }) => isLate).map(compare)}
         <RoomForTheTallest />
+        <RoomForTheAverage />
       </ul>
     </div>
   );

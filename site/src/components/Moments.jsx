@@ -63,8 +63,7 @@ export function Moments({ game, analysis, selected, revealed, onSelect, onTryAga
               <span className="moment__move">
                 <b>{moveName(game, isYours ? moment.ply + 1 : moment.ply)}</b>
                 <small>
-                  {t(moment.mine || isYours ? "you" : "them")}
-                  {isYours && <Sign isGood />}
+                  {t(moment.mine || isYours ? "you" : "them")} {isYours && <Sign isGood label={t("goodMove")} />}
                 </small>
               </span>
               <span className="moment__text">

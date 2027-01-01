@@ -19,7 +19,8 @@ import { findMarks, keyOf, readPractised } from "@/storage/saved.js";
 import { useHasStockfish } from "@/hooks/useDownload.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { rememberGamesQuery, replaceQuery, useLocation } from "@/hooks/useLocation.js";
-import { compareWithLevel, isFact } from "@/library/level.js";
+import { isFact } from "@/library/level.js";
+import { useComparisons } from "@/hooks/useComparisons.js";
 import { useMistakes } from "@/hooks/useMistakes.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { countUse } from "@/usage/usage.js";
@@ -102,7 +103,7 @@ function GameList({ library }) {
   const due = countDue(puzzles, readPractised());
   const isBroken = engineProblem === "engine";
   const isLooking = !isBroken && mayFindMore(replayed, storyOf);
-  const facts = useMemo(() => compareWithLevel(replayed, chosen.fact), [replayed, chosen.fact]);
+  const facts = useComparisons(library, replayed, chosen);
   const canPractise = puzzles.length > 0;
   const areCardsComing = isWaiting && !engineProblem;
   const gamesChosen = `${site} ${speed}`;
