@@ -283,7 +283,11 @@
 
 .ca_tile--shade {
   border-radius: 2px;
-  background: color-mix(in srgb, var(--ca-ink) calc(7% + var(--ca-shade) * 83%), transparent);
+  background: color-mix(
+    in srgb,
+    var(--ca-ink) calc(var(--ca-palest-shade) + var(--ca-shade) * var(--ca-shade-range)),
+    transparent
+  );
 }
 
 .ca_reveal--squares .ca_tile {
@@ -583,6 +587,18 @@
   }
 
   .ca_tile--shade {
-    background: rgba(var(--ca-bar), calc(0.07 + var(--ca-shade) * 0.83));
+    background: rgba(var(--ca-bar), calc(var(--ca-palest-shade) + var(--ca-shade) * var(--ca-shade-range)));
+  }
+
+  @media (forced-colors: active) {
+    .ca_panel.ca_lichess {
+      --ca-bar: 0, 0, 0;
+    }
+  }
+
+  @media (forced-colors: active) and (prefers-color-scheme: dark) {
+    .ca_panel.ca_lichess {
+      --ca-bar: 255, 255, 255;
+    }
   }
 }

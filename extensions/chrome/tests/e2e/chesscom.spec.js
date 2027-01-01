@@ -12,8 +12,9 @@ import {
   updateExtension,
 } from "./fixtures.js";
 import {
-  chartColours,
+  expectClockToStandOut,
   expectNothingMoved,
+  expectToStandOut,
   lowestTextContrast,
   pauseAnimations,
   runningAnimations,
@@ -69,17 +70,26 @@ test("shows insights about the opponent", async ({ page }) => {
   await expect(page).toHaveScreenshot("panel.png");
 });
 
-test("keeps the colours of its charts in Windows' high-contrast mode", async ({ page }) => {
-  await page.goto(CHESSCOM_GAME_URL);
-  const panel = panelWithInsights(page);
-  await expect(panel).toBeVisible();
-  const usual = await chartColours(panel);
-  expect(new Set(usual).size).toBeGreaterThan(5);
+const CHART_PARTS = [
+  ".ca_board i",
+  ".ca_board b",
+  ".ca_square",
+  ".ca_streak",
+  ".ca_bar",
+  ".ca_bar i",
+  ".ca_chesscom__handle-file i",
+];
 
-  await page.emulateMedia({ forcedColors: "active" });
+for (const colorScheme of ["dark", "light"]) {
+  test(`draws its charts in ${colorScheme} colours of Windows' high-contrast mode`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active", colorScheme });
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(panelWithInsights(page)).toBeVisible();
 
-  expect(await chartColours(panel)).toEqual(usual);
-});
+    await expectToStandOut(page, CHART_PARTS);
+    await expectClockToStandOut(page);
+  });
+}
 
 test.describe("themes", () => {
   test("follows Chess.com's light theme", async ({ page }) => {

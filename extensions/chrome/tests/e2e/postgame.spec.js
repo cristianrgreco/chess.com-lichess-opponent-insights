@@ -20,7 +20,7 @@ import {
   openLichessGame,
   reopenLichessGame,
 } from "./games.js";
-import { lowestTextContrast, runningAnimations } from "./measure.js";
+import { expectToStandOut, lowestTextContrast, runningAnimations } from "./measure.js";
 
 const ENGINE_TIMEOUT_MS = 90_000;
 const TOP_OF_CHESSCOMS_AD = 249;
@@ -116,6 +116,8 @@ test.describe("on Lichess", () => {
     await expect(outline).toContainText("Move 12 of 38");
     expect(await heightOf(panel)).toEqual(height);
     await expect(panel).toHaveScreenshot("lichess-reading.png");
+    await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
+    await expectToStandOut(page, [".ca_postgame__progress", ".ca_postgame__progress span"]);
     await serviceWorker.evaluate(() => self.answerAnalysis(null));
     await expect(card(page).getByRole("heading")).toHaveText("What won it for you?");
   });
@@ -431,6 +433,16 @@ test.describe("on Chess.com", () => {
     await expect(card(page).getByRole("link")).toBeVisible();
     expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
     await expect(card(page)).toHaveScreenshot("chesscom-light.png");
+  });
+
+  test("keeps the words on its button in Windows' high-contrast mode", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(loadedPanel(page, "chesscom")).toBeVisible();
+
+    await finishChesscomGame(page, finishedGame("missedMate"));
+
+    await expect(card(page).getByRole("link")).toHaveScreenshot("chesscom-button-high-contrast.png");
   });
 });
 
