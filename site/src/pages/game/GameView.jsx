@@ -7,12 +7,10 @@ import { Compared } from "@/components/Compared.jsx";
 import { Moments } from "@/components/Moments.jsx";
 import { MoveList } from "@/components/MoveList.jsx";
 import { GameFrame } from "@/components/GameFrame.jsx";
-import { PassingButton } from "@/components/PassingButton.jsx";
 import { NextGame, NextGameLink, useNextGame } from "@/components/NextGame.jsx";
 import { PlayedBoard } from "@/components/PlayedBoard.jsx";
 import { StepButtons } from "@/components/StepButtons.jsx";
 import { Feedback } from "@/components/Feedback.jsx";
-import { isFromKeyboard } from "@/double-press.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { createRememberingEngine } from "@/engine/remembering-engine.js";
 import { answerObjection, askForLine, bestLineOf, continueFrom, replyLineOf } from "@/game/lines.js";
@@ -69,7 +67,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const { moments, chances } = analysis;
   const view = isStillThere(chosenView, moments) ? chosenView : openingView(game, analysis, { isFromCard, focus });
   const { ask, forget, isAsking, failure } = useAsking(chosenView);
-  const { boardArea, card: cardArea, showBoard, showBoardOrCard, showBoardAndAnswer, focusBoard } = useShowBoard();
+  const { boardArea, card: cardArea, showBoard, showBoardOrCard, showBoardAndAnswer } = useShowBoard();
   const next = useNextGame(game);
 
   useEffect(() => () => engine.stop(), [engine]);
@@ -158,6 +156,10 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     showNext,
     showWhatIf,
     askAgain: whatIf.askAgain,
+    leaveTry: () => {
+      showBoard();
+      setView(backToGame(view));
+    },
     playOn: () => {
       showBoard();
       whatIf.playOn();
@@ -223,18 +225,11 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const hasAdvice = isAdviceKnown(game, analysis);
   const isAdviceComing = !hasAdvice && analysis.phase === "explaining";
   const slip = hasAdvice ? slipBehindSuccess(game, analysis) : null;
-  const isLineOver = view.mode === "line" && (view.isWalked || view.step === view.line.moves.length);
-  const isHintShown = view.mode === "game" || isLineOver;
 
   const explained = view.selected ?? "story";
   const [asked, setAsked] = useState([]);
   const isTimeToAsk = view.selected !== null || !isAdviceComing;
   if (isTimeToAsk && !asked.includes(explained)) setAsked([...asked, explained]);
-
-  function leaveTry(event) {
-    if (isFromKeyboard(event)) focusBoard();
-    setView(backToGame(view));
-  }
 
   const stepThrough = useEffectEvent((event) => {
     if (event.defaultPrevented) return;
@@ -309,23 +304,16 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
               material={compareMaterial(board.fen, game.side)}
               pointed={isBoardOnText ? pointed?.square : null}
               label={nameBoard(text, game, view, shownPosition)}
-              describedBy={isHintShown ? hint : undefined}
+              describedBy={view.mode === "try" ? undefined : hint}
               onPick={puzzle.pick ?? whatIf.pick}
               canScroll={view.mode !== "try"}
               canDrag={(square) => puzzle.canDrag(square) || whatIf.canDrag(square)}
               prompt={view.mode === "try" && !view.isShown ? describePrompt(text, view) : null}
             />
-            <StepButtons {...walk}>
-              <p id={hint} className="steps__words" style={{ visibility: isHintShown ? "visible" : "hidden" }}>
-                <b>{text.t("whatIfTitle")}</b>
-                <span>{text.t("whatIfHint")}</span>
-              </p>
-              {view.mode === "whatIf" && (
-                <PassingButton className="button button--small" onClick={leaveTry}>
-                  {text.t("whatIfBack")}
-                </PassingButton>
-              )}
-            </StepButtons>
+            <StepButtons {...walk} />
+            <p id={hint} className="steps__hint" style={{ visibility: view.mode === "try" ? "hidden" : "visible" }}>
+              <b>{text.t("whatIfTitle")}</b> <span>{text.t("whatIfHint")}</span>
+            </p>
           </>
         }
         chart={

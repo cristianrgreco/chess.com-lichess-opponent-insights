@@ -30,7 +30,5 @@ export function useShowBoard() {
     if (fitsAboveCard() && isAnswerBelow) scrollTo(boardArea, "start");
   }
 
-  const focusBoard = () => boardArea.current.querySelector(".square[tabindex='0']").focus({ preventScroll: true });
-
-  return { focusBoard, showBoardAndAnswer, boardArea, card, showBoard, showBoardOrCard };
+  return { showBoardAndAnswer, boardArea, card, showBoard, showBoardOrCard };
 }

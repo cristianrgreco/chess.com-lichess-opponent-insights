@@ -41,12 +41,12 @@ export const POINTED_IN_TEXT = `${POINTED}47`;
 
 export const ARROWS = {
   chesscom: {
-    colours: { good: "#9fcf3f", bad: "#f8553f" },
+    colours: { good: "#9fcf3f", bad: "#f8553f", plain: "#33b5ff" },
     opacity: 0.8,
     shape: { start: 0.36, shaft: 0.11, head: 0.26, headLength: 0.36 },
   },
   lichess: {
-    colours: { good: "#15781b", bad: "#882020" },
+    colours: { good: "#15781b", bad: "#882020", plain: "#003088" },
     opacity: 0.6,
     shape: { start: 0, shaft: 0.078, head: 0.3125, headLength: 0.469 },
   },

@@ -61,11 +61,22 @@ function describeWhatIf(text, game, analysis, view) {
   const { t } = text;
   const { move, ply, answer } = triedShown(view);
   const name = nameMove(ply, move.san);
-  if (!answer) return { heading: t("afterMove", { move: name }), sentences: [], buttons: [] };
+  const playOn = { action: "playOn", label: t("whatIfNext"), isMain: true };
+  const link = {
+    action: "leaveTry",
+    label: view.position > 0 ? t("backTo", { move: moveName(game, view.position - 1) }) : t("backToGame"),
+  };
+  if (!answer) return { heading: t("afterMove", { move: name }), sentences: [], buttons: [], link };
   const { status, moment, problem, following } = answer;
   if (status === "checking")
-    return { heading: t("thinking", { move: name }), isWaiting: true, sentences: [], buttons: [] };
-  if (status === "failed") return describeFailure(text, { action: "askAgain", problem });
+    return {
+      heading: t("thinking", { move: name }),
+      isWaiting: true,
+      sentences: [],
+      buttons: [{ ...playOn, isComing: true }],
+      link,
+    };
+  if (status === "failed") return { ...describeFailure(text, { action: "askAgain", problem }), link };
   const isLast = move === view.tried.at(-1);
   const canPlay = isLast && !view.isPlayed && following.length > 0;
   return {
@@ -82,7 +93,8 @@ function describeWhatIf(text, game, analysis, view) {
             }),
           ]
         : explainWhatIf(text, game, analysis, view),
-    buttons: canPlay ? [{ action: "playOn", label: t("whatIfNext"), isMain: true }] : [],
+    buttons: canPlay ? [playOn] : [],
+    link,
   };
 }
 
