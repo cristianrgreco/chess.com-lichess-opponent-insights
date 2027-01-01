@@ -104,6 +104,10 @@ function GameList({ library }) {
   const isLooking = !isBroken && replayed.some(mayHaveMistake);
   const canPractise = puzzles.length > 0;
   const areCardsComing = isWaiting && !engineProblem;
+  const gamesChosen = `${site} ${speed}`;
+  const [offeredFor, setOfferedFor] = useState(null);
+  const isOffered = canPractise && (offeredFor === gamesChosen || !areCardsComing);
+  if (isOffered && offeredFor !== gamesChosen) setOfferedFor(gamesChosen);
   const [hasPlace, setHasPlace] = useState(hasPuzzles(games, storyOf));
   if (!hasPlace && !isBroken && games.some(mayHaveMistake)) setHasPlace(true);
   const practised = mistakes.length > 0 ? pattern : null;
@@ -141,13 +145,7 @@ function GameList({ library }) {
           chosen={chosen.pattern}
           due={due}
           onChoose={choosePattern}
-          practiceLink={
-            canPractise && !areCardsComing ? (
-              <PracticeLink pattern={practised} site={site} speed={speed} isMain />
-            ) : (
-              blankLink
-            )
-          }
+          practiceLink={isOffered ? <PracticeLink pattern={practised} site={site} speed={speed} isMain /> : blankLink}
         />
       )}
       <div className="games__filters">
