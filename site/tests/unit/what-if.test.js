@@ -6,10 +6,12 @@ import { questionAt, quizOf } from "@/game/quiz.js";
 import { chanceShown, describeBoard, positionShown, showLine, showMain, showMoment } from "@/game/view.js";
 import {
   answerWhatIf,
+  askQuestion,
   backToGame,
   branchOf,
   canPick,
   fenShown,
+  findLateQuestion,
   findMove,
   isSolved,
   judgedTry,
@@ -328,6 +330,24 @@ describe("a move where a better one is known", () => {
     const king = answerWith(won.game, askQuiz(reply), moveTo(reply.fen, "Kh1"), { chance });
 
     expect(judgedTry(king).attempt).toMatchObject({ isGood, chance });
+  });
+
+  test("is asked late only about the first move that's tried, and goes back to the slip that it's about", async () => {
+    const found = { ...showMoment({ ply: quiz.ply }), quiz };
+    const view = play(game, at(quiz.ply), "a4", "a7");
+    const findLate = async () => found;
+    const question = await findLateQuestion(view, findLate);
+    expect(question).toEqual(askQuestion(found, view.home));
+
+    const [move] = view.tried;
+    const asked = withAnswers(view, new Map([[move, { ...answeredWith(12), question }]]));
+    expect(asked).toMatchObject({ question, selected: quiz.ply });
+    expect(judgedTry(asked).attempt.isGood).toBe(false);
+
+    const further = play(game, view, "b8", "a7");
+    expect(further.tried).toHaveLength(2);
+    expect(findLateQuestion(further, findLate)).toBeNull();
+    expect(findLateQuestion(asked, findLate)).toBeNull();
   });
 
   test("is judged on its own, and the moves after it aren't", () => {

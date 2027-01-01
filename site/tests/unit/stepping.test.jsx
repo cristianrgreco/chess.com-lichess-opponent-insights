@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { Chess } from "chess.js";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
 import { useSettled } from "@/hooks/useSettled.js";
@@ -111,6 +112,40 @@ describe("a move tried where a slip that isn't a key move was played", () => {
     await waitFor(() => expect(heading()).toBe("a3 works"));
     expect(countUse.mock.calls.flat()).toEqual(expect.arrayContaining(["startOnBoard", "startTry", "solveFirst"]));
     expect(countUse.mock.calls.flat()).not.toContain("tryAnyMove");
+  });
+
+  test("keeps the question when the answer fails, and shows the better move from there", async () => {
+    vi.spyOn(console, "error").mockReturnValue();
+    const { game } = await analyseRecorded(PLAYER);
+    const recorded = recordedEngine(game);
+    const answer = (fen, nodes) => recorded.evaluate(fen, nodes).catch(() => sayItIsLosing(fen));
+    const isSlip = (fen) => [20, 21].some((ply) => fen === game.positions[ply]);
+    let release;
+    const held = new Promise((resolve) => (release = resolve));
+    let hasFailed = false;
+    const tried = new Chess(game.positions[MISSED_A_PAWN]);
+    tried.move("a3");
+    const afterTheTry = tried.fen();
+    await open(PLAYER, {
+      ...withoutBothSlips,
+      evaluate: async (fen, nodes) => {
+        if (isSlip(fen)) await held;
+        if (!hasFailed && fen === afterTheTry) {
+          hasFailed = true;
+          throw new DownloadError("Failed to fetch");
+        }
+        return answer(fen, nodes);
+      },
+    });
+    await stepTo(MISSED_A_PAWN - 1);
+    await press(/^a2\b/);
+    await press(/^a3\b/);
+    await act(async () => release());
+    await waitFor(() => expect(buttons()).toContain("Try again"));
+
+    await press("Try again");
+
+    await waitFor(() => expect(heading()).toBe("a3 works"));
   });
 
   test("leads back to where it was tried, without giving the slip away", async () => {

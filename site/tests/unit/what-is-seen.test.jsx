@@ -31,7 +31,12 @@ async function open(id, { evaluate, changeMoment = (moment) => moment, leaveOut 
   createBrowserEngine.mockReturnValue({ evaluate: vi.fn(evaluate ?? known), stop: vi.fn() });
   const moments = analysis.moments.filter(({ ply }) => !leaveOut.includes(ply)).map(changeMoment);
   vi.useFakeTimers();
-  renderInEnglish(<GameView game={game} analysis={{ ...analysis, moments }} line={null} />);
+  const told = { ...analysis, moments };
+  const { rerender } = renderInEnglish(<GameView game={game} analysis={told} line={null} />);
+  return (changes) => {
+    const later = { ...told, moments: moments.map((moment) => ({ ...moment, ...changes })) };
+    return act(async () => rerender(<GameView game={game} analysis={later} line={null} />));
+  };
 }
 
 test("a slip counts as read only once its reason is there", async () => {
@@ -88,5 +93,23 @@ test("nothing is counted about players at the same level when nothing is said", 
   await open(PLAYER);
   await wait(1000);
 
+  expect(counted()).toEqual([]);
+});
+
+test("nothing counts as seen behind something else that the player has opened", async () => {
+  await open(WON_BY_A_BEST_MOVE);
+  await act(async () => fireEvent.click(screen.getByRole("button", { name: "Show why it works" })));
+  await wait(1000);
+
+  expect(counted()).toEqual([]);
+});
+
+test("how few avoid a mistake isn't seen when it came too late to be said", async () => {
+  const change = await open(PLAYER);
+  await wait(4000);
+  await change({ avoiding: 2 });
+  await wait(1000);
+
+  expect(document.querySelector(".advice")).not.toHaveTextContent(/Only 2 in 10/);
   expect(counted()).toEqual([]);
 });
