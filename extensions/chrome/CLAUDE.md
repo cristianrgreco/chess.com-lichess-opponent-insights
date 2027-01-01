@@ -137,7 +137,7 @@ Text has to fit at its longest, not only with the test data:
 
 - Phrases and labels stay on one line in every column width. Only the sign-in, error and card texts may wrap, and not the card's button.
 - Names of openings and variations can be any length, so they end in an ellipsis, with the full name in `title`.
-- On Lichess, the last of the five numbers, Disconnects, wraps onto a second line that's cut off when it doesn't fit, below about 265 to 290px. So it needs no width in the code, and screen readers always read it. The narrowest column has room for four, and in Russian only just: that's why "Peak" is «Пик» there.
+- On Lichess, the last of the five numbers, Disconnects, wraps onto a second line that's cut off when it doesn't fit, below about 265 to 290px. So it needs no width in the code, and screen readers always read it. Don't give a row like this a fixed height: Chrome's own setting for a minimum font size makes the text larger, and the labels were cut in half. The narrowest column has room for four, and in Russian only just: that's why "Peak" is «Пик» there.
 - `tests/e2e/longest-phrases.spec.js` checks every text in the panels, in both languages and every column width, for opponents that bring out the longest phrases. When adding a phrase, make sure one of its `OPPONENTS` shows the longest form.
 - Choose shorter wording before changing the layout. Where Russian still needs more room, give it some with `RESULTS_TEXT_WIDTHS` (`tiles.js`) on Lichess and `:lang(ru)` in the CSS on Chess.com.
 

@@ -372,10 +372,14 @@
 .ca_lichess .ca_facts {
   flex-wrap: wrap;
   column-gap: clamp(2px, (100% - 180px) / 10, 8px);
-  height: 42px;
   overflow: clip;
   padding-top: 8px;
   border-top: 1px solid var(--ca-line);
+}
+
+.ca_lichess .ca_facts__fact:last-child {
+  justify-content: flex-end;
+  height: 0;
 }
 
 .ca_lichess--slim .ca_facts__fact {
