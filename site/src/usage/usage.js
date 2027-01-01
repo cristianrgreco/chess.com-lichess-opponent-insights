@@ -1,7 +1,7 @@
 import { speedOf } from "@insights/clocks.js";
 import { readHasExtension, readLanguage } from "@/storage/saved.js";
-import { lasting } from "@/storage/browser-storage.js";
-import { APP_NAME, LONGEST_MESSAGE, PAGE, RATING_BAND } from "@/usage/contract.js";
+import { lasting, passing } from "@/storage/browser-storage.js";
+import { APP_NAME, LONGEST_AWAY_MS, LONGEST_MESSAGE, PAGE, RATING_BAND } from "@/usage/contract.js";
 import { readDevice } from "@/usage/device.js";
 import { sendReport } from "@/usage/reports.js";
 import { detectLanguage } from "@/text/index.js";
@@ -12,6 +12,7 @@ const MOST_ERRORS = 3;
 const MOST_POSITIONS = 3;
 const USAGE = "usage";
 const UNCOUNTED = "uncounted";
+const LEFT = "left";
 const BUILD = (import.meta.env.VITE_BUILD ?? "local").slice(0, 7);
 
 const today = () => Math.floor(Date.now() / DAY_MS);
@@ -111,8 +112,33 @@ export function countUse(name) {
 
 const withoutAddresses = (message) => message.replace(/\S*[/@#?=]\S*/g, "…").slice(0, LONGEST_MESSAGE);
 
-export const reportAnalysis = ({ moves, ms = null, storyMs = null, leftMs = null }) =>
-  sendWithDevice({ type: "analysis", moves, ms, storyMs, leftMs });
+export const reportAnalysis = ({ moves, ms = null, storyMs = null, leftMs = null, leftTo = null, cardKind = null }) =>
+  sendWithDevice({ type: "analysis", moves, ms, storyMs, leftMs, leftTo, cardKind });
+
+const toSeconds = (ms) => (ms === null ? null : Math.floor(ms / 1000) * 1000);
+
+export function reportLeaving({ game, moves, storyMs, leftMs, cardKind }) {
+  const isHidden = document.visibilityState === "hidden";
+  reportAnalysis({ moves, storyMs, leftMs, leftTo: isHidden ? "elsewhere" : "page", cardKind });
+  if (isHidden && isCounted()) passing.saveJson(LEFT, { game, leftAt: Date.now(), leftMs, storyMs, cardKind });
+}
+
+export function reportReturnTo(game) {
+  const left = passing.readJson(LEFT, null);
+  if (left?.game !== game) return false;
+  if (left.leftAt === undefined) return true;
+  passing.saveJson(LEFT, { game });
+  const { leftAt, leftMs, storyMs, cardKind } = left;
+  const awayMs = Math.min(LONGEST_AWAY_MS, Math.max(0, Date.now() - leftAt));
+  sendWithDevice({
+    type: "return",
+    awayMs: toSeconds(awayMs),
+    leftMs: toSeconds(leftMs),
+    storyMs: toSeconds(storyMs),
+    cardKind,
+  });
+  return true;
+}
 
 const positionsIn = ({ stack = "" }) =>
   Array.from(String(stack).matchAll(/:(\d+:\d+)\)?$/gm), ([, position]) => position)
