@@ -124,9 +124,8 @@ const countFacts = (panel) =>
     .locator(".ca_facts")
     .evaluate(
       (row) =>
-        Array.from(row.children).filter(
-          (fact) => fact.getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom,
-        ).length,
+        Array.from(row.children).filter((fact) => fact.getBoundingClientRect().top < row.getBoundingClientRect().bottom)
+          .length,
     );
 const setColumnWidthAndSettle = (page, width) =>
   page.locator(".round__side, .analyse__side").evaluate(async (column, pixels) => {

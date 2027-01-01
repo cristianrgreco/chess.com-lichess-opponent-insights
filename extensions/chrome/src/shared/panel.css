@@ -281,7 +281,7 @@
 .ca_panel .ca_facts .ca_facts__blank {
   flex: none;
   width: 34px;
-  height: 18px;
+  height: 1lh;
   border-radius: 4px;
   background: var(--ca-field);
 }
