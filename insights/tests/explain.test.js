@@ -284,6 +284,58 @@ test("calls a rook that's taken back the exchange, and not a rook", () => {
   });
 });
 
+test.each([
+  [
+    "the knight that was taken first",
+    "r4rk1/pp3ppp/4b3/3n4/2B5/2N5/PP3PPP/R4RK1 b - - 0 20",
+    "a6",
+    "c4d5 e6d5 c3d5 a8d8 d5e3 f8e8",
+    "n",
+  ],
+  [
+    "the bishop that was taken first",
+    "r4rk1/pp3ppp/2n5/8/3b4/4BN2/PP3PPP/R4RK1 b - - 0 20",
+    "h6",
+    "f3d4 c6d4 e3d4 a8d8 d4e3 f8e8",
+    "b",
+  ],
+  [
+    "the knight lost after the player's own move began a trade",
+    "r1bq1rk1/pp3ppp/4p3/3n4/2BN4/8/PP3PPP/R2Q1RK1 w - - 0 13",
+    "Bxd5",
+    "e6d5 d4e6 c8e6 d1d2 d8d6 a1d1 a8d8",
+    "n",
+  ],
+  [
+    "the queen that a pawn took as it became another",
+    "r2q2k1/4Pppp/8/8/8/8/5PPP/6K1 b - - 0 30",
+    "h6",
+    "e7d8q a8d8 g1h1 d8d2 h1g1 d2d4",
+    "q",
+  ],
+])("names %s", (_, fen, san, line, piece) => {
+  const kingsOnly = ["g8h8", "g1h1", "h8g8", "h1g1", "g8h8", "g1h1", "h8g8"];
+  const whiteFirst = ["g1h1", "g8h8", "h1g1", "h8g8", "g1h1", "g8h8"];
+  const before = evaluation(0, fen.includes(" b ") ? kingsOnly : whiteFirst);
+
+  expect(explainMove({ fen, san, before, after: evaluation(500, line.split(" ")) }).gain).toEqual([
+    { piece, count: 1 },
+  ]);
+});
+
+test("says that a move attacks a piece only when that piece doesn't just take it", () => {
+  const reasonFor = (answer) =>
+    explainMove({
+      fen: "r5k1/5ppp/1q6/8/8/7P/5PP1/4R1K1 w - - 0 30",
+      san: "Kh1",
+      before: evaluation(150, `e1e6 ${answer} g1h2 h7h6 h2g1 g8h7`.split(" ")),
+      after: evaluation(50, "h7h6 h1g1 g8h7 g1h1 h7g8 h1g1".split(" ")),
+    });
+
+  expect(reasonFor("b6b2")).toMatchObject({ kind: "gainsTime", piece: "q" });
+  expect(reasonFor("b6e6").kind).not.toBe("gainsTime");
+});
+
 test("names the bishop that was won, and not the knight that was traded for the other bishop", () => {
   const reason = explainMove({
     fen: "rn3rk1/ppq2ppp/2p5/3p2b1/3P4/3B1Q2/PPPN1PPP/R3R1K1 b - - 0 12",

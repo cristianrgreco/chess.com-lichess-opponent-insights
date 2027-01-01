@@ -170,7 +170,7 @@ export function describeSwing(text, { before, after }, level) {
 
 export function describeDecision(text, game, analysis, { isRevealed = false } = {}) {
   const { story } = analysis;
-  const special = SPECIAL_DECISIONS[story.headline?.kind] ?? SPECIAL_DECISIONS[story.kind];
+  const special = SPECIAL_DECISIONS[story.kind] ?? SPECIAL_DECISIONS[story.headline?.kind];
   if (special) return special(text, game, analysis);
   if (story.best) return describeBestMove(text, game, analysis, turnOf(analysis));
   if (story.turn === null) return describeNoMoment(text, analysis);
@@ -198,14 +198,11 @@ function describeTurn(text, game, analysis, isRevealed) {
   const { t } = text;
   const { story, level, moments } = analysis;
   const moment = moments.find(({ isTurn }) => isTurn);
-  const isObviousAnswer = isFound(game, moment) && isObvious(game, story.turn + 1);
+  const isTaken = isFound(game, moment) || isAnsweredWell(game, analysis, moment);
+  const isObviousAnswer = isTaken && isObvious(game, story.turn + 1);
   const isChance = game.result === "won" && story.kind !== "comeback" && !isObviousAnswer;
   const number = moveNumber(isChance ? plyOfAnswer(game, story.turn) : story.turn);
-  const heading = !isChance
-    ? howItTurned(game, analysis, moment)
-    : isFound(game, moment) || isAnsweredWell(game, analysis, moment)
-      ? "chanceTaken"
-      : "yourChance";
+  const heading = !isChance ? howItTurned(game, analysis, moment) : isTaken ? "chanceTaken" : "yourChance";
   return {
     heading: t(heading, { number }),
     swing: describeSwing(text, moment, level),

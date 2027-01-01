@@ -243,9 +243,10 @@ function findPieceLeft(context) {
   return { kind: "pieceLeft", ...details };
 }
 
-function isEvenTrade({ reply, lossesLine }) {
-  const takenBack = lossesLine.moves[1];
-  return takenBack?.to === reply.to && PIECE_VALUES[takenBack.captured] >= PIECE_VALUES[reply.captured];
+function isEvenTrade({ played, reply, lossesLine }) {
+  return [played, lossesLine.moves[1]].some(
+    (yours) => yours?.to === reply.to && PIECE_VALUES[yours.captured] >= PIECE_VALUES[reply.captured],
+  );
 }
 
 const losesSomething = ({ reply, net, swing }) => reply && net !== null && net <= -1 && swing !== null && swing >= 1;
@@ -340,7 +341,7 @@ function findMissedSacrifice({ bestLine }) {
 function findMaterialLoss(context) {
   const { played, lossesLine, mover, reply } = context;
   if (!losesSomething(context) || lossesLine.settledAt > LONGEST_TRADE) return null;
-  const { lost, won } = tally(lossesLine, mover, played.captured);
+  const { lost, won } = tally(lossesLine, mover, [played]);
   if (lost.length === 0 || isSlowPawn(lost, lossesLine)) return null;
   const threatened = findThreat(context);
   return threatened && isSameLoss(tally(threatened, mover).lost, lost)
@@ -351,11 +352,10 @@ function findMaterialLoss(context) {
 const isSameLoss = (one, other) => JSON.stringify(one) === JSON.stringify(other);
 const isSlowPawn = (gain, { settledAt }) => settledAt > LONGEST_FOR_PAWNS && gain.every(({ piece }) => piece === "p");
 
-function tally({ moves, settledAt }, colour, alreadyWon) {
+function tally({ moves, settledAt }, colour, before = []) {
   const won = { q: 0, r: 0, b: 0, n: 0, p: 0 };
   const lost = { ...won };
-  if (alreadyWon) won[alreadyWon]++;
-  for (const { color, captured, promotion } of withoutEvenTrades(moves.slice(0, settledAt))) {
+  for (const { color, captured, promotion } of withoutEvenTrades([...before, ...moves.slice(0, settledAt)])) {
     const side = color === colour ? won : lost;
     if (promotion) side[promotion]++;
     if (captured) side[captured]++;
@@ -372,10 +372,9 @@ function tally({ moves, settledAt }, colour, alreadyWon) {
 }
 
 const withoutEvenTrades = (moves) =>
-  moves.reduce((kept, move, index) => {
-    const taken = moves[index - 1];
-    const isTradeOver = taken !== undefined && taken === kept.at(-1) && isOneForOne(taken, move);
-    return isTradeOver ? kept.slice(0, -1) : [...kept, move];
+  moves.reduceRight((kept, move, index) => {
+    const isPaidBack = kept.length > 0 && kept[0] === moves[index + 1] && isOneForOne(move, kept[0]);
+    return isPaidBack ? kept.slice(1) : [move, ...kept];
   }, []);
 
 const isOneForOne = (first, second) =>
@@ -454,8 +453,10 @@ function findGainOfTime({ fen, best, bestLine, mover, foe }) {
   if (!best || best.captured || !bestLine.moves[1]) return null;
   const chess = new Chess(fen);
   chess.move(best.san);
+  const [, answer] = bestLine.moves;
+  const takesIt = (square) => answer.from === square && answer.to === best.to;
   const [target] = piecesOf(chess)
-    .filter(({ color, type }) => color === foe && BIG_PIECES.includes(type))
+    .filter(({ color, type, square }) => color === foe && BIG_PIECES.includes(type) && !takesIt(square))
     .filter(({ square }) => chess.attackers(square, mover).includes(best.to))
     .filter(({ type, square }) => PIECE_VALUES[type] > PIECE_VALUES[best.piece] || !chess.isAttacked(square, foe))
     .toSorted((a, b) => PIECE_VALUES[b.type] - PIECE_VALUES[a.type]);

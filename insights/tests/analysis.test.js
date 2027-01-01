@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 import { analyseGame, explainTry, NODES } from "../src/analysis.js";
 import { toUci } from "../src/board.js";
+import { winningChance } from "../src/chances.js";
 import { createGame } from "../src/game.js";
 import { countPositions } from "../src/progress.js";
 import { readAnswers } from "./support/games.js";
@@ -294,6 +295,27 @@ describe("a move tried on the board", () => {
 
     expect(reason.kind).not.toEqual("pieceMovedIntoDanger");
   });
+});
+
+test("compares the best move with every other one, also those that were only looked at quickly", async () => {
+  const game = recordedGame("chesscom-028");
+  const { analysis } = await analyseRecorded(game.id);
+  const ply = analysis.story.best.ply + 1;
+  const others = new Chess(game.positions[ply])
+    .moves({ verbose: true })
+    .filter((move) => toUci(move) !== game.moves[ply].uci);
+  const isOther = (fen) => others.some(({ after }) => after === fen);
+  const recorded = recordedEngine(game);
+  const quick = await Promise.all(others.map(({ after }) => recorded.evaluate(after, NODES.read)));
+  const sixth = quick.map((answer) => 100 - winningChance(answer)).toSorted((a, b) => b - a)[5];
+  const worseOnceLookedAt = async (fen, nodes) => {
+    const answer = await recorded.evaluate(fen, isOther(fen) ? NODES.read : nodes);
+    return isOther(fen) && nodes === NODES.reason ? { ...answer, cp: answer.cp + 220 } : answer;
+  };
+
+  const { story } = await analyseGame(game, { evaluate: worseOnceLookedAt });
+
+  expect(story.best.other).toBeCloseTo(sixth, 5);
 });
 
 test("explains every key move without waiting to hear what other players would do there", async () => {
