@@ -23,12 +23,17 @@ const toPgn = ({ moves }) =>
 export async function showChesscomGames(
   page,
   ids,
-  { endedAt = (i) => 1_797_000_000 - i * 3600, nameOf = (i) => `Opponent${i}`, idOf = (i) => i + 1 } = {},
+  {
+    isDrawn = false,
+    endedAt = (i) => 1_797_000_000 - i * 3600,
+    nameOf = (i) => `Opponent${i}`,
+    idOf = (i) => i + 1,
+  } = {},
 ) {
   const games = ids.map((id, i) => {
     const game = gameCalled(id);
-    const yours = game.result === "won" ? "win" : ENDINGS[game.ending];
-    const theirs = game.result === "won" ? ENDINGS[game.ending] : "win";
+    const [winner, loser] = isDrawn ? ["agreed", "agreed"] : ["win", ENDINGS[game.ending]];
+    const [yours, theirs] = game.result === "won" ? [winner, loser] : [loser, winner];
     const player = (username, rating, result) => ({ username, rating, result });
     const you = player("Somebody", 1052, yours);
     const them = player(nameOf(i), 1064 + i, theirs);

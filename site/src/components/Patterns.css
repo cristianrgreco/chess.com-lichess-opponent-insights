@@ -234,6 +234,10 @@
   background: var(--text);
 }
 
+.pattern[aria-pressed="true"] .blank {
+  background: var(--line);
+}
+
 .pattern__advice {
   grid-column: 1 / -1;
   color: var(--text);
@@ -274,10 +278,12 @@
 
   .pattern__measures > .pattern__average {
     grid-row: 3;
+    margin-top: 6px;
   }
 
   .pattern__measures > .pattern__average.pattern__bar {
     grid-row: 4;
+    margin-top: 0;
   }
 }
 

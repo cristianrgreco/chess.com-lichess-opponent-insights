@@ -29,6 +29,7 @@ const FOUR_KINDS = [
   "chesscom-011",
 ];
 const HAS_REPLAYED = "four kinds of mistakes, replayed before";
+const ONLY_DRAWS = "only draws, worse after the opening";
 const PLAYERS = {
   "only wins": ["chesscom-001", "chesscom-002", "chesscom-004"],
   "two lost games": ["chesscom-031", "chesscom-047"],
@@ -56,6 +57,7 @@ const PLAYERS = {
   "behind on the clock": BEHIND_ON_THE_CLOCK,
   "worse after the opening": WORSE_AFTER_THE_OPENING,
   [HAS_REPLAYED]: FOUR_KINDS,
+  [ONLY_DRAWS]: WORSE_AFTER_THE_OPENING,
 };
 const WIDTHS = [320, 360, 390, 600, 768, 960, 1024, 1150, 1280, 1520];
 const LOOKS = {
@@ -148,7 +150,9 @@ async function watch(address, { player, look, width }) {
   await page.addInitScript(logFirstRow, { font, textSize });
   if (player === HAS_REPLAYED) await page.addInitScript(rememberReplays);
   await rememberPlayer(page);
-  await showChesscomGames(page, PLAYERS[player]);
+  await showChesscomGames(page, PLAYERS[player], {
+    isDrawn: player === ONLY_DRAWS,
+  });
   const readTops = async () => {
     await everythingRead(page);
     await page.waitForTimeout(SETTLES_AFTER_MS);

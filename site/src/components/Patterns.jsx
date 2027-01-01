@@ -108,13 +108,12 @@ export function Patterns({
   const { t, tCount } = useText();
   const facts = keepPicked(allFacts, chosen);
   const hasFacts = facts.length > 0;
-  const isAboutPlay = startsWithFacts || (hasFacts && !isWaiting && patterns.length === 0);
   return (
     <section className={`patterns ${isEmpty ? "patterns--empty" : ""} ${isStopped ? "patterns--stopped" : ""}`}>
       <div className={`patterns__heading ${due > 0 ? "patterns__heading--due" : ""}`}>
         <h2>
-          <span>{t(isAboutPlay ? "yourPlay" : "patterns")}</span> {isWaiting && !isAboutPlay && <BlankCount />}
-          {!isWaiting && !isAboutPlay && lost > 0 && <small>{tCount("patternsFrom", lost)}</small>}
+          <span>{t(startsWithFacts ? "yourPlay" : "patterns")}</span> {isWaiting && !startsWithFacts && <BlankCount />}
+          {!isWaiting && !startsWithFacts && lost > 0 && <small>{tCount("patternsFrom", lost)}</small>}
         </h2>
         {due > 0 && <span className="patterns__due">{tCount("practiceDue", due)}</span>}
         {practiceLink}
@@ -123,7 +122,7 @@ export function Patterns({
         <Cards
           isWaiting={isWaiting}
           facts={facts}
-          isAboutPlay={isAboutPlay}
+          startsWithFacts={startsWithFacts}
           patterns={patterns}
           lost={lost}
           chosen={chosen}
@@ -178,7 +177,7 @@ function showPressed(row) {
 
 const saysSameAs = ({ name }, pattern) => name === "onTime" && pattern === "clock";
 
-function Cards({ isWaiting, facts, isAboutPlay, patterns, lost, chosen, onChoose }) {
+function Cards({ isWaiting, facts, startsWithFacts, patterns, lost, chosen, onChoose }) {
   const { t, tCount } = useText();
   const seen = useSeen("seePatterns");
   const row = useRef(null);
@@ -220,7 +219,9 @@ function Cards({ isWaiting, facts, isAboutPlay, patterns, lost, chosen, onChoose
           <li key={pattern}>
             <button type="button" className="pattern" aria-pressed={chosen === pattern} onClick={() => press(pattern)}>
               <b>{t(`pattern_${pattern}`)}</b>
-              <span className="pattern__count">{tCount(isAboutPlay ? "patternLosses" : "patternGames", count)}</span>
+              <span className="pattern__count">
+                {tCount(startsWithFacts ? "patternLosses" : "patternGames", count)}
+              </span>
               {chosen === pattern && <Cross />}
               <span className="pattern__bar" aria-hidden="true">
                 <span style={{ width: `${(count / lost) * 100}%` }} />

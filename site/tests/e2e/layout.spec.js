@@ -414,9 +414,9 @@ const rememberReplays = (page) =>
     localStorage.setItem("practised", JSON.stringify(replays));
   });
 
-async function keepsEveryGameInPlace(page, { ids, width, hasReplayed = false, style = {} }) {
+async function keepsEveryGameInPlace(page, { ids, width, isDrawn = false, hasReplayed = false, style = {} }) {
   await page.setViewportSize({ width, height: 800 });
-  await showChesscomGames(page, ids);
+  await showChesscomGames(page, ids, { isDrawn });
   await rememberPlayer(page);
   if (hasReplayed) await rememberReplays(page);
   await page.addInitScript((look) => {
@@ -435,7 +435,7 @@ async function keepsEveryGameInPlace(page, { ids, width, hasReplayed = false, st
 
   start();
   await everythingRead(page);
-  await expect(page.locator(".pattern__count").first()).toBeVisible();
+  if (!isDrawn) await expect(page.locator(".pattern__count").first()).toBeVisible();
 
   const tops = await page.evaluate(() => [...window.tops]);
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
@@ -452,6 +452,7 @@ for (const [player, visit] of [
   ["someone behind on the clock", { ids: BEHIND_ON_THE_CLOCK, width: 1280 }],
   ["someone worse after the opening", { ids: WORSE_AFTER_THE_OPENING, width: 360 }],
   ["someone worse after the opening", { ids: WORSE_AFTER_THE_OPENING, width: 1280 }],
+  ["draws only, worse after the opening", { ids: WORSE_AFTER_THE_OPENING, width: 375, isDrawn: true }],
 ]) {
   test(`keeps every game in its place while they're read, with ${player} at ${visit.width}px`, async ({ page }) => {
     await keepsEveryGameInPlace(page, visit);

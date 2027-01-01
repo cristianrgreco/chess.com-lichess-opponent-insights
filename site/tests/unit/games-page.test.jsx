@@ -387,9 +387,9 @@ describe("compared with the player's level", () => {
         ...analysis,
         chances: analysis.chances.map((chance, i) => (i === 20 ? 30 : Math.min(chance, 80))),
       };
-      const libraryWith = (read, { listed, ...changes }) => ({
+      const libraryWith = (read, { listed, drawn, ...changes }) => ({
         ...LIBRARY,
-        games: even.slice(0, listed),
+        games: even.slice(0, listed).map((game) => ({ ...game, ...drawn })),
         players,
         storyOf: ({ id }) => (Number(id) < read ? worse : undefined),
         ...changes,
@@ -444,6 +444,19 @@ describe("compared with the player's level", () => {
       read(45, { listed: 45 });
 
       expect(names()).toEqual([mistake, "Worse after the opening"]);
+    });
+
+    test("waits for the next visit when there's no row that it could join", async () => {
+      const drawn = { result: "drew", ending: "agreement" };
+      const read = await openRead(0, { drawn });
+
+      read(30, { drawn });
+      expect(opening()).toBeNull();
+
+      cleanup();
+      await openRead(30, { drawn });
+      expect(names()).toEqual(["Worse after the opening"]);
+      expect(screen.getByRole("heading", { name: "Your play" })).toBeVisible();
     });
 
     test("says nothing about part of the games when Stockfish fails", async () => {

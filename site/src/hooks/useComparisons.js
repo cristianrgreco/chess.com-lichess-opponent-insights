@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { compareWithLevel } from "@/library/level.js";
 import { isReadable } from "@/library/lists.js";
 
-export function useComparisons({ storyOf }, games, { site, speed, fact }, { isWaiting }) {
+export function useComparisons({ storyOf }, games, { site, speed, fact }, { isWaiting, hasMistakes }) {
   const gamesChosen = `${site} ${speed}`;
   const [known, setKnown] = useState({});
   const { lastRead = null, atFirst = null } = known[gamesChosen] ?? {};
@@ -14,11 +14,13 @@ export function useComparisons({ storyOf }, games, { site, speed, fact }, { isWa
     setKnown({ ...known, [gamesChosen]: { lastRead: read, atFirst: settled } });
   }
   const inFront = settled.map(({ name }) => name);
+  const hasRow = isWaiting || hasMistakes || inFront.length > 0;
+  const shown = hasRow ? found : [];
 
   const placeOf = ({ name }) => (inFront.includes(name) ? inFront.indexOf(name) : inFront.length);
   return {
     startsWithFacts: inFront.length > 0,
-    facts: found
+    facts: shown
       .map((fact) => ({ ...fact, isLate: !inFront.includes(fact.name) }))
       .toSorted((a, b) => placeOf(a) - placeOf(b)),
   };
