@@ -43,9 +43,9 @@ async function findKept(site, address) {
   return kept?.address === address ? kept : null;
 }
 
-export async function knowsBoardColours(site) {
+export async function findKnownColours(site) {
   const address = findPicture(BOARDS[site]);
-  return address === null || (await findKept(site, address)) !== null;
+  return address === null ? { colours: null } : findKept(site, address);
 }
 
 async function readOnce(site, address) {

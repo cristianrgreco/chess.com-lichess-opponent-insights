@@ -165,26 +165,54 @@ describe("on Lichess", () => {
       expect(askBackground).not.toHaveBeenCalled();
     });
 
-    test("starts on its tab without waiting for the picture of a board that it doesn't know", async () => {
-      const BOARD = "https://assets.example/new-board.png";
+    describe("with a board that it doesn't know", () => {
+      const usualGetComputedStyle = getComputedStyle;
       const decode = vi.fn(() => new Promise(() => {}));
-      vi.stubGlobal(
-        "Image",
-        class {
-          decode = decode;
+
+      beforeEach(() => {
+        decode.mockClear();
+        vi.stubGlobal(
+          "Image",
+          class {
+            decode = decode;
+          },
+        );
+        vi.stubGlobal("getComputedStyle", (element, layer) =>
+          layer === "::before"
+            ? { backgroundImage: 'url("https://assets.example/new-board.png")' }
+            : usualGetComputedStyle(element, layer),
+        );
+      });
+
+      afterEach(() => vi.stubGlobal("getComputedStyle", usualGetComputedStyle));
+
+      const withBoard = (html) => html.replace("</main>", "<cg-board></cg-board></main>");
+
+      test.each([["34"], ["5"]])(
+        "starts on its tab after %s moves, and doesn't wait for its picture",
+        async (moves) => {
+          await open((html) => withBoard(reopen(moves)(html)));
+
+          expect(openTab()).toEqual("Review");
+          expect(title()).toEqual("Reading your game");
+          await vi.waitFor(() => expect(askedForTheGame()).toHaveLength(1));
         },
       );
-      const original = getComputedStyle;
-      vi.stubGlobal("getComputedStyle", (element, layer) =>
-        layer === "::before" ? { backgroundImage: `url("${BOARD}")` } : original(element, layer),
-      );
-      await open((html) => reopen(34)(html).replace("</main>", "<cg-board></cg-board></main>"));
 
-      expect(openTab()).toEqual("Review");
-      expect(title()).toEqual("Reading your game");
-      expect(decode).not.toHaveBeenCalled();
-      await vi.waitFor(() => expect(askedForTheGame()).toHaveLength(1));
-      vi.stubGlobal("getComputedStyle", original);
+      test("reads its picture for the next time, even if Lichess refuses the game", async () => {
+        fetch.mockResolvedValue(new Response(null, { status: TOO_MANY_REQUESTS }));
+        await open((html) => withBoard(reopen(34)(html)));
+
+        await vi.waitFor(() => expect(decode).toHaveBeenCalled());
+      });
+
+      test("shows nothing on the analysis page until there is a card", async () => {
+        fetch.mockReturnValue(new Promise(() => {}));
+        await open((html) => withBoard(finish(html)));
+
+        await vi.waitFor(() => expect(askedForTheGame()).toHaveLength(1));
+        expect(document.querySelector(".ca_postgame")).not.toBeInTheDocument();
+      });
     });
 
     test("starts with the card on the analysis page too", async () => {

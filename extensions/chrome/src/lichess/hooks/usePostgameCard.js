@@ -7,10 +7,9 @@ import {
   isLichessGameOver,
 } from "@/lichess/finished-game.js";
 import { createLinkCard } from "@/postgame/create-link-card.js";
-import { canRequestCards, findShownCard, requestCard } from "@/postgame/request-card.js";
+import { canRequestCards, findShownCard, OPENING, requestCard } from "@/postgame/request-card.js";
 
 const READING = { isReading: true };
-const OPENING = { isReading: true, isOpening: true };
 
 const isTooShort = ({ export: { moves = "" } }) => moves.split(" ").length < SHORTEST_GAME;
 
@@ -30,11 +29,16 @@ async function findCard({ location, opponentColour }, { signal, onReading }) {
   }
 }
 
-export const findCardShownBefore = ({ opponentColour }) =>
+const findKeptCard = ({ opponentColour }) =>
   findShownCard({ site: "lichess", id: getLichessGameId(document.location), side: otherSide(opponentColour) });
 
+export async function findCardShownBefore(gameInfo) {
+  const card = await findKeptCard(gameInfo);
+  return card?.isReading ? null : card;
+}
+
 export const findFirstCard = async (gameInfo) =>
-  (await findCardShownBefore(gameInfo)) ?? (hasFinishedWithEnoughMoves(document) ? OPENING : null);
+  (await findKeptCard(gameInfo)) ?? (hasFinishedWithEnoughMoves(document) ? OPENING : null);
 
 export default function usePostgameCard({ opponentColour, isSignedOut, firstCard, hasFinished = firstCard !== null }) {
   const [isOver, setIsOver] = useState(hasFinished);

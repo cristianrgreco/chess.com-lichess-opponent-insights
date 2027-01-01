@@ -1,4 +1,4 @@
-import { knowsBoardColours, readBoardColours } from "@/postgame/read-board-colours.js";
+import { findKnownColours, readBoardColours } from "@/postgame/read-board-colours.js";
 import { createStorageArea } from "../chrome-storage.js";
 
 const PICTURES = {
@@ -47,15 +47,15 @@ beforeEach(() => {
 
 test("knows the colours of a board whose picture it has read, and of one without a picture", async () => {
   showBoard(BLUE);
-  expect(await knowsBoardColours("chesscom")).toBe(false);
-  await readBoardColours("chesscom");
-  expect(await knowsBoardColours("chesscom")).toBe(true);
+  expect(await findKnownColours("chesscom")).toBeNull();
+  const colours = await readBoardColours("chesscom");
+  expect(await findKnownColours("chesscom")).toMatchObject({ colours });
 
   showBoard(BROWN);
-  expect(await knowsBoardColours("chesscom")).toBe(false);
+  expect(await findKnownColours("chesscom")).toBeNull();
 
   document.body.innerHTML = "";
-  expect(await knowsBoardColours("chesscom")).toBe(true);
+  expect(await findKnownColours("chesscom")).toEqual({ colours: null });
 });
 
 test("knows the board of each site, for players who use both", async () => {
@@ -64,11 +64,11 @@ test("knows the board of each site, for players who use both", async () => {
   document.body.innerHTML = "<cg-board></cg-board>";
   vi.stubGlobal("getComputedStyle", () => ({ backgroundImage: `url("${BROWN}")` }));
   await readBoardColours("lichess");
-  expect(await knowsBoardColours("lichess")).toBe(true);
+  expect(await findKnownColours("lichess")).not.toBeNull();
   vi.stubGlobal("getComputedStyle", usualGetComputedStyle);
 
   showBoard(BLUE);
-  expect(await knowsBoardColours("chesscom")).toBe(true);
+  expect(await findKnownColours("chesscom")).not.toBeNull();
 });
 
 test("loads the board's picture once, and again when the player chooses another board", async () => {
