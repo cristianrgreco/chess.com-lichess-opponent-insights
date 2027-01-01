@@ -103,7 +103,7 @@ function GameList({ library }) {
   const due = countDue(puzzles, readPractised());
   const isBroken = engineProblem === "engine";
   const isLooking = !isBroken && mayFindMore(replayed, storyOf);
-  const facts = useComparisons(library, replayed, chosen);
+  const { facts, startsWithFacts } = useComparisons(library, replayed, chosen);
   const canPractise = puzzles.length > 0;
   const areCardsComing = isWaiting && !engineProblem;
   const gamesChosen = `${site} ${speed}`;
@@ -147,6 +147,7 @@ function GameList({ library }) {
           lost={from}
           chosen={chosen.pattern ?? chosen.fact}
           facts={facts}
+          startsWithFacts={startsWithFacts}
           due={due}
           onChoose={choosePattern}
           practiceLink={isOffered ? <PracticeLink pattern={practised} site={site} speed={speed} isMain /> : blankLink}

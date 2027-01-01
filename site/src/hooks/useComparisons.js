@@ -2,19 +2,23 @@ import { useMemo, useState } from "react";
 import { compareWithLevel } from "@/library/level.js";
 import { isReadable } from "@/library/lists.js";
 
-const ENOUGH_READ = 25;
-
-export function useComparisons({ storyOf, engineProblem }, games, { site, speed, fact }) {
-  const readable = games.filter(isReadable);
-  const hasReadEnough = readable.filter(storyOf).length >= Math.min(readable.length, ENOUGH_READ);
+export function useComparisons({ storyOf }, games, { site, speed, fact }) {
   const gamesChosen = `${site} ${speed}`;
-  const [readFor, setReadFor] = useState(null);
-  if (hasReadEnough && readFor !== gamesChosen) setReadFor(gamesChosen);
-  const isRead = hasReadEnough || readFor === gamesChosen || Boolean(engineProblem);
-  const [isLate] = useState(!isRead);
+  const [known, setKnown] = useState({});
+  const { lastRead = null, atFirst = null } = known[gamesChosen] ?? {};
+  const isAllRead = games.length > 0 && games.filter(isReadable).every(storyOf);
+  const read = isAllRead ? games : lastRead;
+  const found = useMemo(() => compareWithLevel(games, { storyOf, read, chosen: fact }), [games, storyOf, read, fact]);
+  const inFront = atFirst ?? found.map(({ name }) => name);
+  if (read !== lastRead || !atFirst) {
+    setKnown({ ...known, [gamesChosen]: { lastRead: read, atFirst: inFront } });
+  }
 
-  return useMemo(
-    () => compareWithLevel(games, { storyOf, isRead, isLate, chosen: fact }),
-    [games, storyOf, isRead, isLate, fact],
-  );
+  const placeOf = ({ name }) => (inFront.includes(name) ? inFront.indexOf(name) : inFront.length);
+  return {
+    startsWithFacts: inFront.length > 0,
+    facts: found
+      .map((fact) => ({ ...fact, isLate: !inFront.includes(fact.name) }))
+      .toSorted((a, b) => placeOf(a) - placeOf(b)),
+  };
 }

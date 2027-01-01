@@ -450,7 +450,7 @@ for (const [player, visit] of [
   ["a mistake to look at again", { ids: FOUR_KINDS, width: 390, hasReplayed: true }],
   ["someone behind on the clock", { ids: BEHIND_ON_THE_CLOCK, width: 390 }],
   ["someone behind on the clock", { ids: BEHIND_ON_THE_CLOCK, width: 1280 }],
-  ["someone worse after the opening", { ids: WORSE_AFTER_THE_OPENING, width: 390 }],
+  ["someone worse after the opening", { ids: WORSE_AFTER_THE_OPENING, width: 360 }],
   ["someone worse after the opening", { ids: WORSE_AFTER_THE_OPENING, width: 1280 }],
 ]) {
   test(`keeps every game in its place while they're read, with ${player} at ${visit.width}px`, async ({ page }) => {
@@ -491,6 +491,29 @@ test.describe("in Russian", () => {
 
   test("keeps every game in its place while they're read, with large text on a small phone", async ({ page }) => {
     await keepsEveryGameInPlace(page, { ids: FOUR_KINDS, width: 320, style: { fontSize: "125%" } });
+  });
+
+  test("keeps the bars and the numbers in the card with text at 200% on a small phone", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await rememberPlayer(page);
+    await showChesscomGames(page, BEHIND_ON_THE_CLOCK);
+    await page.goto("/games");
+    await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+    const fact = page.locator("button.pattern").first();
+    await fact.click();
+
+    const { edge, parts } = await fact.evaluate((card) => ({
+      edge: card.getBoundingClientRect().right,
+      parts: Array.from(card.querySelectorAll(".pattern__measures > *"), (part) => {
+        const { right, width } = part.getBoundingClientRect();
+        return { isBar: part.matches(".pattern__bar"), right, width };
+      }),
+    }));
+
+    for (const { right } of parts) expect(right).toBeLessThan(edge);
+    const bars = parts.filter(({ isBar }) => isBar);
+    expect(bars).toHaveLength(2);
+    for (const { width } of bars) expect(width).toBeGreaterThan(150);
   });
 });
 

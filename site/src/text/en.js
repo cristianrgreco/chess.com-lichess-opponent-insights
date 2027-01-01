@@ -607,7 +607,7 @@ export default {
     fact_letGo: "Wins let go",
     factWhat_letGo: "You were winning, and didn’t win.",
     fact_rushed: "Rushed mistakes",
-    factWhat_rushed: "Your worst took 3 seconds or less.",
+    factWhat_rushed: "Each game’s worst took 3 seconds or less.",
     goodMove: "Good move",
     factYou: "You",
     factAverage: "Average",

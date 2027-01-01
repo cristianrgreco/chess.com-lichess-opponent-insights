@@ -364,41 +364,87 @@ describe("compared with the player's level", () => {
 
   describe("with what Stockfish found", () => {
     const names = () => [...document.querySelectorAll("button.pattern > b")].map(({ textContent }) => textContent);
-    const openRead = async (read) => {
-      const { games, analysis, players } = await behind(30);
+    const openRead = async (read, { listed = 30, address = "/games", ...first } = {}) => {
+      const { games, analysis, players } = await behind(45);
       const even = games.map((game) => ({ ...game, moves: game.moves.map((move) => ({ ...move, clock: 60 })) }));
       const worse = {
         ...analysis,
         chances: analysis.chances.map((chance, i) => (i === 20 ? 30 : Math.min(chance, 80))),
       };
-      const libraryWith = (count) => ({
+      const libraryWith = (read, { listed, ...changes }) => ({
         ...LIBRARY,
-        games: even,
+        games: even.slice(0, listed),
         players,
-        storyOf: ({ id }) => (Number(id) < count ? worse : undefined),
+        storyOf: ({ id }) => (Number(id) < read ? worse : undefined),
+        ...changes,
       });
-      const { rerender } = show(libraryWith(read));
-      return (count) => {
-        useLibrary.mockReturnValue(libraryWith(count));
+      window.history.replaceState(null, "", address);
+      const { rerender } = show(libraryWith(read, { listed, ...first }));
+      return (read, { listed = 30, ...changes } = {}) => {
+        useLibrary.mockReturnValue(libraryWith(read, { listed, ...changes }));
         rerender(<GamesPage />);
       };
     };
+    const opening = () => screen.queryByRole("button", { name: /^Worse after the opening/ });
 
     test("starts with it when the games had been read before", async () => {
       await openRead(30);
 
       expect(names()).toEqual(["Worse after the opening", expect.any(String)]);
+      expect(screen.getByRole("heading", { name: "Your play" })).toBeVisible();
     });
 
-    test("waits for 25 games, and then puts it after the mistakes that the player may be reaching for", async () => {
+    test("waits for every game, because lost ones are read first, and then moves nothing", async () => {
       const read = await openRead(0);
 
-      read(24);
+      read(29);
       expect(names()).toHaveLength(1);
       const [mistake] = names();
 
-      read(25);
+      read(30);
       expect(names()).toEqual([mistake, "Worse after the opening"]);
+      expect(screen.getByRole("heading", { name: "Your mistakes in 30 losses" })).toBeVisible();
+      expect(screen.getByRole("button", { name: /30 games/ })).toBeVisible();
+    });
+
+    test("keeps what it counted, in its place, while older games are read", async () => {
+      const read = await openRead(30);
+      const before = names();
+
+      read(40, { listed: 45 });
+      expect(names()).toEqual(before);
+      expect(opening()).toHaveTextContent("You 30 of 30 Average 15 of 30");
+
+      read(45, { listed: 45 });
+      expect(names()).toEqual(before);
+      expect(opening()).toHaveTextContent("You 45 of 45");
+    });
+
+    test("puts what only older games show after the mistakes", async () => {
+      const read = await openRead(9, { listed: 9 });
+      const [mistake] = names();
+      expect(opening()).toBeNull();
+
+      read(45, { listed: 45 });
+
+      expect(names()).toEqual([mistake, "Worse after the opening"]);
+    });
+
+    test("says nothing about part of the games when Stockfish fails", async () => {
+      await openRead(20, { engineProblem: "download" });
+
+      expect(opening()).toBeNull();
+    });
+
+    test("has grey numbers when a link chose it before the games were read", async () => {
+      const read = await openRead(10, { address: "/games?pattern=opening" });
+      expect(opening()).not.toHaveTextContent(/\d of/);
+      expect(opening().querySelectorAll(".blank")).toHaveLength(2);
+
+      read(30);
+
+      expect(opening()).toHaveTextContent("You 30 of 30");
+      expect(opening().querySelector(".blank")).toBeNull();
     });
 
     test("lists the games that it counted", async () => {

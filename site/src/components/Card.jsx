@@ -47,7 +47,7 @@ export function Card({
       <div className="card__text" aria-live="polite">
         <div className="card__heading">
           <h2 ref={title} tabIndex={-1}>
-            {verdict && <Sign isGood={verdict !== "bad"} label={verdict === "found" ? t("goodMove") : null} />}
+            {verdict && <Sign isGood={verdict !== "bad"} label={verdict === "found" ? t("goodMove") : null} />}{" "}
             <MoveText>{heading}</MoveText>
           </h2>
           {swing && (

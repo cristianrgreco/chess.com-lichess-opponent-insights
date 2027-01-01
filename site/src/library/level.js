@@ -32,7 +32,7 @@ const USUALLY_LOST_ON_TIME = {
 
 const LET_GO = {
   chesscom: [-0.99, -0.21, -0.04],
-  lichess: [-0.68, -0.2, -0.22],
+  lichess: [-0.85, -0.2, -0.22],
 };
 const RUSHED = {
   chesscom: [-0.65, 0.06, -1.04],
@@ -108,6 +108,7 @@ const FACTS = {
   },
 };
 
+export const FACT_NAMES = Object.keys(FACTS);
 const isAbout = (name, game, analysis) =>
   (!FACTS[name].needsAnalysis || Boolean(analysis)) && FACTS[name].isAbout(game, analysis);
 
@@ -122,24 +123,26 @@ function chanceOfAtLeast(count, shares) {
   return chances.slice(count).reduce((sum, chance) => sum + chance, 0);
 }
 
+function compare(name, games, storyOf) {
+  const about = games.filter((game) => isAbout(name, game, storyOf(game)));
+  const shares = about.map(FACTS[name].usual);
+  const count = about.filter((game) => isOneOf(name, game, storyOf(game))).length;
+  return {
+    name,
+    count,
+    total: about.length,
+    usual: Math.min(about.length, Math.max(1, Math.round(shares.reduce((sum, share) => sum + share, 0)))),
+    luck: chanceOfAtLeast(count, shares),
+  };
+}
+
 const isTelling = ({ count, total, usual, luck }) => total >= FEWEST && count > usual && luck < RARE;
 
-export function compareWithLevel(games, { storyOf = () => null, isRead = false, isLate = false, chosen = null } = {}) {
-  return Object.keys(FACTS)
-    .filter((name) => isRead || name === chosen || !FACTS[name].needsAnalysis)
-    .map((name) => {
-      const about = games.filter((game) => isAbout(name, game, storyOf(game)));
-      const shares = about.map(FACTS[name].usual);
-      const count = about.filter((game) => isOneOf(name, game, storyOf(game))).length;
-      return {
-        name,
-        isLate: isLate && Boolean(FACTS[name].needsAnalysis),
-        count,
-        total: about.length,
-        usual: Math.min(about.length, Math.max(1, Math.round(shares.reduce((sum, share) => sum + share, 0)))),
-        luck: chanceOfAtLeast(count, shares),
-      };
-    })
+export function compareWithLevel(games, { storyOf = () => null, read = null, chosen = null } = {}) {
+  return FACT_NAMES.map((name) => {
+    const counted = FACTS[name].needsAnalysis ? read : games;
+    return counted ? compare(name, counted, storyOf) : { name, isCounting: true, luck: 1 };
+  })
     .filter((fact) => fact.name === chosen || isTelling(fact))
-    .toSorted((a, b) => a.isLate - b.isLate || a.luck - b.luck);
+    .toSorted((a, b) => a.luck - b.luck);
 }

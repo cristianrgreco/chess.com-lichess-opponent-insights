@@ -77,7 +77,7 @@ test("keeps the one that's chosen, even when it's no longer out of the ordinary"
 
 describe("what needs the analysis", () => {
   const storyOf = ({ chances }) => chances && { chances };
-  const compare = (games, options) => compareWithLevel(games, { storyOf, isRead: true, ...options });
+  const compare = (games, options) => compareWithLevel(games, { storyOf, read: games, ...options });
   const flat = (changes) => Array.from({ length: 51 }, (_, ply) => changes[ply] ?? 50);
   const isOne = (name, game) => isOneOf(name, gameOf(game), { chances: game.chances });
   const MISTAKE_PLY = 30;
@@ -137,6 +137,30 @@ describe("what needs the analysis", () => {
     expect(compare(games)).toMatchObject([{ name: "rushed", count: 15, total: 20 }]);
   });
 
+  test("leaves out the first six moves, which many players know by heart", () => {
+    const dropAt = (ply) => ({
+      ...withMistake(),
+      chances: Array.from({ length: 51 }, (_, i) => (i > ply ? 20 : 50)),
+      moves: withMistake().moves.map((move) => ({ ...move, spent: 2, clock: 60 })),
+    });
+    const isRushed = (game) => isOneOf("rushed", game, { chances: game.chances });
+
+    expect(isRushed(dropAt(10))).toBe(false);
+    expect(isRushed(dropAt(12))).toBe(true);
+  });
+
+  test.each([
+    ["rushed", 47, 35, withMistake],
+    ["letGo", 27, 32, (game) => gameOf({ ...game, chances: flat({ 30: 90 }) })],
+  ])("has averages of each site's own for %s: %i and %i in 100", (name, onChesscom, onLichess, play) => {
+    const usualOn = (site) => {
+      const games = Array.from({ length: 100 }, () => play({ site }));
+      return compare(games, { chosen: name }).find((fact) => fact.name === name).usual;
+    };
+
+    expect([usualOn("chesscom"), usualOn("lichess")]).toEqual([onChesscom, onLichess]);
+  });
+
   test("expects more mistakes in a rush in faster games", () => {
     const usualIn = (initial) => {
       const timeControl = { initial, increment: 0 };
@@ -163,19 +187,17 @@ describe("what needs the analysis", () => {
     expect(compare([...letGo, ...Array.from({ length: 20 }, () => withMistake({ players }))])).toEqual([]);
   });
 
-  test("waits until enough games have been read", () => {
-    const games = repeat(20, { chances: flat({ 20: 30 }) });
-
-    expect(compare(games, { isRead: false })).toEqual([]);
-    expect(compare(games, { isRead: false, chosen: "opening" })).toMatchObject([{ name: "opening", count: 20 }]);
-  });
-
-  test("puts what was found after the page had opened last, so that nothing moves", () => {
+  test("counts only the games that were all read, and says that it's still counting before that", () => {
     const games = repeat(20, { chances: flat({ 20: 30 }), yours: 30 });
-    const behind = [...games, ...repeat(3, { yours: 90 })];
     const namesOf = (facts) => facts.map(({ name }) => name);
 
-    expect(namesOf(compare(behind))).toEqual(["opening", "behind"]);
-    expect(namesOf(compare(behind, { isLate: true }))).toEqual(["behind", "opening"]);
+    expect(namesOf(compare(games, { read: null }))).toEqual(["behind"]);
+    expect(compare(games, { read: null, chosen: "opening" })).toContainEqual(
+      expect.objectContaining({ name: "opening", isCounting: true }),
+    );
+    expect(compare([...games, ...games], { read: games })).toMatchObject([
+      { name: "behind", total: 40 },
+      { name: "opening", total: 20 },
+    ]);
   });
 });
