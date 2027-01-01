@@ -21,6 +21,7 @@ const ENDING_RATE_WIDTH = 36;
 const SLIM_ENDINGS_GAP = 8;
 const DRAWS_SQUARE = { x: 0, y: ENDINGS_HEIGHT + 11, width: 10, height: 10 };
 const LEGEND_WIDTH = 170;
+const ROOM_FOR_THE_LEGEND = 224;
 const BLANK_RATES_WIDTH = 56;
 const BLANK_DRAWS_WIDTH = 44;
 
@@ -99,7 +100,7 @@ function OutlineLabels({ layout: { endings, labelLeft, labelWidth }, width }) {
 }
 
 function Legend({ width }) {
-  if (isSlim(width)) return null;
+  if (width < ROOM_FOR_THE_LEGEND) return null;
   return (
     <ViewText left={width - LEGEND_WIDTH} top={DRAWS_SQUARE.y - 2} width={LEGEND_WIDTH} align="right">
       <EndingsLegend />

@@ -202,7 +202,7 @@ test.describe("when connected", () => {
     const panel = page.locator(".ca_lichess");
     await expect(panel.getByText("5.4s", { exact: true })).toBeVisible();
     await expect(panel.getByText("Slowest from 4:00 to 3:30")).toBeVisible();
-    await expect(panel).toHaveScreenshot("clock.png");
+    await expect(panel).toHaveScreenshot("clock.png", SEES_FAINT_COLOURS);
   });
 
   test.describe("while loading", () => {

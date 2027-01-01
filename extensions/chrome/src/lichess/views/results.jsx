@@ -38,10 +38,13 @@ function OutlineLabels({ width, opponentColour }) {
 }
 
 function BesideBoard({ width, children }) {
-  const { textLeft } = boardFrame(width);
+  const { text, hasStreakBelow } = boardFrame(width);
   return (
-    <div className="ca_beside_board" style={{ left: textLeft, "--ca-text-left": `${textLeft}px` }}>
-      {children}
+    <div
+      className={`ca_beside_board ${hasStreakBelow ? "ca_beside_board--above_streak" : ""}`}
+      style={{ ...text, "--ca-text-left": `${text.left}px` }}
+    >
+      <div>{children}</div>
     </div>
   );
 }

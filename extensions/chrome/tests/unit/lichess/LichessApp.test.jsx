@@ -217,7 +217,9 @@ describe("tabs", () => {
     await openTab("Finishes");
     expect(document.querySelector(".ca_endings_legend")).toHaveTextContent("winslosses");
 
-    await resizeTo(192);
+    await resizeTo(224);
+    expect(document.querySelector(".ca_endings_legend")).toBeInTheDocument();
+    await resizeTo(223);
 
     expect(document.querySelector(".ca_endings_legend")).toBeNull();
   });

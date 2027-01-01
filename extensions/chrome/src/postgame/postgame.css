@@ -105,7 +105,7 @@
 
 .ca_postgame--stacked .ca_position {
   flex: none;
-  width: min(100cqh, 54cqw);
+  width: min(100cqh, 100cqw - 120px);
 }
 
 .ca_postgame--stacked p {
