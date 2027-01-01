@@ -87,7 +87,7 @@ export default {
       "The finished public games of the usernames you type, or the game in the link that the extension’s card opens, with what Stockfish found in it. If you haven’t given a username for that site, it takes yours from the link, to show your other games too. Your browser asks Chess.com and Lichess for them directly, so their own privacy policies apply to that.",
     privacy_keepsTitle: "What stays in this browser",
     privacy_keepsText:
-      "Your usernames, your games, which of them and of their moves you looked at, what Stockfish found in them, the mistakes you replayed, your answers to “Was this useful?”, whether you came from the extension, when you first and last came, your language and your board’s colours. We only see the answers you send, and the counts below.",
+      "Your usernames, your games, which of them and of their moves you looked at, what Stockfish found in them, the mistakes you replayed, your answers to “Was this useful?”, whether you came from the extension, when you first and last came, your language and your board’s colours. Until you close the tab, also which game you left before it was read, and when. We only see the answers you send, and the counts below.",
     privacy_receivesTitle: "What we receive",
     privacy_receivesText: "Counts, without a name or an ID:",
     privacy_visitTitle: "Your visit, once a day:",
@@ -99,7 +99,8 @@ export default {
     privacy_useText:
       "which parts of the website, how often in a day, and visits from the extension’s card, with the extension’s version and whether Stockfish had read the game or why not.",
     privacy_readingTitle: "Reading a game:",
-    privacy_readingText: "how long it takes, or had taken when you left or switched tabs, with the number of moves.",
+    privacy_readingText:
+      "how long it takes, the number of moves, whether you came from the extension’s card, whether Stockfish had read the game there, and whether its answers came with the link. If you leave or switch tabs before it ends: how long it had run, whether you went to another of our pages, and how long until you come back.",
     privacy_problemsTitle: "Problems:",
     privacy_problemsText: "errors in our code, and which site didn’t give us your games and what it answered.",
     privacy_deviceTitle: "Your device, roughly:",

@@ -267,7 +267,7 @@ The website counts visits, ratings in bands of 200, which parts get used, cards 
 - `usage/listen.js` comes right after the polyfills, so that an error while the rest of the script loads is reported too. It leaves the page blank.
 - Counting starts before the page renders, so an error in `startCounting` leaves the page blank.
 - An example sends no analysis report: its answers come with the website, so it would look like a very fast analysis.
-- An analysis sends one report, when it ends or when the player leaves. Reports sent as the page goes away do arrive, but Playwright's `route` never sees them. To check one, serve `dist` from a small server that takes `/report` itself.
+- An analysis sends one report, when it ends or when the player leaves, and one more if they come back to it in the same tab (`reportReturnTo`): only then does the page know that they hadn't given up. What they left is in `sessionStorage`, because loading the page again counts as coming back too. Reports sent as the page goes away do arrive, but Playwright's `route` never sees them, and its pages never hide. `leave-page.mjs` in the `review-change` skill shows what's sent in each case.
 - All 10 free metrics are taken, so anything new belongs in the logs.
 - When what's counted changes, change the `review-usage` skill too, which turns it into what works and what to change, and the privacy texts that the root `CLAUDE.md` names.
 - The extension itself reports nothing, so nobody sees a card that never appeared. The card's link says whether Stockfish had read the game (`&card=`), the extension's version (`&version=`) and, if it fell back to facts, why (`&why=`). The website counts these when a player opens the link. They're in the logs. Links from older releases have only `&card=`.
