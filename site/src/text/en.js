@@ -579,7 +579,6 @@ export default {
     showWhy: "Show why it works",
     showReply: "What it allows",
     whatIf: "What if {move}?",
-    whatIfTitle: "What if?",
     whatIfHint: "You can also play any move on the board.",
     whatIfLine_played: "The engine expects {moves}.",
     whatIfNext: "See what follows",

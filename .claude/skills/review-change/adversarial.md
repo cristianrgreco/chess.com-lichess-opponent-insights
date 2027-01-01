@@ -29,6 +29,7 @@ Read the root `CLAUDE.md` and those of the packages that the change touches. The
 - **Stronger words than the code can keep:** when a text for a case says more than the others, such as "which leads to mate", look up which cases are tried before it. If one of them takes the true ones, this text is only left with the false ones. For a rare text, search the recorded positions for what triggers it instead of waiting to meet it.
 - **What takes the place of something removed:** run the cases that a removed reason, label or text had through the new code, and read what they say now. The next one in the list may make the same claim in other words.
 - **What's said to be kept,** such as a note that's being written: try every way to leave it, which means the step buttons, the arrow keys, another key move, a line, a puzzle and a tried move. The author's test had only one of them.
+- **What stays on the screen from an earlier state,** such as an answer that the card keeps while the next piece is picked up: press each of its buttons then. They may act on the new state, where what they need is gone.
 - **Everything new twice in a row,** with the same piece or button, and then the way back.
 - **What the guidance concludes from logged numbers:** make up two opposite groups of players, and check that the queries tell them apart.
 - **The project's rules,** above all "Rules that decide what we build". A broken rule is a finding.

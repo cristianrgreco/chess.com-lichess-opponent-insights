@@ -220,7 +220,7 @@ function quizLabel(t, { isMate, isSafeMove }) {
   return t(isSafeMove ? "findSafe" : "tryYourself");
 }
 
-export function describeLine(text, game, analysis, line, moment, tried = null) {
+function describeLine(text, game, analysis, line, moment, tried = null) {
   const { t } = text;
   const sans = line.moves.map(({ san }) => san);
   const moves = formatMoves(line.start, sans);

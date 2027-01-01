@@ -616,7 +616,6 @@ export default {
     showWhy: "Показать, что он даёт",
     showReply: "Чем это плохо",
     whatIf: "А если {move}?",
-    whatIfTitle: "А если?",
     whatIfHint: "Можно сделать и любой ход на доске.",
     whatIfLine_played: "Движок ожидает {moves}.",
     whatIfNext: "Что будет дальше",
