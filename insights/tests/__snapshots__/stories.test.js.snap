@@ -22,7 +22,7 @@ exports[`chesscom-002 > tells the expected story 1`] = `
 "won by time: wonByTheirMistake, plain
 headline: inControl 10
 card: closeWin
-accuracy: 92 and 85
+accuracy: 93 and 86
   they 8…Na5 49>71 losesMaterial
   you 9.Ng5 71>50 missesMaterial
 * they 10…Nxd5 59>82 better"
@@ -174,7 +174,7 @@ exports[`chesscom-023 > tells the expected story 1`] = `
 "won by resignation: punishedMistake, plain
 headline: inControl 14
 card: whatWon
-accuracy: 91 and 75
+accuracy: 94 and 76
 * they 14.b3 50>79 better
 best move: 14…b5, others 54"
 `;
@@ -183,7 +183,7 @@ exports[`chesscom-028 > tells the expected story 1`] = `
 "won by resignation: wonByTheirMistake, plain
 headline: inControl 5
 card: longThink
-accuracy: 87 and 76
+accuracy: 88 and 76
 * they 5.f5 54>76 better
   they 13.Nxe5 65>90 trapped
   you 13…Nxe2 90>72 gainsTime
@@ -325,7 +325,7 @@ exports[`chesscom-053 > tells the expected story 1`] = `
 "won by resignation: steadyWin, middle
 headline: inControl 11
 card: longThink
-accuracy: 90 and 79
+accuracy: 92 and 80
   they 7.cxd5 39>52 better
   they 9.Qf3 58>69 better
 * they 11.Ne2 68>89 fork

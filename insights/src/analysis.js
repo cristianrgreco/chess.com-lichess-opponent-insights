@@ -111,7 +111,7 @@ export async function analyseGame(
   const best = await findBestMove(game, {
     story,
     chancesNow,
-    findOther: (ply, mostAllowed) => findBestOther(engine, game, ply, mostAllowed, progress),
+    findOther: (ply, mostAllowed) => findBestOther(engine, learn, game, ply, mostAllowed, progress),
     explain(ply) {
       if (!explanations.has(ply)) progress.startExplaining([ply], mostToExplain(1));
       return explain(ply);
@@ -235,21 +235,24 @@ async function findFewWhoAvoid(engine, { positions }, ply, chances, guesses) {
   return few;
 }
 
-async function findBestOther(engine, { positions, moves }, ply, mostAllowed, progress) {
+async function findBestOther(engine, learn, { positions, moves }, ply, mostAllowed, progress) {
   const others = new Chess(positions[ply]).moves({ verbose: true }).filter((move) => toUci(move) !== moves[ply].uci);
   progress.startExplaining([ply], {
-    explain: others.length * NODES.read + MOST_ALTERNATIVES * NODES.reason,
+    explain: others.length * NODES.read + (1 + MOST_ALTERNATIVES) * NODES.reason,
   });
-  const look = async (move, nodes) => {
-    const search = (onLooked) => evaluatePosition(engine, move.after, nodes, onLooked);
-    return { move, chance: 100 - winningChance(await progress.watch("explain", nodes, search)) };
-  };
+  const evaluate = (fen, nodes) =>
+    progress.watch("explain", nodes, (onLooked) => evaluatePosition(engine, fen, nodes, onLooked));
+  const look = async (move, nodes) => ({ move, chance: 100 - winningChance(await evaluate(move.after, nodes)) });
   const quick = await Promise.all(others.map((move) => look(move, NODES.read)));
   const ranked = quick.toSorted((a, b) => b.chance - a.chance);
   const isTooClose = ranked.length > 0 && ranked[0].chance > mostAllowed;
   if (isTooClose) return ranked[0].chance;
   const closest = ranked.slice(0, MOST_ALTERNATIVES);
-  const looked = await Promise.all(closest.map(({ move }) => look(move, NODES.reason)));
+  const [played, ...looked] = await Promise.all([
+    evaluate(positions[ply + 1], NODES.reason),
+    ...closest.map(({ move }) => look(move, NODES.reason)),
+  ]);
+  learn(ply + 1, played, NODES.reason);
   return Math.max(0, ...[...looked, ...ranked.slice(MOST_ALTERNATIVES)].map(({ chance }) => chance));
 }
 
