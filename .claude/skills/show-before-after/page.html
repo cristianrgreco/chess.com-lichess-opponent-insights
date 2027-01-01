@@ -111,6 +111,7 @@
       dd {
         margin: 0;
         overflow-wrap: anywhere;
+        white-space: pre-line;
       }
       dd:first-child {
         color: var(--soft);
@@ -172,6 +173,9 @@
         flex-wrap: wrap;
         align-items: flex-start;
         gap: 20px;
+      }
+      p + .pair {
+        margin-top: 16px;
       }
       figure {
         flex: 0 1 auto;
@@ -394,7 +398,7 @@
               ...visible
                 .filter((look) => look.name === name)
                 .flatMap(({ place, pictures }) => [
-                  make("h3", { textContent: places[place] }),
+                  ...(places[place] ? [make("h3", { textContent: places[place] })] : []),
                   make(
                     "div",
                     { className: pictures.some(({ width }) => width > WIDE) ? "pair pair--wide" : "pair" },

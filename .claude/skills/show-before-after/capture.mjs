@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -6,11 +6,13 @@ import { buildVersion, commitOf, PACKAGES, REPO, serveWebsite } from "./build-ve
 import { findDifferences } from "./compare.mjs";
 
 const FIRST_PORT = 5210;
+const LARGEST_FILE = 32 * 1024 * 1024;
 const PLACES = {
   computer: "Website, on a computer",
   phone: "Website, on a phone",
   chesscom: "Extension, on Chess.com",
   lichess: "Extension, on Lichess",
+  files: "",
 };
 const USAGE = `usage: capture.mjs start <folder>
        capture.mjs <folder> --title "Two to four words" --about "One sentence" [--before <commit>] [--side "Option B=<commit>"]... [--quick]`;
@@ -80,7 +82,7 @@ async function capture() {
   for (const name of ["builds", ...products.map((product) => `results-${product}`)]) {
     rmSync(path.join(folder, name), { recursive: true, force: true });
   }
-  writePage(sides, readShots());
+  writePage(sides, [...readShots(), ...readFiles(sides)]);
 }
 
 function readSide(side) {
@@ -106,6 +108,29 @@ function readShots() {
   return readdirSync(shots)
     .filter((name) => name.endsWith(".json"))
     .map((name) => JSON.parse(readFileSync(path.join(shots, name), "utf8")));
+}
+
+function readFiles(sides) {
+  return readList().flatMap(({ name, files = {}, width }, item) =>
+    Object.entries(files).flatMap(([language, paths]) =>
+      paths.map((from, side) => {
+        const picture = readPicture(from, sides[side].ref);
+        const file = `file-${item}-${language}-${side}.png`;
+        writeFileSync(path.join(folder, "shots", file), picture);
+        return { name, place: "files", theme: "dark", language, side, file, parts: [], ...sizeOf(picture, width) };
+      }),
+    ),
+  );
+}
+
+function readPicture(file, ref) {
+  if (ref === null || path.isAbsolute(file)) return readFileSync(path.resolve(REPO, file));
+  return execFileSync("git", ["show", `${ref}:${file}`], { cwd: REPO, maxBuffer: LARGEST_FILE });
+}
+
+function sizeOf(picture, shownWidth) {
+  const [width, height] = [picture.readUInt32BE(16), picture.readUInt32BE(20)];
+  return { width: shownWidth ?? width, height: (height * (shownWidth ?? width)) / width };
 }
 
 function writePage(sides, shots) {
@@ -141,7 +166,8 @@ function writePage(sides, shots) {
     return rank === -1 ? list.length : rank;
   };
 
-  report(sides, compared);
+  const scenes = compared.filter(({ place }) => place !== "files");
+  report(sides, scenes);
   const order = Object.keys(PLACES);
   compared.sort((a, b) => rankOf(a) - rankOf(b) || order.indexOf(a.place) - order.indexOf(b.place));
   const data = {

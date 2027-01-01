@@ -1,7 +1,10 @@
-const picture = (name) => `<img src="/pictures/${name}.png" alt="" />`;
+const picture = (name, style = "") => `<img src="/pictures/${name}.png" alt="" style="${style}" />`;
 const light = (at, bright, middle, dark) =>
   `<div class="light" style="background: radial-gradient(900px 680px at ${at}, ${bright} 0, ${middle} 44%, ${dark} 79%)"></div>`;
-const shown = (name, style) => `<div class="shown" style="${style}">${picture(name)}</div>`;
+const shown = (name, style, { move = 0 } = {}) =>
+  `<div class="shown" style="${style}">${picture(name, `translate: 0 ${move}px`)}</div>`;
+
+const FROM_THE_OPENINGS = -573;
 
 export function createScenes(language, texts) {
   const words = ([headline, line], { width, lineWidth, place = "" }) => `
@@ -15,8 +18,8 @@ export function createScenes(language, texts) {
     "1-opponent": `
       ${light("78% 30%", "#23766d", "#123634", "#0a1113")}
       ${words(texts.opponent, { width: 620, lineWidth: 560 })}
-      ${shown("game", "left: 60px; top: 424px; width: 560px; padding: 0 14px; background: #302e2b")}
-      ${shown("panel", "right: 60px; top: 40px; width: 570px")}`,
+      ${shown("game", "left: 60px; top: 430px; width: 560px; padding: 0 14px; background: #302e2b")}
+      ${shown("panel", "right: 50px; top: 54px; width: 560px")}`,
 
     "2-turning-point": `
       ${light("74% 70%", "#7c2a1a", "#28130f", "#0b0c0d")}
@@ -37,7 +40,9 @@ export function createScenes(language, texts) {
     "5-both-sites": `
       ${light("50% 64%", "#8a6743", "#3a2b1d", "#0f0d0b")}
       ${words(texts.sites, { width: 1160, lineWidth: 1160 })}
-      ${shown("panel", "left: 60px; top: 268px; width: 569px")}
-      ${shown("openings", "right: 60px; top: 268px; width: 569px")}`,
+      <div class="site" style="left: 60px">Chess.com</div>
+      <div class="site" style="left: 655px">Lichess</div>
+      ${shown("panel", "left: 60px; top: 262px; width: 565px; height: 508px; background: #262421", { move: FROM_THE_OPENINGS })}
+      ${shown("results", "right: 60px; top: 262px; width: 565px")}`,
   };
 }

@@ -16,7 +16,6 @@ const BETTER_MOVE = { from: [4.5, 3.5], to: [6.5, 5.5] };
 const PATTERNS = 2;
 const PATTERN_WIDTH = 340;
 const CARD_WIDTH = 360;
-const CARD_PADDING = 20;
 const LANGUAGES = [
   { language: "en", locale: "en-GB" },
   { language: "ru", locale: "ru-RU" },

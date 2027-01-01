@@ -55,7 +55,7 @@ for (const language of LANGUAGES) {
       await setLichessAccessToken(serviceWorker);
       await page.goto(LICHESS_GAME_URL);
       await expect(loadedPanel(page, "lichess")).toBeVisible();
-      for (const tab of ["openings"]) {
+      for (const tab of ["results"]) {
         await page.getByRole("tab", { name: messages[tab].message }).click();
         await page.evaluate(() => document.activeElement.blur());
         await take(tab, page.locator(".ca_lichess"));
