@@ -17,6 +17,8 @@ A small change gets a short review, not none. Only these get none: guidance, doc
 
 ## 2. Start them
 
+Start once the code is whole, counts included, and everything passes: what's added later needs a review of its own. A page with undo or kept state has its random walk by then ("Checks" in the root `CLAUDE.md`). Pictures and the pull request's description can wait: do them while the reviewers read, and tell the reviewers that they're still to come.
+
 Commit first, so that everyone looks at the same code. Then start all the reviews that are due in one message, each as an `Agent` of the type `general-purpose` with `isolation: "worktree"`. If the change is large in more than one package, give each package its own adversarial reviewer. Pass them this, filled in:
 
 ```
@@ -38,16 +40,25 @@ The built-in `code-review` skill isn't enough here: that was the reviewer in #20
 ## 3. Deal with what they find
 
 - **Reproduce each finding before you act on it.** Reviewers are wrong at times, and sure of themselves when they are.
+- **A finding is one example of a fault.** Before you fix it, write down the rule that it breaks, such as "the card only keeps an answer while a piece is in hand". Then look for every other way to break that rule, with a test that tries many, and fix the cause in one place. Five of the seven bugs that the later rounds of #236 found were ones from the round before, reached by other steps.
 - **Fix every "must fix"**, with a test where the root `CLAUDE.md` asks for one, and what's optional if it's cheap and clearly better. An old problem that they came across is worth fixing too: here if it's small, and in a pull request of its own if not.
 - **What the user has decided isn't a finding.** If a reviewer has new evidence against it, put that to the user as a question.
 - On a before/after page, a fix that changes the design goes on the page. When two answers are both good, show both, with the one that you'd take first.
 - **Take over what they propose for their brief or this skill,** if it would have helped other reviews too, in the same pull request. Replace or shorten what's there rather than only adding to it: each reviewer reads all of it before starting. Their word doesn't change what the user decided, such as which changes get a review.
 
-## 4. Know when to stop
+## 4. Decide whether another round is needed
 
-Commit the fixes, and start a short second review of them alone: a new `Agent` with the same brief and `isolation: "worktree"`, the findings, the commits of the fixes, and "check these fixes and what they may have broken, and nothing else". Don't send them to the first reviewer with `SendMessage`: its worktree has gone by then, so it would wake up in yours, and `git switch` there would move your branch. For a rough version, checking the fixes yourself is enough, because the finished one gets its own reviews.
+There's no fixed number of rounds (the user, 1 January 2027): the third round of #236 still found two bugs that a player could have met. What the last round found, and what its fixes changed, decides:
 
-Stop when nothing is left that must be fixed. A reviewer can always think of something more, so don't start another full review of the same change for the sake of it. If the second round still finds something that must be fixed in the same place, the approach is probably wrong: rethink it rather than patching it again, and tell the user.
+- **Another round** when a fix changed how something works, or added code that no reviewer has seen.
+- **None** when only words changed, or when each fix is a few lines, the reviewer's own steps now pass, and a test covers the rule that was broken. Queries and what the guidance says about them count as words: check those yourself.
+- **The same fault again, by another route:** stop fixing it where it shows. The approach is wrong, so rebuild that part until the fault can't happen, and tell the user.
+
+So the way to fewer rounds is better fixes, not stopping early. A reviewer can always think of something more, so don't start another full review of the same change for the sake of it.
+
+Each round is smaller than the last: one new `Agent` for all the fixes, with `isolation: "worktree"`, `adversarial.md`, and `ux.md` too if players see them, the findings with the rule behind each, the commits of the fixes, 10 minutes, and "check these fixes and what they may have broken, and nothing else". Don't send them to the first reviewer with `SendMessage`: its worktree has gone by then, so it would wake up in yours, and `git switch` there would move your branch. For a rough version, checking the fixes yourself is enough, because the finished one gets its own reviews.
+
+When you start a third round or a later one, tell the user what the last one found, how a player would meet it, and what makes this one necessary. Go on without waiting for an answer, but they may prefer to take the rest as it is.
 
 A reviewer's clean worktree goes by itself, but its branch sometimes stays. Delete those of your reviewers that are left with `git branch -d worktree-agent-<id>`.
 
