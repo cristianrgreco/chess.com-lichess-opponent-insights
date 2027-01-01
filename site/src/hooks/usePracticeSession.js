@@ -1,29 +1,46 @@
 import { useState } from "react";
-import { dayOf, orderPuzzles, RESULTS, SET_SIZE } from "@/library/practice.js";
+import { dayOf, isPuzzleOf, orderPuzzles, RESULTS, SET_SIZE } from "@/library/practice.js";
 import { readPractised, savePractised } from "@/storage/saved.js";
 import { passing } from "@/storage/browser-storage.js";
 
 const SESSION = "practice-session";
-const start = (pattern) => ({ pattern, day: dayOf(), done: [], current: null });
+const start = ({ pattern, site, speed }) => ({ pattern, site, speed, day: dayOf(), done: [], current: null });
+const replaysSame = (saved, replayed) =>
+  Object.entries(replayed).every(([name, value]) => (saved[name] ?? null) === value);
 
-function readSession(pattern) {
+const isFinished = ({ done, summedUp }) => done.length >= SET_SIZE || done.length === summedUp;
+
+function readSession(replayed) {
   try {
     const saved = passing.readJson(SESSION, null);
-    if (saved?.pattern !== pattern || saved.day !== dayOf()) return start(pattern);
+    if (!saved || !replaysSame(saved, replayed) || saved.day !== dayOf()) return start(replayed);
     const isDone = saved.done.some(({ key }) => key === saved.current);
     return isDone ? { ...saved, current: null } : saved;
   } catch {
-    return start(pattern);
+    return start(replayed);
   }
+}
+
+export function rememberSummary(done) {
+  const session = passing.readJson(SESSION, null);
+  passing.saveJson(SESSION, { ...session, summedUp: done.length });
 }
 
 export function leaveFinishedSet() {
   const session = passing.readJson(SESSION, null);
-  if (session?.done.length >= SET_SIZE) passing.saveJson(SESSION, start(session.pattern));
+  if (session && isFinished(session)) passing.saveJson(SESSION, start(session));
 }
 
-export function usePracticeSession(pattern, puzzles) {
-  const [session, setSession] = useState(() => readSession(pattern));
+export function replayedWith(game) {
+  const session = passing.readJson(SESSION, null);
+  if (session?.day !== dayOf() || isFinished(session) || !session.done.some(({ key }) => isPuzzleOf(key, game)))
+    return null;
+  const { pattern, site, speed } = session;
+  return { pattern, site, speed };
+}
+
+export function usePracticeSession(replayed, puzzles) {
+  const [session, setSession] = useState(() => readSession(replayed));
   const [practised, setPractised] = useState(readPractised);
 
   function change(next) {
@@ -54,6 +71,6 @@ export function usePracticeSession(pattern, puzzles) {
       change({ ...session, done: [...done, { key: session.current, result: RESULTS.shown }], current: null });
     },
     next: () => change({ ...session, current: null }),
-    startAgain: () => change(start(pattern)),
+    startAgain: () => change(start(replayed)),
   };
 }

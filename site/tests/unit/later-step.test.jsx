@@ -31,7 +31,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 const openReplay = async ({ game, analysis }) => {
-  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, engineProblem: null });
   renderInEnglish(<PracticePage />);
   await wait();
 };

@@ -2,15 +2,18 @@ import { Arrow } from "@/components/Arrow.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
-import { applyFilters, readChosen } from "@/library/filters.js";
+import { applyFilters, gamesReplayed, readChosen, readReplayed } from "@/library/filters.js";
 import { isReadable } from "@/library/lists.js";
-import { hasPuzzles } from "@/library/practice.js";
-import { findMarks, gameKeyOf } from "@/storage/saved.js";
+import { hasPuzzles, mayHaveWaiting } from "@/library/practice.js";
+import { findMarks, gameKeyOf, readPractised } from "@/storage/saved.js";
+import { replayedWith } from "@/hooks/usePracticeSession.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { addressOf, gamesAddress } from "@/hooks/useLocation.js";
 import { countUse } from "@/usage/usage.js";
 import { useText } from "@/hooks/useText.js";
 import "./NextGame.css";
+
+const gamesQuery = () => new URL(gamesAddress(), window.location.origin).searchParams;
 
 function findNext(games, game, chosen, storyOf) {
   const listed = applyFilters(games, chosen, storyOf);
@@ -21,15 +24,19 @@ function findNext(games, game, chosen, storyOf) {
   );
 }
 
+function findReplayed(game, games, storyOf) {
+  const { site, speed } = readReplayed(gamesQuery());
+  const listed = gamesReplayed(games, { site, speed });
+  return replayedWith(game) ?? (mayHaveWaiting(listed, storyOf, readPractised()) ? { site, speed } : {});
+}
+
 export function useNextGame(game) {
   const { games, storyOf } = useLibrary();
-  const address = gamesAddress();
-  const chosen = readChosen(new URL(address, window.location.origin).searchParams);
-  const next = games.length > 0 ? findNext(games, game, chosen, storyOf) : null;
+  const next = games.length > 0 ? findNext(games, game, readChosen(gamesQuery()), storyOf) : null;
   return next && { game: next, story: storyOf(next), address: addressOf(next) };
 }
 
-export function NextGame({ next }) {
+export function NextGame({ game, next }) {
   const { t } = useText();
   const { games, storyOf } = useLibrary();
   if (games.length === 0) return null;
@@ -48,7 +55,7 @@ export function NextGame({ next }) {
         </>
       )}
       <div className="buttons">
-        {hasPuzzles(games, storyOf) && <PracticeLink />}
+        {hasPuzzles(games, storyOf) && <PracticeLink {...findReplayed(game, games, storyOf)} name="practice" />}
         <Link className="button" href={gamesAddress()}>
           {t("allGames")}
         </Link>
