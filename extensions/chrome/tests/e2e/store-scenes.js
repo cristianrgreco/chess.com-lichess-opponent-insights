@@ -28,7 +28,7 @@ export function createScenes(language, texts) {
 
     "3-try-again": `
       ${light("30% 82%", "#1c7a6f", "#103532", "#0a1012")}
-      ${shown("answer", "left: 60px; top: 80px; width: 640px")}
+      ${shown("answer", "left: 60px; top: 80px; width: 640px; z-index: 5")}
       ${words(texts.again, { width: 480, lineWidth: 480, place: "left: 740px; top: 80px" })}
       ${shown("answer-card", "right: 60px; bottom: 80px; width: 480px")}`,
 

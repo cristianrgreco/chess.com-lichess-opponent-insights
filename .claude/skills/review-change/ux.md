@@ -30,6 +30,7 @@ Then use it. A scene of the `show-before-after` skill is a Playwright test that 
 - Does the player see within a few seconds what they came for? Is the main thing the largest, and is there one next step?
 - Is anything said twice, unclear, or better left out? This project wants few words and no clutter, so a legend or an explanation is the last resort.
 - Would someone who comes from Chess.com or Lichess read it the same way? See what both do at the same moment, with the board turned for Black too, and look it up rather than remember it: Lichess's code is on GitHub, and Chess.com's analysis board opens without an account, though not in Playwright, which gets a bot check. Say so when a sign, such as a frame around a square, is one that neither of them uses.
+- If a picture crops a board, is every piece still in it that its arrow or its words depend on? A store tile cut off the bishop that made the move mate.
 - Does anything look like a link or a button that isn't one, such as text that gets a full underline?
 - Does it look and sound like the same thing elsewhere, on the website, the card and both panels?
 
@@ -59,6 +60,8 @@ Then use it. A scene of the `show-before-after` skill is a Playwright test that 
 
 - Short, plain, and about what the player can do. An error says what happened and what to do next. If a text says to press something in the extension, check in its code what can be pressed, and use that word.
 - Read the Russian as a Russian player would, not as a translation.
+- For a store description, check each changed claim against `PRIVACY.md` and the code. "Each one" instead of "each opening" made a true sentence false.
+- For a change to the store listing, put the tile at 275x175 among the store's real search results, and the first two screenshots side by side at 593x371. Of "While it's used" and "For everyone", only contrast matters.
 
 A rough version may not have its tests, or the finishing touches of its keyboard and screen reader, yet. Say what the finished one will need, and don't count it as a mistake.
 

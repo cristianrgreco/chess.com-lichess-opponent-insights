@@ -28,8 +28,8 @@
       .copy {
         position: absolute;
         z-index: 2;
-        left: 24px;
-        top: 24px;
+        left: 20px;
+        top: 22px;
         bottom: 24px;
         display: flex;
         flex-direction: column;
@@ -42,27 +42,74 @@
         background: #fff;
       }
       h1 {
-        font-size: 32px;
+        font-size: 31px;
         font-stretch: 100%;
         font-weight: 820;
-        letter-spacing: -0.03em;
+        letter-spacing: -0.025em;
         line-height: 1;
       }
       h1 span {
         display: block;
         color: #5fd3c1;
       }
-      h1 + h1 {
-        margin-top: 0;
-      }
       .board {
         position: absolute;
-        right: 0;
-        top: 0;
-        width: 235px;
-        height: 280px;
-        background: url("/pictures/mistake.png") right bottom / 376px 376px;
-        box-shadow: 0 0 40px rgb(0 0 0 / 60%);
+        right: 22px;
+        top: 24px;
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        width: 208px;
+        height: 208px;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow:
+          0 18px 40px rgba(0, 0, 0, 0.55),
+          0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+      .board i {
+        display: block;
+      }
+      .w {
+        background: #81b64c;
+      }
+      .w.d {
+        background: #6c9a3f;
+      }
+      .l {
+        background: #ec7764;
+      }
+      .l.d {
+        background: #c86453;
+      }
+      .x {
+        background: #7d7b77;
+      }
+      .x.d {
+        background: #686662;
+      }
+      .score {
+        position: absolute;
+        right: 14px;
+        top: 196px;
+        padding: 8px 12px 9px;
+        border-radius: 8px;
+        background: #262421;
+        box-shadow:
+          0 10px 24px rgba(0, 0, 0, 0.5),
+          0 0 0 1px rgba(255, 255, 255, 0.07);
+      }
+      .score b {
+        display: block;
+        font-size: 30px;
+        line-height: 1;
+        letter-spacing: -0.02em;
+      }
+      .score small {
+        display: block;
+        margin-top: 3px;
+        color: #bab9b6;
+        font-size: 13px;
+        font-weight: 700;
       }
     </style>
   </head>
@@ -72,6 +119,14 @@
       <h1>Know your<span>opponent.</span></h1>
       <h1>Find your<span>mistake.</span></h1>
     </div>
-    <div class="board"></div>
+    <div class="board" id="board"></div>
+    <div class="score"><b>56%</b><small>won as White</small></div>
+    <script>
+      const results = "w".repeat(36) + "d".repeat(4) + "l".repeat(24);
+      document.getElementById("board").innerHTML = Array.from(results, (r, i) => {
+        const dark = (Math.floor(i / 8) + i) % 2 ? " d" : "";
+        return `<i class="${{ w: "w", l: "l", d: "x" }[r]}${dark}"></i>`;
+      }).join("");
+    </script>
   </body>
 </html>

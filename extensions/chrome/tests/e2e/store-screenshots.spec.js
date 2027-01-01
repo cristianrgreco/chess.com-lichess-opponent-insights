@@ -23,9 +23,24 @@ const START_OF_THE_GAME = [
   ["4:37", "5:00"],
 ];
 const showcasePage = (language) => readPage("chesscom-showcase.html").replace('lang="en"', `lang="${language}"`);
-const BROWN_BOARD = ".board .light { background: #f0d9b5 } .board .dark { background: #b58863 }";
+const WEBSITE_BOARD = `
+  .board .light { background: #f0d9b5 }
+  .board .dark { background: #b58863 }
+  .board i { padding: 2% }
+  .board svg { width: 100%; height: auto; stroke: none }
+`;
+const WEBSITE_PIECES = JSON.parse(readFileSync(fixture("pages", "website", "pieces.json"), "utf8"));
 const SCENE_URL = "https://store.test/";
 const WEBSITE_PICTURES = ["answer", "answer-card", "habits"];
+
+function drawPieces(pieces) {
+  const board = document.querySelector("[data-fen]");
+  const squares = Array.from(board.dataset.fen.replace(/\d/g, (empty) => " ".repeat(empty)).replaceAll("/", ""));
+  squares.reverse().forEach((piece, i) => {
+    const colour = piece === piece.toUpperCase() ? "w" : "b";
+    board.children[i].innerHTML = pieces[`${colour}${piece.toUpperCase()}`] ?? "";
+  });
+}
 
 for (const language of LANGUAGES) {
   test.describe(language, () => {
@@ -48,18 +63,17 @@ for (const language of LANGUAGES) {
       await page.goto(CHESSCOM_GAME_URL);
       await expect(loadedPanel(page, "chesscom")).toHaveAttribute("data-open", "true");
       await take("panel", page.locator(".ca_chesscom__content"));
-      await page.addStyleTag({ content: BROWN_BOARD });
+      await page.addStyleTag({ content: WEBSITE_BOARD });
+      await page.evaluate(drawPieces, WEBSITE_PIECES);
       await take("game", page.locator(".layout > div").first());
 
       api.userAnalytics = { status: 200, body: readFullBoardAnalytics("lichess-analytics.json") };
       await setLichessAccessToken(serviceWorker);
       await page.goto(LICHESS_GAME_URL);
       await expect(loadedPanel(page, "lichess")).toBeVisible();
-      for (const tab of ["results"]) {
-        await page.getByRole("tab", { name: messages[tab].message }).click();
-        await page.evaluate(() => document.activeElement.blur());
-        await take(tab, page.locator(".ca_lichess"));
-      }
+      await page.getByRole("tab", { name: messages.results.message }).click();
+      await page.evaluate(() => document.activeElement.blur());
+      await take("results", page.locator(".ca_lichess"));
 
       await routeFinishedShowcase(page, serviceWorker, language);
       await page.goto(LICHESS_GAME_URL);

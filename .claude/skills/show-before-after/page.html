@@ -306,7 +306,7 @@
           return `, ${Math.abs(change)}px ${change < 0 ? "shorter" : "taller"}`;
         }
 
-        function drawSide(pictures, side) {
+        function drawSide(pictures, side, names) {
           let shown = side;
           const caption = make("figcaption");
           const button = make("button", { type: "button", className: "picture" });
@@ -315,8 +315,8 @@
             button.style.aspectRatio = `${picture.width} / ${picture.height}`;
             button.style.width = `${picture.width}px`;
             button.replaceChildren(...drawPicture(picture));
-            button.ariaLabel = `${sides[shown]}. Show the next version`;
-            caption.replaceChildren(sides[shown], make("span", { textContent: describeSize(picture, pictures[0]) }));
+            button.ariaLabel = `${names[shown]}. Show the next version`;
+            caption.replaceChildren(names[shown], make("span", { textContent: describeSize(picture, pictures[0]) }));
           };
           button.onclick = () => {
             shown = (shown + 1) % pictures.length;
@@ -381,7 +381,7 @@
           const visible = looks.filter(({ theme, language }) => theme === chosen.theme && language === chosen.language);
           const names = new Set([...list.map(({ name }) => name), ...visible.map(({ name }) => name)]);
           const sections = [...names].map((name) => {
-            const { why, words = [], points = [] } = list.find((item) => item.name === name) ?? {};
+            const { why, words = [], points = [], sides: names = sides } = list.find((item) => item.name === name) ?? {};
             return make("section", { id: idOf(name) }, [
               make("h2", { textContent: numberOf(name) + name }),
               ...(why ? [make("p", { textContent: why })] : []),
@@ -402,7 +402,7 @@
                   make(
                     "div",
                     { className: pictures.some(({ width }) => width > WIDE) ? "pair pair--wide" : "pair" },
-                    pictures.map((_, side) => drawSide(pictures, side)),
+                    pictures.map((_, side) => drawSide(pictures, side, names)),
                   ),
                 ]),
             ]);

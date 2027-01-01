@@ -114,7 +114,7 @@ function readFiles(sides) {
   return readList().flatMap(({ name, files = {}, width }, item) =>
     Object.entries(files).flatMap(([language, paths]) =>
       paths.map((from, side) => {
-        const picture = readPicture(from, sides[side].ref);
+        const picture = readPicture(from, sides[Math.min(side, sides.length - 1)].ref);
         const file = `file-${item}-${language}-${side}.png`;
         writeFileSync(path.join(folder, "shots", file), picture);
         return { name, place: "files", theme: "dark", language, side, file, parts: [], ...sizeOf(picture, width) };

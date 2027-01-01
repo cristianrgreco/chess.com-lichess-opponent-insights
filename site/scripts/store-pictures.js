@@ -1,10 +1,11 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "@playwright/test";
 import { preview } from "vite";
 import { encodeGame } from "../../insights/src/handoff.js";
 import { readGames, toGame } from "../../insights/tests/support/games.js";
 
+const PIECES = path.resolve(import.meta.dirname, "../src/board/pieces");
 const PICTURES = path.resolve(import.meta.dirname, "../../extensions/chrome/tests/e2e/pages/website");
 const PORT = 5182;
 const NOW = new Date("2026-12-21T20:15:00Z");
@@ -14,7 +15,8 @@ const FEWEST_MOVES = 18;
 const WINS_AFTER = [1, 2, 5, 8, 9, 13, 16, 19];
 const BETTER_MOVE = { from: [4.5, 3.5], to: [6.5, 5.5] };
 const PATTERNS = 2;
-const PATTERN_WIDTH = 340;
+const PATTERNS_WIDTH = 340;
+const PATTERNS_PADDING = 20;
 const CARD_WIDTH = 360;
 const LANGUAGES = [
   { language: "en", locale: "en-GB" },
@@ -78,6 +80,11 @@ const server = await preview({ preview: { port: PORT, strictPort: true } });
 const browser = await chromium.launch();
 const games = readArchive();
 
+function readPieces() {
+  const drawingOf = (name) => readFileSync(path.join(PIECES, name), "utf8");
+  return Object.fromEntries(readdirSync(PIECES).map((name) => [path.parse(name).name, drawingOf(name)]));
+}
+
 async function takePictures({ language, locale }) {
   const context = await browser.newContext({
     baseURL: `http://localhost:${PORT}`,
@@ -129,13 +136,19 @@ async function takePictures({ language, locale }) {
   await page.locator(".reading-status").waitFor({ state: "detached", timeout: 180_000 });
   await page.addStyleTag({
     content: `
-      .patterns { box-sizing: border-box; width: ${PATTERN_WIDTH}px !important; padding: 20px; background: var(--background) }
+      .patterns { box-sizing: border-box; width: ${PATTERNS_WIDTH}px !important; padding: ${PATTERNS_PADDING}px; background: var(--background) }
       .patterns__heading > :not(h2), .patterns li:nth-child(n + ${PATTERNS + 1}) { display: none !important }
       .patterns ul { grid-auto-flow: row; grid-template-columns: 1fr; width: 100%; margin: 0; padding: 0; overflow: visible }
       .patterns li { grid-area: auto !important }
     `,
   });
-  await save(page.locator(".patterns"), "habits");
+  const habits = await page.locator(".patterns").boundingBox();
+  const last = await page
+    .locator(".patterns li")
+    .nth(PATTERNS - 1)
+    .boundingBox();
+  const height = last.y + last.height + PATTERNS_PADDING - habits.y;
+  pictures[`habits-${language}.png`] = await page.screenshot({ clip: { ...habits, height } });
   await context.close();
   return pictures;
 }
@@ -144,6 +157,7 @@ try {
   const pictures = Object.assign({}, ...(await Promise.all(LANGUAGES.map(takePictures))));
   mkdirSync(PICTURES, { recursive: true });
   for (const [name, picture] of Object.entries(pictures)) writeFileSync(path.join(PICTURES, name), picture);
+  writeFileSync(path.join(PICTURES, "pieces.json"), `${JSON.stringify(readPieces(), null, 2)}\n`);
 } finally {
   await browser.close();
   await server.close();
