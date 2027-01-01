@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { analyseGame } from "@insights/analysis.js";
 import { packAnswers } from "@insights/answers.js";
 import { encodeGame } from "@insights/handoff.js";
@@ -200,11 +200,16 @@ test("explains a card's game at once with its answers, keeps the address short, 
   expect(screen.queryByRole("heading")).toBeNull();
   expect(await title("Winning twice, then lost")).toBeVisible();
   expect(window.location.hash).toEqual(`#${encodeGame(game)}`);
-
   cleanup();
+  expect(sendReport).toHaveBeenCalledWith(expect.objectContaining({ type: "analysis", cardKind: "answered" }));
+
   forgetLibrary();
+  sendReport.mockClear();
   open(`${link}&answers=${answers.slice(0, -9)}`);
   expect(await title("Reading your game")).toBeVisible();
+  await act(() => new Promise((resolve) => setTimeout(resolve)));
+  cleanup();
+  expect(sendReport).toHaveBeenCalledWith(expect.objectContaining({ type: "analysis", cardKind: "unanswered" }));
 });
 
 class BlockedWorker {
