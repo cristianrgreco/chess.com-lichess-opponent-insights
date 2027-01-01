@@ -94,19 +94,36 @@ describe("before the games are read", () => {
     expect(replayLink()).toBeNull();
   });
 
-  test("offers to replay the first mistake as soon as it's found, and shows the cards once every loss is read", async () => {
-    const everything = await analyseAll(LISTED);
-    const read = openWith(everything);
+  test("offers to replay mistakes only with the cards that show them, once every loss is read", async () => {
+    const read = openWith(await analyseAll(LISTED));
 
     read(1);
-    expect(replayLink()).toBeVisible();
-    expect(blankButton()).toBeNull();
+    expect(replayLink()).toBeNull();
+    expect(blankButton()).not.toHaveClass("button--hidden");
     expect(blankCards()).toHaveLength(4);
 
     read(LISTED.length);
     expect(replayLink()).toBeVisible();
+    expect(blankButton()).toBeNull();
     expect(blankCards()).toHaveLength(0);
     expect(cards()).not.toHaveLength(0);
+  });
+
+  test.each([
+    ["when only draws are read", { losses: 0 }, {}],
+    ["after a failed download, when no card will come", { losses: 1 }, { engineProblem: "download" }],
+  ])("offers to replay a mistake in a draw %s", async (_, { losses }, changes) => {
+    const { games, analyses } = await analyseAll(LISTED.slice(0, 1 + losses));
+    const read = openWith({
+      games: [{ ...games[0], result: "drew", ending: "agreement" }, ...games.slice(1)],
+      analyses,
+    });
+    expect(replayLink()).toBeNull();
+
+    read(1, changes);
+
+    expect(cards()).toHaveLength(0);
+    expect(replayLink()).toBeVisible();
   });
 
   test("keeps the button's place, but nothing in it, when there's nothing to replay", async () => {
