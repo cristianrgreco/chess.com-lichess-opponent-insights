@@ -8,6 +8,8 @@ const start = ({ pattern, site, speed }) => ({ pattern, site, speed, day: dayOf(
 const replaysSame = (saved, replayed) =>
   Object.entries(replayed).every(([name, value]) => (saved[name] ?? null) === value);
 
+const isFinished = ({ done, summedUp }) => done.length >= SET_SIZE || done.length === summedUp;
+
 function readSession(replayed) {
   try {
     const saved = passing.readJson(SESSION, null);
@@ -26,14 +28,13 @@ export function rememberSummary(done) {
 
 export function leaveFinishedSet() {
   const session = passing.readJson(SESSION, null);
-  if (!session?.done.length) return;
-  const { done, summedUp } = session;
-  if (done.length >= SET_SIZE || done.length === summedUp) passing.saveJson(SESSION, start(session));
+  if (session && isFinished(session)) passing.saveJson(SESSION, start(session));
 }
 
 export function replayedWith(game) {
   const session = passing.readJson(SESSION, null);
-  if (session?.day !== dayOf() || !session.done.some(({ key }) => isPuzzleOf(key, game))) return null;
+  if (session?.day !== dayOf() || isFinished(session) || !session.done.some(({ key }) => isPuzzleOf(key, game)))
+    return null;
   const { pattern, site, speed } = session;
   return { pattern, site, speed };
 }

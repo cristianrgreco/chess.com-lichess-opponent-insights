@@ -463,6 +463,7 @@ export default {
     next_slowDown_other: "It took you {count} seconds, with {left} left. Before a move like this, look twice.",
     next_savedDraw: "You were losing, and you held on. Keep making it hard for them.",
     practice: "Replay your mistakes",
+    practiceOthers: "Replay the others",
     practiceThese: "Replay these",
     practiceProgress: "{number} of {total}",
     practiceFrom: "From your game {opponent}, {date}.",

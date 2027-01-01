@@ -140,9 +140,9 @@ The user found this column cluttered (28 December 2026), so everything under the
 
 - Link to `/practice` only with `PracticeLink`: it starts a new set when the last one is finished. A plain link opened on the last set's result, and "Replay your mistakes" seemed to do nothing. A set that isn't finished goes on, but only on the same day.
 - A set is made of the lost and drawn games of the chosen site and speed (`gamesReplayed`). With Blitz chosen, the button used to open mistakes from rapid games. The result and the ending aren't passed on, because the cards only count losses, whatever is chosen there.
-- Another choice starts another set. So under a game that the player has just replayed, the button goes on with that set (`replayedWith`), which also works in a tab of its own: that one has no list to ask. Under any other game it follows the list, if the game is one of those shown there.
-- A set is finished when its result has been shown (`summedUp`), not only after five: with one speed chosen, most sets are shorter, and the button opened the old result again. A mistake found since then goes on with it.
-- When the chosen games have nothing left for today but others do, the last page says so, and offers those. "That's all for today" wasn't true there, and its only button led back to the same list.
+- Another choice starts another set. So under a game of a set that isn't finished, the button goes on with that set (`replayedWith`). Otherwise it follows the list's site and speed, or takes every game when those have nothing left for today. A tab opened with Cmd-click has neither the list's choice nor the set, as with "All your games" and "Next game" there.
+- A set is finished when its result has been shown (`summedUp`), not only after five: with one speed chosen, most sets are shorter, and the button opened the old result again.
+- When the chosen games have nothing left for today but others do, the last page says so, and offers those. "That's all for today" wasn't true there, and its only button led back to the same list. It also offers them while they're still being read, because a button that came later took the place of "All your games".
 - The board promotes to a queen, and to a knight only when that mates and a queen doesn't (`playableMoves`). So `quizOf` leaves out the other puzzles that need another piece. `openingView` makes its mate puzzle without `quizOf`, so a mate puzzle always has to have an answer that the board can play.
 
 ## Phones
@@ -245,6 +245,7 @@ They also refuse `localStorage`, IndexedDB and `navigator.locks`, by throwing. S
 
 `README.md` says how they replay Stockfish's answers.
 
+- `npx playwright test` tests whatever is in `dist`, however old, and only `npm run test:e2e` builds first. So run `npx vite build` before each run of a few tests: three checks of a fix once passed on the build of the evening before.
 - While a game is being read, the page has a board and an `h2` of its own. Wait with `isExplained` before measuring or reading those.
 - The row under the bar changes by itself until Stockfish has downloaded, even with `holdEngine`. Wait for "Move 1 of 20" before measuring or changing it. A fast computer hides this, and CI doesn't: slow the processor down (`Emulation.setCPUThrottlingRate`) to see it.
 - CI tries a failed test once more, so a green `Website browser tests` can hide a flaky one. Look for `flaky` in its log.

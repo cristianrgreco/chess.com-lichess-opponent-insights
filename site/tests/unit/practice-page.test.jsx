@@ -229,11 +229,11 @@ describe("with a site or a speed chosen", () => {
   const RAPID = ["chesscom-034"];
   const progress = () => document.querySelector(".practice__progress");
   const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
-  const openAt = async (address, { unread = [] } = {}) => {
+  const openAt = async (address, { unread = [], engineProblem = null } = {}) => {
     const recorded = await Promise.all([...BLITZ, ...RAPID].map((id) => analyseRecorded(id)));
     const storyOf = ({ id }) =>
       unread.includes(id) ? undefined : recorded.find(({ game }) => game.id === id).analysis;
-    useLibrary.mockReturnValue({ games: recorded.map(({ game }) => game), storyOf, engineProblem: null });
+    useLibrary.mockReturnValue({ games: recorded.map(({ game }) => game), storyOf, engineProblem });
     window.history.replaceState(null, "", address);
     return renderInEnglish(<PracticePage />);
   };
@@ -272,8 +272,23 @@ describe("with a site or a speed chosen", () => {
     await press("Replay more");
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("That’s all of these for today");
-    expect(screen.getByRole("link", { name: "Replay your mistakes" })).toHaveAttribute("href", "/practice");
+    expect(screen.getByRole("link", { name: "Replay the others" })).toHaveAttribute("href", "/practice");
   });
+
+  test.each([null, "download"])(
+    "offers the others from the start while they're still to be read, with the problem %s",
+    async (engineProblem) => {
+      const { unmount } = await openAt("/practice?speed=rapid", { unread: BLITZ, engineProblem });
+      await press("Skip");
+      await press("Replay more");
+      const ending = document.querySelector(".message").outerHTML;
+      expect(ending).toContain("Replay the others");
+      unmount();
+
+      await openAt("/practice?speed=rapid");
+      expect(document.querySelector(".message").outerHTML).toBe(ending);
+    },
+  );
 
   test("offers nothing more once every mistake is done", async () => {
     await openAt("/practice");
@@ -281,7 +296,7 @@ describe("with a site or a speed chosen", () => {
     await press("Replay more");
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("That’s all for today");
-    expect(screen.queryByRole("link", { name: "Replay your mistakes" })).toBeNull();
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["All your games"]);
   });
 
   test("doesn't wait for a won game", async () => {

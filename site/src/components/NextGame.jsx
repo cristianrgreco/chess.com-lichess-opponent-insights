@@ -4,8 +4,8 @@ import { Link } from "@/components/Link.jsx";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { applyFilters, gamesReplayed, readChosen, readReplayed } from "@/library/filters.js";
 import { isReadable } from "@/library/lists.js";
-import { findPuzzles } from "@/library/practice.js";
-import { findMarks, gameKeyOf } from "@/storage/saved.js";
+import { hasPuzzles, hasWaiting } from "@/library/practice.js";
+import { findMarks, gameKeyOf, readPractised } from "@/storage/saved.js";
 import { replayedWith } from "@/hooks/usePracticeSession.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { addressOf, gamesAddress } from "@/hooks/useLocation.js";
@@ -24,10 +24,10 @@ function findNext(games, game, chosen, storyOf) {
   );
 }
 
-function findReplayed(game) {
-  const listed = { ...readReplayed(gamesQuery()), pattern: null };
-  const isListed = gamesReplayed([game], listed).length > 0;
-  return replayedWith(game) ?? (isListed ? listed : {});
+function findReplayed(game, games, storyOf) {
+  const { site, speed } = readReplayed(gamesQuery());
+  const listed = gamesReplayed(games, { site, speed });
+  return replayedWith(game) ?? (hasWaiting(listed, storyOf, readPractised()) ? { site, speed } : {});
 }
 
 export function useNextGame(game) {
@@ -40,8 +40,6 @@ export function NextGame({ game, next }) {
   const { t } = useText();
   const { games, storyOf } = useLibrary();
   if (games.length === 0) return null;
-  const replayed = findReplayed(game);
-  const puzzles = findPuzzles(gamesReplayed(games, replayed), storyOf, replayed.pattern);
 
   return (
     <section className="next-game">
@@ -57,7 +55,7 @@ export function NextGame({ game, next }) {
         </>
       )}
       <div className="buttons">
-        {puzzles.length > 0 && <PracticeLink {...replayed} name="practice" />}
+        {hasPuzzles(games, storyOf) && <PracticeLink {...findReplayed(game, games, storyOf)} name="practice" />}
         <Link className="button" href={gamesAddress()}>
           {t("allGames")}
         </Link>

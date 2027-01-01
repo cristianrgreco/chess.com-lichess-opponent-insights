@@ -16,7 +16,7 @@ import { focusOnArrival } from "@/focus.js";
 import { bestLineOf, continueFrom } from "@/game/lines.js";
 import { readAgain } from "@/library/background-reading.js";
 import { gamesReplayed, readReplayed } from "@/library/filters.js";
-import { findPuzzles, lessonOf, mayFindMore, orderPuzzles, RESULTS, SET_SIZE } from "@/library/practice.js";
+import { findPuzzles, hasWaiting, lessonOf, mayFindMore, RESULTS, SET_SIZE } from "@/library/practice.js";
 import { canContinueFrom, describeLineBoard, describePuzzleBoard, isSolved, startPuzzle } from "@/game/puzzle.js";
 import { useAsking } from "@/hooks/useAsking.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
@@ -86,15 +86,15 @@ function Practice({ replayed }) {
     return <Summary done={done} puzzles={puzzles} onStartAgain={startAgain} />;
   }
   if (hasUnread && engineProblem) return <EngineProblem name={engineProblem} onTryAgain={readAgain} />;
-  const others = orderPuzzles(findPuzzles(library.games, storyOf), readPractised());
   const ending = puzzles.length > 0 ? "practiceEnough" : "practiceNone";
-  const title = puzzles.length > 0 && others.length > 0 ? "practiceEnoughOfThese" : ending;
+  const mayHaveOthers = mayFindMore(library.games, storyOf) || hasWaiting(library.games, storyOf, readPractised());
+  const isPartDone = puzzles.length > 0 && mayHaveOthers;
   return (
     <Message
-      title={t(title)}
+      title={t(isPartDone ? "practiceEnoughOfThese" : ending)}
       action={
         <div className="buttons">
-          {others.length > 0 && <PracticeLink isMain />}
+          {isPartDone && <PracticeLink name="practiceOthers" isMain />}
           <GamesLink />
         </div>
       }

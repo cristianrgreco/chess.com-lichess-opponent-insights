@@ -497,6 +497,7 @@ export default {
     next_slowDown_many: "На этот ход ушло {count} секунд, а на часах было {left}. Перед таким ходом посмотрите дважды.",
     next_savedDraw: "Вы проигрывали, но удержались. И дальше не сдавайтесь без боя.",
     practice: "Переиграть ошибки",
+    practiceOthers: "Переиграть другие",
     practiceThese: "Переиграть эти",
     practiceProgress: "{number} из {total}",
     practiceFrom: "Это было {opponent}, {date}.",
