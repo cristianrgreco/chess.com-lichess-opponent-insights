@@ -35,7 +35,14 @@ function keep(game, analysis) {
   saveAnalysis(game, analysis);
 }
 
-export async function analyse(game, engine, { signal, onUpdate, onlyTheStory = false, ...options }) {
+const untilLeft = (signal, guessMoves) => (positions) =>
+  new Promise((resolve, reject) => {
+    signal.throwIfAborted();
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    guessMoves(positions).then(resolve, reject);
+  });
+
+export async function analyse(game, engine, { signal, onUpdate, onlyTheStory = false, people = null, ...options }) {
   let latest = null;
   function save() {
     saveAnswers(game, engine.answers);
@@ -44,15 +51,19 @@ export async function analyse(game, engine, { signal, onUpdate, onlyTheStory = f
   signal.addEventListener("abort", save, { once: true });
   const analysis = await analyseGame(game, engine, {
     ...options,
+    guessMoves: people && untilLeft(signal, people.guessMoves),
     onlyTheStory,
     onUpdate(progress) {
+      if (signal.aborted) return;
       onUpdate(progress);
+      if (progress.step) people?.prepare();
       const known = analysisOf(game);
       if (progress.phase !== "explaining" || (known && saysLess(progress, known))) return;
       latest = progress;
       if (!known) save();
     },
   });
+  signal.throwIfAborted();
   signal.removeEventListener("abort", save);
   if (onlyTheStory) return latest;
   latest = analysis;

@@ -3,7 +3,6 @@ import { STORIES } from "./reasons.js";
 
 const WINNING = 80;
 const AHEAD = 60;
-const REAL_SLIP = 10;
 const BIG_SLIP = 15;
 
 export const isPlain = ({ level }) => level === LEVELS.plain;
@@ -11,6 +10,8 @@ export const turnOf = ({ moments }) => moments.find(({ isTurn }) => isTurn) ?? n
 export const openingMoment = ({ moments }) => moments.find(({ isOnCard }) => isOnCard) ?? null;
 
 export const isFound = (game, { ply, mine, reason }) => !mine && game.moves[ply + 1]?.uci === reason.replyUci;
+export const isYourFind = (game, moment) => game.result === "won" && isFound(game, moment);
+export const isBestMove = ({ story }, { ply }) => story.best?.ply === ply;
 export const isFair = ({ reason }) => reason.kind === "notAMistake";
 export const missesSomething = ({ reason }) => reason.kind.startsWith("misses");
 export const isAboutBetterMove = (moment) => moment.mine || missesSomething(moment);
@@ -46,15 +47,17 @@ export function howItTurned({ result }, { story }, { mine, before }) {
   return before >= AHEAD ? "lostLead" : "turned";
 }
 
+export const isWinningDraw = ({ story }) => story.headline?.kind === "winningDraw";
+
 const canHideSlip = (game, analysis) =>
-  game.result !== "lost" && !STORIES[analysis.story.kind] && !turnOf(analysis)?.mine;
+  game.result !== "lost" && !STORIES[analysis.story.kind] && !isWinningDraw(analysis) && !turnOf(analysis)?.mine;
 
 export const isAdviceKnown = (game, analysis) => analysis.phase === "complete" || !canHideSlip(game, analysis);
 
 export function slipBehindSuccess(game, analysis) {
   if (!canHideSlip(game, analysis)) return null;
   const slips = analysis.moments.filter(
-    (moment) => moment.mine && !moment.isTurn && !isFair(moment) && moment.before - moment.after >= REAL_SLIP,
+    (moment) => moment.mine && !moment.isTurn && !isFair(moment) && moment.before - moment.after >= BIG_SLIP,
   );
   return slips.toSorted((a, b) => b.before - b.after - (a.before - a.after))[0] ?? null;
 }

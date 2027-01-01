@@ -4,7 +4,7 @@ import { toMove } from "@insights/board.js";
 import { isMine } from "@insights/game.js";
 import { replay, untilQuiet } from "./lines.js";
 import { isFair, missesSomething, toneOfMark } from "./moments.js";
-import { goesOn, isPlayedMove, isYourPiece, judge, markMove, playableMoves, showQuiz } from "./puzzle.js";
+import { goesOn, isPlayedMove, isYourPiece, judge, markMove, placeOf, playableMoves, showQuiz } from "./puzzle.js";
 
 const FOLLOWING_MOVES = 4;
 const ABOUT_ANOTHER_MOVE = ["better", "shouldCastle", "wrongRecapture", "lostAdvantage", "gainsTime", "betterDefence"];
@@ -41,16 +41,23 @@ export function triedShown(view) {
   return { index, move, ply: view.base.ply + index, answer: view.answers.get(move) ?? null };
 }
 
-export const backToGame = ({ selected, position }) => ({ mode: "game", selected, position });
+export const backToGame = (view) => ({ mode: "game", ...placeOf(view), home: undefined });
+export const homeOf = (view) => view.home ?? { ...backToGame(view), position: view.leftAt ?? view.position };
 export const walkTo = (view, step) =>
   step <= askedAt(view) ? view.from : { ...view, step, picked: null, isWalked: true };
 
 export function questionFor(game, view, findQuestion) {
   if (view.mode === "try") return { ...view, picked: null };
   if (view.mode === "whatIf") return view.question;
-  const { position, leftAt = position } = view;
   const found = stepOf(view) === 0 && findQuestion(fenShown(game, view));
-  return found ? showQuiz({ selected: found.selected, position: leftAt }, found.quiz) : null;
+  return found ? askQuestion(found, homeOf(view)) : null;
+}
+
+export const askQuestion = ({ quiz, ...place }, home) => showQuiz({ ...place, position: home.position, home }, quiz);
+
+export function findLateQuestion({ base, tried, question, home }, findLate) {
+  const finding = question || tried.length > 1 ? null : findLate(base.fen);
+  return finding && finding.then((found) => found && askQuestion(found, home));
 }
 
 export const isAnsweringQuestion = ({ question, tried }) =>
@@ -78,7 +85,7 @@ function beforeLastMove(view) {
   if (view.mode === "whatIf") return walkTo(view, view.step - 1);
   if (view.mode === "try") return null;
   if (view.mode === "line") return view.step > 0 ? { ...view, step: view.step - 1, isWalked: true } : null;
-  return view.position > 0 ? { mode: "game", selected: view.selected, position: view.position - 1 } : null;
+  return view.position > 0 ? { ...backToGame(view), position: view.position - 1 } : null;
 }
 
 function findRetry(game, view, square) {
@@ -111,16 +118,15 @@ export const findMove = (game, view, square) =>
   view.picked ? playableMoves(fenShown(game, view), view.picked).find(({ to }) => to === square) : undefined;
 
 export function startWhatIf(game, view, move, question = null) {
-  const { position, leftAt = position } = view;
-  const { selected } = question ?? view;
+  const home = homeOf(view);
   const isGoingOn = view.mode === "whatIf";
   const tried = [...pathOf(view).slice(0, stepOf(view)), move];
-  const leaving =
-    view.mode === "line" ? { ...view, step: 0, picked: null, isWalked: true } : { mode: "game", selected, position };
+  const leaving = view.mode === "line" ? { ...view, step: 0, picked: null, isWalked: true } : backToGame(view);
   return {
     mode: "whatIf",
-    selected,
-    position: leftAt,
+    ...placeOf(question ?? view),
+    position: home.position,
+    home,
     question,
     from: isGoingOn ? view.from : view.mode === "try" ? question : leaving,
     base: baseOf(game, view),
@@ -132,11 +138,13 @@ export function startWhatIf(game, view, move, question = null) {
   };
 }
 
-export function withAnswers(view, answers) {
+export function withAnswers(view, answers = new Map()) {
   if (!view) return view;
   const { answered, ...rest } = view;
   if (answered && view.picked) return { ...rest, answered: withAnswers(answered, answers) };
-  return view.mode === "whatIf" ? { ...rest, answers } : rest;
+  if (view.mode !== "whatIf") return rest;
+  const late = rest.question ? null : answers.get(rest.tried[0])?.question;
+  return { ...rest, ...(late && { ...placeOf(late), question: late }), answers };
 }
 
 export function playFollowing(view, isStill) {

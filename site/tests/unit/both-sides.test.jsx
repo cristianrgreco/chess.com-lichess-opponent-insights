@@ -20,7 +20,7 @@ import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
 vi.mock("@/engine/browser-engine.js", async (original) => ({ ...(await original()), createBrowserEngine: vi.fn() }));
 vi.mock("@/hooks/useLibrary.js", () => ({ useLibrary: vi.fn() }));
-vi.mock("@/hooks/useSeen.js", () => ({ useSeen: () => undefined }));
+vi.mock("@/hooks/useSeen.js", () => ({ useSeen: () => undefined, useSeenOnce: () => undefined }));
 
 const SIDES = ["white", "black"];
 const RECORDED = { white: "chesscom-031", black: "chesscom-014" };

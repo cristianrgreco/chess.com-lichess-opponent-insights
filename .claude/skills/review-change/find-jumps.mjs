@@ -4,10 +4,12 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { chromium } from "../../../site/node_modules/@playwright/test/index.mjs";
 import {
+  BEHIND_ON_THE_CLOCK,
   everythingRead,
   LISTED,
   rememberPlayer,
   showChesscomGames,
+  WORSE_AFTER_THE_OPENING,
 } from "../../../site/tests/e2e/player-games.js";
 import { replayEngine } from "../../../site/tests/e2e/recorded-engine.js";
 import {
@@ -27,6 +29,7 @@ const FOUR_KINDS = [
   "chesscom-011",
 ];
 const HAS_REPLAYED = "four kinds of mistakes, replayed before";
+const ONLY_DRAWS = "only draws, worse after the opening";
 const PLAYERS = {
   "only wins": ["chesscom-001", "chesscom-002", "chesscom-004"],
   "two lost games": ["chesscom-031", "chesscom-047"],
@@ -51,9 +54,12 @@ const PLAYERS = {
     "chesscom-033",
   ],
   "four kinds of mistakes": FOUR_KINDS,
+  "behind on the clock": BEHIND_ON_THE_CLOCK,
+  "worse after the opening": WORSE_AFTER_THE_OPENING,
   [HAS_REPLAYED]: FOUR_KINDS,
+  [ONLY_DRAWS]: WORSE_AFTER_THE_OPENING,
 };
-const WIDTHS = [320, 390, 600, 768, 960, 1024, 1150, 1280, 1520];
+const WIDTHS = [320, 360, 390, 600, 768, 960, 1024, 1150, 1280, 1520];
 const LOOKS = {
   en: { locale: "en-GB", widths: WIDTHS },
   ru: { locale: "ru-RU", widths: WIDTHS },
@@ -144,7 +150,9 @@ async function watch(address, { player, look, width }) {
   await page.addInitScript(logFirstRow, { font, textSize });
   if (player === HAS_REPLAYED) await page.addInitScript(rememberReplays);
   await rememberPlayer(page);
-  await showChesscomGames(page, PLAYERS[player]);
+  await showChesscomGames(page, PLAYERS[player], {
+    isDrawn: player === ONLY_DRAWS,
+  });
   const readTops = async () => {
     await everythingRead(page);
     await page.waitForTimeout(SETTLES_AFTER_MS);

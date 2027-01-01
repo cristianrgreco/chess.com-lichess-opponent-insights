@@ -96,7 +96,7 @@ test("keeps the answer to itself until it's asked for", async ({ page }) => {
   await expect(page.locator(".arrow")).toHaveCount(1);
 });
 
-test("explains each move that mattered, and keeps that while stepping away from it", async ({ page }) => {
+test("explains each move that mattered, and the other moves while stepping", async ({ page }) => {
   await page.goto(addressOf(gameCalled("chesscom-031")));
   const queenMove = page.getByRole("button", { name: /13\.Qa4/ });
   await expect(queenMove.locator(".move-text")).toHaveCount(0);
@@ -108,11 +108,10 @@ test("explains each move that mattered, and keeps that while stepping away from 
   await expect(card(page)).toContainText("13.Qa4 puts your queen where their bishop can take it.");
   await expect(card(page).getByRole("button", { name: /^Back to/ })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "First move", exact: true }).click();
-  await expect(heading(page)).toHaveText("13.Qa4");
-  await expect(page.locator(".move-text")).toHaveCount(0);
-  await expect(card(page).getByRole("button", { name: "Show a better move" })).toBeVisible();
-  await card(page).getByRole("button", { name: "Back to 13.Qa4" }).click();
+  await page.getByRole("button", { name: "Next move", exact: true }).click();
+  await expect(heading(page)).toHaveText(/^13…/);
+  await page.getByRole("button", { name: "Previous move", exact: true }).click();
+  await expect(heading(page)).toHaveText(/^13\.Qa4/);
   await expect(page.getByRole("slider", { name: "Your chances" })).toHaveValue("25");
 
   await page.getByRole("button", { name: /14\.Nb5/ }).click();
@@ -449,7 +448,7 @@ test("says when it's your turn, marks a wrong and a right move, and counts how i
 
   await play("e5", "g5");
   await expect(board.locator(".verdict--bad")).toBeVisible();
-  await expect(card(page).locator(".mark--bad")).toBeVisible();
+  await expect(card(page).locator(".sign.bad")).toBeVisible();
   await expect(card(page)).not.toContainText("Your turn");
   await page.clock.runFor(DOUBLE_TAP_MS);
   await play("g5", "d5");

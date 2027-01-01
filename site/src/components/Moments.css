@@ -83,6 +83,13 @@
   flex-direction: column;
 }
 
+.moment__move .sign {
+  width: 15px;
+  height: 15px;
+  margin-left: 2px;
+  vertical-align: -2px;
+}
+
 .moment__swing {
   grid-column: 2;
   font-size: 0.8125rem;
@@ -120,6 +127,18 @@
 
   .moment {
     grid-template-columns: var(--moment-name-width) minmax(0, 1fr) auto;
+  }
+
+  .moment--found {
+    grid-template-columns: var(--moment-name-width) minmax(0, 1fr) 18px;
+  }
+
+  .moment__move .sign {
+    position: absolute;
+    top: 12px;
+    right: 36px;
+    width: 18px;
+    height: 18px;
   }
 
   .moment__swing {

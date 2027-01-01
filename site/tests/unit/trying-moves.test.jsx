@@ -207,13 +207,14 @@ test("asks about the end of a game that the clock decided, whichever key move wa
   await open("chesscom-047", say({ cp: -400 }));
   await press(/^30.Kh2/);
   await press("Last move");
+  const before = heading();
 
   await tryMove("h1", "h2");
 
   expect(heading()).toEqual("Kh2 works");
   expect([count("solveFirst"), count("tryAnyMove")]).toEqual([1, 0]);
   await press("Previous move");
-  expect(heading()).toEqual("Your clock");
+  expect(heading()).toEqual(before);
 });
 
 test("forgets a try that was taken back once the player returns to the line that it came from", async () => {

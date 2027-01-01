@@ -93,6 +93,10 @@
     gap: 4px 12px;
   }
 
+  .games__heading h1 {
+    margin-inline-end: -4px;
+  }
+
   .games__filters {
     gap: 10px 6px;
   }

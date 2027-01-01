@@ -1,6 +1,9 @@
 import { expect, gameCalled } from "./fixtures.js";
 
 export const LISTED = ["chesscom-031", "chesscom-037", "chesscom-014", "chesscom-047", "chesscom-003", "chesscom-047"];
+const twelveOf = (ids) => Array.from({ length: 12 }, (_, i) => `chesscom-${ids[i % ids.length]}`);
+export const BEHIND_ON_THE_CLOCK = twelveOf(["011", "082", "061"]);
+export const WORSE_AFTER_THE_OPENING = twelveOf(["003", "033", "073", "107", "014", "099"]);
 const ENDINGS = { checkmate: "checkmated", resignation: "resigned", time: "timeout" };
 
 export const json = (body, status = 200) => ({
@@ -20,12 +23,17 @@ const toPgn = ({ moves }) =>
 export async function showChesscomGames(
   page,
   ids,
-  { endedAt = (i) => 1_797_000_000 - i * 3600, nameOf = (i) => `Opponent${i}`, idOf = (i) => i + 1 } = {},
+  {
+    isDrawn = false,
+    endedAt = (i) => 1_797_000_000 - i * 3600,
+    nameOf = (i) => `Opponent${i}`,
+    idOf = (i) => i + 1,
+  } = {},
 ) {
   const games = ids.map((id, i) => {
     const game = gameCalled(id);
-    const yours = game.result === "won" ? "win" : ENDINGS[game.ending];
-    const theirs = game.result === "won" ? ENDINGS[game.ending] : "win";
+    const [winner, loser] = isDrawn ? ["agreed", "agreed"] : ["win", ENDINGS[game.ending]];
+    const [yours, theirs] = game.result === "won" ? [winner, loser] : [loser, winner];
     const player = (username, rating, result) => ({ username, rating, result });
     const you = player("Somebody", 1052, yours);
     const them = player(nameOf(i), 1064 + i, theirs);
@@ -49,6 +57,36 @@ export async function showChesscomGames(
     ),
   );
 }
+
+const LICHESS_STATUS = { checkmate: "mate", resignation: "resign", time: "outoftime" };
+
+function toLichess(id, i) {
+  const { side, result, ending, moves } = gameCalled(id);
+  const theirSide = side === "white" ? "black" : "white";
+  const endedAt = 1_797_000_000_000 - i * 3_600_000;
+  const player = (name) => ({ user: { name }, rating: 1400 });
+  return {
+    id: `li${String(i).padStart(6, "0")}`,
+    variant: "standard",
+    rated: true,
+    speed: "blitz",
+    status: LICHESS_STATUS[ending],
+    winner: result === "won" ? side : theirSide,
+    source: "lobby",
+    createdAt: endedAt - 360_000,
+    lastMoveAt: endedAt,
+    players: { [side]: player("Somebody"), [theirSide]: player(`Opponent${i}`) },
+    clock: { initial: 180, increment: 0 },
+    clocks: moves.map(({ ply, mine }) => 18_000 - ply * (mine ? 90 : 20)),
+    moves: moves.map(({ san }) => san).join(" "),
+  };
+}
+
+export const showLichessGamesLate = (page, ids) =>
+  page.route("https://lichess.org/**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.fulfill(json(ids.map((id, i) => JSON.stringify(toLichess(id, i))).join("\n")));
+  });
 
 export async function showGames(page, ids) {
   await showChesscomGames(page, ids);

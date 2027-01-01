@@ -5,6 +5,7 @@ import { engineProblemOf } from "@/engine/download.js";
 import { createRememberingEngine } from "@/engine/remembering-engine.js";
 import { openingMoment } from "@/game/moments.js";
 import { analyse, analysisOf, hasStory, recall, saysLess } from "@/library/analyses.js";
+import { askPeople } from "@/people/ask-people.js";
 import { holdReading } from "@/library/background-reading.js";
 import { readExampleAnswers } from "@/library/example-answers.js";
 import { isListed } from "@/library/lists.js";
@@ -117,7 +118,12 @@ export function useAnalysis(
       if (isNew) {
         countLeaving = () => reportLeaving({ game: keyOf(game), moves, storyMs, leftMs: elapsed(), cardKind });
       }
-      const analysis = await analyse(game, remembering, { signal, onUpdate, ...card });
+      const analysis = await analyse(game, remembering, {
+        signal,
+        onUpdate,
+        people: isExample ? null : askPeople(game),
+        ...card,
+      });
       if (signal.aborted) return;
       if (isNew) reportAnalysis({ moves, ms: elapsed(), storyMs, cardKind });
       finish(analysis);

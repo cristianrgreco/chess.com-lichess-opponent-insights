@@ -1,5 +1,5 @@
 import { analyseGame } from "../src/analysis.js";
-import { agreeOn, explainMissedWin, explainMove } from "../src/explain.js";
+import { agreeOn, explainMissedWin, explainMove, nameTarget } from "../src/explain.js";
 import { createGame } from "../src/game.js";
 import { findTemptingCapture } from "../src/missed.js";
 
@@ -246,4 +246,134 @@ test.each([
   ],
 ])("doesn't talk about a threatened mate that the move stopped: %s, %s", (fen, san, before, after, threat) => {
   expect(explainMove({ fen, san, before, after, threat })).toMatchObject({ kind: "lostAdvantage" });
+});
+
+describe("a piece that attacks two at once", () => {
+  const explainFork = (fen) =>
+    explainMove({
+      fen,
+      san: "h3",
+      before: evaluation(400, ["h2h4", "h7h6", "g2g3"]),
+      after: evaluation(-100, ["f6d5", "e3d2", "d5c3", "d2c3", "h7h6", "g1h2", "g7g6", "c3c8"]),
+    });
+
+  test("is a fork when it can't be taken", () => {
+    expect(explainFork("6k1/5ppp/4pn2/8/8/2R1Q3/5PPP/6K1 w - - 0 1")).toMatchObject({
+      kind: "fork",
+      targets: ["q", "r"],
+    });
+  });
+
+  test("isn't one when a piece just like it can be given for it", () => {
+    expect(explainFork("6k1/5ppp/4pn2/8/8/1BR1Q3/5PPP/6K1 w - - 0 1").kind).toBe("losesMaterial");
+  });
+});
+
+test("calls a rook that's taken back the exchange, and not a rook", () => {
+  const reason = explainMove({
+    fen: "2k3r1/pbqnb3/1pn1p3/2ppP1p1/6Nr/P1PP1N2/1P2QPB1/R1B1R1K1 w - - 1 20",
+    san: "Nfh2",
+    before: evaluation(43, "f3h4 g5h4 f2f4 d5d4 g2f3 c5c4 d3c4 d7c5".split(" ")),
+    after: evaluation(298, "g8h8 c1d2 c8b8 e2e3 d5d4 e3f3".split(" ")),
+  });
+
+  expect(reason).toMatchObject({
+    kind: "missesMaterial",
+    gain: [{ piece: "r", count: 1 }],
+    price: [{ piece: "n", count: 1 }],
+  });
+});
+
+test.each([
+  [
+    "the knight that was taken first",
+    "r4rk1/pp3ppp/4b3/3n4/2B5/2N5/PP3PPP/R4RK1 b - - 0 20",
+    "a6",
+    "c4d5 e6d5 c3d5 a8d8 d5e3 f8e8",
+    "n",
+  ],
+  [
+    "the bishop that was taken first",
+    "r4rk1/pp3ppp/2n5/8/3b4/4BN2/PP3PPP/R4RK1 b - - 0 20",
+    "h6",
+    "f3d4 c6d4 e3d4 a8d8 d4e3 f8e8",
+    "b",
+  ],
+  [
+    "the knight lost after the player's own move began a trade",
+    "r1bq1rk1/pp3ppp/4p3/3n4/2BN4/8/PP3PPP/R2Q1RK1 w - - 0 13",
+    "Bxd5",
+    "e6d5 d4e6 c8e6 d1d2 d8d6 a1d1 a8d8",
+    "n",
+  ],
+  [
+    "the queen that a pawn took as it became another",
+    "r2q2k1/4Pppp/8/8/8/8/5PPP/6K1 b - - 0 30",
+    "h6",
+    "e7d8q a8d8 g1h1 d8d2 h1g1 d2d4",
+    "q",
+  ],
+])("names %s", (_, fen, san, line, piece) => {
+  const kingsOnly = ["g8h8", "g1h1", "h8g8", "h1g1", "g8h8", "g1h1", "h8g8"];
+  const whiteFirst = ["g1h1", "g8h8", "h1g1", "h8g8", "g1h1", "g8h8"];
+  const before = evaluation(0, fen.includes(" b ") ? kingsOnly : whiteFirst);
+
+  expect(explainMove({ fen, san, before, after: evaluation(500, line.split(" ")) }).gain).toEqual([
+    { piece, count: 1 },
+  ]);
+});
+
+test("says that a move attacks a piece only when that piece doesn't just take it", () => {
+  const reasonFor = (answer) =>
+    explainMove({
+      fen: "r5k1/5ppp/1q6/8/8/7P/5PP1/4R1K1 w - - 0 30",
+      san: "Kh1",
+      before: evaluation(150, `e1e6 ${answer} g1h2 h7h6 h2g1 g8h7`.split(" ")),
+      after: evaluation(50, "h7h6 h1g1 g8h7 g1h1 h7g8 h1g1".split(" ")),
+    });
+
+  expect(reasonFor("b6b2")).toMatchObject({ kind: "gainsTime", piece: "q" });
+  expect(reasonFor("b6e6").kind).not.toBe("gainsTime");
+});
+
+test("names the bishop that was won, and not the knight that was traded for the other bishop", () => {
+  const reason = explainMove({
+    fen: "rn3rk1/ppq2ppp/2p5/3p2b1/3P4/3B1Q2/PPPN1PPP/R3R1K1 b - - 0 12",
+    san: "Bf6",
+    before: evaluation(0, "g7g6 g2g3 b8d7 c2c3 a8e8 a2a4".split(" ")),
+    after: evaluation(600, "f3f5 g7g6 f5f6 b8a6 d3a6 b7a6 f6f3 f8e8".split(" ")),
+  });
+
+  expect(reason).toMatchObject({ kind: "losesMaterial", gain: [{ piece: "b", count: 1 }], price: [] });
+});
+
+test.each([
+  ["when there's nothing else to say", ["c6c1", "g1h2", "h7h6"], { kind: "allowsMate", moves: 9 }],
+  ["but not when a piece is lost", "c6c3 g1h2 h7h6 h2g1 g7g6".split(" "), { kind: "pieceLeft", piece: "r" }],
+])("tells a mate that's too far away to see %s", (_, pv, reason) => {
+  const fen = "6k1/5ppp/2q5/8/8/2R5/5PPP/6K1 w - - 0 1";
+  const after = { cp: null, mate: 9, pv };
+
+  expect(
+    explainMove({ fen, san: "h3", before: evaluation(0, "g2g4 h7h6 h2h3 g7g6 g1h2".split(" ")), after }),
+  ).toMatchObject(reason);
+});
+
+test("names the piece that the best answer attacks, when it had to move", () => {
+  const afterTheQueenCameOut = "r1b1kb1r/ppppqppp/2n2n2/4P3/3p4/2P2N2/PP2QPPP/RNB1KB1R b KQkq - 2 6";
+  const reasonFor = (replyMoves) => ({ kind: "better", replyMoves });
+
+  expect(nameTarget(reasonFor(["d3", "Qd1", "d6"]), afterTheQueenCameOut).target).toBe("q");
+  expect(nameTarget(reasonFor(["d3", "Qxd3", "d6"]), afterTheQueenCameOut).target).toBeUndefined();
+  expect(nameTarget(reasonFor(["d3", "Be3", "dxe2"]), afterTheQueenCameOut).target).toBe("q");
+  expect(nameTarget(reasonFor(["d3", "Be3", "d6"]), afterTheQueenCameOut).target).toBeUndefined();
+  expect(nameTarget(reasonFor(["d6", "Bg5", "dxe5"]), afterTheQueenCameOut).target).toBeUndefined();
+});
+
+test.each([
+  ["moves onto the queen's line", "5k2/7r/8/8/4Q3/8/5P1P/6K1 b - - 0 1", ["Rh4", "Qe2", "Kg8"], "q"],
+  ["attacked the queen before", "4r1k1/8/8/8/4Q3/8/5PPP/6K1 b - - 0 1", ["Re6", "Qd3", "Re1+"], undefined],
+  ["gives check", "6k1/8/8/4n3/8/8/3Q1P1P/6K1 b - - 0 1", ["Nf3+", "Kg2", "Nxd2"], undefined],
+])("names what's attacked only when that's news: the piece %s", (_, fen, replyMoves, target) => {
+  expect(nameTarget({ kind: "better", replyMoves }, fen).target).toBe(target);
 });

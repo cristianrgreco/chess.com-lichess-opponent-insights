@@ -2,6 +2,7 @@ import { PIECE_VALUES } from "@insights/board.js";
 import { Chess } from "chess.js";
 
 const isCheck = (san) => /[+#]$/.test(san ?? "");
+const isPromotion = (san) => san.includes("=");
 const isForcing = (san) => isCheck(san) || Boolean(san?.includes("x"));
 
 function attacksSomething(fen, san) {
@@ -20,7 +21,8 @@ const adviceOnTactic = (whose, fen, san, isDiscovery) => {
   return attacksSomething(fen, san) ? `${whose}Attacks` : null;
 };
 const yourTactic = ({ isDiscovery, best }, fen) => adviceOnTactic("your", fen, best, isDiscovery);
-const theirTactic = ({ isDiscovery, reply }, fen, next) => adviceOnTactic("their", next, reply, isDiscovery);
+const theirTactic = ({ isDiscovery, reply }, fen, next) =>
+  isPromotion(reply) ? "threat" : adviceOnTactic("their", next, reply, isDiscovery);
 const nearYourKing = ({ reply }) => (isCheck(reply) ? "king" : "kingSafety");
 
 function isFree(fen, [best, answer]) {
@@ -56,6 +58,7 @@ const AFTER_A_STORY = {
   outOfTimeAhead: () => "clock",
   savedByClock: (chance) => (chance < LEVEL ? "theirClock" : "theirClockLevel"),
   resignedEven: () => "resign",
+  resignedNoTime: () => "clock",
   lostUnexplained: () => "unexplained",
   outplayed: () => "outplayed",
 };

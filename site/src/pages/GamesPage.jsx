@@ -19,6 +19,8 @@ import { findMarks, keyOf, readPractised } from "@/storage/saved.js";
 import { useHasStockfish } from "@/hooks/useDownload.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { rememberGamesQuery, replaceQuery, useLocation } from "@/hooks/useLocation.js";
+import { isFact } from "@/library/level.js";
+import { useComparisons } from "@/hooks/useComparisons.js";
 import { useMistakes } from "@/hooks/useMistakes.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { countUse } from "@/usage/usage.js";
@@ -101,6 +103,10 @@ function GameList({ library }) {
   const due = countDue(puzzles, readPractised());
   const isBroken = engineProblem === "engine";
   const isLooking = !isBroken && mayFindMore(replayed, storyOf);
+  const { facts, startsWithFacts } = useComparisons(library, replayed, chosen, {
+    isWaiting,
+    hasMistakes: mistakes.length > 0,
+  });
   const canPractise = puzzles.length > 0;
   const areCardsComing = isWaiting && !engineProblem;
   const gamesChosen = `${site} ${speed}`;
@@ -111,7 +117,7 @@ function GameList({ library }) {
   if (!hasPlace && !isBroken && mayFindMore(games, storyOf)) setHasPlace(true);
   const practised = mistakes.length > 0 ? pattern : null;
   const blankLink = hasPlace && <BlankPracticeLink pattern={practised} isHidden={!isLooking} />;
-  const hasMistakes = isWaiting || mistakes.length > 0 || canPractise || isLooking;
+  const hasMistakes = isWaiting || mistakes.length > 0 || facts.length > 0 || canPractise || isLooking;
   const names = {
     site: siteName,
     result: (result) => t(`filter_${result}`),
@@ -125,11 +131,12 @@ function GameList({ library }) {
     ),
   })).filter(
     ({ filter, options }) =>
-      (options.length > 1 || chosen[filter]) && (filter !== "ending" || ["lost", "won"].includes(chosen.result)),
+      (options.length > 1 || chosen[filter] || (chosen.fact && filter === "result")) &&
+      (filter !== "ending" || ["lost", "won"].includes(chosen.result)),
   );
   const choosePattern = (pattern) => {
-    countUse("choosePattern");
-    replaceQuery({ pattern, result: pattern && "lost", ending: null });
+    countUse(isFact(pattern ?? chosen.fact) ? "chooseAverage" : "choosePattern");
+    replaceQuery({ pattern, result: pattern && !isFact(pattern) ? "lost" : null, ending: null });
   };
 
   return (
@@ -141,7 +148,9 @@ function GameList({ library }) {
           isEmpty={!hasMistakes}
           patterns={mistakes}
           lost={from}
-          chosen={chosen.pattern}
+          chosen={chosen.pattern ?? chosen.fact}
+          facts={facts}
+          startsWithFacts={startsWithFacts}
           due={due}
           onChoose={choosePattern}
           practiceLink={isOffered ? <PracticeLink pattern={practised} site={site} speed={speed} isMain /> : blankLink}

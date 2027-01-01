@@ -1,10 +1,11 @@
 import { Chess } from "chess.js";
 import { analyseGame, explainTry, NODES } from "../src/analysis.js";
 import { toUci } from "../src/board.js";
+import { winningChance } from "../src/chances.js";
 import { createGame } from "../src/game.js";
 import { countPositions } from "../src/progress.js";
 import { readAnswers } from "./support/games.js";
-import { analyseRecorded, readableGames, recordedEngine } from "./support/recorded-analysis.js";
+import { analyseRecorded, readableGames, recordedEngine, recordedGame } from "./support/recorded-analysis.js";
 import { createRecordedEngine } from "./support/recorded-engine.js";
 import { checkReason } from "./support/truth.js";
 
@@ -40,6 +41,7 @@ test("only ever moves forward after the first read, and isn't done before the st
     steps.forEach(({ step }) => seen.add(step));
 
     expect(isSorted(done)).toBe(true);
+    expect(isSorted(steps.map(({ movesAhead }) => movesAhead))).toBe(true);
     expect(done.every((share) => share >= 0 && share < 1)).toBe(true);
     for (const { chances, read, total } of steps)
       expect([chances.length, read, total]).toEqual(Array(3).fill(game.positions.length));
@@ -99,12 +101,11 @@ test("says which moves it's checking, and which it has finished with", async () 
   for (const game of GAMES) {
     const { steps } = await followAnalysis(game);
 
-    for (const { step, checking, checked } of steps) {
+    for (const { checking, checked } of steps) {
       const plies = [...checked, ...checking];
       expect(checking.length).toBeGreaterThan(0);
       expect(new Set(plies).size).toEqual(plies.length);
       expect(plies.every((ply) => ply in game.moves)).toBe(true);
-      if (step === "check") expect(checked).toEqual([]);
       mostChecked = Math.max(mostChecked, checked.length);
     }
   }
@@ -294,4 +295,42 @@ describe("a move tried on the board", () => {
 
     expect(reason.kind).not.toEqual("pieceMovedIntoDanger");
   });
+});
+
+test("compares the best move with every other one, also those that were only looked at quickly", async () => {
+  const game = recordedGame("chesscom-028");
+  const { analysis } = await analyseRecorded(game.id);
+  const ply = analysis.story.best.ply + 1;
+  const others = new Chess(game.positions[ply])
+    .moves({ verbose: true })
+    .filter((move) => toUci(move) !== game.moves[ply].uci);
+  const isOther = (fen) => others.some(({ after }) => after === fen);
+  const recorded = recordedEngine(game);
+  const quick = await Promise.all(others.map(({ after }) => recorded.evaluate(after, NODES.read)));
+  const sixth = quick.map((answer) => 100 - winningChance(answer)).toSorted((a, b) => b - a)[5];
+  const worseOnceLookedAt = async (fen, nodes) => {
+    const answer = await recorded.evaluate(fen, isOther(fen) ? NODES.read : nodes);
+    return isOther(fen) && nodes === NODES.reason ? { ...answer, cp: answer.cp + 220 } : answer;
+  };
+
+  const { story } = await analyseGame(game, { evaluate: worseOnceLookedAt });
+
+  expect(story.best.other).toBeCloseTo(sixth, 5);
+});
+
+test("explains every key move without waiting to hear what other players would do there", async () => {
+  const game = recordedGame("chesscom-031");
+  const { analysis } = await analyseRecorded("chesscom-031");
+  const { promise: guesses, resolve } = Promise.withResolvers();
+  const updates = [];
+  const analysing = analyseGame(game, recordedEngine(game), {
+    guessMoves: async (positions) => (positions.length - 1 === analysis.story.turn ? null : guesses),
+    onUpdate: (update) => update.moments && updates.push(update),
+  });
+
+  await vi.waitFor(() => expect(updates.at(-1).moments).toHaveLength(analysis.moments.length));
+  expect(updates.at(-1).phase).toBe("explaining");
+  resolve(null);
+
+  expect(await analysing).toMatchObject({ phase: "complete", story: analysis.story });
 });

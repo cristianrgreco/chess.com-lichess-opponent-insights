@@ -6,10 +6,12 @@ import { questionAt, quizOf } from "@/game/quiz.js";
 import { chanceShown, describeBoard, positionShown, showLine, showMain, showMoment } from "@/game/view.js";
 import {
   answerWhatIf,
+  askQuestion,
   backToGame,
   branchOf,
   canPick,
   fenShown,
+  findLateQuestion,
   findMove,
   isSolved,
   judgedTry,
@@ -214,7 +216,7 @@ describe("a move where a better one is known", () => {
     const story = showMain(game, analysis);
     const fromBoard = questionFor(game, pickPiece(game, story, "a4"), findQuestion);
 
-    expect(fromBoard).toEqual({ ...askQuiz(quiz), selected: story.selected, position: story.position });
+    expect(fromBoard).toEqual({ ...askQuiz(quiz), position: story.position, home: story });
     const fromButton = questionFor(game, { ...askQuiz(quiz), picked: "a4" }, findQuestion);
     expect(fromButton).toMatchObject({ mode: "try", picked: null });
     expect(questionFor(game, at(20), findQuestion)).toBeNull();
@@ -225,7 +227,7 @@ describe("a move where a better one is known", () => {
     const shown = (step) => showLine(showMain(game, analysis), { line, step });
 
     expect(questionFor(game, shown(0), findQuestion)).toMatchObject({ quiz });
-    expect(questionFor(game, shown(1), findQuestion)).toBeNull();
+    expect(questionFor(game, shown(1), () => ({ quiz }))).toBeNull();
   });
 
   test("is the same one for both key moves that lead to it, and knows the move from the game", async () => {
@@ -248,15 +250,17 @@ describe("a move where a better one is known", () => {
   }, 60_000);
 
   test("doesn't know the move from the game after the opponent's slip when it was nearly as good", async () => {
-    const played = await analyseRecorded("chesscom-062");
-    const replyAt = (ply) =>
-      quizAt(
+    const replyAt = async (id, ply) => {
+      const played = await analyseRecorded(id);
+      return quizAt(
         played,
         played.analysis.moments.find((moment) => moment.ply === ply - 1),
       );
+    };
 
-    expect(replyAt(18)).not.toHaveProperty("played");
-    expect(replyAt(52)).toMatchObject({ isReply: true, played: "Rc7+" });
+    expect(await replyAt("chesscom-061", 42)).toMatchObject({ isReply: true, answer: "Nxe5" });
+    expect(await replyAt("chesscom-061", 42)).not.toHaveProperty("played");
+    expect(await replyAt("chesscom-062", 52)).toMatchObject({ isReply: true, played: "Rc7+" });
   });
 
   test("is still asked from the opponent's move when the player's own has nothing to ask", async () => {
@@ -270,15 +274,34 @@ describe("a move where a better one is known", () => {
     expect(quiz).toMatchObject({ isReply: true, answer: "Qxg4" });
   });
 
-  test("is found by its position, whichever key move the page shows", () => {
-    const moments = [undefined, ...analysis.moments];
+  test("is found by its position", () => {
     const asked = analysis.moments.map((moment) => quizOf(game, analysis, moment)).filter(Boolean);
     expect(asked.length).toBeGreaterThan(2);
 
     for (const { ply, fen } of asked) {
-      expect(questionAt(game, analysis, moments, fen).quiz).toMatchObject({ ply, fen });
+      expect(questionAt(game, analysis, new Map(), fen).quiz).toMatchObject({ ply, fen });
     }
-    expect(questionAt(game, analysis, moments, game.positions[1])).toBeNull();
+    expect(questionAt(game, analysis, new Map(), game.positions[1])).toBeNull();
+  });
+
+  test("has to be explained first when the slip there isn't a key move", () => {
+    const { ply, reason } = analysis.moments.find(({ mine, isTurn }) => mine && !isTurn);
+    const moments = analysis.moments.filter((moment) => ![ply, ply - 1].includes(moment.ply));
+    const ask = (explained) => questionAt(game, { ...analysis, moments }, explained, game.positions[ply]);
+
+    expect(ask(new Map())).toEqual({ unexplained: [ply, ply - 1] });
+    expect(ask(new Map([[ply, { reason }]]))).toEqual({ unexplained: [ply - 1] });
+    const explained = [ply, ply - 1].map((one) => [one, analysis.moments.find((moment) => moment.ply === one)]);
+    expect(ask(new Map(explained))).toMatchObject({ moment: { ply }, quiz: { ply } });
+  });
+
+  test("is the player's own when the opponent's move before it was a slip too", async () => {
+    const played = await analyseRecorded("chesscom-035");
+    const yours = played.analysis.moments.find(({ ply }) => ply === 24);
+
+    const { moment } = questionAt(played.game, played.analysis, new Map(), played.game.positions[24]);
+
+    expect(moment).toBe(yours);
   });
 
   test("keeps the chance that the story gives the move from the game", async () => {
@@ -307,6 +330,24 @@ describe("a move where a better one is known", () => {
     const king = answerWith(won.game, askQuiz(reply), moveTo(reply.fen, "Kh1"), { chance });
 
     expect(judgedTry(king).attempt).toMatchObject({ isGood, chance });
+  });
+
+  test("is asked late only about the first move that's tried, and goes back to the slip that it's about", async () => {
+    const found = { ...showMoment({ ply: quiz.ply }), quiz };
+    const view = play(game, at(quiz.ply), "a4", "a7");
+    const findLate = async () => found;
+    const question = await findLateQuestion(view, findLate);
+    expect(question).toEqual(askQuestion(found, view.home));
+
+    const [move] = view.tried;
+    const asked = withAnswers(view, new Map([[move, { ...answeredWith(12), question }]]));
+    expect(asked).toMatchObject({ question, selected: quiz.ply });
+    expect(judgedTry(asked).attempt.isGood).toBe(false);
+
+    const further = play(game, view, "b8", "a7");
+    expect(further.tried).toHaveLength(2);
+    expect(findLateQuestion(further, findLate)).toBeNull();
+    expect(findLateQuestion(asked, findLate)).toBeNull();
   });
 
   test("is judged on its own, and the moves after it aren't", () => {

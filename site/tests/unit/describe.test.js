@@ -1,4 +1,5 @@
-import { LEVELS } from "@insights/story.js";
+import { isObvious } from "@insights/best-move.js";
+import { LEVELS, tellStory } from "@insights/story.js";
 import {
   describeAdvice,
   describeChance,
@@ -124,6 +125,52 @@ test("names the player's own move as the chance, and not the slip that gave it",
   expect(headingOf({ ...asWhite, game: resignedAtOnce })).toEqual("Move 30 was your chance");
 });
 
+test("says that the player took their chance with a move that was as good as the best one", () => {
+  const { game, analysis } = analysed.find(({ game }) => game.id === "chesscom-035");
+  const { turn } = analysis.story;
+  const chances = analysis.chances.map((chance, ply) => (ply === turn + 2 ? analysis.chances[turn + 1] : chance));
+  const decision = describeDecision(createText("en"), game, { ...analysis, chances });
+
+  expect(decision.heading).toEqual("You took your chance on move 13");
+  expect(decision.sentences.join(" ")).toMatch(/which was good too/);
+});
+
+test("doesn't praise taking a piece that was left standing as a chance taken, whether or not it was the best move", () => {
+  const { game, analysis } = analysed.find(({ game }) => game.id === "chesscom-035");
+  const { turn } = analysis.story;
+  const { reply, replyUci } = analysis.moments.find(({ isTurn }) => isTurn).reason;
+  const tookIt = game.moves.map((move, ply) => (ply === turn + 1 ? { ...move, uci: replyUci, san: reply } : move));
+  const chances = analysis.chances.map((chance, ply) => (ply === turn + 2 ? analysis.chances[turn + 1] : chance));
+  const headingWhenBestIs = (best) => {
+    const moments = analysis.moments.map((moment) =>
+      moment.isTurn ? { ...moment, reason: { ...moment.reason, replyUci: best } } : moment,
+    );
+    return describeDecision(createText("en"), { ...game, moves: tookIt }, { ...analysis, chances, moments }).heading;
+  };
+
+  expect(headingWhenBestIs(replyUci)).toEqual("Move 12 was the turning point");
+  expect(headingWhenBestIs("a2a3")).toEqual("Move 12 was the turning point");
+});
+
+test.each([
+  [45, "Level, but out of time"],
+  [72, "Winning, but out of time"],
+])(
+  "says of a player who resigned at %i%% with a second left that they resigned, and not that time ran out",
+  (end, title) => {
+    const { game, analysis } = analysed.find(({ game }) => game.id === "lichess-130");
+    const chances = [...analysis.chances.slice(0, -1), end];
+    const clocks = game.moves.map((move) => ({ ...move, clock: 1 }));
+    const story = tellStory({ ...game, moves: clocks }, chances);
+    const text = createText("en");
+
+    expect(story.kind).toEqual("resignedNoTime");
+    expect(describeHeadline(text, game, { ...analysis, story, chances })).toEqual(title);
+    const { sentences } = describeDecision(text, { ...game, moves: clocks }, { ...analysis, story, chances });
+    expect(sentences.join(" ")).toMatch(new RegExp(`${end}% when you resigned`));
+  },
+);
+
 test.each([
   ["won", "steadyWin", "wonLevel", "Level at the end, but you won", /^Nothing to fix/],
   [
@@ -235,12 +282,17 @@ test("says how you answered the opponent's mistakes", () => {
         sentences: describeMoment(text, game, { ...analysis, hook: null }, moment),
         isFound: game.moves[moment.ply + 1]?.uci === moment.reason.replyUci,
         isLast: !game.moves[moment.ply + 1],
+        isSelfEvident: Boolean(game.moves[moment.ply + 1]) && isObvious(game, moment.ply + 1),
       })),
   );
+  const found = answers.filter(({ isFound }) => isFound);
+  const praised = found.filter(({ sentences }) => /^It took you/.test(sentences.at(-1)));
 
   expect(answers.length).toBeGreaterThan(20);
-  for (const { sentences, isFound, isLast } of answers.filter(({ isLast }) => !isLast)) {
-    expect(sentences.at(-1), String(isLast)).toMatch(isFound ? /^It took you/ : /^You played/);
+  expect(praised).toEqual(found.filter(({ isSelfEvident }) => !isSelfEvident));
+  expect(praised.length).toBeLessThan(found.length);
+  for (const { sentences } of answers.filter(({ isFound, isLast }) => !isFound && !isLast)) {
+    expect(sentences.at(-1)).toMatch(/^You played/);
   }
 });
 
@@ -289,7 +341,9 @@ test.each([
   const game = { result: "drew", ending, moves: [] };
   const story = { kind: "winNotTaken", headline: { kind: "winningDraw" } };
 
-  expect(describeAdvice(createText("en"), game, { story, moments: [], chances: [50, 90] })).toContain(advice);
+  const moments = [{ ply: 0, mine: true, before: 90, after: 50, reason: { kind: "pieceLeft", piece: "n" } }];
+
+  expect(describeAdvice(createText("en"), game, { story, moments, chances: [50, 90] })).toContain(advice);
 });
 
 test.each([

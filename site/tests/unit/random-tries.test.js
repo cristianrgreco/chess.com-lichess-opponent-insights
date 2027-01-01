@@ -5,8 +5,11 @@ import { askNext, showQuiz } from "@/game/puzzle.js";
 import { questionAt, quizOf } from "@/game/quiz.js";
 import { showLine, showMoment } from "@/game/view.js";
 import {
+  askQuestion,
   fenShown,
+  findLateQuestion,
   findMove,
+  homeOf,
   judgedTry,
   pathOf,
   pickPiece,
@@ -54,12 +57,18 @@ function whatThePlayerCanDo({ game, analysis, moment, quiz, answers, random }, v
 
   function play() {
     const move = findMove(game, view, random.pick(targets).to);
-    answers.set(move, answerTo(move));
     const find = (at) => {
-      const found = questionAt(game, analysis, [moment, ...analysis.moments], at);
-      return found && { quiz: found.quiz, selected: found.moment ? showMoment(found.moment).selected : null };
+      const found = questionAt(game, analysis, new Map(), at);
+      return found?.quiz
+        ? { ...(found.moment ? showMoment(found.moment) : { selected: null }), quiz: found.quiz }
+        : null;
     };
-    return startWhatIf(game, view, move, questionFor(game, view, find));
+    const isLate = random.below(2) === 0;
+    const tried = startWhatIf(game, view, move, questionFor(game, view, isLate ? () => null : find));
+    const isAskedLate = isLate && findLateQuestion(tried, () => Promise.resolve(null)) !== null;
+    const late = isAskedLate ? find(tried.base.fen) : null;
+    answers.set(move, { ...answerTo(move), question: late ? askQuestion(late, tried.home) : tried.question });
+    return tried;
   }
 
   return {
@@ -70,7 +79,10 @@ function whatThePlayerCanDo({ game, analysis, moment, quiz, answers, random }, v
     ...(view.mode === "line" && {
       step: () => ({ ...view, step: random.below(view.line.moves.length + 1), picked: null, isWalked: true }),
     }),
-    ...(told.mode === "whatIf" && { seeWhatFollows: () => playFollowing(told, random.below(2) === 0) }),
+    ...(told.mode === "whatIf" && {
+      seeWhatFollows: () => playFollowing(told, random.below(2) === 0),
+      goBackToTheGame: () => homeOf(told),
+    }),
     ...(judged?.attempt.goesOn && { findTheNextMove: () => askNext(told.question, judged.attempt.move) }),
     ...(view.yours && { goBackToTheirTry: () => view.yours.view }),
     showABetterMove: () =>

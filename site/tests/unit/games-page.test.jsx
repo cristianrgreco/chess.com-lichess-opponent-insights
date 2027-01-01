@@ -3,12 +3,14 @@ import { useLibrary } from "@/hooks/useLibrary.js";
 import { replaceQuery } from "@/hooks/useLocation.js";
 import { loadOlder, retry } from "@/library/library.js";
 import { GamesPage } from "@/pages/GamesPage.jsx";
+import { countUse } from "@/usage/usage.js";
 import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
+import { putEverythingOnScreen } from "./support/everything-on-screen.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 
 vi.mock("@/hooks/useLibrary.js", () => ({ useLibrary: vi.fn() }));
 vi.mock("@/library/library.js", async (original) => ({ ...(await original()), loadOlder: vi.fn(), retry: vi.fn() }));
-vi.mock("@/hooks/useSeen.js", () => ({ useSeen: () => undefined }));
+vi.mock("@/usage/usage.js", async (original) => ({ ...(await original()), countUse: vi.fn() }));
 
 const LIBRARY = {
   games: [],
@@ -30,7 +32,9 @@ const rows = () => [...document.querySelectorAll(".game-row")];
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/games");
+  putEverythingOnScreen();
 });
+afterEach(() => vi.unstubAllGlobals());
 
 test("says that a player has no finished games, only once it has looked", () => {
   show({});
@@ -315,6 +319,201 @@ test.each([
 
   const heading = screen.getByRole("heading", { name: /^Your mistakes/ });
   expect(within(heading.parentElement).getByRole("link", { name: "Replay your mistakes" })).toBeVisible();
+});
+
+describe("compared with the player's level", () => {
+  const behind = async (count) => {
+    const { game, analysis } = await analyseRecorded("chesscom-031");
+    const moves = Array.from({ length: 40 }, (_, i) => ({ ...game.moves[i], clock: i % 2 === 0 ? 60 : 90 }));
+    const timeControl = { initial: 180, increment: 0 };
+    const players = { ...game.players, you: { ...game.players.you, rating: null } };
+    const slow = { ...game, moves, timeControl, players, initial: 180 };
+    const games = Array.from({ length: count }, (_, i) => ({
+      ...slow,
+      id: String(i),
+      playedAt: 1_797_000_000_000 - i,
+    }));
+    return { games, analysis, players: [["chesscom", "somebody"]] };
+  };
+  const card = () => screen.queryByRole("button", { name: /^Behind on the clock/ });
+
+  test("shows it with the list, before any game is read, and keeps the mistakes grey beside it", async () => {
+    const { games, players, analysis } = await behind(10);
+    show({ games, players });
+
+    expect(card()).toHaveTextContent("Behind on the clock You 10 of 10 Average 5 of 10 You had less time at move 20.");
+    expect(screen.getByRole("heading", { name: "Your play" })).toBeVisible();
+    expect(document.querySelectorAll(".pattern[aria-hidden]")).toHaveLength(4);
+
+    cleanup();
+    show({ games, players, storyOf: () => analysis });
+    expect(card()).toBeVisible();
+    expect(screen.getByRole("button", { name: /10 losses/ })).toBeVisible();
+  });
+
+  test("still puts it first when the other site's games show it, while the mistakes are grey", async () => {
+    const { games, players, analysis } = await behind(20);
+    const both = { players, storyOf: () => undefined };
+    const { rerender } = show({ ...both, games: games.slice(0, 5) });
+    expect(card()).toBeNull();
+
+    useLibrary.mockReturnValue({ ...LIBRARY, ...both, games });
+    rerender(<GamesPage />);
+    expect(document.querySelector(".patterns li button")).toBe(card());
+
+    useLibrary.mockReturnValue({ ...LIBRARY, ...both, games, storyOf: () => analysis });
+    rerender(<GamesPage />);
+    expect(document.querySelector(".patterns li button")).toBe(card());
+    expect(screen.getByRole("heading", { name: "Your play" })).toBeVisible();
+  });
+
+  test("lists the games that it counted when it's pressed", async () => {
+    const { games, players } = await behind(11);
+    const ahead = {
+      ...games[10],
+      moves: games[10].moves.map((move, i) => ({ ...move, clock: i % 2 === 0 ? 90 : 60 })),
+    };
+    show({ games: [...games.slice(0, 10), ahead], players });
+    expect(rows()).toHaveLength(11);
+
+    act(() => fireEvent.click(card()));
+
+    expect(card()).toHaveAttribute("aria-pressed", "true");
+    expect(rows()).toHaveLength(10);
+  });
+
+  test("counts pressing it apart from pressing a mistake", async () => {
+    const { games, players, analysis } = await behind(10);
+    show({ games, players, storyOf: () => analysis });
+
+    act(() => fireEvent.click(card()));
+    act(() => fireEvent.click(card()));
+    act(() => fireEvent.click(screen.getByRole("button", { name: /10 losses/ })));
+
+    const uses = countUse.mock.calls.flat();
+    expect(uses.filter((name) => name.startsWith("choose"))).toEqual([
+      "chooseAverage",
+      "chooseAverage",
+      "choosePattern",
+    ]);
+    expect(uses.filter((name) => name === "seeAverage")).toHaveLength(1);
+  });
+
+  describe("with what Stockfish found", () => {
+    const names = () => [...document.querySelectorAll("button.pattern > b")].map(({ textContent }) => textContent);
+    const openRead = async (read, { listed = 30, address = "/games", ...first } = {}) => {
+      const { games, analysis, players } = await behind(45);
+      const even = games.map((game) => ({ ...game, moves: game.moves.map((move) => ({ ...move, clock: 60 })) }));
+      const worse = {
+        ...analysis,
+        chances: analysis.chances.map((chance, i) => (i === 20 ? 30 : Math.min(chance, 80))),
+      };
+      const libraryWith = (read, { listed, drawn, ...changes }) => ({
+        ...LIBRARY,
+        games: even.slice(0, listed).map((game) => ({ ...game, ...drawn })),
+        players,
+        storyOf: ({ id }) => (Number(id) < read ? worse : undefined),
+        ...changes,
+      });
+      window.history.replaceState(null, "", address);
+      const { rerender } = show(libraryWith(read, { listed, ...first }));
+      return (read, { listed = 30, ...changes } = {}) => {
+        useLibrary.mockReturnValue(libraryWith(read, { listed, ...changes }));
+        rerender(<GamesPage />);
+      };
+    };
+    const opening = () => screen.queryByRole("button", { name: /^Worse after the opening/ });
+
+    test("starts with it when the games had been read before", async () => {
+      await openRead(30);
+
+      expect(names()).toEqual(["Worse after the opening", expect.any(String)]);
+      expect(screen.getByRole("heading", { name: "Your play" })).toBeVisible();
+    });
+
+    test("waits for every game, because lost ones are read first, and then moves nothing", async () => {
+      const read = await openRead(0);
+
+      read(29);
+      expect(names()).toHaveLength(1);
+      const [mistake] = names();
+
+      read(30);
+      expect(names()).toEqual([mistake, "Worse after the opening"]);
+      expect(screen.getByRole("heading", { name: "Your mistakes in 30 losses" })).toBeVisible();
+      expect(screen.getByRole("button", { name: /30 games/ })).toBeVisible();
+    });
+
+    test("keeps what it counted, in its place, while older games are read", async () => {
+      const read = await openRead(30);
+      const before = names();
+
+      read(40, { listed: 45 });
+      expect(names()).toEqual(before);
+      expect(opening()).toHaveTextContent("You 30 of 30 Average 15 of 30");
+
+      read(45, { listed: 45 });
+      expect(names()).toEqual(before);
+      expect(opening()).toHaveTextContent("You 45 of 45");
+    });
+
+    test("puts what only older games show after the mistakes", async () => {
+      const read = await openRead(9, { listed: 9 });
+      const [mistake] = names();
+      expect(opening()).toBeNull();
+
+      read(45, { listed: 45 });
+
+      expect(names()).toEqual([mistake, "Worse after the opening"]);
+    });
+
+    test("waits for the next visit when there's no row that it could join", async () => {
+      const drawn = { result: "drew", ending: "agreement" };
+      const read = await openRead(0, { drawn });
+
+      read(30, { drawn });
+      expect(opening()).toBeNull();
+
+      cleanup();
+      await openRead(30, { drawn });
+      expect(names()).toEqual(["Worse after the opening"]);
+      expect(screen.getByRole("heading", { name: "Your play" })).toBeVisible();
+    });
+
+    test("says nothing about part of the games when Stockfish fails", async () => {
+      await openRead(20, { engineProblem: "download" });
+
+      expect(opening()).toBeNull();
+    });
+
+    test("has grey numbers when a link chose it before the games were read", async () => {
+      const read = await openRead(10, { address: "/games?pattern=opening" });
+      expect(opening()).not.toHaveTextContent(/\d of/);
+      expect(opening().querySelectorAll(".blank")).toHaveLength(2);
+
+      read(30);
+
+      expect(opening()).toHaveTextContent("You 30 of 30");
+      expect(opening().querySelector(".blank")).toBeNull();
+    });
+
+    test("lists the games that it counted", async () => {
+      await openRead(30);
+      const [opening] = screen.getAllByRole("button", { name: /^Worse after the opening/ });
+
+      act(() => fireEvent.click(opening));
+
+      expect(opening).toHaveAttribute("aria-pressed", "true");
+      expect(rows()).toHaveLength(30);
+    });
+  });
+
+  test("shows nothing for a few games", async () => {
+    show(await behind(9));
+
+    expect(card()).toBeNull();
+    expect(screen.getByRole("heading", { name: /^Your mistakes/ })).toBeVisible();
+  });
 });
 
 describe("with a site or a speed chosen", () => {

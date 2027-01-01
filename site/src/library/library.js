@@ -13,6 +13,8 @@ const MOST_SAVED = 300;
 const checkedAt = new Map();
 
 const nameOf = ([site, username]) => `${site}/${username.toLowerCase()}`;
+const playerOf = ({ site, players }) => [site, players.you.name ?? ""];
+export const isOwnGame = (game, { players }) => players.some((player) => nameOf(player) === nameOf(playerOf(game)));
 const isOpen = (players) => getLibrary().players === players;
 
 async function readStories(games) {
@@ -59,12 +61,10 @@ async function showSaved(players) {
 }
 
 export function handOver(game) {
-  const { site, playedAt, players } = game;
-  const player = [site, players.you.name ?? ""];
-  const isInList = getLibrary().players.some((other) => nameOf(other) === nameOf(player));
-  if (site !== "chesscom" || !isInList || !playedAt || !mayBeLate(game)) return;
+  const { site, playedAt } = game;
+  if (site !== "chesscom" || !isOwnGame(game, getLibrary()) || !playedAt || !mayBeLate(game)) return;
   updateLibrary({ lists: withList(site, { handed: addHanded(getLibrary().lists[site]?.handed ?? [], [game]) }) });
-  updateHanded(...player, (saved = []) => addHanded(saved, [game]));
+  updateHanded(...playerOf(game), (saved = []) => addHanded(saved, [game]));
 }
 
 async function addGames([site, username], found, join) {

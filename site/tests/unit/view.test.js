@@ -6,6 +6,7 @@ import {
   chanceShown,
   clocksAt,
   describeBoard,
+  keepSentence,
   openingView,
   positionShown,
   showLine,
@@ -40,8 +41,17 @@ describe("the view that a game opens on", () => {
       mode: "game",
       selected: other.ply,
       position: other.ply + 1,
+      avoiding: null,
     });
     expect(openingView(game, analysis, { isFromCard: false, focus: 0 })).toEqual(showMain(game, analysis));
+  });
+
+  test("keeps what it said at first, and says nothing of another move that takes its place", () => {
+    const openedOn = { selected: 32, avoiding: null };
+
+    expect(keepSentence({ selected: 32, avoiding: 2 }, openedOn).avoiding).toBeNull();
+    expect(keepSentence({ selected: 32, avoiding: null }, { selected: 32, avoiding: 2 }).avoiding).toBe(2);
+    expect(keepSentence({ selected: 20, avoiding: 1 }, { selected: 32, avoiding: 2 }).avoiding).toBeNull();
   });
 
   test("is the move that the extension's card was about", async () => {

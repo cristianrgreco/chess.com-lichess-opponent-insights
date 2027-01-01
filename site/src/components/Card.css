@@ -52,16 +52,15 @@
   outline: none;
 }
 
-.card__heading .mark {
-  width: 24px;
-  height: 24px;
-  margin: -4px 9px -4px 0;
-  translate: 0 -2px;
-  vertical-align: middle;
+.card__heading .sign {
+  width: 22px;
+  height: 22px;
+  margin: -4px 7px -4px -2px;
+  vertical-align: -1px;
 }
 
-.card__heading .good,
-.card__heading .bad {
+.card__swing .good,
+.card__swing .bad {
   font-size: var(--font-size-lead);
   font-weight: 800;
 }
@@ -71,7 +70,8 @@
   font-size: var(--font-size-detail);
 }
 
-.advice {
+.advice,
+.since-replayed {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -99,7 +99,7 @@
   content: "";
 }
 
-.card .advice {
+.card :is(.advice, .since-replayed) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
@@ -113,11 +113,11 @@
   margin: 0 calc(-1 * var(--card-padding)) calc(-1 * var(--card-padding));
 }
 
-.card .advice p {
+.card :is(.advice, .since-replayed) p {
   grid-column: 1 / -1;
 }
 
-.card .advice .button {
+.card :is(.advice, .since-replayed) .button {
   grid-area: 1 / 2;
   margin: -4px 0 2px;
 }

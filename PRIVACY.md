@@ -55,6 +55,7 @@ It sends our website's server:
 
 - once a day, that a browser visited: whether it's new or how many weeks ago it first came, whether it's the first visit that week or month, the website or app that linked to ours, its language, and whether the extension opened our website before
 - once a day for each site, your rating to within 200 points and your game's speed
+- a request for the file that says how players at your level choose their moves, which shows your level to within 100 points
 - how often parts of the website are used, such as "Show a better move", and how often that browser had already used them that day
 - a count when you open it from the card, with the extension's version and whether Stockfish had read that game. If it hadn't, also why: it was stopped, took too long or failed
 - how long analysing a game took and how long until its main explanation showed, or that it failed, how many moves the game had, and, if you came from the extension's card, whether Stockfish had read the game there and its answers came with the link

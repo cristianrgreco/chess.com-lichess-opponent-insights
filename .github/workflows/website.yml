@@ -154,10 +154,11 @@ jobs:
           aws s3 sync dist/assets "s3://$BUCKET/assets" --only-show-errors \
             --cache-control "public, max-age=31536000, immutable"
           aws s3 sync dist "s3://$BUCKET" --only-show-errors --delete \
-            --exclude "assets/*" --exclude index.html --exclude "*.wasm" --cache-control "public, max-age=86400"
-          for wasm in $(cd dist && find . -name "*.wasm" | sed 's|^\./||'); do
-            aws s3 cp "dist/$wasm" "s3://$BUCKET/$wasm" --only-show-errors \
-              --content-type application/wasm --cache-control "public, max-age=86400"
+            --exclude "assets/*" --exclude index.html --exclude "*.wasm" --exclude "*.pb" \
+            --cache-control "public, max-age=86400"
+          for type in wasm:application/wasm pb:application/protobuf; do
+            aws s3 cp dist "s3://$BUCKET" --recursive --only-show-errors --exclude "*" --include "*.${type%%:*}" \
+              --content-type "${type#*:}" --cache-control "public, max-age=86400"
           done
           aws s3 cp dist/index.html "s3://$BUCKET/index.html" --only-show-errors --cache-control "no-cache"
       - name: Clear the CDN's cache
@@ -185,6 +186,7 @@ jobs:
           curl -fsSI "$URL/" | grep -qi "^content-security-policy: default-src 'self'"
           curl -fsSI "$URL/" | grep -qi "^strict-transport-security:"
           curl -fsSI "$URL/engine/stockfish-19-lite-single.wasm" | grep -qi "^content-type: application/wasm"
+          curl -fsSI "$URL/people/maia-1500.pb" | grep -qi "^content-type: application/protobuf"
           test "$(curl -s -o /dev/null -w '%{http_code}' "http://${URL#https://}/")" = "301"
           test "$(curl -s -o /dev/null -w '%{redirect_url}' "https://www.${URL#https://}/games?result=lost")" = "$URL/games?result=lost"
       - name: Check that reports arrive

@@ -1,12 +1,14 @@
 import { analyseGame } from "../../src/analysis.js";
 import { SHORTEST_GAME } from "../../src/game.js";
-import { readAnswers, readGames, toGame } from "./games.js";
-import { createRecordedEngine, positionCalled, unpack } from "./recorded-engine.js";
+import { levelToAsk } from "../../src/at-your-level.js";
+import { readAnswers, readGames, readGuesses, toGame } from "./games.js";
+import { createRecordedEngine, createRecordedPeople, positionCalled, unpack } from "./recorded-engine.js";
 
 const GAMES = readGames()
   .filter(({ recorded }) => recorded)
   .map(toGame);
 const ANSWERS = readAnswers();
+const GUESSES = readGuesses();
 const analyses = new Map();
 
 export const recordedGames = () => GAMES;
@@ -14,9 +16,13 @@ export const readableGames = () => GAMES.filter(({ moves }) => moves.length >= S
 export const recordedGame = (id) => GAMES.find((game) => game.id === id);
 export const recordedEngine = (game) => createRecordedEngine(game, ANSWERS[game.id]);
 
+export const recordedPeople = (game) =>
+  levelToAsk(game) === null ? null : createRecordedPeople(game, GUESSES[game.id]);
+
 async function analyse(id, options) {
   const game = recordedGame(id);
-  return { game, analysis: await analyseGame(game, recordedEngine(game), options) };
+  const guessMoves = recordedPeople(game);
+  return { game, analysis: await analyseGame(game, recordedEngine(game), { ...options, guessMoves }) };
 }
 
 export function analyseRecorded(id, options = {}) {

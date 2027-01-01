@@ -1,4 +1,5 @@
 import { speedOf } from "@insights/clocks.js";
+import { isFact, isOneOf } from "@/library/level.js";
 import { costOf, isPattern, patternOf } from "@/library/patterns.js";
 
 const ENDINGS = ["checkmate", "resignation", "time"];
@@ -18,6 +19,7 @@ const ORDERS = {
 };
 export const FILTERS = Object.keys(READERS);
 export const readPattern = (query) => (isPattern(query.get("pattern")) ? query.get("pattern") : null);
+const readFact = (query) => (isFact(query.get("pattern")) ? query.get("pattern") : null);
 const readKnown = (query, filter) => (ORDERS[filter].includes(query.get(filter)) ? query.get(filter) : null);
 export const readReplayed = (query) => ({
   pattern: readPattern(query),
@@ -27,12 +29,14 @@ export const readReplayed = (query) => ({
 export const readChosen = (query) => ({
   ...Object.fromEntries([...FILTERS, "sort"].map((name) => [name, query.get(name)])),
   pattern: readPattern(query),
+  fact: readFact(query),
 });
 
 const hasPattern = (story, pattern) => Boolean(story) && patternOf(story) === pattern;
 const matches = (game, chosen, storyOf) =>
   FILTERS.every((filter) => !chosen[filter] || READERS[filter](game) === chosen[filter]) &&
-  (!chosen.pattern || hasPattern(storyOf(game), chosen.pattern));
+  (!chosen.pattern || hasPattern(storyOf(game), chosen.pattern)) &&
+  (!chosen.fact || isOneOf(chosen.fact, game, storyOf(game)));
 
 export const changesOf = (filter, value) => ({
   [filter]: value,

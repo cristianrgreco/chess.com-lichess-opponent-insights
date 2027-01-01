@@ -41,7 +41,7 @@ chesscom-014 It came down to move 15
   You could have won a pawn within 2 moves. You played 15…⁠Bh6.
   [See move 15]
 chesscom-017 In control from move 17
-  You were already threatening Ne4, which wins a bishop for a pawn. 17…⁠Rf3 didn’t stop it.
+  Their 17…⁠Rf3 allows 18.Ne4, which wins a bishop for a pawn within 3 moves.
   [See how it went]
 chesscom-021 In control from move 15
   Their move let you checkmate them straight away.
@@ -126,14 +126,14 @@ chesscom-097 A draw, but they had the better chances
   Your chances stayed between 24% and 63%.
   [See how it went]
 chesscom-099 No single move lost this one
-  Your chances went from 47% on move 7 to 34% on move 9 and 9% on move 11.
+  Your chances went from 47% on move 7 to 26% on move 10 and 14% on move 13.
   [See how it went]
 chesscom-106 (missedMate)
 chesscom-107 Your chance came on move 10
   You could have given up a piece to win their queen within 2 moves. You played 10…⁠Ng4.
   [See move 10]
 lichess-106 Winning twice, then lost
-  They were already threatening f1=Q, which wins material. 48.f7 didn’t stop it.
+  48.f7 allows 48…⁠f1=Q, which wins material within 3 moves.
   [See move 48]
 lichess-108 (resignedWithTime)
 lichess-109 (clockRanOutAhead)
@@ -200,7 +200,7 @@ chesscom-014 Партия решилась на 15-⁠м ходу
   Можно было в течение 2 ходов выиграть пешку. Вы сыграли 15…⁠Bh6.
   [Показать ход 15]
 chesscom-017 Всё под контролем с 17-⁠го хода
-  Вы уже грозили ходом Ne4, выигрывая слона за пешку. 17…⁠Rf3 этому не мешает.
+  17…⁠Rf3 допускает 18.Ne4, и вы в течение 3 ходов выигрываете слона за пешку.
   [Посмотреть партию]
 chesscom-021 Всё под контролем с 15-⁠го хода
   После хода соперника вы могли сразу поставить мат.
@@ -285,14 +285,14 @@ chesscom-097 Ничья, но шансы были у соперника
   Ваши шансы держались между 24% и 63%.
   [Посмотреть партию]
 chesscom-099 Партию решил не один ход
-  Ваши шансы: 47% на 7-⁠м ходу, 34% на 9-⁠м и 9% на 11-⁠м.
+  Ваши шансы: 47% на 7-⁠м ходу, 26% на 10-⁠м и 14% на 13-⁠м.
   [Посмотреть партию]
 chesscom-106 (missedMate)
 chesscom-107 Ваш шанс был на 10-⁠м ходу
   Можно было отдать фигуру и выиграть ферзя в течение 2 ходов. Вы сыграли 10…⁠Ng4.
   [Показать ход 10]
 lichess-106 Дважды выигрывали, но проиграли
-  Соперник уже грозил ходом f1=Q, выигрывая материал. 48.f7 этому не мешает.
+  48.f7 допускает 48…⁠f1=Q, и соперник в течение 3 ходов выигрывает материал.
   [Показать ход 48]
 lichess-108 (resignedWithTime)
 lichess-109 (clockRanOutAhead)

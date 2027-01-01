@@ -14,8 +14,9 @@ function timesWinning(chances) {
 }
 
 export function checkHeadline(game, { story, chances }) {
-  const { headline, turn } = story;
+  const { headline } = story;
   if (!headline) return [];
+  const { turn } = story;
   const reached = chances.slice(0, -1);
   const [peak, low, end] = [Math.max(...reached), Math.min(...reached), chances.at(-1)];
   const [before, after] = [chances[turn], chances[turn + 1]];
@@ -25,6 +26,7 @@ export function checkHeadline(game, { story, chances }) {
   const isLost = game.result === "lost";
   const isDrawn = game.result === "drew";
   const isOnTime = game.ending === "time";
+  const isOutOfTime = isOnTime || story.kind === "resignedNoTime";
   const isUnexplained = ["other", "unknown"].includes(game.ending);
   const isOutForGood = turn === null || chances.slice(turn + 1).every((chance) => chance > 20);
   const claims = {
@@ -43,13 +45,13 @@ export function checkHeadline(game, { story, chances }) {
     inControl: isWon && later.every((chance) => chance >= 58),
     gotTheLead: isWon && after >= 60,
     doorOpened: isWon && after > before,
-    outOfTimeAhead: isOnTime && isLost && end >= 65,
-    outOfTimeLevel: isOnTime && isLost && end >= 50 && end < 65,
+    outOfTimeAhead: isOutOfTime && isLost && end >= 65,
+    outOfTimeLevel: isOutOfTime && isLost && end >= (isOnTime ? 50 : 40) && end < 65,
     losingButTheyRanOut: isOnTime && isWon && end <= 30,
     theyRanOutFirst: isOnTime && isWon && end > 30,
     theyGaveUp: isWon && game.ending === "resignation" && end <= 30,
     theyResignedEven: isWon && game.ending === "resignation" && end > 30 && end < 65,
-    resignedEven: isLost && game.ending === "resignation" && end >= 40 && end < 65,
+    resignedEven: isLost && !isOutOfTime && game.ending === "resignation" && end >= 40 && end < 65,
     resignedAhead: isLost && game.ending === "resignation" && end >= 65,
     wonBehind: isWon && isUnexplained && end <= 30,
     wonLevel: isWon && isUnexplained && end > 30 && end < 65,
@@ -74,8 +76,22 @@ export function checkHeadline(game, { story, chances }) {
   ];
 }
 
+export function checkBest(game, { story, chances, moments }) {
+  const { best, turn } = story;
+  if (!best) return [];
+  const { reason } = moments.find((moment) => moment.isTurn);
+  const claims = {
+    "the game was won": game.result === "won",
+    "it answered the opponent's mistake": !isMine(game, best.ply) && turn === best.ply,
+    "the opponent's move was a mistake": chances[best.ply + 1] - chances[best.ply] >= 10,
+    "every other move was worse": chances[best.ply + 1] - best.other >= 10,
+    "it kept what it won": chances[best.ply + 1] - chances[best.ply + 2] < 5,
+    "it's the move that the reason is about": reason.replyUci === game.moves[best.ply + 1].uci,
+  };
+  return Object.keys(claims).filter((claim) => !claims[claim]);
+}
+
 const UNPROVEN = [
-  "better",
   "betterDefence",
   "gainsTime",
   "kingAttack",
@@ -96,7 +112,15 @@ export function checkReason(game, { ply, reason }) {
   const best = reason.best && before.moves({ verbose: true }).find((move) => move.san === reason.best);
   const takes = (move, piece) => move?.captured === piece;
 
+  const isAttackedBy = ({ to }, type) => {
+    const replied = new Chess(reply.after);
+    return piecesOf(replied).some(
+      (piece) => piece.color === mover && piece.type === type && replied.attackers(piece.square, foe).includes(to),
+    );
+  };
+
   const checks = {
+    better: () => !reason.target || isAttackedBy(reply, reason.target),
     pieceMovedIntoDanger: () =>
       takes(reply, reason.piece) && reply.to === played.uci.slice(2, 4) && reply.piece === reason.by,
     pieceLeft: () => takes(reply, reason.piece) && reply.to === reason.square && reply.piece === reason.by,
@@ -105,13 +129,7 @@ export function checkReason(game, { ply, reason }) {
     missesPiece: () => takes(best, reason.piece) && isAhead(game.positions[ply], reason),
     allowsMate: () => reason.moves > 0 && (reason.moves > 1 || isMate(reason.reply)),
     missesMate: () => reason.moves > 0 && (reason.moves > 1 || isMate(reason.best)),
-    fork: () => {
-      after.move(reason.reply);
-      const attacked = piecesOf(after).filter(
-        ({ color, square }) => color === mover && after.attackers(square, foe).includes(reply.to),
-      );
-      return reason.targets.every((type) => attacked.some((piece) => piece.type === type));
-    },
+    fork: () => reason.targets.every((type) => isAttackedBy(reply, type)),
     trapped: () => after.get(reason.square)?.type === reason.piece && after.get(reason.square)?.color === mover,
     promotion: () => reason.replyMoves.some((move) => move.includes(`${reason.square}=`)),
     missesPromotion: () => reason.bestMoves.some((move) => move.includes("=")),

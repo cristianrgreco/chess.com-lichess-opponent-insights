@@ -1,5 +1,5 @@
 import { MISTAKE_TIPS } from "../../src/library/mistake-tips.js";
-import { createText } from "../../src/text/index.js";
+import { createText, LANGUAGES } from "../../src/text/index.js";
 import {
   addressOf,
   card,
@@ -13,6 +13,7 @@ import {
   test,
 } from "./fixtures.js";
 import {
+  BEHIND_ON_THE_CLOCK,
   everythingRead,
   json,
   LISTED,
@@ -20,7 +21,9 @@ import {
   rows,
   showChesscomGames,
   showGames,
+  showLichessGamesLate,
   status,
+  WORSE_AFTER_THE_OPENING,
 } from "./player-games.js";
 
 const READ = [...LISTED, "chesscom-061", "chesscom-000", "chesscom-033"];
@@ -104,7 +107,7 @@ for (const { lang, locale, looked } of [
       await isExplained(page);
 
       await playOn(page.locator(".game__position .board"))("a4", "a7");
-      await expect(card(page).locator(".verdict, .mark--bad")).toBeVisible();
+      await expect(card(page).locator(".sign.bad")).toBeVisible();
 
       for (const [width, height] of [
         [320, 640],
@@ -412,9 +415,9 @@ const rememberReplays = (page) =>
     localStorage.setItem("practised", JSON.stringify(replays));
   });
 
-async function keepsEveryGameInPlace(page, { ids, width, hasReplayed = false, style = {} }) {
+async function keepsEveryGameInPlace(page, { ids, width, isDrawn = false, hasReplayed = false, style = {} }) {
   await page.setViewportSize({ width, height: 800 });
-  await showChesscomGames(page, ids);
+  await showChesscomGames(page, ids, { isDrawn });
   await rememberPlayer(page);
   if (hasReplayed) await rememberReplays(page);
   await page.addInitScript((look) => {
@@ -433,7 +436,7 @@ async function keepsEveryGameInPlace(page, { ids, width, hasReplayed = false, st
 
   start();
   await everythingRead(page);
-  await expect(page.locator(".pattern__count").first()).toBeVisible();
+  if (!isDrawn) await expect(page.locator(".pattern__count").first()).toBeVisible();
 
   const tops = await page.evaluate(() => [...window.tops]);
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
@@ -446,17 +449,105 @@ for (const [player, visit] of [
   ["three kinds of mistakes", { ids: READ, width: 390 }],
   ["three kinds of mistakes", { ids: READ, width: 1024 }],
   ["a mistake to look at again", { ids: FOUR_KINDS, width: 390, hasReplayed: true }],
+  ["someone behind on the clock", { ids: BEHIND_ON_THE_CLOCK, width: 390 }],
+  ["someone behind on the clock", { ids: BEHIND_ON_THE_CLOCK, width: 1280 }],
+  ["someone worse after the opening", { ids: WORSE_AFTER_THE_OPENING, width: 360 }],
+  ["someone worse after the opening", { ids: WORSE_AFTER_THE_OPENING, width: 1280 }],
+  ["draws only, worse after the opening", { ids: WORSE_AFTER_THE_OPENING, width: 375, isDrawn: true }],
 ]) {
   test(`keeps every game in its place while they're read, with ${player} at ${visit.width}px`, async ({ page }) => {
     await keepsEveryGameInPlace(page, visit);
   });
 }
 
+test("keeps the filters in place when Lichess's games change the heading above them", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await holdEngine(page);
+  await showChesscomGames(page, READ);
+  await showLichessGamesLate(page, BEHIND_ON_THE_CLOCK);
+  await rememberPlayer(page, { chesscom: "somebody", lichess: "somebody" });
+  await page.goto("/games");
+  const filters = page.locator(".games__filters");
+  await expect(rows(page).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your mistakes" })).toBeVisible();
+  const before = await filters.boundingBox();
+
+  await expect(page.getByRole("heading", { name: "Your play" })).toBeVisible();
+
+  expect((await filters.boundingBox()).y).toBe(before.y);
+});
+
+test("shows the whole of a pressed mistake when the player comes back to the list", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await rememberPlayer(page);
+  await showChesscomGames(page, FOUR_KINDS);
+  await page.goto("/games");
+  await everythingRead(page);
+  const last = page.locator("button.pattern").last();
+  await last.click();
+  await page.reload();
+  await everythingRead(page);
+
+  await expect(last).toHaveAttribute("aria-pressed", "true");
+  await expect(last).toBeInViewport({ ratio: 1 });
+});
+
+test("draws the player's bar above the average's, each between its words and its number", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await rememberPlayer(page);
+  await showChesscomGames(page, BEHIND_ON_THE_CLOCK);
+  await page.goto("/games");
+  const fact = page.getByRole("button", { name: /^Behind on the clock/ });
+  await fact.click();
+
+  const parts = await fact.locator(".pattern__measures > *").evaluateAll((all) =>
+    all.map((part) => {
+      const { left, right, top } = part.getBoundingClientRect();
+      return { name: part.textContent || part.getAttribute("class"), left, right, top };
+    }),
+  );
+  const [you, yours, count, cross, average, others, usual] = parts;
+  for (const row of [
+    [you, yours, count, cross],
+    [average, others, usual],
+  ]) {
+    for (const [i, part] of row.slice(1).entries()) {
+      expect(part.left, `${part.name} after ${row[i].name}`).toBeGreaterThan(row[i].right);
+    }
+  }
+  expect(yours.right - yours.left).toBeGreaterThan(40);
+  expect([others.left, others.right]).toEqual([yours.left, yours.right]);
+  expect(others.top).toBeGreaterThan(yours.top);
+});
+
 test.describe("in Russian", () => {
   test.use({ locale: "ru-RU" });
 
   test("keeps every game in its place while they're read, with large text on a small phone", async ({ page }) => {
     await keepsEveryGameInPlace(page, { ids: FOUR_KINDS, width: 320, style: { fontSize: "125%" } });
+  });
+
+  test("keeps the bars and the numbers in the card with text at 200% on a small phone", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await rememberPlayer(page);
+    await showChesscomGames(page, BEHIND_ON_THE_CLOCK);
+    await page.goto("/games");
+    await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
+    const fact = page.locator("button.pattern").first();
+    await fact.click();
+
+    const { edge, parts } = await fact.evaluate((card) => ({
+      edge: card.getBoundingClientRect().right,
+      parts: Array.from(card.querySelectorAll(".pattern__measures > *"), (part) => {
+        const { right, width } = part.getBoundingClientRect();
+        return { isBar: part.matches(".pattern__bar"), right, width };
+      }),
+    }));
+
+    for (const { right } of parts) expect(right).toBeLessThan(edge);
+    const bars = parts.filter(({ isBar }) => isBar);
+    expect(bars).toHaveLength(2);
+    for (const { width } of bars) expect(width).toBeGreaterThan(150);
   });
 });
 
@@ -495,7 +586,11 @@ for (const { language, locale } of [
       await page.goto("/games");
       await everythingRead(page);
       const { t } = createText(language);
-      const texts = Object.entries(MISTAKE_TIPS).map(([kind, tip]) => [t(`pattern_${kind}`), t(tip)]);
+      const mistakes = Object.entries(MISTAKE_TIPS).map(([kind, tip]) => [t(`pattern_${kind}`), t(tip), 2]);
+      const facts = Object.keys(LANGUAGES[language].messages)
+        .filter((name) => name.startsWith("fact_"))
+        .map((name) => [t(name), t(name.replace("fact", "factWhat")), 1]);
+      expect(facts.length).toBeGreaterThan(4);
 
       const tooLong = await page
         .locator(".pattern")
@@ -512,9 +607,9 @@ for (const { language, locale } of [
               );
             };
             const [title, tip] = ["b", ".pattern__advice"].map((part) => card.querySelector(part));
-            return all.filter(([name, advice]) => linesIn(title, name) > 1 || linesIn(tip, advice) > 2);
+            return all.filter(([name, advice, most]) => linesIn(title, name) > 1 || linesIn(tip, advice) > most);
           },
-          { all: texts, widestFont: language === "ru" && WIDEST_FONT },
+          { all: [...mistakes, ...facts], widestFont: language === "ru" && WIDEST_FONT },
         );
 
       expect(tooLong).toEqual([]);

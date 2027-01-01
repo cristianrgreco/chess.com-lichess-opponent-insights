@@ -1,6 +1,7 @@
-import { opposite } from "../../src/board.js";
+import { Chess } from "chess.js";
+import { opposite, toMove } from "../../src/board.js";
 
-const LINE_LENGTH = 16;
+const LINE_LENGTH = { inTheGame: 16, elsewhere: 1 };
 
 function passTurn(fen) {
   const [pieces, turn, castling, , halfmoves, fullmoves] = fen.split(" ");
@@ -15,14 +16,34 @@ export function nameOf(game, fen) {
 }
 
 export function positionCalled(game, name) {
-  if (name.includes("/")) return name;
+  if (isElsewhere(name)) return name;
   const [ply, isPassed] = name.split(" ");
   const fen = game.positions[ply];
   return isPassed ? passTurn(fen) : fen;
 }
 
-export const pack = ({ cp, mate, pv }) =>
-  [mate === null ? cp : `#${mate}`, pv.slice(0, LINE_LENGTH).join(" ")].join("|");
+const isElsewhere = (name) => name.includes("/");
+
+export const pack = ({ cp, mate, pv }, name) =>
+  [
+    mate === null ? cp : `#${mate}`,
+    pv.slice(0, isElsewhere(name) ? LINE_LENGTH.elsewhere : LINE_LENGTH.inTheGame).join(" "),
+  ].join("|");
+
+export const packGuesses = (guesses) => guesses.map(({ uci, share }) => `${uci} ${(100 * share).toFixed(1)}`).join("|");
+
+const unpackGuesses = (fen, guesses) =>
+  guesses.split("|").map((guess) => {
+    const [uci, share] = guess.split(" ");
+    const { san, after } = new Chess(fen).move(toMove(uci));
+    return { uci, san, fen: after, share: Number(share) / 100 };
+  });
+
+export const createRecordedPeople = (game, guesses) => async (positions) => {
+  const ply = positions.length - 1;
+  if (!guesses[ply]) throw new Error(`No recorded guesses for ${game.id} at ply ${ply}. Run "npm run record-games".`);
+  return unpackGuesses(positions[ply], guesses[ply]);
+};
 
 export function unpack(answer) {
   const [score, line] = answer.split("|");

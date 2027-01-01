@@ -2,7 +2,7 @@ import { Chess } from "chess.js";
 import { isMine } from "@insights/game.js";
 import { findObjection } from "./lines.js";
 import { arrowOf, missesSomething, openingMoment, toneOfMark } from "./moments.js";
-import { describeLineBoard, describePuzzleBoard, markMove, showQuiz } from "./puzzle.js";
+import { describeLineBoard, describePuzzleBoard, markMove, placeOf, showQuiz } from "./puzzle.js";
 import { mateQuiz } from "./quiz.js";
 import { chanceOfTry, describePicked, describeWhatIfBoard, judgedTry } from "./what-if.js";
 
@@ -13,12 +13,16 @@ export const showMain = (game, analysis) => ({
   selected: null,
   position: mainPosition(game, analysis),
 });
-export const showMoment = ({ ply, isTurn }) => ({ mode: "game", selected: isTurn ? null : ply, position: ply + 1 });
+export const showMoment = ({ ply, isTurn, avoiding = null }) => ({
+  mode: "game",
+  selected: isTurn ? null : ply,
+  position: ply + 1,
+  avoiding,
+});
 export function showLine(view, { line, step, isWalked = false }) {
-  const { selected, position } = view;
   const judged = judgedTry(view);
   const yours = judged ? { ...judged, view } : (view.yours ?? null);
-  return { mode: "line", selected, position, line, step, isWalked, yours };
+  return { mode: "line", ...placeOf(view), line, step, isWalked, yours };
 }
 
 export const isSameView = (one, other) => one === other || Boolean(one?.line && one.line === other?.line);
@@ -32,6 +36,11 @@ export function openingView(game, analysis, { isFromCard, focus }) {
     ? showQuiz(view, mateQuiz(game, moment.ply))
     : view;
 }
+
+export const keepSentence = (view, openedOn) => ({
+  ...view,
+  avoiding: view.selected === openedOn.selected ? openedOn.avoiding : null,
+});
 
 export function positionShown({ mode, position, line, quiz, base }) {
   if (mode === "whatIf") return base.ply;

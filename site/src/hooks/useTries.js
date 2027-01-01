@@ -6,6 +6,7 @@ import {
   CHECKING,
   answerWhatIf,
   canPick,
+  findLateQuestion,
   findMove,
   isAnsweringQuestion,
   judgedTry,
@@ -36,6 +37,7 @@ export function useTries({
   answers,
   noteAnswer,
   findQuestion = () => null,
+  findLate = () => null,
   isActive = true,
   isReplay = false,
   onTry,
@@ -46,12 +48,14 @@ export function useTries({
   const progress = useRef(new Map());
   const progressOf = (ply) => progress.current.get(ply) ?? NEW_TRY;
   const note = (ply, changes) => progress.current.set(ply, { ...progressOf(ply), ...changes });
-  const startQuestion = useEffectEvent(() => {
-    if (progressOf(questionPly).isStarted) return;
-    note(questionPly, { isStarted: true });
+  function start(ply, how = null) {
+    if (progressOf(ply).isStarted) return;
+    note(ply, { isStarted: true });
+    if (how) countUse(how);
     countUse("startTry");
     if (isReplay) countUse("startReplay");
-  });
+  }
+  const startQuestion = useEffectEvent(() => start(questionPly));
   useEffect(() => {
     if (isActive && questionPly !== null) startQuestion();
   }, [isActive, questionPly]);
@@ -89,15 +93,23 @@ export function useTries({
   const answered = toldOf(view);
   const startWaiting = useAnswerTime(answered);
   async function ask(asked, move) {
+    const finding = findLateQuestion(asked, findLate);
+    if (!finding) noteTry(asked, move);
     startWaiting(move);
     noteAnswer(move, CHECKING);
     setView(asked);
+    let { question } = asked;
     try {
-      noteAnswer(move, await answerWhatIf(engine, game, asked, move));
+      if (finding) {
+        question = await finding;
+        noteTry({ ...asked, question }, move);
+        noteAnswer(move, { ...CHECKING, question });
+      }
+      noteAnswer(move, { ...(await answerWhatIf(engine, game, { ...asked, question }, move)), question });
     } catch (err) {
       console.error("Couldn't answer what if", err);
       reportError(err);
-      noteAnswer(move, { status: "failed", problem: engineProblemOf(err) });
+      noteAnswer(move, { status: "failed", problem: engineProblemOf(err), question });
     }
   }
 
@@ -106,16 +118,18 @@ export function useTries({
     onTry();
     if (!hasPlayed.current && view.mode !== "try") countUse("findBoard");
     hasPlayed.current = true;
-    const asked = startWhatIf(game, view, move, questionFor(game, view, findQuestion));
-    if (isAnsweringQuestion(asked)) noteTry(asked.question, move);
-    else countUse("tryAnyMove");
-    ask(asked, move);
+    ask(startWhatIf(game, view, move, questionFor(game, view, findQuestion)), move);
   }
 
-  function noteTry(question, move) {
+  const noted = useRef(new WeakSet());
+  function noteTry(asked, move) {
+    if (noted.current.has(move)) return;
+    noted.current.add(move);
+    if (!isAnsweringQuestion(asked)) return countUse("tryAnyMove");
+    const { question } = asked;
     const { ply } = question.quiz;
-    const { isStarted, goes, wasShown } = progressOf(ply);
-    if (!isStarted) countUse("startOnBoard");
+    start(ply, "startOnBoard");
+    const { goes, wasShown } = progressOf(ply);
     if (goesOn(question, move)) return countUse("solvePart");
     note(ply, { goes: goes + 1 });
     unjudged.current.set(move, { question, result: wasShown ? "shown" : goes > 0 ? "later" : "first" });

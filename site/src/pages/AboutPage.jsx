@@ -1,4 +1,4 @@
-import { ENGINE_LICENCE, ENGINE_SOURCE, ISSUES_URL, SOURCE_URL } from "@/config.js";
+import { ENGINE_LICENCE, ENGINE_SOURCE, ISSUES_URL, PEOPLE_LICENCE, PEOPLE_SOURCE, SOURCE_URL } from "@/config.js";
 import { Link } from "@/components/Link.jsx";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { useText } from "@/hooks/useText.js";
@@ -28,6 +28,10 @@ export function AboutPage() {
         <p>
           {t("aboutEngine")} <a href={ENGINE_LICENCE}>{t("aboutEngineLicence")}</a>,{" "}
           <a href={ENGINE_SOURCE}>{t("aboutEngineSource")}</a>.
+        </p>
+        <p>
+          {t("aboutPeople")} <a href={PEOPLE_LICENCE}>{t("aboutEngineLicence")}</a>,{" "}
+          <a href={PEOPLE_SOURCE}>{t("aboutEngineSource")}</a>.
         </p>
         <p>{t("aboutPieces")}</p>
       </section>

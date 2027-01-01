@@ -109,6 +109,15 @@ test.each([
   expect(judge(question, { san: "e4" }, { before: 20, after })).toEqual({ isGood, chance: after });
 });
 
+test("takes a move that keeps the win as safe, in a game that was only lost on the clock", async () => {
+  const { game, analysis } = await analyseRecorded("chesscom-047");
+  const question = startPuzzle(quizOf(game, analysis, null));
+  const judgeAt = (after) => judge(question, { san: "e4" }, { before: 95, after }).isGood;
+
+  expect(judgeAt(70)).toBe(true);
+  expect(judgeAt(69)).toBe(false);
+});
+
 test("judges nothing before Stockfish has answered, unless the move is the puzzle's own", async () => {
   const { game, analysis } = await analyseRecorded("chesscom-014");
   const quiz = quizOf(game, analysis, turnOf(analysis));

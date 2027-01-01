@@ -97,14 +97,14 @@ The panel follows each site's theme, light or dark, and appears in English or Ru
   <tr>
     <td width="50%">
       <h3>Play it again, better</h3>
-      <p>See the move that decided the game, why it mattered and a better one, or find it yourself on the board. Try any other move too, and Stockfish answers it.</p>
+      <p>See the move that decided the game, why it mattered and a better one, or find it yourself on the board. After a win, see your best move. Step through the rest, and each slip says what was wrong with it. Try any other move too, and Stockfish answers it.</p>
     </td>
     <td width="50%"><img src="site/readme/play-again.png" alt="Nf4 works: Bg5+ can't win your queen any more, and you're at 71%"></td>
   </tr>
   <tr>
     <td>
       <h3>What keeps costing you games</h3>
-      <p>The habits behind your losses, from your recent games on both sites. Then replay those positions until you find the right move.</p>
+      <p>The habits behind your losses, from your recent games on both sites, and whether the clock costs you more games than it costs others. Then replay those positions until you find the right move.</p>
     </td>
     <td><img src="site/readme/habits.png" alt="Missed their threat in 5 games, and left a piece in danger in 3"></td>
   </tr>
@@ -127,7 +127,7 @@ The extension covers standard chess played on a clock: bullet, blitz and rapid o
 
 - **No help with your moves.** During a game it only reads your opponent's public game history, and never looks at the position or suggests moves. Stockfish only runs once the game is over, in your browser.
 - **Nothing about you in the logs.** The extension sends the site, your opponent's username and colour, and the game's speed to this project's API, which has no database. Its logs keep those lookups, with your opponent's rating to within 200 points, for 14 days, to keep the service healthy and see what levels it's used at. The username is your opponent's public one, and nothing in the logs says who looked it up.
-- **Your own games stay in your browser.** The card and [Chess Game Insights](https://chessgameinsights.com) analyse them there. The extension keeps its last ten cards in memory, until the browser closes. The website only sends us counts of what's used and how well it worked, with no name or ID, and your answer if you say whether an explanation was useful. You can opt out of the counts.
+- **Your own games stay in your browser.** The card and [Chess Game Insights](https://chessgameinsights.com) analyse them there. The extension keeps its last ten cards in memory, until the browser closes. The website only sends us counts of what's used and how well it worked, with no name or ID, and your answer if you say whether an explanation was useful. You can opt out of the counts. To compare your moves with players at your level, it downloads a file for that level, to within 100 points.
 - **A Lichess token without extra permissions.** Connecting asks Lichess for no access beyond your public data. The token is kept in Chrome's extension storage, and the API only passes it on to Lichess.
 
 The [privacy policy](PRIVACY.md) has the details.

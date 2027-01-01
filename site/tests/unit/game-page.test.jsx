@@ -13,6 +13,7 @@ import { readBoards, readHasExtension, readPlayers, savePlayers } from "@/storag
 import { recordedEngine, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { LINK_FROM_1_9_1 } from "../../../insights/tests/support/released-links.js";
 
+vi.mock("@/people/ask-people.js", () => ({ askPeople: () => null }));
 vi.mock("@/engine/stockfish-files.js", () => ({
   downloadStockfish: vi.fn(),
   prepareStockfish: vi.fn(),

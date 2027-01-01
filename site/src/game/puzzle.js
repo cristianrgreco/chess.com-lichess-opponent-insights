@@ -3,6 +3,7 @@ import { toUci } from "@insights/board.js";
 import { replay } from "./lines.js";
 
 const GOOD_ENOUGH = 75;
+const STILL_WINNING = 70;
 export const CLOSE_ENOUGH = 10;
 const CLEARLY_LESS = 5;
 
@@ -36,7 +37,15 @@ export const expectedMove = ({ quiz, step }) => quiz.line[step * 2] ?? quiz.answ
 const isPlayedOut = ({ quiz, step }) => step * 2 + 1 >= quiz.line.length;
 const isOnLine = ({ quiz, step }, { san }) => san === quiz.line[step * 2];
 
-export const showQuiz = ({ selected, position }, quiz) => ({ mode: "try", selected, position, ...startPuzzle(quiz) });
+export const placeOf = ({ selected, position, avoiding, isStepped, home }) => ({
+  selected,
+  position,
+  avoiding,
+  isStepped,
+  home,
+});
+
+export const showQuiz = (view, quiz) => ({ mode: "try", ...placeOf(view), ...startPuzzle(quiz) });
 
 export const goesOn = (question, move) => isOnLine(question, move) && !isPlayedOut(question);
 
@@ -50,7 +59,8 @@ export function judge(question, move, moment) {
   const chance = moment.after;
   if (isPlayedMove(question, move)) return { isGood: false, chance };
   const isCloseToBest = chance >= (quiz.top ?? moment.before) - CLOSE_ENOUGH;
-  return { isGood: isCloseToBest || chance >= Math.max(GOOD_ENOUGH, quiz.after ?? 0), chance };
+  const enough = Math.max(quiz.isSafeMove ? STILL_WINNING : GOOD_ENOUGH, quiz.after ?? 0);
+  return { isGood: isCloseToBest || chance >= enough, chance };
 }
 
 export const hasBetterMove = ({ quiz, step, attempt }) =>

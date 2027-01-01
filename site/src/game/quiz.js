@@ -13,10 +13,12 @@ import {
   missesSomething,
   turnOf,
 } from "./moments.js";
+import { playedAt, verdictOf } from "./played-move.js";
 import { CLOSE_ENOUGH, givesMate, playableMoves } from "./puzzle.js";
 import { REASONS } from "./reasons.js";
 
-const STORIES_WITHOUT_A_MOVE = ["outOfTimeAhead", "resignedEven"];
+const OUT_OF_TIME = ["outOfTimeAhead", "resignedNoTime"];
+const STORIES_WITHOUT_A_MOVE = [...OUT_OF_TIME, "resignedEven"];
 const PLAYABLE_WINS = [3, 5];
 const REAL_WIN = 2;
 const STAYS_WON = 4;
@@ -33,13 +35,21 @@ function makeQuiz(game, analysis, moment) {
   return { ...quiz, last: game.moves[quiz.ply - 1]?.uci ?? null, won: winOf(game, quiz, moment) };
 }
 
-export function questionAt(game, analysis, moments, fen) {
-  const isNear = (moment) => !moment || [0, 1].some((later) => game.positions[moment.ply + later] === fen);
-  for (const moment of moments.filter(isNear)) {
-    const quiz = quizOf(game, analysis, moment);
-    if (quiz?.fen === fen) return { moment, quiz };
-  }
-  return null;
+export function questionAt(game, analysis, explained, fen) {
+  const position = game.positions.indexOf(fen);
+  const plies = [position, position - 1].filter((ply) => game.moves[ply]);
+  const findFirst = (moments) =>
+    moments.map((moment) => ({ moment, quiz: quizOf(game, analysis, moment) })).find(({ quiz }) => quiz?.fen === fen) ??
+    null;
+  const keyMoves = plies.map((ply) => analysis.moments.find((moment) => moment.ply === ply) ?? null);
+  const known = findFirst([...(turnOf(analysis) ? [] : [null]), ...keyMoves.filter(Boolean)]);
+  if (known) return known;
+  const slips = plies
+    .filter((_, i) => !keyMoves[i])
+    .map((ply) => playedAt(game, analysis, ply, explained.get(ply)))
+    .filter((played) => verdictOf(played) === "slip");
+  const unexplained = slips.filter(({ reason }) => !reason).map(({ ply }) => ply);
+  return unexplained.length > 0 ? { unexplained } : findFirst(slips);
 }
 
 const promotesToAnother = (san) => /=[RBN]/.test(san);
@@ -67,7 +77,7 @@ function wholeGameQuiz(game, { story }) {
   const ply = game.positions.length - 1;
   const isOpen = isMine(game, ply) && !new Chess(game.positions[ply]).isGameOver();
   return STORIES_WITHOUT_A_MOVE.includes(story.kind) && isOpen
-    ? { ply, fen: game.positions[ply], line: [], isSafeMove: story.kind === "outOfTimeAhead" }
+    ? { ply, fen: game.positions[ply], line: [], isSafeMove: OUT_OF_TIME.includes(story.kind) }
     : null;
 }
 
