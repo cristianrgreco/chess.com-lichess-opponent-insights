@@ -43,7 +43,7 @@ describe("replaying mistakes", () => {
   }
 
   function Practice({ engine }) {
-    const practice = usePracticeSession(null, puzzles);
+    const practice = usePracticeSession({ pattern: null, site: null, speed: null }, puzzles);
     const { current, record } = practice;
     session = practice;
     return current && <Puzzle key={current.key} engine={engine} quiz={current.quiz} onSolved={() => record("first")} />;

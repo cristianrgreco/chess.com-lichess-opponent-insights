@@ -463,7 +463,6 @@
 }
 
 .ca_clock--blank i {
-  height: calc((100% - 15px) / 2);
   background: var(--ca-field);
   animation: none;
 }

@@ -88,35 +88,43 @@ test("goes away without an error when the extension was updated while it read th
   expect(unmount).not.toThrow();
 });
 
+const CARD = {
+  words: {
+    title: "Down from move 14",
+    text: "14.Bxa6 leaves your queen on c2. You played O-O.",
+    button: "See move 14",
+  },
+  position: "r3k2r/5ppp/B1nqpnb1/3p4/1p1P4/1PP1PN2/2QN1PPP/R4RK1 b kq - 0 14",
+  played: { uci: "d3a6", tone: "bad" },
+  arrow: { uci: "g6c2", tone: "bad" },
+  side: "white",
+  colours: ["#ffffff", "#000000"],
+  address: "https://chessgameinsights.com/chesscom/1",
+};
+const NEXT_CARD = { ...CARD, address: "https://chessgameinsights.com/chesscom/2" };
+
+async function renderCard() {
+  vi.resetModules();
+  vi.stubGlobal("chrome", { i18n: createI18n("en") });
+  const { default: PostgameCard } = await import("@/postgame/components/PostgameCard.jsx");
+  const { container, rerender } = render(<PostgameCard card={CARD} site="chesscom" />);
+  const pointed = () =>
+    Array.from(container.querySelectorAll(`[fill="${POINTED}"]`), (square) =>
+      ["x", "y"].map((name) => Number(square.getAttribute(name))),
+    );
+  const lit = () => Array.from(container.querySelectorAll(".ca_move--lit"), ({ textContent }) => textContent);
+  return { container, pointed, lit, showCard: (card) => rerender(<PostgameCard card={card} site="chesscom" />) };
+}
+
+test("opens the website once for a double-click, also when its first click closed Rate us there", async () => {
+  await renderCard();
+  const link = screen.getByRole("link", { name: "See move 14" });
+
+  expect(fireEvent.click(link, { detail: 1 })).toBe(true);
+  expect(fireEvent.click(link, { detail: 2 })).toBe(false);
+});
+
 describe("pointing at a move in the sentence", () => {
-  const CARD = {
-    words: {
-      title: "Down from move 14",
-      text: "14.Bxa6 leaves your queen on c2. You played O-O.",
-      button: "See move 14",
-    },
-    position: "r3k2r/5ppp/B1nqpnb1/3p4/1p1P4/1PP1PN2/2QN1PPP/R4RK1 b kq - 0 14",
-    played: { uci: "d3a6", tone: "bad" },
-    arrow: { uci: "g6c2", tone: "bad" },
-    side: "white",
-    colours: ["#ffffff", "#000000"],
-    address: "https://chessgameinsights.com/chesscom/1",
-  };
-  const NEXT_CARD = { ...CARD, address: "https://chessgameinsights.com/chesscom/2" };
-
-  async function renderCard() {
-    vi.resetModules();
-    vi.stubGlobal("chrome", { i18n: createI18n("en") });
-    const { default: PostgameCard } = await import("@/postgame/components/PostgameCard.jsx");
-    const { container, rerender } = render(<PostgameCard card={CARD} site="chesscom" />);
-    const pointed = () =>
-      Array.from(container.querySelectorAll(`[fill="${POINTED}"]`), (square) =>
-        ["x", "y"].map((name) => Number(square.getAttribute(name))),
-      );
-    const lit = () => Array.from(container.querySelectorAll(".ca_move--lit"), ({ textContent }) => textContent);
-    return { container, pointed, lit, showCard: (card) => rerender(<PostgameCard card={card} site="chesscom" />) };
-  }
-
   test("shows where it goes on the board, until the pointer leaves", async () => {
     const { pointed } = await renderCard();
     expect(pointed()).toEqual([]);

@@ -301,7 +301,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
             showBoard();
           }}
         />
-        <NextGame next={next} />
+        <NextGame game={game} next={next} />
       </GameFrame>
     </PointerContext>
   );

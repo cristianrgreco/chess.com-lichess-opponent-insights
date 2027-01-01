@@ -2,7 +2,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { addressOf, card, expect, gameCalled, holdEngine, isExplained, playOn, showMoves, test } from "./fixtures.js";
 import { everythingRead, json, LISTED, rememberPlayer, rows, showChesscomGames, showGames } from "./player-games.js";
 
-const UNMEASURABLE = [".blank-text", ".board__labels", ".reading-status"];
+const UNMEASURABLE = [".blank", ".button--blank", ".board__labels", ".reading-status"];
 const ONLY_CONTRAST = {
   runOnly: ["color-contrast"],
   checks: { "color-contrast": { options: { ignorePseudo: true } } },

@@ -22,7 +22,7 @@ export default function PostgameCard({ card, site, stacks = "never", isShort = f
     <div className={`ca_postgame ${isLink ? "ca_postgame--link" : isStacked ? "ca_postgame--stacked" : ""}`}>
       <h2>{title}</h2>
       <Explanation key={address} card={card} site={site} text={text} />
-      <a className="ca_button" href={address} target="_blank" rel="noopener">
+      <a className="ca_button" href={address} target="_blank" rel="noopener" onClick={ignoreSecondOfDoubleClick}>
         <span>{button}</span>
         <svg viewBox="0 0 16 12" width="16" height="12" aria-hidden="true">
           <path
@@ -38,6 +38,10 @@ export default function PostgameCard({ card, site, stacks = "never", isShort = f
       {onCloseRating && <RatingRequest isShort={isShort} onClose={onCloseRating} />}
     </div>
   );
+}
+
+function ignoreSecondOfDoubleClick(event) {
+  if (event.detail > 1) event.preventDefault();
 }
 
 function Explanation({ card: { position, side, played, arrow, colours, isLink }, site, text }) {

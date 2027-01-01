@@ -27,8 +27,6 @@ export function useLibrary() {
     mayBeMissingGames: players.some(mayBeLate),
     hasOlder: hasOlder(lists),
     isFirstTime: (games.length === 0 || isWaitingForAList) && isChecking && areStoriesReady,
-    read: readable.filter((game) => stories.has(keyOf(game))).length,
-    readable: readable.length,
     batch: currentBatch,
     storyOf,
   };

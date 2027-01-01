@@ -96,3 +96,13 @@ test("forgets nothing when cancelled, and keeps the focus where the player is", 
   expect(screen.queryByText(/can’t be undone/)).toBeNull();
   expect(readPlayers()).toEqual({ chesscom: "somebody" });
 });
+
+test("forgets what this tab kept when everything is forgotten in another one", () => {
+  sessionStorage.setItem("left", "{}");
+
+  window.dispatchEvent(new StorageEvent("storage", { key: "boards" }));
+  expect(sessionStorage).toHaveLength(1);
+  window.dispatchEvent(new StorageEvent("storage", { key: null }));
+
+  expect(sessionStorage).toHaveLength(0);
+});

@@ -77,6 +77,9 @@ Build it once they agree. If what you built differs from the page, say so.
 ## Good to know
 
 - The scenes run in Playwright's Chromium with recorded games and lookups, so nothing is sent and no game is needed. On the real sites, other things can be in the way, such as Chess.com's ads: see `check-real-sites`.
+- For a wait with the real Stockfish, put `test.use({ hasRealEngine: true })` in the scene's `test.describe`, and record it in one look only. Recordings share the computer, and one side of a pair once took 6 seconds longer than the other.
+- For the panels while the games load, call `const release = api.hold()` and then `const opened = game.open(…)` without `await`, because it waits for the insights. Chess.com's panel is closed until you click `.ca_chesscom__handle`, and Lichess's tabs are `getByRole("tab").nth(…)`. After the pictures, or in the middle of `record`, call `release()` and await `opened`.
+- For a moment in the middle of analysing the list, set `navigator.hardwareConcurrency` to 2 in `addInitScript`, which reads one game at a time, and answer only the questions of the first lost game. `answerOnlyTheStory` in `site/tests/e2e/recorded-engine.js` shows how, but it also keeps Stockfish's download from ending, so write your own after it. Hold back `*.wasm` for a second too, because the bar counts a slow download.
 - To let the user click through it themselves, use `try-website-in-brave` or `try-extension-in-brave`.
 - Playwright's browser doesn't show Windows' high-contrast mode, so before and after look the same. Take those pictures in the installed Chrome: see "Styles" in `site/CLAUDE.md`.
 - To compare something else, such as the social previews, add it to `playwright.config.mjs` as a place rather than writing a page by hand.

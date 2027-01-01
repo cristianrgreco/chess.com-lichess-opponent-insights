@@ -135,7 +135,7 @@ async function takePictures({ language, locale }) {
   await page.locator(".patterns__cards .pattern").first().waitFor({ timeout: 120_000 });
   await page.locator(".reading-status").waitFor({ state: "detached", timeout: 180_000 });
   await page.addStyleTag({
-    content: `.patterns ul { grid-auto-columns: ${PATTERN_WIDTH}px } .pattern { border-color: transparent; border-radius: 0; box-shadow: 0 0 0 4px var(--card) }`,
+    content: `.patterns ul { grid-auto-columns: ${PATTERN_WIDTH}px !important } .pattern { border-color: transparent; border-radius: 0; box-shadow: 0 0 0 4px var(--card) }`,
   });
   for (let i = 0; i < PATTERNS; i++) await save(page.locator(".pattern").nth(i), `habit-${i + 1}`);
   await context.close();

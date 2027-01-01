@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { useLibrary } from "@/hooks/useLibrary.js";
+import { replaceQuery } from "@/hooks/useLocation.js";
 import { loadOlder, retry } from "@/library/library.js";
 import { GamesPage } from "@/pages/GamesPage.jsx";
 import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
@@ -83,6 +84,27 @@ describe("before the games are read", () => {
     };
   };
 
+  test.each([
+    ["a new loss arrives", { read: 1 }, {}],
+    ["the player tries again after a failed download", { read: 1, engineProblem: "download", losses: 1 }, {}],
+  ])(
+    "keeps the button that's already there, and its focus, when %s",
+    async (_, { read: count, losses = 0, ...before }, after) => {
+      const { games, analyses } = await analyseAll(LISTED.slice(0, 2));
+      const all = [{ ...games[0], result: "drew", ending: "agreement" }, games[1]];
+      const read = openWith({ games: all, analyses });
+      read(count, { games: all.slice(0, 1 + losses), ...before });
+      const button = replayLink();
+      button.focus();
+
+      read(count, after);
+
+      expect(blankCards()).toHaveLength(4);
+      expect(replayLink()).toBe(button);
+      expect(button).toHaveFocus();
+    },
+  );
+
   test("shows the mistakes and the button in grey, without a number that isn't known", async () => {
     openWith(await analyseAll(LISTED));
 
@@ -94,19 +116,36 @@ describe("before the games are read", () => {
     expect(replayLink()).toBeNull();
   });
 
-  test("offers to replay the first mistake as soon as it's found, and shows the cards once every loss is read", async () => {
-    const everything = await analyseAll(LISTED);
-    const read = openWith(everything);
+  test("offers to replay mistakes only with the cards that show them, once every loss is read", async () => {
+    const read = openWith(await analyseAll(LISTED));
 
     read(1);
-    expect(replayLink()).toBeVisible();
-    expect(blankButton()).toBeNull();
+    expect(replayLink()).toBeNull();
+    expect(blankButton()).not.toHaveClass("button--hidden");
     expect(blankCards()).toHaveLength(4);
 
     read(LISTED.length);
     expect(replayLink()).toBeVisible();
+    expect(blankButton()).toBeNull();
     expect(blankCards()).toHaveLength(0);
     expect(cards()).not.toHaveLength(0);
+  });
+
+  test.each([
+    ["when only draws are read", { losses: 0 }, {}],
+    ["after a failed download, when no card will come", { losses: 1 }, { engineProblem: "download" }],
+  ])("offers to replay a mistake in a draw %s", async (_, { losses }, changes) => {
+    const { games, analyses } = await analyseAll(LISTED.slice(0, 1 + losses));
+    const read = openWith({
+      games: [{ ...games[0], result: "drew", ending: "agreement" }, ...games.slice(1)],
+      analyses,
+    });
+    expect(replayLink()).toBeNull();
+
+    read(1, changes);
+
+    expect(cards()).toHaveLength(0);
+    expect(replayLink()).toBeVisible();
   });
 
   test("keeps the button's place, but nothing in it, when there's nothing to replay", async () => {
@@ -264,7 +303,7 @@ test("names what went wrong in each lost game when no mistake happened twice", a
 test.each([
   ["one lost game", "/games", {}],
   ["only a draw", "/games", { result: "drew", ending: "agreement" }],
-  ["a speed without any loss", "/games?speed=daily", {}],
+  ["a speed with a draw and no loss", "/games?speed=blitz", { result: "drew", ending: "agreement" }],
 ])("has the button to replay mistakes beside their heading with %s", async (_, address, changes) => {
   const { game, analysis } = await analyseRecorded(LISTED[0], { onlyTheStory: true });
   window.history.replaceState(null, "", address);
@@ -276,6 +315,68 @@ test.each([
 
   const heading = screen.getByRole("heading", { name: /^Your mistakes/ });
   expect(within(heading.parentElement).getByRole("link", { name: "Replay your mistakes" })).toBeVisible();
+});
+
+describe("with a site or a speed chosen", () => {
+  const replayLink = () => screen.queryByRole("link", { name: /^Replay/ });
+  const openAt = async (address, { isRead = true } = {}) => {
+    const analysed = await Promise.all(["chesscom-031", "chesscom-034"].map((id) => analyseRecorded(id)));
+    const [blitz, rapid] = analysed.map(({ game }, i) => ({ ...game, id: String(i), playedAt: 1_797_000_000_000 - i }));
+    const won = { ...blitz, site: "lichess", id: "2", result: "won", ending: "resignation" };
+    window.history.replaceState(null, "", address);
+    show({
+      games: [blitz, rapid, won],
+      players: [["chesscom", "somebody"]],
+      storyOf: ({ id }) => (isRead ? (analysed[id] ?? analysed[0]).analysis : undefined),
+    });
+  };
+
+  test.each([
+    ["/games", "/practice"],
+    ["/games?speed=blitz", "/practice?speed=blitz"],
+    ["/games?site=chesscom&speed=rapid", "/practice?site=chesscom&speed=rapid"],
+    ["/games?result=won&ending=time", "/practice"],
+    ["/games?speed=blitz&pattern=threat&result=lost", "/practice?pattern=threat&speed=blitz"],
+  ])("replays the mistakes that the cards at %s count", async (address, replayed) => {
+    await openAt(address);
+
+    expect(replayLink()).toHaveAttribute("href", replayed);
+  });
+
+  test.each([
+    ["site", { site: "lichess" }, "/games?site=chesscom", { site: "lichess" }],
+    ["speed", { timeControl: { initial: 600, increment: 0 } }, "/games?speed=blitz", { speed: "rapid" }],
+  ])("waits again for the cards of a %s whose losses aren't read yet", async (_, other, address, choice) => {
+    const { game, analysis } = await analyseRecorded("chesscom-031");
+    const listed = [
+      { ...game, id: "0" },
+      { ...game, ...other, id: "1", result: "drew", ending: "agreement" },
+      { ...game, ...other, id: "2" },
+    ];
+    window.history.replaceState(null, "", address);
+    show({
+      games: listed.map((each, i) => ({ ...each, playedAt: 1_797_000_000_000 - i })),
+      players: [["chesscom", "somebody"]],
+      storyOf: ({ id }) => (id === "2" ? undefined : analysis),
+    });
+    expect(replayLink()).toBeVisible();
+
+    act(() => replaceQuery(choice));
+
+    expect(replayLink()).toBeNull();
+    expect(document.querySelector(".patterns .button--blank")).not.toHaveClass("button--hidden");
+  });
+
+  test.each([
+    ["read", true],
+    ["still to be read", false],
+  ])("has nothing to replay on a site with only wins, with the other site's losses %s", async (_, isRead) => {
+    await openAt("/games?site=lichess", { isRead });
+
+    expect(replayLink()).toBeNull();
+    expect(document.querySelector(".patterns")).toHaveClass("patterns--empty");
+    expect(document.querySelector(".patterns .button--hidden")).toBeInTheDocument();
+  });
 });
 
 test("keeps the focus on a button that's busy, and moves it to the page once the button is gone", async () => {
