@@ -1,7 +1,9 @@
 import "@/polyfills.js";
 import { analyseGame } from "@insights/analysis.js";
+import { packAnswers } from "@insights/answers.js";
 import { BAR_FILLS_MS } from "@insights/progress.js";
 import { createBrowserEngine } from "@site/engine/browser-engine.js";
+import { createRememberingEngine } from "@site/engine/remembering-engine.js";
 import { chooseCard } from "@/offscreen/choose-card.js";
 import { followAnalysis } from "@/offscreen/follow-analysis.js";
 import { readGame } from "@/postgame/read-game.js";
@@ -16,10 +18,11 @@ const reportProgress = (page) =>
   });
 
 async function analyse(game, page) {
-  const engine = createBrowserEngine();
+  const engine = createRememberingEngine(createBrowserEngine());
   engines.set(page.documentId, engine);
   try {
-    return await analyseGame(game, engine, { onlyTheStory: true, onUpdate: reportProgress(page) });
+    const analysis = await analyseGame(game, engine, { onlyTheStory: true, onUpdate: reportProgress(page) });
+    return { analysis, answers: packAnswers(game, engine.answers) };
   } finally {
     engine.stop();
     if (engines.get(page.documentId) === engine) engines.delete(page.documentId);
@@ -28,9 +31,10 @@ async function analyse(game, page) {
 
 async function findCard({ game: finished, language, page }) {
   const game = readGame(finished);
-  const card = chooseCard(game, await analyse(game, page), language);
+  const { analysis, answers } = await analyse(game, page);
+  const card = chooseCard(game, analysis, language);
   await wait(BAR_FILLS_MS);
-  return card;
+  return { ...card, address: `${card.address}&answers=${answers}` };
 }
 
 function stopEngineOf(documentId) {

@@ -16,6 +16,7 @@ It returns facts, not sentences, so each language can be written properly. For e
 | `analysis.js`          | Asks the engine, and puts all of this together (`analyseGame`). Also explains a move that wasn't played (`explainTry`).                              |
 | `progress.js`          | Says how far the engine has got with that, for the website and the card to show meanwhile.                                                           |
 | `handoff.js`           | Packs a whole game into a link, the **handoff** from the extension's card to the website.                                                            |
+| `answers.js`           | Packs Stockfish's answers into that link too, so that the website doesn't read the same game again.                                                  |
 
 ## Two kinds of insight
 

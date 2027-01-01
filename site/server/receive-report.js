@@ -1,6 +1,9 @@
 import { recordMetrics } from "../../api/src/core/metrics.js";
 import {
+  CARD_KINDS,
   EXTENSION_VERSION,
+  LEFT_TO,
+  LONGEST_AWAY_MS,
   LONGEST_MESSAGE,
   LONGEST_NOTE,
   MOST_CORES,
@@ -65,6 +68,8 @@ const deviceOf = ({ browser, system, cores, memory, isPhone, isAutomated, build 
   build: build ?? UNKNOWN,
 });
 const isTimeOrNull = (value) => orNull(value, (ms) => isCount(ms, LONGEST_ANALYSIS_MS));
+const isCardKind = (value) => isMissingOr(value, () => CARD_KINDS.includes(value));
+const nameOf = (value) => (value === undefined ? UNKNOWN : (value ?? "none"));
 
 const REPORTS = {
   card: {
@@ -135,14 +140,27 @@ const REPORTS = {
       log("problem", { problem, site, answer: answer ?? "none", ...deviceOf(device) }),
   },
   analysis: {
-    isValid: ({ ms, storyMs = null, leftMs = null, moves, ...device }) =>
+    isValid: ({ ms, storyMs = null, leftMs = null, leftTo, cardKind, moves, ...device }) =>
       [ms, storyMs, leftMs].every(isTimeOrNull) &&
+      isMissingOr(leftTo, () => LEFT_TO.includes(leftTo)) &&
+      isCardKind(cardKind) &&
       isMissingOr(moves, () => isCount(moves, MOST_MOVES)) &&
       isDevice(device),
-    record: ({ ms, storyMs = null, leftMs = null, moves = null, ...device }) => {
-      log("analysis", { ms, storyMs, leftMs, moves, ...deviceOf(device) });
+    record: ({ ms, storyMs = null, leftMs = null, leftTo, cardKind, moves = null, ...device }) => {
+      const left = { leftMs, leftTo: nameOf(leftTo) };
+      log("analysis", { ms, storyMs, ...left, cardKind: nameOf(cardKind), moves, ...deviceOf(device) });
       if (ms !== null) recordMetrics({ AnalysisTime: ms });
     },
+  },
+  return: {
+    isValid: ({ awayMs, leftMs, storyMs, cardKind, ...device }) =>
+      isCount(awayMs, LONGEST_AWAY_MS) &&
+      isCount(leftMs, LONGEST_ANALYSIS_MS) &&
+      isTimeOrNull(storyMs) &&
+      isCardKind(cardKind) &&
+      isDevice(device),
+    record: ({ awayMs, leftMs, storyMs, cardKind, ...device }) =>
+      log("return", { awayMs, leftMs, storyMs, cardKind: nameOf(cardKind), ...deviceOf(device) }),
   },
   feedback: {
     isValid: ({ isUseful, isAddedNote, reasons, note, kind, position, move, language, sentence }) =>

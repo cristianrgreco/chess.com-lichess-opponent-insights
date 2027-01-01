@@ -8,14 +8,15 @@ import { Message } from "@/components/Message.jsx";
 import { PassingButton } from "@/components/PassingButton.jsx";
 import { PlayedBoard } from "@/components/PlayedBoard.jsx";
 import { PlayerRow } from "@/components/PlayerRow.jsx";
+import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { StepButtons } from "@/components/StepButtons.jsx";
 import { EngineProblem } from "@/components/Problem.jsx";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { focusOnArrival } from "@/focus.js";
 import { bestLineOf, continueFrom } from "@/game/lines.js";
 import { readAgain } from "@/library/background-reading.js";
-import { readPattern } from "@/library/filters.js";
-import { findPuzzles, lessonOf, RESULTS, SET_SIZE } from "@/library/practice.js";
+import { gamesReplayed, readReplayed } from "@/library/filters.js";
+import { findPuzzles, lessonOf, mayFindMore, mayHaveWaiting, RESULTS, SET_SIZE } from "@/library/practice.js";
 import { canContinueFrom, describeLineBoard, describePuzzleBoard, isSolved, startPuzzle } from "@/game/puzzle.js";
 import { useAsking } from "@/hooks/useAsking.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
@@ -23,11 +24,11 @@ import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
 import { addressOf, gamesAddress, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { PointerContext } from "@/hooks/usePointer.js";
-import { usePracticeSession } from "@/hooks/usePracticeSession.js";
+import { rememberSummary, usePracticeSession } from "@/hooks/usePracticeSession.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
 import { useShowBoard } from "@/hooks/useShowBoard.js";
 import { useText } from "@/hooks/useText.js";
-import { hasPlayers } from "@/storage/saved.js";
+import { hasPlayers, readPractised } from "@/storage/saved.js";
 import { countUse } from "@/usage/usage.js";
 import { prefersStillness } from "@/motion.js";
 import { describePracticeCard, describePracticeLine, describePrompt } from "@/text/describe-card.js";
@@ -43,21 +44,22 @@ export function PracticePage() {
   const { t } = useText();
   usePageTitle(t("practice"));
   const { query } = useLocation();
-  const pattern = readPattern(query);
-  return <Practice key={pattern} pattern={pattern} />;
+  const replayed = readReplayed(query);
+  return <Practice key={Object.values(replayed).join()} replayed={replayed} />;
 }
 
-function Practice({ pattern }) {
-  const { t } = useText();
-  const { games, storyOf, read, readable, isChecking, areStoriesReady, engineProblem } = useLibrary();
-  const puzzles = findPuzzles(games, storyOf, pattern);
-  const session = usePracticeSession(pattern, puzzles);
+function Practice({ replayed }) {
+  const library = useLibrary();
+  const { storyOf, isChecking, areStoriesReady, engineProblem } = library;
+  const games = gamesReplayed(library.games, replayed);
+  const puzzles = findPuzzles(games, storyOf, replayed.pattern);
+  const session = usePracticeSession(replayed, puzzles);
   const [engine] = useState(() => createBrowserEngine());
   const [isAnotherSet, setIsAnotherSet] = useState(false);
   useEffect(() => () => engine.stop(), [engine]);
 
   const { done, current, waiting } = session;
-  const hasUnread = read < readable;
+  const hasUnread = mayFindMore(games, storyOf);
   const isOpening = hasPlayers() && !areStoriesReady;
   const isStillReading = isOpening || isChecking || (hasUnread && !engineProblem);
   if (current) {
@@ -83,10 +85,25 @@ function Practice({ pattern }) {
     return <Summary done={done} puzzles={puzzles} onStartAgain={startAgain} />;
   }
   if (hasUnread && engineProblem) return <EngineProblem name={engineProblem} onTryAgain={readAgain} />;
-  const title = puzzles.length > 0 ? "practiceEnough" : "practiceNone";
+  return <Ending isDone={puzzles.length > 0} library={library} />;
+}
+
+function Ending({ isDone, library: { games, storyOf } }) {
+  const { t } = useText();
+  const [mayHaveOthers] = useState(() => mayHaveWaiting(games, storyOf, readPractised()));
+  const isPartDone = isDone && mayHaveOthers;
+  const ending = isDone ? "practiceEnough" : "practiceNone";
   return (
-    <Message title={t(title)} action={<GamesLink />}>
-      {t(`${title}Why`)}
+    <Message
+      title={t(isPartDone ? "practiceEnoughOfThese" : ending)}
+      action={
+        <div className="buttons">
+          {isPartDone && <PracticeLink name="practiceOthers" isMain />}
+          <GamesLink />
+        </div>
+      }
+    >
+      {t(`${ending}Why`)}
     </Message>
   );
 }
@@ -304,6 +321,7 @@ function Summary({ done, puzzles, onStartAgain }) {
   });
   const found = done.filter(({ result }) => result === RESULTS.first).length;
   useEffect(() => countUse("finishPractice"), []);
+  useEffect(() => rememberSummary(done), [done]);
   const lesson = lessonOf(shown);
 
   return (

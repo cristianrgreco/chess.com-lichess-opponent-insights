@@ -1,4 +1,4 @@
-import { addressOf, card, expect, gameCalled, holdEngine, isExplained, test, title } from "./fixtures.js";
+import { addressOf, card, expect, gameCalled, holdDownload, holdEngine, isExplained, test, title } from "./fixtures.js";
 import {
   everythingRead,
   json,
@@ -297,6 +297,30 @@ test("offers another try when a site doesn't answer", async ({ page }) => {
 
   await expect(rows(page)).toHaveCount(LISTED.length);
   await expect(page.locator(".notice")).toHaveCount(0);
+});
+
+test("lights the grey mistakes only while something is still coming", async ({ page }) => {
+  const countLights = () =>
+    page.evaluate(() => document.getAnimations().filter(({ animationName }) => animationName === "shine").length);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await showChesscomGames(page, LISTED);
+  await rememberPlayer(page);
+  const { drop } = await holdDownload(page);
+  await page.goto("/games");
+  await expect(rows(page)).toHaveCount(LISTED.length);
+  await expect.poll(countLights).toBeGreaterThan(0);
+
+  drop();
+  await expect(status(page)).toContainText("Couldn’t download Stockfish");
+  await expect(page.locator(".patterns .blank").first()).toBeVisible();
+  await expect.poll(countLights).toBe(0);
+
+  await holdDownload(page);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect.poll(countLights).toBeGreaterThan(0);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(countLights).toBe(0);
 });
 
 test("says which player wasn't found", async ({ page }) => {

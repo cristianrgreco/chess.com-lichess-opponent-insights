@@ -1,5 +1,6 @@
 import { moveNumber } from "@insights/board.js";
 import { shareRead } from "@insights/progress.js";
+import { Blank } from "@/components/Blank.jsx";
 import { ChancesArea, CheckedMoves } from "@/components/Chart.jsx";
 import { Downloaded } from "@/components/Downloaded.jsx";
 import { GameFrame } from "@/components/GameFrame.jsx";
@@ -89,7 +90,7 @@ function LookedAt({ looked }) {
 }
 
 const BlankLine = () => (
-  <p className="game-line sweep" aria-hidden="true">
-    <span className="blank" style={{ width: 230, height: "0.8em" }} />
+  <p className="game-line" aria-hidden="true">
+    <Blank width={230} />
   </p>
 );

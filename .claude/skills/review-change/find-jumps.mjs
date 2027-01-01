@@ -67,6 +67,11 @@ const LOOKS = {
     widths: [390, 1280],
     textSize: "150%",
   },
+  "ru in large text": {
+    locale: "ru-RU",
+    widths: [320, 390],
+    textSize: "125%",
+  },
 };
 const FIRST_PORT = 5230;
 const MOST_THAT_NOBODY_SEES = 2;
