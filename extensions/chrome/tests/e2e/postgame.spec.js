@@ -510,7 +510,7 @@ test.describe("with the engine", () => {
     await expect(card(page)).toContainText("They put their bishop on c3, where your knight could take it.");
     await expect(card(page).getByRole("link", { name: "See how it went" })).toHaveAttribute(
       "href",
-      /&from=card&move=29&version=[\d.]+$/,
+      /&from=card&move=29&answers=1[\w*.-]+&version=[\d.]+$/,
     );
     await expect.poll(() => isEngineRunning(serviceWorker)).toBe(false);
 

@@ -1,7 +1,7 @@
 import { createGame } from "./game.js";
 
 const FILES = "abcdefgh";
-const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+export const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 const PROMOTION = ".";
 const CLOCK_SEPARATOR = ".";
 const NEVER = "no";
@@ -17,8 +17,10 @@ const decodeSquare = (letter) => {
   const index = ALPHABET.indexOf(letter);
   return `${FILES[index % 8]}${Math.floor(index / 8) + 1}`;
 };
-const encodeMove = (uci) =>
+export const encodeMove = (uci) =>
   encodeSquare(uci.slice(0, 2)) + encodeSquare(uci.slice(2, 4)) + (uci[4] ? PROMOTION + uci[4] : "");
+export const decodeMoves = (text) =>
+  Array.from(text.matchAll(MOVE), ([, from, to, promotion = ""]) => decodeSquare(from) + decodeSquare(to) + promotion);
 
 export function encodeGame({
   site,
@@ -77,10 +79,7 @@ export function decodeGame({ site, id, hash }) {
     },
     timeControl: initial ? { initial: Number(initial), increment: Number(increment) } : null,
     ...(text("berserk") === NEVER && { mayBerserk: false }),
-    moves: Array.from(
-      text("moves").matchAll(MOVE),
-      ([, from, to, promotion = ""]) => decodeSquare(from) + decodeSquare(to) + promotion,
-    ),
+    moves: decodeMoves(text("moves")),
     finalClock: text("last") ? fromTenths(text("last")) : null,
     clocks: text("clocks") ? text("clocks").split(CLOCK_SEPARATOR).map(fromTenths) : [],
   });
