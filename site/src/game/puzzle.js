@@ -12,7 +12,6 @@ export const startPuzzle = (quiz) => ({
   fen: quiz.fen,
   answer: null,
   picked: null,
-  attempt: null,
   isShown: false,
 });
 
@@ -41,13 +40,6 @@ export const showQuiz = ({ selected, position }, quiz) => ({ mode: "try", select
 
 export const goesOn = (question, move) => isOnLine(question, move) && !isPlayedOut(question);
 
-export const playOnLine = (question, move) => ({
-  ...question,
-  picked: null,
-  isShown: false,
-  attempt: { move, chance: question.quiz.top, reply: question.quiz.line[question.step * 2 + 1] },
-});
-
 export function judge(question, move, moment) {
   const { quiz } = question;
   if (quiz.isMate) return { isGood: givesMate(move.san), chance: null };
@@ -64,9 +56,11 @@ export const hasBetterMove = ({ quiz, step, attempt }) =>
   attempt.move.san !== expectedMove({ quiz, step }) &&
   attempt.chance < quiz.top - CLEARLY_LESS;
 
-export function playAnswer(view) {
-  const [answer] = replay(view.attempt.move.fen, [view.attempt.reply]);
-  return { ...view, step: view.step + 1, fen: answer.fen, answer, picked: null, attempt: null, isShown: false };
+export const nextReplyOf = ({ quiz, step }) => quiz.line[step * 2 + 1];
+
+export function askNext({ quiz, step, ...question }, move) {
+  const [answer] = replay(move.fen, [nextReplyOf({ quiz, step })]);
+  return { ...question, quiz, step: step + 1, fen: answer.fen, answer, picked: null, isShown: false };
 }
 
 export const markMove = (uci, tone) => ({ [uci.slice(0, 2)]: tone, [uci.slice(2, 4)]: tone });
@@ -76,24 +70,15 @@ function uciOf(fen, san) {
   return move ? move.from + move.to : null;
 }
 
-export function describePuzzleBoard(view) {
-  const { fen, quiz, answer, picked, attempt, isShown } = view;
-  if (!attempt) {
-    const targets = picked ? playableMoves(fen, picked).map(({ to }) => to) : [];
-    const last = answer?.uci ?? quiz.last;
-    const shown = isShown && uciOf(fen, expectedMove(view));
-    return {
-      fen,
-      marks: last ? markMove(last, "on") : {},
-      picked,
-      targets,
-      arrows: shown ? [{ uci: shown, tone: "good" }] : [],
-    };
-  }
+export function describePuzzleBoard({ fen, quiz, step, answer, picked, isShown }) {
+  const last = answer?.uci ?? quiz.last;
+  const shown = isShown && uciOf(fen, expectedMove({ quiz, step }));
   return {
-    fen: attempt.move.fen,
-    marks: markMove(attempt.move.uci, "good"),
-    verdict: { square: attempt.move.uci.slice(2, 4), isGood: true },
+    fen,
+    marks: last ? markMove(last, "on") : {},
+    picked,
+    targets: picked ? playableMoves(fen, picked).map(({ to }) => to) : [],
+    arrows: shown ? [{ uci: shown, tone: "good" }] : [],
   };
 }
 

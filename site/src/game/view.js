@@ -40,10 +40,10 @@ export function positionShown({ mode, position, line, quiz, base }) {
 }
 
 export function chanceShown(view, chances) {
-  const { mode, position, line, quiz, attempt } = view;
+  const { mode, position, line, quiz } = view;
   if (mode === "whatIf") return chanceOfTry(view) ?? chanceShown(view.from, chances);
   if (mode === "line") return line.chance;
-  return mode === "try" ? (attempt?.chance ?? chances[quiz.ply]) : chances[position];
+  return chances[mode === "try" ? quiz.ply : position];
 }
 
 export function describeBoard(game, view, moment, isRevealed) {

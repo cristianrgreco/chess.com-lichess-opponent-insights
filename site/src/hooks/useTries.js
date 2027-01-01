@@ -1,11 +1,10 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { DOUBLE_TAP_MS } from "@/double-press.js";
 import { engineProblemOf } from "@/engine/download.js";
-import { goesOn, playAnswer, playOnLine, startPuzzle } from "@/game/puzzle.js";
+import { askNext, startPuzzle } from "@/game/puzzle.js";
 import {
   answerWhatIf,
   canPick,
-  canTry,
   findMove,
   judgedTry,
   pathOf,
@@ -40,7 +39,7 @@ export function useTries({ engine, game, view, setView, quiz = null, isActive = 
   }, [isActive, questionPly]);
 
   const judged = judgedTry(view);
-  const judgedMove = judged?.attempt.move ?? null;
+  const judgedMove = judged && !judged.attempt.goesOn ? judged.attempt.move : null;
   const told = useRef(new WeakSet());
   const tell = useEffectEvent(() => {
     if (told.current.has(judgedMove)) return;
@@ -69,16 +68,6 @@ export function useTries({ engine, game, view, setView, quiz = null, isActive = 
     return () => clearTimeout(timer);
   }, [isPlaying, tried, step, setView]);
 
-  const isAnswering = isActive && view.mode === "try" && Boolean(view.attempt);
-  useEffect(() => {
-    if (!isAnswering) return undefined;
-    const timer = setTimeout(
-      () => setView((current) => (current?.mode === "try" && current.attempt ? playAnswer(current) : current)),
-      STEP_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [isAnswering, setView]);
-
   async function ask(asked, move) {
     setView(asked);
     const settle = (answer) => setView((current) => withAnswer(current, move, answer));
@@ -95,8 +84,7 @@ export function useTries({ engine, game, view, setView, quiz = null, isActive = 
     onTry();
     const asked = questionFor(view, quiz);
     if (!asked) countUse("tryAnyMove");
-    if (asked && view.mode !== "whatIf" && goesOn(asked, move)) return setView(playOnLine(asked, move));
-    return ask(startWhatIf(game, view, move, asked), move);
+    ask(startWhatIf(game, view, move, asked), move);
   }
 
   const lastPlayed = useRef(null);
@@ -116,10 +104,9 @@ export function useTries({ engine, game, view, setView, quiz = null, isActive = 
     return next.picked;
   }
 
-  const canPlay = isActive && canTry(view);
   return {
-    pick: canPlay ? pick : null,
-    canDrag: (square) => canPlay && canPick(game, view, square),
+    pick: isActive ? pick : null,
+    canDrag: (square) => isActive && canPick(game, view, square),
     askAgain() {
       const { move } = triedShown(view);
       ask(withAnswer(view, move, { status: "checking" }), move);
@@ -128,7 +115,7 @@ export function useTries({ engine, game, view, setView, quiz = null, isActive = 
       countUse("showNext");
       setView(playFollowing(view, prefersStillness()));
     },
-    takeBack: () => setView(view.question),
+    askNext: () => setView(askNext(view.question, judged.attempt.move)),
     startAgain: () => setView({ ...question, ...startPuzzle(question.quiz) }),
     showAnswer() {
       countUse("showAnswer");

@@ -20,7 +20,7 @@ import { gamesReplayed, readReplayed } from "@/library/filters.js";
 import { findPuzzles, lessonOf, mayFindMore, mayHaveWaiting, RESULTS, SET_SIZE } from "@/library/practice.js";
 import { isPlain } from "@/game/moments.js";
 import { describeLineBoard, describePuzzleBoard, showQuiz } from "@/game/puzzle.js";
-import { chanceOfTry, describeWhatIfBoard, isSolved, judgedTry, pathOf, walkTo } from "@/game/what-if.js";
+import { chanceOfTry, describeWhatIfBoard, isSolved, judgedTry, pathOf, toldOf, walkTo } from "@/game/what-if.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
 import { addressOf, gamesAddress, useLocation } from "@/hooks/useLocation.js";
@@ -186,12 +186,13 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
     onSolved: ({ wasShown, hasMissed }) =>
       session.record(wasShown ? RESULTS.shown : hasMissed ? RESULTS.later : RESULTS.first),
   });
-  const isDone = isSolved(view) || done.some(({ key }) => key === session.current.key);
+  const told = toldOf(view);
+  const isDone = isSolved(told) || done.some(({ key }) => key === session.current.key);
   const isLast = number >= total;
   const card = shownLine
     ? describePracticeLine(text, game, analysis, { view, moment, line: shownLine.line, isLast })
     : describePracticeCard(text, game, analysis, {
-        view,
+        view: told,
         moment,
         isDone,
         isLast,
@@ -205,8 +206,8 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
   const date = new Date(game.playedAt).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" });
   const actions = {
     ...tries,
-    takeBack: () => {
-      tries.takeBack();
+    askNext: () => {
+      tries.askNext();
       showBoard();
     },
     showAnswer: () => {
@@ -236,9 +237,9 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
         last: shownLine.line.moves.length,
         onMove: (step) => setShownLine({ ...shownLine, step, isWalked: true }),
       }
-    : (view.isPlayed || view.tried?.length > view.question?.step * 2 + 1) && {
-        position: view.step,
-        last: pathOf(view).length,
+    : {
+        position: isTried ? view.step : 0,
+        last: isTried ? pathOf(view).length : 0,
         onMove: (step) => setView(walkTo(view, step)),
       };
 
@@ -250,7 +251,12 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
             <h1>{t("practice")}</h1>
             <Progress done={done} total={total} number={number} />
             <div className="game__card" ref={cardArea}>
-              <Card {...card} isAboutChances={isTried && !isPlain(analysis)} actions={actions} takesFocus={!isFirst}>
+              <Card
+                {...card}
+                isAboutChances={told.mode === "whatIf" && !isPlain(analysis)}
+                actions={actions}
+                takesFocus={!isFirst}
+              >
                 {isDone && (
                   <section className="advice">
                     <h3>{t("nextTime")}</h3>
@@ -277,9 +283,11 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
               label={t("board")}
               onPick={shownLine ? null : tries.pick}
               canDrag={shownLine ? () => false : tries.canDrag}
-              prompt={isTheirMove || shownLine || isTried || view.isShown ? null : describePrompt(text, view)}
+              prompt={
+                isTheirMove || shownLine || isTried || view.isShown || view.answered ? null : describePrompt(text, view)
+              }
             />
-            {walk && <StepButtons {...walk} />}
+            <StepButtons {...walk} />
           </>
         }
       />

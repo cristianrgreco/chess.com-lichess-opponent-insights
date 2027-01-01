@@ -33,8 +33,9 @@ import {
 import { useAsking } from "@/hooks/useAsking.js";
 import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
 import { useTries } from "@/hooks/useTries.js";
-import { backToGame, judgedTry, pathOf, walkTo } from "@/game/what-if.js";
+import { backToGame, judgedTry, pathOf, toldOf, walkTo } from "@/game/what-if.js";
 import { PointerContext } from "@/hooks/usePointer.js";
+import { isFromKeyboard } from "@/double-press.js";
 import { navigate } from "@/hooks/useLocation.js";
 import { useNextInsight } from "@/hooks/useNextInsight.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
@@ -65,7 +66,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const { moments, chances } = analysis;
   const view = isStillThere(chosenView, moments) ? chosenView : openingView(game, analysis, { isFromCard, focus });
   const { ask, forget, isAsking, failure } = useAsking(chosenView);
-  const { boardArea, card: cardArea, showBoard, showBoardOrCard, showBoardAndAnswer } = useShowBoard();
+  const { boardArea, card: cardArea, showBoard, showBoardOrCard, showBoardAndAnswer, focusBoard } = useShowBoard();
   const next = useNextGame(game);
 
   useEffect(() => () => engine.stop(), [engine]);
@@ -149,7 +150,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     showBest,
     showWhatIf,
     askAgain: tries.askAgain,
-    leaveTry: () => {
+    leaveTry: (event) => {
+      if (isFromKeyboard(event)) focusBoard();
       showBoard();
       setView(backToGame(view));
     },
@@ -167,7 +169,10 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
       reveal();
       tries.showAnswer();
     },
-    takeBack: tries.takeBack,
+    askNext: () => {
+      showBoard();
+      tries.askNext();
+    },
     startAgain: tries.startAgain,
     backToMoment: () => setView(moment ? showMoment(moment) : showMain(game, analysis)),
     backToYourMove: () => {
@@ -187,9 +192,10 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const isBoardOnText = view.mode !== "game" || board.momentPly !== null;
   const isTakingBack = Boolean(view.picked) && view.leftAt !== undefined;
   const isElsewhere = view.mode === "game" && !isTakingBack && moment !== null && board.momentPly === null;
-  const isExplaining = view.mode === "game" && !failure;
+  const told = toldOf(view);
+  const isExplaining = told.mode === "game" && !failure;
   const card = describeCard(text, game, analysis, {
-    view,
+    view: told,
     moment,
     quiz,
     reply,
@@ -255,7 +261,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
               <Card
                 {...card}
                 isWaiting={card.isWaiting || isAsking}
-                isAboutChances={["game", "whatIf"].includes(view.mode) && !isPlain(analysis)}
+                isAboutChances={["game", "whatIf"].includes(told.mode) && !isPlain(analysis)}
                 actions={actions}
                 onPress={forget}
               >
@@ -304,7 +310,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
               onPick={tries.pick}
               canScroll={view.mode !== "try"}
               canDrag={tries.canDrag}
-              prompt={view.mode === "try" && !view.isShown ? describePrompt(text, view) : null}
+              prompt={view.mode === "try" && !view.isShown && !view.answered ? describePrompt(text, view) : null}
             />
             <StepButtons {...walk} />
           </>
