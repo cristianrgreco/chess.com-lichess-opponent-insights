@@ -2,7 +2,7 @@ import { Arrow } from "@/components/Arrow.jsx";
 import { GameRow } from "@/components/GameRow.jsx";
 import { Link } from "@/components/Link.jsx";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
-import { applyFilters, readChosen } from "@/library/filters.js";
+import { applyFilters, gamesReplayed, readChosen, readReplayed } from "@/library/filters.js";
 import { isReadable } from "@/library/lists.js";
 import { hasPuzzles } from "@/library/practice.js";
 import { findMarks, gameKeyOf } from "@/storage/saved.js";
@@ -11,6 +11,8 @@ import { addressOf, gamesAddress } from "@/hooks/useLocation.js";
 import { countUse } from "@/usage/usage.js";
 import { useText } from "@/hooks/useText.js";
 import "./NextGame.css";
+
+const gamesQuery = () => new URL(gamesAddress(), window.location.origin).searchParams;
 
 function findNext(games, game, chosen, storyOf) {
   const listed = applyFilters(games, chosen, storyOf);
@@ -23,9 +25,7 @@ function findNext(games, game, chosen, storyOf) {
 
 export function useNextGame(game) {
   const { games, storyOf } = useLibrary();
-  const address = gamesAddress();
-  const chosen = readChosen(new URL(address, window.location.origin).searchParams);
-  const next = games.length > 0 ? findNext(games, game, chosen, storyOf) : null;
+  const next = games.length > 0 ? findNext(games, game, readChosen(gamesQuery()), storyOf) : null;
   return next && { game: next, story: storyOf(next), address: addressOf(next) };
 }
 
@@ -33,6 +33,7 @@ export function NextGame({ next }) {
   const { t } = useText();
   const { games, storyOf } = useLibrary();
   if (games.length === 0) return null;
+  const { site, speed } = readReplayed(gamesQuery());
 
   return (
     <section className="next-game">
@@ -48,7 +49,7 @@ export function NextGame({ next }) {
         </>
       )}
       <div className="buttons">
-        {hasPuzzles(games, storyOf) && <PracticeLink />}
+        {hasPuzzles(gamesReplayed(games, { site, speed }), storyOf) && <PracticeLink site={site} speed={speed} />}
         <Link className="button" href={gamesAddress()}>
           {t("allGames")}
         </Link>

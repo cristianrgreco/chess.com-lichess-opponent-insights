@@ -4,12 +4,17 @@ import { useText } from "@/hooks/useText.js";
 
 const nameOf = (pattern) => (pattern ? "practiceThese" : "practice");
 
-export function PracticeLink({ pattern = null, isMain = false }) {
+function addressOf(replayed) {
+  const chosen = Object.entries(replayed).filter(([, value]) => value);
+  return chosen.length > 0 ? `/practice?${new URLSearchParams(chosen)}` : "/practice";
+}
+
+export function PracticeLink({ pattern = null, site = null, speed = null, isMain = false }) {
   const { t } = useText();
   return (
     <Link
       className={`button ${isMain ? "button--main" : ""}`}
-      href={pattern ? `/practice?pattern=${pattern}` : "/practice"}
+      href={addressOf({ pattern, site, speed })}
       onClick={leaveFinishedSet}
     >
       {t(nameOf(pattern))}

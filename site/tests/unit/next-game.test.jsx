@@ -1,6 +1,9 @@
-import { renderHook } from "@testing-library/react";
-import { useNextGame } from "@/components/NextGame.jsx";
+import { renderHook, screen } from "@testing-library/react";
+import { NextGame, useNextGame } from "@/components/NextGame.jsx";
+import { rememberGamesQuery } from "@/hooks/useLocation.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
+import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
+import { renderInEnglish } from "./support/render-in-english.jsx";
 
 vi.mock("@/hooks/useLibrary.js", () => ({ useLibrary: vi.fn() }));
 
@@ -32,4 +35,22 @@ test("knows the game in the list when a link from an older card names its ending
   const { result } = renderHook(() => useNextGame({ ...now, ending: "other" }));
 
   expect(result.current.game).toBe(older);
+});
+
+test.each([
+  ["", "/practice"],
+  ["?speed=blitz&result=lost&pattern=threat", "/practice?speed=blitz"],
+  ["?site=chesscom&speed=blitz", "/practice?site=chesscom&speed=blitz"],
+  ["?speed=rapid", null],
+])("replays the mistakes of the games that the list showed with %j", async (query, replayed) => {
+  const { game: blitz, analysis } = await analyseRecorded("chesscom-031", { onlyTheStory: true });
+  useLibrary.mockReturnValue({ games: [blitz], storyOf: () => analysis });
+  window.history.replaceState(null, "", `/games${query}`);
+  rememberGamesQuery();
+  renderInEnglish(<NextGame next={null} />);
+  window.history.replaceState(null, "", "/");
+  rememberGamesQuery();
+
+  const link = screen.queryByRole("link", { name: "Replay your mistakes" });
+  expect(link?.getAttribute("href") ?? null).toBe(replayed);
 });

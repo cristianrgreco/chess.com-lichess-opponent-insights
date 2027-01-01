@@ -10,7 +10,7 @@ import { Patterns } from "@/components/Patterns.jsx";
 import { BlankPracticeLink, PracticeLink } from "@/components/PracticeLink.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
-import { applyFilters, changesOf, choicesOf, FILTERS, readChosen, readPattern } from "@/library/filters.js";
+import { applyFilters, changesOf, choicesOf, FILTERS, gamesReplayed, readChosen } from "@/library/filters.js";
 import { countDue, findPuzzles, hasPuzzles } from "@/library/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
 import { loadOlder, retry } from "@/library/library.js";
@@ -95,18 +95,19 @@ function GameList({ library }) {
     if (storyOf(game) || !isReadable(game) || engineProblem) return null;
     return hasStockfish && library.beingRead.has(keyOf(game)) ? "reading" : "waiting";
   };
-  const pattern = readPattern(query);
-  const puzzles = useMemo(() => findPuzzles(games, storyOf, pattern), [games, storyOf, pattern]);
+  const { pattern, site, speed } = chosen;
+  const replayed = useMemo(() => gamesReplayed(games, { site, speed }), [games, site, speed]);
+  const puzzles = useMemo(() => findPuzzles(replayed, storyOf, pattern), [replayed, storyOf, pattern]);
   const due = countDue(puzzles, readPractised());
-  const practisable = games.filter((game) => game.result !== "won" && isReadable(game));
   const isBroken = engineProblem === "engine";
-  const isLooking = !isBroken && practisable.some((game) => !storyOf(game));
+  const mayHaveMistake = (game) => game.result !== "won" && isReadable(game) && !storyOf(game);
+  const isLooking = !isBroken && replayed.some(mayHaveMistake);
   const canPractise = puzzles.length > 0;
   const areCardsComing = isWaiting && !engineProblem;
   const [hasPlace, setHasPlace] = useState(hasPuzzles(games, storyOf));
-  if (isLooking && !hasPlace) setHasPlace(true);
-  const practised = mistakes.length > 0 ? chosen.pattern : null;
-  const blankLink = (isLooking || hasPlace) && <BlankPracticeLink pattern={practised} isHidden={!isLooking} />;
+  if (!hasPlace && !isBroken && games.some(mayHaveMistake)) setHasPlace(true);
+  const practised = mistakes.length > 0 ? pattern : null;
+  const blankLink = hasPlace && <BlankPracticeLink pattern={practised} isHidden={!isLooking} />;
   const hasMistakes = isWaiting || mistakes.length > 0 || canPractise || isLooking;
   const names = {
     site: siteName,
@@ -140,7 +141,13 @@ function GameList({ library }) {
           chosen={chosen.pattern}
           due={due}
           onChoose={choosePattern}
-          practiceLink={canPractise && !areCardsComing ? <PracticeLink pattern={practised} isMain /> : blankLink}
+          practiceLink={
+            canPractise && !areCardsComing ? (
+              <PracticeLink pattern={practised} site={site} speed={speed} isMain />
+            ) : (
+              blankLink
+            )
+          }
         />
       )}
       <div className="games__filters">

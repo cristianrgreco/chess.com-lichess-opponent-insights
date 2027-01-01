@@ -281,7 +281,7 @@ test("names what went wrong in each lost game when no mistake happened twice", a
 test.each([
   ["one lost game", "/games", {}],
   ["only a draw", "/games", { result: "drew", ending: "agreement" }],
-  ["a speed without any loss", "/games?speed=daily", {}],
+  ["a speed with a draw and no loss", "/games?speed=blitz", { result: "drew", ending: "agreement" }],
 ])("has the button to replay mistakes beside their heading with %s", async (_, address, changes) => {
   const { game, analysis } = await analyseRecorded(LISTED[0], { onlyTheStory: true });
   window.history.replaceState(null, "", address);
@@ -293,6 +293,41 @@ test.each([
 
   const heading = screen.getByRole("heading", { name: /^Your mistakes/ });
   expect(within(heading.parentElement).getByRole("link", { name: "Replay your mistakes" })).toBeVisible();
+});
+
+describe("with a site or a speed chosen", () => {
+  const replayLink = () => screen.queryByRole("link", { name: /^Replay/ });
+  const openAt = async (address) => {
+    const analysed = await Promise.all(["chesscom-031", "chesscom-034"].map((id) => analyseRecorded(id)));
+    const [blitz, rapid] = analysed.map(({ game }, i) => ({ ...game, id: String(i), playedAt: 1_797_000_000_000 - i }));
+    const won = { ...blitz, site: "lichess", id: "2", result: "won", ending: "resignation" };
+    window.history.replaceState(null, "", address);
+    show({
+      games: [blitz, rapid, won],
+      players: [["chesscom", "somebody"]],
+      storyOf: ({ id }) => (analysed[id] ?? analysed[0]).analysis,
+    });
+  };
+
+  test.each([
+    ["/games", "/practice"],
+    ["/games?speed=blitz", "/practice?speed=blitz"],
+    ["/games?site=chesscom&speed=rapid", "/practice?site=chesscom&speed=rapid"],
+    ["/games?result=won&ending=time", "/practice"],
+    ["/games?speed=blitz&pattern=threat&result=lost", "/practice?pattern=threat&speed=blitz"],
+  ])("replays the mistakes that the cards at %s count", async (address, replayed) => {
+    await openAt(address);
+
+    expect(replayLink()).toHaveAttribute("href", replayed);
+  });
+
+  test("offers nothing to replay, and keeps the button's place, on a site with only wins", async () => {
+    await openAt("/games?site=lichess");
+
+    expect(replayLink()).toBeNull();
+    expect(document.querySelector(".patterns")).toHaveClass("patterns--empty");
+    expect(document.querySelector(".patterns .button--hidden")).toBeInTheDocument();
+  });
 });
 
 test("keeps the focus on a button that's busy, and moves it to the page once the button is gone", async () => {
