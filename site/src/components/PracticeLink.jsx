@@ -9,7 +9,7 @@ function addressOf(replayed) {
   return chosen.length > 0 ? `/practice?${new URLSearchParams(chosen)}` : "/practice";
 }
 
-export function PracticeLink({ pattern = null, site = null, speed = null, isMain = false }) {
+export function PracticeLink({ pattern = null, site = null, speed = null, isMain = false, name = nameOf(pattern) }) {
   const { t } = useText();
   return (
     <Link
@@ -17,7 +17,7 @@ export function PracticeLink({ pattern = null, site = null, speed = null, isMain
       href={addressOf({ pattern, site, speed })}
       onClick={leaveFinishedSet}
     >
-      {t(nameOf(pattern))}
+      {t(name)}
     </Link>
   );
 }

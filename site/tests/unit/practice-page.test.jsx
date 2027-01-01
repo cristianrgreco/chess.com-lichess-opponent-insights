@@ -1,10 +1,10 @@
-import { act, fireEvent, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { readAgain } from "@/library/background-reading.js";
-import { dayOf } from "@/library/practice.js";
+import { dayOf, findPuzzles } from "@/library/practice.js";
 import { PracticePage } from "@/pages/PracticePage.jsx";
 import { prefersStillness } from "@/motion.js";
 import { countUse } from "@/usage/usage.js";
@@ -228,6 +228,7 @@ describe("with a site or a speed chosen", () => {
   const BLITZ = ["chesscom-031", "chesscom-014"];
   const RAPID = ["chesscom-034"];
   const progress = () => document.querySelector(".practice__progress");
+  const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
   const openAt = async (address, { unread = [] } = {}) => {
     const recorded = await Promise.all([...BLITZ, ...RAPID].map((id) => analyseRecorded(id)));
     const storyOf = ({ id }) =>
@@ -265,10 +266,40 @@ describe("with a site or a speed chosen", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Looking for positions");
   });
 
+  test("offers the other games' mistakes once the chosen ones are done", async () => {
+    await openAt("/practice?speed=rapid");
+    await press("Skip");
+    await press("Replay more");
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("That’s all of these for today");
+    expect(screen.getByRole("link", { name: "Replay your mistakes" })).toHaveAttribute("href", "/practice");
+  });
+
+  test("offers nothing more once every mistake is done", async () => {
+    await openAt("/practice");
+    for (let i = 0; i < 3; i++) await press("Skip");
+    await press("Replay more");
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("That’s all for today");
+    expect(screen.queryByRole("link", { name: "Replay your mistakes" })).toBeNull();
+  });
+
+  test("doesn't wait for a won game", async () => {
+    const { game, analysis } = await analyseRecorded("chesscom-034");
+    const won = { ...game, id: "won", result: "won" };
+    const storyOf = ({ id }) => (id === "won" ? undefined : analysis);
+    useLibrary.mockReturnValue({ games: [game, won], storyOf, engineProblem: null });
+    renderInEnglish(<PracticePage />);
+    expect(progress()).toHaveTextContent("1 of 1");
+
+    await press("Skip");
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("You found 0 of 1");
+  });
+
   test("keeps a set for the games that it was made of, and starts another for others", async () => {
-    const skip = () => act(async () => fireEvent.click(screen.getByRole("button", { name: "Skip" })));
     const { unmount } = await openAt("/practice?speed=blitz");
-    await skip();
+    await press("Skip");
     expect(progress()).toHaveTextContent("2 of 2");
     unmount();
 
@@ -276,8 +307,13 @@ describe("with a site or a speed chosen", () => {
     expect(progress()).toHaveTextContent("2 of 2");
     again.unmount();
 
-    await openAt("/practice?speed=rapid");
+    const rapid = await openAt("/practice?speed=rapid");
     expect(progress()).toHaveTextContent("1 of 1");
+    await press("Skip");
+    rapid.unmount();
+
+    await openAt("/practice?site=chesscom&speed=rapid");
+    expect(screen.queryByText(/^You found/)).toBeNull();
   });
 });
 
@@ -383,6 +419,39 @@ describe("coming back to a set", () => {
     await openPage();
 
     expect(howItWent()).toBeNull();
+  });
+
+  test("starts a new one after a shorter one, once the player has seen how it went", async () => {
+    const replayAgain = () => {
+      const { unmount } = renderInEnglish(<PracticeLink />);
+      fireEvent.click(screen.getByRole("link"));
+      unmount();
+      return JSON.parse(sessionStorage.getItem("practice-session"));
+    };
+    save({ day: dayOf(), done: DONE.slice(0, 2) });
+    await openPage();
+    expect(replayAgain().done).toHaveLength(2);
+    cleanup();
+
+    const { game, analysis } = await analyseRecorded("chesscom-031");
+    const [{ key }] = findPuzzles([game], () => analysis);
+    save({ day: dayOf(), done: [...DONE.slice(0, 1), { key, result: "first" }] });
+    await openPage();
+    expect(howItWent()).toBeVisible();
+    cleanup();
+    await openPage();
+    expect(howItWent()).toBeVisible();
+    cleanup();
+
+    expect(replayAgain().done).toHaveLength(0);
+  });
+
+  test("goes on with one that got another mistake after the player saw how it went", () => {
+    save({ day: dayOf(), done: DONE.slice(0, 3), summedUp: 2 });
+    renderInEnglish(<PracticeLink />);
+    fireEvent.click(screen.getByRole("link"));
+
+    expect(JSON.parse(sessionStorage.getItem("practice-session")).done).toHaveLength(3);
   });
 
   test("goes on with one that isn't finished", () => {

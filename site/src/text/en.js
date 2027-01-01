@@ -506,6 +506,7 @@ export default {
     practice_shown: "To look at again",
     practiceTomorrow: "The ones you didn’t find first time come back tomorrow.",
     practiceEnough: "That’s all for today",
+    practiceEnoughOfThese: "That’s all of these for today",
     practiceEnoughWhy: "The ones you missed come back tomorrow, and new ones after your next games.",
     practiceDue_one: "{count} to look at again",
     practiceDue_other: "{count} to look at again",

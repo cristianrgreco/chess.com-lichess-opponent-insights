@@ -541,6 +541,7 @@ export default {
     practice_shown: "Стоит повторить",
     practiceTomorrow: "Те, что не нашлись сразу, вернутся завтра.",
     practiceEnough: "На сегодня всё",
+    practiceEnoughOfThese: "С этими на сегодня всё",
     practiceEnoughWhy: "Пропущенные позиции вернутся завтра, а новые появятся после следующих партий.",
     practiceDue_one: "Повторить: {count}",
     practiceDue_few: "Повторить: {count}",

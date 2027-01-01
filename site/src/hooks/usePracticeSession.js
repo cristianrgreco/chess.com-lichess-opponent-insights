@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { dayOf, orderPuzzles, RESULTS, SET_SIZE } from "@/library/practice.js";
+import { dayOf, isPuzzleOf, orderPuzzles, RESULTS, SET_SIZE } from "@/library/practice.js";
 import { readPractised, savePractised } from "@/storage/saved.js";
 import { passing } from "@/storage/browser-storage.js";
 
@@ -19,9 +19,23 @@ function readSession(replayed) {
   }
 }
 
+export function rememberSummary(done) {
+  const session = passing.readJson(SESSION, null);
+  passing.saveJson(SESSION, { ...session, summedUp: done.length });
+}
+
 export function leaveFinishedSet() {
   const session = passing.readJson(SESSION, null);
-  if (session?.done.length >= SET_SIZE) passing.saveJson(SESSION, start(session));
+  if (!session?.done.length) return;
+  const { done, summedUp } = session;
+  if (done.length >= SET_SIZE || done.length === summedUp) passing.saveJson(SESSION, start(session));
+}
+
+export function replayedWith(game) {
+  const session = passing.readJson(SESSION, null);
+  if (session?.day !== dayOf() || !session.done.some(({ key }) => isPuzzleOf(key, game))) return null;
+  const { pattern, site, speed } = session;
+  return { pattern, site, speed };
 }
 
 export function usePracticeSession(replayed, puzzles) {

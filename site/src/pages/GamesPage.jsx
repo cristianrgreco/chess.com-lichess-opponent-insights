@@ -11,7 +11,7 @@ import { BlankPracticeLink, PracticeLink } from "@/components/PracticeLink.jsx";
 import { Usernames } from "@/components/Usernames.jsx";
 import { ReadingStatus } from "@/components/ReadingStatus.jsx";
 import { applyFilters, changesOf, choicesOf, FILTERS, gamesReplayed, readChosen } from "@/library/filters.js";
-import { countDue, findPuzzles, hasPuzzles } from "@/library/practice.js";
+import { countDue, findPuzzles, hasPuzzles, mayFindMore } from "@/library/practice.js";
 import { groupByTime, isRecent, recordOf } from "@/library/time-groups.js";
 import { loadOlder, retry } from "@/library/library.js";
 import { isReadable } from "@/library/lists.js";
@@ -100,8 +100,7 @@ function GameList({ library }) {
   const puzzles = useMemo(() => findPuzzles(replayed, storyOf, pattern), [replayed, storyOf, pattern]);
   const due = countDue(puzzles, readPractised());
   const isBroken = engineProblem === "engine";
-  const mayHaveMistake = (game) => game.result !== "won" && isReadable(game) && !storyOf(game);
-  const isLooking = !isBroken && replayed.some(mayHaveMistake);
+  const isLooking = !isBroken && mayFindMore(replayed, storyOf);
   const canPractise = puzzles.length > 0;
   const areCardsComing = isWaiting && !engineProblem;
   const gamesChosen = `${site} ${speed}`;
@@ -109,7 +108,7 @@ function GameList({ library }) {
   const isOffered = canPractise && (offeredFor === gamesChosen || !areCardsComing);
   if (isOffered && offeredFor !== gamesChosen) setOfferedFor(gamesChosen);
   const [hasPlace, setHasPlace] = useState(hasPuzzles(games, storyOf));
-  if (!hasPlace && !isBroken && games.some(mayHaveMistake)) setHasPlace(true);
+  if (!hasPlace && !isBroken && mayFindMore(games, storyOf)) setHasPlace(true);
   const practised = mistakes.length > 0 ? pattern : null;
   const blankLink = hasPlace && <BlankPracticeLink pattern={practised} isHidden={!isLooking} />;
   const hasMistakes = isWaiting || mistakes.length > 0 || canPractise || isLooking;

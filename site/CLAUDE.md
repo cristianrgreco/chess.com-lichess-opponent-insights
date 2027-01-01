@@ -139,7 +139,10 @@ The user found this column cluttered (28 December 2026), so everything under the
 ## Replaying mistakes
 
 - Link to `/practice` only with `PracticeLink`: it starts a new set when the last one is finished. A plain link opened on the last set's result, and "Replay your mistakes" seemed to do nothing. A set that isn't finished goes on, but only on the same day.
-- A set is made of the games that the cards count: those of the chosen site and speed (`gamesReplayed`). With Blitz chosen, the button used to open mistakes from rapid games. Another choice starts another set, so the same button under a game passes the list's site and speed on too, or the set that the player had begun would be lost. The result and the ending aren't passed on, because the cards only count losses.
+- A set is made of the lost and drawn games of the chosen site and speed (`gamesReplayed`). With Blitz chosen, the button used to open mistakes from rapid games. The result and the ending aren't passed on, because the cards only count losses, whatever is chosen there.
+- Another choice starts another set. So under a game that the player has just replayed, the button goes on with that set (`replayedWith`), which also works in a tab of its own: that one has no list to ask. Under any other game it follows the list, if the game is one of those shown there.
+- A set is finished when its result has been shown (`summedUp`), not only after five: with one speed chosen, most sets are shorter, and the button opened the old result again. A mistake found since then goes on with it.
+- When the chosen games have nothing left for today but others do, the last page says so, and offers those. "That's all for today" wasn't true there, and its only button led back to the same list.
 - The board promotes to a queen, and to a knight only when that mates and a queen doesn't (`playableMoves`). So `quizOf` leaves out the other puzzles that need another piece. `openingView` makes its mate puzzle without `quizOf`, so a mate puzzle always has to have an answer that the board can play.
 
 ## Phones

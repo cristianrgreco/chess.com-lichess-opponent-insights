@@ -343,22 +343,25 @@ describe("with a site or a speed chosen", () => {
     expect(replayLink()).toHaveAttribute("href", replayed);
   });
 
-  test("waits again for the cards of a site whose losses aren't read yet", async () => {
+  test.each([
+    ["site", { site: "lichess" }, "/games?site=chesscom", { site: "lichess" }],
+    ["speed", { timeControl: { initial: 600, increment: 0 } }, "/games?speed=blitz", { speed: "rapid" }],
+  ])("waits again for the cards of a %s whose losses aren't read yet", async (_, other, address, choice) => {
     const { game, analysis } = await analyseRecorded("chesscom-031");
     const listed = [
       { ...game, id: "0" },
-      { ...game, id: "1", site: "lichess", result: "drew", ending: "agreement" },
-      { ...game, id: "2", site: "lichess" },
+      { ...game, ...other, id: "1", result: "drew", ending: "agreement" },
+      { ...game, ...other, id: "2" },
     ];
-    window.history.replaceState(null, "", "/games?site=chesscom");
+    window.history.replaceState(null, "", address);
     show({
       games: listed.map((each, i) => ({ ...each, playedAt: 1_797_000_000_000 - i })),
       players: [["chesscom", "somebody"]],
       storyOf: ({ id }) => (id === "2" ? undefined : analysis),
     });
-    expect(replayLink()).toHaveAttribute("href", "/practice?site=chesscom");
+    expect(replayLink()).toBeVisible();
 
-    act(() => replaceQuery({ site: "lichess" }));
+    act(() => replaceQuery(choice));
 
     expect(replayLink()).toBeNull();
     expect(document.querySelector(".patterns .button--blank")).not.toHaveClass("button--hidden");

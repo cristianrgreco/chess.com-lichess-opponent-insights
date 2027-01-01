@@ -1,5 +1,6 @@
 import { renderHook, screen } from "@testing-library/react";
 import { NextGame, useNextGame } from "@/components/NextGame.jsx";
+import { dayOf, findPuzzles } from "@/library/practice.js";
 import { rememberGamesQuery } from "@/hooks/useLocation.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
@@ -41,16 +42,56 @@ test.each([
   ["", "/practice"],
   ["?speed=blitz&result=lost&pattern=threat", "/practice?speed=blitz"],
   ["?site=chesscom&speed=blitz", "/practice?site=chesscom&speed=blitz"],
-  ["?speed=rapid", null],
+  ["?speed=rapid", "/practice"],
 ])("replays the mistakes of the games that the list showed with %j", async (query, replayed) => {
   const { game: blitz, analysis } = await analyseRecorded("chesscom-031", { onlyTheStory: true });
   useLibrary.mockReturnValue({ games: [blitz], storyOf: () => analysis });
   window.history.replaceState(null, "", `/games${query}`);
   rememberGamesQuery();
-  renderInEnglish(<NextGame next={null} />);
+  renderInEnglish(<NextGame game={blitz} next={null} />);
   window.history.replaceState(null, "", "/");
   rememberGamesQuery();
 
   const link = screen.queryByRole("link", { name: "Replay your mistakes" });
   expect(link?.getAttribute("href") ?? null).toBe(replayed);
+});
+
+describe("under a game of the set that the player is replaying", () => {
+  const openWithSet = async (changes, { query = "" } = {}) => {
+    const { game: blitz, analysis } = await analyseRecorded("chesscom-031", { onlyTheStory: true });
+    const storyOf = () => analysis;
+    const [{ key }] = findPuzzles([blitz], storyOf);
+    const set = { pattern: null, site: null, speed: "blitz", day: dayOf(), done: [{ key, result: "first" }] };
+    sessionStorage.setItem("practice-session", JSON.stringify({ ...set, current: null, ...changes }));
+    window.history.replaceState(null, "", `/games${query}`);
+    rememberGamesQuery();
+    useLibrary.mockReturnValue({ games: [blitz], storyOf });
+    renderInEnglish(<NextGame game={blitz} next={null} />);
+    return screen.getByRole("link", { name: "Replay your mistakes" });
+  };
+  afterEach(() => {
+    sessionStorage.clear();
+    window.history.replaceState(null, "", "/");
+  });
+
+  test.each([
+    ["in a new tab, which has no list", {}, {}, "/practice?speed=blitz"],
+    [
+      "with a kind of mistake",
+      { pattern: "threat" },
+      { query: "?speed=blitz" },
+      "/practice?pattern=threat&speed=blitz",
+    ],
+    ["of every game, whatever the list shows", { speed: null }, { query: "?speed=blitz" }, "/practice"],
+    ["saved before there were sets for a speed", { site: undefined, speed: undefined }, {}, "/practice"],
+  ])("goes on with a set %s", async (_, changes, list, address) => {
+    expect(await openWithSet(changes, list)).toHaveAttribute("href", address);
+  });
+
+  test.each([
+    ["yesterday's", { day: dayOf() - 1 }],
+    ["one without this game", { done: [{ key: "chesscom/another/white/12", result: "first" }] }],
+  ])("follows the list rather than %s", async (_, changes) => {
+    expect(await openWithSet(changes, { query: "?site=chesscom" })).toHaveAttribute("href", "/practice?site=chesscom");
+  });
 });
