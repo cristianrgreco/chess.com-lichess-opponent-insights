@@ -14,6 +14,7 @@ import {
   answerAnalysisWith,
   finishChesscomGame,
   finishLichessGame,
+  LICHESS_EXPORT_URL,
   LICHESS_WIDEST_COLUMN,
   openFinishedLichessGame,
   openLichessGame,
@@ -170,6 +171,33 @@ test.describe("on Lichess", () => {
     await expect(card(page).getByRole("heading")).toHaveText("You missed checkmate");
     await postgameTab(page).press("ArrowRight");
     await expect(loadedPanel(page, "lichess")).toContainText("Last 60 games");
+  });
+
+  test("starts with the card when a finished game is reloaded, without asking Lichess for it again", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.seen = [];
+      new MutationObserver(() => {
+        const tab = document.querySelector(".ca_tabs [aria-selected=true]")?.textContent;
+        const state = `${tab}: ${document.querySelector(".ca_postgame h2")?.textContent}`;
+        if (tab && state !== window.seen.at(-1)) window.seen.push(state);
+      }).observe(document, { childList: true, subtree: true, attributes: true, characterData: true });
+    });
+    const exports = [];
+    page.on("request", (request) => LICHESS_EXPORT_URL.test(request.url()) && exports.push(request.url()));
+    await reopenLichessGame(page, finishedGame("missedMate"));
+    await expect(card(page).getByRole("link")).toBeVisible();
+    const seen = () => page.evaluate(() => window.seen);
+    expect(await seen()).toEqual(["Review: Reading your game", "Review: You missed checkmate"]);
+    expect(exports).toHaveLength(1);
+
+    await page.reload();
+
+    await expect(card(page).getByRole("link")).toBeVisible();
+    await expect(loadedPanel(page, "lichess")).toContainText("Peak");
+    expect(await seen()).toEqual(["Review: You missed checkmate"]);
+    expect(exports).toHaveLength(1);
   });
 
   test("shows the card on the analysis page of a finished game", async ({ page }) => {

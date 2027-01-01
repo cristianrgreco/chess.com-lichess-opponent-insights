@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import { WITHOUT_STOCKFISH } from "@site/usage/contract.js";
 import { answerCardRequests, findCard } from "@/background/postgame.js";
+import { findKeptCardByNumber } from "@/postgame/kept-cards.js";
 import { finishedGame, toLichessExport } from "../../finished-games.js";
 import { createStorageArea } from "../chrome-storage.js";
 
@@ -88,6 +89,15 @@ test("reads the same game only once", async () => {
 
   expect(sendMessage).toHaveBeenCalledTimes(1);
   expect(offscreen.createDocument).toHaveBeenCalledTimes(1);
+});
+
+test("keeps the card of a missed checkmate too, so that a reload shows it at once", async () => {
+  const game = finishedGame("missedMate");
+  const card = await findCard(toPayload(game), PAGE);
+
+  const kept = await findKeptCardByNumber({ site: "lichess", id: toLichessExport(game).id, side: game.side }, "en");
+
+  expect(kept).toEqual(card);
 });
 
 test("reads a game again when Stockfish couldn't finish it", async () => {

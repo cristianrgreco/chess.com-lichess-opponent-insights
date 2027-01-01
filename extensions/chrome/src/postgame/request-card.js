@@ -1,9 +1,12 @@
 import { toFlag, USUAL_COLOURS } from "@site/board/colours.js";
+import { findKeptCardByNumber } from "@/postgame/kept-cards.js";
 import { shouldAskForRating } from "@/postgame/rating-request.js";
-import { readBoardColours } from "@/postgame/read-board-colours.js";
+import { findKnownColours, readBoardColours } from "@/postgame/read-board-colours.js";
 import { locale } from "@/shared/i18n.js";
 
 export const canRequestCards = () => Boolean(chrome.runtime?.id);
+
+export const OPENING = { isReading: true, isOpening: true };
 
 const CAME_BACK = Symbol("came back");
 
@@ -36,15 +39,31 @@ async function askForCard(game, onReading) {
   }
 }
 
+async function completeCard(findCard, site) {
+  const [card, colours] = await Promise.all([findCard, readBoardColours(site)]);
+  return card ? addColours(card, colours, site) : null;
+}
+
+async function addColours(card, colours, site) {
+  const asksForRating = await shouldAskForRating(card);
+  return colours
+    ? { ...card, asksForRating, colours, address: `${card.address}&board=${toFlag(colours)}` }
+    : { ...card, asksForRating, colours: USUAL_COLOURS[site] };
+}
+
+export async function findShownCard(game) {
+  const card = await findKeptCardByNumber(game, locale);
+  if (!card) return null;
+  const board = await findKnownColours(game.site);
+  if (board) return addColours(card, board.colours, game.site);
+  readBoardColours(game.site);
+  return OPENING;
+}
+
 export async function requestCard(game, onReading) {
   requested++;
   try {
-    const [card, colours] = await Promise.all([askForCard(game, onReading), readBoardColours(game.site)]);
-    if (!card) return null;
-    const asksForRating = await shouldAskForRating(card);
-    return colours
-      ? { ...card, asksForRating, colours, address: `${card.address}&board=${toFlag(colours)}` }
-      : { ...card, asksForRating, colours: USUAL_COLOURS[game.site] };
+    return await completeCard(askForCard(game, onReading), game.site);
   } catch (err) {
     console.log("Couldn't ask for the postgame card", err);
     return null;
