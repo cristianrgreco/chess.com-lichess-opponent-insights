@@ -87,7 +87,7 @@ export default {
       "The finished public games of the usernames you type, or the game in the link that the extension’s card opens, with what Stockfish found in it. If you haven’t given a username for that site, it takes yours from the link, to show your other games too. Your browser asks Chess.com and Lichess for them directly, so their own privacy policies apply to that.",
     privacy_keepsTitle: "What stays in this browser",
     privacy_keepsText:
-      "Your usernames, your games, which of them and of their moves you looked at, what Stockfish found in them, the mistakes you replayed, your answers to “Was this useful?”, whether you came from the extension, when you first and last came, your language and your board’s colours. Until you close the tab, also which game you left before it was read, and when. We only see the answers you send, and the counts below.",
+      "Your usernames, your games, which of them and of their moves you looked at, what Stockfish found in them, the mistakes you replayed, whether you’ve tried a move on the board, your answers to “Was this useful?”, whether you came from the extension, when you first and last came, your language and your board’s colours. Until you close the tab, also which game you left before it was read, and when. We only see the answers you send, and the counts below.",
     privacy_receivesTitle: "What we receive",
     privacy_receivesText: "Counts, without a name or an ID:",
     privacy_visitTitle: "Your visit, once a day:",

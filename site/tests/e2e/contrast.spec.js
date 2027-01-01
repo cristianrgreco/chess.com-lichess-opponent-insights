@@ -118,7 +118,7 @@ for (const colorScheme of ["light", "dark"]) {
       await isReadable(page);
 
       await playOn(page.locator(".game__position .board"))("a4", "a7");
-      await expect(heading(page)).toHaveText("What if 14.Qxa7+?");
+      await expect(heading(page)).toHaveText("Qxa7+ isn’t best");
       await isReadable(page);
       await page.getByRole("button", { name: "See what follows" }).click();
       await expect(card(page)).toContainText("The engine expects");
@@ -148,8 +148,7 @@ for (const colorScheme of ["light", "dark"]) {
       await play("e5", "g5");
       await expect(board.locator(".verdict--bad")).toBeVisible();
       await isReadable(page);
-      await page.getByRole("button", { name: "Take it back" }).click();
-      await play("e5", "d5");
+      await play("g5", "d5");
       await expect(board.locator(".verdict--good")).toBeVisible();
       await isReadable(page);
     });

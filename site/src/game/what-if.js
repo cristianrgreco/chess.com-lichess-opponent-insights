@@ -148,7 +148,7 @@ export async function answerWhatIf(engine, game, asked, move) {
   const sans = line.map((uci) => chess.move(toMove(uci)).san);
   const { question } = asked;
   const isAnswer = index === askedAt(asked) && Boolean(question);
-  const before = (isAnswer && question.quiz.top) || found.before;
+  const before = (isAnswer ? question.quiz.top : null) ?? found.before;
   const next = isAnswer && goesOn(question, move) ? question.quiz.line.slice(question.step * 2 + 1) : sans;
   return {
     status: "answered",

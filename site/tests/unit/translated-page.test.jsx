@@ -20,6 +20,7 @@ vi.mock("@/engine/browser-engine.js", async (original) => ({
 vi.mock("@/hooks/useLibrary.js", () => ({ useLibrary: vi.fn() }));
 
 const ID = "chesscom-031";
+const WAY_BACK = /^Back to/;
 const LIBRARY = {
   games: [],
   players: [],
@@ -64,15 +65,15 @@ test("tries a move, plays on and goes back after a translator has replaced the p
 
   await pressAndTranslate(/^a4\b/);
   await pressAndTranslate(/^c2\b/);
-  expect(heading()).toHaveTextContent("What if 14.Qxc2?");
-  expect(document.querySelector(".card")).toHaveTextContent("Their best answer is");
+  expect(heading()).toHaveTextContent("Qxc2 works");
+  expect(document.querySelector(".card")).toHaveTextContent("That takes their bishop.");
 
   await pressAndTranslate("See what follows");
   expect(document.querySelector(".card")).toHaveTextContent("The engine expects");
 
-  await pressAndTranslate("Back to the game");
+  await pressAndTranslate(WAY_BACK);
   expect(heading()).toHaveTextContent("Move 14 decided it");
-  expect(screen.queryByRole("button", { name: "Back to the game" })).toBeNull();
+  expect(screen.queryByRole("button", { name: WAY_BACK })).toBeNull();
 });
 
 test("goes from explaining a game to a failed download after a translator has replaced the page's text", async () => {

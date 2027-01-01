@@ -40,7 +40,7 @@ import { navigate } from "@/hooks/useLocation.js";
 import { useNextInsight } from "@/hooks/useNextInsight.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { useShowBoard } from "@/hooks/useShowBoard.js";
-import { readLearned, saveFinished, saveLearned } from "@/storage/saved.js";
+import { readHasTriedAMove, readLearned, saveFinished, saveHasTriedAMove, saveLearned } from "@/storage/saved.js";
 import { useText } from "@/hooks/useText.js";
 import { countUse } from "@/usage/usage.js";
 import { describeAdvice, describeHeadline, moveName, nameMove } from "@/text/describe.js";
@@ -62,6 +62,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const [chosenView, setView] = useState(null);
   const [pointed, setPointed] = useState(null);
   const [revealed, setRevealed] = useState(() => new Set());
+  const [hasTriedAMove, setHasTriedAMove] = useState(readHasTriedAMove);
   const [learned, setLearned] = useState(() => new Set(readLearned(game)));
   const { moments, chances } = analysis;
   const view = isStillThere(chosenView, moments) ? chosenView : openingView(game, analysis, { isFromCard, focus });
@@ -97,8 +98,6 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     saveLearned(game, [...known]);
     if (moment) setRevealed((before) => new Set(before).add(moment.ply));
   }
-  const [hasTried, setHasTried] = useState(false);
-  if (view.mode === "whatIf" && !hasTried) setHasTried(true);
   const tries = useTries({
     engine,
     game,
@@ -106,23 +105,28 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     setView,
     quiz,
     onTry() {
+      if (view.mode !== "try") {
+        setHasTriedAMove(true);
+        saveHasTriedAMove();
+      }
       forget();
       showBoardAndAnswer();
     },
     onSolved: reveal,
   });
 
+  const told = toldOf(view);
   const askAndShow = (action, question, step) =>
     ask(action, question, (line) =>
-      setView((current) => (isSameView(current, chosenView) ? showLine(view, startLine(line, step)) : current)),
+      setView((current) => (isSameView(current, chosenView) ? showLine(told, startLine(line, step)) : current)),
     );
 
   function showBest() {
     countUse("showBetter");
     showBoard();
     reveal();
-    const step = (judgedTry(view) ?? view.yours)?.step ?? 0;
-    if (moment) return setView(showLine(view, startLine(bestLineOf(game, analysis, moment, step))));
+    const step = (judgedTry(told) ?? told.yours)?.step ?? 0;
+    if (moment) return setView(showLine(told, startLine(bestLineOf(game, analysis, moment, step))));
     askAndShow("showBest", () => askForLine(engine, game, analysis, quiz));
   }
 
@@ -131,7 +135,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     if (isFinished) saveFinished(game);
   }, [isFinished, game]);
 
-  const objection = useMemo(() => objectionTo(game, view), [game, view]);
+  const objection = useMemo(() => objectionTo(game, toldOf(view)), [game, view]);
 
   function showWhatIf() {
     countUse("showWhatIf");
@@ -153,7 +157,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     leaveTry: (event) => {
       if (isFromKeyboard(event)) focusBoard();
       showBoard();
-      setView(backToGame(view));
+      setView(backToGame(told));
     },
     playOn: () => {
       showBoard();
@@ -177,7 +181,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     backToMoment: () => setView(moment ? showMoment(moment) : showMain(game, analysis)),
     backToYourMove: () => {
       showBoard();
-      setView(view.yours.view);
+      setView(told.yours.view);
     },
     backToMain: () => select(null),
     nextInsight: () => {
@@ -192,8 +196,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const isBoardOnText = view.mode !== "game" || board.momentPly !== null;
   const isTakingBack = Boolean(view.picked) && view.leftAt !== undefined;
   const isElsewhere = view.mode === "game" && !isTakingBack && moment !== null && board.momentPly === null;
-  const told = toldOf(view);
   const isExplaining = told.mode === "game" && !failure;
+  const isHintShown = isExplaining && !hasTriedAMove;
   const card = describeCard(text, game, analysis, {
     view: told,
     moment,
@@ -265,7 +269,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                 actions={actions}
                 onPress={forget}
               >
-                {isExplaining && !hasTried && (
+                {isHintShown && (
                   <p id={hint} className="card__hint">
                     {text.t("whatIfHint")}
                   </p>
@@ -306,7 +310,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
               material={compareMaterial(board.fen, game.side)}
               pointed={isBoardOnText ? pointed?.square : null}
               label={nameBoard(text, game, view, shownPosition)}
-              describedBy={view.mode === "try" ? undefined : hint}
+              describedBy={isHintShown ? hint : undefined}
               onPick={tries.pick}
               canScroll={view.mode !== "try"}
               canDrag={tries.canDrag}

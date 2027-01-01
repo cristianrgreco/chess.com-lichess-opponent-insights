@@ -22,17 +22,15 @@ test("lets you try the move again, and answers a bad and a good move", async ({ 
 
   await page.getByRole("button", { name: "c3, knight, White" }).click();
   await page.getByRole("button", { name: "d5", exact: true }).click();
-  await expect(heading(page)).toHaveText("Nd5 isn’t it");
+  await expect(heading(page)).toHaveText("Nd5 isn’t best");
   await expect(card(page)).toContainText("Bxa4");
 
-  await page.getByRole("button", { name: "Take it back" }).click();
   await page.getByRole("button", { name: "a4, queen, White" }).click();
   await page.getByRole("button", { name: "c2, bishop, Black" }).click();
   await expect(heading(page)).toHaveText("Qxc2 works");
-  await expect(card(page).getByRole("button", { name: "Take it back" })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "See what follows Qxc2" }).click();
-  await expect(heading(page)).toHaveText("After 14.Qxc2");
+  await page.getByRole("button", { name: "See what follows" }).click();
+  await expect(heading(page)).toHaveText("Qxc2 works");
   await expect(card(page)).toContainText(/The engine expects 14…\S+ 15\.\S+/);
 });
 

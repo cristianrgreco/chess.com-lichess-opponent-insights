@@ -12,6 +12,7 @@ import {
   playFollowing,
   questionFor,
   startWhatIf,
+  toldOf,
   triedShown,
   withAnswer,
 } from "@/game/what-if.js";
@@ -26,8 +27,11 @@ function nameSolution({ hasMissed, wasShown }) {
   return hasMissed ? "solveLater" : "solveFirst";
 }
 
+const questionOf = (view) =>
+  view.mode === "try" ? view : (view.question ?? view.answered?.question ?? view.yours?.view.question ?? null);
+
 export function useTries({ engine, game, view, setView, quiz = null, isActive = true, onTry, onSolved }) {
-  const question = view.mode === "try" ? view : (view.question ?? view.yours?.view.question ?? null);
+  const question = questionOf(view);
   const questionPly = question?.quiz.ply ?? null;
   const progress = useRef(NEW_QUESTION);
   const startQuestion = useEffectEvent(() => {
@@ -104,19 +108,20 @@ export function useTries({ engine, game, view, setView, quiz = null, isActive = 
     return next.picked;
   }
 
+  const answered = toldOf(view);
   return {
     pick: isActive ? pick : null,
     canDrag: (square) => isActive && canPick(game, view, square),
     askAgain() {
-      const { move } = triedShown(view);
-      ask(withAnswer(view, move, { status: "checking" }), move);
+      const { move } = triedShown(answered);
+      ask(withAnswer(answered, move, { status: "checking" }), move);
     },
     playOn() {
       countUse("showNext");
-      setView(playFollowing(view, prefersStillness()));
+      setView(playFollowing(answered, prefersStillness()));
     },
-    askNext: () => setView(askNext(view.question, judged.attempt.move)),
-    startAgain: () => setView({ ...question, ...startPuzzle(question.quiz) }),
+    askNext: () => setView(askNext(answered.question, judgedTry(answered).attempt.move)),
+    startAgain: () => setView({ ...answered.question, ...startPuzzle(answered.question.quiz) }),
     showAnswer() {
       countUse("showAnswer");
       progress.current = { ...progress.current, wasShown: true };

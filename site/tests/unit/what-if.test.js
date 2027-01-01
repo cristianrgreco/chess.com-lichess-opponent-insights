@@ -1,25 +1,30 @@
 import { Chess } from "chess.js";
 import { bestLineOf } from "@/game/lines.js";
 import { turnOf } from "@/game/moments.js";
-import { playableMoves } from "@/game/puzzle.js";
+import { askNext, playableMoves } from "@/game/puzzle.js";
+import { quizOf } from "@/game/quiz.js";
 import { chanceShown, describeBoard, positionShown, showLine, showMain, showMoment } from "@/game/view.js";
 import {
   answerWhatIf,
   backToGame,
   branchOf,
   canPick,
-  canTry,
   fenShown,
   findMove,
+  isSolved,
+  judgedTry,
   pathOf,
   pickPiece,
   playFollowing,
+  questionFor,
   startWhatIf,
+  toldOf,
   triedShown,
   walkTo,
   withAnswer,
 } from "@/game/what-if.js";
 import { analyseRecorded, recordedGames } from "../../../insights/tests/support/recorded-analysis.js";
+import { answerWith, askQuiz } from "./support/answered.js";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
 const WHITE_LOST = "chesscom-031";
@@ -33,7 +38,7 @@ const answersOf = ({ tried, answers }) => tried.map((move) => answers.get(move)?
 
 function play(game, view, from, to) {
   const picked = pickPiece(game, view, from);
-  return startWhatIf(game, picked, findMove(game, picked, to));
+  return startWhatIf(game, picked, findMove(game, picked, to), questionFor(picked, null));
 }
 
 let game;
@@ -66,10 +71,6 @@ describe("trying a move", () => {
 
     expect(pickPiece(game, picked, "e2").picked).toEqual("e2");
     expect(pickPiece(game, picked, "a4").picked).toBeNull();
-  });
-
-  test("isn't for the puzzle, which has moves of its own", () => {
-    expect(["game", "line", "whatIf", "try"].filter((mode) => canTry({ mode }))).toEqual(["game", "line", "whatIf"]);
   });
 });
 
@@ -184,6 +185,83 @@ describe("walking back", () => {
   });
 });
 
+describe("a move where a better one is known", () => {
+  const quizAt = (played, moment) => quizOf(played.game, played.analysis, moment);
+  let quiz;
+  beforeAll(() => {
+    quiz = quizAt({ game, analysis }, turnOf(analysis));
+  });
+  const moveTo = (fen, san) => playableMoves(fen).find((move) => move.san === san);
+
+  test("answers the puzzle, with or without its button, and from after the move that was played", () => {
+    const story = showMain(game, analysis);
+    const fromBoard = questionFor(pickPiece(game, story, "a4"), quiz);
+
+    expect(fromBoard).toEqual({ ...askQuiz(quiz), selected: story.selected, position: story.position });
+    expect(questionFor({ ...askQuiz(quiz), picked: "a4" }, quiz)).toMatchObject({ mode: "try", picked: null });
+    expect(questionFor(at(20), quiz)).toBeNull();
+    expect(questionFor(at(26), null)).toBeNull();
+  });
+
+  test("is judged on its own, and the moves after it aren't", () => {
+    const question = askQuiz(quiz);
+    const queen = answerWith(game, question, moveTo(quiz.fen, "Qxa7+"), { chance: 12, reply: "Kxa7" });
+    const goneOn = play(game, queen, "b8", "a7");
+
+    expect(judgedTry(queen)).toMatchObject({ quiz, step: 0, attempt: { isGood: false, chance: 12, reply: "Kxa7" } });
+    expect(isSolved(queen)).toBe(false);
+    expect(judgedTry(goneOn)).toBeNull();
+    expect(judgedTry(walkTo(goneOn, 1)).attempt.move.san).toEqual("Qxa7+");
+    expect(walkTo(goneOn, 0)).toBe(question);
+  });
+
+  test("keeps its answer while another piece is picked, until that one is let go or played", () => {
+    const answered = answerWith(game, askQuiz(quiz), moveTo(quiz.fen, "Qxa7+"), { chance: 12, reply: "Kxa7" });
+
+    const picked = pickPiece(game, answered, "c3");
+    expect(picked).toMatchObject({ mode: "try", picked: "c3" });
+    expect(toldOf(picked)).toBe(answered);
+    expect(pickPiece(game, picked, "c3")).toBe(answered);
+    expect(pickPiece(game, picked, "h8")).toBe(answered);
+
+    const next = startWhatIf(game, picked, findMove(game, picked, "b5"), questionFor(picked, quiz));
+    expect(toldOf(next)).toBe(next);
+    expect(sansOf(next)).toEqual(["Nb5"]);
+  });
+
+  test("compares it with the chance that the story gives the best move", async () => {
+    const question = askQuiz(quiz);
+    const move = moveTo(quiz.fen, "Qxa7+");
+    const asked = startWhatIf(game, question, move, question);
+
+    const { moment } = await answerWhatIf({ evaluate: sayItIsLosing }, game, asked, move);
+
+    expect(moment.before).toEqual(quiz.top);
+  });
+
+  test("that wins over several moves waits for the next one, which the player finds too", async () => {
+    const won = await analyseRecorded("chesscom-014");
+    const longer = quizAt(won, turnOf(won.analysis));
+    expect(longer.line).toEqual(["Nc6", "Nc3", "Qxd4"]);
+    const first = askQuiz(longer);
+    const knight = moveTo(longer.fen, "Nc6");
+    const asked = startWhatIf(won.game, first, knight, first);
+    const { following } = await answerWhatIf({ evaluate: sayItIsLosing }, won.game, asked, knight);
+    expect(following.map(({ san }) => san)).toEqual(["Nc3", "Qxd4"]);
+
+    const answered = answerWith(won.game, first, knight, { chance: longer.top, reply: "Nc3" });
+    expect(judgedTry(answered).attempt).toMatchObject({ isGood: true, goesOn: true });
+    expect(isSolved(answered)).toBe(false);
+
+    const second = askNext(first, knight);
+    const last = answerWith(won.game, second, moveTo(second.fen, "Qxd4"), { chance: longer.top });
+    expect(sansOf(last)).toEqual(["Nc6", "Nc3", "Qxd4"]);
+    expect(judgedTry(last)).toMatchObject({ step: 1, attempt: { isGood: true, goesOn: false } });
+    expect(isSolved(last)).toBe(true);
+    expect(walkTo(last, 2)).toBe(second);
+  });
+});
+
 describe("from a line that the engine played", () => {
   let line;
   let onLine;
@@ -280,7 +358,7 @@ describe("the board", () => {
 
     expect(describeBoard(game, answered, null, true)).toMatchObject({
       marks: { a4: "bad", a7: "bad" },
-      arrows: [{ uci: "b8a7", tone: "bad" }],
+      arrows: [{ uci: "b8a7", tone: "plain" }],
     });
     expect(describeBoard(game, pickPiece(game, answered, "b8"), null, true)).toMatchObject({
       arrows: [],
@@ -296,7 +374,7 @@ describe("the board", () => {
 
     const answered = withAnswer(view, view.tried[0], { status: "answered", moment, following: [{ uci: "d7d5" }] });
 
-    expect(describeBoard(game, answered, null, true).arrows).toEqual([{ uci: "d7d5", tone: "bad" }]);
+    expect(describeBoard(game, answered, null, true).arrows).toEqual([{ uci: "d7d5", tone: "plain" }]);
   });
 
   test.each([
@@ -316,7 +394,7 @@ describe("the board", () => {
 
     expect(describeBoard(game, answered, null, true)).toMatchObject({
       marks: { [from]: tone, [to]: tone },
-      arrows: [],
+      arrows: [{ uci: "d7d5", tone: "plain" }],
     });
   });
 

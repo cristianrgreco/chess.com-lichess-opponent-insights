@@ -25,8 +25,8 @@ vi.mock("@/hooks/useSeen.js", () => ({ useSeen: () => undefined }));
 const SIDES = ["white", "black"];
 const RECORDED = { white: "chesscom-031", black: "chesscom-014" };
 const TRIED = {
-  white: { squares: ["a4", "c2"], move: "14.Qxc2" },
-  black: { squares: ["h6", "g7"], move: "15…\u2060Bg7" },
+  white: { squares: ["a4", "c2"], heading: "Qxc2 isn’t best" },
+  black: { squares: ["h6", "g7"], heading: "Bg7 isn’t best" },
 };
 const WHITE_IS_BEHIND = 27;
 const LIBRARY = {
@@ -156,13 +156,13 @@ describe.each(SIDES)("a game with %s", (side) => {
       stop: vi.fn(),
     });
     renderInEnglish(<GameView game={game} analysis={analysis} line={null} onTryAgain={vi.fn()} />);
-    const { squares, move } = TRIED[side];
+    const { squares, heading } = TRIED[side];
 
     for (const square of squares) {
       await act(async () => fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${square}\\b`) })));
     }
 
-    expect(document.querySelector(".card h2")).toHaveTextContent(`What if ${move}?`);
+    expect(document.querySelector(".card h2")).toHaveTextContent(heading);
     expect(document.querySelector(".card")).toHaveTextContent("Their best answer is");
     expect(barColours()).toEqual(colours);
     expect(parseFloat(document.querySelector(".chance-bar > div").style.height)).toBeLessThan(10);

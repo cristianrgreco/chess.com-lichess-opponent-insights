@@ -200,7 +200,8 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
 
   function showBest() {
     countUse("showBetter");
-    setShownLine(startLine(bestLineOf(game, analysis, moment, judgedTry(view).step)));
+    setView(told);
+    setShownLine(startLine(bestLineOf(game, analysis, moment, judgedTry(told).step)));
   }
 
   const date = new Date(game.playedAt).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" });
@@ -282,6 +283,7 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
               pointed={pointed?.square}
               label={t("board")}
               onPick={shownLine ? null : tries.pick}
+              canScroll={isTried}
               canDrag={shownLine ? () => false : tries.canDrag}
               prompt={
                 isTheirMove || shownLine || isTried || view.isShown || view.answered ? null : describePrompt(text, view)

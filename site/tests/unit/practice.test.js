@@ -1,11 +1,13 @@
 import { Chess } from "chess.js";
 import { patternOf } from "@/library/patterns.js";
 import { countDue, findPuzzles, hasPuzzles, lessonOf, orderPuzzles, RESULTS } from "@/library/practice.js";
-import { describePuzzleBoard, startPuzzle } from "@/game/puzzle.js";
+import { describePuzzleBoard, playableMoves } from "@/game/puzzle.js";
 import { bestLineOf } from "@/game/lines.js";
+import { playFollowing, startWhatIf, withAnswer } from "@/game/what-if.js";
 import { describePracticeCard, describePracticeLine } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, readableGames } from "../../../insights/tests/support/recorded-analysis.js";
+import { answerWith, askQuiz } from "./support/answered.js";
 
 let games;
 let stories;
@@ -78,7 +80,7 @@ test("names what a set of mistakes had in common, if anything", () => {
 test("asks each question without giving the answer away, in every language", () => {
   for (const code of Object.keys(LANGUAGES)) {
     for (const { game, analysis, moment, quiz } of puzzles) {
-      const view = startPuzzle(quiz);
+      const view = askQuiz(quiz);
       const card = describePracticeCard(createText(code), game, analysis, {
         view,
         moment,
@@ -96,30 +98,31 @@ test("asks each question without giving the answer away, in every language", () 
 });
 
 test.each([
-  ["download", ["checkAgain", "skip"]],
+  ["download", ["askAgain", "skip"]],
   ["engine", ["skip"]],
 ])("after a move that couldn't be judged because of the %s, offers %j", (problem, expected) => {
   const [{ game, analysis, moment, quiz }] = puzzles;
-  const attempt = { move: { san: "a3" }, status: "failed", problem };
+  const question = askQuiz(quiz);
+  const move = playableMoves(quiz.fen).find(({ san }) => san !== quiz.answer);
+  const view = withAnswer(startWhatIf(game, question, move, question), move, { status: "failed", problem });
   const text = createText("en");
-  const card = describePracticeCard(text, game, analysis, { view: { ...startPuzzle(quiz), attempt }, moment });
+  const card = describePracticeCard(text, game, analysis, { view, moment });
 
   expect(card.heading).toEqual(text.t(`problem_${problem}`));
   expect(card.buttons.map(({ action }) => action)).toEqual(expected);
 });
 
 test.each([
-  ["a good move that isn't the best", 8, "worksNearly", ["next", "showBest", "showNext"]],
-  ["a move that's nearly as good", 3, "works", ["next", "showNext"]],
+  ["a good move that isn't the best", 8, "worksNearly", ["next", "showBest", "playOn"]],
+  ["a move that's nearly as good", 3, "works", ["next", "playOn"]],
 ])("after %s, offers what's still to see", (_, less, heading, expected) => {
   const text = createText("en");
   for (const { game, analysis, moment, quiz } of puzzles) {
-    const { san, after } = new Chess(quiz.fen).moves({ verbose: true }).find((move) => move.san !== quiz.answer);
-    const attempt = { move: { san, fen: after }, status: "judged", isGood: true, chance: quiz.top - less, reply: null };
-    const view = { ...startPuzzle(quiz), attempt };
-    const card = describePracticeCard(text, game, analysis, { view, moment, isDone: true, canContinue: true });
+    const move = playableMoves(quiz.fen).find(({ san }) => san !== quiz.answer);
+    const view = answerWith(game, askQuiz(quiz), move, { chance: quiz.top - less });
+    const card = describePracticeCard(text, game, analysis, { view, moment, isDone: true });
 
-    expect(card.heading).toEqual(text.t(heading, { move: san }));
+    expect(card.heading).toEqual(text.t(heading, { move: move.san }));
     expect(card.buttons.map(({ action }) => action)).toEqual(expected);
   }
 });
@@ -127,13 +130,10 @@ test.each([
 test("says how the better move compares with the player's, and nothing about the one from the game", () => {
   const text = createText("en");
   for (const { game, analysis, moment, quiz } of puzzles) {
-    const { san, after } = new Chess(quiz.fen)
-      .moves({ verbose: true })
-      .find((move) => ![quiz.answer, quiz.played].includes(move.san));
-    const attempt = { move: { san, fen: after }, status: "judged", isGood: true, chance: quiz.top - 8, reply: null };
+    const move = playableMoves(quiz.fen).find(({ san }) => ![quiz.answer, quiz.played].includes(san));
     const line = bestLineOf(game, analysis, moment);
     const { heading, sentences } = describePracticeLine(text, game, analysis, {
-      view: { ...startPuzzle(quiz), attempt },
+      view: answerWith(game, askQuiz(quiz), move, { chance: quiz.top - 8 }),
       moment,
       line,
       isLast: false,
@@ -146,23 +146,24 @@ test("says how the better move compares with the player's, and nothing about the
   }
 });
 
-test("doesn't call the player's own move the better one when showing what follows it", () => {
+test("says what the engine expects after the player's own move, and doesn't call that the better one", () => {
   const text = createText("en");
   const { game, analysis, moment, quiz } = puzzles.find(({ analysis: { level } }) => level === "plain");
-  const [own, reply] = new Chess(quiz.fen).moves({ verbose: true });
-  const attempt = { move: own, status: "judged", isGood: true, chance: quiz.top - 8, reply: null };
-  const line = { kind: "next", start: quiz.ply, fen: quiz.fen, moves: [own, reply], chance: quiz.top - 8 };
-  const view = { ...startPuzzle(quiz), attempt };
+  const [own] = playableMoves(quiz.fen);
+  const answered = answerWith(game, askQuiz(quiz), own, { chance: quiz.top - 8 });
 
-  const { heading, sentences } = describePracticeLine(text, game, analysis, { view, moment, line, isLast: false });
+  const { heading, sentences } = describePracticeCard(text, game, analysis, {
+    view: playFollowing(answered, false),
+    moment,
+  });
 
-  expect(heading).toMatch(/^After /);
-  expect(sentences).toEqual(["This is what they could do next."]);
+  expect(heading).toEqual(`${own.san} is good, but there’s better`);
+  expect(sentences).toEqual([expect.stringMatching(/^The engine expects /)]);
 });
 
 test("shows the answer on the board, and the opponent's last move until then", () => {
   for (const { game, moment, quiz } of puzzles) {
-    const view = startPuzzle(quiz);
+    const view = askQuiz(quiz);
     const last = game.moves[moment.ply - 1];
     if (last)
       expect(Object.keys(describePuzzleBoard(view).marks)).toEqual([last.uci.slice(0, 2), last.uci.slice(2, 4)]);
@@ -178,18 +179,9 @@ test("says why a solution works, and only what's true on the board", () => {
   for (const { game, analysis, moment, quiz } of puzzles) {
     if (moment.reason.kind.startsWith("misses") || analysis.level === "plain") continue;
     const move = new Chess(quiz.fen).move(quiz.answer);
-    const attempt = {
-      move: { san: move.san, fen: move.after },
-      status: "judged",
-      isGood: true,
-      chance: moment.before,
-      reply: "a6",
-    };
-    const card = describePracticeCard(text, game, analysis, {
-      view: { ...startPuzzle(quiz), attempt },
-      moment,
-      isDone: true,
-    });
+    const answer = playableMoves(quiz.fen).find(({ san }) => san === quiz.answer);
+    const view = answerWith(game, { ...askQuiz(quiz), quiz: { ...quiz, line: [] } }, answer, { chance: moment.before });
+    const card = describePracticeCard(text, game, analysis, { view, moment, isDone: true });
     const solution = card.sentences.join(" ");
 
     expect(solution).toContain(`${quiz.played} left you at ${Math.round(moment.after)}%.`);

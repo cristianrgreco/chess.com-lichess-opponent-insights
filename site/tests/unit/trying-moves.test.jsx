@@ -16,13 +16,16 @@ vi.mock("@/usage/usage.js", async (original) => ({ ...(await original()), countU
 const PLAYER_WITH_WHITE = "chesscom-031";
 const PLAYER_UNDER_1000 = "chesscom-012";
 const STORY = "Move 14 decided it";
+const WAY_BACK = /^Back to ?14/;
+const HINT = "You can also play any move on the board.";
 
 const heading = () => document.querySelector(".card h2").textContent;
 const swing = () => document.querySelector(".card__swing")?.textContent ?? null;
 const words = () => document.querySelector(".card__text p").textContent;
 const board = () => document.querySelector(".board");
-const position = () => screen.getByRole("group", { name: /^After |^The start/ });
+const position = () => screen.getByRole("group", { name: /^After |^Start/ });
 const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+const count = (name) => countUse.mock.calls.filter(([use]) => use === name).length;
 const say = (score) => async (fen) => ({ ...(await sayItIsLosing(fen)), cp: null, mate: null, ...score });
 
 async function open(id = PLAYER_WITH_WHITE, evaluate = sayItIsLosing) {
@@ -37,6 +40,15 @@ async function tryMove(from, to) {
   for (const square of [from, to]) await press(new RegExp(`^${square}\\b`));
 }
 
+const readCard = () => ({
+  heading: heading(),
+  swing: swing(),
+  sentences: Array.from(document.querySelectorAll(".card__text p"), ({ textContent }) => textContent),
+  buttons: Array.from(document.querySelectorAll(".card button"))
+    .filter((button) => !button.closest("[hidden]"))
+    .map(({ textContent }) => textContent),
+});
+
 function holdAnswers() {
   const { promise, resolve } = Promise.withResolvers();
   const evaluate = async (fen) => {
@@ -46,30 +58,172 @@ function holdAnswers() {
   return { evaluate, release: () => act(async () => resolve()) };
 }
 
+beforeEach(() => localStorage.clear());
+
 test("answers a move that's played on the board, and goes back to where the page was", async () => {
   await open();
   expect(heading()).toEqual(STORY);
   expect(position()).toHaveAccessibleName("After 14.Nb5");
-  expect(position()).toHaveAccessibleDescription(/Try any move/);
 
   await tryMove("a4", "c2");
 
-  expect(heading()).toEqual("What if 14.Qxc2?");
-  expect(swing()).toMatch(/^Your chances: \d+%/);
-  expect(words()).toMatch(/^Their best answer is 14…/);
+  expect(heading()).toEqual("Qxc2 works");
+  expect(words()).toMatch(/^That takes their bishop\./);
   expect(position()).toHaveAccessibleName("After 14.Qxc2");
-  expect(position()).not.toHaveAccessibleDescription();
-  expect(screen.getByText("Try any move")).not.toBeVisible();
-  expect(countUse.mock.calls.filter(([use]) => use === "tryAnyMove")).toHaveLength(1);
 
-  await press("Back to the game");
+  await press(WAY_BACK);
   expect(heading()).toEqual(STORY);
   expect(position()).toHaveAccessibleName("After 14.Nb5");
-  expect(screen.getByText("Try any move")).toBeVisible();
+});
+
+test("says what a move does where the page knows no better one", async () => {
+  await open();
+  await press("First move");
+
+  await tryMove("e2", "e4");
+
+  expect(heading()).toEqual("What if 1.e4?");
+  expect(swing()).toMatch(/^Your chances: \d+%/);
+  expect(words()).toMatch(/^Their best answer is 1…/);
+  expect(count("tryAnyMove")).toBe(1);
+  expect(count("startTry")).toBe(0);
+  await press("Back to the start");
+  expect(position()).toHaveAccessibleName("Start");
+});
+
+describe('the same move, with and without "Try it yourself"', () => {
+  test.each([
+    ["a good move", -1000, "c2", "Qxc2 works"],
+    ["a move that only helps", -170, "c2", "Qxc2 helps, but there’s better"],
+    ["a wrong move", 1000, "a7", "Qxa7+ isn’t best"],
+  ])("gets the same answer for %s, and counts the same", async (_, cp, to, title) => {
+    await open(PLAYER_WITH_WHITE, say({ cp }));
+    await tryMove("a4", to);
+    const onTheBoard = [readCard(), countUse.mock.calls];
+    expect(heading()).toEqual(title);
+    expect(onTheBoard[0].buttons.filter((name) => WAY_BACK.test(name.replaceAll("\u2060", "")))).toHaveLength(1);
+    cleanup();
+    localStorage.clear();
+    countUse.mockClear();
+
+    await open(PLAYER_WITH_WHITE, say({ cp }));
+    await press("Try it yourself");
+    await tryMove("a4", to);
+
+    expect(readCard()).toEqual(onTheBoard[0]);
+    expect(countUse.mock.calls.map(([use]) => use).toSorted()).toEqual(onTheBoard[1].map(([use]) => use).toSorted());
+    expect(count("startTry")).toBe(1);
+    expect(count("tryAnyMove")).toBe(0);
+  });
+});
+
+describe("picking up another piece after an answer", () => {
+  const wrong = say({ cp: 1000 });
+
+  test("keeps the answer on the card, and letting go shows its board again", async () => {
+    await open(PLAYER_WITH_WHITE, wrong);
+    await press("Try it yourself");
+    await tryMove("a4", "a7");
+    const answer = readCard();
+
+    await press(/^c3\b/);
+    expect(readCard()).toEqual(answer);
+    expect(position()).toHaveAccessibleName(/^After 13…/);
+    expect(document.querySelector(".board__prompt")).toBeNull();
+
+    await press(/^c3\b/);
+    expect(readCard()).toEqual(answer);
+    expect(position()).toHaveAccessibleName("After 14.Qxa7+");
+  });
+
+  test("tries the next move without going back first, and counts one puzzle with two wrong moves", async () => {
+    await open(PLAYER_WITH_WHITE, wrong);
+    await tryMove("a4", "a7");
+
+    await tryMove("h2", "h3");
+
+    expect(heading()).toEqual("h3 isn’t best");
+    expect([count("startTry"), count("miss")]).toEqual([1, 2]);
+  });
+});
+
+test.each([
+  [
+    "chesscom-031",
+    "h2",
+    "h3",
+    "c3",
+    ["Next: move 13", "Show a better move", "See what follows", "What if 14…Bxa4?", "Back to 14.Nb5"],
+  ],
+  ["chesscom-014", "b8", "c6", "c7", ["Find move 2 of 2", "See what follows", "Back to 15…Bh6"]],
+])(
+  "does what each button of an answer says while another piece is picked up: %s",
+  async (id, from, to, other, names) => {
+    const pressAfter = async (index, squares) => {
+      await open(id, say({ cp: -430 }));
+      await press("Try it yourself");
+      await tryMove(from, to);
+      for (const square of squares) await press(new RegExp(`^${square}\\b`));
+      const buttons = Array.from(document.querySelectorAll(".card__text ~ .buttons button, .card__link button"));
+      const name = buttons[index].textContent;
+      await act(async () => fireEvent.click(buttons[index]));
+      const shown = { name, card: readCard(), position: position().getAttribute("aria-label") };
+      cleanup();
+      return shown;
+    };
+
+    for (const [index, name] of names.entries()) {
+      const shown = await pressAfter(index, []);
+      expect(shown.name.replaceAll("\u2060", "")).toEqual(name);
+      expect(await pressAfter(index, [other])).toEqual(shown);
+    }
+  },
+);
+
+test("gives the way back only together with the answer, so that no button takes another's place", async () => {
+  const { evaluate, release } = holdAnswers();
+  await open(PLAYER_WITH_WHITE, evaluate);
+  await tryMove("a4", "c2");
+  expect(screen.queryByRole("button", { name: WAY_BACK })).toBeNull();
+
+  await release();
+
+  expect(screen.getByRole("button", { name: WAY_BACK })).toBeVisible();
+});
+
+describe("the hint that the board takes any move", () => {
+  const hint = () => screen.queryByText(HINT);
+
+  test("goes once a move was tried, and stays away on the next visit", async () => {
+    await open();
+    expect(hint()).toBeVisible();
+    expect(position()).toHaveAccessibleDescription(HINT);
+
+    await tryMove("a4", "c2");
+    await press(WAY_BACK);
+    expect(hint()).toBeNull();
+    expect(position()).not.toHaveAccessibleDescription();
+    cleanup();
+
+    await open();
+    expect(heading()).toEqual(STORY);
+    expect(hint()).toBeNull();
+  });
+
+  test('stays for a player who has only answered "Try it yourself"', async () => {
+    await open();
+    await press("Try it yourself");
+    expect(hint()).toBeNull();
+
+    await tryMove("a4", "c2");
+    await press(WAY_BACK);
+
+    expect(hint()).toBeVisible();
+  });
 });
 
 test("goes on for both sides, and walks back through each move with its own answer", async () => {
-  await open();
+  await open(PLAYER_WITH_WHITE, say({ cp: 1000 }));
   await tryMove("a4", "a7");
   await tryMove("b8", "a7");
   await tryMove("a2", "a4");
@@ -81,7 +235,7 @@ test("goes on for both sides, and walks back through each move with its own answ
     seen.push(heading());
   }
 
-  expect(seen).toEqual([expect.stringMatching(/^What if 14….?Kxa7\?$/), "What if 14.Qxa7+?", STORY, "13.Qa4"]);
+  expect(seen).toEqual([expect.stringMatching(/^What if 14….?Kxa7\?$/), "Qxa7+ isn’t best", STORY, "13.Qa4"]);
 });
 
 test("plays what the engine expects when that's asked for, and says it in words", async () => {
@@ -95,7 +249,7 @@ test("plays what the engine expects when that's asked for, and says it in words"
   vi.useRealTimers();
 
   expect(position()).toHaveAccessibleName(/^After 14…/);
-  expect(heading()).toEqual("What if 14.Qxc2?");
+  expect(heading()).toEqual("Qxc2 works");
   expect(words()).toMatch(/^The engine expects 14…/);
   expect(screen.queryByRole("button", { name: "See what follows" })).toBeNull();
 });
@@ -106,7 +260,6 @@ test("goes on from a better move that the page showed, and back to it", async ()
   await press("First move");
   await press("Next move");
   expect(position()).toHaveAccessibleName("After 14.Qxc2");
-  expect(position()).toHaveAccessibleDescription(/Try any move/);
 
   await tryMove("f6", "e4");
   expect(heading()).toMatch(/^What if 14….?Ne4\?$/);
@@ -125,13 +278,14 @@ describe("when Stockfish can't be downloaded for the answer", () => {
     );
     await tryMove("a4", "c2");
     expect(heading()).toEqual("Couldn’t download Stockfish");
-    expect(screen.getByRole("button", { name: "Back to the game" })).toBeVisible();
+    expect(screen.getByRole("button", { name: WAY_BACK })).toBeVisible();
+    expect(count("miss")).toBe(0);
 
     isOffline = false;
     await press("Try again");
 
-    expect(heading()).toEqual("What if 14.Qxc2?");
-    expect(countUse.mock.calls.filter(([use]) => use === "tryAnyMove")).toHaveLength(1);
+    expect(heading()).toEqual("Qxc2 works");
+    expect([count("startTry"), count("solveFirst")]).toEqual([1, 1]);
   });
 });
 
@@ -144,11 +298,11 @@ describe("while the answer is on its way", () => {
     await open(PLAYER_WITH_WHITE, held.evaluate);
     await tryMove("a4", "c2");
     expect(heading()).toEqual("Checking 14.Qxc2…");
-    const count = others().length;
+    const total = others().length;
     cleanup();
 
     const kept = [];
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < total; i++) {
       const { evaluate, release } = holdAnswers();
       await open(PLAYER_WITH_WHITE, evaluate);
       await tryMove("a4", "c2");
@@ -160,13 +314,13 @@ describe("while the answer is on its way", () => {
       await release();
 
       const isAnswered = title === "Checking 14.Qxc2…";
-      expect(heading(), name).toEqual(isAnswered ? "What if 14.Qxc2?" : title);
+      expect(heading(), name).toEqual(isAnswered ? "Qxc2 works" : title);
       expect(position(), name).toHaveAccessibleName(shown);
       if (isAnswered) kept.push(name);
       cleanup();
     }
 
-    expect(count).toBeGreaterThan(8);
+    expect(total).toBeGreaterThan(8);
     expect(kept).toEqual(["Next move", "Last move", "Show all 20"]);
   });
 
@@ -181,7 +335,7 @@ describe("while the answer is on its way", () => {
 
     expect(heading()).toMatch(/^What if 14….?Kxa7\?$/);
     await press("Previous move");
-    expect(heading()).toEqual("What if 14.Qxa7+?");
+    expect(heading()).toEqual("Qxa7+ works");
   });
 });
 
@@ -192,16 +346,16 @@ test("goes back to where the page was after a second try with the same piece", a
 
   await tryMove("c2", "a7");
   expect(position()).toHaveAccessibleName("After 14.Qxa7+");
-  await press("Back to the game");
+  await press(WAY_BACK);
 
   expect(position()).toHaveAccessibleName("After 14.Nb5");
 });
 
 test.each([
-  ["a move is tried", () => tryMove("a4", "c2"), "Back to the game"],
+  ["a move is tried", () => tryMove("a4", "c2"), WAY_BACK],
   ["another key move shows", () => press("Previous move"), "Next move"],
-  ["a better move shows", () => press("Show a better move"), /^Back to ?14/],
-  ["the player looks for a better move", () => press("Try it yourself"), /^Back to ?14/],
+  ["a better move shows", () => press("Show a better move"), WAY_BACK],
+  ["the player looks for a better move", () => press("Try it yourself"), WAY_BACK],
 ])("keeps a note that's being written while %s", async (_, leave, back) => {
   localStorage.clear();
   await open();
@@ -220,7 +374,7 @@ test("asks the engine about the position before the move only once", async () =>
   const engine = await open();
   await tryMove("a4", "c2");
   const asked = engine.evaluate.mock.calls.length;
-  await press("Back to the game");
+  await press(WAY_BACK);
 
   await tryMove("a4", "a7");
 
@@ -236,7 +390,7 @@ test("says when the engine would play the same move", async () => {
   expect(heading()).toEqual(engineChoice);
   expect(words()).toMatch(/^That’s the engine’s choice too\. Their best answer is 1…/);
 
-  await press("Back to the game");
+  await press("Back to the start");
   await tryMove("e2", "e4");
   expect(words()).toMatch(/^Their best answer is 1…/);
 });
@@ -257,9 +411,9 @@ test("tells a screen reader which piece is picked, and lets go of it with Escape
 test("goes back to the game with the keyboard on the board", async () => {
   await open();
   await tryMove("a4", "c2");
-  screen.getByRole("button", { name: "Back to the game" }).focus();
+  screen.getByRole("button", { name: WAY_BACK }).focus();
 
-  await press("Back to the game");
+  await press(WAY_BACK);
 
   expect(document.activeElement).toHaveAccessibleName(/^c2\b/);
 });
@@ -330,7 +484,7 @@ test("a finger has to tap a piece before it can drag it", async () => {
   await finger.press("a4");
   await finger.drag("a4", "c2");
 
-  expect(heading()).toEqual("What if 14.Qxc2?");
+  expect(heading()).toEqual("Qxc2 works");
 });
 
 describe("for a player under 1000", () => {
@@ -363,5 +517,5 @@ test("says when a move allows a mate", async () => {
   await tryMove("a4", "c2");
 
   expect(words()).toMatch(/^14\.Qxc2 allows a forced mate in 2, starting with 14…/);
-  expect(document.querySelector(".card__swing .bad")).toHaveTextContent("50% to 2%");
+  expect(document.querySelector(".card__swing .bad")).toHaveTextContent("92% to 2%");
 });

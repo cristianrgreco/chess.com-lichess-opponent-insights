@@ -15,11 +15,14 @@ import {
 import { bestLineOf } from "@/game/lines.js";
 import { howItTurned, isRepeatedByYourMiss, slipBehindSuccess, turnOf } from "@/game/moments.js";
 import { quizOf } from "@/game/quiz.js";
-import { showLine, showMain, showMoment, showQuiz } from "@/game/view.js";
+import { playableMoves, showQuiz } from "@/game/puzzle.js";
+import { showLine, showMain, showMoment } from "@/game/view.js";
+import { startWhatIf } from "@/game/what-if.js";
 import { startLine } from "@/hooks/useLinePlayback.js";
 import { describeCard } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, recordedGames } from "../../../insights/tests/support/recorded-analysis.js";
+import { answerWith } from "./support/answered.js";
 import { GAPS } from "./support/gaps.js";
 
 const GAMES_BY_STORY = {
@@ -399,21 +402,28 @@ test("a button that goes back names the place, and never gives two places the sa
   for (const { game, analysis } of analysed) {
     const places = new Map();
     for (const chosen of [null, ...analysis.moments]) {
-      const { selected } = chosen ? showMoment(chosen) : showMain(game, analysis);
+      const { selected, position } = chosen ? showMoment(chosen) : showMain(game, analysis);
       const moment = selected === null ? turnOf(analysis) : chosen;
       const quiz = quizOf(game, analysis, moment);
-      const start = { mode: "game", selected };
+      const start = { mode: "game", selected, position };
+      const [tried] = playableMoves(game.positions[position]);
+      const question = quiz && showQuiz(start, quiz);
+      const [answer] = quiz ? playableMoves(quiz.fen) : [];
       const states = [
         { view: start },
         { view: start, isElsewhere: moment !== null },
         { view: start, failure: { action: "showBest", problem: "download" } },
-        quiz && { view: showQuiz(start, quiz) },
+        quiz && { view: question },
+        quiz && { view: answerWith(game, question, answer, { chance: 90 }) },
+        tried && { view: startWhatIf(game, start, tried) },
         moment?.reason.bestMoves && { view: showLine(start, startLine(bestLineOf(game, analysis, moment))) },
       ].filter(Boolean);
       for (const state of states) {
         const { link } = describeCard(text, game, analysis, { moment, quiz, reply: null, isRevealed: true, ...state });
         if (!link) continue;
-        const place = link.action === "backToMoment" && moment ? moment.ply : "game";
+        const isTried = link.action === "leaveTry" && position > 0;
+        const isAtMoment = link.action === "backToMoment" && moment;
+        const place = isTried ? position - 1 : isAtMoment ? moment.ply : "game";
         expect(places.get(link.label) ?? place, `${game.id}: ${link.label}`).toEqual(place);
         places.set(link.label, place);
       }
