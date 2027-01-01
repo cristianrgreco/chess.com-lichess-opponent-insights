@@ -109,6 +109,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     saveLearned(game, [...known]);
     if (moment) setRevealed((before) => new Set(before).add(moment.ply));
   }
+  const [hasTried, setHasTried] = useState(false);
+  if (view.mode === "whatIf" && !hasTried) setHasTried(true);
   const puzzle = usePuzzle({ engine, game, view, setView, isActive: view.mode === "try", onSolved: reveal });
 
   const askAndShow = (action, question, step) =>
@@ -268,6 +270,11 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                 actions={actions}
                 onPress={forget}
               >
+                {isExplaining && !hasTried && (
+                  <p id={hint} className="card__hint">
+                    {text.t("whatIfHint")}
+                  </p>
+                )}
                 {isExplaining && view.selected === null && (hasAdvice || isAdviceComing) && (
                   <section className="advice">
                     <h3>{text.t("nextTime")}</h3>
@@ -311,9 +318,6 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
               prompt={view.mode === "try" && !view.isShown ? describePrompt(text, view) : null}
             />
             <StepButtons {...walk} />
-            <p id={hint} className="steps__hint" style={{ visibility: view.mode === "try" ? "hidden" : "visible" }}>
-              <b>{text.t("whatIfTitle")}</b> <span>{text.t("whatIfHint")}</span>
-            </p>
           </>
         }
         chart={

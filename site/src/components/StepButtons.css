@@ -30,9 +30,3 @@
   height: 20px;
   fill: currentcolor;
 }
-
-.steps__hint {
-  margin: 0;
-  font-size: var(--font-size-detail);
-  text-align: center;
-}

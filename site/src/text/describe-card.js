@@ -64,7 +64,7 @@ function describeWhatIf(text, game, analysis, view) {
   const playOn = { action: "playOn", label: t("whatIfNext"), isMain: true };
   const link = {
     action: "leaveTry",
-    label: view.position > 0 ? t("backTo", { move: moveName(game, view.position - 1) }) : t("backToGame"),
+    label: view.position > 0 ? t("backTo", { move: moveName(game, view.position - 1) }) : t("backToStart"),
   };
   if (!answer) return { heading: t("afterMove", { move: name }), sentences: [], buttons: [], link };
   const { status, moment, problem, following } = answer;

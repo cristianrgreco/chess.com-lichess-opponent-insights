@@ -138,11 +138,6 @@ export function describePicked(game, view) {
 
 const toneOfTry = (moment) => (moment.mine && moment.isEnginesChoice ? "good" : toneOfMark(moment));
 
-function toneOfReply(moment) {
-  if (isFair(moment)) return "plain";
-  return moment.mine ? "bad" : "good";
-}
-
 export function describeWhatIfBoard(game, view) {
   const { answer } = triedShown(view);
   const moment = view.step <= view.tried.length ? answer?.moment : null;
@@ -150,7 +145,7 @@ export function describeWhatIfBoard(game, view) {
   return {
     fen: fenShown(game, view),
     marks: markMove(pathOf(view)[view.step - 1].uci, moment ? toneOfTry(moment) : "on"),
-    arrows: reply ? [{ uci: reply.uci, tone: toneOfReply(moment) }] : [],
+    arrows: reply ? [{ uci: reply.uci, tone: "plain" }] : [],
     momentPly: null,
     ...describePicked(game, view),
   };
