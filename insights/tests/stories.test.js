@@ -66,7 +66,7 @@ test("gives most turning moves a concrete reason", async () => {
 
 const nameMove = (game, ply) => notation(ply, game.moves[ply].san);
 
-function summarise(game, { story, level, accuracy, moments, spotted }) {
+function summarise(game, { story, level, accuracy, moments }) {
   const { kind, ...headline } = story.headline ?? { kind: "none" };
   return [
     `${game.result} by ${game.ending}: ${story.kind}, ${level}`,
@@ -75,9 +75,8 @@ function summarise(game, { story, level, accuracy, moments, spotted }) {
     `accuracy: ${accuracy.you} and ${accuracy.opponent}`,
     ...moments.map(
       ({ ply, mine, isTurn, isOnCard, before, after, reason, avoiding }) =>
-        `${isTurn ? "*" : " "}${isOnCard ? "+" : " "}${mine ? "you" : "they"} ${notation(ply, game.moves[ply].san)} ${Math.round(before)}>${Math.round(after)} ${reason.kind}${avoiding ? `, ${avoiding} in 10 avoid it` : ""}`,
+        `${isTurn ? "*" : " "}${isOnCard ? "+" : " "}${mine ? "you" : "they"} ${notation(ply, game.moves[ply].san)} ${Math.round(before)}>${Math.round(after)} ${reason.kind}${reason.target ? ` (${reason.replyMoves[0]} attacks ${reason.target})` : ""}${avoiding ? `, ${avoiding} in 10 avoid it` : ""}`,
     ),
     ...(story.best ? [`best move: ${nameMove(game, story.best.ply + 1)}, others ${Math.round(story.best.other)}`] : []),
-    ...spotted.map(({ ply, threat }) => `spotted: ${nameMove(game, ply)}${threat ? ` against ${threat}` : ""}`),
   ].join("\n");
 }

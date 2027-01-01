@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { engineProblemOf } from "@/engine/download.js";
 import { explainPlayed } from "@/game/played-move.js";
 import { reportError } from "@/usage/usage.js";
 
@@ -6,6 +7,7 @@ const AHEAD = 2;
 
 export function usePlayedMoves({ engine, game, ply, moments }) {
   const [explained, setExplained] = useState(() => new Map());
+  const [attempt, setAttempt] = useState(0);
   const asked = useRef(new Set());
   const wanted = useRef([]);
   const isAsking = useRef(false);
@@ -30,6 +32,7 @@ export function usePlayedMoves({ engine, game, ply, moments }) {
         } catch (err) {
           asked.current.delete(next);
           wanted.current = [];
+          setExplained((known) => new Map(known).set(next, { problem: engineProblemOf(err) }));
           console.error("Couldn't explain the move", err);
           reportError(err);
         }
@@ -37,7 +40,12 @@ export function usePlayedMoves({ engine, game, ply, moments }) {
       isAsking.current = false;
     }
     explainAll();
-  }, [engine, game, ply, moments]);
+  }, [engine, game, ply, moments, attempt]);
 
-  return explained;
+  function explainAgain() {
+    setExplained((known) => new Map([...known].filter(([, { problem }]) => !problem)));
+    setAttempt(attempt + 1);
+  }
+
+  return { explained, explainAgain };
 }

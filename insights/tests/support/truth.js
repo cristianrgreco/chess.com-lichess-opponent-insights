@@ -93,7 +93,6 @@ export function checkBest(game, { story, chances, moments }) {
 }
 
 const UNPROVEN = [
-  "better",
   "betterDefence",
   "gainsTime",
   "kingAttack",
@@ -114,7 +113,15 @@ export function checkReason(game, { ply, reason }) {
   const best = reason.best && before.moves({ verbose: true }).find((move) => move.san === reason.best);
   const takes = (move, piece) => move?.captured === piece;
 
+  const isAttackedBy = ({ to }, type) => {
+    const replied = new Chess(reply.after);
+    return piecesOf(replied).some(
+      (piece) => piece.color === mover && piece.type === type && replied.attackers(piece.square, foe).includes(to),
+    );
+  };
+
   const checks = {
+    better: () => !reason.target || isAttackedBy(reply, reason.target),
     pieceMovedIntoDanger: () =>
       takes(reply, reason.piece) && reply.to === played.uci.slice(2, 4) && reply.piece === reason.by,
     pieceLeft: () => takes(reply, reason.piece) && reply.to === reason.square && reply.piece === reason.by,
@@ -123,13 +130,7 @@ export function checkReason(game, { ply, reason }) {
     missesPiece: () => takes(best, reason.piece) && isAhead(game.positions[ply], reason),
     allowsMate: () => reason.moves > 0 && (reason.moves > 1 || isMate(reason.reply)),
     missesMate: () => reason.moves > 0 && (reason.moves > 1 || isMate(reason.best)),
-    fork: () => {
-      after.move(reason.reply);
-      const attacked = piecesOf(after).filter(
-        ({ color, square }) => color === mover && after.attackers(square, foe).includes(reply.to),
-      );
-      return reason.targets.every((type) => attacked.some((piece) => piece.type === type));
-    },
+    fork: () => reason.targets.every((type) => isAttackedBy(reply, type)),
     trapped: () => after.get(reason.square)?.type === reason.piece && after.get(reason.square)?.color === mover,
     promotion: () => reason.replyMoves.some((move) => move.includes(`${reason.square}=`)),
     missesPromotion: () => reason.bestMoves.some((move) => move.includes("=")),

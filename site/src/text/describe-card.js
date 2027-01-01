@@ -55,18 +55,22 @@ export function describeCard(text, game, analysis, options) {
   }
   if (view.mode === "whatIf") return describeWhatIf(text, game, analysis, view);
   if (options.isOrdinary) {
+    const played = describePlayed(text, game, analysis, options.played);
     return {
-      ...describePlayed(text, game, analysis, options.played),
-      buttons: quiz ? momentButtons(text, game, moment, quiz, null) : [],
+      ...played,
+      buttons: played.buttons ?? (moment ? momentButtons(text, game, moment, null, null) : []),
       link: { ...describeWayBack(text, game, options.turn), action: "backToMain" },
     };
+  }
+  const toTheStory = turnOf(analysis) ? null : { action: "backToMain", label: text.t("backToGame") };
+  if (view.isStepped && !isElsewhere && moment && isYourFind(game, moment)) {
+    return { ...describeSlip(text, game, analysis, moment), buttons: [], link: moment.isTurn ? null : toTheStory };
   }
   const buttons = momentButtons(text, game, moment, quiz, reply);
   const wayBack = isElsewhere ? back : null;
   if (view.selected === null) {
     return { ...describeDecision(text, game, analysis, { isRevealed }), buttons, link: wayBack };
   }
-  const toTheStory = turnOf(analysis) ? null : { action: "backToMain", label: text.t("backToGame") };
   const isMate = describeMoment(text, game, analysis, moment)[0] === text.t("mateHere");
   const isYours = isYourFind(game, moment);
   return {
@@ -74,7 +78,7 @@ export function describeCard(text, game, analysis, options) {
     verdict: isYours ? "good" : null,
     swing: isMate || isYours || isFair(moment) ? "" : describeSwing(text, moment, analysis.level),
     isGood: toneOf(moment) === "good",
-    sentences: [...describeMoment(text, game, analysis, moment, { isRevealed }), ...describeLevel(text, moment)],
+    sentences: [...describeMoment(text, game, analysis, moment, { isRevealed }), ...describeLevel(text, view)],
     buttons: buttons.filter(({ action }) => action !== "showReply"),
     link: wayBack ?? toTheStory,
   };
@@ -82,38 +86,59 @@ export function describeCard(text, game, analysis, options) {
 
 function describePlayed(text, game, analysis, played) {
   const { t } = text;
-  const { ply, mine } = played;
-  const { san } = game.moves[ply];
+  const { ply, mine, problem } = played;
   const move = moveName(game, ply);
   const found = analysis.moments.find((moment) => moment.ply === ply - 1 && isFound(game, moment));
   if (found && isBestMove(analysis, found)) return describeBestMove(text, game, analysis, found);
-  if (san.endsWith("#")) return { heading: t("played_mate", { move }), verdict: mine ? "good" : null, sentences: [] };
-  const isCheckedAgain = played.reason && isFair(played) && verdictOf(played) === "slip";
-  const verdict = found ? "good" : isCheckedAgain ? "fine" : verdictOf(played);
-  const isSlip = verdict === "slip";
-  const isSame = Math.round(played.before) === Math.round(played.after);
+  if (found) {
+    const sentences = describeMoment(text, game, analysis, found, { isRevealed: true });
+    return { heading: move, verdict: mine ? "good" : null, sentences };
+  }
+  if (game.moves[ply].san.endsWith("#")) {
+    return { heading: t("played_mate", { move }), verdict: mine ? "good" : null, sentences: [] };
+  }
+  const verdict = verdictOf(played);
+  if (verdict === "ordinary") return describeOrdinary(text, move, played);
+  if (problem) return describeFailure(text, { action: "explainAgain", problem });
+  return verdict === "slip" && played.reason && !isFair(played)
+    ? describeSlip(text, game, analysis, played)
+    : { heading: move, ...describeSmallLoss(text, analysis, played, verdict) };
+}
+
+const describeOrdinary = ({ t }, heading, { ply, met }) =>
+  met
+    ? { heading, verdict: "good", sentences: [t("playedMet", { threat: nameMove(ply + 1, met) })] }
+    : { heading, sentences: [] };
+
+function describeSmallLoss(text, analysis, { ply, reason, isEnginesChoice, before, after }, verdict) {
+  const { t } = text;
+  const isMentioned = verdict === "slip" || !isPlain(analysis);
+  const swing = isMentioned ? describeSwing(text, { before, after }, analysis.level) : "";
+  if (!reason) return { swing, isGood: null, sentences: [t("checkingOtherMoves")] };
+  if (isEnginesChoice) return { swing, isGood: null, sentences: [t("whatIfBest")] };
   return {
-    heading: t(`${mine ? "played" : "theyPlayed"}_${verdict}`, { move }),
-    verdict: mine ? { good: "good", slip: "bad" }[verdict] : null,
-    swing: (isPlain(analysis) && !isSlip) || isSame || found ? "" : describeSwing(text, played, analysis.level),
-    isGood: isSlip ? !mine : null,
-    sentences: found
-      ? describeMoment(text, game, analysis, found, { isRevealed: true })
-      : explainPlayedMove(text, game, analysis, played, verdict),
+    swing,
+    isGood: null,
+    sentences: reason.best ? [t("playedBetter", { best: nameMove(ply, reason.best) })] : [],
   };
 }
 
-function explainPlayedMove(text, game, analysis, played, verdict) {
+function describeSlip(text, game, analysis, played) {
   const { t } = text;
-  const { ply, mine, reason, isEnginesChoice, met } = played;
-  if (verdict === "good")
-    return met ? [t(mine ? "playedMet" : "playedMetYours", { threat: nameMove(ply + 1, met) })] : [];
-  if (!reason) return [t("checkingOtherMoves")];
-  const better = reason.best && !isEnginesChoice ? [t("playedBetter", { best: nameMove(ply, reason.best) })] : [];
-  if (verdict === "fine") return better;
+  const { ply, mine, reason } = played;
   const isVague = reason.kind === "better" || REASONS[reason.kind].isOnlyForYou;
-  if (!mine && isVague && reason.reply) return [t("playedAnswer", { reply: nameMove(ply + 1, reason.reply) })];
-  return [describeReason(text, game, played, analysis.level, { isRevealed: true })];
+  const isAboutTheAnswer = !mine && isVague && reason.reply;
+  return {
+    heading: t(mine ? "played_slip" : "theyPlayed_slip", { move: moveName(game, ply) }),
+    verdict: mine ? "bad" : null,
+    swing: describeSwing(text, played, analysis.level),
+    isGood: !mine,
+    sentences: [
+      isAboutTheAnswer
+        ? t("playedAnswer", { reply: nameMove(ply + 1, reason.reply) })
+        : describeReason(text, game, played, analysis.level, { isRevealed: true }),
+    ],
+  };
 }
 
 function describeWhatIf(text, game, analysis, view) {
@@ -271,11 +296,12 @@ export function describeLine(text, game, analysis, line, moment, tried = null) {
       buttons: [],
     };
   }
+  const isPlayed = game.moves[line.start]?.san === sans[0];
   return {
     heading: best,
     sentences: [
       isFromTheStart && describeReason(text, game, moment, analysis.level, { isRevealed: true }),
-      t(`bestLine${suffix}`, { best, moves, chance }),
+      !(isPlain(analysis) && isPlayed) && t(`bestLine${suffix}`, { best, moves, chance }),
     ].filter(Boolean),
     buttons: [],
   };

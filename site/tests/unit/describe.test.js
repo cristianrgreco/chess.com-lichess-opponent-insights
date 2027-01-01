@@ -1,3 +1,4 @@
+import { isObvious } from "@insights/best-move.js";
 import { LEVELS } from "@insights/story.js";
 import {
   describeAdvice,
@@ -233,12 +234,17 @@ test("says how you answered the opponent's mistakes", () => {
         sentences: describeMoment(text, game, { ...analysis, hook: null }, moment),
         isFound: game.moves[moment.ply + 1]?.uci === moment.reason.replyUci,
         isLast: !game.moves[moment.ply + 1],
+        isSelfEvident: Boolean(game.moves[moment.ply + 1]) && isObvious(game, moment.ply + 1),
       })),
   );
+  const found = answers.filter(({ isFound }) => isFound);
+  const praised = found.filter(({ sentences }) => /^It took you/.test(sentences.at(-1)));
 
   expect(answers.length).toBeGreaterThan(20);
-  for (const { sentences, isFound, isLast } of answers.filter(({ isLast }) => !isLast)) {
-    expect(sentences.at(-1), String(isLast)).toMatch(isFound ? /^It took you/ : /^You played/);
+  expect(praised).toEqual(found.filter(({ isSelfEvident }) => !isSelfEvident));
+  expect(praised.length).toBeLessThan(found.length);
+  for (const { sentences } of answers.filter(({ isFound, isLast }) => !isFound && !isLast)) {
+    expect(sentences.at(-1)).toMatch(/^You played/);
   }
 });
 

@@ -5,6 +5,7 @@ import { winningChance } from "@insights/chances.js";
 import { replay } from "./lines.js";
 
 const GOOD_ENOUGH = 75;
+const STILL_WINNING = 70;
 const CLOSE_ENOUGH = 10;
 const CLEARLY_LESS = 5;
 
@@ -63,7 +64,7 @@ export async function judge(engine, game, quiz, { san, fen }) {
   const chance = 100 - winningChance(evaluation);
   const [replyUci = null] = evaluation.pv;
   return {
-    isGood: chance >= top - CLOSE_ENOUGH || chance >= GOOD_ENOUGH,
+    isGood: chance >= top - CLOSE_ENOUGH || chance >= (quiz.isSafeMove ? STILL_WINNING : GOOD_ENOUGH),
     chance,
     reply: replyUci && new Chess(fen).move(toMove(replyUci)).san,
     replyUci,

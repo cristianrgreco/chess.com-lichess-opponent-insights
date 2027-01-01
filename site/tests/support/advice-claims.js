@@ -22,7 +22,7 @@ function gainAfter(fen, moves) {
 
 const CLAIMS = {
   danger: ({ reply }) => reply.includes("x"),
-  threat: ({ reply, threat }) => reply === threat,
+  threat: ({ reply, threat }) => reply === threat || reply.includes("="),
   free: ({ best, bestMoves }, fen) => !isTakenBack(fen, best) && gainAfter(fen, bestMoves.slice(0, 2)) > 0,
   fork: ({ targets }) => targets.length === 2,
   escape: ({ reply }) => !isForcing(reply),

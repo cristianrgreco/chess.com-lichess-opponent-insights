@@ -121,7 +121,7 @@ export function useAnalysis(
       const analysis = await analyse(game, remembering, {
         signal,
         onUpdate,
-        guessMoves: isExample ? null : askPeople(game),
+        people: isExample ? null : askPeople(game),
         ...card,
       });
       if (signal.aborted) return;

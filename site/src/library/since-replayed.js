@@ -1,11 +1,8 @@
 import { turnOf } from "@/game/moments.js";
 import { patternOf } from "@/library/patterns.js";
+import { isOwnGame } from "@/library/library.js";
 import { dayOf, practisedKeyOf, RESULTS } from "@/library/practice.js";
 
-const ALIKE = {
-  threat: ["threat", "danger"],
-  chance: ["chance"],
-};
 const ONLY_IF_THE_SAME_KIND = ["tactic", "chance"];
 const COMPARED = ["danger", "threat", "tactic", "mate", "king", "chance"];
 
@@ -23,27 +20,13 @@ function findReplayed(game, { games, storyOf, practised }) {
   });
 }
 
-function findSameMistake(game, analysis, replayed) {
+export function findSinceReplayed(game, analysis, library) {
+  if (!game.playedAt || !isOwnGame(game, library)) return null;
   const turn = turnOf(analysis);
   const pattern = patternOf(analysis);
   if (game.result === "won" || !turn?.mine || !COMPARED.includes(pattern)) return null;
   const isSame = (earlier) =>
     earlier.pattern === pattern && (!ONLY_IF_THE_SAME_KIND.includes(pattern) || earlier.kind === turn.reason.kind);
-  const earlier = replayed.find(isSame);
-  return earlier ? { name: "again", earlier } : null;
-}
-
-function findSeen({ spotted }, replayed) {
-  const found = spotted.flatMap((seen) => {
-    const alike = ALIKE[seen.threat ? "threat" : "chance"];
-    const earlier = replayed.find(({ pattern }) => alike.includes(pattern));
-    return earlier ? [{ name: "seen", earlier, ...seen }] : [];
-  });
-  return found.at(-1) ?? null;
-}
-
-export function findSinceReplayed(game, analysis, library) {
-  if (!game.playedAt) return null;
-  const replayed = findReplayed(game, library).toSorted((a, b) => b.game.playedAt - a.game.playedAt);
-  return findSameMistake(game, analysis, replayed) ?? findSeen(analysis, replayed);
+  const newestFirst = findReplayed(game, library).toSorted((a, b) => b.game.playedAt - a.game.playedAt);
+  return newestFirst.find(isSame) ?? null;
 }

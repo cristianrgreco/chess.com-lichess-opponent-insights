@@ -1,5 +1,5 @@
 import { analyseGame } from "../src/analysis.js";
-import { agreeOn, explainMissedWin, explainMove } from "../src/explain.js";
+import { agreeOn, explainMissedWin, explainMove, nameTarget } from "../src/explain.js";
 import { createGame } from "../src/game.js";
 import { findTemptingCapture } from "../src/missed.js";
 
@@ -246,4 +246,47 @@ test.each([
   ],
 ])("doesn't talk about a threatened mate that the move stopped: %s, %s", (fen, san, before, after, threat) => {
   expect(explainMove({ fen, san, before, after, threat })).toMatchObject({ kind: "lostAdvantage" });
+});
+
+describe("a piece that attacks two at once", () => {
+  const explainFork = (fen) =>
+    explainMove({
+      fen,
+      san: "h3",
+      before: evaluation(400, ["h2h4", "h7h6", "g2g3"]),
+      after: evaluation(-100, ["f6d5", "e3d2", "d5c3", "d2c3", "h7h6", "g1h2", "g7g6", "c3c8"]),
+    });
+
+  test("is a fork when it can't be taken", () => {
+    expect(explainFork("6k1/5ppp/4pn2/8/8/2R1Q3/5PPP/6K1 w - - 0 1")).toMatchObject({
+      kind: "fork",
+      targets: ["q", "r"],
+    });
+  });
+
+  test("isn't one when a piece just like it can be given for it", () => {
+    expect(explainFork("6k1/5ppp/4pn2/8/8/1BR1Q3/5PPP/6K1 w - - 0 1").kind).toBe("losesMaterial");
+  });
+});
+
+test.each([
+  ["when there's nothing else to say", ["c6c1", "g1h2", "h7h6"], { kind: "allowsMate", moves: 9 }],
+  ["but not when a piece is lost", "c6c3 g1h2 h7h6 h2g1 g7g6".split(" "), { kind: "pieceLeft", piece: "r" }],
+])("tells a mate that's too far away to see %s", (_, pv, reason) => {
+  const fen = "6k1/5ppp/2q5/8/8/2R5/5PPP/6K1 w - - 0 1";
+  const after = { cp: null, mate: 9, pv };
+
+  expect(
+    explainMove({ fen, san: "h3", before: evaluation(0, "g2g4 h7h6 h2h3 g7g6 g1h2".split(" ")), after }),
+  ).toMatchObject(reason);
+});
+
+test("names the piece that the best answer attacks, when it had to move", () => {
+  const afterTheQueenCameOut = "r1b1kb1r/ppppqppp/2n2n2/4P3/3p4/2P2N2/PP2QPPP/RNB1KB1R b KQkq - 2 6";
+  const reasonFor = (replyMoves) => ({ kind: "better", replyMoves });
+
+  expect(nameTarget(reasonFor(["d3", "Qxd3", "d6"]), afterTheQueenCameOut).target).toBe("q");
+  expect(nameTarget(reasonFor(["d3", "Be3", "dxe2"]), afterTheQueenCameOut).target).toBe("q");
+  expect(nameTarget(reasonFor(["d3", "Be3", "d6"]), afterTheQueenCameOut).target).toBeUndefined();
+  expect(nameTarget(reasonFor(["d6", "Bg5", "dxe5"]), afterTheQueenCameOut).target).toBeUndefined();
 });

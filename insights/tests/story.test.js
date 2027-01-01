@@ -128,3 +128,28 @@ test("doesn't call a draw a win until the move that lost a level position", () =
 
   expect(story).toMatchObject({ turn: 16, headline: { kind: "drawYouWereBetter" } });
 });
+
+test("doesn't say that a win got away when the player was still winning at the end", () => {
+  const { story, lies } = tell({ 9: 99, 20: 84 }, { result: "drew", ending: "time" });
+
+  expect(story).toMatchObject({ kind: "winNotTaken", turn: null, headline: { kind: "winningDraw" } });
+  expect(lies).toEqual([]);
+});
+
+test.each([
+  ["with time to think", 90, "resignedEven"],
+  ["with a second left", 1, "resignedNoTime"],
+])("tells a player who resigned a level game %s from others", (_, left, kind) => {
+  const clocks = Array.from({ length: 40 }, (_, ply) => (ply % 2 === 0 ? left : 60));
+  const { story, lies } = tell({}, { ending: "resignation", timeControl: { initial: 180, increment: 0 }, clocks });
+
+  expect(story).toMatchObject({ kind, headline: { kind: "resignedEven" } });
+  expect(lies).toEqual([]);
+});
+
+test("doesn't call it level when the move left the player better", () => {
+  const { story, lies } = tell({ 5: 90, 20: 66, 26: 10 }, { ending: "resignation" });
+
+  expect(story.headline.kind).not.toBe("aheadThenLevel");
+  expect(lies).toEqual([]);
+});

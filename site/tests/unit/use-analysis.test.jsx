@@ -9,11 +9,15 @@ import { keyOf, readAnalysis, readAnswers, saveAnalysis, saveAnswers } from "@/s
 import { countUse } from "@/usage/usage.js";
 import { sendReport } from "@/usage/reports.js";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
+import { askPeople } from "@/people/ask-people.js";
 
 vi.mock("@/usage/reports.js", () => ({ sendReport: vi.fn() }));
 vi.mock("@/usage/usage.js", async (original) => ({ ...(await original()), countUse: vi.fn() }));
 vi.mock("@insights/analysis.js", () => ({ analyseGame: vi.fn() }));
 vi.mock("@/engine/browser-engine.js", async (original) => ({ ...(await original()), createBrowserEngine: vi.fn() }));
+vi.mock("@/people/ask-people.js", () => ({
+  askPeople: vi.fn(() => ({ prepare: vi.fn(), guessMoves: () => new Promise(() => {}) })),
+}));
 vi.mock("@/storage/saved.js", async (original) => ({
   ...(await original()),
   readAnalysis: vi.fn(async () => undefined),
@@ -38,12 +42,13 @@ beforeEach(() => {
   stopReading();
   emptyLibrary();
   createBrowserEngine.mockReturnValue({ evaluate: vi.fn(async () => ANSWERS["10 fen"]), stop: vi.fn() });
-  analyseGame.mockReset().mockImplementation((game, engine, { onUpdate }) => {
+  analyseGame.mockReset().mockImplementation((game, engine, { onUpdate, guessMoves }) => {
     const { promise, resolve, reject } = Promise.withResolvers();
     analysis = {
       ask: () => engine.evaluate("fen", 10),
       askMore: () => engine.evaluate("another fen", 10),
       report: onUpdate,
+      guessMoves,
       showStory: () => onUpdate(STORY),
       finish: () => resolve(ENDED),
       fail: (err = new Error("blocked")) => reject(err),
@@ -313,6 +318,44 @@ describe("a game that was read before", () => {
     expect(latest()).toEqual(ENDED);
     expect(states.every(({ moments }) => moments.length > 0)).toBe(true);
   });
+});
+
+test("compares a game's mistakes with players at the same level, and not an example's", async () => {
+  const page = await start();
+  expect(analysis.guessMoves).toEqual(expect.any(Function));
+  page.unmount();
+
+  analyseGame.mockClear();
+  await start({ isExample: true });
+  expect(analysis.guessMoves).toBeNull();
+});
+
+test("gets what the players' moves need while Stockfish still looks for the story, but not before Stockfish itself", async () => {
+  await start();
+  const { prepare } = askPeople.mock.results.at(-1).value;
+  act(() => analysis.report({ ...READING, read: 5 }));
+  expect(prepare).not.toHaveBeenCalled();
+
+  act(() => analysis.report({ ...READING, read: 40, step: "check" }));
+
+  expect(prepare).toHaveBeenCalled();
+});
+
+test("stops and saves nothing more when the player leaves while the players' moves are on their way", async () => {
+  const page = await start();
+  act(() => analysis.showStory());
+  const guesses = analysis.guessMoves(["fen"]);
+  page.unmount();
+  saveAnalysis.mockClear();
+  saveAnswers.mockClear();
+
+  await expect(guesses).rejects.toMatchObject({ name: "AbortError" });
+  await expect(analysis.guessMoves(["fen"])).rejects.toMatchObject({ name: "AbortError" });
+  analysis.report(MORE);
+  await act(async () => analysis.finish());
+
+  expect(saveAnalysis).not.toHaveBeenCalled();
+  expect(saveAnswers).not.toHaveBeenCalled();
 });
 
 test("says that it's reading a listed game from the first frame, because the library would know its story", async () => {

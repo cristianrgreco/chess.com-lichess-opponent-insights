@@ -17,9 +17,9 @@ const ABOUT_THE_END = [
   "wonLevel",
 ];
 
-export const isKept = (chances, ply) => ply + 1 < chances.length && chances[ply] - chances[ply + 1] < KEPT;
+const isKept = (chances, ply) => ply + 1 < chances.length && chances[ply] - chances[ply + 1] < KEPT;
 
-function isObvious({ positions, moves }, ply) {
+export function isObvious({ positions, moves }, ply) {
   const chess = new Chess(positions[ply]);
   if (chess.moves().length < A_REAL_CHOICE) return true;
   const { to, piece, captured, color } = chess.move(toMove(moves[ply].uci));
@@ -43,8 +43,9 @@ function findChancesTaken(game, chances, { headline }) {
 
 export async function findBestMove(game, { story, chancesNow, findOther, explain }) {
   for (const ply of findChancesTaken(game, chancesNow(), story)) {
-    const other = await findOther(ply + 1);
-    const isOnlyMove = () => chancesNow()[ply + 1] - other >= ONLY_MOVE && isKept(chancesNow(), ply + 1);
+    const mostAllowed = () => chancesNow()[ply + 1] - ONLY_MOVE;
+    const other = await findOther(ply + 1, mostAllowed());
+    const isOnlyMove = () => other <= mostAllowed() && isKept(chancesNow(), ply + 1);
     if (!isOnlyMove()) continue;
     const { kind, replyUci } = await explain(ply);
     if (kind !== "notAMistake" && replyUci === game.moves[ply + 1].uci && isOnlyMove()) return { ply, other };

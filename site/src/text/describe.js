@@ -1,5 +1,6 @@
 import { moveNumber, notation } from "@insights/board.js";
 import { formatClock } from "@insights/clocks.js";
+import { isObvious } from "@insights/best-move.js";
 import { hasClocks, isMine, lastClock, settledMaterial } from "@insights/game.js";
 import { LEVELS } from "@insights/story.js";
 import { adviceOf, storyAdviceOf } from "../game/advice.js";
@@ -66,6 +67,9 @@ export function describeHeadline(text, game, { story, level, moments }) {
   });
 }
 
+const isTakenBack = ({ moves }, { ply, reason: { replyUci } }) =>
+  moves[ply].san.includes("x") && replyUci.slice(2, 4) === moves[ply].uci.slice(2, 4);
+
 const kindToTell = ({ mine, reason: { kind } }) => (!mine && REASONS[kind].isOnlyForYou ? "better" : kind);
 
 export function describeReason(
@@ -94,9 +98,10 @@ export function describeReason(
   };
   const suffix =
     (reason.moves === 1 && "_now") ||
-    (kind === "better" && !reason.reply && "_noReply") ||
+    (kind === "better" && (!reason.reply || isTakenBack(game, moment)) && "_noReply") ||
     (kind === "stalemate" && game.ending !== "stalemate" && "_drawn") ||
     (kind === "better" && isFound(game, moment) && "_found") ||
+    (kind === "better" && reason.target && (mine || isRevealed) && "_target") ||
     "";
   const owner = mine ? "why" : "their";
   const plainKey = `${mine ? "plain" : "plainTheir"}_${kind}${suffix}`;
@@ -168,6 +173,7 @@ const SPECIAL_DECISIONS = {
   outOfTimeAhead: describeLostOnTime,
   savedByClock: describeWonOnTime,
   resignedEven: describeResignation,
+  resignedNoTime: describeResignation,
   outplayed: describeSlide,
   evenDraw: describeEvenDraw,
   theyGaveUp: describeGift,
@@ -184,7 +190,8 @@ function describeTurn(text, game, analysis, isRevealed) {
   const { t } = text;
   const { story, level, moments } = analysis;
   const moment = moments.find(({ isTurn }) => isTurn);
-  const isChance = game.result === "won" && story.kind !== "comeback";
+  const isObviousAnswer = isFound(game, moment) && isObvious(game, story.turn + 1);
+  const isChance = game.result === "won" && story.kind !== "comeback" && !isObviousAnswer;
   const number = moveNumber(isChance ? plyOfAnswer(game, story.turn) : story.turn);
   const heading = !isChance
     ? howItTurned(game, analysis, moment)
@@ -204,19 +211,20 @@ function describeTurn(text, game, analysis, isRevealed) {
   };
 }
 
-export function describeBestMove(text, game, { story, level }, moment) {
+export function describeBestMove(text, game, { story, level, chances }, moment) {
   const { t, tCount } = text;
-  const { spent } = game.moves[moment.ply + 1];
+  const { san, spent } = game.moves[moment.ply + 1];
+  const isMate = san.endsWith("#");
   return {
     heading: t("yourBestMove", { move: moveName(game, moment.ply + 1) }),
     verdict: "good",
-    swing: isPlain(level) ? "" : t("accuracy", { accuracy: round(moment.after) }),
+    swing: isPlain(level) ? "" : t("accuracy", { accuracy: round(chances[moment.ply + 2]) }),
     isGood: true,
     sentences: [
       describeReason(text, game, moment, level, { isRevealed: true }),
-      isPlain(level) ? t("anyOtherPlain") : t("anyOther", { other: round(story.best.other) }),
-      ...(spent === null ? [] : [tCount("foundIt", Math.max(1, round(spent)))]),
-    ],
+      !isMate && (isPlain(level) ? t("anyOtherPlain") : t("anyOther", { other: round(story.best.other) })),
+      spent !== null && tCount("foundIt", Math.max(1, round(spent))),
+    ].filter(Boolean),
   };
 }
 
@@ -239,6 +247,7 @@ function describeYourAnswer({ t, tCount }, game, { chances }, moment) {
   if (answer.uci !== reason.replyUci) {
     return [t(after - chances[ply + 2] < GOOD_TOO ? "youPlayedWell" : "youPlayed", { move: answer.san })];
   }
+  if (isObvious(game, ply + 1)) return [];
   const found = kindToTell(moment) === "better" ? [] : [t("foundItUntimed")];
   return answer.spent === null ? found : [...found, tCount("foundIt", Math.max(1, round(answer.spent)))];
 }
@@ -399,24 +408,24 @@ function describeNoMoment(text, { accuracy }) {
 
 const describeAccuracies = ({ t }, { you, opponent }) => t("accuracies", { yours: you, theirs: opponent });
 
-const FEW = 5;
-
-export function describeLevel({ t }, { avoiding = null }) {
-  if (avoiding === null) return [];
-  return [t(avoiding > FEW ? "levelMost" : "levelFew", { count: avoiding })];
-}
+export const describeLevel = ({ t }, { avoiding = null }) =>
+  avoiding === null ? [] : [t("levelFew", { count: avoiding })];
 
 const QUICK_MOVE_SECONDS = 5;
 const TIME_TO_THINK = 60;
 
-const describeHabit = (text, game, moment) => [nameHabit(text, game, moment), ...describeLevel(text, moment)].join(" ");
+const describeHabit = (text, game, moment, options) =>
+  [nameHabit(text, game, moment, options), ...describeLevel(text, moment)].join(" ");
 
-function nameHabit({ t, tCount }, game, moment) {
+function nameHabit({ t, tCount }, game, moment, { isNamed = false } = {}) {
   const advice = adviceOf(game, moment);
   if (advice) return t(`next_${advice}`);
   const { spent, clock } = game.moves[moment.ply];
   if (spent === null || spent > QUICK_MOVE_SECONDS || clock < TIME_TO_THINK) return t("next_compare");
-  return tCount("next_slowDown", Math.max(1, round(spent)), { left: formatClock(clock) });
+  return tCount(isNamed ? "next_slowDown" : "next_slowDownOn", Math.max(1, round(spent)), {
+    move: moveName(game, moment.ply),
+    left: formatClock(clock),
+  });
 }
 
 export function describeAdvice(text, game, analysis) {
@@ -430,7 +439,7 @@ export function describeAdvice(text, game, analysis) {
   if (slip) {
     const isSaved = game.result === "drew";
     const opening = t(isSaved ? "next_beforeSaved" : "next_gotAway", { move: moveName(game, slip.ply) });
-    return `${opening} ${describeHabit(text, game, slip)}`;
+    return `${opening} ${describeHabit(text, game, slip, { isNamed: true })}`;
   }
   if (story.kind === "comeback") return t("next_comeback");
   if (story.kind === "savedDraw" || (turn && game.result === "drew")) return t("next_savedDraw");

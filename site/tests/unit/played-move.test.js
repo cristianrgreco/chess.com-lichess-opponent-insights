@@ -27,12 +27,14 @@ const cardsFor = (game, analysis, played) =>
   );
 
 test.each([
-  ["good", { mine: true, before: 50, after: 46 }],
-  ["good", { mine: true, before: 50, after: 60 }],
-  ["fine", { mine: true, before: 50, after: 45 }],
+  ["ordinary", { mine: true, before: 50, after: 46 }],
+  ["ordinary", { mine: true, before: 50, after: 60 }],
+  ["inaccurate", { mine: true, before: 50, after: 45 }],
   ["slip", { mine: true, before: 50, after: 40 }],
-  ["good", { mine: false, before: 50, after: 40 }],
+  ["ordinary", { mine: true, before: 10, after: 0 }],
+  ["ordinary", { mine: false, before: 50, after: 40 }],
   ["slip", { mine: false, before: 50, after: 60 }],
+  ["ordinary", { mine: false, before: 90, after: 100 }],
 ])("calls a move %s when the chances go %o", (verdict, chances) => {
   expect(verdictOf(chances)).toBe(verdict);
 });

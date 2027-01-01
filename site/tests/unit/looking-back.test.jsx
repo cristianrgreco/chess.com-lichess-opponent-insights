@@ -23,7 +23,7 @@ async function openAfterReplaying({ phase = "complete", ...changes } = {}) {
   const told = { ...analysis, ...changes, phase };
   useLibrary.mockReturnValue({
     games: [game, earlier],
-    players: [],
+    players: [[game.site, game.players.you.name]],
     storyOf: ({ id }) => (id === "earlier" ? analysis : told),
     beingRead: new Set(),
   });
@@ -38,7 +38,7 @@ test("says that the player replayed the same mistake before, and leads to that g
   await openAfterReplaying();
 
   expect(section()).toHaveTextContent(
-    /^Not the first time.* on (4 December|December 4), and replayed it since\.See (4 Dec|Dec 4)$/,
+    /^Not the first time.* on (4 December|December 4), and have replayed that mistake since\.See (4 Dec|Dec 4)$/,
   );
   const link = within(section()).getByRole("link", { name: /^See/ });
   expect(link).toHaveAttribute("href", expect.stringMatching(/^\/chesscom\/earlier#/));

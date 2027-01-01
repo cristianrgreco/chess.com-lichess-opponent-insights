@@ -3,7 +3,7 @@ import PeopleWorker from "./people-worker.js?worker";
 import { DownloadError } from "@/engine/download.js";
 import { reportError } from "@/usage/usage.js";
 
-const LONGEST_WAIT_MS = 30_000;
+const LONGEST_WAIT_MS = 1000;
 
 const addressOf = (level) => `/people/maia-${level}.pb`;
 
@@ -13,10 +13,8 @@ const waiting = new Map();
 
 function settle(id, settleWith) {
   const question = waiting.get(id);
-  if (!question) return;
   waiting.delete(id);
-  clearTimeout(question.timer);
-  settleWith(question);
+  if (question) settleWith(question);
 }
 
 function giveUp(message) {
@@ -29,8 +27,8 @@ function openWorker() {
   worker = new PeopleWorker();
   worker.addEventListener("message", ({ data: { id, guesses, problem, isDownload } }) =>
     settle(id, ({ resolve, reject }) => {
-      if (guesses) resolve(guesses);
-      else reject(isDownload ? new DownloadError(problem) : new Error(problem));
+      if (problem) reject(isDownload ? new DownloadError(problem) : new Error(problem));
+      else resolve(guesses);
     }),
   );
   worker.addEventListener("error", (event) => {
@@ -43,17 +41,19 @@ function ask(address, positions) {
   if (!worker) openWorker();
   const id = ++asked;
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => giveUp("The guesses took too long"), LONGEST_WAIT_MS);
-    waiting.set(id, { resolve, reject, timer });
+    waiting.set(id, { resolve, reject });
     worker.postMessage({ id, address, positions });
   });
 }
+
+const giveUpWaiting = () => new Promise((resolve) => setTimeout(() => resolve(false), LONGEST_WAIT_MS));
 
 export function askPeople(game) {
   const level = levelToAsk(game);
   if (level === null) return null;
   let hasFailed = false;
-  return async (positions) => {
+  let arriving = null;
+  async function askUnlessFailed(positions) {
     if (hasFailed) return null;
     try {
       return await ask(addressOf(level), positions);
@@ -64,5 +64,11 @@ export function askPeople(game) {
       reportError(err);
       return null;
     }
+  }
+  const prepare = () => (arriving ??= askUnlessFailed(null).then(() => !hasFailed));
+  return {
+    prepare,
+    guessMoves: async (positions) =>
+      (await Promise.race([prepare(), giveUpWaiting()])) ? askUnlessFailed(positions) : null,
   };
 }

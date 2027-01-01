@@ -42,7 +42,7 @@ test("stays on a move that was chosen when it's no longer one of the key moves",
 
   update({ moments: analysis.moments.filter(({ isTurn }) => isTurn) });
 
-  expect(heading()).toHaveTextContent("13.Qa4 was a slip");
+  expect(heading()).toHaveTextContent("13.Qa4");
 });
 
 test.each([

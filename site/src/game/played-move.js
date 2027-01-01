@@ -3,14 +3,16 @@ import { explainTry } from "@insights/analysis.js";
 import { passTurn, toMove } from "@insights/board.js";
 import { isMine } from "@insights/game.js";
 
-const GOOD_ENOUGH = 5;
+const WORTH_A_WORD = 5;
+const LOST = 10;
 const SLIP = 10;
 const REAL_THREAT = 15;
 
 export function verdictOf({ mine, before, after }) {
-  const cost = Math.round(mine ? before : after) - Math.round(mine ? after : before);
-  if (cost < GOOD_ENOUGH) return "good";
-  return cost < SLIP ? "fine" : "slip";
+  const [had, kept] = mine ? [before, after] : [100 - before, 100 - after];
+  const cost = Math.round(had) - Math.round(kept);
+  if (cost < WORTH_A_WORD || had <= LOST) return "ordinary";
+  return cost < SLIP ? "inaccurate" : "slip";
 }
 
 export const playedAt = (game, { chances }, ply, explained) => ({
@@ -22,8 +24,7 @@ export const playedAt = (game, { chances }, ply, explained) => ({
 });
 
 function threatMet(fen, { san: played }, threat, { mine, before }) {
-  if (!threat || played.includes("x") || (mine ? before - threat.chance : threat.chance - before) < REAL_THREAT)
-    return null;
+  if (!mine || !threat || /[x+]/.test(played) || before - threat.chance < REAL_THREAT) return null;
   const { san } = new Chess(passTurn(fen)).move({ ...toMove(threat.uci), promotion: "q" });
   return /[x#+]/.test(san) ? san : null;
 }

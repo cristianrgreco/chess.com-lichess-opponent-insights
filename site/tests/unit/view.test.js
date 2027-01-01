@@ -39,6 +39,7 @@ describe("the view that a game opens on", () => {
       mode: "game",
       selected: other.ply,
       position: other.ply + 1,
+      avoiding: null,
     });
     expect(openingView(game, analysis, { isFromCard: false, focus: 0 })).toEqual(showMain(game, analysis));
   });

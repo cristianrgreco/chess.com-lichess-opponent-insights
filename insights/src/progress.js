@@ -36,6 +36,7 @@ export function followProgress(onProgress) {
   let round = null;
   let explained = [];
   let isOver = false;
+  let farthest = 0;
 
   function tell() {
     const step = STEPS.findLast((name) => round.searches.some((search) => search.step === name));
@@ -45,11 +46,12 @@ export function followProgress(onProgress) {
       (total, search) => total + (SHARE_OF_ROUND[search.step] * search.looked) / most[search.step],
       0,
     );
+    farthest = Math.max(farthest, MOVES_AHEAD[step]);
     onProgress({
       step,
-      movesAhead: MOVES_AHEAD[step],
+      movesAhead: farthest,
       checking,
-      checked,
+      checked: checked.filter((ply) => !checking.includes(ply)),
       done: Math.min(end, start + (end - start) * looked),
     });
   }
@@ -69,7 +71,7 @@ export function followProgress(onProgress) {
     startExplaining(checking, most) {
       const start = round.end;
       round = { checking, checked: explained, searches: [], start, end: start + (1 - start) * ROUND, most };
-      explained = [...explained, ...checking];
+      explained = [...new Set([...explained, ...checking])];
     },
     async watch(step, nodes, search) {
       const watched = { step, nodes, looked: 0 };

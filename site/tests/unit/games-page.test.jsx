@@ -336,9 +336,7 @@ describe("compared with the player's level", () => {
     const { games, players, analysis } = await behind(10);
     show({ games, players });
 
-    expect(card()).toHaveTextContent(
-      "Behind on the clock10 of 10You had less time at move 20. At your level: 5 of 10.",
-    );
+    expect(card()).toHaveTextContent("Behind on the clock10 of 10You had less time at move 20. Usually: 5 of 10.");
     expect(screen.getByRole("heading", { name: "Your play in 10 games" })).toBeVisible();
     expect(document.querySelectorAll(".pattern[aria-hidden]")).toHaveLength(4);
 

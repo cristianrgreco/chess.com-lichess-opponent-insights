@@ -12,7 +12,12 @@ export const showMain = (game, analysis) => ({
   selected: null,
   position: mainPosition(game, analysis),
 });
-export const showMoment = ({ ply, isTurn }) => ({ mode: "game", selected: isTurn ? null : ply, position: ply + 1 });
+export const showMoment = ({ ply, isTurn, avoiding = null }) => ({
+  mode: "game",
+  selected: isTurn ? null : ply,
+  position: ply + 1,
+  avoiding,
+});
 export const showQuiz = (view, quiz) => ({ ...view, mode: "try", line: null, ...startPuzzle(quiz) });
 export const showLine = (view, { line, step, isWalked = false }) => ({
   ...view,

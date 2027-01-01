@@ -1,5 +1,5 @@
 import { moveNumber } from "./board.js";
-import { isMine, SHORTEST_GAME } from "./game.js";
+import { isMine, lastClock, SHORTEST_GAME } from "./game.js";
 
 const BIG_SWING = 15;
 const AHEAD = 65;
@@ -16,6 +16,7 @@ const UNEXPLAINED_GAP = 25;
 const CLOSE_CALL = 15;
 const NEARLY_BIG = 10;
 const MOST_RIVALS = 1;
+const NO_TIME_SECONDS = 2;
 
 const UNEXPLAINED = ["other", "unknown"];
 
@@ -36,7 +37,7 @@ export function findSwings(chances) {
 }
 
 export function tellStory(game, chances) {
-  const { moves, result, ending } = game;
+  const { moves, result } = game;
   if (moves.length < SHORTEST_GAME) return { kind: "tooShort", turn: null };
 
   const swings = findSwings(chances);
@@ -55,7 +56,7 @@ export function tellStory(game, chances) {
       theirs.some((gift) => gift.ply === ply - 1 && gift.after >= AHEAD && after < gift.after - BIG_SWING),
     ),
   };
-  const kind = findKind({ result, ending, plies: moves.length }, facts);
+  const kind = findKind(game, facts);
   const turn = findTurn(kind, facts);
   return {
     kind,
@@ -77,15 +78,16 @@ function findDecisive(result, yours, theirs) {
   );
 }
 
-function findKind({ result, ending, plies }, { yours, peak, low, end, decisive, missed }) {
+function findKind(game, { yours, peak, low, end, decisive, missed }) {
+  const { result, ending, moves } = game;
   if (result === "lost") {
     if (ending === "time" && end >= 50) return "outOfTimeAhead";
-    if (ending === "resignation" && end >= 40) return "resignedEven";
+    if (ending === "resignation" && end >= 40) return hadNoTime(game) ? "resignedNoTime" : "resignedEven";
     if (UNEXPLAINED.includes(ending) && end >= LEVEL.low) return "lostUnexplained";
     if (peak >= WINNING) return "thrownAway";
     if (missed.length) return "missedChance";
     if (!decisive && !yours.length) return "outplayed";
-    return plies <= 40 ? "lostEarly" : "lostInOneMove";
+    return moves.length <= 40 ? "lostEarly" : "lostInOneMove";
   }
   if (result === "won") {
     if (ending === "time" && end < AHEAD) return "savedByClock";
@@ -97,10 +99,16 @@ function findKind({ result, ending, plies }, { yours, peak, low, end, decisive, 
   return low <= LOSING ? "savedDraw" : "evenDraw";
 }
 
+function hadNoTime(game) {
+  const left = lastClock(game, true);
+  return left !== null && left <= NO_TIME_SECONDS;
+}
+
 const biggest = (swings) =>
   swings.length ? swings.reduce((a, b) => (Math.abs(b.change) > Math.abs(a.change) ? b : a)) : undefined;
 
-function findTurn(kind, { yours, theirs, decisive, missed, chances }) {
+function findTurn(kind, { yours, theirs, decisive, missed, chances, end }) {
+  if (kind === "winNotTaken" && end >= WINNING) return undefined;
   switch (kind) {
     case "thrownAway":
     case "winNotTaken": {
@@ -119,6 +127,7 @@ function findTurn(kind, { yours, theirs, decisive, missed, chances }) {
     case "outOfTimeAhead":
     case "savedByClock":
     case "resignedEven":
+    case "resignedNoTime":
     case "lostUnexplained":
     case "outplayed":
       return undefined;
@@ -138,6 +147,7 @@ function findHeadline(kind, turn, game, chances, { low, peak, end }) {
     case "savedByClock":
       return { kind: end <= CLEARLY_BEHIND ? "losingButTheyRanOut" : "theyRanOutFirst" };
     case "resignedEven":
+    case "resignedNoTime":
       return { kind: end >= AHEAD ? "resignedAhead" : "resignedEven" };
     case "lostUnexplained":
       return { kind: end >= AHEAD ? "lostAhead" : "lostLevel" };
@@ -191,7 +201,8 @@ function headlineOfLoss(turn, number, game, chances, { peak, low }) {
     const moves = chances.filter((chance, ply) => ply <= turn.ply && isMine(game, ply) && chance >= 70).length;
     if (moves < 5) return { kind: "winningUntil", number };
     if (isFinal(turn, game.result, chances)) return { kind: "aheadThenLost", moves, number };
-    return turn.after >= LEVEL.low ? { kind: "aheadThenLevel", moves, number } : { kind: "winningUntil", number };
+    const isLevel = turn.after >= LEVEL.low && turn.after <= LEVEL.high;
+    return isLevel ? { kind: "aheadThenLevel", moves, number } : { kind: "winningUntil", number };
   }
   if (turn.before >= EVEN.high) return { kind: "doingWellUntil", number };
   if (turn.before < EVEN.low) return { kind: "harderFrom", number };

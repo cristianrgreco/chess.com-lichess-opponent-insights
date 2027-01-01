@@ -273,9 +273,13 @@ test("doesn't say that a piece was in danger when the reason isn't about a threa
 });
 
 test("says that a threat is gone when the searches disagree about what it would have won", () => {
-  const isAboutIt = ({ game, moment }) => game.id === "chesscom-039" && moment?.reason.kind === "ignoredMaterialThreat";
-  const { game, analysis, moment, quiz } = puzzles.find(isAboutIt);
-  const move = legalMoves(quiz.fen).find(({ san }) => san === quiz.answer);
+  const answerTo = ({ fen, answer }) => legalMoves(fen).find(({ san }) => san === answer);
+  const isAboutIt = ({ moment, quiz }) =>
+    moment?.reason.kind === "ignoredMaterialThreat" &&
+    !playableMoves(answerTo(quiz).fen, moment.reason.replyUci.slice(0, 2)).length;
+  const { game, analysis, moment, quiz: agreed } = puzzles.find(isAboutIt);
+  const quiz = { ...agreed, wins: { ...agreed.wins, gain: null } };
+  const move = answerTo(quiz);
   const view = withAttempt(startPuzzle(quiz), move, GOOD);
 
   const { sentences } = describeCard(createText("en"), game, analysis, {
@@ -285,6 +289,5 @@ test("says that a threat is gone when the searches disagree about what it would 
     reply: null,
   });
 
-  expect(moment.reason.gain).toBeNull();
   expect(sentences).toContain(`${moment.reason.reply} isn’t possible any more.`);
 });

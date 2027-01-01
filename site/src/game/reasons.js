@@ -30,6 +30,7 @@ export const STORIES = {
   outOfTimeAhead: { pattern: "clock" },
   savedByClock: {},
   resignedEven: { pattern: "resign" },
+  resignedNoTime: { pattern: "clock" },
   lostUnexplained: {},
   outplayed: { pattern: "slide" },
 };

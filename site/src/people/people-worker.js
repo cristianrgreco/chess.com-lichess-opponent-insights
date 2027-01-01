@@ -27,7 +27,8 @@ function networkFrom(address) {
 
 self.addEventListener("message", async ({ data: { id, address, positions } }) => {
   try {
-    self.postMessage({ id, guesses: guessMoves(await networkFrom(address), positions) });
+    const network = await networkFrom(address);
+    self.postMessage({ id, guesses: positions && guessMoves(network, positions) });
   } catch (err) {
     self.postMessage({ id, problem: err.message, isDownload: err instanceof DownloadError });
   }

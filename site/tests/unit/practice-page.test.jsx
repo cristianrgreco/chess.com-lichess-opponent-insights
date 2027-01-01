@@ -4,9 +4,10 @@ import { download, DownloadError } from "@/engine/download.js";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { readAgain } from "@/library/background-reading.js";
-import { dayOf, findPuzzles } from "@/library/practice.js";
+import { dayOf, findPuzzles, RESULTS } from "@/library/practice.js";
 import { PracticePage } from "@/pages/PracticePage.jsx";
 import { prefersStillness } from "@/motion.js";
+import { readPractised } from "@/storage/saved.js";
 import { countUse } from "@/usage/usage.js";
 import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
@@ -47,6 +48,20 @@ test("offers another try, beside the next position, when Stockfish can't be down
   await press("Try again");
 
   expect(heading()).toHaveTextContent("14.Qxc2");
+});
+
+test("remembers when a mistake was replayed, so that later games can be compared with it", async () => {
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, engineProblem: null });
+  renderInEnglish(<PracticePage />);
+  await screen.findByRole("button", { name: /^a4\b/ });
+  const before = Date.now();
+
+  for (const name of [/^a4\b/, /^c2\b/]) await act(async () => fireEvent.click(screen.getByRole("button", { name })));
+
+  const [{ result, at }] = Object.values(readPractised());
+  expect(result).toBe(RESULTS.first);
+  expect(at).toBeGreaterThanOrEqual(before);
 });
 
 test("says that Stockfish is downloading while a move waits for it", async () => {

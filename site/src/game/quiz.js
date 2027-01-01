@@ -16,7 +16,8 @@ import {
 import { givesMate, playableMoves } from "./puzzle.js";
 import { REASONS } from "./reasons.js";
 
-const STORIES_WITHOUT_A_MOVE = ["outOfTimeAhead", "resignedEven"];
+const OUT_OF_TIME = ["outOfTimeAhead", "resignedNoTime"];
+const STORIES_WITHOUT_A_MOVE = [...OUT_OF_TIME, "resignedEven"];
 const PLAYABLE_WINS = [3, 5];
 const REAL_WIN = 2;
 const STAYS_WON = 4;
@@ -52,7 +53,7 @@ function wholeGameQuiz(game, { story }) {
   const ply = game.positions.length - 1;
   const isOpen = isMine(game, ply) && !new Chess(game.positions[ply]).isGameOver();
   return STORIES_WITHOUT_A_MOVE.includes(story.kind) && isOpen
-    ? { ply, fen: game.positions[ply], line: [], isSafeMove: story.kind === "outOfTimeAhead" }
+    ? { ply, fen: game.positions[ply], line: [], isSafeMove: OUT_OF_TIME.includes(story.kind) }
     : null;
 }
 

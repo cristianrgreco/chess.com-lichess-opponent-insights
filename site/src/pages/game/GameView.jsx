@@ -45,6 +45,7 @@ import { usePlayedMoves } from "@/hooks/usePlayedMoves.js";
 import { useNextInsight } from "@/hooks/useNextInsight.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
+import { useSettled } from "@/hooks/useSettled.js";
 import { useSinceReplayed } from "@/hooks/useSinceReplayed.js";
 import { useShowBoard } from "@/hooks/useShowBoard.js";
 import { readLearned, saveFinished, saveLearned } from "@/storage/saved.js";
@@ -70,7 +71,12 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const { moments, chances } = analysis;
   const view = chosenView ?? openingView(game, analysis, { isFromCard, focus });
   const isOrdinary = view.selected !== null && !moments.some(({ ply }) => ply === view.selected);
-  const explainedMoves = usePlayedMoves({ engine, game, ply: isOrdinary ? view.selected : null, moments });
+  const { explained: explainedMoves, explainAgain } = usePlayedMoves({
+    engine,
+    game,
+    ply: isOrdinary ? view.selected : null,
+    moments,
+  });
   const explainedMove = explainedMoves.get(view.selected);
   const played = useMemo(
     () => (isOrdinary ? playedAt(game, analysis, view.selected, explainedMove) : null),
@@ -116,8 +122,11 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   function scrub(position) {
     countUse("stepThrough");
     const here = moments.find(({ ply }) => ply === position - 1);
-    const selected = here ? showMoment(here).selected : position > 0 ? position - 1 : null;
-    setView({ mode: "game", selected, position });
+    setView({
+      ...(here ? showMoment(here) : { mode: "game", selected: position > 0 ? position - 1 : null }),
+      position,
+      isStepped: true,
+    });
   }
 
   function reveal() {
@@ -173,6 +182,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     showNext,
     showWhatIf,
     askAgain: whatIf.askAgain,
+    explainAgain,
     playOn: () => {
       showBoard();
       whatIf.playOn();
@@ -242,6 +252,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const since = useSinceReplayed(game, analysis);
   const hasAdvice = isAdviceKnown(game, analysis);
   const isAdviceComing = !hasAdvice && analysis.phase === "explaining";
+  const advice = useSettled(hasAdvice ? describeAdvice(text, game, analysis) : null, text.code);
   const slip = hasAdvice ? slipBehindSuccess(game, analysis) : null;
   const isLineOver = view.mode === "line" && (view.isWalked || view.step === view.line.moves.length);
   const isHintShown = view.mode === "game" || isLineOver;
@@ -296,7 +307,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                 {isExplaining && view.selected === null && (hasAdvice || isAdviceComing) && (
                   <section className="advice">
                     <h3>{text.t("nextTime")}</h3>
-                    <p>{hasAdvice ? describeAdvice(text, game, analysis) : text.t("checkingOtherMoves")}</p>
+                    <p>{advice ?? text.t("checkingOtherMoves")}</p>
                     {slip && (
                       <button type="button" className="button button--small" onClick={() => select(slip)}>
                         <span>{text.t("goToMove", { number: moveNumber(slip.ply) })}</span>
@@ -305,7 +316,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                     )}
                   </section>
                 )}
-                {isExplaining && view.selected === null && since && <SinceReplayed game={game} since={since} />}
+                {isExplaining && view.selected === null && since && <SinceReplayed since={since} />}
                 {asked.map((part) => (
                   <div key={part} className="card__foot" hidden={!isExplaining || part !== explained}>
                     <Feedback

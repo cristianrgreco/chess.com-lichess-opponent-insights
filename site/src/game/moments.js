@@ -3,7 +3,6 @@ import { STORIES } from "./reasons.js";
 
 const WINNING = 80;
 const AHEAD = 60;
-const REAL_SLIP = 10;
 const BIG_SLIP = 15;
 
 export const isPlain = ({ level }) => level === LEVELS.plain;
@@ -56,7 +55,7 @@ export const isAdviceKnown = (game, analysis) => analysis.phase === "complete" |
 export function slipBehindSuccess(game, analysis) {
   if (!canHideSlip(game, analysis)) return null;
   const slips = analysis.moments.filter(
-    (moment) => moment.mine && !moment.isTurn && !isFair(moment) && moment.before - moment.after >= REAL_SLIP,
+    (moment) => moment.mine && !moment.isTurn && !isFair(moment) && moment.before - moment.after >= BIG_SLIP,
   );
   return slips.toSorted((a, b) => b.before - b.after - (a.before - a.after))[0] ?? null;
 }
