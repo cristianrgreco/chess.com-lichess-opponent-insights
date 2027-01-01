@@ -1,12 +1,23 @@
 import { Chess } from "chess.js";
 import { moveNumber } from "@insights/board.js";
-import { answerOf, answerPlyOf, isFair, isFound, isPlain, missesSomething, toneOf, turnOf } from "../game/moments.js";
-import { isBestMove, isYourFind, otherChance } from "../game/best-moves.js";
+import {
+  answerOf,
+  answerPlyOf,
+  isBestMove,
+  isFair,
+  isFound,
+  isPlain,
+  isYourFind,
+  missesSomething,
+  toneOf,
+  turnOf,
+} from "../game/moments.js";
 import { expectedMove, hasBetterMove, isPlayedOut, isSolved } from "../game/puzzle.js";
 import { verdictOf } from "../game/played-move.js";
 import { REASONS } from "../game/reasons.js";
 import { branchOf, isAboutTheTry, triedShown } from "../game/what-if.js";
 import {
+  describeBestMove,
   describeDecision,
   describeMoment,
   describeReason,
@@ -52,10 +63,7 @@ export function describeCard(text, game, analysis, options) {
   const buttons = momentButtons(text, game, moment, quiz, reply);
   const wayBack = isElsewhere ? back : null;
   if (view.selected === null) {
-    const decision = { ...describeDecision(text, game, analysis, { isRevealed }), buttons, link: wayBack };
-    return moment && isBestMove(game, moment)
-      ? { ...decision, ...describeBestMove(text, game, analysis, moment) }
-      : decision;
+    return { ...describeDecision(text, game, analysis, { isRevealed }), buttons, link: wayBack };
   }
   const toTheStory = turnOf(analysis) ? null : { action: "backToMain", label: text.t("backToGame") };
   const isMate = describeMoment(text, game, analysis, moment)[0] === text.t("mateHere");
@@ -71,29 +79,13 @@ export function describeCard(text, game, analysis, options) {
   };
 }
 
-function describeBestMove(text, game, analysis, moment) {
-  const { t, tCount } = text;
-  const { spent } = game.moves[moment.ply + 1];
-  return {
-    heading: t("yourBestMove", { move: moveName(game, moment.ply + 1) }),
-    verdict: "good",
-    swing: isPlain(analysis) ? "" : t("accuracy", { accuracy: Math.round(moment.after) }),
-    isGood: true,
-    sentences: [
-      describeReason(text, game, moment, analysis.level, { isRevealed: true }),
-      isPlain(analysis) ? t("anyOtherPlain") : t("anyOther", { other: otherChance(game) }),
-      tCount("foundIt", Math.max(1, Math.round(spent))),
-    ],
-  };
-}
-
 function describePlayed(text, game, analysis, played) {
   const { t } = text;
   const { ply, mine } = played;
   const { san } = game.moves[ply];
   const move = moveName(game, ply);
   const found = analysis.moments.find((moment) => moment.ply === ply - 1 && isFound(game, moment));
-  if (found && isBestMove(game, found)) return describeBestMove(text, game, analysis, found);
+  if (found && isBestMove(analysis, found)) return describeBestMove(text, game, analysis, found);
   if (san.endsWith("#")) return { heading: t("played_mate", { move }), verdict: mine ? "good" : null, sentences: [] };
   const isCheckedAgain = played.reason && isFair(played) && verdictOf(played) === "slip";
   const verdict = found ? "good" : isCheckedAgain ? "fine" : verdictOf(played);

@@ -10,6 +10,11 @@
   visibility: hidden;
 }
 
+.patterns--stopped .blank::after,
+.patterns--stopped .button--blank::after {
+  animation: none;
+}
+
 .patterns__heading {
   display: flex;
   align-items: center;
@@ -18,6 +23,10 @@
 }
 
 .patterns__heading h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 12px;
   margin-right: auto;
 }
 
@@ -37,7 +46,7 @@
   width: 100%;
 }
 
-.pattern__blank-count {
+.blank.pattern__blank-count {
   width: 4.5rem;
   height: calc(1.45em + 2px);
   font-size: var(--font-size-detail);
@@ -45,8 +54,9 @@
 }
 
 .patterns ul {
+  --narrowest: 17.5rem;
   display: grid;
-  grid-auto-columns: minmax(17.5rem, 24.25rem);
+  grid-auto-columns: minmax(var(--narrowest), 24.25rem);
   grid-auto-flow: column;
   gap: 10px;
   width: calc(100% + 2 * var(--page-margin));
@@ -63,16 +73,42 @@
   scroll-snap-align: start;
 }
 
-.pattern {
+.patterns li:first-child,
+.patterns .patterns__room {
+  grid-area: 1 / 1;
+}
+
+.patterns__room {
+  width: var(--narrowest);
+  visibility: hidden;
+}
+
+.patterns__room > :is(b, .pattern__advice) {
+  display: grid;
+}
+
+.patterns__room > :is(b, .pattern__advice) > * {
+  grid-area: 1 / 1;
+}
+
+.patterns__room [data-text]::before {
+  content: attr(data-text);
+}
+
+.pattern,
+.patterns__room {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px 10px;
   align-content: start;
+  border: 1px solid transparent;
+  padding: 12px 14px;
+}
+
+.pattern {
   width: 100%;
   height: 100%;
-  border: 1px solid transparent;
   border-radius: 8px;
-  padding: 12px 14px;
   background: var(--card);
   box-shadow: var(--edge);
   color: var(--ink);
@@ -90,7 +126,8 @@
   background: var(--chosen);
 }
 
-.pattern > b {
+.pattern > b,
+.patterns__room > b {
   grid-column: 1 / -1;
 }
 
@@ -128,10 +165,14 @@
   grid-row: 2;
   grid-column: 1;
   align-self: center;
+  overflow: hidden;
+}
+
+.pattern__bar,
+.blank.pattern__bar {
   height: 6px;
   border-radius: 3px;
   background: var(--line);
-  overflow: hidden;
 }
 
 .pattern__bar span {
@@ -178,18 +219,17 @@
 .pattern__advice {
   grid-column: 1 / -1;
   color: var(--text);
-  min-height: 2.9em;
   font-size: var(--font-size-detail);
   text-wrap: pretty;
 }
 
 .patterns:lang(ru) ul {
-  grid-auto-columns: minmax(min(20rem, 100cqw), 24.25rem);
+  --narrowest: min(20rem, 100cqw);
 }
 
 @container ((33rem <= width < 38.5rem) or (49rem <= width < 54.5rem)) {
   .patterns ul {
-    grid-auto-columns: minmax(20rem, 24.25rem);
+    --narrowest: 20rem;
   }
 }
 
@@ -201,6 +241,7 @@
   }
 
   .patterns__heading h2 {
+    display: block;
     grid-row: 1 / span 2;
   }
 

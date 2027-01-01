@@ -35,8 +35,6 @@ const LIBRARY = {
   beingRead: new Set(),
   asking: new Set(),
   batch: { id: 0, toRead: [], read: 0, total: 0, isNew: false },
-  read: 1,
-  readable: 1,
   engineProblem: null,
 };
 

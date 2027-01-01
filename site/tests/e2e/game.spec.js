@@ -460,6 +460,8 @@ test("reports a visit from the card and what was useful, without saying who or w
       ms: expect.any(Number),
       storyMs: expect.any(Number),
       leftMs: null,
+      leftTo: null,
+      cardKind: "unanswered",
       browser: expect.stringMatching(/^(Headless)?Chrome \d+$/),
       system: expect.any(String),
       cores: expect.any(Number),

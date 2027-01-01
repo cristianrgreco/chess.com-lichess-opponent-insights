@@ -3,8 +3,17 @@ import { Arrow } from "@/components/Arrow.jsx";
 import { Mark } from "@/components/Board.jsx";
 import { MoveText } from "@/components/MoveText.jsx";
 import { PassingButton } from "@/components/PassingButton.jsx";
-import { isBestMove, isYourFind } from "@/game/best-moves.js";
-import { howItTurned, isFair, isMissedMate, isPlain, isRepeatedByYourMiss, isSmall, toneOf } from "@/game/moments.js";
+import {
+  howItTurned,
+  isBestMove,
+  isFair,
+  isMissedMate,
+  isPlain,
+  isRepeatedByYourMiss,
+  isSmall,
+  isYourFind,
+  toneOf,
+} from "@/game/moments.js";
 import { useText } from "@/hooks/useText.js";
 import { describeMoment, describeOpening, describeSwing, moveName } from "@/text/describe.js";
 import "./Moments.css";
@@ -22,7 +31,7 @@ export function Moments({ game, analysis, selected, revealed, onSelect, onTryAga
   const opening = describeOpening(text, game, analysis);
 
   function describe(moment) {
-    if (isBestMove(game, moment)) return t("yourBest");
+    if (isBestMove(analysis, moment)) return t("yourBest");
     if (!moment.isTurn)
       return describeMoment(text, game, analysis, moment, { isRevealed: revealed.has(moment.ply) }).join(" ");
     return t(TURNING_TEXTS[howItTurned(game, analysis, moment)]);

@@ -3,7 +3,7 @@ import { formatClock } from "@insights/clocks.js";
 import { hasClocks, isMine, lastClock, settledMaterial } from "@insights/game.js";
 import { LEVELS } from "@insights/story.js";
 import { adviceOf, storyAdviceOf } from "../game/advice.js";
-import { howItTurned, isFair, isFound, missesSomething, slipBehindSuccess } from "../game/moments.js";
+import { howItTurned, isFair, isFound, missesSomething, slipBehindSuccess, turnOf } from "../game/moments.js";
 import { REASONS } from "../game/reasons.js";
 import { keepWhole, sentenceCase } from "./index.js";
 
@@ -159,6 +159,7 @@ export function describeDecision(text, game, analysis, { isRevealed = false } = 
   const { story } = analysis;
   const special = SPECIAL_DECISIONS[story.headline?.kind] ?? SPECIAL_DECISIONS[story.kind];
   if (special) return special(text, game, analysis);
+  if (story.best) return describeBestMove(text, game, analysis, turnOf(analysis));
   if (story.turn === null) return describeNoMoment(text, analysis);
   return describeTurn(text, game, analysis, isRevealed);
 }
@@ -199,6 +200,22 @@ function describeTurn(text, game, analysis, isRevealed) {
       ...(moment.mine
         ? describeYourMove(text, game, moment, { isRevealed })
         : describeTheirMove(text, game, analysis, moment)),
+    ],
+  };
+}
+
+export function describeBestMove(text, game, { story, level }, moment) {
+  const { t, tCount } = text;
+  const { spent } = game.moves[moment.ply + 1];
+  return {
+    heading: t("yourBestMove", { move: moveName(game, moment.ply + 1) }),
+    verdict: "good",
+    swing: isPlain(level) ? "" : t("accuracy", { accuracy: round(moment.after) }),
+    isGood: true,
+    sentences: [
+      describeReason(text, game, moment, level, { isRevealed: true }),
+      isPlain(level) ? t("anyOtherPlain") : t("anyOther", { other: round(story.best.other) }),
+      ...(spent === null ? [] : [tCount("foundIt", Math.max(1, round(spent)))]),
     ],
   };
 }

@@ -24,6 +24,7 @@ import {
 } from "./player-games.js";
 
 const READ = [...LISTED, "chesscom-061", "chesscom-000", "chesscom-033"];
+const WIDEST_FONT = 'Verdana, "DejaVu Sans"';
 const FOUR_KINDS = ["031", "033", "014", "003", "022", "071", "030", "011"].map((id) => `chesscom-${id}`);
 
 async function showGamesOnPhone(page) {
@@ -407,6 +408,8 @@ test("keeps the mistakes in one row on phones, so that a game shows without scro
   expect(await mistakes.count()).toBeGreaterThan(1);
   const tops = await mistakes.evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().top));
   expect(new Set(tops).size).toEqual(1);
+  const heading = await page.getByRole("heading", { name: "Your mistakes" }).boundingBox();
+  expect((await mistakes.first().boundingBox()).x).toEqual(heading.x);
   await expect(rows(page).first()).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toEqual(390);
   await mistakes.last().click();
@@ -421,39 +424,53 @@ const rememberReplays = (page) =>
     localStorage.setItem("practised", JSON.stringify(replays));
   });
 
-for (const [player, ids, width] of [
-  ["one loss", ["chesscom-031"], 1280],
-  ["only a loss on the clock", ["chesscom-047"], 390],
-  ["three kinds of mistakes", READ, 390],
-  ["three kinds of mistakes", READ, 1024],
-  ["a mistake to look at again", FOUR_KINDS, 390],
+async function keepsEveryGameInPlace(page, { ids, width, hasReplayed = false, style = {} }) {
+  await page.setViewportSize({ width, height: 800 });
+  await showChesscomGames(page, ids);
+  await rememberPlayer(page);
+  if (hasReplayed) await rememberReplays(page);
+  await page.addInitScript((look) => {
+    window.tops = new Set();
+    const note = () => {
+      Object.assign(document.documentElement.style, look);
+      const row = document.querySelector("a.game-row");
+      if (row) window.tops.add(Math.round(row.getBoundingClientRect().top + window.scrollY));
+      requestAnimationFrame(note);
+    };
+    requestAnimationFrame(note);
+  }, style);
+  const start = await holdEngine(page);
+  await page.goto("/games");
+  await expect(status(page)).toBeVisible();
+
+  start();
+  await everythingRead(page);
+  await expect(page.locator(".pattern__count").first()).toBeVisible();
+
+  const tops = await page.evaluate(() => [...window.tops]);
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+}
+
+for (const [player, visit] of [
+  ["one loss", { ids: ["chesscom-031"], width: 1280 }],
+  ["one loss, in a wide font", { ids: ["chesscom-031"], width: 1000, style: { fontFamily: WIDEST_FONT } }],
+  ["only a loss on the clock", { ids: ["chesscom-047"], width: 390 }],
+  ["three kinds of mistakes", { ids: READ, width: 390 }],
+  ["three kinds of mistakes", { ids: READ, width: 1024 }],
+  ["a mistake to look at again", { ids: FOUR_KINDS, width: 390, hasReplayed: true }],
 ]) {
-  test(`keeps every game in its place while they're read, with ${player} at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 800 });
-    await showChesscomGames(page, ids);
-    await rememberPlayer(page);
-    if (player === "a mistake to look at again") await rememberReplays(page);
-    await page.addInitScript(() => {
-      window.tops = new Set();
-      const look = () => {
-        const row = document.querySelector("a.game-row");
-        if (row) window.tops.add(Math.round(row.getBoundingClientRect().top + window.scrollY));
-        requestAnimationFrame(look);
-      };
-      look();
-    });
-    const start = await holdEngine(page);
-    await page.goto("/games");
-    await expect(status(page)).toBeVisible();
-
-    start();
-    await everythingRead(page);
-    await expect(page.locator(".pattern__count").first()).toBeVisible();
-
-    const tops = await page.evaluate(() => [...window.tops]);
-    expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(1);
+  test(`keeps every game in its place while they're read, with ${player} at ${visit.width}px`, async ({ page }) => {
+    await keepsEveryGameInPlace(page, visit);
   });
 }
+
+test.describe("in Russian", () => {
+  test.use({ locale: "ru-RU" });
+
+  test("keeps every game in its place while they're read, with large text on a small phone", async ({ page }) => {
+    await keepsEveryGameInPlace(page, { ids: FOUR_KINDS, width: 320, style: { fontSize: "125%" } });
+  });
+});
 
 test("keeps the mistakes in their place when one is pressed and has none to look at again", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });
@@ -481,7 +498,7 @@ for (const { language, locale } of [
   test.describe(`the mistakes in ${language}`, () => {
     test.use({ locale });
 
-    test("have a title of one line and a tip of two at most, so that they're all as tall as each other", async ({
+    test("have a title of one line and a tip of two at most, so that their row is no taller than it has to be", async ({
       page,
     }) => {
       await page.setViewportSize({ width: 390, height: 800 });
@@ -509,7 +526,7 @@ for (const { language, locale } of [
             const [title, tip] = ["b", ".pattern__advice"].map((part) => card.querySelector(part));
             return all.filter(([name, advice]) => linesIn(title, name) > 1 || linesIn(tip, advice) > 2);
           },
-          { all: texts, widestFont: language === "ru" && 'Verdana, "DejaVu Sans"' },
+          { all: texts, widestFont: language === "ru" && WIDEST_FONT },
         );
 
       expect(tooLong).toEqual([]);

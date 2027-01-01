@@ -11,6 +11,8 @@ export const turnOf = ({ moments }) => moments.find(({ isTurn }) => isTurn) ?? n
 export const openingMoment = ({ moments }) => moments.find(({ isOnCard }) => isOnCard) ?? null;
 
 export const isFound = (game, { ply, mine, reason }) => !mine && game.moves[ply + 1]?.uci === reason.replyUci;
+export const isYourFind = (game, moment) => game.result === "won" && isFound(game, moment);
+export const isBestMove = ({ story }, { ply }) => story.best?.ply === ply;
 export const isFair = ({ reason }) => reason.kind === "notAMistake";
 export const missesSomething = ({ reason }) => reason.kind.startsWith("misses");
 export const isAboutBetterMove = (moment) => moment.mine || missesSomething(moment);

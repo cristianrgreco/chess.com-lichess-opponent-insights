@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
+import { Blank } from "@/components/Blank.jsx";
 import { BlankPracticeLink } from "@/components/PracticeLink.jsx";
 import { useSeen } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
@@ -11,8 +12,28 @@ function BlankCount() {
   const { tCount } = useText();
   return (
     <small aria-hidden="true">
-      <span className="blank-text">{tCount("patternsFrom", 10)}</span>
+      <Blank>{tCount("patternsFrom", 10)}</Blank>
     </small>
+  );
+}
+
+function RoomForTheTallest() {
+  const { t, tCount } = useText();
+  const kinds = Object.entries(MISTAKE_TIPS);
+  return (
+    <li className="patterns__room" aria-hidden="true">
+      <b>
+        {kinds.map(([pattern]) => (
+          <span key={pattern} data-text={t(`pattern_${pattern}`)} />
+        ))}
+      </b>
+      <span className="pattern__count" data-text={tCount("patternGames", 10)} />
+      <span className="pattern__advice">
+        {kinds.map(([pattern, tip]) => (
+          <span key={pattern} data-text={t(tip)} />
+        ))}
+      </span>
+    </li>
   );
 }
 
@@ -23,15 +44,16 @@ function BlankCards() {
       {Array.from({ length: MOST_SHOWN }, (_, i) => (
         <li key={i} className="pattern">
           <b>
-            <span className="blank-text">{t("pattern_danger")}</span>
+            <Blank>{t("pattern_danger")}</Blank>
           </b>
-          <span className="pattern__bar" />
+          <span className="blank pattern__bar" />
           <span className="blank pattern__blank-count" />
           <span className="pattern__advice">
-            <span className="blank-text">{t("next_danger")}</span>
+            <Blank width="88%" /> <Blank width="46%" />
           </span>
         </li>
       ))}
+      <RoomForTheTallest />
     </ul>
   );
 }
@@ -44,6 +66,7 @@ function keepChosen(patterns, chosen) {
 
 export function Patterns({
   isWaiting,
+  isStopped = false,
   isEmpty,
   patterns,
   lost,
@@ -56,7 +79,7 @@ export function Patterns({
 }) {
   const { t, tCount } = useText();
   return (
-    <section className={`patterns ${isEmpty ? "patterns--empty" : ""}`}>
+    <section className={`patterns ${isEmpty ? "patterns--empty" : ""} ${isStopped ? "patterns--stopped" : ""}`}>
       <div className={`patterns__heading ${due > 0 ? "patterns__heading--due" : ""}`}>
         <h2>
           <span>{t(facts.length > 0 ? "yourPlay" : "patterns")}</span> {isWaiting && <BlankCount />}
@@ -159,6 +182,7 @@ function Cards({ facts, patterns, lost, chosen, onChoose }) {
             </button>
           </li>
         ))}
+        <RoomForTheTallest />
       </ul>
     </div>
   );

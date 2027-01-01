@@ -1,5 +1,6 @@
 import { turnOf } from "@/game/moments.js";
 import { quizOf } from "@/game/quiz.js";
+import { isReadable } from "@/library/lists.js";
 import { countPatterns, patternOf } from "@/library/patterns.js";
 
 export const SET_SIZE = 5;
@@ -9,6 +10,7 @@ const DAY = 86_400_000;
 const DAYS_UNTIL_AGAIN = { [RESULTS.first]: 14, [RESULTS.later]: 1, [RESULTS.shown]: 1 };
 
 const keyOf = ({ site, id, side }, ply) => [site, id, side, ply].join("/");
+export const isPuzzleOf = (key, game) => key.startsWith(keyOf(game, ""));
 export const dayOf = (date = new Date()) => Math.floor((date.getTime() - date.getTimezoneOffset() * 60_000) / DAY);
 
 const madeFrom = new WeakMap();
@@ -33,6 +35,9 @@ export const findPuzzles = (games, storyOf, pattern = null) =>
   games.map((game) => puzzleOf(game, storyOf, pattern)).filter(Boolean);
 export const hasPuzzles = (games, storyOf) => games.some((game) => puzzleOf(game, storyOf));
 
+export const mayFindMore = (games, storyOf) =>
+  games.some((game) => game.result !== "won" && isReadable(game) && !storyOf(game));
+
 const isDue = (entry, today) => today - entry.day >= DAYS_UNTIL_AGAIN[entry.result];
 
 export function orderPuzzles(puzzles, practised, today = dayOf()) {
@@ -46,6 +51,9 @@ export function orderPuzzles(puzzles, practised, today = dayOf()) {
     ...due.filter((puzzle) => entryOf(puzzle).result === RESULTS.first),
   ];
 }
+
+export const mayHaveWaiting = (games, storyOf, practised) =>
+  mayFindMore(games, storyOf) || orderPuzzles(findPuzzles(games, storyOf), practised).length > 0;
 
 export const countDue = (puzzles, practised, today = dayOf()) =>
   puzzles.filter(({ key }) => {

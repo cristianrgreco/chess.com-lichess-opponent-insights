@@ -6,9 +6,12 @@ import { keyOf, readAnalysis, saveAnalysis, saveAnswers } from "@/storage/saved.
 const STORY_PHASES = ["explaining", "complete", "interrupted"];
 export const hasStory = ({ phase }) => STORY_PHASES.includes(phase);
 
+const tellsAsMuch = (moment, { ply, avoiding }) =>
+  moment.ply === ply && (avoiding === undefined || moment.avoiding !== undefined);
 export const saysLess = (next, known) =>
   next.phase === "explaining" &&
-  (known.phase === "complete" || known.moments.some(({ ply }) => !next.moments.some((moment) => moment.ply === ply)));
+  (known.phase === "complete" ||
+    known.moments.some((said) => !next.moments.some((moment) => tellsAsMuch(moment, said))));
 
 export const analysisOf = (game) => getLibrary().stories.get(keyOf(game));
 

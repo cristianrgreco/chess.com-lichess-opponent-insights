@@ -403,7 +403,7 @@ export function GameView({ game, analysis: given, line, isFromCard, focus = null
             showBoard();
           }}
         />
-        <NextGame next={next} />
+        <NextGame game={game} next={next} />
       </GameFrame>
     </PointerContext>
   );
