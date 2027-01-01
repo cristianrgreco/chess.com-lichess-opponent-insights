@@ -99,21 +99,35 @@ export function Patterns({
 
 export const PatternsOutline = () => <Patterns isWaiting patterns={[]} practiceLink={<BlankPracticeLink />} />;
 
-function Fact({ fact: { name, count, total, usual }, isChosen, onPress }) {
+function Measure({ label, count, total }) {
   const { t } = useText();
-  const widthOf = (number) => `${(number / Math.max(1, total)) * 100}%`;
   return (
-    <button type="button" className="pattern pattern--fact" aria-pressed={isChosen} onClick={onPress}>
-      <b>{t(`fact_${name}`)}</b>
-      <span className="pattern__count">{t("factCount", { count, total })}</span>
-      {isChosen && <Cross />}
+    <>
+      <span className="pattern__whose">{label}</span>{" "}
       <span className="pattern__bar" aria-hidden="true">
-        <span style={{ width: widthOf(count) }} />
-        <i style={{ left: widthOf(usual) }} />
+        <span style={{ width: `${(count / Math.max(1, total)) * 100}%` }} />
       </span>
-      <span className="pattern__advice">
-        <span>{t(`factWhat_${name}`)}</span> <b>{t("factUsual", { usual, total })}</b>
+      <span className="pattern__of">{t("factCount", { count, total })}</span>
+    </>
+  );
+}
+
+function Fact({ fact: { name, count, total, usual, isGood = false }, isChosen, onPress }) {
+  const { t } = useText();
+  return (
+    <button
+      type="button"
+      className={`pattern pattern--fact ${isGood ? "pattern--good" : ""}`}
+      aria-pressed={isChosen}
+      onClick={onPress}
+    >
+      <b>{t(`fact_${name}`)}</b>
+      {isChosen && <Cross />}
+      <span className="pattern__measures">
+        <Measure label={t("factYou")} count={count} total={total} />
+        <Measure label={t("factAverage")} count={usual} total={total} />
       </span>
+      <span className="pattern__advice">{t(`factWhat_${name}`)}</span>
     </button>
   );
 }
