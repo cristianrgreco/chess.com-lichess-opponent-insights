@@ -390,6 +390,7 @@
       .ca_board,
       .ca_clock,
       .ca_tiles,
+      .ca_facts__fact,
       .ca_chesscom__handle-file,
       .ca_postgame__progress
     ) {
