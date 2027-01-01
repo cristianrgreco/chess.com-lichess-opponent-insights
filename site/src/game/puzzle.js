@@ -43,12 +43,15 @@ export const showQuiz = (view, quiz) => ({ mode: "try", ...placeOf(view), ...sta
 
 export const goesOn = (question, move) => isOnLine(question, move) && !isPlayedOut(question);
 
+export const isPlayedMove = ({ quiz, step }, { san }) => step === 0 && san === quiz.played;
+
 export function judge(question, move, moment) {
   const { quiz } = question;
   if (quiz.isMate) return { isGood: givesMate(move.san), chance: null };
   if (isOnLine(question, move)) return { isGood: true, isOnLine: true, chance: quiz.top };
   if (!moment) return null;
   const chance = moment.after;
+  if (isPlayedMove(question, move)) return { isGood: false, chance };
   const isEnough = chance >= (quiz.isSafeMove ? STILL_WINNING : GOOD_ENOUGH);
   return { isGood: chance >= (quiz.top ?? moment.before) - CLOSE_ENOUGH || isEnough, chance };
 }

@@ -227,6 +227,12 @@ test.describe("on a phone", () => {
     await touch("touchEnd", 1);
   }
 
+  async function comesToRest(scrolled) {
+    let last = null;
+    const hasMoved = async () => last !== (last = await scrolled());
+    await expect.poll(hasMoved, { intervals: [200] }).toBe(false);
+  }
+
   const tap = async (page, name) => {
     const { x, y } = await square(page, name);
     await page.touchscreen.tap(x, y);
@@ -242,6 +248,7 @@ test.describe("on a phone", () => {
     for (const pressed of ["h2", "a4"]) await swipe(page, pressed, { down: -50 });
 
     await expect.poll(scrolled).toBeGreaterThan(before);
+    await comesToRest(scrolled);
     await expect(heading(page)).toHaveText(MAIN_HEADING);
     await expect(picked).toHaveCount(0);
 
@@ -457,7 +464,7 @@ test("says when it's your turn, marks a wrong and a right move, and counts how i
   await play("e5", "d5");
   await page.clock.runFor(16_000);
   await expect.poll(() => reports).toHaveLength(2);
-  expect(reports[1].counts).toMatchObject({ startTry: 1, solveFirst: 1 });
+  expect(reports[1].counts).toEqual({ leaveTry: 1 });
 });
 
 test("reports a visit from the card and what was useful, without saying who or which game", async ({ page }) => {

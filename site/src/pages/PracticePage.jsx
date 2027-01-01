@@ -163,11 +163,11 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
 
   useLinePlayback(shownLine, setShownLine);
 
-  const played = shownLine?.line ?? (view.isPlayed ? view.tried : null);
+  const line = shownLine?.line;
   const showPlayed = useEffectEvent(showBoard);
   useEffect(() => {
-    if (played) showPlayed();
-  }, [played]);
+    if (line) showPlayed();
+  }, [line]);
 
   useEffect(() => {
     if (!isTheirMove) return undefined;
@@ -182,9 +182,9 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
     view,
     setView,
     isActive: !isTheirMove,
+    isReplay: true,
     onTry: showBoardAndAnswer,
-    onSolved: ({ wasShown, hasMissed }) =>
-      session.record(wasShown ? RESULTS.shown : hasMissed ? RESULTS.later : RESULTS.first),
+    onSolved: (result) => session.record(RESULTS[result]),
   });
   const told = toldOf(view);
   const isDone = isSolved(told) || done.some(({ key }) => key === session.current.key);
@@ -207,6 +207,10 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
   const date = new Date(game.playedAt).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" });
   const actions = {
     ...tries,
+    playOn: () => {
+      tries.playOn();
+      showBoard();
+    },
     askNext: () => {
       tries.askNext();
       showBoard();
@@ -220,7 +224,10 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
       setShownLine(null);
       showBoard();
     },
-    skip: session.skip,
+    skip: () => {
+      countUse("skip");
+      session.skip();
+    },
     next: session.next,
   };
   const isTried = view.mode === "whatIf";

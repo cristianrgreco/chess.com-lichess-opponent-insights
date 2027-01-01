@@ -8,7 +8,7 @@ The pages in `pages` copy the sites' base styles. If a site changes, update the 
 - Playwright's routes turn Chromium's HTTP cache off, so nothing here shows that the browser reuses the API's answers for 30 seconds. `timing.spec.js` depends on that, because it opens the same opponent three times: without a route, two of the three would take no time.
 - It answers with an empty player until the test sets `api.userAnalytics`, for example to `createAnalytics()`. Without that, the panel shows no insights.
 - Never start two Playwright runs in the same folder at once: the second one empties `test-results`, and the first fails for no real reason.
-- Every test game has the same number, so finishing the same moves twice in one test shows the card that was kept from the first time, without Stockfish. `answerAnalysisWith` forgets the kept cards, so that a new answer shows.
+- Every test game has the same number, so finishing the same moves twice in one test shows the card that was kept from the first time, without Stockfish. Opening a finished Lichess game again shows it whatever the moves are, if the side and the language are the same. `answerAnalysisWith` forgets the kept cards, so that a new answer shows.
 - Run a new test with `--repeat-each 2` to catch flakiness. Before removing one, break the code that it protects, and see another test fail.
 - The panels animate when data arrives and when the tab changes. A test that measures positions or sizes must call `page.emulateMedia({ reducedMotion: "reduce" })` first; screenshot assertions already stop animations.
 - The Lichess page here has a 340px column, which is too narrow for the card's title to go beside the board. Pass `width: LICHESS_WIDEST_COLUMN` to test that layout.

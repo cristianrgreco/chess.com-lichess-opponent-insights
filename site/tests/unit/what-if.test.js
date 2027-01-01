@@ -2,7 +2,7 @@ import { Chess } from "chess.js";
 import { bestLineOf } from "@/game/lines.js";
 import { turnOf } from "@/game/moments.js";
 import { askNext, playableMoves } from "@/game/puzzle.js";
-import { quizOf } from "@/game/quiz.js";
+import { questionAt, quizOf } from "@/game/quiz.js";
 import { chanceShown, describeBoard, positionShown, showLine, showMain, showMoment } from "@/game/view.js";
 import {
   answerWhatIf,
@@ -38,7 +38,12 @@ const answersOf = ({ tried, answers }) => tried.map((move) => answers.get(move)?
 
 function play(game, view, from, to) {
   const picked = pickPiece(game, view, from);
-  return startWhatIf(game, picked, findMove(game, picked, to), questionFor(picked, null));
+  return startWhatIf(
+    game,
+    picked,
+    findMove(game, picked, to),
+    questionFor(game, picked, () => null),
+  );
 }
 
 let game;
@@ -192,15 +197,47 @@ describe("a move where a better one is known", () => {
     quiz = quizAt({ game, analysis }, turnOf(analysis));
   });
   const moveTo = (fen, san) => playableMoves(fen).find((move) => move.san === san);
+  const findQuestion = (fen) => (fen === quiz.fen ? { quiz, selected: null } : null);
 
   test("answers the puzzle, with or without its button, and from after the move that was played", () => {
     const story = showMain(game, analysis);
-    const fromBoard = questionFor(pickPiece(game, story, "a4"), quiz);
+    const fromBoard = questionFor(game, pickPiece(game, story, "a4"), findQuestion);
 
     expect(fromBoard).toEqual({ ...askQuiz(quiz), selected: story.selected, position: story.position });
-    expect(questionFor({ ...askQuiz(quiz), picked: "a4" }, quiz)).toMatchObject({ mode: "try", picked: null });
-    expect(questionFor(at(20), quiz)).toBeNull();
-    expect(questionFor(at(26), null)).toBeNull();
+    const fromButton = questionFor(game, { ...askQuiz(quiz), picked: "a4" }, findQuestion);
+    expect(fromButton).toMatchObject({ mode: "try", picked: null });
+    expect(questionFor(game, at(20), findQuestion)).toBeNull();
+  });
+
+  test("is asked wherever the page shows its position, and nowhere else", () => {
+    const line = bestLineOf(game, analysis, turnOf(analysis));
+    const shown = (step) => showLine(showMain(game, analysis), { line, step });
+
+    expect(questionFor(game, shown(0), findQuestion)).toMatchObject({ quiz });
+    expect(questionFor(game, shown(1), findQuestion)).toBeNull();
+  });
+
+  test("is found by its position, whichever key move the page shows", () => {
+    const moments = [undefined, ...analysis.moments];
+    const asked = analysis.moments.map((moment) => quizOf(game, analysis, moment)).filter(Boolean);
+    expect(asked.length).toBeGreaterThan(2);
+
+    for (const { ply, fen } of asked) {
+      expect(questionAt(game, analysis, moments, fen).quiz).toMatchObject({ ply, fen });
+    }
+    expect(questionAt(game, analysis, moments, game.positions[1])).toBeNull();
+  });
+
+  test("keeps the chance that the story gives the move from the game", async () => {
+    const question = askQuiz(quiz);
+    const answerTo = async (san) => {
+      const move = moveTo(quiz.fen, san);
+      const asked = startWhatIf(game, question, move, question);
+      return (await answerWhatIf({ evaluate: sayItIsLosing }, game, asked, move)).moment;
+    };
+
+    expect((await answerTo(quiz.played)).after).toEqual(quiz.after);
+    expect((await answerTo("Qxa7+")).after).not.toEqual(quiz.after);
   });
 
   test("is judged on its own, and the moves after it aren't", () => {
@@ -224,7 +261,7 @@ describe("a move where a better one is known", () => {
     expect(pickPiece(game, picked, "c3")).toBe(answered);
     expect(pickPiece(game, picked, "h8")).toBe(answered);
 
-    const next = startWhatIf(game, picked, findMove(game, picked, "b5"), questionFor(picked, quiz));
+    const next = startWhatIf(game, picked, findMove(game, picked, "b5"), questionFor(game, picked, findQuestion));
     expect(toldOf(next)).toBe(next);
     expect(sansOf(next)).toEqual(["Nb5"]);
   });

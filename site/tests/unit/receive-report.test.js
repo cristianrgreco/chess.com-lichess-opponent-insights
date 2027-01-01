@@ -185,6 +185,21 @@ test("keeps which extension made a card, why it had no Stockfish, and how long t
   ]);
 });
 
+test("keeps how long a tried move waited for its answer, or that the player didn't", async () => {
+  await send({ type: "answer", ms: 900, leftMs: null, hadStockfish: true, ...DEVICE, username: "somebody" });
+  await send({ type: "answer", ms: null, leftMs: 600_000, hadStockfish: false, ...DEVICE });
+  await send({ type: "answer", ms: null, leftMs: null, hadStockfish: false, ...DEVICE });
+
+  expect(logged()).toEqual([
+    { event: "answer", ms: 900, leftMs: null, hadStockfish: 1, ...KEPT_DEVICE },
+    { event: "answer", ms: null, leftMs: 600_000, hadStockfish: 0, ...KEPT_DEVICE },
+    { event: "answer", ms: null, leftMs: null, hadStockfish: 0, ...KEPT_DEVICE },
+  ]);
+  expect(recorded()).toEqual([]);
+  expect(await send({ type: "answer", ms: 900 })).toEqual({ statusCode: 400 });
+  expect(await send({ type: "answer", ms: 600_001, hadStockfish: true })).toEqual({ statusCode: 400 });
+});
+
 test("keeps how long a player stayed who left before the end, without calling it a failure", async () => {
   await send({ type: "analysis", ms: null, storyMs: 3000, leftMs: 4000 });
 

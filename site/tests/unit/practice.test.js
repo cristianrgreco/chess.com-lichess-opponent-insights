@@ -98,8 +98,8 @@ test("asks each question without giving the answer away, in every language", () 
 });
 
 test.each([
-  ["download", ["askAgain", "skip"]],
-  ["engine", ["skip"]],
+  ["download", ["askAgain", "showAnswer", "skip"]],
+  ["engine", ["showAnswer", "skip"]],
 ])("after a move that couldn't be judged because of the %s, offers %j", (problem, expected) => {
   const [{ game, analysis, moment, quiz }] = puzzles;
   const question = askQuiz(quiz);
@@ -118,12 +118,25 @@ test.each([
 ])("after %s, offers what's still to see", (_, less, heading, expected) => {
   const text = createText("en");
   for (const { game, analysis, moment, quiz } of puzzles) {
-    const move = playableMoves(quiz.fen).find(({ san }) => san !== quiz.answer);
+    const move = playableMoves(quiz.fen).find(({ san }) => ![quiz.answer, quiz.played].includes(san));
     const view = answerWith(game, askQuiz(quiz), move, { chance: quiz.top - less });
     const card = describePracticeCard(text, game, analysis, { view, moment, isDone: true });
 
     expect(card.heading).toEqual(text.t(heading, { move: move.san }));
     expect(card.buttons.map(({ action }) => action)).toEqual(expected);
+  }
+});
+
+test("calls the move from the game no better than it was, and offers the answer", () => {
+  const text = createText("en");
+  for (const { game, analysis, moment, quiz } of puzzles) {
+    const played = playableMoves(quiz.fen).find(({ san }) => san === quiz.played);
+    const view = answerWith(game, askQuiz(quiz), played, { chance: quiz.after });
+    const card = describePracticeCard(text, game, analysis, { view, moment });
+
+    expect(card.heading.replaceAll("\u2060", "")).toEqual(`${quiz.played} isn’t best`);
+    expect(card.sentences.join(" ")).not.toMatch(/left you at|you were/);
+    expect(card.buttons.map(({ action }) => action)).toEqual(["playOn", "showAnswer", "skip"]);
   }
 });
 

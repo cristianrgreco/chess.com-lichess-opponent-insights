@@ -57,7 +57,7 @@ export function describeCard(text, game, analysis, options) {
     return {
       ...played,
       buttons: played.buttons ?? (moment ? momentButtons(text, game, moment, null, null) : []),
-      link: { ...describeWayBack(text, game, options.turn), action: "backToMain" },
+      link: isElsewhere ? back : { ...describeWayBack(text, game, options.turn), action: "backToMain" },
     };
   }
   const toTheStory = turnOf(analysis) ? null : { action: "backToMain", label: text.t("backToGame") };
@@ -142,9 +142,10 @@ function describeTry(text, game, analysis, view, { whatIf = null } = {}) {
   const isLast = move === view.tried.at(-1);
   const isOver = new Chess(move.fen).isGameOver();
   const isComing = Boolean(judged) && answer?.status === "checking";
-  const next = judged?.attempt.goesOn && !view.isPlayed && nextMoveButton(text, judged);
+  const next = judged?.attempt.goesOn && nextMoveButton(text, judged);
   const playOn = isLast &&
-    !view.isPlayed &&
+    !next &&
+    !(judged && isPlayedOut(judged)) &&
     !isOver &&
     (isComing || answer?.following?.length > 0) && {
       action: "playOn",
@@ -160,9 +161,10 @@ function describeTry(text, game, analysis, view, { whatIf = null } = {}) {
       next,
       judged && betterMoveButton(text, judged),
       playOn,
+      isGood === false && expectedMove(judged) !== null && { action: "showAnswer", label: t("showMe") },
       isGood && whatIf,
       ...card.buttons,
-      judged?.attempt.isOnLine && !judged.attempt.goesOn && { action: "startAgain", label: t("startAgain") },
+      judged?.attempt.isOnLine && !next && { action: "startAgain", label: t("startAgain") },
     ].filter(Boolean),
     link: card.isWaiting
       ? null
@@ -191,7 +193,7 @@ function describeAnswered(text, game, analysis, view, judged) {
   return {
     heading: judged ? describeVerdict(text, judged) : t("whatIf", { move: name }),
     verdict: judged ? (isGood ? "good" : "bad") : null,
-    ...(moment && !isGood && describeTriedSwing(text, analysis, moment)),
+    ...(moment && !isGood && !judged?.quiz.isMate && describeTriedSwing(text, analysis, moment, judged)),
     sentences: isPlayed
       ? [t("whatIfLine_played", { moves: following })]
       : judged
@@ -201,37 +203,51 @@ function describeAnswered(text, game, analysis, view, judged) {
   };
 }
 
+const isPlayedOut = ({ quiz, attempt }) => attempt.isOnLine && !attempt.goesOn && quiz.line.length > 1;
+
 function describeVerdict({ t }, judged) {
   const { quiz, attempt } = judged;
-  const { move, isGood, isOnLine, chance } = attempt;
+  const { move, isGood } = attempt;
   const { san } = move;
   if (quiz.isMate) return isGood ? t("isMate") : t("notMate", { move: san });
-  if (isOnLine && !attempt.goesOn && quiz.line.length > 1) return t("playedOut");
+  if (isPlayedOut(judged)) return t("playedOut");
   if (isGood) return t(hasBetterMove(judged) ? "worksNearly" : "works", { move: san });
-  const helps = quiz.after !== undefined && chance >= quiz.after + CLEARLY_BETTER;
-  return t(helps ? "helps" : "notIt", { move: san });
+  return t(helps(judged) ? "helps" : "notIt", { move: san });
 }
+
+const helps = ({ quiz, attempt }) => quiz.after !== undefined && attempt.chance >= quiz.after + CLEARLY_BETTER;
+
+const describeFromTheGame = (text, analysis, { played, after }) =>
+  isPlain(analysis)
+    ? text.t("playedLeft_plain", { played, after: describeChance(text, after) })
+    : text.t("playedLeft", { played, after: Math.round(after) });
 
 function explainVerdict(text, game, analysis, view, judged) {
   const { t } = text;
   const { quiz, attempt } = judged;
   const { move, isGood, isOnLine } = attempt;
   if (quiz.isMate) return [isGood ? t("isMateWhy", { move: move.san, played: quiz.played }) : t("lookAgain")];
-  if (!isGood) return explainWhatIf(text, game, analysis, view);
+  if (!isGood) {
+    return [
+      ...explainWhatIf(text, game, analysis, view, judged),
+      helps(judged) && describeFromTheGame(text, analysis, quiz),
+    ].filter(Boolean);
+  }
   if (attempt.goesOn) return [describeNow(text, analysis, quiz.top), t("theyAnswer", { reply: nextReplyOf(judged) })];
   return isOnLine ? [describeWin(text, analysis, judged)] : describeSolution(text, analysis, judged);
 }
 
-function describeTriedSwing(text, analysis, moment) {
+function describeTriedSwing(text, analysis, moment, judged) {
   const swing = isFair(moment) ? "" : describeSwing(text, moment, analysis.level);
   if (swing) return { swing, isGood: toneOf(moment) === "good" };
+  if (judged && isPlain(analysis)) return {};
   const now = isPlain(analysis)
     ? sentenceCase(describeChance(text, moment.after))
     : text.t("accuracy", { accuracy: Math.round(moment.after) });
   return { swing: now, isGood: null };
 }
 
-function explainWhatIf(text, game, analysis, view) {
+function explainWhatIf(text, game, analysis, view, judged = null) {
   const { t } = text;
   const { ply, answer } = triedShown(view);
   const { moment, following } = answer;
@@ -240,7 +256,7 @@ function explainWhatIf(text, game, analysis, view) {
     return [describeReason(text, branchOf(game, view), moment, analysis.level, { isRevealed: true, isTry: true })];
   }
   return [
-    ...(moment.isEnginesChoice ? [t("whatIfBest")] : []),
+    ...(moment.isEnginesChoice && !judged ? [t("whatIfBest")] : []),
     t(moment.mine ? "whatIfAnswer" : "whatIfYourAnswer", { reply: nameMove(ply + 1, following[0].san) }),
   ];
 }
@@ -425,7 +441,11 @@ export function describePracticeCard(text, game, analysis, { view, moment, isDon
     sentences: isStart ? [describeReason(text, game, moment, analysis.level), ...card.sentences] : card.sentences,
     buttons: main
       ? [main, ...asSecondary(card, main).buttons]
-      : [...card.buttons, { action: "skip", label: text.t("practiceSkip") }],
+      : [
+          ...card.buttons,
+          isTried && !card.isWaiting && !judgedTry(view) && { action: "showAnswer", label: text.t("showMe") },
+          { action: "skip", label: text.t("practiceSkip") },
+        ].filter(Boolean),
   };
 }
 

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
 import { useSettled } from "@/hooks/useSettled.js";
@@ -16,6 +16,7 @@ const PLAYER = "chesscom-031";
 const MISSED_A_PAWN = 20;
 const ANSWERED_WELL = 16;
 const FOUND_THE_ANSWER = 17;
+const LOST_THE_QUEEN = 24;
 const FEW_AVOID_IT = /Only\s2\sin\s10/;
 const heading = () => document.querySelector(".card h2").textContent;
 const words = () => document.querySelector(".card__text").textContent;
@@ -64,6 +65,41 @@ test("says why a slip that isn't a key move was one, and shows the better move w
   expect(buttons()).toEqual(["Show a better move", "Back to 14.Nb5"]);
 });
 
+describe("a move tried where a slip that isn't a key move was played", () => {
+  const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+  const board = () => screen.getByRole("group", { name: /^After / });
+
+  test("gets the same answer before the slip as after it", async () => {
+    await open(PLAYER, withoutThePawn);
+    const answers = [];
+    for (const ply of [MISSED_A_PAWN, MISSED_A_PAWN - 1]) {
+      await stepTo(ply);
+      await press(/^a2\b/);
+      await press(/^a3\b/);
+      answers.push([heading(), ...buttons().slice(0, -1)]);
+    }
+
+    expect(answers[0][0]).toBe("a3 works");
+    expect(answers[1]).toEqual(answers[0]);
+  });
+
+  test("leads back to the board before the slip, and from there to the slip", async () => {
+    await open(PLAYER, { leaveOut: ({ ply }) => ply === LOST_THE_QUEEN });
+    await stepTo(LOST_THE_QUEEN - 1);
+    const before = board().getAttribute("aria-label");
+    await press(/^a2\b/);
+    await press(/^a3\b/);
+
+    await press(/^Back to/);
+    expect(board()).toHaveAccessibleName(before);
+    expect(buttons()).toContain("Back to 13.Qa4");
+
+    await press(/^Back to/);
+    expect(board()).toHaveAccessibleName("After 13.Qa4");
+    expect(buttons()).toContain("Back to 14.Nb5");
+  });
+});
+
 describe("the check", () => {
   const checkIn = (selector) => within(document.querySelector(selector)).queryByRole("img", { name: "Good move" });
 
@@ -77,11 +113,15 @@ describe("the check", () => {
   });
 
   test("marks what the player found in the list, and is silent beside 'Your best move'", async () => {
+    await open("chesscom-106");
+    expect(checkIn(".moment--found")).toBeVisible();
+    cleanup();
     await open("chesscom-053");
 
     expect(heading()).toMatch(/^Your best move/);
-    expect(document.querySelector(".card h2 .sign")).toHaveAttribute("aria-hidden", "true");
-    expect(checkIn(".moment--found")).toBeVisible();
+    for (const place of [".card h2", ".moment--found"]) {
+      expect(document.querySelector(`${place} .sign`)).toHaveAttribute("aria-hidden", "true");
+    }
   });
 
   test("has no cross for a slip, which the words call one", async () => {

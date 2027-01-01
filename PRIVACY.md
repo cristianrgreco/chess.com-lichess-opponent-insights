@@ -39,7 +39,8 @@ Chrome's extension storage keeps:
 
 - your Lichess access token, so you don't have to connect every time
 - how you left our panel, so it looks the same next time: whether it was open, and which of its own views was showing, such as Results or Openings. This is never about your browser's tabs or the pages you visit
-- the cards of the last ten games that Stockfish read, so that opening a game again shows its card at once. A card has what its link has: the game's number, its moves and clocks, when it ended, both usernames and ratings, and what Stockfish found in it. They're only kept in memory, until you close the browser
+- the last ten cards about your finished games, so that opening a game again shows its card at once. A card has what its link has: the game's number, its moves and clocks, when it ended, both usernames and ratings, and what Stockfish found in it. They're only kept in memory, until you close the browser
+- the two colours of your board, and the address of its picture on the site, so that the card's board has them at once. They're only kept in memory too
 - the numbers of your first five finished games, to count each one once, after which it shows a link to rate it, and whether you've closed that. We never receive either, or know whether you clicked
 
 If you have Chrome sync turned on, Chrome may copy the token, the panel's last view and what it keeps for the rating link to your other devices through your Google account. Removing the extension clears its storage in your browser.
@@ -59,6 +60,7 @@ It sends our website's server:
 - a count when you open it from the card, with the extension's version and whether Stockfish had read that game. If it hadn't, also why: it was stopped, took too long or failed
 - how long analysing a game took and how long until its main explanation showed, or that it failed, how many moves the game had, and, if you came from the extension's card, whether Stockfish had read the game there and its answers came with the link
 - if you leave or switch tabs before the analysis ends: how long it had run, whether you went to another of our pages, and, when you come back, how long you were away. To know that you came back, your browser remembers which game you left and when, until you close the tab
+- when you try a move on the board: how long Stockfish took to answer it, or how long you waited before you went on, and whether Stockfish was already downloaded
 - errors in our own code: the message, where in the code it happened, the kind of page, its language, and whether it left the page blank
 - when we can't get your games: which site it was, and its answer, such as "403"
 - if you answer "Was this useful?": your answer, the reasons you pick, your note, the explanation and its language, and the move and position it's about

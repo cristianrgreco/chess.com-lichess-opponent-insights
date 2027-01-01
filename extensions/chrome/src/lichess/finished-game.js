@@ -1,6 +1,7 @@
-import { otherSide } from "@insights/board.js";
+import { otherSide, SHORTEST_GAME } from "@insights/board.js";
 
 const GAME_PATH = /^\/(?:game\/)?(\w{8})(?:\w{4})?(?:\/(?:white|black))?\/?$/;
+const MOVES_PLAYED = /\bafter (\d+) moves?\b/;
 const DELAYS_MS = [0, 1000, 2000, 4000];
 const LONGEST_WAIT_MS = 10_000;
 const TOO_MANY_REQUESTS = 429;
@@ -9,6 +10,12 @@ export const getLichessGameId = ({ pathname }) => pathname.match(GAME_PATH)?.[1]
 
 export const isLichessGameOver = (document) =>
   Boolean(document.querySelector(".result-wrap .result")?.textContent.trim());
+
+export function hasFinishedWithEnoughMoves(document) {
+  if (!document.querySelector(".game__meta .status")) return false;
+  const description = document.querySelector('meta[property="og:description"]')?.content ?? "";
+  return Number(description.match(MOVES_PLAYED)?.[1]) > SHORTEST_GAME / 2;
+}
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 

@@ -5,15 +5,7 @@ import { answerOf, isPlain } from "@/game/moments.js";
 import { askNext, expectedMove, goesOn, hasBetterMove, playableMoves } from "@/game/puzzle.js";
 import { mateQuiz, quizOf } from "@/game/quiz.js";
 import { objectionTo, showLine, showMain, showMoment } from "@/game/view.js";
-import {
-  answerWhatIf,
-  isSolved,
-  judgedTry,
-  playFollowing,
-  questionFor,
-  startWhatIf,
-  withAnswer,
-} from "@/game/what-if.js";
+import { answerWhatIf, isSolved, judgedTry, playFollowing, startWhatIf, withAnswer } from "@/game/what-if.js";
 import { describeCard, describePracticeCard, describePracticeLine } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, readableGames, recordedEngine } from "../../../insights/tests/support/recorded-analysis.js";
@@ -44,8 +36,8 @@ function legalMoves(fen) {
 
 const scoring = (cp) => ({ evaluate: async (fen) => ({ ...(await sayItIsLosing(fen)), cp }) });
 
-async function tryMove(engine, game, view, quiz, move) {
-  const asked = startWhatIf(game, view, move, questionFor(view, quiz));
+async function tryMove(engine, game, view, move) {
+  const asked = startWhatIf(game, view, move, view.mode === "try" ? view : null);
   return withAnswer(asked, move, await answerWhatIf(engine, game, asked, move));
 }
 
@@ -95,7 +87,7 @@ test("answers every legal move at every step of every puzzle, in every language"
       const isAnswerOffered = read(puzzle, question)[0]?.buttons.some(({ action }) => action === "showAnswer");
       if (isAnswerOffered) read(puzzle, { ...question, isShown: true });
       const moves = legalMoves(question.fen);
-      for (const cp of SCORES_FOR_THEM) read(puzzle, await tryMove(scoring(cp), game, question, quiz, moves[0]));
+      for (const cp of SCORES_FOR_THEM) read(puzzle, await tryMove(scoring(cp), game, question, moves[0]));
       const next = moves.find((move) => goesOn(question, move));
       for (const move of [moves[0], next].filter(Boolean)) {
         read(puzzle, startWhatIf(game, question, move, question));
@@ -116,7 +108,7 @@ test("shows what every button of every key move leads to, in every language", as
   const problems = [];
   const pressed = new Set();
 
-  async function follow({ game, analysis, moment, quiz }, view) {
+  async function follow({ game, analysis, moment, quiz }, view, wasPlayed = false) {
     const reply = view.mode === "game" && moment ? replyLineOf(game, analysis, moment) : null;
     const objection = objectionTo(game, view);
     const options = { view, moment, quiz, reply, objection };
@@ -135,9 +127,10 @@ test("shows what every button of every key move leads to, in every language", as
       playOn: () => playFollowing(view, true),
       askNext: () => askNext(view.question, judged.attempt.move),
     };
-    for (const { action } of cards[0].buttons.filter(({ action }) => action in views)) {
+    const isNew = ({ action }) => action in views && !(action === "playOn" && wasPlayed);
+    for (const { action } of cards[0].buttons.filter(isNew)) {
       pressed.add(action);
-      await follow({ game, analysis, moment, quiz }, await views[action]());
+      await follow({ game, analysis, moment, quiz }, await views[action](), action === "playOn");
     }
   }
 
@@ -149,8 +142,8 @@ test("shows what every button of every key move leads to, in every language", as
         const question = askQuiz(quiz);
         const moves = legalMoves(quiz.fen);
         const next = moves.find((move) => goesOn(question, move));
-        views.push(await tryMove(engine, game, question, quiz, moves[0]));
-        if (next) views.push(await tryMove(engine, game, question, quiz, next));
+        views.push(await tryMove(engine, game, question, moves[0]));
+        if (next) views.push(await tryMove(engine, game, question, next));
         if (quiz.top) {
           const nearly = { chance: quiz.top - 8 };
           views.push(answerWith(game, question, moves[0], nearly));
@@ -215,7 +208,7 @@ test("plays the better move from where the player is, after a good one at any st
     while (question) {
       const best = expectedMove(question);
       const moves = legalMoves(question.fen);
-      const other = moves.find(({ san }) => san !== best);
+      const other = moves.find(({ san }) => ![best, quiz.played].includes(san));
       if (other) {
         const { fen, step } = question;
         const tried = answerWith(game, question, other, { chance: quiz.top - 8 });

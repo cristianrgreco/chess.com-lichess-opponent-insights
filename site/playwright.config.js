@@ -1,6 +1,8 @@
+import { createHash } from "node:crypto";
 import { defineConfig } from "@playwright/test";
 
-const PORT = 5181;
+const portOf = (folder) => 20_000 + (createHash("sha1").update(folder).digest().readUInt16BE() % 20_000);
+const PORT = portOf(import.meta.dirname);
 const REAL_ENGINE = "**/engine.spec.js";
 
 export default defineConfig({
@@ -28,5 +30,5 @@ export default defineConfig({
       use: { hasRealEngine: true },
     },
   ],
-  webServer: { command: `npx vite preview --port ${PORT}`, port: PORT, reuseExistingServer: false },
+  webServer: { command: `npx vite preview --port ${PORT} --strictPort`, port: PORT, reuseExistingServer: false },
 });

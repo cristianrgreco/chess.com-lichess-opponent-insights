@@ -14,8 +14,9 @@ import {
 } from "./fixtures.js";
 import { openLichessGame } from "./games.js";
 import {
-  chartColours,
+  expectClockToStandOut,
   expectNothingMoved,
+  expectToStandOut,
   lowestTextContrast,
   runningAnimations,
   SEES_FAINT_COLOURS,
@@ -37,6 +38,12 @@ test.beforeEach(({ api }) => {
 });
 
 const TABS = ["Results", "Openings", "Finishes", "Clock"];
+const CHART_PARTS = {
+  Results: [".ca_tile--win", ".ca_tile--draw", ".ca_tile--lose", ".ca_square", ".ca_streak"],
+  Openings: [".ca_tile--win", ".ca_tile--draw", ".ca_tile--lose"],
+  Finishes: [".ca_tile--win", ".ca_tile--lose", ".ca_track"],
+  Clock: [".ca_tile--shade"],
+};
 const openTab = (page, name) => page.getByRole("tab", { name }).click();
 
 const seeThroughTilesWhileOpening = (page, name) =>
@@ -315,21 +322,19 @@ test.describe("when connected", () => {
     await expect(page.getByRole("tab", { name: "Finishes", selected: true })).toBeVisible();
   });
 
-  test("keeps the colours of its charts in Windows' high-contrast mode", async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.goto(LICHESS_GAME_URL);
-    const panel = loadedPanel(page, "lichess");
-    await expect(panel).toBeVisible();
+  for (const colorScheme of ["dark", "light"]) {
+    test(`draws its charts in ${colorScheme} colours of Windows' high-contrast mode`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active", colorScheme });
+      await page.goto(LICHESS_GAME_URL);
+      await expect(loadedPanel(page, "lichess")).toBeVisible();
 
-    for (const name of TABS) {
-      await openTab(page, name);
-      const usual = await chartColours(panel);
-      expect(new Set(usual).size, name).toBeGreaterThan(3);
-      await page.emulateMedia({ forcedColors: "active" });
-      expect(await chartColours(panel), name).toEqual(usual);
-      await page.emulateMedia({ forcedColors: "none" });
-    }
-  });
+      for (const [name, parts] of Object.entries(CHART_PARTS)) {
+        await openTab(page, name);
+        await expectToStandOut(page, parts);
+      }
+      await expectClockToStandOut(page);
+    });
+  }
 
   test.describe("themes", () => {
     for (const theme of ["light", "transp"]) {

@@ -6,17 +6,7 @@ const OBSTACLES =
   ".ca_tile, .ca_track, .ca_blank, .ca_facts__blank, .ca_clock i, .ca_bar, .ca_results_board, .ca_tiles__board, .ca_sign_in__logo, .ca_position";
 const NOT_SHOWN = ".ca_visually_hidden, .ca_tiles__board--hidden, .ca_chesscom__handle";
 const ONE_LINE_OF_MANY = ".ca_variations";
-
-export const chartColours = (panel) =>
-  panel.evaluate((root) =>
-    Array.from(
-      root.querySelectorAll(".ca_square, .ca_bar *, .ca_clock i, .ca_tile, .ca_board *, .ca_streak"),
-      (part) =>
-        part.matches(".ca_streak")
-          ? getComputedStyle(part, "::before").backgroundColor
-          : getComputedStyle(part).backgroundColor,
-    ),
-  );
+const CLOCK_COLUMNS = ".ca_clock i, .ca_tile--shade";
 
 export function findMisplacedText(panel, { mayWrap = false, longOpeningName = "" } = {}) {
   return panel.evaluate(
@@ -97,28 +87,62 @@ export function findMisplacedText(panel, { mayWrap = false, longOpeningName = ""
 }
 
 export async function lowestTextContrast(page, selector) {
-  const texts = await page.evaluate((root) => {
-    const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-    const toRgba = (colour) => {
-      context.clearRect(0, 0, 1, 1);
-      context.fillStyle = colour;
-      context.fillRect(0, 0, 1, 1);
-      return Array.from(context.getImageData(0, 0, 1, 1).data);
-    };
-    return Array.from(document.querySelectorAll(`${root} *`))
-      .filter((element) => Array.from(element.childNodes).some((node) => node.nodeType === 3 && node.data.trim()))
-      .map((element) => {
-        let surface = element;
-        while (surface.parentElement && toRgba(getComputedStyle(surface).backgroundColor)[3] < 255) {
-          surface = surface.parentElement;
-        }
-        return {
-          colour: toRgba(getComputedStyle(element).color),
-          surface: toRgba(getComputedStyle(surface).backgroundColor),
-        };
-      });
-  }, selector);
-  return Math.min(...texts.map(({ colour, surface }) => contrast(colour, surface)));
+  return Math.min(...(await contrasts(page, `${selector} *`, "color")));
+}
+
+export async function expectToStandOut(page, selectors) {
+  for (const selector of selectors) {
+    const parts = await contrasts(page, selector, "backgroundColor");
+    expect(parts.length, `${selector} can be seen`).toBeGreaterThan(0);
+    expect(Math.min(...parts), selector).toBeGreaterThan(1.1);
+  }
+}
+
+export async function expectClockToStandOut(page) {
+  const columns = await contrasts(page, CLOCK_COLUMNS, "backgroundColor");
+  expect(Math.max(...columns)).toBeGreaterThan(10);
+  expect(Math.min(...columns)).toBeGreaterThan(3);
+}
+
+async function contrasts(page, selector, property) {
+  const parts = await page.evaluate(
+    ({ selector, property }) => {
+      const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      const toRgba = (colour) => {
+        context.clearRect(0, 0, 1, 1);
+        context.fillStyle = colour;
+        context.fillRect(0, 0, 1, 1);
+        return Array.from(context.getImageData(0, 0, 1, 1).data);
+      };
+      const ofText = (element) => ({ style: getComputedStyle(element), behind: element });
+      const ofShape = (element) =>
+        element.matches(".ca_streak")
+          ? { style: getComputedStyle(element, "::before"), behind: element }
+          : { style: getComputedStyle(element), behind: element.parentElement };
+      const hasText = ({ childNodes }) =>
+        Array.from(childNodes).some((node) => node.nodeType === 3 && node.data.trim());
+      const isText = property === "color";
+      const isSeen = ({ style }) => isText || (toRgba(style.backgroundColor)[3] > 0 && Number(style.opacity) > 0);
+
+      return Array.from(document.querySelectorAll(selector))
+        .filter((element) => !isText || hasText(element))
+        .map(isText ? ofText : ofShape)
+        .filter(isSeen)
+        .map(({ style, behind }) => {
+          let surface = behind;
+          while (surface.parentElement && toRgba(getComputedStyle(surface).backgroundColor)[3] < 255) {
+            surface = surface.parentElement;
+          }
+          const [red, green, blue, alpha] = toRgba(style[property]);
+          return {
+            colour: [red, green, blue, isText ? alpha : alpha * style.opacity],
+            surface: toRgba(getComputedStyle(surface).backgroundColor),
+          };
+        });
+    },
+    { selector, property },
+  );
+  return parts.map(({ colour, surface }) => contrast(colour, surface));
 }
 
 function contrast([r, g, b, alpha], surface) {

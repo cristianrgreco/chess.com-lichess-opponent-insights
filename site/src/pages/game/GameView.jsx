@@ -19,7 +19,7 @@ import { compareMaterial } from "@/game/material.js";
 import { isAdviceKnown, isPlain, slipBehindSuccess, turnOf } from "@/game/moments.js";
 import { playedAt, verdictOf } from "@/game/played-move.js";
 import { showQuiz } from "@/game/puzzle.js";
-import { insightKeyOf, quizOf } from "@/game/quiz.js";
+import { insightKeyOf, questionAt, quizOf } from "@/game/quiz.js";
 import {
   chanceShown,
   clocksAt,
@@ -36,7 +36,7 @@ import {
 import { useAsking } from "@/hooks/useAsking.js";
 import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
 import { useTries } from "@/hooks/useTries.js";
-import { backToGame, judgedTry, pathOf, toldOf, walkTo } from "@/game/what-if.js";
+import { backToGame, judgedTry, pathOf, stepOf, toldOf, walkTo } from "@/game/what-if.js";
 import { PointerContext } from "@/hooks/usePointer.js";
 import { isFromKeyboard } from "@/double-press.js";
 import { navigate } from "@/hooks/useLocation.js";
@@ -53,10 +53,13 @@ import { describeAdvice, describeHeadline, moveName, nameMove } from "@/text/des
 import { describeCard, describeOnward, describePrompt } from "@/text/describe-card.js";
 
 function nameBoard({ t }, game, view, position) {
-  const last = pathOf(view)[view.step - 1];
-  if (last) return t("afterMove", { move: nameMove(position + view.step - 1, last.san) });
+  const step = stepOf(view);
+  const last = pathOf(view)[step - 1];
+  if (last) return t("afterMove", { move: nameMove(position + step - 1, last.san) });
   return position === 0 ? t("start") : t("afterMove", { move: moveName(game, position - 1) });
 }
+
+const slipIn = (played) => (played?.reason && verdictOf(played) === "slip" ? played : null);
 
 export function GameView({ game, analysis, line, isFromCard, focus = null, onTryAgain }) {
   const text = useText();
@@ -97,7 +100,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
 
   useLinePlayback(view.mode === "line" ? view : null, setView);
   const turn = turnOf(analysis);
-  const slipPlayed = played?.reason && verdictOf(played) === "slip" ? played : null;
+  const slipAt = (ply) => slipIn(playedAt(game, analysis, ply, explainedMoves.get(ply)));
+  const slipPlayed = slipIn(played);
   const moment = isOrdinary
     ? slipPlayed
     : view.selected === null
@@ -128,12 +132,19 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     saveLearned(game, [...known]);
     if (moment) setRevealed((before) => new Set(before).add(moment.ply));
   }
+  function findQuestion(fen) {
+    const slips = [...explainedMoves.keys()].map(slipAt).filter(Boolean);
+    const found = questionAt(game, analysis, [moment, turn, ...moments, ...slips], fen);
+    if (!found) return null;
+    const place = found.moment ? showMoment(found.moment) : showMain(game, analysis);
+    return { ...(place.selected === view.selected ? view : place), quiz: found.quiz };
+  }
   const tries = useTries({
     engine,
     game,
     view,
     setView,
-    quiz,
+    findQuestion,
     onTry() {
       if (view.mode !== "try") {
         setHasTriedAMove(true);
@@ -155,6 +166,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     countUse("showBetter");
     showBoard();
     reveal();
+    if (quiz) tries.noteShown(quiz.ply);
     const step = (judgedTry(told) ?? told.yours)?.step ?? 0;
     if (moment) return setView(showLine(told, startLine(bestLineOf(game, analysis, moment, step))));
     askAndShow("showBest", () => askForLine(engine, game, analysis, quiz));
@@ -186,6 +198,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     explainAgain,
     askAgain: tries.askAgain,
     leaveTry: (event) => {
+      countUse("leaveTry");
       if (isFromKeyboard(event)) focusBoard();
       showBoard();
       setView(backToGame(told));
@@ -226,8 +239,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   };
   const isBoardOnText = view.mode !== "game" || board.momentPly !== null;
   const isTakingBack = Boolean(view.picked) && view.leftAt !== undefined;
-  const isElsewhere =
-    view.mode === "game" && !isOrdinary && !isTakingBack && moment !== null && board.momentPly === null;
+  const isElsewhere = view.mode === "game" && !isTakingBack && moment !== null && board.momentPly === null;
   const isExplaining = told.mode === "game" && !failure;
   const isHintShown = isExplaining && !hasTriedAMove;
   const card = describeCard(text, game, analysis, {
