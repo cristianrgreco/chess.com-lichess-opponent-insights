@@ -83,6 +83,27 @@ describe("before the games are read", () => {
     };
   };
 
+  test.each([
+    ["a new loss arrives", { read: 1 }, {}],
+    ["the player tries again after a failed download", { read: 1, engineProblem: "download", losses: 1 }, {}],
+  ])(
+    "keeps the button that's already there, and its focus, when %s",
+    async (_, { read: count, losses = 0, ...before }, after) => {
+      const { games, analyses } = await analyseAll(LISTED.slice(0, 2));
+      const all = [{ ...games[0], result: "drew", ending: "agreement" }, games[1]];
+      const read = openWith({ games: all, analyses });
+      read(count, { games: all.slice(0, 1 + losses), ...before });
+      const button = replayLink();
+      button.focus();
+
+      read(count, after);
+
+      expect(blankCards()).toHaveLength(4);
+      expect(replayLink()).toBe(button);
+      expect(button).toHaveFocus();
+    },
+  );
+
   test("shows the mistakes and the button in grey, without a number that isn't known", async () => {
     openWith(await analyseAll(LISTED));
 
