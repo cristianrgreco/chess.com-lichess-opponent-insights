@@ -14,7 +14,7 @@ It returns facts, not sentences, so each language can be written properly. For e
 | `story.js`             | Tells the **story**: what kind of game it was, and its **turn**, the move that decided it. Also picks the **moments**: the other moves worth a look. |
 | `explain.js`           | Gives a move its **reason**, such as a fork or a missed mate.                                                                                        |
 | `analysis.js`          | Asks the engine, and puts all of this together (`analyseGame`). Also explains a move that wasn't played (`explainTry`).                              |
-| `best-move.js`         | Finds the player's **best move** in a game they won: the one that took a chance, when any other move would have given much of it back.               |
+| `best-move.js`         | Finds the player's **best move** in a game they won: the answer to the turning point, when any other move would have given much of it back.          |
 | `at-your-level.js`     | Says when only a few players at the same level avoid a slip, from the moves that they're likely to play.                                             |
 | `people/`              | Says how likely players of one rating are to play each move, with a small neural network.                                                            |
 | `progress.js`          | Says how far the engine has got with that, for the website and the card to show meanwhile.                                                           |

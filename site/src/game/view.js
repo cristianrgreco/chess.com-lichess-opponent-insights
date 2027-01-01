@@ -40,6 +40,11 @@ export function openingView(game, analysis, { isFromCard, focus }) {
     : view;
 }
 
+export const keepSentence = (view, openedOn) => ({
+  ...view,
+  avoiding: view.selected === openedOn.selected ? openedOn.avoiding : null,
+});
+
 export function positionShown({ mode, position, line, quiz, base }) {
   if (mode === "whatIf") return base.ply;
   if (mode === "line") return line.start;

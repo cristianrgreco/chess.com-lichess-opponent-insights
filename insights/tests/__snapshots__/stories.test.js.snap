@@ -317,7 +317,7 @@ accuracy: 71 and 71
   they 16…O-O-O 28>72 better
   you 17.Bd5 72>37 better
   you 18.c4 45>29 better
-  you 22.b4 41>15 better (Rc8 attacks r)
+  you 22.b4 41>15 better
 * they 29…Qxc2 11>50 perpetualCheck"
 `;
 
@@ -326,7 +326,7 @@ exports[`chesscom-053 > tells the expected story 1`] = `
 headline: inControl 11
 card: longThink
 accuracy: 90 and 79
-  they 7.cxd5 39>52 better (fxe4 attacks b)
+  they 7.cxd5 39>52 better
   they 9.Qf3 58>69 better
 * they 11.Ne2 68>89 fork
 best move: 11…fxe4, others 71"
@@ -363,9 +363,10 @@ exports[`chesscom-062 > tells the expected story 1`] = `
 "drew by repetition: winNotTaken, middle
 headline: winningTwice drew
 card: hugeThink
-accuracy: 64 and 66
+accuracy: 65 and 66
   they 8…Nh5 52>82 better
   you 9.Bg5 82>51 lostAdvantage, 3 in 10 avoid it
+  they 12…g5 68>88 gainsTime
   they 18…Nf6 51>71 shouldCastle
   you 21.Rf3 96>50 missesPiece
   you 22.Rbf1 73>46 better (Nd2 attacks r)
@@ -378,7 +379,7 @@ exports[`chesscom-071 > tells the expected story 1`] = `
 decided, headline: decidedOn 8
 card: resignedWithTime
 accuracy: 53 and 85
-  you 6.Qe2 56>35 better (d3 attacks q)
+  you 6.Qe2 56>35 better
   they 6…Nd5 35>46 better
 * you 8.Nc3 43>9 pieceMovedIntoDanger"
 `;
@@ -522,10 +523,11 @@ exports[`lichess-106 > tells the expected story 1`] = `
 "lost by checkmate: thrownAway, middle
 decided, headline: winningTwice lost
 card: theyMissedMate
-accuracy: 58 and 84
+accuracy: 57 and 84
   they 24…Rbc7 79>89 better
   you 25.Rxc7 89>74 better, 1 in 10 avoid it
   you 36.h5+ 89>82 better
+  you 44.Rxh6 79>50 lostAdvantage, 2 in 10 avoid it
   they 44…Rf7 50>86 better
 * you 48.f7 92>9 losesMaterial, 3 in 10 avoid it"
 `;

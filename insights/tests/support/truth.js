@@ -13,12 +13,10 @@ function timesWinning(chances) {
   }).length;
 }
 
-const plyOfTheirs = ({ colour }, number) => 2 * (number - 1) + (colour === "w" ? 1 : 0);
-
 export function checkHeadline(game, { story, chances }) {
   const { headline } = story;
   if (!headline) return [];
-  const turn = story.best && headline.number ? plyOfTheirs(game, headline.number) : story.turn;
+  const { turn } = story;
   const reached = chances.slice(0, -1);
   const [peak, low, end] = [Math.max(...reached), Math.min(...reached), chances.at(-1)];
   const [before, after] = [chances[turn], chances[turn + 1]];
@@ -28,6 +26,7 @@ export function checkHeadline(game, { story, chances }) {
   const isLost = game.result === "lost";
   const isDrawn = game.result === "drew";
   const isOnTime = game.ending === "time";
+  const isOutOfTime = isOnTime || story.kind === "resignedNoTime";
   const isUnexplained = ["other", "unknown"].includes(game.ending);
   const isOutForGood = turn === null || chances.slice(turn + 1).every((chance) => chance > 20);
   const claims = {
@@ -46,13 +45,13 @@ export function checkHeadline(game, { story, chances }) {
     inControl: isWon && later.every((chance) => chance >= 58),
     gotTheLead: isWon && after >= 60,
     doorOpened: isWon && after > before,
-    outOfTimeAhead: isOnTime && isLost && end >= 65,
-    outOfTimeLevel: isOnTime && isLost && end >= 50 && end < 65,
+    outOfTimeAhead: isOutOfTime && isLost && end >= 65,
+    outOfTimeLevel: isOutOfTime && isLost && end >= (isOnTime ? 50 : 40) && end < 65,
     losingButTheyRanOut: isOnTime && isWon && end <= 30,
     theyRanOutFirst: isOnTime && isWon && end > 30,
     theyGaveUp: isWon && game.ending === "resignation" && end <= 30,
     theyResignedEven: isWon && game.ending === "resignation" && end > 30 && end < 65,
-    resignedEven: isLost && game.ending === "resignation" && end >= 40 && end < 65,
+    resignedEven: isLost && !isOutOfTime && game.ending === "resignation" && end >= 40 && end < 65,
     resignedAhead: isLost && game.ending === "resignation" && end >= 65,
     wonBehind: isWon && isUnexplained && end <= 30,
     wonLevel: isWon && isUnexplained && end > 30 && end < 65,

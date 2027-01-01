@@ -1,8 +1,10 @@
-import { act, fireEvent, renderHook, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
 import { useSettled } from "@/hooks/useSettled.js";
+import { TextContext } from "@/hooks/useText.js";
 import { GameView } from "@/pages/game/GameView.jsx";
+import { createText } from "@/text/index.js";
 import { analyseRecorded, recordedEngine } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
@@ -94,6 +96,70 @@ test("talks about the opponent's move when the player steps onto it, and not abo
 
   expect(heading()).toBe("Their 9.Qf3 was a slip");
   expect(words()).toMatch(/Your best answer was 9…\u2060Bxc3/);
+});
+
+test("does the same in a game that the player lost", async () => {
+  await open("chesscom-009");
+
+  await stepTo(3);
+
+  expect(heading()).toMatch(/^Their 2….?g6 was a slip$/);
+  expect(words()).not.toMatch(/You found the best answer/);
+});
+
+describe("how few avoid a mistake", () => {
+  const FEW = /Only 2.in.10 players/;
+  const tip = () => document.querySelector(".advice p").textContent;
+  const wait = (ms) => act(() => vi.advanceTimersByTime(ms));
+  beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
+  afterEach(() => vi.useRealTimers());
+
+  async function openBeforeItIsKnown(props) {
+    createBrowserEngine.mockReturnValue({ evaluate: () => new Promise(() => {}), stop: vi.fn() });
+    const { game, analysis } = await analyseRecorded("chesscom-034");
+    const pageOf = (language, avoiding) => (
+      <TextContext value={createText(language)}>
+        <GameView
+          game={game}
+          analysis={{ ...analysis, moments: analysis.moments.map((moment) => ({ ...moment, avoiding })) }}
+          line={null}
+          {...props}
+        />
+      </TextContext>
+    );
+    const { rerender } = render(pageOf("en", null));
+    return (language, avoiding) => act(async () => rerender(pageOf(language, avoiding)));
+  }
+
+  test("isn't added to a move that the card's link opened, because the buttons below it would move", async () => {
+    const say = await openBeforeItIsKnown({ isFromCard: true, focus: 32 });
+    const atFirst = words();
+
+    await say("en", 2);
+
+    expect(words()).toBe(atFirst);
+    expect(atFirst).not.toMatch(FEW);
+  });
+
+  test("is added to the tip while it's new", async () => {
+    const say = await openBeforeItIsKnown();
+    wait(2000);
+
+    await say("en", 2);
+
+    expect(tip()).toMatch(FEW);
+  });
+
+  test("isn't added to a tip that the player may have read, which still follows the language", async () => {
+    const say = await openBeforeItIsKnown();
+    wait(4000);
+
+    await say("en", 2);
+    expect(tip()).not.toMatch(FEW);
+
+    await say("ru", 2);
+    expect(tip()).toMatch(/[а-я]/);
+  });
 });
 
 describe("a tip", () => {

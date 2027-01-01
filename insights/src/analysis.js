@@ -18,6 +18,7 @@ export const NODES = {
 };
 const mostToExplain = (moves) => ({ explain: 2 * moves * NODES.reason, dig: 2 * moves * NODES.settle });
 const ANY_SWING = 8;
+const FOUND_LATE = 20;
 const SWING_FOR_A_STORY = 12;
 const MOST_ROUNDS = 3;
 const MOST_ALTERNATIVES = 5;
@@ -116,7 +117,7 @@ export async function analyseGame(
       return explain(ply);
     },
   });
-  if (best) story = { ...story, turn: best.ply, best };
+  if (best) story = { ...story, best };
   if (story.turn !== null) await explain(story.turn);
   const level = levelOf(game.players?.you.rating ?? null);
   async function compareWithLevel(ply) {
@@ -150,13 +151,18 @@ export async function analyseGame(
 
   if (!onlyTheStory && story.kind !== "tooShort") {
     if (story.turn !== null) await compareWithLevel(story.turn);
-    await Promise.all(
-      findMoments(game, chancesNow(), story, level).map(async (ply) => {
-        await explain(ply);
-        onUpdate(describe(false));
-      }),
-    );
+    const explainMoments = (chances, least) =>
+      Promise.all(
+        findMoments(game, chances, story, level)
+          .filter((ply) => !explanations.has(ply) && Math.abs(chances[ply + 1] - chances[ply]) >= least)
+          .map(async (ply) => {
+            await explain(ply);
+            onUpdate(describe(false));
+          }),
+      );
+    await explainMoments(chancesNow(), ANY_SWING);
     await settleSwings(ANY_SWING, progress.startChecking);
+    await explainMoments(chancesNow(), FOUND_LATE);
     await Promise.all(Array.from(explanations.keys(), compareWithLevel));
   }
   const analysis = describe(true);
@@ -239,10 +245,12 @@ async function findBestOther(engine, { positions, moves }, ply, mostAllowed, pro
     return { move, chance: 100 - winningChance(await progress.watch("explain", nodes, search)) };
   };
   const quick = await Promise.all(others.map((move) => look(move, NODES.read)));
-  const closest = quick.toSorted((a, b) => b.chance - a.chance).slice(0, MOST_ALTERNATIVES);
-  const isTooClose = closest.length > 0 && closest[0].chance > mostAllowed;
-  const looked = isTooClose ? closest : await Promise.all(closest.map(({ move }) => look(move, NODES.reason)));
-  return Math.max(0, ...looked.map(({ chance }) => chance));
+  const ranked = quick.toSorted((a, b) => b.chance - a.chance);
+  const isTooClose = ranked.length > 0 && ranked[0].chance > mostAllowed;
+  if (isTooClose) return ranked[0].chance;
+  const closest = ranked.slice(0, MOST_ALTERNATIVES);
+  const looked = await Promise.all(closest.map(({ move }) => look(move, NODES.reason)));
+  return Math.max(0, ...[...looked, ...ranked.slice(MOST_ALTERNATIVES)].map(({ chance }) => chance));
 }
 
 async function settleTheEnd({ positions }, engine, learn, progress) {

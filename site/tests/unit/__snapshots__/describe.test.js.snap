@@ -405,7 +405,7 @@ chesscom-048
   16…⁠O-⁠O-⁠O was their slip, and a chance for you.
   17.Bd5 was a slip. The best answer to it was 17…⁠Bxd5.
   18.c4 was a slip. The best answer to it was 18…⁠Nxd5.
-  22.b4 was a slip. The best answer to it was 22…⁠Rc8, attacking your rook.
+  22.b4 was a slip. The best answer to it was 22…⁠Rc8.
   Their 29…⁠Qxc2 lets you save the game with perpetual check, starting with 30.Qb6+.
 
 chesscom-053
@@ -466,6 +466,7 @@ chesscom-062
   After 10 moves you were well ahead.
   8…⁠Nh5 was their slip, and a chance for you.
   9.Bg5 let your advantage go, and the game was level again.
+  12…⁠g5 was their slip, and a chance for you.
   18…⁠Nf6 was their slip, and you found the best answer, 19.Ne5.
   You could have won a knight here. You played 21.Rf3.
   22.Rbf1 was a slip. The best answer to it was 22…⁠Nd2, attacking your rook.
@@ -480,7 +481,7 @@ chesscom-071
   8.Nc3 puts your knight where their knight can take it.
   Your move took 10 seconds.
   Before you let go of a piece, check what their pieces can take.
-  6.Qe2 was a slip. The best answer to it was 6…⁠d3, attacking your queen.
+  6.Qe2 was a slip. The best answer to it was 6…⁠d3.
   6…⁠Nd5 was their slip, and you found the best answer, 7.cxd4.
   8.Nc3 puts your knight where their knight can take it.
 
@@ -665,6 +666,7 @@ lichess-106
   24…⁠Rbc7 was their slip, and a chance for you.
   25.Rxc7 was a slip.
   36.h5+ was a slip. The best answer to it was 36…⁠Kg5.
+  44.Rxh6 let your advantage go, and the game was level again.
   44…⁠Rf7 was their slip, and you found the best answer, 45.g5.
   48.f7 allows 48…⁠f1=Q, which wins material within 3 moves.
 
@@ -1219,7 +1221,7 @@ chesscom-048
   16…⁠O-⁠O-⁠O был ошибкой соперника и шансом для вас.
   17.Bd5 был ошибкой. Лучший ответ на него: 17…⁠Bxd5.
   18.c4 был ошибкой. Лучший ответ на него: 18…⁠Nxd5.
-  22.b4 был ошибкой. Лучший ответ на него: 22…⁠Rc8 с нападением на вашу ладью.
+  22.b4 был ошибкой. Лучший ответ на него: 22…⁠Rc8.
   29…⁠Qxc2 позволяет вам спастись вечным шахом, начиная с 30.Qb6+.
 
 chesscom-053
@@ -1280,6 +1282,7 @@ chesscom-062
   После 10 ходов вы были намного впереди.
   8…⁠Nh5 был ошибкой соперника и шансом для вас.
   9.Bg5 упускает ваше преимущество: игра снова равна.
+  12…⁠g5 был ошибкой соперника и шансом для вас.
   18…⁠Nf6 был ошибкой соперника, и вы нашли лучший ответ: 19.Ne5.
   Здесь можно было выиграть коня. Вы сыграли 21.Rf3.
   22.Rbf1 был ошибкой. Лучший ответ на него: 22…⁠Nd2 с нападением на вашу ладью.
@@ -1294,7 +1297,7 @@ chesscom-071
   8.Nc3 ставит вашего коня под удар коня соперника.
   Ваш ход занял 10 секунд.
   Перед ходом проверьте, что может взять соперник.
-  6.Qe2 был ошибкой. Лучший ответ на него: 6…⁠d3 с нападением на вашего ферзя.
+  6.Qe2 был ошибкой. Лучший ответ на него: 6…⁠d3.
   6…⁠Nd5 был ошибкой соперника, и вы нашли лучший ответ: 7.cxd4.
   8.Nc3 ставит вашего коня под удар коня соперника.
 
@@ -1479,6 +1482,7 @@ lichess-106
   24…⁠Rbc7 был ошибкой соперника и шансом для вас.
   25.Rxc7 был ошибкой.
   36.h5+ был ошибкой. Лучший ответ на него: 36…⁠Kg5.
+  44.Rxh6 упускает ваше преимущество: игра снова равна.
   44…⁠Rf7 был ошибкой соперника, и вы нашли лучший ответ: 45.g5.
   48.f7 допускает 48…⁠f1=Q, и соперник в течение 3 ходов выигрывает материал.
 

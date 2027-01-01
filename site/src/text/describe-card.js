@@ -63,7 +63,7 @@ export function describeCard(text, game, analysis, options) {
     };
   }
   const toTheStory = turnOf(analysis) ? null : { action: "backToMain", label: text.t("backToGame") };
-  if (view.isStepped && !isElsewhere && moment && isYourFind(game, moment)) {
+  if (view.isStepped && !isElsewhere && moment && isFound(game, moment)) {
     return { ...describeSlip(text, game, analysis, moment), buttons: [], link: moment.isTurn ? null : toTheStory };
   }
   const buttons = momentButtons(text, game, moment, quiz, reply);
@@ -97,12 +97,11 @@ function describePlayed(text, game, analysis, played) {
   if (game.moves[ply].san.endsWith("#")) {
     return { heading: t("played_mate", { move }), verdict: mine ? "good" : null, sentences: [] };
   }
-  const verdict = verdictOf(played);
-  if (verdict === "ordinary") return describeOrdinary(text, move, played);
+  if (verdictOf(played) === "ordinary") return describeOrdinary(text, move, played);
   if (problem) return describeFailure(text, { action: "explainAgain", problem });
-  return verdict === "slip" && played.reason && !isFair(played)
+  return played.reason && !isFair(played)
     ? describeSlip(text, game, analysis, played)
-    : { heading: move, ...describeSmallLoss(text, analysis, played, verdict) };
+    : { heading: move, isGood: null, ...describeDoubt(text, analysis, played) };
 }
 
 const describeOrdinary = ({ t }, heading, { ply, met }) =>
@@ -110,17 +109,12 @@ const describeOrdinary = ({ t }, heading, { ply, met }) =>
     ? { heading, verdict: "good", sentences: [t("playedMet", { threat: nameMove(ply + 1, met) })] }
     : { heading, sentences: [] };
 
-function describeSmallLoss(text, analysis, { ply, reason, isEnginesChoice, before, after }, verdict) {
+function describeDoubt(text, analysis, { ply, reason, isEnginesChoice, before, after }) {
   const { t } = text;
-  const isMentioned = verdict === "slip" || !isPlain(analysis);
-  const swing = isMentioned ? describeSwing(text, { before, after }, analysis.level) : "";
-  if (!reason) return { swing, isGood: null, sentences: [t("checkingOtherMoves")] };
-  if (isEnginesChoice) return { swing, isGood: null, sentences: [t("whatIfBest")] };
-  return {
-    swing,
-    isGood: null,
-    sentences: reason.best ? [t("playedBetter", { best: nameMove(ply, reason.best) })] : [],
-  };
+  const swing = describeSwing(text, { before, after }, analysis.level);
+  if (!reason) return { swing, sentences: [t("checkingOtherMoves")] };
+  if (isEnginesChoice) return { swing, sentences: [t("whatIfBest")] };
+  return { swing, sentences: reason.best ? [t("playedBetter", { best: nameMove(ply, reason.best) })] : [] };
 }
 
 function describeSlip(text, game, analysis, played) {

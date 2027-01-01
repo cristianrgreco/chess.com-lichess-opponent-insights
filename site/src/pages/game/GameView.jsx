@@ -27,6 +27,7 @@ import {
   clocksAt,
   describeBoard,
   isSameView,
+  keepSentence,
   objectionTo,
   openingView,
   positionShown,
@@ -69,7 +70,12 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const [revealed, setRevealed] = useState(() => new Set());
   const [learned, setLearned] = useState(() => new Set(readLearned(game)));
   const { moments, chances } = analysis;
-  const view = chosenView ?? openingView(game, analysis, { isFromCard, focus });
+  const [openedOn] = useState(() => openingView(game, analysis, { isFromCard, focus }));
+  const opening = useMemo(
+    () => keepSentence(openingView(game, analysis, { isFromCard, focus }), openedOn),
+    [game, analysis, isFromCard, focus, openedOn],
+  );
+  const view = chosenView ?? opening;
   const isOrdinary = view.selected !== null && !moments.some(({ ply }) => ply === view.selected);
   const { explained: explainedMoves, explainAgain } = usePlayedMoves({
     engine,

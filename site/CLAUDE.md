@@ -26,7 +26,7 @@ The extension's card uses files from `src/board`, `src/engine`, `src/game` and `
 
 ## What it says
 
-- When the player found the best answer to a slip, say so ("You took your chance") rather than sending them to look for it. That title, and "was your chance", number the player's own move: with White it's one higher than the slip's. A threat has no number ("threatening Nxc6"), because it isn't tied to a turn.
+- When the player found the best answer to a slip, say so ("You took your chance") rather than sending them to look for it, also when theirs was as good as the best one. That title, and "was your chance", number the player's own move: with White it's one higher than the slip's. A threat has no number ("threatening Nxc6"), because it isn't tied to a turn.
 - "You played 15.Bd3." alone, after what the best answer was, reads as if it was a mistake. When it cost less than 5 points, say that it was good too (`youPlayedWell`).
 - Every text is in `src/text/en.js` and `ru.js`: change both. The snapshots show every sentence for 62 real games, so read the changed lines.
 - "Next time" has to fit the move, and not only its reason. The same reason covers a capture, a check and a quiet move, so one sentence for each reason said "look at every capture they have" about a check, and "anything you can take for free" about a trade. `src/game/advice.js` picks it, and `tests/support/advice-claims.js` says what each one claims about the move: add to it for each new sentence. `advice.test.js` checks the recorded games with it, and the `try-on-real-games` skill checks real ones.
@@ -152,11 +152,11 @@ The user found this column cluttered (28 December 2026), so everything under the
 
 Stepping through the game explains each slip, not only the key moves (the user, 1 January 2027). Chess.com does that for paying players.
 
-- **It only speaks when there's something to say.** Every move had a verdict at first, and four AI agents, judging as players from 800 to 2300, all called "was good" and "was fine" noise. So a move that cost under 5 points has only its name, unless it met a real threat, one under 10 says what was a little better, and from 10 it's a slip with its reason (`verdictOf`). A move in a lost position has no verdict either, because there's nothing left to lose.
+- **It only speaks when there's something to say.** Every move had a verdict at first, and four AI agents, judging as players from 800 to 2300, all called "was good" and "was fine" noise. So a move that cost under 10 points has only its name, unless it met a real threat, and from 10 it's a slip with its reason (`verdictOf`). "12.Bd3 was a little better" stood on moves that cost 5 to 9, and was noise too. A move in a lost position has no verdict either, because there's nothing left to lose.
 - The verdict goes by the same chances as the graph, and the deeper look at one move only adds the reason. So `analyseGame` looks again at every swing that could be a slip (`settleSwings`) before it's `complete`. Without that, 43 of 206 slips turned into something milder when the player opened them.
 - The next two moves are explained ahead (`usePlayedMoves`), so that they're there when the player steps on. If Stockfish can't be downloaded for one, the card offers "Try again".
 - Stepping onto the opponent's slip talks about that move (`isStepped`). Chosen from the list, the same row is about the player's answer.
-- "Only 2 in 10 players at your level avoid this mistake" stands with "Next time" on the game's first card, and at the end of the text on the other key moves. It can come a moment after the rest. So "Next time" may still change for 3 seconds after it first shows, and then stays (`useSettled`), and a key move keeps the sentence that it was opened with.
+- "Only 2 in 10 players at your level avoid this mistake" stands with "Next time" on the game's first card, and at the end of the text on the other key moves. It can come a moment after the rest. So "Next time" may still change for 3 seconds after it first shows, and then stays (`useSettled`), and a key move keeps what it said when it was opened, also when a card's link opened it (`keepSentence`): `openingView` is worked out again on every render until the player chooses something.
 
 ## Since you replayed it
 

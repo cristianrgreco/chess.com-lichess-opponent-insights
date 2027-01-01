@@ -269,6 +269,32 @@ describe("a piece that attacks two at once", () => {
   });
 });
 
+test("calls a rook that's taken back the exchange, and not a rook", () => {
+  const reason = explainMove({
+    fen: "2k3r1/pbqnb3/1pn1p3/2ppP1p1/6Nr/P1PP1N2/1P2QPB1/R1B1R1K1 w - - 1 20",
+    san: "Nfh2",
+    before: evaluation(43, "f3h4 g5h4 f2f4 d5d4 g2f3 c5c4 d3c4 d7c5".split(" ")),
+    after: evaluation(298, "g8h8 c1d2 c8b8 e2e3 d5d4 e3f3".split(" ")),
+  });
+
+  expect(reason).toMatchObject({
+    kind: "missesMaterial",
+    gain: [{ piece: "r", count: 1 }],
+    price: [{ piece: "n", count: 1 }],
+  });
+});
+
+test("names the bishop that was won, and not the knight that was traded for the other bishop", () => {
+  const reason = explainMove({
+    fen: "rn3rk1/ppq2ppp/2p5/3p2b1/3P4/3B1Q2/PPPN1PPP/R3R1K1 b - - 0 12",
+    san: "Bf6",
+    before: evaluation(0, "g7g6 g2g3 b8d7 c2c3 a8e8 a2a4".split(" ")),
+    after: evaluation(600, "f3f5 g7g6 f5f6 b8a6 d3a6 b7a6 f6f3 f8e8".split(" ")),
+  });
+
+  expect(reason).toMatchObject({ kind: "losesMaterial", gain: [{ piece: "b", count: 1 }], price: [] });
+});
+
 test.each([
   ["when there's nothing else to say", ["c6c1", "g1h2", "h7h6"], { kind: "allowsMate", moves: 9 }],
   ["but not when a piece is lost", "c6c3 g1h2 h7h6 h2g1 g7g6".split(" "), { kind: "pieceLeft", piece: "r" }],
@@ -285,8 +311,17 @@ test("names the piece that the best answer attacks, when it had to move", () => 
   const afterTheQueenCameOut = "r1b1kb1r/ppppqppp/2n2n2/4P3/3p4/2P2N2/PP2QPPP/RNB1KB1R b KQkq - 2 6";
   const reasonFor = (replyMoves) => ({ kind: "better", replyMoves });
 
-  expect(nameTarget(reasonFor(["d3", "Qxd3", "d6"]), afterTheQueenCameOut).target).toBe("q");
+  expect(nameTarget(reasonFor(["d3", "Qd1", "d6"]), afterTheQueenCameOut).target).toBe("q");
+  expect(nameTarget(reasonFor(["d3", "Qxd3", "d6"]), afterTheQueenCameOut).target).toBeUndefined();
   expect(nameTarget(reasonFor(["d3", "Be3", "dxe2"]), afterTheQueenCameOut).target).toBe("q");
   expect(nameTarget(reasonFor(["d3", "Be3", "d6"]), afterTheQueenCameOut).target).toBeUndefined();
   expect(nameTarget(reasonFor(["d6", "Bg5", "dxe5"]), afterTheQueenCameOut).target).toBeUndefined();
+});
+
+test.each([
+  ["moves onto the queen's line", "5k2/7r/8/8/4Q3/8/5P1P/6K1 b - - 0 1", ["Rh4", "Qe2", "Kg8"], "q"],
+  ["attacked the queen before", "4r1k1/8/8/8/4Q3/8/5PPP/6K1 b - - 0 1", ["Re6", "Qd3", "Re1+"], undefined],
+  ["gives check", "6k1/8/8/4n3/8/8/3Q1P1P/6K1 b - - 0 1", ["Nf3+", "Kg2", "Nxd2"], undefined],
+])("names what's attacked only when that's news: the piece %s", (_, fen, replyMoves, target) => {
+  expect(nameTarget({ kind: "better", replyMoves }, fen).target).toBe(target);
 });

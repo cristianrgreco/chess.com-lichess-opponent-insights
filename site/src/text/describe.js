@@ -4,7 +4,15 @@ import { isObvious } from "@insights/best-move.js";
 import { hasClocks, isMine, lastClock, settledMaterial } from "@insights/game.js";
 import { LEVELS } from "@insights/story.js";
 import { adviceOf, storyAdviceOf } from "../game/advice.js";
-import { howItTurned, isFair, isFound, missesSomething, slipBehindSuccess, turnOf } from "../game/moments.js";
+import {
+  howItTurned,
+  isFair,
+  isFound,
+  isWinningDraw,
+  missesSomething,
+  slipBehindSuccess,
+  turnOf,
+} from "../game/moments.js";
 import { REASONS } from "../game/reasons.js";
 import { keepWhole, sentenceCase } from "./index.js";
 
@@ -195,7 +203,7 @@ function describeTurn(text, game, analysis, isRevealed) {
   const number = moveNumber(isChance ? plyOfAnswer(game, story.turn) : story.turn);
   const heading = !isChance
     ? howItTurned(game, analysis, moment)
-    : isFound(game, moment)
+    : isFound(game, moment) || isAnsweredWell(game, analysis, moment)
       ? "chanceTaken"
       : "yourChance";
   return {
@@ -239,13 +247,16 @@ function describeYourMove({ tCount }, game, { ply, reason }, { isRevealed }) {
     : [tCount("playedIn", seconds)];
 }
 
-function describeYourAnswer({ t, tCount }, game, { chances }, moment) {
-  const { ply, reason, after } = moment;
+const isAnsweredWell = ({ moves }, { chances }, { ply, after }) =>
+  ply + 1 < moves.length && after - chances[ply + 2] < GOOD_TOO;
+
+function describeYourAnswer({ t, tCount }, game, analysis, moment) {
+  const { ply, reason } = moment;
   if (missesSomething(moment) || isFair(moment) || !reason.reply) return [];
   const answer = game.moves[ply + 1];
   if (!answer) return game.result === "won" && game.ending === "resignation" ? [t("theyResigned")] : [];
   if (answer.uci !== reason.replyUci) {
-    return [t(after - chances[ply + 2] < GOOD_TOO ? "youPlayedWell" : "youPlayed", { move: answer.san })];
+    return [t(isAnsweredWell(game, analysis, moment) ? "youPlayedWell" : "youPlayed", { move: answer.san })];
   }
   if (isObvious(game, ply + 1)) return [];
   const found = kindToTell(moment) === "better" ? [] : [t("foundItUntimed")];
@@ -443,7 +454,7 @@ export function describeAdvice(text, game, analysis) {
   }
   if (story.kind === "comeback") return t("next_comeback");
   if (story.kind === "savedDraw" || (turn && game.result === "drew")) return t("next_savedDraw");
-  if (story.headline?.kind === "winningDraw") return t(ADVICE_AFTER_A_WINNING_DRAW[game.ending] ?? "next_winSooner");
+  if (isWinningDraw(analysis)) return t(ADVICE_AFTER_A_WINNING_DRAW[game.ending] ?? "next_winSooner");
   if (!turn && story.kind === "winNotTaken") return t("next_slippedAway");
   if (!turn) return t(game.result === "lost" ? "next_outplayed" : "next_nothing");
   return t(turn.reason.kind === "fork" && isFound(game, turn) ? "next_spotted" : "next_control");

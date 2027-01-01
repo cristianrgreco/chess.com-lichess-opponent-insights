@@ -29,7 +29,7 @@ const cardsFor = (game, analysis, played) =>
 test.each([
   ["ordinary", { mine: true, before: 50, after: 46 }],
   ["ordinary", { mine: true, before: 50, after: 60 }],
-  ["inaccurate", { mine: true, before: 50, after: 45 }],
+  ["ordinary", { mine: true, before: 50, after: 41 }],
   ["slip", { mine: true, before: 50, after: 40 }],
   ["ordinary", { mine: true, before: 10, after: 0 }],
   ["ordinary", { mine: false, before: 50, after: 40 }],

@@ -66,7 +66,8 @@ function findTarget(fen, [reply, answer, later]) {
     .filter(({ square }) => !new Chess(fen).attackers(square, mover).includes(from));
   const moved = chess.move(answer);
   const taken = later && chess.move(later);
-  const isHandled = ({ square }) => moved.from === square || (taken?.to === square && taken.from === to);
+  const isHandled = ({ square }) =>
+    (moved.from === square && moved.to !== to) || (taken?.to === square && taken.from === to);
   return attacked.find(isHandled)?.type ?? null;
 }
 
@@ -354,7 +355,7 @@ function tally({ moves, settledAt }, colour, alreadyWon) {
   const won = { q: 0, r: 0, b: 0, n: 0, p: 0 };
   const lost = { ...won };
   if (alreadyWon) won[alreadyWon]++;
-  for (const { color, captured, promotion } of moves.slice(0, settledAt)) {
+  for (const { color, captured, promotion } of withoutEvenTrades(moves.slice(0, settledAt))) {
     const side = color === colour ? won : lost;
     if (promotion) side[promotion]++;
     if (captured) side[captured]++;
@@ -370,6 +371,20 @@ function tally({ moves, settledAt }, colour, alreadyWon) {
   return { won: listPieces(won), lost: listPieces(lost) };
 }
 
+const withoutEvenTrades = (moves) =>
+  moves.reduce((kept, move, index) => {
+    const taken = moves[index - 1];
+    const isTradeOver = taken !== undefined && taken === kept.at(-1) && isOneForOne(taken, move);
+    return isTradeOver ? kept.slice(0, -1) : [...kept, move];
+  }, []);
+
+const isOneForOne = (first, second) =>
+  Boolean(first.captured && second.captured) &&
+  first.to === second.to &&
+  PIECE_VALUES[first.captured] === PIECE_VALUES[second.captured] &&
+  !first.promotion &&
+  !second.promotion;
+
 const listPieces = (counts) =>
   Object.entries(counts)
     .filter(([, count]) => count > 0)
@@ -382,8 +397,10 @@ function findMissedPiece({ best, bestLine, played, mover, net, missed, swing }) 
   const keptAsMuch = net >= 0 && isWorthAsMuch(played.captured, best?.captured);
   const tookAsMuch = played.captured && (played.to === best?.to || keptAsMuch);
   if (!isPiece || missed < 2 || swing < 2 || tookAsMuch) return null;
-  const isKept = tally(bestLine, mover).won.some(({ piece }) => piece === best.captured);
-  return isKept ? { kind: "missesPiece", piece: best.captured } : null;
+  const { won, lost } = tally(bestLine, mover);
+  const isCheap = worthOf({ gain: lost }) * 2 < PIECE_VALUES[best.captured];
+  const isKept = won.some(({ piece }) => piece === best.captured);
+  return isKept && isCheap ? { kind: "missesPiece", piece: best.captured } : null;
 }
 
 function findMissedCapture({ best, bestLine, played, missed, chanceBefore, chanceAfter }) {

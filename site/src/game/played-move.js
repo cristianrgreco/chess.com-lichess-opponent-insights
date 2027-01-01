@@ -3,7 +3,6 @@ import { explainTry } from "@insights/analysis.js";
 import { passTurn, toMove } from "@insights/board.js";
 import { isMine } from "@insights/game.js";
 
-const WORTH_A_WORD = 5;
 const LOST = 10;
 const SLIP = 10;
 const REAL_THREAT = 15;
@@ -11,8 +10,7 @@ const REAL_THREAT = 15;
 export function verdictOf({ mine, before, after }) {
   const [had, kept] = mine ? [before, after] : [100 - before, 100 - after];
   const cost = Math.round(had) - Math.round(kept);
-  if (cost < WORTH_A_WORD || had <= LOST) return "ordinary";
-  return cost < SLIP ? "inaccurate" : "slip";
+  return cost < SLIP || had <= LOST ? "ordinary" : "slip";
 }
 
 export const playedAt = (game, { chances }, ply, explained) => ({

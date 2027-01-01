@@ -143,11 +143,11 @@ function findHeadline(kind, turn, game, chances, { low, peak, end }) {
   const number = turn && moveNumber(turn.ply);
   switch (kind) {
     case "outOfTimeAhead":
+    case "resignedNoTime":
       return { kind: end >= AHEAD ? "outOfTimeAhead" : "outOfTimeLevel" };
     case "savedByClock":
       return { kind: end <= CLEARLY_BEHIND ? "losingButTheyRanOut" : "theyRanOutFirst" };
     case "resignedEven":
-    case "resignedNoTime":
       return { kind: end >= AHEAD ? "resignedAhead" : "resignedEven" };
     case "lostUnexplained":
       return { kind: end >= AHEAD ? "lostAhead" : "lostLevel" };

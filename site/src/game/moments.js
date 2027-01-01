@@ -47,8 +47,10 @@ export function howItTurned({ result }, { story }, { mine, before }) {
   return before >= AHEAD ? "lostLead" : "turned";
 }
 
+export const isWinningDraw = ({ story }) => story.headline?.kind === "winningDraw";
+
 const canHideSlip = (game, analysis) =>
-  game.result !== "lost" && !STORIES[analysis.story.kind] && !turnOf(analysis)?.mine;
+  game.result !== "lost" && !STORIES[analysis.story.kind] && !isWinningDraw(analysis) && !turnOf(analysis)?.mine;
 
 export const isAdviceKnown = (game, analysis) => analysis.phase === "complete" || !canHideSlip(game, analysis);
 

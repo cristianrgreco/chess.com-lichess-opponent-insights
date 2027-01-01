@@ -123,6 +123,16 @@ test("names the player's own move as the chance, and not the slip that gave it",
   expect(headingOf({ ...asWhite, game: resignedAtOnce })).toEqual("Move 30 was your chance");
 });
 
+test("says that the player took their chance with a move that was as good as the best one", () => {
+  const { game, analysis } = analysed.find(({ game }) => game.id === "chesscom-035");
+  const { turn } = analysis.story;
+  const chances = analysis.chances.map((chance, ply) => (ply === turn + 2 ? analysis.chances[turn + 1] : chance));
+  const decision = describeDecision(createText("en"), game, { ...analysis, chances });
+
+  expect(decision.heading).toEqual("You took your chance on move 13");
+  expect(decision.sentences.join(" ")).toMatch(/which was good too/);
+});
+
 test.each([
   ["won", "steadyWin", "wonLevel", "Level at the end, but you won", /^Nothing to fix/],
   [
@@ -293,7 +303,9 @@ test.each([
   const game = { result: "drew", ending, moves: [] };
   const story = { kind: "winNotTaken", headline: { kind: "winningDraw" } };
 
-  expect(describeAdvice(createText("en"), game, { story, moments: [], chances: [50, 90] })).toContain(advice);
+  const moments = [{ ply: 0, mine: true, before: 90, after: 50, reason: { kind: "pieceLeft", piece: "n" } }];
+
+  expect(describeAdvice(createText("en"), game, { story, moments, chances: [50, 90] })).toContain(advice);
 });
 
 test.each([

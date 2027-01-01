@@ -5,7 +5,6 @@ import { isMine } from "./game.js";
 const GIFT = 15;
 const KEPT = 5;
 const ONLY_MOVE = 10;
-const MOST_TRIED = 3;
 const LOSING = 20;
 const A_REAL_CHOICE = 5;
 const ABOUT_THE_END = [
@@ -26,29 +25,25 @@ export function isObvious({ positions, moves }, ply) {
   if (!captured) return false;
   const isTakingBack = moves[ply - 1].san.includes("x") && moves[ply - 1].uci.slice(2, 4) === to;
   const isForFree = chess.attackers(to, opposite(color)).length === 0;
-  const isBigger = PIECE_VALUES[captured] > PIECE_VALUES[piece];
-  return isTakingBack || (captured !== "p" && (isForFree || isBigger));
+  const isWorthAsMuch = PIECE_VALUES[captured] >= PIECE_VALUES[piece];
+  return isTakingBack || (captured !== "p" && (isForFree || isWorthAsMuch));
 }
 
-function findChancesTaken(game, chances, { headline }) {
-  const isKeptForGood = (ply) => Math.min(...chances.slice(ply + 1)) > Math.max(LOSING, chances[ply]);
-  if (game.result !== "won" || !headline || ABOUT_THE_END.includes(headline.kind)) return [];
-  const gained = (ply) => chances[ply + 1] - chances[ply];
-  return Array.from(game.moves.keys())
-    .filter((ply) => !isMine(game, ply) && gained(ply) >= GIFT && isKept(chances, ply + 1))
-    .filter((ply) => isKeptForGood(ply) && !isObvious(game, ply + 1))
-    .toSorted((a, b) => gained(b) - gained(a))
-    .slice(0, MOST_TRIED);
+function tookTheChance(game, chances, { headline, turn: ply }) {
+  if (game.result !== "won" || ply === null || isMine(game, ply) || ABOUT_THE_END.includes(headline.kind)) return false;
+  const isKeptForGood = Math.min(...chances.slice(ply + 1)) > Math.max(LOSING, chances[ply]);
+  const isGift = chances[ply + 1] - chances[ply] >= GIFT;
+  return isGift && isKept(chances, ply + 1) && isKeptForGood && !isObvious(game, ply + 1);
 }
 
 export async function findBestMove(game, { story, chancesNow, findOther, explain }) {
-  for (const ply of findChancesTaken(game, chancesNow(), story)) {
-    const mostAllowed = () => chancesNow()[ply + 1] - ONLY_MOVE;
-    const other = await findOther(ply + 1, mostAllowed());
-    const isOnlyMove = () => other <= mostAllowed() && isKept(chancesNow(), ply + 1);
-    if (!isOnlyMove()) continue;
-    const { kind, replyUci } = await explain(ply);
-    if (kind !== "notAMistake" && replyUci === game.moves[ply + 1].uci && isOnlyMove()) return { ply, other };
-  }
-  return null;
+  if (!tookTheChance(game, chancesNow(), story)) return null;
+  const { turn: ply } = story;
+  const mostAllowed = () => chancesNow()[ply + 1] - ONLY_MOVE;
+  const other = await findOther(ply + 1, mostAllowed());
+  const isOnlyMove = () => other <= mostAllowed() && isKept(chancesNow(), ply + 1);
+  if (!isOnlyMove()) return null;
+  const { kind, replyUci } = await explain(ply);
+  const isTheAnswer = kind !== "notAMistake" && replyUci === game.moves[ply + 1].uci;
+  return isTheAnswer && isOnlyMove() ? { ply, other } : null;
 }
