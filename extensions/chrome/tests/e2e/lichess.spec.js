@@ -14,9 +14,8 @@ import {
 } from "./fixtures.js";
 import { openLichessGame } from "./games.js";
 import {
-  backgroundContrasts,
-  chartColours,
-  expectColumnsToStandOut,
+  expectChartsToStandOut,
+  expectClockToStandOut,
   expectNothingMoved,
   lowestTextContrast,
   runningAnimations,
@@ -321,14 +320,13 @@ test.describe("when connected", () => {
     test(`draws its charts in ${colorScheme} colours of Windows' high-contrast mode`, async ({ page }) => {
       await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active", colorScheme });
       await page.goto(LICHESS_GAME_URL);
-      const panel = loadedPanel(page, "lichess");
-      await expect(panel).toBeVisible();
+      await expect(loadedPanel(page, "lichess")).toBeVisible();
 
       for (const name of TABS) {
         await openTab(page, name);
-        expect(new Set(await chartColours(panel)).size, name).toBeGreaterThan(3);
+        await expectChartsToStandOut(page);
       }
-      expectColumnsToStandOut(await backgroundContrasts(page, ".ca_tile--shade:not(.ca_tile--merged)"));
+      await expectClockToStandOut(page);
     });
   }
 

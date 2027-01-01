@@ -12,9 +12,8 @@ import {
   updateExtension,
 } from "./fixtures.js";
 import {
-  backgroundContrasts,
-  chartColours,
-  expectColumnsToStandOut,
+  expectChartsToStandOut,
+  expectClockToStandOut,
   expectNothingMoved,
   lowestTextContrast,
   pauseAnimations,
@@ -73,13 +72,12 @@ test("shows insights about the opponent", async ({ page }) => {
 
 for (const colorScheme of ["dark", "light"]) {
   test(`draws its charts in ${colorScheme} colours of Windows' high-contrast mode`, async ({ page }) => {
-    await page.emulateMedia({ forcedColors: "active", colorScheme });
+    await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active", colorScheme });
     await page.goto(CHESSCOM_GAME_URL);
-    const panel = panelWithInsights(page);
-    await expect(panel).toBeVisible();
+    await expect(panelWithInsights(page)).toBeVisible();
 
-    expect(new Set(await chartColours(panel)).size).toBeGreaterThan(5);
-    expectColumnsToStandOut(await backgroundContrasts(page, ".ca_clock i"));
+    await expectChartsToStandOut(page);
+    await expectClockToStandOut(page);
   });
 }
 

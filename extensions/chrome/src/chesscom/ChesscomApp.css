@@ -538,12 +538,6 @@
   }
 }
 
-@media (forced-colors: active) {
-  .ca_chesscom::before {
-    background-image: none;
-  }
-}
-
 @supports not (color: color-mix(in srgb, red, red)) {
   .ca_chesscom {
     --ca-lose: #ec7764;
@@ -578,7 +572,7 @@
 
   .ca_clock:not(.ca_clock--blank) i {
     background: var(--ca-ink);
-    opacity: calc(0.07 + var(--ca-shade) * 0.83);
+    opacity: calc(var(--ca-palest-shade) + var(--ca-shade) * var(--ca-shade-range));
   }
 
   @keyframes ca_step {
@@ -601,5 +595,11 @@
     to {
       min-height: 0;
     }
+  }
+}
+
+@media (forced-colors: active) {
+  .ca_chesscom::before {
+    background-image: none;
   }
 }
