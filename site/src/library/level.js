@@ -140,7 +140,7 @@ const isTelling = ({ count, total, usual, luck }) => total >= FEWEST && count > 
 
 export function compareWithLevel(games, { storyOf = () => null, read = null, chosen = null } = {}) {
   return FACT_NAMES.map((name) => {
-    const counted = FACTS[name].needsAnalysis ? read : games;
+    const counted = FACTS[name].needsAnalysis && games.length > 0 ? read : games;
     return counted ? compare(name, counted, storyOf) : { name, isCounting: true, luck: 1 };
   })
     .filter((fact) => fact.name === chosen || isTelling(fact))

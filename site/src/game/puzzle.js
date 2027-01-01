@@ -37,7 +37,13 @@ export const expectedMove = ({ quiz, step }) => quiz.line[step * 2] ?? quiz.answ
 const isPlayedOut = ({ quiz, step }) => step * 2 + 1 >= quiz.line.length;
 const isOnLine = ({ quiz, step }, { san }) => san === quiz.line[step * 2];
 
-export const placeOf = ({ selected, position, avoiding, isStepped }) => ({ selected, position, avoiding, isStepped });
+export const placeOf = ({ selected, position, avoiding, isStepped, home }) => ({
+  selected,
+  position,
+  avoiding,
+  isStepped,
+  home,
+});
 
 export const showQuiz = (view, quiz) => ({ mode: "try", ...placeOf(view), ...startPuzzle(quiz) });
 

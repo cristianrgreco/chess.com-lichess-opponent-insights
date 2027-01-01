@@ -1,10 +1,11 @@
-import { act, cleanup, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { DownloadError } from "@/engine/download.js";
 import { useSettled } from "@/hooks/useSettled.js";
 import { TextContext } from "@/hooks/useText.js";
 import { GameView } from "@/pages/game/GameView.jsx";
 import { createText } from "@/text/index.js";
+import { countUse } from "@/usage/usage.js";
 import { analyseRecorded, recordedEngine } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
@@ -43,6 +44,7 @@ async function open(id, { leaveOut = () => false, change = (moment) => moment, e
 }
 
 const withoutThePawn = { leaveOut: ({ ply }) => ply === MISSED_A_PAWN };
+const withoutBothSlips = { leaveOut: ({ ply }) => [MISSED_A_PAWN - 1, MISSED_A_PAWN].includes(ply) };
 
 test("names an ordinary move without judging it", async () => {
   await open(PLAYER);
@@ -69,8 +71,11 @@ describe("a move tried where a slip that isn't a key move was played", () => {
   const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
   const board = () => screen.getByRole("group", { name: /^After / });
 
-  test("gets the same answer before the slip as after it", async () => {
-    await open(PLAYER, withoutThePawn);
+  test.each([
+    ["it", withoutThePawn],
+    ["it and the opponent's slip before it", withoutBothSlips],
+  ])("gets the same answer before and after it, without %s among the key moves", async (_, options) => {
+    await open(PLAYER, options);
     const answers = [];
     for (const ply of [MISSED_A_PAWN, MISSED_A_PAWN - 1]) {
       await stepTo(ply);
@@ -83,20 +88,61 @@ describe("a move tried where a slip that isn't a key move was played", () => {
     expect(answers[1]).toEqual(answers[0]);
   });
 
-  test("leads back to the board before the slip, and from there to the slip", async () => {
+  test("gets that answer too when Stockfish hasn't explained the slip yet", async () => {
+    const { game, analysis } = await analyseRecorded(PLAYER);
+    const recorded = recordedEngine(game);
+    const isSlip = (fen) => [20, 21].some((ply) => fen === game.positions[ply]);
+    let release;
+    const held = new Promise((resolve) => (release = resolve));
+    const answer = (fen, nodes) => recorded.evaluate(fen, nodes).catch(() => sayItIsLosing(fen));
+    await open(PLAYER, {
+      ...withoutBothSlips,
+      evaluate: (fen, nodes) => (isSlip(fen) ? held.then(() => answer(fen, nodes)) : answer(fen, nodes)),
+    });
+    expect(analysis.moments.some(({ ply }) => ply === MISSED_A_PAWN)).toBe(true);
+    await stepTo(MISSED_A_PAWN - 1);
+    await press(/^a2\b/);
+    await press(/^a3\b/);
+    expect(heading()).toMatch(/^Checking/);
+    expect(countUse.mock.calls.flat()).not.toContain("tryAnyMove");
+
+    await act(async () => release());
+
+    await waitFor(() => expect(heading()).toBe("a3 works"));
+    expect(countUse.mock.calls.flat()).toEqual(expect.arrayContaining(["startOnBoard", "startTry", "solveFirst"]));
+    expect(countUse.mock.calls.flat()).not.toContain("tryAnyMove");
+  });
+
+  test("leads back to where it was tried, without giving the slip away", async () => {
     await open(PLAYER, { leaveOut: ({ ply }) => ply === LOST_THE_QUEEN });
     await stepTo(LOST_THE_QUEEN - 1);
-    const before = board().getAttribute("aria-label");
+    const [before, card] = [board().getAttribute("aria-label"), words()];
     await press(/^a2\b/);
     await press(/^a3\b/);
 
     await press(/^Back to/);
-    expect(board()).toHaveAccessibleName(before);
-    expect(buttons()).toContain("Back to 13.Qa4");
 
-    await press(/^Back to/);
-    expect(board()).toHaveAccessibleName("After 13.Qa4");
-    expect(buttons()).toContain("Back to 14.Nb5");
+    expect(board()).toHaveAccessibleName(before);
+    expect(words()).toBe(card);
+  });
+});
+
+describe("where the opponent's slip was followed by the player's own", () => {
+  const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+  const THEIR_SLIP = 23;
+
+  test.each([
+    ["their slip", THEIR_SLIP],
+    ["the player's", THEIR_SLIP + 1],
+  ])("the move from the game isn't good, tried from %s", async (_, ply) => {
+    const { game } = await open("chesscom-035");
+    const { uci } = game.moves[THEIR_SLIP + 1];
+    const [from, to] = [uci.slice(0, 2), uci.slice(2, 4)];
+    await stepTo(ply);
+    await press(new RegExp(`^${ply === THEIR_SLIP ? from : to}\\b`));
+    await press(new RegExp(`^${to}\\b`));
+
+    expect(heading()).toBe("Qg3 isn’t best");
   });
 });
 

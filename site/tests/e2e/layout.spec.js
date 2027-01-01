@@ -21,6 +21,7 @@ import {
   rows,
   showChesscomGames,
   showGames,
+  showLichessGamesLate,
   status,
   WORSE_AFTER_THE_OPENING,
 } from "./player-games.js";
@@ -458,6 +459,38 @@ for (const [player, visit] of [
     await keepsEveryGameInPlace(page, visit);
   });
 }
+
+test("keeps the filters in place when Lichess's games change the heading above them", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await holdEngine(page);
+  await showChesscomGames(page, READ);
+  await showLichessGamesLate(page, BEHIND_ON_THE_CLOCK);
+  await rememberPlayer(page, { chesscom: "somebody", lichess: "somebody" });
+  await page.goto("/games");
+  const filters = page.locator(".games__filters");
+  await expect(rows(page).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your mistakes" })).toBeVisible();
+  const before = await filters.boundingBox();
+
+  await expect(page.getByRole("heading", { name: "Your play" })).toBeVisible();
+
+  expect((await filters.boundingBox()).y).toBe(before.y);
+});
+
+test("shows the whole of a pressed mistake when the player comes back to the list", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await rememberPlayer(page);
+  await showChesscomGames(page, FOUR_KINDS);
+  await page.goto("/games");
+  await everythingRead(page);
+  const last = page.locator("button.pattern").last();
+  await last.click();
+  await page.reload();
+  await everythingRead(page);
+
+  await expect(last).toHaveAttribute("aria-pressed", "true");
+  await expect(last).toBeInViewport({ ratio: 1 });
+});
 
 test("draws the player's bar above the average's, each between its words and its number", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 800 });

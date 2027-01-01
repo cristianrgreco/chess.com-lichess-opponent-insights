@@ -295,8 +295,10 @@
   }
 
   .patterns__heading h2 {
-    display: block;
+    display: grid;
+    align-content: center;
     grid-row: 1 / span 2;
+    min-height: calc(1.25em + 1.25 * var(--font-size-detail));
   }
 
   .patterns__heading small {
@@ -316,6 +318,7 @@
   .patterns__heading--due h2 {
     grid-row: 1;
     align-self: end;
+    min-height: 0;
   }
 
   .patterns__heading .button {

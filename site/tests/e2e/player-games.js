@@ -58,6 +58,36 @@ export async function showChesscomGames(
   );
 }
 
+const LICHESS_STATUS = { checkmate: "mate", resignation: "resign", time: "outoftime" };
+
+function toLichess(id, i) {
+  const { side, result, ending, moves } = gameCalled(id);
+  const theirSide = side === "white" ? "black" : "white";
+  const endedAt = 1_797_000_000_000 - i * 3_600_000;
+  const player = (name) => ({ user: { name }, rating: 1400 });
+  return {
+    id: `li${String(i).padStart(6, "0")}`,
+    variant: "standard",
+    rated: true,
+    speed: "blitz",
+    status: LICHESS_STATUS[ending],
+    winner: result === "won" ? side : theirSide,
+    source: "lobby",
+    createdAt: endedAt - 360_000,
+    lastMoveAt: endedAt,
+    players: { [side]: player("Somebody"), [theirSide]: player(`Opponent${i}`) },
+    clock: { initial: 180, increment: 0 },
+    clocks: moves.map(({ ply, mine }) => 18_000 - ply * (mine ? 90 : 20)),
+    moves: moves.map(({ san }) => san).join(" "),
+  };
+}
+
+export const showLichessGamesLate = (page, ids) =>
+  page.route("https://lichess.org/**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await route.fulfill(json(ids.map((id, i) => JSON.stringify(toLichess(id, i))).join("\n")));
+  });
+
 export async function showGames(page, ids) {
   await showChesscomGames(page, ids);
   await page.route("https://lichess.org/**", (route) => route.fulfill(json("", 429)));

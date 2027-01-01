@@ -5,6 +5,7 @@ import { askNext, goesOn, startPuzzle } from "@/game/puzzle.js";
 import {
   answerWhatIf,
   canPick,
+  findLateQuestion,
   findMove,
   isAnsweringQuestion,
   judgedTry,
@@ -16,6 +17,7 @@ import {
   toldOf,
   triedShown,
   withAnswer,
+  withQuestion,
 } from "@/game/what-if.js";
 import { useAnswerTime } from "@/hooks/useAnswerTime.js";
 import { prefersStillness } from "@/motion.js";
@@ -34,6 +36,7 @@ export function useTries({
   view,
   setView,
   findQuestion = () => null,
+  findLate = () => null,
   isActive = true,
   isReplay = false,
   onTry,
@@ -88,11 +91,16 @@ export function useTries({
 
   const startWaiting = useAnswerTime(answered.answers);
   async function ask(asked, move) {
+    const finding = findLateQuestion(asked, findLate);
+    if (!finding) countPlayed(asked, move);
     startWaiting(move);
     setView(asked);
     const settle = (answer) => setView((current) => withAnswer(current, move, answer));
     try {
-      settle(await answerWhatIf(engine, game, asked, move));
+      const question = finding ? await finding : asked.question;
+      if (finding) countPlayed({ ...asked, question }, move);
+      if (finding && question) setView((current) => withQuestion(current, move, question));
+      settle(await answerWhatIf(engine, game, { ...asked, question }, move));
     } catch (err) {
       console.error("Couldn't answer what if", err);
       reportError(err);
@@ -103,12 +111,13 @@ export function useTries({
   function play(move) {
     onTry();
     const question = questionFor(game, view, findQuestion);
-    const asked = startWhatIf(game, view, move, question);
-    countPlayed(asked, move);
-    ask(asked, move);
+    ask(startWhatIf(game, view, move, question), move);
   }
 
+  const counted = useRef(new WeakSet());
   function countPlayed(asked, move) {
+    if (counted.current.has(move)) return;
+    counted.current.add(move);
     if (!isAnsweringQuestion(asked)) return countUse("tryAnyMove");
     const { quiz } = asked.question;
     const { isStarted, goes } = progressOf(quiz.ply);

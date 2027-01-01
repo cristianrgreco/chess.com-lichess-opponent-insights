@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { engineProblemOf } from "@/engine/download.js";
 import { explainPlayed } from "@/game/played-move.js";
 import { reportError } from "@/usage/usage.js";
@@ -8,9 +8,29 @@ const AHEAD = 2;
 export function usePlayedMoves({ engine, game, ply, moments }) {
   const [explained, setExplained] = useState(() => new Map());
   const [attempt, setAttempt] = useState(0);
-  const asked = useRef(new Set());
+  const asked = useRef(new Map());
   const wanted = useRef([]);
   const isAsking = useRef(false);
+
+  const explain = useCallback(
+    (next) => {
+      const explaining =
+        asked.current.get(next) ??
+        explainPlayed(engine, game, next).then(
+          (moment) => {
+            setExplained((known) => new Map(known).set(next, moment));
+            return moment;
+          },
+          (err) => {
+            asked.current.delete(next);
+            throw err;
+          },
+        );
+      asked.current.set(next, explaining);
+      return explaining;
+    },
+    [engine, game],
+  );
 
   useEffect(() => {
     wanted.current =
@@ -25,12 +45,9 @@ export function usePlayedMoves({ engine, game, ply, moments }) {
       isAsking.current = true;
       let next;
       while ((next = wanted.current.find((one) => !asked.current.has(one))) !== undefined) {
-        asked.current.add(next);
         try {
-          const moment = await explainPlayed(engine, game, next);
-          setExplained((known) => new Map(known).set(moment.ply, moment));
+          await explain(next);
         } catch (err) {
-          asked.current.delete(next);
           wanted.current = [];
           setExplained((known) => new Map(known).set(next, { problem: engineProblemOf(err) }));
           console.error("Couldn't explain the move", err);
@@ -40,12 +57,15 @@ export function usePlayedMoves({ engine, game, ply, moments }) {
       isAsking.current = false;
     }
     explainAll();
-  }, [engine, game, ply, moments, attempt]);
+  }, [explain, game, ply, moments, attempt]);
 
   function explainAgain() {
     setExplained((known) => new Map([...known].filter(([, { problem }]) => !problem)));
     setAttempt(attempt + 1);
   }
 
-  return { explained, explainAgain };
+  const explainMoves = async (plies) =>
+    new Map(await Promise.all(plies.map(async (next) => [next, await explain(next)])));
+
+  return { explained, explainAgain, explainMoves };
 }

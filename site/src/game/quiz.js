@@ -13,6 +13,7 @@ import {
   missesSomething,
   turnOf,
 } from "./moments.js";
+import { playedAt, verdictOf } from "./played-move.js";
 import { givesMate, playableMoves } from "./puzzle.js";
 import { REASONS } from "./reasons.js";
 
@@ -28,13 +29,21 @@ export function quizOf(game, analysis, moment) {
   return { ...quiz, last: game.moves[quiz.ply - 1]?.uci ?? null, won: winOf(game, quiz, moment) };
 }
 
-export function questionAt(game, analysis, moments, fen) {
-  const isNear = (moment) => !moment || [0, 1].some((later) => game.positions[moment.ply + later] === fen);
-  for (const moment of moments.filter(isNear)) {
-    const quiz = quizOf(game, analysis, moment);
-    if (quiz?.fen === fen) return { moment, quiz };
-  }
-  return null;
+export function questionAt(game, analysis, explained, fen) {
+  const position = game.positions.indexOf(fen);
+  const plies = [position, position - 1].filter((ply) => game.moves[ply]);
+  const findFirst = (moments) =>
+    moments.map((moment) => ({ moment, quiz: quizOf(game, analysis, moment) })).find(({ quiz }) => quiz?.fen === fen) ??
+    null;
+  const keyMoves = plies.map((ply) => analysis.moments.find((moment) => moment.ply === ply) ?? null);
+  const known = findFirst([...(turnOf(analysis) ? [] : [null]), ...keyMoves.filter(Boolean)]);
+  if (known) return known;
+  const slips = plies
+    .filter((_, i) => !keyMoves[i])
+    .map((ply) => playedAt(game, analysis, ply, explained.get(ply)))
+    .filter((played) => verdictOf(played) === "slip");
+  const unexplained = slips.filter(({ reason }) => !reason).map(({ ply }) => ply);
+  return unexplained.length > 0 ? { unexplained } : findFirst(slips);
 }
 
 const promotesToAnother = (san) => /=[RBN]/.test(san);
@@ -90,6 +99,7 @@ function replyQuiz(game, { chances }, moment) {
   const ply = moment.ply + 1;
   const isOver = ply >= chances.length - 1 && new Chess(game.positions[ply]).isGameOver();
   if (missesSomething(moment) || isOver) return null;
+  const answered = game.moves[ply] && playedAt(game, { chances }, ply);
   return {
     ply,
     fen: game.positions[ply],
@@ -98,6 +108,7 @@ function replyQuiz(game, { chances }, moment) {
     wins: moment.reason,
     top: moment.after,
     isReply: true,
+    ...(answered && verdictOf(answered) === "slip" && { played: game.moves[ply].san, after: answered.after }),
   };
 }
 

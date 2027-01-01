@@ -72,7 +72,9 @@ test("leaves out games that ended before move 20, and clocks that were nearly eq
 
 test("keeps the one that's chosen, even when it's no longer out of the ordinary", () => {
   expect(compareWithLevel(repeat(3), { chosen: "onTime" })).toMatchObject([{ name: "onTime", count: 0, total: 3 }]);
-  expect(compareWithLevel([], { chosen: "behind" })).toMatchObject([{ name: "behind", count: 0, total: 0 }]);
+  for (const chosen of ["behind", "letGo"]) {
+    expect(compareWithLevel([], { chosen })).toMatchObject([{ name: chosen, count: 0, total: 0 }]);
+  }
 });
 
 describe("what needs the analysis", () => {
