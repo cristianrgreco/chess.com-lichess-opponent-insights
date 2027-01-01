@@ -16,8 +16,10 @@ const BOT_CHECK_TIMEOUT_MS = 5 * 60_000;
 const LOADING_TIMEOUT_MS = 30_000;
 const EXTENSION_LANGUAGE = process.env.EXTENSION_LANGUAGE ?? "en";
 const SCREENSHOTS = `test-results/sites/${EXTENSION_LANGUAGE}`;
+const LICHESS_DEFAULT_ZOOM = 80;
 const LICHESS_WINDOWS = [
   { windowWidth: 1440, panelClass: /^(?!.*--slim)/ },
+  { windowWidth: 1280, zoom: 100, panelClass: /--slim/ },
   { windowWidth: 1150, panelClass: /--slim/ },
 ];
 const LICHESS_TABS = ["results", "openings", "endings", "clock"];
@@ -170,8 +172,9 @@ async function holdInsights(context) {
 }
 
 async function checkEveryLichessTab(page, panel, screenshotName) {
-  for (const { windowWidth, panelClass } of LICHESS_WINDOWS) {
+  for (const { windowWidth, zoom = LICHESS_DEFAULT_ZOOM, panelClass } of LICHESS_WINDOWS) {
     await page.setViewportSize({ width: windowWidth, height: 900 });
+    await page.evaluate((size) => document.body.style.setProperty("---zoom", size), zoom);
     await expect(panel).toHaveClass(panelClass);
     const { width, height } = await panel.boundingBox();
     for (const [i, name] of LICHESS_TABS.entries()) {

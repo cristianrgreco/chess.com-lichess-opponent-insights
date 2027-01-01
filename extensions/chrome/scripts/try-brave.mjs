@@ -11,7 +11,7 @@ const home = path.join(os.homedir(), ".chess-analytics-brave");
 const profile = path.join(home, "profile");
 const extension = path.join(home, "extension");
 
-const alreadyOpen = spawnSync("pgrep", ["-f", "--", `--user-data-dir=${profile}`]).status === 0;
+const alreadyOpen = spawnSync("pgrep", ["-f", `^${BRAVE} .*--user-data-dir=${profile}`]).status === 0;
 if (alreadyOpen) {
   console.error("The test Brave is still open. Quit it with Cmd+Q, then run this again.");
   process.exit(1);

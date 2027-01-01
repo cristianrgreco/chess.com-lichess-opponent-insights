@@ -24,7 +24,7 @@ const { values: options, positionals: pages } = parseArgs({
 
 const folder = mkdtempSync(path.join(os.tmpdir(), "try-website-"));
 const profile = options["first-visit"] ? path.join(folder, "profile") : KEPT_PROFILE;
-const isOpen = spawnSync("pgrep", ["-f", "--", `--user-data-dir=${profile}`]).status === 0;
+const isOpen = spawnSync("pgrep", ["-f", `^${BRAVE} .*--user-data-dir=${profile}`]).status === 0;
 if (isOpen) {
   rmSync(folder, { recursive: true });
   console.error("The Brave for the website is still open. Quit it with Cmd+Q, or add --first-visit to open another.");

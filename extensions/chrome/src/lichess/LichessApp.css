@@ -132,7 +132,7 @@
 }
 
 .ca_panel.ca_lichess--slim .ca_position {
-  width: min(100cqh, 50cqw, 100cqw - 106px);
+  width: min(100cqh, max(50cqw, 100cqw - 113px), 100cqw - 106px, 156px);
 }
 
 .ca_lichess--slim .ca_rating {
@@ -166,6 +166,10 @@
 .ca_panel.ca_lichess--finished .ca_postgame__body {
   flex: none;
   container-type: inline-size;
+}
+
+.ca_lichess--finished .ca_position {
+  max-width: 176px;
 }
 
 .ca_lichess--finished .ca_rating {
@@ -311,6 +315,7 @@
 
 .ca_beside_board small {
   font-size: 11.5px;
+  white-space: nowrap;
 }
 
 .ca_lichess .ca_score__rate {
@@ -369,8 +374,20 @@
 }
 
 .ca_lichess .ca_facts {
+  flex-wrap: wrap;
+  column-gap: clamp(2px, (100% - 180px) / 10, 8px);
+  overflow: clip;
   padding-top: 8px;
   border-top: 1px solid var(--ca-line);
+}
+
+.ca_lichess .ca_facts__fact:last-child {
+  justify-content: flex-end;
+  height: 0;
+}
+
+.ca_lichess--slim .ca_facts__fact {
+  min-width: 36px;
 }
 
 .ca_sign_in {
@@ -452,27 +469,33 @@
   font-size: 11px;
 }
 
-.ca_lichess--slim .ca_beside_board {
-  top: 0;
+.ca_beside_board--above_streak {
+  display: grid;
+  align-content: center;
   translate: none;
 }
 
-.ca_lichess--slim .ca_score__rate {
+.ca_beside_board--above_streak .ca_score__rate {
   font-size: 30px;
 }
 
-.ca_lichess--slim .ca_score__label {
+.ca_beside_board--above_streak .ca_score__label {
   font-size: 11px;
 }
 
-.ca_lichess--slim .ca_score__results li {
+.ca_panel .ca_beside_board--above_streak .ca_score__results li {
   font-size: 12px;
 }
 
-.ca_lichess--slim .ca_streak {
+.ca_beside_board--above_streak .ca_streak {
   position: absolute;
-  top: 128px;
+  top: 100%;
   left: calc(-1 * var(--ca-text-left));
+}
+
+.ca_beside_board--above_streak .ca_streak::before,
+.ca_panel .ca_beside_board--above_streak .ca_streak .ca_square--blank {
+  margin-right: 9px;
 }
 
 .ca_lichess--slim .ca_tab_insight {
@@ -491,10 +514,6 @@
 
 .ca_lichess--slim .ca_view_text {
   font-size: 10.5px;
-}
-
-.ca_lichess--slim .ca_facts__fact:last-child {
-  display: none;
 }
 
 .ca_lichess--slim .ca_sign_in__intro {
