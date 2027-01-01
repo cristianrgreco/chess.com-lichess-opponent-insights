@@ -6,7 +6,6 @@ const OBSTACLES =
   ".ca_tile, .ca_track, .ca_blank, .ca_facts__blank, .ca_clock i, .ca_bar, .ca_results_board, .ca_tiles__board, .ca_sign_in__logo, .ca_position";
 const NOT_SHOWN = ".ca_visually_hidden, .ca_tiles__board--hidden, .ca_chesscom__handle";
 const ONE_LINE_OF_MANY = ".ca_variations";
-const CHART_PARTS = ".ca_square, .ca_bar *, .ca_clock i, .ca_tile, .ca_board *, .ca_streak";
 const CLOCK_COLUMNS = ".ca_clock i, .ca_tile--shade";
 
 export function findMisplacedText(panel, { mayWrap = false, longOpeningName = "" } = {}) {
@@ -91,10 +90,12 @@ export async function lowestTextContrast(page, selector) {
   return Math.min(...(await contrasts(page, `${selector} *`, "color")));
 }
 
-export async function expectChartsToStandOut(page) {
-  const charts = await contrasts(page, CHART_PARTS, "backgroundColor");
-  expect(charts.length).toBeGreaterThan(5);
-  expect(Math.min(...charts)).toBeGreaterThan(1.1);
+export async function expectToStandOut(page, selectors) {
+  for (const selector of selectors) {
+    const parts = await contrasts(page, selector, "backgroundColor");
+    expect(parts.length, `${selector} can be seen`).toBeGreaterThan(0);
+    expect(Math.min(...parts), selector).toBeGreaterThan(1.1);
+  }
 }
 
 export async function expectClockToStandOut(page) {

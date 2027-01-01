@@ -14,9 +14,9 @@ import {
 } from "./fixtures.js";
 import { openLichessGame } from "./games.js";
 import {
-  expectChartsToStandOut,
   expectClockToStandOut,
   expectNothingMoved,
+  expectToStandOut,
   lowestTextContrast,
   runningAnimations,
   SEES_FAINT_COLOURS,
@@ -38,6 +38,12 @@ test.beforeEach(({ api }) => {
 });
 
 const TABS = ["Results", "Openings", "Finishes", "Clock"];
+const CHART_PARTS = {
+  Results: [".ca_tile--win", ".ca_tile--draw", ".ca_tile--lose", ".ca_square", ".ca_streak"],
+  Openings: [".ca_tile--win", ".ca_tile--draw", ".ca_tile--lose"],
+  Finishes: [".ca_tile--win", ".ca_tile--lose", ".ca_track"],
+  Clock: [".ca_tile--shade"],
+};
 const openTab = (page, name) => page.getByRole("tab", { name }).click();
 
 const seeThroughTilesWhileOpening = (page, name) =>
@@ -322,9 +328,9 @@ test.describe("when connected", () => {
       await page.goto(LICHESS_GAME_URL);
       await expect(loadedPanel(page, "lichess")).toBeVisible();
 
-      for (const name of TABS) {
+      for (const [name, parts] of Object.entries(CHART_PARTS)) {
         await openTab(page, name);
-        await expectChartsToStandOut(page);
+        await expectToStandOut(page, parts);
       }
       await expectClockToStandOut(page);
     });

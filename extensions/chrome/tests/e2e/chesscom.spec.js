@@ -12,9 +12,9 @@ import {
   updateExtension,
 } from "./fixtures.js";
 import {
-  expectChartsToStandOut,
   expectClockToStandOut,
   expectNothingMoved,
+  expectToStandOut,
   lowestTextContrast,
   pauseAnimations,
   runningAnimations,
@@ -70,13 +70,23 @@ test("shows insights about the opponent", async ({ page }) => {
   await expect(page).toHaveScreenshot("panel.png");
 });
 
+const CHART_PARTS = [
+  ".ca_board i",
+  ".ca_board b",
+  ".ca_square",
+  ".ca_streak",
+  ".ca_bar",
+  ".ca_bar i",
+  ".ca_chesscom__handle-file i",
+];
+
 for (const colorScheme of ["dark", "light"]) {
   test(`draws its charts in ${colorScheme} colours of Windows' high-contrast mode`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce", forcedColors: "active", colorScheme });
     await page.goto(CHESSCOM_GAME_URL);
     await expect(panelWithInsights(page)).toBeVisible();
 
-    await expectChartsToStandOut(page);
+    await expectToStandOut(page, CHART_PARTS);
     await expectClockToStandOut(page);
   });
 }
