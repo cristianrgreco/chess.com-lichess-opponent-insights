@@ -317,6 +317,60 @@ test.each([
   expect(within(heading.parentElement).getByRole("link", { name: "Replay your mistakes" })).toBeVisible();
 });
 
+describe("compared with the player's level", () => {
+  const behind = async (count) => {
+    const { game, analysis } = await analyseRecorded("chesscom-031");
+    const moves = Array.from({ length: 40 }, (_, i) => ({ ...game.moves[i], clock: i % 2 === 0 ? 60 : 90 }));
+    const timeControl = { initial: 180, increment: 0 };
+    const slow = { ...game, moves, timeControl, initial: 180 };
+    const games = Array.from({ length: count }, (_, i) => ({
+      ...slow,
+      id: String(i),
+      playedAt: 1_797_000_000_000 - i,
+    }));
+    return { games, analysis, players: [["chesscom", "somebody"]] };
+  };
+  const card = () => screen.queryByRole("button", { name: /^Behind on the clock/ });
+
+  test("shows it with the list, before any game is read, and keeps the mistakes grey beside it", async () => {
+    const { games, players, analysis } = await behind(10);
+    show({ games, players });
+
+    expect(card()).toHaveTextContent(
+      "Behind on the clock10 of 10You had less time at move 20. At your level: 5 of 10.",
+    );
+    expect(screen.getByRole("heading", { name: "Your play in 10 games" })).toBeVisible();
+    expect(document.querySelectorAll(".pattern[aria-hidden]")).toHaveLength(4);
+
+    cleanup();
+    show({ games, players, storyOf: () => analysis });
+    expect(card()).toBeVisible();
+    expect(screen.getByRole("button", { name: /10 losses/ })).toBeVisible();
+  });
+
+  test("lists the games that it counted when it's pressed", async () => {
+    const { games, players, analysis } = await behind(11);
+    const ahead = {
+      ...games[10],
+      moves: games[10].moves.map((move, i) => ({ ...move, clock: i % 2 === 0 ? 90 : 60 })),
+    };
+    show({ games: [...games.slice(0, 10), ahead], players, storyOf: () => analysis });
+    expect(rows()).toHaveLength(11);
+
+    act(() => fireEvent.click(card()));
+
+    expect(card()).toHaveAttribute("aria-pressed", "true");
+    expect(rows()).toHaveLength(10);
+  });
+
+  test("shows nothing for a few games", async () => {
+    show(await behind(9));
+
+    expect(card()).toBeNull();
+    expect(screen.getByRole("heading", { name: /^Your mistakes/ })).toBeVisible();
+  });
+});
+
 describe("with a site or a speed chosen", () => {
   const replayLink = () => screen.queryByRole("link", { name: /^Replay/ });
   const openAt = async (address, { isRead = true } = {}) => {

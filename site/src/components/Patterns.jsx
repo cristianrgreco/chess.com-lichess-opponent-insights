@@ -37,26 +37,19 @@ function RoomForTheTallest() {
   );
 }
 
-function BlankCards() {
-  const { t } = useText();
-  return (
-    <ul aria-hidden="true" inert>
-      {Array.from({ length: MOST_SHOWN }, (_, i) => (
-        <li key={i} className="pattern">
-          <b>
-            <Blank>{t("pattern_danger")}</Blank>
-          </b>
-          <span className="blank pattern__bar" />
-          <span className="blank pattern__blank-count" />
-          <span className="pattern__advice">
-            <Blank width="88%" /> <Blank width="46%" />
-          </span>
-        </li>
-      ))}
-      <RoomForTheTallest />
-    </ul>
-  );
-}
+const blankCards = (t) =>
+  Array.from({ length: MOST_SHOWN }, (_, i) => (
+    <li key={`blank ${i}`} className="pattern" aria-hidden="true" inert>
+      <b>
+        <Blank>{t("pattern_danger")}</Blank>
+      </b>
+      <span className="blank pattern__bar" />
+      <span className="blank pattern__blank-count" />
+      <span className="pattern__advice">
+        <Blank width="88%" /> <Blank width="46%" />
+      </span>
+    </li>
+  ));
 
 function keepChosen(patterns, chosen) {
   const most = patterns.slice(0, MOST_SHOWN);
@@ -68,34 +61,33 @@ export function Patterns({
   isWaiting,
   isStopped = false,
   isEmpty,
+  facts = [],
   patterns,
   lost,
+  played = 0,
   chosen,
   due,
   onChoose,
   practiceLink,
-  facts = [],
-  read = 0,
 }) {
   const { t, tCount } = useText();
+  const hasFacts = facts.length > 0;
   return (
     <section className={`patterns ${isEmpty ? "patterns--empty" : ""} ${isStopped ? "patterns--stopped" : ""}`}>
       <div className={`patterns__heading ${due > 0 ? "patterns__heading--due" : ""}`}>
         <h2>
-          <span>{t(facts.length > 0 ? "yourPlay" : "patterns")}</span> {isWaiting && <BlankCount />}
-          {facts.length > 0 && <small>{tCount("yourPlayIn", read)}</small>}
-          {!isWaiting && facts.length === 0 && lost > 0 && <small>{tCount("patternsFrom", lost)}</small>}
+          <span>{t(hasFacts ? "yourPlay" : "patterns")}</span> {isWaiting && !hasFacts && <BlankCount />}
+          {hasFacts && <small>{tCount("yourPlayIn", played)}</small>}
+          {!isWaiting && !hasFacts && lost > 0 && <small>{tCount("patternsFrom", lost)}</small>}
         </h2>
         {due > 0 && <span className="patterns__due">{tCount("practiceDue", due)}</span>}
         {practiceLink}
       </div>
-      {isWaiting && <BlankCards />}
-      {patterns.length > 0 && (
+      {(isWaiting || hasFacts || patterns.length > 0) && (
         <Cards
+          isWaiting={isWaiting}
           facts={facts}
-          patterns={patterns.filter(
-            ({ pattern }) => pattern !== "clock" || !facts.some(({ name }) => name === "onTime"),
-          )}
+          patterns={patterns}
           lost={lost}
           chosen={chosen}
           onChoose={onChoose}
@@ -107,20 +99,20 @@ export function Patterns({
 
 export const PatternsOutline = () => <Patterns isWaiting patterns={[]} practiceLink={<BlankPracticeLink />} />;
 
-function Fact({ fact: { name, isGood, count, total, usual }, isChosen, onPress }) {
-  const { t, tCount } = useText();
+function Fact({ fact: { name, count, total, usual }, isChosen, onPress }) {
+  const { t } = useText();
+  const widthOf = (number) => `${(number / Math.max(1, total)) * 100}%`;
   return (
     <button type="button" className="pattern pattern--fact" aria-pressed={isChosen} onClick={onPress}>
       <b>{t(`fact_${name}`)}</b>
       <span className="pattern__count">{t("factCount", { count, total })}</span>
       {isChosen && <Cross />}
-      <span className={`pattern__bar ${isGood ? "pattern__bar--good" : ""}`} aria-hidden="true">
-        <span style={{ width: `${(count / total) * 100}%` }} />
-        <i style={{ left: `${(usual / total) * 100}%` }} />
+      <span className="pattern__bar" aria-hidden="true">
+        <span style={{ width: widthOf(count) }} />
+        <i style={{ left: widthOf(usual) }} />
       </span>
       <span className="pattern__advice">
-        {tCount(`factWhat_${name}`, total)}
-        <b>{t("factUsual", { usual, total })}</b>
+        <span>{t(`factWhat_${name}`)}</span> <b>{t("factUsual", { usual, total })}</b>
       </span>
     </button>
   );
@@ -132,13 +124,18 @@ const Cross = () => (
   </svg>
 );
 
-function Cards({ facts, patterns, lost, chosen, onChoose }) {
+const saysSameAs = ({ name }, pattern) => name === "onTime" && pattern === "clock";
+
+function Cards({ isWaiting, facts, patterns, lost, chosen, onChoose }) {
   const { t, tCount } = useText();
   const seen = useSeen("seePatterns");
   const row = useRef(null);
   const hasSwiped = useRef(false);
-  const shown = keepChosen(patterns, chosen);
-  const order = shown.map(({ pattern }) => pattern).join();
+  const shown = keepChosen(patterns, chosen).filter(
+    ({ pattern }) => pattern === chosen || !facts.some((fact) => saysSameAs(fact, pattern)),
+  );
+  const order = [...facts.map(({ name }) => name), ...shown.map(({ pattern }) => pattern)].join();
+  const isBlank = isWaiting && facts.length === 0;
   const keepPlace = () => (hasSwiped.current = true);
   const showWhole = ({ target }) => {
     if (!target.matches(":focus-visible")) return;
@@ -152,7 +149,14 @@ function Cards({ facts, patterns, lost, chosen, onChoose }) {
 
   return (
     <div className="patterns__cards" ref={seen}>
-      <ul ref={row} onPointerDown={keepPlace} onWheel={keepPlace} onFocus={showWhole}>
+      <ul
+        ref={row}
+        aria-hidden={isBlank || undefined}
+        inert={isBlank}
+        onPointerDown={keepPlace}
+        onWheel={keepPlace}
+        onFocus={showWhole}
+      >
         {facts.map((fact) => (
           <li key={fact.name}>
             <Fact
@@ -182,6 +186,7 @@ function Cards({ facts, patterns, lost, chosen, onChoose }) {
             </button>
           </li>
         ))}
+        {isWaiting && blankCards(t)}
         <RoomForTheTallest />
       </ul>
     </div>

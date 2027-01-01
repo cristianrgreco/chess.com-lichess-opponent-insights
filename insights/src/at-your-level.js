@@ -20,7 +20,7 @@ export function levelToAsk(game) {
   return Math.max(lowest, Math.min(highest, Math.round(rating / step) * step));
 }
 
-function likeliest(guesses) {
+export function likeliest(guesses) {
   let seen = 0;
   return guesses
     .toSorted((a, b) => b.share - a.share)

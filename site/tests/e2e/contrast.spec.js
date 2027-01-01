@@ -11,7 +11,16 @@ import {
   showMoves,
   test,
 } from "./fixtures.js";
-import { everythingRead, json, LISTED, rememberPlayer, rows, showChesscomGames, showGames } from "./player-games.js";
+import {
+  BEHIND_ON_THE_CLOCK,
+  everythingRead,
+  json,
+  LISTED,
+  rememberPlayer,
+  rows,
+  showChesscomGames,
+  showGames,
+} from "./player-games.js";
 
 const UNMEASURABLE = [".blank", ".button--blank", ".board__labels", ".reading-status"];
 const ONLY_CONTRAST = {
@@ -122,6 +131,18 @@ for (const colorScheme of ["light", "dark"]) {
       await isReadable(page);
       await page.getByRole("button", { name: "See what follows" }).click();
       await expect(card(page)).toContainText("The engine expects");
+      await isReadable(page);
+    });
+
+    test("compared with the player's level", async ({ page }) => {
+      await showChesscomGames(page, BEHIND_ON_THE_CLOCK);
+      await rememberPlayer(page);
+      await page.goto("/games");
+      await everythingRead(page);
+      const fact = page.getByRole("button", { name: /^Behind on the clock/ });
+      await expect(fact).toBeVisible();
+      await isReadable(page);
+      await fact.click();
       await isReadable(page);
     });
 

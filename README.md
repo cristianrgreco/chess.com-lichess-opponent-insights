@@ -97,14 +97,14 @@ The panel follows each site's theme, light or dark, and appears in English or Ru
   <tr>
     <td width="50%">
       <h3>Play it again, better</h3>
-      <p>See the move that decided the game, why it mattered and a better one, or find it yourself on the board. Try any other move too, and Stockfish answers it.</p>
+      <p>See the move that decided the game, why it mattered and a better one, or find it yourself on the board. After a win, see your best move. Step through the rest, and each move says whether it was good. Try any other move too, and Stockfish answers it.</p>
     </td>
     <td width="50%"><img src="site/readme/play-again.png" alt="Nf4 works: Bg5+ can't win your queen any more, and you're at 71%"></td>
   </tr>
   <tr>
     <td>
       <h3>What keeps costing you games</h3>
-      <p>The habits behind your losses, from your recent games on both sites. Then replay those positions until you find the right move.</p>
+      <p>The habits behind your losses, from your recent games on both sites, and which mistakes most players at your level avoid. Then replay those positions until you find the right move.</p>
     </td>
     <td><img src="site/readme/habits.png" alt="Missed their threat in 5 games, and left a piece in danger in 3"></td>
   </tr>

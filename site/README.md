@@ -32,6 +32,10 @@ Then open http://localhost:5180 and type a username.
 - The answer to a puzzle stays hidden until it's found or asked for: the text says what kind of chance it was (`tease_…` messages), the arrow waits, and "Next time" never names the move. A test checks it for every recorded game.
 - `/practice` replays five of the player's own turning points, from lost and drawn games. It uses the same puzzle code as the game page (`src/game/puzzle.js`, `src/hooks/usePuzzle.js`). It takes only the site, the speed and the kind of mistake that were chosen in the list (`?site=`, `?speed=`, `?pattern=`). It starts with the first position found, keeps the set for the rest of the day while the player looks at a game, and says what the set had in common. What wasn't found first time comes back the next day, and the rest after two weeks.
 - A better move is shown until its captures are over, so a sacrifice doesn't stop a piece down. "What if" answers the most tempting capture against it, and each player's row shows what they're ahead by.
+- A won game opens on the player's best move, if there was one (`story.best` from `../insights`).
+- Stepping through the game says of each move whether it was good, fine or a slip (`src/game/played-move.js`, `src/hooks/usePlayedMoves.js`).
+- When the same kind of mistake turns a game again after the player has replayed one, or when they see it this time, the card looks back at the earlier game (`src/library/since-replayed.js`).
+- The games page says when the player is behind on the clock or loses on time more often than others do (`src/library/level.js`). It needs only moves and clocks, so it's there before Stockfish.
 - Outside a puzzle, any move can be tried on the board, for either side (`src/game/what-if.js`, `src/hooks/useWhatIf.js`). Stockfish answers with the player's chances, the reason when there's a concrete one, and the best reply, and the player can go on from there. "See what follows" plays the line that Stockfish expects, and the step buttons walk through all of it, back into the game. A piece of the side that has just moved takes that move back first, so the played move can be replaced in one go.
 - For the opponent's mistakes, the text says what the player could do about them, not what the opponent should have played.
 - Moves in the text show their square on the board, but only for the insight that the board is showing. The extension's card does the same, with the same `src/text/find-moves.js`. Castling says whose it was only with its number (`14.O-O`), or right after a numbered move by White, so it's left alone in "You played O-O".
@@ -93,3 +97,9 @@ Stockfish is slow, so the browser tests replay its answers: `tests/e2e/recorded-
 ## Stockfish
 
 `public/engine` is Stockfish.js 19.0.2 "lite single", unchanged, from https://github.com/nmrugg/stockfish.js. It's under the GPL 3.0, so the About page has to keep linking to its licence and source.
+
+## Players at your level
+
+`public/people` has nine small neural networks from [Maia](https://github.com/CSSLab/maia-chess), unpacked and otherwise unchanged, under the GPL 3.0, so the About page links to their licence and source too. Each was trained on the games of Lichess players around one rating, and says how likely they are to play each move. `../insights/src/people` runs one in plain JavaScript, in a worker (`src/people/people-worker.js`), about 25 ms for a position. The page downloads only the one for the player's level, 1.3 MB, after the story is shown. If that fails, the sentences about the player's level are left out, and nothing else changes.
+
+`../insights/src/at-your-level.js` says when a sentence is allowed: see "Players at your level" in `../insights/README.md`.

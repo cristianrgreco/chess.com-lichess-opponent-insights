@@ -202,10 +202,6 @@
   overflow: visible;
 }
 
-.pattern__bar--good span {
-  background: var(--good);
-}
-
 .pattern__bar i {
   position: absolute;
   top: -4px;

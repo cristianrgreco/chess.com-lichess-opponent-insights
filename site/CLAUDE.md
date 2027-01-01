@@ -116,6 +116,16 @@ The first read takes about a second, and checking the key moves takes up to five
 - The list still moves when its games replace the grey one, before there's a game to press; when the player chooses a site or speed without a loss; when a player with only wins comes back with a first loss or draw; when a player without losses has a drawn game to look at again, in the narrowest windows; when Stockfish can't start in this browser; and on phones with text at 200%, when a page that's loaded again gets its font, because "Your games" then takes a second line.
 - The number beside a filter is how many games would be listed after pressing it, or how many are listed if it's on (`choicesOf`). A chosen mistake counts too, or "Lost 13" stands above a list of four.
 
+### Compared with your level
+
+Two cards can stand before the mistakes: "Behind on the clock" and "Lost on time" (`src/library/level.js`, agreed with the user on 1 January 2027).
+
+- They need only the moves and the clocks, so they're there with the list, before Stockfish has read anything.
+- A card only shows if luck alone would do that in fewer than 1 in 20 players, over at least ten games. About one in six players gets one.
+- "At your level" comes from games that we collected, by speed: `USUALLY_LOST_ON_TIME`. It hardly changes with the rating, so there's no table for that. At move 20, one of the two players is behind, so the usual is half.
+- Games without clocks don't count, nor those in which the player went berserk, which halves their time.
+- Wins that were let go, wins kept and losses saved were tried and left out: in 13 players, none was further from the usual than luck allows.
+
 ## The home page
 
 The examples follow the width of their column, not of the window, because the column is narrower in a small computer window than on a large phone. There the two small games go under each other, but the big board stays beside its words: with everything under each other, "Show my games" was off the screen. Only on phones does the big board go above its words.
@@ -136,6 +146,23 @@ The user found this column cluttered (28 December 2026), so everything under the
 - The heading is "Time spent", not "Clock": "You 1:31" under "Clock" reads as the time left, which is what stands beside the board.
 - A button that folds a section is right beside its heading. At the end of the line, it was up to 490px away.
 - `GameFrame.css` places each part with `order`, because the board stands between them on a phone. A part after the title without one goes under the card. Before that was the default, it went above the title: the replay page's "Next time" was there from the start, and the tests only checked that it was visible.
+
+## What it says about every move
+
+Stepping through the game explains each move, not only the key ones (the user, 1 January 2027). Chess.com does that for paying players.
+
+- `verdictOf` has three: good (under 5 points), fine (under 10) and a slip. The reason comes only with a slip, because a reason for an ordinary move is noise, and most good moves get no sentence at all. A good move that met a real threat says so.
+- The verdict goes by the same chances as the graph, and the deeper look at one move only adds the reason. So `analyseGame` looks again at every swing that could be a slip (`recheckTheRest`) before it's `complete`. Without that, 43 of 206 slips turned into something milder when the player opened them.
+- The next two moves are explained ahead (`usePlayedMoves`), so that they're there when the player steps on.
+- "9 in 10 players at your level avoid this" stands with "Next time" on the game's first card, and at the end of the text on the other key moves. It can come a moment after the rest, when a card's link brought the story, so it mustn't push a button.
+
+## Since you replayed it
+
+`src/library/since-replayed.js` looks back at the mistakes that the player has replayed. "Not the first time" means that this game turned on the same kind of mistake again, and "You saw it this time" that they met a threat or took a chance that at least 3 in 10 at their level would have missed (`spotted` in `insights/`).
+
+- Both are facts about two games, so never say that replaying helped.
+- Only a mistake whose better move the player found before this game ended counts (`at` in `practised`). "Skip" and "Show me" are kept as `shown`, and that isn't replaying it. Entries from before 1 January 2027 have only the day.
+- In 130 games of ten players who were treated as having replayed every loss, half had one of the two to show. With real players it's far fewer, because most mistakes are never replayed.
 
 ## Trying any move
 

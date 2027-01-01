@@ -1,5 +1,5 @@
 import { Chess } from "chess.js";
-import { toUci } from "@insights/board.js";
+import { toUci } from "../board.js";
 import { runNetwork } from "./network.js";
 import { indexOfMove, toPlanes } from "./planes.js";
 

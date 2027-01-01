@@ -399,10 +399,19 @@ function describeNoMoment(text, { accuracy }) {
 
 const describeAccuracies = ({ t }, { you, opponent }) => t("accuracies", { yours: you, theirs: opponent });
 
+const FEW = 5;
+
+export function describeLevel({ t }, { avoiding = null }) {
+  if (avoiding === null) return [];
+  return [t(avoiding > FEW ? "levelMost" : "levelFew", { count: avoiding })];
+}
+
 const QUICK_MOVE_SECONDS = 5;
 const TIME_TO_THINK = 60;
 
-function describeHabit({ t, tCount }, game, moment) {
+const describeHabit = (text, game, moment) => [nameHabit(text, game, moment), ...describeLevel(text, moment)].join(" ");
+
+function nameHabit({ t, tCount }, game, moment) {
   const advice = adviceOf(game, moment);
   if (advice) return t(`next_${advice}`);
   const { spent, clock } = game.moves[moment.ply];

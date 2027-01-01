@@ -1,0 +1,50 @@
+import { screen, within } from "@testing-library/react";
+import { useLibrary } from "@/hooks/useLibrary.js";
+import { RESULTS, practisedKeyOf } from "@/library/practice.js";
+import { GameView } from "@/pages/game/GameView.jsx";
+import { readPractised } from "@/storage/saved.js";
+import { analyseRecorded } from "../../../insights/tests/support/recorded-analysis.js";
+import { renderInEnglish } from "./support/render-in-english.jsx";
+
+vi.mock("@/engine/browser-engine.js", () => ({
+  createBrowserEngine: vi.fn(() => ({ evaluate: vi.fn(), stop: vi.fn() })),
+}));
+vi.mock("@/hooks/useLibrary.js", () => ({ useLibrary: vi.fn() }));
+vi.mock("@/storage/saved.js", async (original) => ({ ...(await original()), readPractised: vi.fn() }));
+
+const NOW = Date.UTC(2026, 11, 20, 12);
+const DAY = 86_400_000;
+
+async function openAfterReplaying({ phase = "complete", ...changes } = {}) {
+  const { game: recorded, analysis } = await analyseRecorded("chesscom-031");
+  const game = { ...recorded, playedAt: NOW };
+  const earlier = { ...recorded, id: "earlier", playedAt: NOW - 16 * DAY };
+  const turn = analysis.moments.find(({ isTurn }) => isTurn);
+  const told = { ...analysis, ...changes, phase };
+  useLibrary.mockReturnValue({
+    games: [game, earlier],
+    players: [],
+    storyOf: ({ id }) => (id === "earlier" ? analysis : told),
+    beingRead: new Set(),
+  });
+  readPractised.mockReturnValue({
+    [practisedKeyOf(earlier, turn.ply)]: { result: RESULTS.later, at: NOW - 9 * DAY },
+  });
+  renderInEnglish(<GameView game={game} analysis={told} line={null} />);
+}
+const section = () => document.querySelector(".since-replayed");
+
+test("says that the player replayed the same mistake before, and leads to that game", async () => {
+  await openAfterReplaying();
+
+  expect(section()).toHaveTextContent(/^Not the first time.* on 4 December, and replayed it since\.See 4 Dec$/);
+  const link = within(section()).getByRole("link", { name: "See 4 Dec" });
+  expect(link).toHaveAttribute("href", "/chesscom/earlier?side=white");
+});
+
+test("waits until every move has been looked at", async () => {
+  await openAfterReplaying({ phase: "explaining" });
+
+  expect(section()).toBeNull();
+  expect(screen.getByRole("heading", { name: "Next time" })).toBeVisible();
+});

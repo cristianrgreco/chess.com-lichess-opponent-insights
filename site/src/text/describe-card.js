@@ -22,6 +22,7 @@ import {
   describeMoment,
   describeReason,
   describeChance,
+  describeLevel,
   describeSwing,
   formatMoves,
   moveName,
@@ -73,7 +74,7 @@ export function describeCard(text, game, analysis, options) {
     verdict: isYours ? "good" : null,
     swing: isMate || isYours || isFair(moment) ? "" : describeSwing(text, moment, analysis.level),
     isGood: toneOf(moment) === "good",
-    sentences: describeMoment(text, game, analysis, moment, { isRevealed }),
+    sentences: [...describeMoment(text, game, analysis, moment, { isRevealed }), ...describeLevel(text, moment)],
     buttons: buttons.filter(({ action }) => action !== "showReply"),
     link: wayBack ?? toTheStory,
   };

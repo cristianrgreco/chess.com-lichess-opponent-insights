@@ -1,6 +1,6 @@
+import { guessMoves } from "@insights/people/guess-moves.js";
+import { readNetwork } from "@insights/people/weights.js";
 import { DownloadError } from "@/engine/download.js";
-import { guessMoves } from "./guess-moves.js";
-import { readNetwork } from "./weights.js";
 
 const networks = new Map();
 
@@ -8,7 +8,7 @@ async function download(address) {
   try {
     const response = await fetch(address, { priority: "low" });
     if (!response.ok) throw new Error(`${address} answered ${response.status}`);
-    return await new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+    return await response.arrayBuffer();
   } catch (err) {
     throw new DownloadError(err.message);
   }

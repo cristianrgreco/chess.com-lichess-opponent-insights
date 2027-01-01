@@ -1,11 +1,11 @@
 import { levelToAsk } from "@insights/at-your-level.js";
+import PeopleWorker from "./people-worker.js?worker";
 import { DownloadError } from "@/engine/download.js";
 import { reportError } from "@/usage/usage.js";
 
-const LONGEST_WAIT_MS = 60_000;
+const LONGEST_WAIT_MS = 30_000;
 
-const addressOf = (level) => `/people/maia-${level}.pb.gz`;
-const createPeopleWorker = () => new Worker(new URL("./people-worker.js", import.meta.url), { type: "module" });
+const addressOf = (level) => `/people/maia-${level}.pb`;
 
 let worker = null;
 let asked = 0;
@@ -26,7 +26,7 @@ function giveUp(message) {
 }
 
 function openWorker() {
-  worker = createPeopleWorker();
+  worker = new PeopleWorker();
   worker.addEventListener("message", ({ data: { id, guesses, problem, isDownload } }) =>
     settle(id, ({ resolve, reject }) => {
       if (guesses) resolve(guesses);
@@ -52,10 +52,14 @@ function ask(address, positions) {
 export function askPeople(game) {
   const level = levelToAsk(game);
   if (level === null) return null;
+  let hasFailed = false;
   return async (positions) => {
+    if (hasFailed) return null;
     try {
       return await ask(addressOf(level), positions);
     } catch (err) {
+      if (hasFailed) return null;
+      hasFailed = true;
       console.error("Couldn't compare with players at this level", err);
       reportError(err);
       return null;

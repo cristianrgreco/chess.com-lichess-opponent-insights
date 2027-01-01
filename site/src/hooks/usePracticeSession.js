@@ -48,6 +48,12 @@ export function usePracticeSession(replayed, puzzles) {
     setSession(next);
   }
 
+  function remember(result) {
+    const all = { ...readPractised(), [session.current]: { result, day: dayOf(), at: Date.now() } };
+    savePractised(all);
+    setPractised(all);
+  }
+
   const { done } = session;
   const waiting = orderPuzzles(puzzles, practised).filter(({ key }) => !done.some((other) => other.key === key));
   const current = puzzles.find(({ key }) => key === session.current) ?? null;
@@ -59,15 +65,11 @@ export function usePracticeSession(replayed, puzzles) {
     waiting: waiting.filter(({ key }) => key !== session.current).length,
     record(result) {
       if (done.some(({ key }) => key === session.current)) return;
-      const all = { ...readPractised(), [session.current]: { result, day: dayOf() } };
-      savePractised(all);
-      setPractised(all);
+      remember(result);
       change({ ...session, done: [...done, { key: session.current, result }] });
     },
     skip() {
-      const all = { ...readPractised(), [session.current]: { result: RESULTS.shown, day: dayOf() } };
-      savePractised(all);
-      setPractised(all);
+      remember(RESULTS.shown);
       change({ ...session, done: [...done, { key: session.current, result: RESULTS.shown }], current: null });
     },
     next: () => change({ ...session, current: null }),

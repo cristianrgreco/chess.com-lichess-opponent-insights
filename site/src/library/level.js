@@ -1,76 +1,60 @@
-const WINNING = 80;
-const LOSING = 20;
+import { speedOf } from "@insights/clocks.js";
+import { hasClocks } from "@insights/game.js";
+
 const BY_PLY = 40;
 const RARE = 0.05;
-const MOST_SHOWN = 2;
+const FEWEST = 10;
+const USUALLY_LOST_ON_TIME = {
+  chesscom: { bullet: 0.2, blitz: 0.1, rapid: 0.035 },
+  lichess: { bullet: 0.29, blitz: 0.13, rapid: 0.035, classical: 0.03 },
+};
 
-const reached = ({ chances }, test) => chances.slice(0, -1).some(test);
-const wasWinning = (game, story) => reached(story, (chance) => chance >= WINNING);
 const clockAt = (moves, mine) => moves.slice(0, BY_PLY).findLast((move) => move.mine === mine)?.clock;
+const usuallyLostOnTime = ({ site, timeControl }) => USUALLY_LOST_ON_TIME[site][speedOf(site, timeControl)];
+const hasFairClocks = (game) => hasClocks(game) && game.initial === game.timeControl.initial;
 
 const FACTS = {
   behind: {
-    usual: 0.5,
-    isAbout: ({ moves }) => moves.length >= BY_PLY && Number.isFinite(clockAt(moves, true)),
+    usual: () => 0.5,
+    isAbout: ({ moves }) => moves.length >= BY_PLY,
     isOne: ({ moves }) => clockAt(moves, true) < clockAt(moves, false),
   },
   onTime: {
-    usual: 0.13,
-    isAbout: () => true,
+    usual: usuallyLostOnTime,
+    isAbout: (game) => usuallyLostOnTime(game) !== undefined,
     isOne: ({ result, ending }) => result === "lost" && ending === "time",
-  },
-  letGo: {
-    usual: 0.36,
-    isAbout: wasWinning,
-    isOne: ({ result }) => result !== "won",
-  },
-  kept: {
-    isGood: true,
-    usual: 0.64,
-    isAbout: wasWinning,
-    isOne: ({ result }) => result === "won",
-  },
-  saved: {
-    isGood: true,
-    usual: 0.26,
-    isAbout: (game, story) => reached(story, (chance) => chance <= LOSING),
-    isOne: ({ result }) => result !== "lost",
   },
 };
 
+const isAbout = (name, game) => hasFairClocks(game) && FACTS[name].isAbout(game);
+
 export const isFact = (name) => Object.hasOwn(FACTS, name);
+export const isOneOf = (name, game) => isAbout(name, game) && FACTS[name].isOne(game);
 
-export function isOneOf(name, game, story) {
-  const { isAbout, isOne } = FACTS[name];
-  return Boolean(story) && isAbout(game, story) && isOne(game, story);
+function chanceOfAtLeast(count, shares) {
+  const chances = shares.reduce(
+    (known, share) => [...known, 0].map((chance, i) => chance * (1 - share) + (known[i - 1] ?? 0) * share),
+    [1],
+  );
+  return chances.slice(count).reduce((sum, chance) => sum + chance, 0);
 }
 
-function chanceOfAtLeast(count, total, share) {
-  let exactly = (1 - share) ** total;
-  let fewer = 0;
-  for (let i = 0; i < count; i++) {
-    fewer += exactly;
-    exactly *= ((total - i) / (i + 1)) * (share / (1 - share));
-  }
-  return 1 - fewer;
-}
+const isTelling = ({ count, total, usual, luck }) => total >= FEWEST && count > usual && luck < RARE;
 
-export function compareWithLevel(games, storyOf) {
-  return Object.entries(FACTS)
-    .map(([name, { usual, isAbout, isOne, isGood = false }]) => {
-      const about = games.filter((game) => storyOf(game) && isAbout(game, storyOf(game)));
-      const count = about.filter((game) => isOne(game, storyOf(game))).length;
-      const total = about.length;
+export function compareWithLevel(games, chosen = null) {
+  return Object.keys(FACTS)
+    .map((name) => {
+      const about = games.filter((game) => isAbout(name, game));
+      const shares = about.map(FACTS[name].usual);
+      const count = about.filter((game) => isOneOf(name, game)).length;
       return {
         name,
-        isGood,
         count,
-        total,
-        usual: Math.round(total * usual),
-        luck: chanceOfAtLeast(count, total, usual),
+        total: about.length,
+        usual: Math.round(shares.reduce((sum, share) => sum + share, 0)),
+        luck: chanceOfAtLeast(count, shares),
       };
     })
-    .filter(({ count, luck }) => count > 0 && luck < RARE)
-    .toSorted((a, b) => a.luck - b.luck)
-    .slice(0, MOST_SHOWN);
+    .filter((fact) => fact.name === chosen || isTelling(fact))
+    .toSorted((a, b) => a.luck - b.luck);
 }

@@ -5,7 +5,7 @@ import { tellStory } from "../src/story.js";
 import { engineChecksum } from "../scripts/engine.js";
 import { readAnswers } from "./support/games.js";
 import { analyseRecorded, recordedGames } from "./support/recorded-analysis.js";
-import { checkHeadline, checkReason } from "./support/truth.js";
+import { checkBest, checkHeadline, checkReason } from "./support/truth.js";
 
 const analyseAll = () => Promise.all(recordedGames().map(({ id }) => analyseRecorded(id)));
 
@@ -21,6 +21,7 @@ describe.each(recordedGames().map(({ id }) => id))("%s", (id) => {
 
   test("only says what's true on the board", () => {
     expect(checkHeadline(game, analysis)).toEqual([]);
+    expect(checkBest(game, analysis)).toEqual([]);
     expect(analysis.moments.flatMap((moment) => checkReason(game, moment))).toEqual([]);
   });
 
@@ -63,7 +64,9 @@ test("gives most turning moves a concrete reason", async () => {
   expect(explained.length / turns.length).toBeGreaterThanOrEqual(0.65);
 });
 
-function summarise(game, { story, level, accuracy, moments }) {
+const nameMove = (game, ply) => notation(ply, game.moves[ply].san);
+
+function summarise(game, { story, level, accuracy, moments, spotted }) {
   const { kind, ...headline } = story.headline ?? { kind: "none" };
   return [
     `${game.result} by ${game.ending}: ${story.kind}, ${level}`,
@@ -71,8 +74,10 @@ function summarise(game, { story, level, accuracy, moments }) {
     `card: ${findHook(game)?.kind ?? "none"}`,
     `accuracy: ${accuracy.you} and ${accuracy.opponent}`,
     ...moments.map(
-      ({ ply, mine, isTurn, isOnCard, before, after, reason }) =>
-        `${isTurn ? "*" : " "}${isOnCard ? "+" : " "}${mine ? "you" : "they"} ${notation(ply, game.moves[ply].san)} ${Math.round(before)}>${Math.round(after)} ${reason.kind}`,
+      ({ ply, mine, isTurn, isOnCard, before, after, reason, avoiding }) =>
+        `${isTurn ? "*" : " "}${isOnCard ? "+" : " "}${mine ? "you" : "they"} ${notation(ply, game.moves[ply].san)} ${Math.round(before)}>${Math.round(after)} ${reason.kind}${avoiding ? `, ${avoiding} in 10 avoid it` : ""}`,
     ),
+    ...(story.best ? [`best move: ${nameMove(game, story.best.ply + 1)}, others ${Math.round(story.best.other)}`] : []),
+    ...spotted.map(({ ply, threat }) => `spotted: ${nameMove(game, ply)}${threat ? ` against ${threat}` : ""}`),
   ].join("\n");
 }

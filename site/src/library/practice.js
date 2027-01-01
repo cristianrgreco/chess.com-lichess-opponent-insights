@@ -9,8 +9,8 @@ export const RESULTS = { first: "first", later: "later", shown: "shown" };
 const DAY = 86_400_000;
 const DAYS_UNTIL_AGAIN = { [RESULTS.first]: 14, [RESULTS.later]: 1, [RESULTS.shown]: 1 };
 
-const keyOf = ({ site, id, side }, ply) => [site, id, side, ply].join("/");
-export const isPuzzleOf = (key, game) => key.startsWith(keyOf(game, ""));
+export const practisedKeyOf = ({ site, id, side }, ply) => [site, id, side, ply].join("/");
+export const isPuzzleOf = (key, game) => key.startsWith(practisedKeyOf(game, ""));
 export const dayOf = (date = new Date()) => Math.floor((date.getTime() - date.getTimezoneOffset() * 60_000) / DAY);
 
 const madeFrom = new WeakMap();
@@ -28,7 +28,7 @@ function puzzleOf(game, storyOf, pattern) {
 function makePuzzle(game, analysis) {
   const moment = turnOf(analysis);
   const quiz = moment?.mine ? quizOf(game, analysis, moment) : null;
-  return quiz?.answer ? { key: keyOf(game, moment.ply), game, analysis, moment, quiz } : null;
+  return quiz?.answer ? { key: practisedKeyOf(game, moment.ply), game, analysis, moment, quiz } : null;
 }
 
 export const findPuzzles = (games, storyOf, pattern = null) =>

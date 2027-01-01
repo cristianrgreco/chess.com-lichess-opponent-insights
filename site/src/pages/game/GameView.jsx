@@ -10,6 +10,7 @@ import { GameFrame } from "@/components/GameFrame.jsx";
 import { PassingButton } from "@/components/PassingButton.jsx";
 import { NextGame, NextGameLink, useNextGame } from "@/components/NextGame.jsx";
 import { PlayedBoard } from "@/components/PlayedBoard.jsx";
+import { SinceReplayed } from "@/components/SinceReplayed.jsx";
 import { StepButtons } from "@/components/StepButtons.jsx";
 import { Feedback } from "@/components/Feedback.jsx";
 import { isFromKeyboard } from "@/double-press.js";
@@ -18,7 +19,6 @@ import { createRememberingEngine } from "@/engine/remembering-engine.js";
 import { answerObjection, askForLine, bestLineOf, continueFrom, replyLineOf } from "@/game/lines.js";
 import { compareMaterial } from "@/game/material.js";
 import { isAdviceKnown, isPlain, slipBehindSuccess, turnOf } from "@/game/moments.js";
-import { openOnBestMove } from "@/game/best-moves.js";
 import { playedAt, verdictOf } from "@/game/played-move.js";
 import { canContinueFrom } from "@/game/puzzle.js";
 import { insightKeyOf, quizOf } from "@/game/quiz.js";
@@ -45,31 +45,13 @@ import { usePlayedMoves } from "@/hooks/usePlayedMoves.js";
 import { useNextInsight } from "@/hooks/useNextInsight.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
+import { useSinceReplayed } from "@/hooks/useSinceReplayed.js";
 import { useShowBoard } from "@/hooks/useShowBoard.js";
 import { readLearned, saveFinished, saveLearned } from "@/storage/saved.js";
 import { useText } from "@/hooks/useText.js";
 import { countUse } from "@/usage/usage.js";
 import { describeAdvice, describeHeadline, moveName, nameMove } from "@/text/describe.js";
-import { localeOf } from "@/text/index.js";
 import { describeCard, describeOnward, describePrompt } from "@/text/describe-card.js";
-
-const SAMPLE_DAY = new Date(2026, 11, 4);
-const readSample = () => JSON.parse(localStorage.getItem("sample") ?? "{}");
-
-function LikeThis({ kind }) {
-  const { t, code } = useText();
-  const dayOf = (month) => SAMPLE_DAY.toLocaleDateString(localeOf(code), { day: "numeric", month });
-  return (
-    <section className="like-this">
-      <h3>{t(kind)}</h3>
-      <p>{t(`${kind}Why`, { date: dayOf("long") })}</p>
-      <button type="button" className="button button--small">
-        <span>{kind === "again" ? t("againReplay") : t("likeThisGame", { date: dayOf("short") })}</span>
-        <Arrow />
-      </button>
-    </section>
-  );
-}
 
 function nameBoard({ t }, game, view, position) {
   const last = pathOf(view)[view.step - 1];
@@ -77,9 +59,8 @@ function nameBoard({ t }, game, view, position) {
   return position === 0 ? t("start") : t("afterMove", { move: moveName(game, position - 1) });
 }
 
-export function GameView({ game, analysis: given, line, isFromCard, focus = null, onTryAgain }) {
+export function GameView({ game, analysis, line, isFromCard, focus = null, onTryAgain }) {
   const text = useText();
-  const analysis = useMemo(() => openOnBestMove(game, given), [game, given]);
   const hint = useId();
   const [engine] = useState(() => createRememberingEngine(createBrowserEngine()));
   const [chosenView, setView] = useState(null);
@@ -244,11 +225,6 @@ export function GameView({ game, analysis: given, line, isFromCard, focus = null
     failure,
     onward: analysis.phase === "complete" ? describeOnward(text, insight, next) : null,
   });
-  const [sample] = useState(readSample);
-  const isOnStory = view.mode === "game" && view.selected === null && !failure;
-  const [firstSentence, ...otherSentences] = card.sentences;
-  const sentences =
-    sample.level && isOnStory ? [firstSentence, text.t(...sample.level), ...otherSentences] : card.sentences;
   const walk =
     view.mode === "line"
       ? {
@@ -263,6 +239,7 @@ export function GameView({ game, analysis: given, line, isFromCard, focus = null
             onMove: (step) => setView(walkTo(view, step)),
           }
         : { position: shownPosition, last: game.positions.length - 1, onMove: scrub };
+  const since = useSinceReplayed(game, analysis);
   const hasAdvice = isAdviceKnown(game, analysis);
   const isAdviceComing = !hasAdvice && analysis.phase === "explaining";
   const slip = hasAdvice ? slipBehindSuccess(game, analysis) : null;
@@ -311,13 +288,11 @@ export function GameView({ game, analysis: given, line, isFromCard, focus = null
             <div className="game__card" ref={cardArea}>
               <Card
                 {...card}
-                sentences={sentences}
                 isWaiting={card.isWaiting || isAsking}
                 isAboutChances={["game", "whatIf"].includes(view.mode) && !isPlain(analysis)}
                 actions={actions}
                 onPress={forget}
               >
-                {sample.like && isOnStory && <LikeThis kind={sample.like} />}
                 {isExplaining && view.selected === null && (hasAdvice || isAdviceComing) && (
                   <section className="advice">
                     <h3>{text.t("nextTime")}</h3>
@@ -330,6 +305,7 @@ export function GameView({ game, analysis: given, line, isFromCard, focus = null
                     )}
                   </section>
                 )}
+                {isExplaining && view.selected === null && since && <SinceReplayed game={game} since={since} />}
                 {asked.map((part) => (
                   <div key={part} className="card__foot" hidden={!isExplaining || part !== explained}>
                     <Feedback

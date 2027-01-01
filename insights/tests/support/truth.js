@@ -74,6 +74,21 @@ export function checkHeadline(game, { story, chances }) {
   ];
 }
 
+export function checkBest(game, { story, chances, moments }) {
+  const { best, turn } = story;
+  if (!best) return [];
+  const { reason } = moments.find((moment) => moment.isTurn);
+  const claims = {
+    "the game was won": game.result === "won",
+    "it answered the opponent's mistake": !isMine(game, best.ply) && turn === best.ply,
+    "the opponent's move was a mistake": chances[best.ply + 1] - chances[best.ply] >= 10,
+    "every other move was worse": chances[best.ply + 1] - best.other >= 10,
+    "it kept what it won": chances[best.ply + 1] - chances[best.ply + 2] < 5,
+    "it's the move that the reason is about": reason.replyUci === game.moves[best.ply + 1].uci,
+  };
+  return Object.keys(claims).filter((claim) => !claims[claim]);
+}
+
 const UNPROVEN = [
   "better",
   "betterDefence",

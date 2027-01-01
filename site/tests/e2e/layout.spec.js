@@ -13,6 +13,7 @@ import {
   test,
 } from "./fixtures.js";
 import {
+  BEHIND_ON_THE_CLOCK,
   everythingRead,
   json,
   LISTED,
@@ -458,6 +459,8 @@ for (const [player, visit] of [
   ["three kinds of mistakes", { ids: READ, width: 390 }],
   ["three kinds of mistakes", { ids: READ, width: 1024 }],
   ["a mistake to look at again", { ids: FOUR_KINDS, width: 390, hasReplayed: true }],
+  ["someone behind on the clock", { ids: BEHIND_ON_THE_CLOCK, width: 390 }],
+  ["someone behind on the clock", { ids: BEHIND_ON_THE_CLOCK, width: 1280 }],
 ]) {
   test(`keeps every game in its place while they're read, with ${player} at ${visit.width}px`, async ({ page }) => {
     await keepsEveryGameInPlace(page, visit);
@@ -507,7 +510,11 @@ for (const { language, locale } of [
       await page.goto("/games");
       await everythingRead(page);
       const { t } = createText(language);
-      const texts = Object.entries(MISTAKE_TIPS).map(([kind, tip]) => [t(`pattern_${kind}`), t(tip)]);
+      const mistakes = Object.entries(MISTAKE_TIPS).map(([kind, tip]) => [t(`pattern_${kind}`), t(tip), 2]);
+      const facts = ["behind", "onTime"].flatMap((name) => [
+        [t(`fact_${name}`), t(`factWhat_${name}`), 1],
+        [t(`fact_${name}`), `| ${t("factUsual", { usual: 100, total: 200 })}`, 1],
+      ]);
 
       const tooLong = await page
         .locator(".pattern")
@@ -524,9 +531,9 @@ for (const { language, locale } of [
               );
             };
             const [title, tip] = ["b", ".pattern__advice"].map((part) => card.querySelector(part));
-            return all.filter(([name, advice]) => linesIn(title, name) > 1 || linesIn(tip, advice) > 2);
+            return all.filter(([name, advice, most]) => linesIn(title, name) > 1 || linesIn(tip, advice) > most);
           },
-          { all: texts, widestFont: language === "ru" && WIDEST_FONT },
+          { all: [...mistakes, ...facts], widestFont: language === "ru" && WIDEST_FONT },
         );
 
       expect(tooLong).toEqual([]);

@@ -67,7 +67,7 @@
 }
 
 .advice,
-.like-this {
+.since-replayed {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -95,7 +95,7 @@
   content: "";
 }
 
-.card :is(.advice, .like-this) {
+.card :is(.advice, .since-replayed) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
@@ -109,11 +109,11 @@
   margin: 0 calc(-1 * var(--card-padding)) calc(-1 * var(--card-padding));
 }
 
-.card :is(.advice, .like-this) p {
+.card :is(.advice, .since-replayed) p {
   grid-column: 1 / -1;
 }
 
-.card :is(.advice, .like-this) .button {
+.card :is(.advice, .since-replayed) .button {
   grid-area: 1 / 2;
   margin: -4px 0 2px;
 }

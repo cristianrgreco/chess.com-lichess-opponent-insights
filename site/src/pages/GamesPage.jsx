@@ -102,7 +102,7 @@ function GameList({ library }) {
   const due = countDue(puzzles, readPractised());
   const isBroken = engineProblem === "engine";
   const isLooking = !isBroken && mayFindMore(replayed, storyOf);
-  const compared = applyFilters(games, { site, speed }, storyOf).filter(isReadable);
+  const facts = useMemo(() => compareWithLevel(replayed, chosen.fact), [replayed, chosen.fact]);
   const canPractise = puzzles.length > 0;
   const areCardsComing = isWaiting && !engineProblem;
   const gamesChosen = `${site} ${speed}`;
@@ -113,7 +113,7 @@ function GameList({ library }) {
   if (!hasPlace && !isBroken && mayFindMore(games, storyOf)) setHasPlace(true);
   const practised = mistakes.length > 0 ? pattern : null;
   const blankLink = hasPlace && <BlankPracticeLink pattern={practised} isHidden={!isLooking} />;
-  const hasMistakes = isWaiting || mistakes.length > 0 || canPractise || isLooking;
+  const hasMistakes = isWaiting || mistakes.length > 0 || facts.length > 0 || canPractise || isLooking;
   const names = {
     site: siteName,
     result: (result) => t(`filter_${result}`),
@@ -145,8 +145,8 @@ function GameList({ library }) {
           patterns={mistakes}
           lost={from}
           chosen={chosen.pattern ?? chosen.fact}
-          facts={isAllRead ? compareWithLevel(compared, storyOf) : []}
-          read={compared.filter(storyOf).length}
+          facts={facts}
+          played={replayed.length}
           due={due}
           onChoose={choosePattern}
           practiceLink={isOffered ? <PracticeLink pattern={practised} site={site} speed={speed} isMain /> : blankLink}

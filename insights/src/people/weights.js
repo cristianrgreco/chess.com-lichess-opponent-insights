@@ -1,7 +1,9 @@
 const WEIGHTS = 10;
 const LAYER = { least: 1, most: 2, values: 3 };
-const BLOCK = { weights: 1, means: 3, variances: 4, scales: 5, offsets: 6 };
+const BLOCK = { weights: 1, plainOffsets: 2, means: 3, variances: 4, scales: 5, offsets: 6 };
 const PARTS = { input: 1, residual: 2, policy: 3, beforePolicy: 11 };
+const RESIDUAL = { first: 1, second: 2, squeeze: 3 };
+const SQUEEZE = [1, 2, 3, 4];
 const SMALLEST_VARIANCE = 1e-5;
 const HIGHEST = 65_535;
 
@@ -56,8 +58,9 @@ function readBlock(bytes) {
   const read = (field) => block.one(field) && readLayer(block.one(field));
   const weights = read(BLOCK.weights);
   const means = read(BLOCK.means);
-  if (!means) return { weights, offsets: readLayer(block.one(2)) };
-  const scales = read(BLOCK.scales).map((scale, i) => scale / Math.sqrt(read(BLOCK.variances)[i] + SMALLEST_VARIANCE));
+  if (!means) return { weights, offsets: read(BLOCK.plainOffsets) };
+  const variances = read(BLOCK.variances);
+  const scales = read(BLOCK.scales).map((scale, i) => scale / Math.sqrt(variances[i] + SMALLEST_VARIANCE));
   const perOutput = weights.length / means.length;
   return {
     weights: weights.map((weight, i) => weight * scales[Math.floor(i / perOutput)]),
@@ -67,11 +70,11 @@ function readBlock(bytes) {
 
 function readResidual(bytes) {
   const residual = readFields(bytes);
-  const squeeze = readFields(residual.one(3));
+  const squeeze = readFields(residual.one(RESIDUAL.squeeze));
   return {
-    first: readBlock(residual.one(1)),
-    second: readBlock(residual.one(2)),
-    squeeze: [1, 2, 3, 4].map((field) => readLayer(squeeze.one(field))),
+    first: readBlock(residual.one(RESIDUAL.first)),
+    second: readBlock(residual.one(RESIDUAL.second)),
+    squeeze: SQUEEZE.map((field) => readLayer(squeeze.one(field))),
   };
 }
 

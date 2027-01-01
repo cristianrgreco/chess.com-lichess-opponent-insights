@@ -1,12 +1,13 @@
 import { Chess } from "chess.js";
 import { countWhoAvoid, findShareSlipping } from "./at-your-level.js";
-import { findBestMove, findChancesTaken } from "./best-move.js";
+import { findBestMove } from "./best-move.js";
 import { passTurn, toMove, toUci } from "./board.js";
 import { accuracyOf, winningChance } from "./chances.js";
 import { agreeOn, explainMissedWin, explainMove, isConcrete } from "./explain.js";
 import { isMine, SHORTEST_GAME } from "./game.js";
 import { findHook, isAboutOneMove, isMissedPiece } from "./hook.js";
 import { countPositions, followProgress } from "./progress.js";
+import { findSpotted } from "./spotted.js";
 import { findMoments, findRivals, findSwings, levelOf, tellStory } from "./story.js";
 
 export const NODES = { read: 10_000, recheck: 100_000, reason: 400_000, settle: 1_000_000, threat: 100_000 };
@@ -76,6 +77,7 @@ export async function analyseGame(
     return explanations.get(ply);
   };
 
+  let spotted = [];
   let story = tellStory(game, chancesOf(game, evaluations));
   for (let i = 0; i < MOST_RETELLINGS && story.kind !== "tooShort"; i++) {
     const contenders = [story.turn, ...findRivals(game, chancesOf(game, evaluations), story)];
@@ -86,17 +88,22 @@ export async function analyseGame(
     story = tellStory(game, chancesOf(game, evaluations));
   }
   const best = await findBestMove(game, {
-    plies: findChancesTaken(game, chancesOf(game, evaluations), story),
-    findOther: (ply) => findBestAlternative(engine, game.positions[ply], game.moves[ply].uci),
-    async explain(ply) {
+    story,
+    chancesNow: () => chancesOf(game, evaluations),
+    findOther: (ply) => findBestOther(engine, game, ply, progress),
+    explain(ply) {
       if (!explanations.has(ply)) progress.startExplaining([ply], mostToExplain(1));
       return explain(ply);
     },
-    chancesNow: () => chancesOf(game, evaluations),
   });
   if (best) story = { ...story, turn: best.ply, best };
   if (story.turn !== null) await explain(story.turn);
   const level = levelOf(game.players?.you.rating ?? null);
+  const shareSlipping = async (ply, drop) => {
+    const guesses = await guessMoves(game.positions.slice(0, ply + 1));
+    const chanceAfter = async (fen) => 100 - winningChance(await evaluatePosition(engine, fen, NODES.read));
+    return guesses && findShareSlipping(guesses, drop, chanceAfter);
+  };
   const hook = await checkHook(game, engine, findHook(game));
   const shown = focus ?? (startsWithHook && isAboutOneMove(hook) ? hook.ply : null);
   const describe = (isComplete) => {
@@ -109,6 +116,7 @@ export async function analyseGame(
       chances,
       accuracy: accuracyOfBoth(game, evaluations),
       moments: describeMoments(game, chances, { turn: story.turn, shown }, { explanations, avoiding }),
+      spotted,
     };
   };
   if (shown !== null && !explanations.has(shown)) {
@@ -124,12 +132,21 @@ export async function analyseGame(
       Array.from(new Set([...explanations.keys(), ...moments]), async (ply) => {
         const { kind } = await explain(ply);
         if (guessMoves && isMine(game, ply) && kind !== "notAMistake") {
-          avoiding.set(ply, await countAvoiding(game, engine, guessMoves, ply, chancesOf(game, evaluations)));
+          const slipping = await shareSlipping(ply, findDrop(chancesOf(game, evaluations), ply));
+          if (slipping !== null) avoiding.set(ply, countWhoAvoid(game, slipping));
         }
         onUpdate(describe(false));
       }),
     );
     await recheckTheRest(game, engine, chancesOf(game, evaluations), learn, nodesSpent);
+    if (guessMoves) {
+      spotted = await findSpotted(game, {
+        chances: chancesOf(game, evaluations),
+        findThreat: (fen, nodes) => findThreat(engine, fen, nodes),
+        nodesToThreaten: [NODES.read, NODES.threat],
+        findShareSlipping: shareSlipping,
+      });
+    }
   }
   const analysis = describe(true);
   onUpdate(analysis);
@@ -196,23 +213,20 @@ async function recheckTheRest({ positions }, engine, chances, learn, nodesSpent)
   );
 }
 
-async function findBestAlternative(engine, fen, uci) {
-  const others = new Chess(fen).moves({ verbose: true }).filter((move) => toUci(move) !== uci);
-  const chanceAfter = async ({ after }, nodes) => 100 - winningChance(await evaluatePosition(engine, after, nodes));
+const findDrop = (chances, ply) => ({ before: chances[ply], after: chances[ply + 1] });
+
+async function findBestOther(engine, { positions, moves }, ply, progress) {
+  const others = new Chess(positions[ply]).moves({ verbose: true }).filter((move) => toUci(move) !== moves[ply].uci);
+  progress.startChecking([ply], { check: others.length * NODES.read + MOST_ALTERNATIVES * NODES.recheck });
+  const chanceAfter = async ({ after }, nodes) =>
+    100 -
+    winningChance(await progress.watch("check", nodes, (onLooked) => evaluatePosition(engine, after, nodes, onLooked)));
   const chances = await Promise.all(others.map((move) => chanceAfter(move, NODES.read)));
   const closest = others
     .map((move, i) => ({ move, chance: chances[i] }))
     .toSorted((a, b) => b.chance - a.chance)
     .slice(0, MOST_ALTERNATIVES);
   return Math.max(0, ...(await Promise.all(closest.map(({ move }) => chanceAfter(move, NODES.recheck)))));
-}
-
-async function countAvoiding(game, engine, guessMoves, ply, chances) {
-  const guesses = await guessMoves(game.positions.slice(0, ply + 1));
-  if (!guesses) return null;
-  const chanceAfter = async (fen) => 100 - winningChance(await evaluatePosition(engine, fen, NODES.read));
-  const slipping = await findShareSlipping(guesses, { before: chances[ply], after: chances[ply + 1] }, chanceAfter);
-  return countWhoAvoid(game, slipping);
 }
 
 async function settleTheEnd({ positions }, engine, learn, progress) {
@@ -296,8 +310,8 @@ async function findChanceWithout(engine, fen, uci, nodes) {
   return Math.max(0, ...answers.map((answer) => 100 - winningChance(answer)));
 }
 
-async function findThreat(engine, fen) {
-  return new Chess(fen).inCheck() ? null : evaluatePosition(engine, passTurn(fen), NODES.threat);
+async function findThreat(engine, fen, nodes = NODES.threat) {
+  return new Chess(fen).inCheck() ? null : evaluatePosition(engine, passTurn(fen), nodes);
 }
 
 async function checkHook(game, engine, hook) {
