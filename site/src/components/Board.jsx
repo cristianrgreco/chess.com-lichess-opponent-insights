@@ -76,12 +76,9 @@ export function Board({
     tapped.current = null;
     const square = squareUnder(event);
     if (!onPick || event.button !== 0 || !square) return;
-    if (canScroll && event.pointerType === "touch" && square !== picked) {
+    const isScrolling = canScroll && event.pointerType === "touch" && square !== picked;
+    if (isScrolling || !canDrag(square)) {
       tapped.current = square;
-      return;
-    }
-    if (!canDrag(square)) {
-      onPick(square);
       return;
     }
     event.currentTarget.setPointerCapture(event.pointerId);
