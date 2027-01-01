@@ -18,6 +18,8 @@ import { createRememberingEngine } from "@/engine/remembering-engine.js";
 import { answerObjection, askForLine, bestLineOf, continueFrom, replyLineOf } from "@/game/lines.js";
 import { compareMaterial } from "@/game/material.js";
 import { isAdviceKnown, isPlain, slipBehindSuccess, turnOf } from "@/game/moments.js";
+import { withBestMoves } from "@/game/best-moves.js";
+import { verdictOf } from "@/game/played-move.js";
 import { canContinueFrom } from "@/game/puzzle.js";
 import { insightKeyOf, quizOf } from "@/game/quiz.js";
 import {
@@ -39,6 +41,7 @@ import { useWhatIf } from "@/hooks/useWhatIf.js";
 import { backToGame, pathOf, walkTo } from "@/game/what-if.js";
 import { PointerContext } from "@/hooks/usePointer.js";
 import { navigate } from "@/hooks/useLocation.js";
+import { usePlayedMoves } from "@/hooks/usePlayedMoves.js";
 import { useNextInsight } from "@/hooks/useNextInsight.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { usePuzzle } from "@/hooks/usePuzzle.js";
@@ -47,7 +50,26 @@ import { readLearned, saveFinished, saveLearned } from "@/storage/saved.js";
 import { useText } from "@/hooks/useText.js";
 import { countUse } from "@/usage/usage.js";
 import { describeAdvice, describeHeadline, moveName, nameMove } from "@/text/describe.js";
+import { localeOf } from "@/text/index.js";
 import { describeCard, describeOnward, describePrompt } from "@/text/describe-card.js";
+
+const SAMPLE_DAY = new Date(2026, 11, 4);
+const readSample = () => JSON.parse(localStorage.getItem("sample") ?? "{}");
+
+function LikeThis({ kind }) {
+  const { t, code } = useText();
+  const dayOf = (month) => SAMPLE_DAY.toLocaleDateString(localeOf(code), { day: "numeric", month });
+  return (
+    <section className="like-this">
+      <h3>{t(kind)}</h3>
+      <p>{t(`${kind}Why`, { date: dayOf("long") })}</p>
+      <button type="button" className="button button--small">
+        <span>{kind === "again" ? t("againReplay") : t("likeThisGame", { date: dayOf("short") })}</span>
+        <Arrow />
+      </button>
+    </section>
+  );
+}
 
 function nameBoard({ t }, game, view, position) {
   const last = pathOf(view)[view.step - 1];
@@ -55,11 +77,9 @@ function nameBoard({ t }, game, view, position) {
   return position === 0 ? t("start") : t("afterMove", { move: moveName(game, position - 1) });
 }
 
-const isStillThere = (view, moments) =>
-  view !== null && (view.selected === null || moments.some(({ ply }) => ply === view.selected));
-
-export function GameView({ game, analysis, line, isFromCard, focus = null, onTryAgain }) {
+export function GameView({ game, analysis: given, line, isFromCard, focus = null, onTryAgain }) {
   const text = useText();
+  const analysis = useMemo(() => withBestMoves(game, given), [game, given]);
   const hint = useId();
   const [engine] = useState(() => createRememberingEngine(createBrowserEngine()));
   const [chosenView, setView] = useState(null);
@@ -67,7 +87,9 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   const [revealed, setRevealed] = useState(() => new Set());
   const [learned, setLearned] = useState(() => new Set(readLearned(game)));
   const { moments, chances } = analysis;
-  const view = isStillThere(chosenView, moments) ? chosenView : openingView(game, analysis, { isFromCard, focus });
+  const view = chosenView ?? openingView(game, analysis, { isFromCard, focus });
+  const isOrdinary = view.selected !== null && !moments.some(({ ply }) => ply === view.selected);
+  const played = usePlayedMoves({ engine, game, ply: isOrdinary ? view.selected : null });
   const { ask, forget, isAsking, failure } = useAsking(chosenView);
   const { boardArea, card: cardArea, showBoard, showBoardOrCard, showBoardAndAnswer, focusBoard } = useShowBoard();
   const next = useNextGame(game);
@@ -89,9 +111,14 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     },
   });
 
-  const moment = view.selected === null ? turnOf(analysis) : moments.find(({ ply }) => ply === view.selected);
-  const quiz = quizOf(game, analysis, moment);
-  const reply = moment && replyLineOf(game, analysis, moment);
+  const turn = turnOf(analysis);
+  const moment =
+    view.selected === null
+      ? turn
+      : (moments.find(({ ply }) => ply === view.selected) ?? played.get(view.selected) ?? null);
+  const isNothingToFix = isOrdinary && (!moment || verdictOf(moment) === "good");
+  const quiz = isNothingToFix ? null : quizOf(game, analysis, moment);
+  const reply = moment && !isNothingToFix && replyLineOf(game, analysis, moment);
 
   function select(next) {
     if (next) countUse("selectMoment");
@@ -102,7 +129,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   function scrub(position) {
     countUse("stepThrough");
     const here = moments.find(({ ply }) => ply === position - 1);
-    setView({ mode: "game", selected: here ? showMoment(here).selected : view.selected, position });
+    const selected = here ? showMoment(here).selected : position > 0 ? position - 1 : null;
+    setView({ mode: "game", selected, position });
   }
 
   function reveal() {
@@ -148,7 +176,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
 
   const shownPosition = positionShown(view);
   const isRevealed = !quiz || revealed.has(moment?.ply);
-  const board = describeBoard(game, view, moment, isRevealed);
+  const board = describeBoard(game, view, isNothingToFix ? null : moment, isRevealed);
   const actions = {
     startQuiz: () => {
       showBoard();
@@ -192,7 +220,8 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
   };
   const isBoardOnText = view.mode !== "game" || board.momentPly !== null;
   const isTakingBack = Boolean(view.picked) && view.leftAt !== undefined;
-  const isElsewhere = view.mode === "game" && !isTakingBack && moment !== null && board.momentPly === null;
+  const isElsewhere =
+    view.mode === "game" && !isOrdinary && !isTakingBack && moment !== null && board.momentPly === null;
   const isExplaining = view.mode === "game" && !failure;
   const card = describeCard(text, game, analysis, {
     view,
@@ -203,9 +232,14 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     objection,
     canContinue: view.mode === "try" && canContinueFrom(view),
     isElsewhere,
+    isOrdinary,
+    turn,
     failure,
     onward: analysis.phase === "complete" ? describeOnward(text, insight, next) : null,
   });
+  const [sample] = useState(readSample);
+  const isOnStory = view.mode === "game" && view.selected === null && !failure;
+  if (sample.level && isOnStory) card.sentences.splice(1, 0, text.t(...sample.level));
   const walk =
     view.mode === "line"
       ? {
@@ -228,7 +262,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
 
   const explained = view.selected ?? "story";
   const [asked, setAsked] = useState([]);
-  const isTimeToAsk = view.selected !== null || !isAdviceComing;
+  const isTimeToAsk = !isOrdinary && (view.selected !== null || !isAdviceComing);
   if (isTimeToAsk && !asked.includes(explained)) setAsked([...asked, explained]);
 
   function leaveTry(event) {
@@ -273,6 +307,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
                 actions={actions}
                 onPress={forget}
               >
+                {sample.like && isOnStory && <LikeThis kind={sample.like} />}
                 {isExplaining && view.selected === null && (hasAdvice || isAdviceComing) && (
                   <section className="advice">
                     <h3>{text.t("nextTime")}</h3>

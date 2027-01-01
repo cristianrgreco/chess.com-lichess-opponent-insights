@@ -19,6 +19,7 @@ import { findMarks, keyOf, readPractised } from "@/storage/saved.js";
 import { useHasStockfish } from "@/hooks/useDownload.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { rememberGamesQuery, replaceQuery, useLocation } from "@/hooks/useLocation.js";
+import { compareWithLevel, isFact } from "@/library/level.js";
 import { useMistakes } from "@/hooks/useMistakes.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { countUse } from "@/usage/usage.js";
@@ -120,11 +121,12 @@ function GameList({ library }) {
     ),
   })).filter(
     ({ filter, options }) =>
-      (options.length > 1 || chosen[filter]) && (filter !== "ending" || ["lost", "won"].includes(chosen.result)),
+      (options.length > 1 || chosen[filter] || (chosen.fact && filter === "result")) &&
+      (filter !== "ending" || ["lost", "won"].includes(chosen.result)),
   );
   const choosePattern = (pattern) => {
     countUse("choosePattern");
-    replaceQuery({ pattern, result: pattern && "lost", ending: null });
+    replaceQuery({ pattern, result: pattern && !isFact(pattern) ? "lost" : null, ending: null });
   };
 
   return (
@@ -135,7 +137,9 @@ function GameList({ library }) {
           isEmpty={!hasMistakes}
           patterns={mistakes}
           lost={from}
-          chosen={chosen.pattern}
+          chosen={chosen.pattern ?? chosen.fact}
+          facts={isWaiting || isLooking ? [] : compareWithLevel(games, storyOf)}
+          read={games.filter(storyOf).length}
           due={due}
           onChoose={choosePattern}
           practiceLink={canPractise ? <PracticeLink pattern={practised} isMain /> : blankLink}

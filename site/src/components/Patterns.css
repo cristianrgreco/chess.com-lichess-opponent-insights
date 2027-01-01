@@ -141,6 +141,29 @@
   background: var(--bad);
 }
 
+.pattern--fact .pattern__advice b {
+  display: block;
+}
+
+.pattern--fact .pattern__bar {
+  position: relative;
+  overflow: visible;
+}
+
+.pattern__bar--good span {
+  background: var(--good);
+}
+
+.pattern__bar i {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
 .pattern__advice {
   grid-column: 1 / -1;
   color: var(--text);

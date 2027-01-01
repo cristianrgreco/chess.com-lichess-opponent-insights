@@ -83,6 +83,13 @@
   flex-direction: column;
 }
 
+.moment__move .mark {
+  width: 15px;
+  height: 15px;
+  margin-right: 5px;
+  vertical-align: -3px;
+}
+
 .moment__swing {
   grid-column: 2;
   font-size: 0.8125rem;

@@ -42,27 +42,72 @@ function keepChosen(patterns, chosen) {
   return !picked || most.includes(picked) ? most : [...most.slice(0, MOST_SHOWN - 1), picked];
 }
 
-export function Patterns({ isWaiting, isEmpty, patterns, lost, chosen, due, onChoose, practiceLink }) {
+export function Patterns({
+  isWaiting,
+  isEmpty,
+  patterns,
+  lost,
+  chosen,
+  due,
+  onChoose,
+  practiceLink,
+  facts = [],
+  read = 0,
+}) {
   const { t, tCount } = useText();
   return (
     <section className={`patterns ${isEmpty ? "patterns--empty" : ""}`}>
       <div className={`patterns__heading ${due > 0 ? "patterns__heading--due" : ""}`}>
         <h2>
-          <span>{t("patterns")}</span> {isWaiting && <BlankCount />}
-          {!isWaiting && lost > 0 && <small>{tCount("patternsFrom", lost)}</small>}
+          <span>{t(facts.length > 0 ? "yourPlay" : "patterns")}</span> {isWaiting && <BlankCount />}
+          {facts.length > 0 && <small>{tCount("yourPlayIn", read)}</small>}
+          {!isWaiting && facts.length === 0 && lost > 0 && <small>{tCount("patternsFrom", lost)}</small>}
         </h2>
         {due > 0 && <span className="patterns__due">{tCount("practiceDue", due)}</span>}
         {practiceLink}
       </div>
       {isWaiting && <BlankCards />}
-      {patterns.length > 0 && <Cards patterns={patterns} lost={lost} chosen={chosen} onChoose={onChoose} />}
+      {patterns.length > 0 && (
+        <Cards
+          facts={facts}
+          patterns={facts.length > 0 ? patterns.filter(({ pattern }) => pattern !== "clock") : patterns}
+          lost={lost}
+          chosen={chosen}
+          onChoose={onChoose}
+        />
+      )}
     </section>
   );
 }
 
 export const PatternsOutline = () => <Patterns isWaiting patterns={[]} practiceLink={<BlankPracticeLink />} />;
 
-function Cards({ patterns, lost, chosen, onChoose }) {
+function Fact({ fact: { name, isGood, count, total, usual }, isChosen, onPress }) {
+  const { t } = useText();
+  return (
+    <button type="button" className="pattern pattern--fact" aria-pressed={isChosen} onClick={onPress}>
+      <b>{t(`fact_${name}`)}</b>
+      <span className="pattern__count">{t("factCount", { count, total })}</span>
+      {isChosen && <Cross />}
+      <span className={`pattern__bar ${isGood ? "pattern__bar--good" : ""}`} aria-hidden="true">
+        <span style={{ width: `${(count / total) * 100}%` }} />
+        <i style={{ left: `${(usual / total) * 100}%` }} />
+      </span>
+      <span className="pattern__advice">
+        {t(`factWhat_${name}`)}
+        <b>{t("factUsual", { usual, total })}</b>
+      </span>
+    </button>
+  );
+}
+
+const Cross = () => (
+  <svg className="pattern__cross" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="m6 6 12 12M18 6 6 18" />
+  </svg>
+);
+
+function Cards({ facts, patterns, lost, chosen, onChoose }) {
   const { t, tCount } = useText();
   const seen = useSeen("seePatterns");
   const row = useRef(null);
@@ -83,6 +128,15 @@ function Cards({ patterns, lost, chosen, onChoose }) {
   return (
     <div className="patterns__cards" ref={seen}>
       <ul ref={row} onPointerDown={keepPlace} onWheel={keepPlace} onFocus={showWhole}>
+        {facts.map((fact) => (
+          <li key={fact.name}>
+            <Fact
+              fact={fact}
+              isChosen={chosen === fact.name}
+              onPress={() => onChoose(chosen === fact.name ? null : fact.name)}
+            />
+          </li>
+        ))}
         {shown.map(({ pattern, count }) => (
           <li key={pattern}>
             <button
@@ -93,11 +147,7 @@ function Cards({ patterns, lost, chosen, onChoose }) {
             >
               <b>{t(`pattern_${pattern}`)}</b>
               <span className="pattern__count">{tCount("patternGames", count)}</span>
-              {chosen === pattern && (
-                <svg className="pattern__cross" viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="m6 6 12 12M18 6 6 18" />
-                </svg>
-              )}
+              {chosen === pattern && <Cross />}
               <span className="pattern__bar" aria-hidden="true">
                 <span style={{ width: `${(count / lost) * 100}%` }} />
               </span>

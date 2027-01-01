@@ -24,6 +24,7 @@ export const REASONS = {
   lostAdvantage: {},
   better: {},
   notAMistake: {},
+  onlyMove: {},
 };
 
 export const STORIES = {

@@ -66,7 +66,8 @@
   font-size: var(--font-size-detail);
 }
 
-.advice {
+.advice,
+.like-this {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -94,7 +95,7 @@
   content: "";
 }
 
-.card .advice {
+.card :is(.advice, .like-this) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: baseline;
@@ -108,11 +109,11 @@
   margin: 0 calc(-1 * var(--card-padding)) calc(-1 * var(--card-padding));
 }
 
-.card .advice p {
+.card :is(.advice, .like-this) p {
   grid-column: 1 / -1;
 }
 
-.card .advice .button {
+.card :is(.advice, .like-this) .button {
   grid-area: 1 / 2;
   margin: -4px 0 2px;
 }

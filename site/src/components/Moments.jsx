@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Arrow } from "@/components/Arrow.jsx";
+import { Mark } from "@/components/Board.jsx";
 import { MoveText } from "@/components/MoveText.jsx";
 import { PassingButton } from "@/components/PassingButton.jsx";
+import { isOnlyMove, isYourFind, otherChance } from "@/game/best-moves.js";
 import { howItTurned, isFair, isMissedMate, isPlain, isRepeatedByYourMiss, isSmall, toneOf } from "@/game/moments.js";
 import { useText } from "@/hooks/useText.js";
 import { describeMoment, describeOpening, describeSwing, moveName } from "@/text/describe.js";
@@ -19,7 +21,14 @@ export function Moments({ game, analysis, selected, revealed, onSelect, onTryAga
   const shown = showsAll ? moments : moments.filter((moment) => !isSmall(moment));
   const opening = describeOpening(text, game, analysis);
 
+  const isBest = (moment) => moment.isTurn && isYourFind(game, moment) && otherChance(game, moment.ply + 1) !== null;
+
   function describe(moment) {
+    if (isBest(moment)) return t("yourBest");
+    if (isOnlyMove(moment)) {
+      const { takes } = moment.reason;
+      return t(takes ? "onlyMoveTook" : "onlyMove", { piece: takes });
+    }
     if (!moment.isTurn)
       return describeMoment(text, game, analysis, moment, { isRevealed: revealed.has(moment.ply) }).join(" ");
     return t(TURNING_TEXTS[howItTurned(game, analysis, moment)]);
@@ -32,6 +41,8 @@ export function Moments({ game, analysis, selected, revealed, onSelect, onTryAga
       <div className="moments__list">
         {shown.map((moment) => {
           const isSelected = moment.ply === selected;
+          const isYours = isBest(moment) || (isYourFind(game, moment) && !isPlain(analysis));
+          const isGoodMove = isYours || isOnlyMove(moment);
           return (
             <button
               key={moment.ply}
@@ -43,13 +54,16 @@ export function Moments({ game, analysis, selected, revealed, onSelect, onTryAga
               onClick={() => onSelect(moment)}
             >
               <span className="moment__move">
-                <b>{moveName(game, moment.ply)}</b>
-                <small>{t(moment.mine ? "you" : "them")}</small>
+                <b>{moveName(game, isYours ? moment.ply + 1 : moment.ply)}</b>
+                <small>
+                  {isGoodMove && <Mark isGood />}
+                  {t(moment.mine || isYours ? "you" : "them")}
+                </small>
               </span>
               <span className="moment__text">
                 {isSelected ? <MoveText>{describe(moment)}</MoveText> : describe(moment)}
               </span>
-              {!isPlain(analysis) && !isFair(moment) && !isMissedMate(moment, analysis) && (
+              {!isPlain(analysis) && !isOnlyMove(moment) && !isFair(moment) && !isMissedMate(moment, analysis) && (
                 <span className={`moment__swing ${toneOf(moment)}`}>{describeSwing(text, moment, analysis.level)}</span>
               )}
               <Arrow />

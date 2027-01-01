@@ -224,6 +224,7 @@ export async function explainTry(engine, { fen, move: { uci, san, fen: next }, m
     after: yours(100 - winningChance(after)),
     reason: agreeOn(explain(quickBefore, quickAfter), explain(before, after)),
     line: after.pv,
+    threat: threat?.pv?.length > 0 ? { uci: threat.pv[0], chance: yours(100 - winningChance(threat)) } : null,
   };
 }
 
