@@ -36,9 +36,19 @@ async function readColours(address) {
 
 const giveUpAfter = (ms) => new Promise((resolve) => setTimeout(() => resolve(null), ms));
 
-async function readOnce(address) {
+async function findKept(address) {
   const kept = await readStored("session", KEPT_COLOURS, null);
-  if (kept?.address === address) return kept.colours;
+  return kept?.address === address ? kept : null;
+}
+
+export async function knowsBoardColours(site) {
+  const address = findPicture(BOARDS[site]);
+  return address === null || (await findKept(address)) !== null;
+}
+
+async function readOnce(address) {
+  const kept = await findKept(address);
+  if (kept) return kept.colours;
   const colours = await readColours(address);
   await store("session", KEPT_COLOURS, { address, colours });
   return colours;

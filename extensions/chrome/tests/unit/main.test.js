@@ -165,6 +165,28 @@ describe("on Lichess", () => {
       expect(askBackground).not.toHaveBeenCalled();
     });
 
+    test("starts on its tab without waiting for the picture of a board that it doesn't know", async () => {
+      const BOARD = "https://assets.example/new-board.png";
+      const decode = vi.fn(() => new Promise(() => {}));
+      vi.stubGlobal(
+        "Image",
+        class {
+          decode = decode;
+        },
+      );
+      const original = getComputedStyle;
+      vi.stubGlobal("getComputedStyle", (element, layer) =>
+        layer === "::before" ? { backgroundImage: `url("${BOARD}")` } : original(element, layer),
+      );
+      await open((html) => reopen(34)(html).replace("</main>", "<cg-board></cg-board></main>"));
+
+      expect(openTab()).toEqual("Review");
+      expect(title()).toEqual("Reading your game");
+      expect(decode).not.toHaveBeenCalled();
+      await vi.waitFor(() => expect(askedForTheGame()).toHaveLength(1));
+      vi.stubGlobal("getComputedStyle", original);
+    });
+
     test("starts with the card on the analysis page too", async () => {
       await open(finish);
 

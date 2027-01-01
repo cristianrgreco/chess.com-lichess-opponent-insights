@@ -1,7 +1,7 @@
 import { toFlag, USUAL_COLOURS } from "@site/board/colours.js";
 import { findKeptCardByNumber } from "@/postgame/kept-cards.js";
 import { shouldAskForRating } from "@/postgame/rating-request.js";
-import { readBoardColours } from "@/postgame/read-board-colours.js";
+import { knowsBoardColours, readBoardColours } from "@/postgame/read-board-colours.js";
 import { locale } from "@/shared/i18n.js";
 
 export const canRequestCards = () => Boolean(chrome.runtime?.id);
@@ -47,8 +47,8 @@ async function completeCard(findCard, site) {
 }
 
 export async function findShownCard(game) {
-  const card = await findKeptCardByNumber(game, locale);
-  return card && completeCard(card, game.site);
+  const [card, isReady] = await Promise.all([findKeptCardByNumber(game, locale), knowsBoardColours(game.site)]);
+  return isReady ? completeCard(card, game.site) : null;
 }
 
 export async function requestCard(game, onReading) {

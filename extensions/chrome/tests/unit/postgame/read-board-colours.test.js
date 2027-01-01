@@ -1,4 +1,4 @@
-import { readBoardColours } from "@/postgame/read-board-colours.js";
+import { knowsBoardColours, readBoardColours } from "@/postgame/read-board-colours.js";
 import { createStorageArea } from "../chrome-storage.js";
 
 const PICTURES = {
@@ -44,7 +44,18 @@ beforeEach(() => {
   );
 });
 
-afterEach(() => vi.unstubAllGlobals());
+test("knows the colours of a board whose picture it has read, and of one without a picture", async () => {
+  showBoard(BLUE);
+  expect(await knowsBoardColours("chesscom")).toBe(false);
+  await readBoardColours("chesscom");
+  expect(await knowsBoardColours("chesscom")).toBe(true);
+
+  showBoard(BROWN);
+  expect(await knowsBoardColours("chesscom")).toBe(false);
+
+  document.body.innerHTML = "";
+  expect(await knowsBoardColours("chesscom")).toBe(true);
+});
 
 test("loads the board's picture once, and again when the player chooses another board", async () => {
   showBoard(BLUE);
