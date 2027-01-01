@@ -102,6 +102,10 @@ function GameList({ library }) {
   const isBroken = engineProblem === "engine";
   const isLooking = !isBroken && practisable.some((game) => !storyOf(game));
   const canPractise = puzzles.length > 0;
+  const areCardsComing = isWaiting && !engineProblem;
+  const [hasOffered, setHasOffered] = useState(false);
+  const isOffered = canPractise && (hasOffered || !areCardsComing);
+  if (isOffered && !hasOffered) setHasOffered(true);
   const [hasPlace, setHasPlace] = useState(hasPuzzles(games, storyOf));
   if (isLooking && !hasPlace) setHasPlace(true);
   const practised = mistakes.length > 0 ? chosen.pattern : null;
@@ -132,13 +136,14 @@ function GameList({ library }) {
       {(hasMistakes || (hasPlace && !isBroken)) && (
         <Patterns
           isWaiting={isWaiting}
+          isStopped={Boolean(engineProblem)}
           isEmpty={!hasMistakes}
           patterns={mistakes}
           lost={from}
           chosen={chosen.pattern}
           due={due}
           onChoose={choosePattern}
-          practiceLink={canPractise ? <PracticeLink pattern={practised} isMain /> : blankLink}
+          practiceLink={isOffered ? <PracticeLink pattern={practised} isMain /> : blankLink}
         />
       )}
       <div className="games__filters">
