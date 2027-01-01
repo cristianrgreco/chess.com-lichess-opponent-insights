@@ -84,6 +84,25 @@ Before proposing or changing an insight, a label or a threshold, try it on rando
 
 Before proposing to remove or replace something that players use, find out why it's there: look in the guidance, the READMEs, and the pull request that added it (`git log -S'<name>'`). If the reason isn't written down, ask the user, then write it where the next session will find it. The Lichess sign-in, for example, is there for Lichess's limits, and the user had to point that out when Claude proposed dropping it.
 
+## Knowing how a change does
+
+**Everything new that players use comes with a way to see, once it's live, whether it's found, where they give up and what goes wrong** (the user, 1 January 2027). Plan it with the design and build it in the same pull request, because what wasn't counted in the first weeks is lost. Write down what you'd want to know a week after the release, and make sure that each answer can be read:
+
+- **Is it found and used?** Count each use, and have something to compare it with, such as everyone who opened that page.
+- **Where do they stop?** Count each step, not only the end. Include leaving while they wait, and how long that was.
+- **What goes wrong?** Report every failure that a player sees, with what it takes to find the cause. A wait that never ends throws no error, so measure until the answer is on the screen, not until it's there: a card that said "Checking…" for good would have been in no log.
+- **Is it better than before?** When a count starts to mean something else, give it a new name or split it, or the two weeks can't be compared.
+
+Then try it: do what a player would, in every order, and compare what was counted with what happened. Two ways to do the same thing once counted differently, and "gave up" came out too high.
+
+- **The website** counts through `receiveReport`: see "Counting what's used" in `site/CLAUDE.md`. **The API** has its logs and metrics (`.claude/rules/aws.md`).
+- **The extension can't report anything** (see "Rules that decide what we build"). Use what the card's link and the API's logs already say, and tell the user what nobody will be able to see.
+- Add the query to `usage.sh` or `check.sh`, and what the numbers mean to `review-usage` or `check-production`. A count that no script reads is no use.
+- Only collect what answers a question, without an ID, and change the privacy texts with it ("Public repo").
+- A change that can't be used or fail, such as a wording or a colour, needs none of this.
+
+The pull request has a section "How we'll know", with what to look at, when, and what would make us change it. `review-usage` reads those of the merged ones.
+
 ## Showing a change to how something looks or works
 
 Before you build a change to the panels, the card or the website that players would see, make a before/after page with the `show-before-after` skill and give the user its link, without being asked. Build it once they agree. They decide by looking, and versions that were built first had to be redone. Get the UX review below before they see the page.
@@ -108,7 +127,7 @@ Go through it as a player would, from beginning to end, in every place that it s
 
 ## Pull requests, merging and releases
 
-`main` only takes pull requests, merged by squashing. Label those that add or change features `enhancement`, so the next release is a minor version. Say in the pull request what merging it will do, because a merge can deploy the API or the website at once (step 1 of the `merge` skill).
+`main` only takes pull requests, merged by squashing. Label those that add or change features `enhancement`, so the next release is a minor version. Say in the pull request what merging it will do, because a merge can deploy the API or the website at once (step 1 of the `merge` skill), and how we'll know how it does ("Knowing how a change does").
 
 Merging and publishing are up to the user. When they say to merge, use the `merge` skill. To release, use `release`, or `release-with-store-listing` when the draft release has store listing changes, adds a language or adds a permission. To see how production is doing after a deploy or release, use `check-production`.
 

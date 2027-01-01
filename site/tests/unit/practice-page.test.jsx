@@ -111,6 +111,19 @@ describe("after a good move that isn't the best", () => {
     expect(countUse.mock.calls.filter(([use]) => use === "showBetter")).toHaveLength(1);
   });
 
+  test("brings the board into view, and takes no moves until it's the player's own again", async () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    const squares = () => document.querySelectorAll(".game__position .board button").length;
+    expect(squares()).toBe(64);
+
+    await press("Show a better move");
+    expect(scroll.mock.contexts.map(({ className }) => className)).toEqual(["game__board"]);
+    expect(squares()).toBe(0);
+
+    await press(/^Back to/);
+    expect(squares()).toBe(64);
+  });
+
   test("keeps it on the board when the answer to a move after the player's own arrives", async () => {
     const answer = Promise.withResolvers();
     evaluate.mockImplementation(async (fen) => {
@@ -148,11 +161,19 @@ describe("after a good move that isn't the best", () => {
   });
 
   test("keeps the keyboard on the card when the pressed button goes away", async () => {
-    for (const name of [/^See what follows/, "Show a better move", /^Back to/]) {
+    for (const name of ["Show a better move", /^Back to/]) {
       button(name).focus();
       await press(name);
       expect(heading(), String(name)).toHaveFocus();
     }
+  });
+
+  test("keeps the keyboard on the button that plays the line, which can be pressed again", async () => {
+    button(/^See what follows/).focus();
+
+    await press(/^See what follows/);
+
+    expect(button(/^See what follows/)).toHaveFocus();
   });
 
   test.each([
@@ -221,6 +242,56 @@ test("skips one puzzle after a double tap", async () => {
   }
 
   expect(document.querySelector(".practice__progress")).toHaveTextContent("2 of 3");
+  expect(countUse.mock.calls.filter(([name]) => name === "skip")).toHaveLength(1);
+});
+
+test("asks on the board, and lets a finger scroll it, only when that's what the player expects", async () => {
+  prefersStillness.mockReturnValue(true);
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, engineProblem: null });
+  renderInEnglish(<PracticePage />);
+  const board = () => document.querySelector(".game__position .board");
+  const prompt = () => board().querySelector(".board__prompt");
+  const chance = () => document.querySelector(".chance-bar").innerHTML;
+  const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+  await screen.findByRole("button", { name: /^a4\b/ });
+  expect(prompt()).toHaveTextContent("White to play");
+  expect(board()).not.toHaveClass("board--scrolls");
+  const before = chance();
+
+  await press(/^a4\b/);
+  await press(/^c2\b/);
+
+  expect(prompt()).toBeNull();
+  expect(board()).toHaveClass("board--scrolls");
+  expect(chance()).not.toEqual(before);
+  prefersStillness.mockReturnValue(false);
+});
+
+test("leads to the answer from a wrong move, and from the moves after it", async () => {
+  const evaluate = async (fen) => ({ ...(await sayItIsLosing(fen)), cp: 1000 });
+  createBrowserEngine.mockReturnValue({ evaluate, stop: vi.fn() });
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, engineProblem: null });
+  renderInEnglish(<PracticePage />);
+  const heading = () => document.querySelector(".card h2");
+  const press = (name) => act(async () => fireEvent.click(screen.getByRole("button", { name })));
+  await screen.findByRole("button", { name: /^a4\b/ });
+
+  for (const [from, to, title] of [
+    [/^a4\b/, /^a7\b/, "Qxa7+ isn’t best"],
+    [/^b8\b/, /^a7\b/, /^What if 14….?Kxa7\?$/],
+  ]) {
+    await press(from);
+    await press(to);
+    expect(heading()).toHaveTextContent(title);
+    expect(screen.getByRole("button", { name: "Show me" })).toBeVisible();
+  }
+  await press("Show me");
+
+  expect(document.querySelector(".card__text")).toHaveTextContent(/It was Qxc2/);
+  const counted = countUse.mock.calls.map(([name]) => name);
+  expect(counted).toEqual(["startTry", "startReplay", "miss", "tryAnyMove", "showAnswer"]);
 });
 
 test("replays every mistake when the address has one that it doesn't know", async () => {

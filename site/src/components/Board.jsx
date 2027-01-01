@@ -148,7 +148,7 @@ export function Board({
           picked={picked}
           onPick={(square) => {
             if (prompt) setReadPrompt(prompt.key);
-            onPick(square);
+            return onPick(square);
           }}
           canDrag={canDrag}
         />
@@ -266,17 +266,28 @@ function PlayableSquares({ label, describedBy, squares, pieces, marks, picked, o
   const codes = new Map(pieces.map(({ square, code }) => [square, code]));
   const [active, setActive] = useState(() => pieces[0]?.square ?? squares[0].name);
   const buttons = useRef({});
+  const pickedFrom = useRef(null);
+
+  function goTo(square) {
+    setActive(square);
+    buttons.current[square].focus();
+  }
+
+  function pick(square) {
+    const from = square === picked ? pickedFrom.current : null;
+    const held = onPick(square);
+    pickedFrom.current = held && held !== square ? square : null;
+    if (from ?? held) goTo(from ?? held);
+  }
 
   function move(event, index) {
-    if (event.key === "Escape" && picked) onPick(picked);
+    if (event.key === "Escape" && picked) pick(picked);
     const step = STEPS[event.key];
     if (!step) return;
     event.preventDefault();
     const column = Math.min(7, Math.max(0, (index % 8) + step[0]));
     const row = Math.min(7, Math.max(0, Math.floor(index / 8) + step[1]));
-    const { name } = squares[row * 8 + column];
-    setActive(name);
-    buttons.current[name].focus();
+    goTo(squares[row * 8 + column].name);
   }
 
   function describe(name) {
@@ -308,7 +319,7 @@ function PlayableSquares({ label, describedBy, squares, pieces, marks, picked, o
           onKeyDown={(event) => move(event, index)}
           onClick={(event) => {
             setActive(square.name);
-            if (event.detail === 0) onPick(square.name);
+            if (event.detail === 0) pick(square.name);
           }}
         />
       ))}

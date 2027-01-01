@@ -6,6 +6,7 @@ import {
   LONGEST_AWAY_MS,
   LONGEST_MESSAGE,
   LONGEST_NOTE,
+  LONGEST_WAIT_MS,
   MOST_CORES,
   MOST_MEMORY_GB,
   PAGE,
@@ -17,7 +18,6 @@ import {
 } from "../src/usage/contract.js";
 
 const LONGEST_REPORT = 2_048;
-const LONGEST_ANALYSIS_MS = 600_000;
 const LONGEST_SENTENCE = 400;
 const POSITION = /^[pnbrqkPNBRQK1-8/]{15,71} [wb] (?:-|K?Q?k?q?) (?:-|[a-h][36]) \d{1,3} \d{1,3}$/;
 const MOVE = /^(?:O-O(?:-O)?|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?)[+#]?$/;
@@ -67,7 +67,7 @@ const deviceOf = ({ browser, system, cores, memory, isPhone, isAutomated, build 
   isAutomated: isAutomated ?? null,
   build: build ?? UNKNOWN,
 });
-const isTimeOrNull = (value) => orNull(value, (ms) => isCount(ms, LONGEST_ANALYSIS_MS));
+const isTimeOrNull = (value) => orNull(value, (ms) => isCount(ms, LONGEST_WAIT_MS));
 const isCardKind = (value) => isMissingOr(value, () => CARD_KINDS.includes(value));
 const nameOf = (value) => (value === undefined ? UNKNOWN : (value ?? "none"));
 
@@ -152,10 +152,16 @@ const REPORTS = {
       if (ms !== null) recordMetrics({ AnalysisTime: ms });
     },
   },
+  answer: {
+    isValid: ({ ms = null, leftMs = null, hadStockfish, ...device }) =>
+      [ms, leftMs].every(isTimeOrNull) && isBoolean(hadStockfish) && isDevice(device),
+    record: ({ ms = null, leftMs = null, hadStockfish, ...device }) =>
+      log("answer", { ms, leftMs, hadStockfish, ...deviceOf(device) }),
+  },
   return: {
     isValid: ({ awayMs, leftMs, storyMs, cardKind, ...device }) =>
       isCount(awayMs, LONGEST_AWAY_MS) &&
-      isCount(leftMs, LONGEST_ANALYSIS_MS) &&
+      isCount(leftMs, LONGEST_WAIT_MS) &&
       isTimeOrNull(storyMs) &&
       isCardKind(cardKind) &&
       isDevice(device),

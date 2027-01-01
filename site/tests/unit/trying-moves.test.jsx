@@ -111,7 +111,8 @@ describe('the same move, with and without "Try it yourself"', () => {
     await tryMove("a4", to);
 
     expect(readCard()).toEqual(onTheBoard[0]);
-    expect(countUse.mock.calls.map(([use]) => use).toSorted()).toEqual(onTheBoard[1].map(([use]) => use).toSorted());
+    const uses = countUse.mock.calls.map(([use]) => use);
+    expect([...uses, "startOnBoard"].toSorted()).toEqual(onTheBoard[1].map(([use]) => use).toSorted());
     expect(count("startTry")).toBe(1);
     expect(count("tryAnyMove")).toBe(0);
   });
@@ -145,6 +146,134 @@ describe("picking up another piece after an answer", () => {
     expect(heading()).toEqual("h3 isn’t best");
     expect([count("startTry"), count("miss")]).toEqual([1, 2]);
   });
+
+  test.each([
+    ["the answer", sayItIsLosing, "Qxa7+ works"],
+    [
+      "nothing, because the download failed,",
+      () => Promise.reject(new DownloadError("Failed to fetch")),
+      "Couldn’t download Stockfish",
+    ],
+  ])("still shows what came in the meantime: %s", async (_, answer, title) => {
+    vi.spyOn(console, "error").mockReturnValue();
+    const { promise, resolve } = Promise.withResolvers();
+    await open(PLAYER_WITH_WHITE, (fen) => promise.then(() => answer(fen)));
+    await tryMove("a4", "a7");
+    await press(/^c3\b/);
+    expect(heading()).toMatch(/^Checking/);
+
+    await act(async () => resolve());
+    expect(heading()).toEqual(title);
+    await press(/^c3\b/);
+
+    expect(heading()).toEqual(title);
+    expect(position()).toHaveAccessibleName("After 14.Qxa7+");
+  });
+});
+
+test("asks the same question at a position, whichever way the player came to it", async () => {
+  const cards = [];
+  for (const from of ["First move", "Last move"]) {
+    await open(PLAYER_WITH_WHITE, say({ cp: 1000 }));
+    await press(from);
+    const step = from === "First move" ? "Next move" : "Previous move";
+    while (!/^After 12…/.test(position().getAttribute("aria-label"))) await press(step);
+    await tryMove("d4", "d3");
+    cards.push(readCard());
+    expect([count("startOnBoard"), count("startTry"), count("tryAnyMove")]).toEqual([1, 1, 0]);
+    countUse.mockClear();
+    cleanup();
+  }
+
+  expect(cards[0].heading).toEqual("Qd3 isn’t best");
+  expect(cards[1]).toEqual(cards[0]);
+});
+
+describe("what gets counted for one puzzle", () => {
+  const SOLVING = ["startTry", "startOnBoard", "miss", "showAnswer", "solveFirst", "solveLater", "solveShown"];
+  const counted = () => SOLVING.filter((name) => count(name) > 0).map((name) => `${name} ${count(name)}`);
+  const isWrong = (fen) => fen.startsWith("1k1r1b1r/Qp");
+  const judge = async (fen) => ({ ...(await sayItIsLosing(fen)), cp: isWrong(fen) ? 1000 : -1000, mate: null });
+
+  test.each([
+    ["the step button", () => press("Previous move")],
+    ["the card's button", () => press(WAY_BACK)],
+  ])("a right move after a wrong one is found later, by %s", async (_, goBack) => {
+    await open(PLAYER_WITH_WHITE, judge);
+    await tryMove("a4", "a7");
+    expect(heading()).toEqual("Qxa7+ isn’t best");
+    await goBack();
+
+    await tryMove("a4", "c2");
+
+    expect(heading()).toEqual("Qxc2 works");
+    expect(counted()).toEqual(["startTry 1", "startOnBoard 1", "miss 1", "solveLater 1"]);
+  });
+
+  test.each([
+    ["the page showed it", "Show a better move", "First move", []],
+    ["the player gave up", "Try it yourself", null, ["showAnswer 1"]],
+  ])("a right move isn't found when %s", async (_, button, back, shown) => {
+    await open(PLAYER_WITH_WHITE, judge);
+    await press(button);
+    if (back) await press(back);
+    else await press("Show me");
+
+    await tryMove("a4", "c2");
+
+    expect(counted().filter((name) => !name.startsWith("startOnBoard"))).toEqual([
+      "startTry 1",
+      ...shown,
+      "solveShown 1",
+    ]);
+  });
+
+  test("the moves after it are tried for their own sake", async () => {
+    await open(PLAYER_WITH_WHITE, judge);
+    await tryMove("a4", "a7");
+
+    await tryMove("b8", "a7");
+
+    expect([count("startTry"), count("tryAnyMove")]).toEqual([1, 1]);
+  });
+});
+
+test("offers the better move right where it says that there is one", async () => {
+  await open(PLAYER_WITH_WHITE, say({ cp: 1000 }));
+  await tryMove("a4", "a7");
+  expect(heading()).toEqual("Qxa7+ isn’t best");
+
+  await press("Show me");
+
+  expect(words()).toMatch(/^It was Qxc2/);
+  expect(position()).toHaveAccessibleName(/^After 13…/);
+  expect(screen.getByRole("button", { name: WAY_BACK })).toBeVisible();
+});
+
+test("compares a move that only helps with the one from the game", async () => {
+  await open(PLAYER_WITH_WHITE, say({ cp: -170 }));
+
+  await tryMove("a4", "c2");
+
+  expect(heading()).toEqual("Qxc2 helps, but there’s better");
+  expect(document.querySelector(".card__text").textContent).toMatch(/Nb5 left you at \d+%\.$/);
+});
+
+test("waits for the player's next move in a win over several, without giving it away", async () => {
+  await open("chesscom-014", say({ cp: -430 }));
+  await tryMove("b8", "c6");
+  expect(heading()).toEqual("Nc6 works");
+  expect(screen.queryByRole("button", { name: "See what follows" })).toBeNull();
+  expect([count("solvePart"), count("solveFirst")]).toEqual([1, 0]);
+
+  await press("Find move 2 of 2");
+  expect(position()).toHaveAccessibleName("After 16.Nc3");
+  expect(count("findNext")).toBe(1);
+  await tryMove("d5", "d4");
+
+  expect(heading()).toEqual("That’s the whole line");
+  expect(screen.queryByRole("button", { name: "See what follows" })).toBeNull();
+  expect([count("solvePart"), count("solveFirst"), count("miss")]).toEqual([1, 1, 0]);
 });
 
 test.each([
@@ -155,7 +284,7 @@ test.each([
     "c3",
     ["Next: move 13", "Show a better move", "See what follows", "What if 14…Bxa4?", "Back to 14.Nb5"],
   ],
-  ["chesscom-014", "b8", "c6", "c7", ["Find move 2 of 2", "See what follows", "Back to 15…Bh6"]],
+  ["chesscom-014", "b8", "c6", "c7", ["Find move 2 of 2", "Back to 15…Bh6"]],
 ])(
   "does what each button of an answer says while another piece is picked up: %s",
   async (id, from, to, other, names) => {
@@ -251,7 +380,10 @@ test("plays what the engine expects when that's asked for, and says it in words"
   expect(position()).toHaveAccessibleName(/^After 14…/);
   expect(heading()).toEqual("Qxc2 works");
   expect(words()).toMatch(/^The engine expects 14…/);
-  expect(screen.queryByRole("button", { name: "See what follows" })).toBeNull();
+
+  await press("See what follows");
+  expect(heading()).toEqual("Qxc2 works");
+  expect(position()).toHaveAccessibleName("After 14.Qxc2");
 });
 
 test("goes on from a better move that the page showed, and back to it", async () => {
@@ -416,6 +548,21 @@ test("goes back to the game with the keyboard on the board", async () => {
   await press(WAY_BACK);
 
   expect(document.activeElement).toHaveAccessibleName(/^c2\b/);
+  expect(count("leaveTry")).toBe(1);
+});
+
+test("takes the keyboard to the square that a picked piece stands on, and back with Escape", async () => {
+  await open();
+  await tryMove("a4", "a7");
+  await new Promise((resolve) => setTimeout(resolve, DOUBLE_TAP_MS));
+
+  await press(/^a7\b/);
+  expect(document.activeElement).toHaveAccessibleName(/^a4, queen/);
+  expect(document.activeElement).toHaveAttribute("aria-pressed", "true");
+
+  await act(async () => fireEvent.keyDown(document.activeElement, { key: "Escape" }));
+  expect(position()).toHaveAccessibleName("After 14.Qxa7+");
+  expect(document.activeElement).toHaveAccessibleName(/^a7, queen/);
 });
 
 test("moves between squares with the arrow keys, and steps through the game only from elsewhere", async () => {
@@ -483,6 +630,16 @@ test("a finger has to tap a piece before it can drag it", async () => {
 
   await finger.press("a4");
   await finger.drag("a4", "c2");
+
+  expect(heading()).toEqual("Qxc2 works");
+});
+
+test("a finger drags at once while the page asks for a move", async () => {
+  measureBoards();
+  await open();
+  await press("Try it yourself");
+
+  await pointerOn(board(), { pointerType: "touch" }).drag("a4", "c2");
 
   expect(heading()).toEqual("Qxc2 works");
 });

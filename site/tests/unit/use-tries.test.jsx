@@ -4,11 +4,11 @@ import { DownloadError } from "@/engine/download.js";
 import { judgedTry, triedShown } from "@/game/what-if.js";
 import { usePracticeSession } from "@/hooks/usePracticeSession.js";
 import { useTries } from "@/hooks/useTries.js";
-import { countUse, reportError } from "@/usage/usage.js";
+import { countUse, reportAnswer, reportError } from "@/usage/usage.js";
 import { askQuiz } from "./support/answered.js";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
-vi.mock("@/usage/usage.js", () => ({ countUse: vi.fn(), reportError: vi.fn() }));
+vi.mock("@/usage/usage.js", () => ({ countUse: vi.fn(), reportAnswer: vi.fn(), reportError: vi.fn() }));
 
 const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 const GAME = { side: "white", colour: "w", positions: [START], moves: [] };
@@ -29,7 +29,7 @@ test("counts one try for a puzzle that the page opens on, however often it's dra
 
   rerender({ isActive: false });
   rerender({ isActive: true });
-  expect(counted("startTry")).toEqual(2);
+  expect(counted("startTry")).toEqual(1);
 });
 
 describe("replaying mistakes", () => {
@@ -38,8 +38,6 @@ describe("replaying mistakes", () => {
   let tries;
   let answer;
   let evaluate;
-
-  const nameOf = ({ hasMissed, wasShown }) => (wasShown ? "shown" : hasMissed ? "later" : "first");
 
   function Puzzle({ engine, quiz, onSolved }) {
     const [view, setView] = useState(() => askQuiz(quiz));
@@ -54,16 +52,7 @@ describe("replaying mistakes", () => {
     const practice = usePracticeSession({ pattern: null, site: null, speed: null }, puzzles);
     const { current, record } = practice;
     session = practice;
-    return (
-      current && (
-        <Puzzle
-          key={current.key}
-          engine={engine}
-          quiz={current.quiz}
-          onSolved={(progress) => record(nameOf(progress))}
-        />
-      )
-    );
+    return current && <Puzzle key={current.key} engine={engine} quiz={current.quiz} onSolved={record} />;
   }
 
   function play(from, to) {
@@ -116,6 +105,81 @@ describe("replaying mistakes", () => {
     expect(session.done).toEqual([{ key: "first", result: "later" }]);
     expect(["startTry", "miss", "solveFirst", "solveLater"].map(counted)).toEqual([1, 1, 0, 1]);
     expect(counted("tryAnyMove")).toEqual(0);
+  });
+
+  test("doesn't record a move as found first when another one was played before it", async () => {
+    const container = playFirstMove();
+
+    play("d2", "d4");
+    await act(async () => answer.resolve(GOOD_MOVE));
+
+    expect(container).toHaveTextContent("good");
+    expect(session.done).toEqual([{ key: "first", result: "later" }]);
+  });
+
+  test("judges a move whose answer comes while another piece is picked up", async () => {
+    const container = playFirstMove();
+    act(() => {
+      tries.pick("c2");
+    });
+
+    await act(async () => answer.resolve(BAD_MOVE));
+    expect(counted("miss")).toEqual(1);
+    act(() => {
+      tries.pick("c2");
+    });
+
+    expect(container).toHaveTextContent("bad");
+  });
+
+  describe("reports how long a move waited", () => {
+    const reported = () => reportAnswer.mock.calls.map(([times]) => times);
+    const A_WHILE = expect.any(Number);
+
+    test("for its answer", async () => {
+      playFirstMove();
+      expect(reported()).toEqual([]);
+
+      await act(async () => answer.resolve(GOOD_MOVE));
+
+      expect(reported()).toEqual([{ ms: A_WHILE, hadStockfish: false }]);
+    });
+
+    test.each([
+      ["plays another move", () => play("d2", "d4")],
+      ["skips the puzzle", () => act(() => session.skip())],
+      [
+        "switches tabs",
+        () => {
+          vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+          act(() => document.dispatchEvent(new Event("visibilitychange")));
+        },
+      ],
+    ])("until the player %s", (_, leave) => {
+      playFirstMove();
+
+      leave();
+
+      expect(reported()).toEqual([{ leftMs: A_WHILE, hadStockfish: false }]);
+    });
+
+    test("only once, however the player goes on", async () => {
+      playFirstMove();
+      await act(async () => answer.resolve(GOOD_MOVE));
+
+      act(() => session.skip());
+
+      expect(reported()).toHaveLength(1);
+    });
+
+    test("without a time when there's no answer", async () => {
+      vi.spyOn(console, "error").mockReturnValue();
+      playFirstMove();
+
+      await act(async () => answer.reject(new DownloadError("Failed to fetch")));
+
+      expect(reported()).toEqual([{ hadStockfish: false }]);
+    });
   });
 
   test("judges the same move when asked again after Stockfish couldn't be downloaded", async () => {

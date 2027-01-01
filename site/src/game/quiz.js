@@ -27,6 +27,15 @@ export function quizOf(game, analysis, moment) {
   return { ...quiz, last: game.moves[quiz.ply - 1]?.uci ?? null, won: winOf(game, quiz, moment) };
 }
 
+export function questionAt(game, analysis, moments, fen) {
+  const isNear = (moment) => !moment || [0, 1].some((later) => game.positions[moment.ply + later] === fen);
+  for (const moment of moments.filter(isNear)) {
+    const quiz = quizOf(game, analysis, moment);
+    if (quiz?.fen === fen) return { moment, quiz };
+  }
+  return null;
+}
+
 const promotesToAnother = (san) => /=[RBN]/.test(san);
 const needsAnotherPiece = ({ line, answer, isMate }) =>
   !isMate && [answer, ...line.filter((_, i) => i % 2 === 0)].some(promotesToAnother);

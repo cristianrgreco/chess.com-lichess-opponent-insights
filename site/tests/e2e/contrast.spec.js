@@ -148,7 +148,8 @@ for (const colorScheme of ["light", "dark"]) {
       await play("e5", "g5");
       await expect(board.locator(".verdict--bad")).toBeVisible();
       await isReadable(page);
-      await play("g5", "d5");
+      await page.getByRole("button", { name: "Previous move" }).click();
+      await play("e5", "d5");
       await expect(board.locator(".verdict--good")).toBeVisible();
       await isReadable(page);
     });

@@ -29,7 +29,7 @@ const TYPES = {
   ".wasm": "application/wasm",
   ".woff2": "font/woff2",
 };
-const SEEN = ["analysis", "return", "refused", "error"];
+const SEEN = ["analysis", "answer", "return", "refused", "error"];
 const DEVICE = [
   "browser",
   "system",
@@ -44,6 +44,16 @@ const TITLE = "document.querySelector('h1')?.textContent ?? ''";
 const IS_READING = `/^Reading/.test(${TITLE})`;
 const IS_EXPLAINED = `Boolean(document.querySelector('.card h2')) && !${IS_READING}`;
 const IS_READ = `${IS_EXPLAINED} && !/Working out why|Checking the other moves/.test(document.body.innerText)`;
+
+const IS_CHECKING = `/^Checking/.test(document.querySelector('.card h2').textContent)`;
+
+async function play(game, ...squares) {
+  for (const square of squares) {
+    const button = `.game__position [aria-label^="${square}"]`;
+    await game.run(`document.querySelector('${button}').click()`);
+  }
+  await game.until(IS_CHECKING);
+}
 
 const logged = [];
 const write = process.stdout.write.bind(process.stdout);
@@ -237,6 +247,32 @@ const CASES = {
     await wait(300);
     await game.show();
   },
+  "another tab while a move is checked, and back": async ({
+    openTab,
+    site,
+    links,
+  }) => {
+    const other = await openTab("about:blank");
+    const game = await openTab(site + links.answered);
+    await game.until(IS_READ);
+    await play(game, "a4", "a7");
+    await other.show();
+    await wait(1200);
+    await game.show();
+    await game.until(`!${IS_CHECKING}`);
+  },
+  "two moves, and the tab is closed during the second": async ({
+    openTab,
+    site,
+    links,
+  }) => {
+    const game = await openTab(site + links.answered);
+    await game.until(IS_READ);
+    await play(game, "a4", "a7");
+    await game.until(`!${IS_CHECKING}`);
+    await play(game, "b8", "a7");
+    await game.send("Page.close");
+  },
 };
 
 async function report(name, leave, places) {
@@ -269,8 +305,9 @@ try {
     site: `http://localhost:${server.address().port}`,
     links: await makeLinks(),
   };
+  const [only = ""] = process.argv.slice(2);
   for (const [name, leave] of Object.entries(CASES))
-    await report(name, leave, places);
+    if (name.includes(only)) await report(name, leave, places);
 } finally {
   server.close();
   server.closeAllConnections();

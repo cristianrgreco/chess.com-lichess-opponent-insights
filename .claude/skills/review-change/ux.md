@@ -36,7 +36,8 @@ Then use it. A scene of the `show-before-after` skill is a Playwright test that 
 **While it's used**
 
 - Try it first from the state in which the page opens, and not from the one that a scene prepares. Scenes that stepped back once hid that the player's own pieces didn't respond on the opening position.
-- For anything that waits for an answer, press every other control during the wait, and look again after eight seconds. A card once said "Checking…" for good. Compare where each button is before and after the answer, by x as well as y: one that takes another's place gets its press.
+- For anything that waits for an answer, press every other control during the wait, and look again after eight seconds. A card once said "Checking…" for good. Compare where each button is before and after the answer, by x as well as y: one that takes another's place gets its press. Then start what waits, begin the next thing and give it up: pick a piece up, let the answer come, let go. An answer that arrives while the page shows something else can get lost.
+- Press the same spot twice, 900 ms apart, for each button that goes away when it's pressed. The guard against double presses covers only half a second, and the next button there was "Skip".
 - When a wait can fail, ask for something else during it, let it fail (open the page, `page.context().setOffline(true)`, act, wait nine seconds), and read both messages. Then bring the connection back and return to each. One said that the browser was too old.
 - When a text and an arrow show together, check over a few dozen tries that they're about the same move, and that the arrow doesn't give away the answer to a puzzle that's still on offer.
 - On a board, or anything else that can be dragged, flick 50 to 90px from each piece with `Input.dispatchTouchEvent`. A long swipe played nothing, and a short one played a move.

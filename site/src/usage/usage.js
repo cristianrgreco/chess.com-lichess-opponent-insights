@@ -1,7 +1,7 @@
 import { speedOf } from "@insights/clocks.js";
 import { readHasExtension, readLanguage } from "@/storage/saved.js";
 import { lasting, passing } from "@/storage/browser-storage.js";
-import { APP_NAME, LONGEST_AWAY_MS, LONGEST_MESSAGE, PAGE, RATING_BAND } from "@/usage/contract.js";
+import { APP_NAME, LONGEST_AWAY_MS, LONGEST_MESSAGE, LONGEST_WAIT_MS, PAGE, RATING_BAND } from "@/usage/contract.js";
 import { readDevice } from "@/usage/device.js";
 import { sendReport } from "@/usage/reports.js";
 import { detectLanguage } from "@/text/index.js";
@@ -114,6 +114,11 @@ const withoutAddresses = (message) => message.replace(/\S*[/@#?=]\S*/g, "…").s
 
 export const reportAnalysis = ({ moves, ms = null, storyMs = null, leftMs = null, leftTo = null, cardKind = null }) =>
   sendWithDevice({ type: "analysis", moves, ms, storyMs, leftMs, leftTo, cardKind });
+
+const upToTheLongest = (ms) => (ms === null ? null : Math.min(LONGEST_WAIT_MS, ms));
+
+export const reportAnswer = ({ ms = null, leftMs = null, hadStockfish }) =>
+  sendWithDevice({ type: "answer", ms: upToTheLongest(ms), leftMs: upToTheLongest(leftMs), hadStockfish });
 
 const toSeconds = (ms) => (ms === null ? null : Math.floor(ms / 1000) * 1000);
 

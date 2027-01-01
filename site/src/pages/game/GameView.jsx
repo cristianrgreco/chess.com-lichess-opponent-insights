@@ -17,7 +17,7 @@ import { answerObjection, askForLine, bestLineOf, replyLineOf } from "@/game/lin
 import { compareMaterial } from "@/game/material.js";
 import { isAdviceKnown, isPlain, slipBehindSuccess, turnOf } from "@/game/moments.js";
 import { showQuiz } from "@/game/puzzle.js";
-import { insightKeyOf, quizOf } from "@/game/quiz.js";
+import { insightKeyOf, questionAt, quizOf } from "@/game/quiz.js";
 import {
   chanceShown,
   clocksAt,
@@ -33,7 +33,7 @@ import {
 import { useAsking } from "@/hooks/useAsking.js";
 import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
 import { useTries } from "@/hooks/useTries.js";
-import { backToGame, judgedTry, pathOf, toldOf, walkTo } from "@/game/what-if.js";
+import { backToGame, judgedTry, pathOf, stepOf, toldOf, walkTo } from "@/game/what-if.js";
 import { PointerContext } from "@/hooks/usePointer.js";
 import { isFromKeyboard } from "@/double-press.js";
 import { navigate } from "@/hooks/useLocation.js";
@@ -47,8 +47,9 @@ import { describeAdvice, describeHeadline, moveName, nameMove } from "@/text/des
 import { describeCard, describeOnward, describePrompt } from "@/text/describe-card.js";
 
 function nameBoard({ t }, game, view, position) {
-  const last = pathOf(view)[view.step - 1];
-  if (last) return t("afterMove", { move: nameMove(position + view.step - 1, last.san) });
+  const step = stepOf(view);
+  const last = pathOf(view)[step - 1];
+  if (last) return t("afterMove", { move: nameMove(position + step - 1, last.san) });
   return position === 0 ? t("start") : t("afterMove", { move: moveName(game, position - 1) });
 }
 
@@ -98,12 +99,16 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     saveLearned(game, [...known]);
     if (moment) setRevealed((before) => new Set(before).add(moment.ply));
   }
+  function findQuestion(fen) {
+    const found = questionAt(game, analysis, [moment, turnOf(analysis), ...moments], fen);
+    return found && { quiz: found.quiz, selected: found.moment ? showMoment(found.moment).selected : null };
+  }
   const tries = useTries({
     engine,
     game,
     view,
     setView,
-    quiz,
+    findQuestion,
     onTry() {
       if (view.mode !== "try") {
         setHasTriedAMove(true);
@@ -125,6 +130,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     countUse("showBetter");
     showBoard();
     reveal();
+    if (quiz) tries.noteShown(quiz.ply);
     const step = (judgedTry(told) ?? told.yours)?.step ?? 0;
     if (moment) return setView(showLine(told, startLine(bestLineOf(game, analysis, moment, step))));
     askAndShow("showBest", () => askForLine(engine, game, analysis, quiz));
@@ -155,6 +161,7 @@ export function GameView({ game, analysis, line, isFromCard, focus = null, onTry
     showWhatIf,
     askAgain: tries.askAgain,
     leaveTry: (event) => {
+      countUse("leaveTry");
       if (isFromKeyboard(event)) focusBoard();
       showBoard();
       setView(backToGame(told));

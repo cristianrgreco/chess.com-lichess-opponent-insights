@@ -4,7 +4,7 @@ import { toMove } from "@insights/board.js";
 import { isMine } from "@insights/game.js";
 import { replay, untilQuiet } from "./lines.js";
 import { isFair, missesSomething, toneOfMark } from "./moments.js";
-import { goesOn, isYourPiece, judge, markMove, playableMoves, showQuiz } from "./puzzle.js";
+import { goesOn, isPlayedMove, isYourPiece, judge, markMove, playableMoves, showQuiz } from "./puzzle.js";
 
 const FOLLOWING_MOVES = 4;
 const ABOUT_ANOTHER_MOVE = ["better", "shouldCastle", "wrongRecapture", "lostAdvantage", "gainsTime", "betterDefence"];
@@ -16,7 +16,7 @@ export const isAboutTheTry = (moment) =>
 const askedAt = ({ question }) => (question ? question.step * 2 : 0);
 
 const followingOf = ({ tried, answers }) => answers.get(tried.at(-1))?.following ?? [];
-function stepOf(view) {
+export function stepOf(view) {
   if (view.mode === "try") return view.step * 2;
   return view.mode === "game" ? 0 : view.step;
 }
@@ -45,12 +45,16 @@ export const backToGame = ({ selected, position }) => ({ mode: "game", selected,
 export const walkTo = (view, step) =>
   step <= askedAt(view) ? view.from : { ...view, step, picked: null, answered: null, isWalked: true };
 
-export function questionFor(view, quiz) {
+export function questionFor(game, view, findQuestion) {
   if (view.mode === "try") return { ...view, picked: null, answered: null };
   if (view.mode === "whatIf") return view.question;
-  const { selected, position, leftAt = position } = view;
-  return view.mode === "game" && position === quiz?.ply ? showQuiz({ selected, position: leftAt }, quiz) : null;
+  const { position, leftAt = position } = view;
+  const found = stepOf(view) === 0 && findQuestion(fenShown(game, view));
+  return found ? showQuiz({ selected: found.selected, position: leftAt }, found.quiz) : null;
 }
+
+export const isAnsweringQuestion = ({ question, tried }) =>
+  question !== null && tried.length - 1 === askedAt({ question });
 
 export function judgedTry(view) {
   const { mode, question } = view;
@@ -107,7 +111,8 @@ export const findMove = (game, view, square) =>
   view.picked ? playableMoves(fenShown(game, view), view.picked).find(({ to }) => to === square) : undefined;
 
 export function startWhatIf(game, view, move, question = null) {
-  const { selected, position, leftAt = position } = view;
+  const { position, leftAt = position } = view;
+  const { selected } = question ?? view;
   const isGoingOn = view.mode === "whatIf";
   const tried = [...pathOf(view).slice(0, stepOf(view)), move];
   const leaving =
@@ -128,10 +133,11 @@ export function startWhatIf(game, view, move, question = null) {
   };
 }
 
-export const withAnswer = (view, move, answer) =>
-  view?.mode === "whatIf" && view.tried.includes(move)
-    ? { ...view, answers: new Map(view.answers).set(move, answer) }
-    : view;
+export function withAnswer(view, move, answer) {
+  const isAsked = view?.mode === "whatIf" && view.tried.includes(move);
+  const known = isAsked ? { ...view, answers: new Map(view.answers).set(move, answer) } : view;
+  return known?.answered ? { ...known, answered: withAnswer(known.answered, move, answer) } : known;
+}
 
 export function playFollowing(view, isStill) {
   const step = isStill ? pathOf(view).length : view.tried.length;
@@ -149,10 +155,11 @@ export async function answerWhatIf(engine, game, asked, move) {
   const { question } = asked;
   const isAnswer = index === askedAt(asked) && Boolean(question);
   const before = (isAnswer ? question.quiz.top : null) ?? found.before;
+  const after = (isAnswer && isPlayedMove(question, move) ? question.quiz.after : null) ?? found.after;
   const next = isAnswer && goesOn(question, move) ? question.quiz.line.slice(question.step * 2 + 1) : sans;
   return {
     status: "answered",
-    moment: { ply, ...found, before },
+    moment: { ply, ...found, before, after },
     following: replay(move.fen, untilQuiet(next, FOLLOWING_MOVES)),
   };
 }

@@ -100,7 +100,7 @@ export default {
       "which parts of the website, how often in a day, and visits from the extension’s card, with the extension’s version and whether Stockfish had read the game or why not.",
     privacy_readingTitle: "Reading a game:",
     privacy_readingText:
-      "how long it takes, the number of moves, whether you came from the extension’s card, whether Stockfish had read the game there, and whether its answers came with the link. If you leave or switch tabs before it ends: how long it had run, whether you went to another of our pages, and how long until you come back.",
+      "how long it takes, the number of moves, whether you came from the extension’s card, whether Stockfish had read the game there, and whether its answers came with the link. If you leave or switch tabs before it ends: how long it had run, whether you went to another of our pages, and how long until you come back. When you try a move: how long the answer takes, or how long you waited for it, and whether Stockfish was already downloaded.",
     privacy_problemsTitle: "Problems:",
     privacy_problemsText: "errors in our code, and which site didn’t give us your games and what it answered.",
     privacy_deviceTitle: "Your device, roughly:",
@@ -489,6 +489,8 @@ export default {
     solution_stopsWinning: "{reply} can’t win your {piece:name} any more.",
     solution_guards: "{reply} isn’t mate any more.",
     helps: "{move} helps, but there’s better",
+    playedLeft: "{played} left you at {after}%.",
+    playedLeft_plain: "After {played} you were {after}.",
     solution_compared: "You’re at {chance}%. {played} left you at {after}%.",
     solution_compared_plain: "After {played} you were {after}. Now you’re {chance}.",
     nowAt_plain: "You’re {chance}.",
