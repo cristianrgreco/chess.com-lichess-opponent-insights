@@ -457,7 +457,11 @@
   height: calc((100% - 15px) * var(--ca-height));
   min-height: 2px;
   border-radius: 2px;
-  background: color-mix(in srgb, var(--ca-ink) calc(7% + var(--ca-shade) * 83%), var(--ca-surface));
+  background: color-mix(
+    in srgb,
+    var(--ca-ink) calc(var(--ca-palest-shade) + var(--ca-shade) * var(--ca-shade-range)),
+    transparent
+  );
   transform-origin: bottom;
   animation: ca_rise 240ms calc(var(--ca-order) * 13ms) cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
@@ -568,7 +572,7 @@
 
   .ca_clock:not(.ca_clock--blank) i {
     background: var(--ca-ink);
-    opacity: calc(0.07 + var(--ca-shade) * 0.83);
+    opacity: calc(var(--ca-palest-shade) + var(--ca-shade) * var(--ca-shade-range));
   }
 
   @keyframes ca_step {
@@ -591,5 +595,11 @@
     to {
       min-height: 0;
     }
+  }
+}
+
+@media (forced-colors: active) {
+  .ca_chesscom::before {
+    background-image: none;
   }
 }
