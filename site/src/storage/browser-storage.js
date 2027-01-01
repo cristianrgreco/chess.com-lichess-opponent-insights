@@ -41,3 +41,8 @@ const reachable = (find, unsaved = new Map(), refused = new Set()) => ({
 
 export const lasting = reachable(() => window.localStorage);
 export const passing = reachable(() => window.sessionStorage);
+
+window.addEventListener("storage", ({ key }) => {
+  const isClearedInAnotherTab = key === null;
+  if (isClearedInAnotherTab) passing.clear();
+});

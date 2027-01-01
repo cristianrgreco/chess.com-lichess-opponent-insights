@@ -157,8 +157,10 @@ async function openBrowser() {
     return { show, send, run, until };
   }
   const quit = async () => {
-    await call("Browser.close");
+    const isClosed = new Promise((resolve) => browser.once("exit", resolve));
     socket.close();
+    browser.kill();
+    await isClosed;
   };
   return { openTab, quit };
 }
@@ -199,12 +201,15 @@ const CASES = {
     await game.until(IS_READING);
     await game.send("Page.close");
   },
-  "the page is loaded again": async ({ openTab, site, links }) => {
+  "the page is loaded again, twice": async ({ openTab, site, links }) => {
     const game = await openTab(site + links.card);
     await game.until(IS_READING);
-    await wait(300);
-    await game.send("Page.reload");
-    await wait(300);
+    for (let reloads = 0; reloads < 2; reloads++) {
+      await wait(400);
+      const opened = await game.run("performance.timeOrigin");
+      await game.send("Page.reload");
+      await game.until(`performance.timeOrigin !== ${opened} && ${IS_READING}`);
+    }
     await game.until(IS_READ);
   },
   "another website, and back": async ({ openTab, site, links }) => {
@@ -234,19 +239,14 @@ const CASES = {
   },
 };
 
-execFileSync(
-  "npx",
-  ["vite", "build", "--outDir", DIST, "--logLevel", "error"],
-  { cwd: SITE, stdio: "inherit" },
-);
-const server = await serve();
-const site = `http://localhost:${server.address().port}`;
-const links = await makeLinks();
-for (const [name, leave] of Object.entries(CASES)) {
+async function report(name, leave, places) {
   const browser = await openBrowser();
-  await leave({ ...browser, site, links });
-  await wait(800);
-  await browser.quit();
+  try {
+    await leave({ ...browser, ...places });
+    await wait(800);
+  } finally {
+    await browser.quit();
+  }
   console.log(`\n${name}`);
   for (const line of logged.splice(0)) {
     const told = Object.entries(line).filter(
@@ -257,11 +257,27 @@ for (const [name, leave] of Object.entries(CASES)) {
     );
   }
 }
-server.close();
-server.closeAllConnections();
-rmSync(SCRATCH, {
-  recursive: true,
-  force: true,
-  maxRetries: 5,
-  retryDelay: 200,
-});
+
+const server = await serve();
+try {
+  execFileSync(
+    "npx",
+    ["vite", "build", "--outDir", DIST, "--logLevel", "error"],
+    { cwd: SITE, stdio: "inherit" },
+  );
+  const places = {
+    site: `http://localhost:${server.address().port}`,
+    links: await makeLinks(),
+  };
+  for (const [name, leave] of Object.entries(CASES))
+    await report(name, leave, places);
+} finally {
+  server.close();
+  server.closeAllConnections();
+  rmSync(SCRATCH, {
+    recursive: true,
+    force: true,
+    maxRetries: 5,
+    retryDelay: 200,
+  });
+}

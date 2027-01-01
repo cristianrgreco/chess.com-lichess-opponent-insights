@@ -139,7 +139,7 @@ test.each([
 
   expect(usage.reportReturnTo("chesscom/2")).toBe(false);
   expect(usage.reportReturnTo("chesscom/1")).toBe(true);
-  expect(usage.reportReturnTo("chesscom/1")).toBe(false);
+  expect(usage.reportReturnTo("chesscom/1")).toBe(true);
 
   expect(sent("analysis")).toMatchObject([{ leftMs: 9876, leftTo: "elsewhere" }]);
   expect(sent("return")).toEqual([

@@ -126,7 +126,8 @@ export function reportLeaving({ game, moves, storyMs, leftMs, cardKind }) {
 export function reportReturnTo(game) {
   const left = passing.readJson(LEFT, null);
   if (left?.game !== game) return false;
-  passing.saveJson(LEFT, null);
+  if (left.leftAt === undefined) return true;
+  passing.saveJson(LEFT, { game });
   const { leftAt, leftMs, storyMs, cardKind } = left;
   const awayMs = Math.min(LONGEST_AWAY_MS, Math.max(0, Date.now() - leftAt));
   sendWithDevice({

@@ -76,14 +76,15 @@ export function useAnalysis(
   const isFinished = useRef(state.phase === "complete");
 
   useEffect(() => {
-    if (!isVisible || isFinished.current) return undefined;
+    if (!isVisible) return undefined;
+    const isBack = reportReturnTo(keyOf(game));
+    if (isFinished.current) return undefined;
     const engine = createBrowserEngine();
     const moves = game.moves.length;
     const release = holdReading();
     const controller = new AbortController();
     const { signal } = controller;
     let countLeaving = () => {};
-    const isBack = reportReturnTo(keyOf(game));
     const update = (next) => !signal.aborted && setState((shown) => follow(shown, next));
     function finish(last) {
       isFinished.current = true;

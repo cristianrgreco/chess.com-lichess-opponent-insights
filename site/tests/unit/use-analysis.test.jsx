@@ -127,21 +127,34 @@ test.each([
   ]);
 });
 
-test("takes a page that loads again for a player who came back, and not for another analysis", async () => {
-  const page = await start({ cardKind: "unanswered" });
-  await show("hidden");
-  page.unmount();
-  emptyLibrary();
-  analyseGame.mockClear();
-
-  await show("visible");
-  await start();
+test("takes a page that loads again and again for a player who came back once, and not for another analysis", async () => {
+  let page = await start({ cardKind: "unanswered" });
+  for (let load = 0; load < 2; load++) {
+    await show("hidden");
+    page.unmount();
+    emptyLibrary();
+    analyseGame.mockClear();
+    await show("visible");
+    page = await start();
+  }
   await act(async () => analysis.finish());
 
   expect(sendReport.mock.calls.map(([{ type, cardKind }]) => [type, cardKind])).toEqual([
     ["analysis", "unanswered"],
     ["return", "unanswered"],
   ]);
+});
+
+test("says that a player came back to a game that has been read to the end meanwhile", async () => {
+  const page = await start();
+  await show("hidden");
+  page.unmount();
+  know(ENDED);
+
+  await show("visible");
+  open();
+
+  expect(returns()).toHaveLength(1);
 });
 
 test("doesn't take another game, or another page of ours, for a player who came back", async () => {
