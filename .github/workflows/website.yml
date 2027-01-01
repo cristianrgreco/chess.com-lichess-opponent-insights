@@ -186,6 +186,7 @@ jobs:
           curl -fsSI "$URL/" | grep -qi "^content-security-policy: default-src 'self'"
           curl -fsSI "$URL/" | grep -qi "^strict-transport-security:"
           curl -fsSI "$URL/engine/stockfish-19-lite-single.wasm" | grep -qi "^content-type: application/wasm"
+          curl -fsSI "$URL/people/maia-1500.pb" | grep -qi "^content-type: application/protobuf"
           test "$(curl -s -o /dev/null -w '%{http_code}' "http://${URL#https://}/")" = "301"
           test "$(curl -s -o /dev/null -w '%{redirect_url}' "https://www.${URL#https://}/games?result=lost")" = "$URL/games?result=lost"
       - name: Check that reports arrive

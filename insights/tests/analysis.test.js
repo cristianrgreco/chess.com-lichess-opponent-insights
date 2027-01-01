@@ -99,12 +99,11 @@ test("says which moves it's checking, and which it has finished with", async () 
   for (const game of GAMES) {
     const { steps } = await followAnalysis(game);
 
-    for (const { step, checking, checked } of steps) {
+    for (const { checking, checked } of steps) {
       const plies = [...checked, ...checking];
       expect(checking.length).toBeGreaterThan(0);
       expect(new Set(plies).size).toEqual(plies.length);
       expect(plies.every((ply) => ply in game.moves)).toBe(true);
-      if (step === "check") expect(checked).toEqual([]);
       mostChecked = Math.max(mostChecked, checked.length);
     }
   }

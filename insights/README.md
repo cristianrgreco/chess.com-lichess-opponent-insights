@@ -49,7 +49,7 @@ Between 4 and 7 in 10, it says nothing, because that helps nobody.
 - `stories.test.js` compares each recorded game with its snapshot. Read every changed line before updating them with `npx vitest run -u`.
 - It also replays every claim on the board: the piece is there, the capture is legal, the mate is real. Add a check to `tests/support/truth.js` for each new reason.
 
-If a change asks the engine something new, or replaces the engine, the tests say so. Run `npm run record-games` (about six minutes), which uses the engine in `site/public/engine` and the networks in `site/public/people`, and keeps its checksum with the answers. Then run `npm run record-examples` in `site/`, which takes the answers for the home page's examples from there.
+If a change asks the engine something new, or replaces the engine, the tests say so. Run `npm run record-games` (about three minutes), which uses the engine in `site/public/engine` and the networks in `site/public/people`, and keeps its checksum with the answers. Then run `npm run record-examples` in `site/`, which takes the answers for the home page's examples from there.
 
 ## Checking on new games
 

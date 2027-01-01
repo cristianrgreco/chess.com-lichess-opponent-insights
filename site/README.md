@@ -32,7 +32,7 @@ Then open http://localhost:5180 and type a username.
 - The answer to a puzzle stays hidden until it's found or asked for: the text says what kind of chance it was (`tease_…` messages), the arrow waits, and "Next time" never names the move. A test checks it for every recorded game.
 - `/practice` replays five of the player's own turning points, from lost and drawn games. It uses the same puzzle code as the game page (`src/game/puzzle.js`, `src/hooks/usePuzzle.js`). It takes only the site, the speed and the kind of mistake that were chosen in the list (`?site=`, `?speed=`, `?pattern=`). It starts with the first position found, keeps the set for the rest of the day while the player looks at a game, and says what the set had in common. What wasn't found first time comes back the next day, and the rest after two weeks.
 - A better move is shown until its captures are over, so a sacrifice doesn't stop a piece down. "What if" answers the most tempting capture against it, and each player's row shows what they're ahead by.
-- A won game opens on the player's best move, if there was one (`story.best` from `../insights`).
+- A won game opens on the player's best move, if there was one that wasn't obvious (`story.best` from `../insights`).
 - Stepping through the game says of each move whether it was good, fine or a slip (`src/game/played-move.js`, `src/hooks/usePlayedMoves.js`).
 - When the same kind of mistake turns a game again after the player has replayed one, or when they see it this time, the card looks back at the earlier game (`src/library/since-replayed.js`).
 - The games page says when the player is behind on the clock or loses on time more often than others do (`src/library/level.js`). It needs only moves and clocks, so it's there before Stockfish.

@@ -64,7 +64,7 @@ The user found it scary to watch it analyse each game (21 December 2026), then a
 - A story that isn't the whole analysis has the phase `explaining`, never `complete`: "Next game", the check in the list and the end of "Working out why…" all go by it. `analyseGame` says `complete` even for `onlyTheStory`, and older versions saved stories like that, so `analyse` and `readAnalysis` put it right.
 - The game's page shows what the library has from the first frame. When the library doesn't list the game, the browser's storage is asked first, and until it answers, a few milliseconds later, the page stays empty or keeps saying that it's getting the game. "Reading your game" used to flash there, and the page jumped. A link from the extension's card brings Stockfish's answers (`cardAnswers`), and telling the story from them can take half a second on a slow computer, so the board and the line about the game stand there meanwhile.
 - A story never takes the place of one that says more, on the page or in the library (`saysLess`). A game that's read again starts from one key move, so the others disappeared, and the page broke if the player had chosen one of them.
-- A chosen key move can still go: the move that a card was about is in the list, but the whole analysis leaves it out if it isn't a key move. `GameView` then goes back to the story (`isStillThere`).
+- A chosen key move can still go: the move that a card was about is in the list, but the whole analysis leaves it out if it isn't a key move. The player stays on it, and it's explained like any other move.
 - A card's link has to open on its move, so a kept analysis without that move isn't shown first (`hasCardsMove`). If the move can't be read, the kept analysis is shown after all.
 - If the engine fails once there's a story, the story stays (`interrupted`), without "Working out why…". After a failed download, "Couldn't download Stockfish" and "Try again" stand there instead, because two of six key moves looked like all of them. After any other failure nothing does: the only words for it say that the engine couldn't start, and it did.
 - Every change in the library renders `GameView` again, and there are several as a page opens. So anything in it that plays out moves needs `useMemo`, as in `useNextInsight`: without it, a game that's already read took half a second to open on a slow phone.
@@ -122,7 +122,7 @@ Two cards can stand before the mistakes: "Behind on the clock" and "Lost on time
 
 - They need only the moves and the clocks, so they're there with the list, before Stockfish has read anything.
 - A card only shows if luck alone would do that in fewer than 1 in 20 players, over at least ten games. About one in six players gets one.
-- "At your level" comes from games that we collected, by speed: `USUALLY_LOST_ON_TIME`. It hardly changes with the rating, so there's no table for that. At move 20, one of the two players is behind, so the usual is half.
+- "At your level" comes from games that we collected, by speed (`USUALLY_LOST_ON_TIME`): about 1,700 in each from 45 Chess.com players in December 2026, and more from Lichess. It hardly changes with the rating, so there's no table for that. At move 20, one of the two players is behind, so the usual is half.
 - Games without clocks don't count, nor those in which the player went berserk, which halves their time.
 - Wins that were let go, wins kept and losses saved were tried and left out: in 13 players, none was further from the usual than luck allows.
 

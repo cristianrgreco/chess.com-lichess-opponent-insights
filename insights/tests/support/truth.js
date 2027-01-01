@@ -13,9 +13,12 @@ function timesWinning(chances) {
   }).length;
 }
 
+const plyOfTheirs = ({ colour }, number) => 2 * (number - 1) + (colour === "w" ? 1 : 0);
+
 export function checkHeadline(game, { story, chances }) {
-  const { headline, turn } = story;
+  const { headline } = story;
   if (!headline) return [];
+  const turn = story.best && headline.number ? plyOfTheirs(game, headline.number) : story.turn;
   const reached = chances.slice(0, -1);
   const [peak, low, end] = [Math.max(...reached), Math.min(...reached), chances.at(-1)];
   const [before, after] = [chances[turn], chances[turn + 1]];

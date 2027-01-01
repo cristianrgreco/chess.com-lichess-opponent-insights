@@ -35,14 +35,14 @@ async function open(id, { evaluate = vi.fn(), result, ...changes } = {}) {
   return { game, analysis, update: (more) => rerender(view(more)) };
 }
 
-test("goes back to the story when the key move that it shows is gone", async () => {
+test("stays on a move that was chosen when it's no longer one of the key moves", async () => {
   const { analysis, update } = await open("chesscom-031");
   await press(/^13\.Qa4/);
   expect(heading()).toHaveTextContent("13.Qa4");
 
   update({ moments: analysis.moments.filter(({ isTurn }) => isTurn) });
 
-  expect(heading()).toHaveTextContent("Move 14 decided it");
+  expect(heading()).toHaveTextContent("13.Qa4 was a slip");
 });
 
 test.each([

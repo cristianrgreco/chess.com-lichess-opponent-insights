@@ -5,13 +5,13 @@ const BY_PLY = 40;
 const RARE = 0.05;
 const FEWEST = 10;
 const USUALLY_LOST_ON_TIME = {
-  chesscom: { bullet: 0.2, blitz: 0.1, rapid: 0.035 },
+  chesscom: { bullet: 0.23, blitz: 0.1, rapid: 0.035 },
   lichess: { bullet: 0.29, blitz: 0.13, rapid: 0.035, classical: 0.03 },
 };
 
 const clockAt = (moves, mine) => moves.slice(0, BY_PLY).findLast((move) => move.mine === mine)?.clock;
 const usuallyLostOnTime = ({ site, timeControl }) => USUALLY_LOST_ON_TIME[site][speedOf(site, timeControl)];
-const hasFairClocks = (game) => hasClocks(game) && game.initial === game.timeControl.initial;
+const hasFairClocks = (game) => hasClocks(game) && game.initial === game.timeControl?.initial;
 
 const FACTS = {
   behind: {

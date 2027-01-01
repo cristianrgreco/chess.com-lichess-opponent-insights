@@ -77,15 +77,26 @@ export async function analyseGame(
     return explanations.get(ply);
   };
 
+  async function settleStory() {
+    let story = tellStory(game, chancesOf(game, evaluations));
+    for (let i = 0; i < MOST_RETELLINGS && story.kind !== "tooShort"; i++) {
+      const contenders = [story.turn, ...findRivals(game, chancesOf(game, evaluations), story)];
+      const unchecked = contenders.filter((ply) => ply !== null && !explanations.has(ply));
+      if (unchecked.length === 0) break;
+      progress.startExplaining(unchecked, mostToExplain(unchecked.length));
+      await Promise.all(unchecked.map(explain));
+      story = tellStory(game, chancesOf(game, evaluations));
+    }
+    return story;
+  }
+  const settleTheRest = () =>
+    recheckTheRest(game, engine, chancesOf(game, evaluations), { learn, nodesSpent, progress });
+
   let spotted = [];
-  let story = tellStory(game, chancesOf(game, evaluations));
-  for (let i = 0; i < MOST_RETELLINGS && story.kind !== "tooShort"; i++) {
-    const contenders = [story.turn, ...findRivals(game, chancesOf(game, evaluations), story)];
-    const unchecked = contenders.filter((ply) => ply !== null && !explanations.has(ply));
-    if (unchecked.length === 0) break;
-    progress.startExplaining(unchecked, mostToExplain(unchecked.length));
-    await Promise.all(unchecked.map(explain));
-    story = tellStory(game, chancesOf(game, evaluations));
+  let story = await settleStory();
+  if (story.kind === "outplayed") {
+    await settleTheRest();
+    story = await settleStory();
   }
   const best = await findBestMove(game, {
     story,
@@ -138,7 +149,7 @@ export async function analyseGame(
         onUpdate(describe(false));
       }),
     );
-    await recheckTheRest(game, engine, chancesOf(game, evaluations), learn, nodesSpent);
+    await settleTheRest();
     if (guessMoves) {
       spotted = await findSpotted(game, {
         chances: chancesOf(game, evaluations),
@@ -201,15 +212,23 @@ async function recheckSwings(game, engine, chances, learn, progress) {
   );
 }
 
-async function recheckTheRest({ positions }, engine, chances, learn, nodesSpent) {
-  const unsure = findSwings(chances)
-    .filter(({ change }) => Math.abs(change) >= RECHECKED_SWING)
-    .flatMap(({ ply }) => [ply, ply + 1])
-    .filter((ply) => nodesSpent[ply] < NODES.recheck);
+async function recheckTheRest({ positions }, engine, chances, { learn, nodesSpent, progress }) {
+  const swings = findSwings(chances)
+    .map(({ ply, change }) => ({ ply, change, unsure: [ply, ply + 1].filter((at) => nodesSpent[at] < NODES.recheck) }))
+    .filter(({ change, unsure }) => Math.abs(change) >= RECHECKED_SWING && unsure.length > 0);
+  if (swings.length === 0) return;
+  const plies = new Set(swings.flatMap(({ unsure }) => unsure));
+  progress.startChecking(
+    swings.map(({ ply }) => ply),
+    { check: plies.size * NODES.recheck },
+  );
   await Promise.all(
-    Array.from(new Set(unsure), async (ply) =>
-      learn(ply, await evaluatePosition(engine, positions[ply], NODES.recheck), NODES.recheck),
-    ),
+    Array.from(plies, async (ply) => {
+      const evaluation = await progress.watch("check", NODES.recheck, (onLooked) =>
+        evaluatePosition(engine, positions[ply], NODES.recheck, onLooked),
+      );
+      learn(ply, evaluation, NODES.recheck);
+    }),
   );
 }
 

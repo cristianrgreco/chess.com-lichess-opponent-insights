@@ -148,7 +148,7 @@ function Cards({ isWaiting, facts, patterns, lost, chosen, onChoose }) {
   }, [order]);
 
   return (
-    <div className="patterns__cards" ref={seen}>
+    <div className="patterns__cards" ref={isBlank ? null : seen}>
       <ul
         ref={row}
         aria-hidden={isBlank || undefined}
