@@ -13,21 +13,23 @@ import { StepButtons } from "@/components/StepButtons.jsx";
 import { EngineProblem } from "@/components/Problem.jsx";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
 import { focusOnArrival } from "@/focus.js";
-import { bestLineOf, continueFrom } from "@/game/lines.js";
+import { createRememberingEngine } from "@/engine/remembering-engine.js";
+import { bestLineOf } from "@/game/lines.js";
 import { readAgain } from "@/library/background-reading.js";
 import { gamesReplayed, readReplayed } from "@/library/filters.js";
 import { findPuzzles, lessonOf, mayFindMore, mayHaveWaiting, RESULTS, SET_SIZE } from "@/library/practice.js";
-import { canContinueFrom, describeLineBoard, describePuzzleBoard, isSolved, startPuzzle } from "@/game/puzzle.js";
-import { useAsking } from "@/hooks/useAsking.js";
+import { isPlain } from "@/game/moments.js";
+import { describeLineBoard, describePuzzleBoard, showQuiz } from "@/game/puzzle.js";
+import { chanceOfTry, describeWhatIfBoard, isSolved, judgedTry, pathOf, walkTo } from "@/game/what-if.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { startLine, useLinePlayback } from "@/hooks/useLinePlayback.js";
 import { addressOf, gamesAddress, useLocation } from "@/hooks/useLocation.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
 import { PointerContext } from "@/hooks/usePointer.js";
 import { rememberSummary, usePracticeSession } from "@/hooks/usePracticeSession.js";
-import { usePuzzle } from "@/hooks/usePuzzle.js";
 import { useShowBoard } from "@/hooks/useShowBoard.js";
 import { useText } from "@/hooks/useText.js";
+import { useTries } from "@/hooks/useTries.js";
 import { hasPlayers, readPractised } from "@/storage/saved.js";
 import { countUse } from "@/usage/usage.js";
 import { prefersStillness } from "@/motion.js";
@@ -54,7 +56,7 @@ function Practice({ replayed }) {
   const games = gamesReplayed(library.games, replayed);
   const puzzles = findPuzzles(games, storyOf, replayed.pattern);
   const session = usePracticeSession(replayed, puzzles);
-  const [engine] = useState(() => createBrowserEngine());
+  const [engine] = useState(() => createRememberingEngine(createBrowserEngine()));
   const [isAnotherSet, setIsAnotherSet] = useState(false);
   useEffect(() => () => engine.stop(), [engine]);
 
@@ -147,13 +149,11 @@ function Searching({ done }) {
 function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engine, isFirst }) {
   const text = useText();
   const { t, code } = text;
-  const [view, setView] = useState(() => startPuzzle(quiz));
-  const [tries, setTries] = useState({ wasShown: false, hasFailed: false });
+  const [view, setView] = useState(() => showQuiz({ selected: null, position: quiz.ply }, quiz));
   const [pointed, setPointed] = useState(null);
   const [isTheirMove, setIsTheirMove] = useState(() => moment.ply > 0 && !prefersStillness());
   const [shownLine, setShownLine] = useState(null);
-  const { ask, forget, isAsking, failure } = useAsking(view);
-  const { boardArea, card: cardArea, showBoard } = useShowBoard();
+  const { boardArea, card: cardArea, showBoard, showBoardAndAnswer } = useShowBoard();
   const { done } = session;
 
   const openNext = useEffectEvent(() => !isFirst && showBoard());
@@ -163,11 +163,11 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
 
   useLinePlayback(shownLine, setShownLine);
 
-  const line = shownLine?.line ?? null;
-  const showLineOnBoard = useEffectEvent(showBoard);
+  const played = shownLine?.line ?? (view.isPlayed ? view.tried : null);
+  const showPlayed = useEffectEvent(showBoard);
   useEffect(() => {
-    if (line) showLineOnBoard();
-  }, [line]);
+    if (played) showPlayed();
+  }, [played]);
 
   useEffect(() => {
     if (!isTheirMove) return undefined;
@@ -176,13 +176,15 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
   }, [isTheirMove]);
 
   const number = done.length + (done.some(({ key }) => key === session.current.key) ? 0 : 1);
-  const puzzle = usePuzzle({
+  const tries = useTries({
     engine,
     game,
     view,
     setView,
     isActive: !isTheirMove,
-    onSolved: () => session.record(tries.wasShown ? RESULTS.shown : tries.hasFailed ? RESULTS.later : RESULTS.first),
+    onTry: showBoardAndAnswer,
+    onSolved: ({ wasShown, hasMissed }) =>
+      session.record(wasShown ? RESULTS.shown : hasMissed ? RESULTS.later : RESULTS.first),
   });
   const isDone = isSolved(view) || done.some(({ key }) => key === session.current.key);
   const isLast = number >= total;
@@ -193,39 +195,24 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
         moment,
         isDone,
         isLast,
-        canContinue: isSolved(view) && canContinueFrom(view),
-        failure,
       });
-
-  function showNext() {
-    countUse("showNext");
-    ask(
-      "showNext",
-      () => continueFrom(engine, view),
-      (line) => setShownLine(startLine(line, 1)),
-    );
-    showBoard();
-  }
 
   function showBest() {
     countUse("showBetter");
-    setShownLine(startLine(bestLineOf(game, analysis, moment, view.step)));
+    setShownLine(startLine(bestLineOf(game, analysis, moment, judgedTry(view).step)));
   }
 
   const date = new Date(game.playedAt).toLocaleDateString(localeOf(code), { day: "numeric", month: "long" });
   const actions = {
-    ...puzzle,
+    ...tries,
     takeBack: () => {
-      setTries({ ...tries, hasFailed: true });
-      puzzle.takeBack();
+      tries.takeBack();
       showBoard();
     },
     showAnswer: () => {
-      setTries({ ...tries, wasShown: true });
-      puzzle.showAnswer();
+      tries.showAnswer();
       showBoard();
     },
-    showNext,
     showBest,
     backToYourMove: () => {
       setShownLine(null);
@@ -234,12 +221,26 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
     skip: session.skip,
     next: session.next,
   };
-  const chance = shownLine?.line.chance ?? view.attempt?.chance ?? moment.before;
+  const isTried = view.mode === "whatIf";
+  const chance = shownLine?.line.chance ?? (isTried ? chanceOfTry(view) : null) ?? moment.before;
   const board = shownLine
     ? describeLineBoard(shownLine)
     : isTheirMove
       ? { fen: game.positions[moment.ply - 1] }
-      : describePuzzleBoard(view);
+      : isTried
+        ? describeWhatIfBoard(game, view)
+        : describePuzzleBoard(view);
+  const walk = shownLine
+    ? {
+        position: shownLine.step,
+        last: shownLine.line.moves.length,
+        onMove: (step) => setShownLine({ ...shownLine, step, isWalked: true }),
+      }
+    : (view.isPlayed || view.tried?.length > view.question?.step * 2 + 1) && {
+        position: view.step,
+        last: pathOf(view).length,
+        onMove: (step) => setView(walkTo(view, step)),
+      };
 
   return (
     <PointerContext value={{ point: setPointed, pointed, showBoard }}>
@@ -249,13 +250,7 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
             <h1>{t("practice")}</h1>
             <Progress done={done} total={total} number={number} />
             <div className="game__card" ref={cardArea}>
-              <Card
-                {...card}
-                isWaiting={card.isWaiting || isAsking}
-                actions={actions}
-                onPress={forget}
-                takesFocus={!isFirst}
-              >
+              <Card {...card} isAboutChances={isTried && !isPlain(analysis)} actions={actions} takesFocus={!isFirst}>
                 {isDone && (
                   <section className="advice">
                     <h3>{t("nextTime")}</h3>
@@ -280,17 +275,11 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
               clocks={{ yours: game.moves[moment.ply - 2]?.clock }}
               pointed={pointed?.square}
               label={t("board")}
-              onPick={shownLine ? null : puzzle.pick}
-              canDrag={shownLine ? () => false : puzzle.canDrag}
-              prompt={isTheirMove || shownLine || view.isShown ? null : describePrompt(text, view)}
+              onPick={shownLine ? null : tries.pick}
+              canDrag={shownLine ? () => false : tries.canDrag}
+              prompt={isTheirMove || shownLine || isTried || view.isShown ? null : describePrompt(text, view)}
             />
-            {shownLine && (
-              <StepButtons
-                position={shownLine.step}
-                last={shownLine.line.moves.length}
-                onMove={(step) => setShownLine({ ...shownLine, step, isWalked: true })}
-              />
-            )}
+            {walk && <StepButtons {...walk} />}
           </>
         }
       />

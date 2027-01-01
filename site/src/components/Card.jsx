@@ -38,7 +38,7 @@ export function Card({
   function press(event, action) {
     if (isSecondPress(event)) return;
     setIsKeyboardUsed(isFromKeyboard(event));
-    onPress();
+    onPress?.();
     actions[action]();
   }
 

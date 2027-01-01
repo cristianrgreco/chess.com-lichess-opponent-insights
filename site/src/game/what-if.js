@@ -4,7 +4,7 @@ import { toMove } from "@insights/board.js";
 import { isMine } from "@insights/game.js";
 import { replay, untilQuiet } from "./lines.js";
 import { isFair, missesSomething, toneOfMark } from "./moments.js";
-import { isYourPiece, markMove, playableMoves } from "./puzzle.js";
+import { isYourPiece, judge, markMove, playableMoves, showQuiz } from "./puzzle.js";
 
 const FOLLOWING_MOVES = 4;
 const ABOUT_ANOTHER_MOVE = ["better", "shouldCastle", "wrongRecapture", "lostAdvantage", "gainsTime", "betterDefence"];
@@ -13,18 +13,25 @@ const CHECKING = { status: "checking" };
 export const isAboutTheTry = (moment) =>
   !isFair(moment) && !missesSomething(moment) && !ABOUT_ANOTHER_MOVE.includes(moment.reason.kind);
 
-export const canTry = ({ mode }) => ["game", "line", "whatIf"].includes(mode);
+export const canTry = ({ mode, attempt }) => mode !== "try" || !attempt;
+
+const askedAt = ({ question }) => (question ? question.step * 2 : 0);
 
 const followingOf = ({ tried, answers }) => answers.get(tried.at(-1))?.following ?? [];
-const stepOf = (view) => (view.mode === "game" ? 0 : view.step);
+function stepOf(view) {
+  if (view.mode === "try") return view.step * 2;
+  return view.mode === "game" ? 0 : view.step;
+}
 
 export function pathOf(view) {
   if (view.mode === "line") return view.line.moves;
+  if (view.mode === "try") return replay(view.quiz.fen, view.quiz.line.slice(0, view.step * 2));
   return view.mode === "whatIf" ? [...view.tried, ...followingOf(view)] : [];
 }
 
 function baseOf(game, view) {
   if (view.mode === "line") return { ply: view.line.start, fen: view.line.fen };
+  if (view.mode === "try") return { ply: view.quiz.ply, fen: view.quiz.fen };
   return view.mode === "whatIf" ? view.base : { ply: view.position, fen: game.positions[view.position] };
 }
 
@@ -37,10 +44,31 @@ export function triedShown(view) {
 }
 
 export const backToGame = ({ selected, position }) => ({ mode: "game", selected, position });
-export const walkTo = (view, step) => (step === 0 ? view.from : { ...view, step, picked: null, isWalked: true });
+export const walkTo = (view, step) =>
+  step <= askedAt(view) ? view.from : { ...view, step, picked: null, isWalked: true };
+
+export function questionFor(view, quiz) {
+  if (view.mode === "try") return { ...view, picked: null };
+  if (view.mode === "whatIf") return view.question;
+  const { selected, position, leftAt = position } = view;
+  return view.mode === "game" && position === quiz?.ply ? showQuiz({ selected, position: leftAt }, quiz) : null;
+}
+
+export function judgedTry(view) {
+  const { mode, question } = view;
+  if (mode !== "whatIf" || !question) return null;
+  const { index, move, answer } = triedShown(view);
+  const verdict = index === askedAt(view) ? judge(question, move, answer?.moment) : null;
+  if (!verdict) return null;
+  const { quiz, step, fen } = question;
+  return { quiz, step, fen, attempt: { move, ...verdict, reply: answer?.following?.[0]?.san ?? null } };
+}
+
+export const isSolved = (view) => Boolean(judgedTry(view)?.attempt.isGood);
 
 function beforeLastMove(view) {
   if (view.mode === "whatIf") return walkTo(view, view.step - 1);
+  if (view.mode === "try") return null;
   if (view.mode === "line") return view.step > 0 ? { ...view, step: view.step - 1, isWalked: true } : null;
   return view.position > 0 ? { mode: "game", selected: view.selected, position: view.position - 1 } : null;
 }
@@ -69,7 +97,7 @@ export function pickPiece(game, view, square) {
 export const findMove = (game, view, square) =>
   view.picked ? playableMoves(fenShown(game, view), view.picked).find(({ to }) => to === square) : undefined;
 
-export function startWhatIf(game, view, move) {
+export function startWhatIf(game, view, move, question = null) {
   const { selected, position, leftAt = position } = view;
   const isGoingOn = view.mode === "whatIf";
   const tried = [...pathOf(view).slice(0, stepOf(view)), move];
@@ -79,7 +107,8 @@ export function startWhatIf(game, view, move) {
     mode: "whatIf",
     selected,
     position: leftAt,
-    from: isGoingOn ? view.from : leaving,
+    question,
+    from: isGoingOn ? view.from : (question ?? leaving),
     base: baseOf(game, view),
     tried,
     answers: new Map(isGoingOn ? view.answers : []).set(move, CHECKING),
@@ -100,16 +129,19 @@ export function playFollowing(view, isStill) {
   return { ...view, step, picked: null, isPlayed: true, isWalked: isStill };
 }
 
-export async function answerWhatIf(engine, game, { base, tried }, move) {
+export async function answerWhatIf(engine, game, asked, move) {
+  const { base, tried } = asked;
   const index = tried.indexOf(move);
   const ply = base.ply + index;
   const fen = tried[index - 1]?.fen ?? base.fen;
   const { line, ...found } = await explainTry(engine, { fen, move, mine: isMine(game, ply) });
   const chess = new Chess(move.fen);
   const sans = line.map((uci) => chess.move(toMove(uci)).san);
+  const { question } = asked;
+  const before = (index === askedAt(asked) && question?.quiz.top) || found.before;
   return {
     status: "answered",
-    moment: { ply, ...found },
+    moment: { ply, ...found, before },
     following: replay(move.fen, untilQuiet(sans, FOLLOWING_MOVES)),
   };
 }
@@ -142,10 +174,15 @@ export function describeWhatIfBoard(game, view) {
   const { answer } = triedShown(view);
   const moment = view.step <= view.tried.length ? answer?.moment : null;
   const reply = moment && !view.picked && answer.following[0];
+  const last = pathOf(view)[view.step - 1];
+  const judged = view.step <= view.tried.length && !view.picked ? judgedTry(view) : null;
+  const isGood = judged?.attempt.isGood;
+  const tone = moment ? toneOfTry(moment) : "on";
   return {
     fen: fenShown(game, view),
-    marks: markMove(pathOf(view)[view.step - 1].uci, moment ? toneOfTry(moment) : "on"),
+    marks: markMove(last.uci, judged ? (isGood ? "good" : "bad") : tone),
     arrows: reply ? [{ uci: reply.uci, tone: "plain" }] : [],
+    verdict: judged ? { square: last.uci.slice(2, 4), isGood } : null,
     momentPly: null,
     ...describePicked(game, view),
   };
