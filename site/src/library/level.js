@@ -31,12 +31,12 @@ const USUALLY_LOST_ON_TIME = {
 };
 
 const LET_GO = {
-  chesscom: [-1, -0.215, -0.036],
-  lichess: [-0.684, -0.199, -0.216],
+  chesscom: [-0.99, -0.21, -0.04],
+  lichess: [-0.68, -0.2, -0.22],
 };
 const RUSHED = {
-  chesscom: [-0.556, 0.089, -1.064],
-  lichess: [-1.004, 0.153, -0.759],
+  chesscom: [-0.65, 0.06, -1.04],
+  lichess: [-1, 0.15, -0.76],
 };
 const AFTER_THE_OPENING = 20;
 const WORSE = 40;
