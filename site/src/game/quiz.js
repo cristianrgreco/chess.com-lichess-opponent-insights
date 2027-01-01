@@ -22,6 +22,12 @@ const REAL_WIN = 2;
 const STAYS_WON = 4;
 
 export function quizOf(game, analysis, moment) {
+  const quiz = makeQuiz(game, analysis, moment);
+  const own = quiz?.isReply && analysis.moments.find(({ ply, mine }) => mine && ply === quiz.ply);
+  return (own && makeQuiz(game, analysis, own)) || quiz;
+}
+
+function makeQuiz(game, analysis, moment) {
   const quiz = findQuiz(game, analysis, moment);
   if (!quiz || needsAnotherPiece(quiz)) return null;
   return { ...quiz, last: game.moves[quiz.ply - 1]?.uci ?? null, won: winOf(game, quiz, moment) };

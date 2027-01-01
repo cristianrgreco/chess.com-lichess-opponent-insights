@@ -1,8 +1,9 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 import { DOUBLE_TAP_MS } from "@/double-press.js";
 import { engineProblemOf } from "@/engine/download.js";
-import { askNext, goesOn, startPuzzle } from "@/game/puzzle.js";
+import { askNext, goesOn, judge, startPuzzle } from "@/game/puzzle.js";
 import {
+  CHECKING,
   answerWhatIf,
   canPick,
   findMove,
@@ -15,7 +16,6 @@ import {
   startWhatIf,
   toldOf,
   triedShown,
-  withAnswer,
 } from "@/game/what-if.js";
 import { useAnswerTime } from "@/hooks/useAnswerTime.js";
 import { prefersStillness } from "@/motion.js";
@@ -23,7 +23,7 @@ import { countUse, reportError } from "@/usage/usage.js";
 
 const STEP_MS = 1000;
 const SOLVED = { first: "solveFirst", later: "solveLater", shown: "solveShown" };
-const NEW_TRY = { isStarted: false, goes: 0, wasShown: false, isCounted: false };
+const NEW_TRY = { isStarted: false, goes: 0, wasShown: false, isSolved: false };
 
 const questionOf = (view) =>
   view.mode === "try" ? view : (view.question ?? view.answered?.question ?? view.yours?.view.question ?? null);
@@ -33,6 +33,8 @@ export function useTries({
   game,
   view,
   setView,
+  answers,
+  noteAnswer,
   findQuestion = () => null,
   isActive = true,
   isReplay = false,
@@ -54,26 +56,24 @@ export function useTries({
     if (isActive && questionPly !== null) startQuestion();
   }, [isActive, questionPly]);
 
-  const answered = toldOf(view);
-  const judged = judgedTry(answered);
-  const judgedMove = judged && !judged.attempt.goesOn ? judged.attempt.move : null;
-  const told = useRef(new WeakSet());
-  const tell = useEffectEvent(() => {
-    if (told.current.has(judgedMove)) return;
-    told.current.add(judgedMove);
-    if (!judged.attempt.isGood) {
-      countUse("miss");
-      return;
+  function solve(question, result) {
+    const { ply } = question.quiz;
+    if (!progressOf(ply).isSolved) countUse(SOLVED[result]);
+    note(ply, { isSolved: true });
+    onSolved(result, question);
+  }
+
+  const unjudged = useRef(new Map());
+  const judgeAnswered = useEffectEvent(() => {
+    for (const [move, { question, result }] of unjudged.current) {
+      const verdict = judge(question, move, answers.get(move)?.moment);
+      if (!verdict) continue;
+      unjudged.current.delete(move);
+      if (verdict.isGood) solve(question, result);
+      else countUse("miss");
     }
-    const { goes, wasShown, isCounted } = progressOf(judged.quiz.ply);
-    const result = wasShown ? "shown" : goes > 1 ? "later" : "first";
-    if (!isCounted) countUse(SOLVED[result]);
-    note(judged.quiz.ply, { isCounted: true });
-    onSolved(result);
   });
-  useEffect(() => {
-    if (judgedMove) tell();
-  }, [judgedMove]);
+  useEffect(() => judgeAnswered(), [answers]);
 
   const isPlaying = view.mode === "whatIf" && !view.isWalked && view.step < pathOf(view).length;
   const { tried, step } = view;
@@ -86,35 +86,39 @@ export function useTries({
     return () => clearTimeout(timer);
   }, [isPlaying, tried, step, setView]);
 
-  const startWaiting = useAnswerTime(answered.answers);
+  const answered = toldOf(view);
+  const startWaiting = useAnswerTime(answered);
   async function ask(asked, move) {
     startWaiting(move);
+    noteAnswer(move, CHECKING);
     setView(asked);
-    const settle = (answer) => setView((current) => withAnswer(current, move, answer));
     try {
-      settle(await answerWhatIf(engine, game, asked, move));
+      noteAnswer(move, await answerWhatIf(engine, game, asked, move));
     } catch (err) {
       console.error("Couldn't answer what if", err);
       reportError(err);
-      settle({ status: "failed", problem: engineProblemOf(err) });
+      noteAnswer(move, { status: "failed", problem: engineProblemOf(err) });
     }
   }
 
+  const hasPlayed = useRef(false);
   function play(move) {
     onTry();
-    const question = questionFor(game, view, findQuestion);
-    const asked = startWhatIf(game, view, move, question);
-    countPlayed(asked, move);
+    if (!hasPlayed.current && view.mode !== "try") countUse("findBoard");
+    hasPlayed.current = true;
+    const asked = startWhatIf(game, view, move, questionFor(game, view, findQuestion));
+    if (isAnsweringQuestion(asked)) noteTry(asked.question, move);
+    else countUse("tryAnyMove");
     ask(asked, move);
   }
 
-  function countPlayed(asked, move) {
-    if (!isAnsweringQuestion(asked)) return countUse("tryAnyMove");
-    const { quiz } = asked.question;
-    const { isStarted, goes } = progressOf(quiz.ply);
+  function noteTry(question, move) {
+    const { ply } = question.quiz;
+    const { isStarted, goes, wasShown } = progressOf(ply);
     if (!isStarted) countUse("startOnBoard");
-    if (goesOn(asked.question, move)) return countUse("solvePart");
-    note(quiz.ply, { goes: goes + 1 });
+    if (goesOn(question, move)) return countUse("solvePart");
+    note(ply, { goes: goes + 1 });
+    unjudged.current.set(move, { question, result: wasShown ? "shown" : goes > 0 ? "later" : "first" });
   }
 
   const lastPlayed = useRef(null);
@@ -141,7 +145,7 @@ export function useTries({
     canDrag: (square) => isActive && canPick(game, view, square),
     askAgain() {
       const { move } = triedShown(answered);
-      ask(withAnswer(answered, move, { status: "checking" }), move);
+      ask(answered, move);
     },
     playOn() {
       countUse("showNext");

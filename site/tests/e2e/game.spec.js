@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import {
+  afterASecond,
   addressOf,
   card,
   expect,
@@ -60,6 +61,7 @@ test("plays a win through to the end, answering for the opponent, and says what 
 
   await page.getByRole("button", { name: "Find move 2 of 2" }).click();
   await expect(card(page)).toContainText("They answered Nc3. Find move 2 of 2.");
+  await afterASecond(page);
   await page.getByRole("button", { name: "Show me" }).click();
   await expect(card(page)).toContainText("It was Qxd4.");
   await page.getByRole("button", { name: /, queen, Black/ }).click();

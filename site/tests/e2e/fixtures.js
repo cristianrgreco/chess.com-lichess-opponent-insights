@@ -45,6 +45,8 @@ export async function isExplained(page) {
   await expect(page.getByText("Working out why")).toHaveCount(0);
 }
 
+export const afterASecond = (page) => page.waitForTimeout(1000);
+
 export const showMoves = (page) => page.locator(".move-list__heading button").click();
 
 export async function holdEngine(page) {

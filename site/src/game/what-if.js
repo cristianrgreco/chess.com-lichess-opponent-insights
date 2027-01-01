@@ -8,7 +8,7 @@ import { goesOn, isPlayedMove, isYourPiece, judge, markMove, playableMoves, show
 
 const FOLLOWING_MOVES = 4;
 const ABOUT_ANOTHER_MOVE = ["better", "shouldCastle", "wrongRecapture", "lostAdvantage", "gainsTime", "betterDefence"];
-const CHECKING = { status: "checking" };
+export const CHECKING = { status: "checking" };
 
 export const isAboutTheTry = (moment) =>
   !isFair(moment) && !missesSomething(moment) && !ABOUT_ANOTHER_MOVE.includes(moment.reason.kind);
@@ -125,7 +125,6 @@ export function startWhatIf(game, view, move, question = null) {
     from: isGoingOn ? view.from : view.mode === "try" ? question : leaving,
     base: baseOf(game, view),
     tried,
-    answers: new Map(isGoingOn ? view.answers : []).set(move, CHECKING),
     step: tried.length,
     picked: null,
     isPlayed: false,
@@ -133,10 +132,9 @@ export function startWhatIf(game, view, move, question = null) {
   };
 }
 
-export function withAnswer(view, move, answer) {
-  const isAsked = view?.mode === "whatIf" && view.tried.includes(move);
-  const known = isAsked ? { ...view, answers: new Map(view.answers).set(move, answer) } : view;
-  return known?.answered ? { ...known, answered: withAnswer(known.answered, move, answer) } : known;
+export function withAnswers(view, answers) {
+  if (view?.answered) return { ...view, answered: withAnswers(view.answered, answers) };
+  return view?.mode === "whatIf" ? { ...view, answers } : view;
 }
 
 export function playFollowing(view, isStill) {

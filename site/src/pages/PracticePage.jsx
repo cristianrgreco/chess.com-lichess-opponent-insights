@@ -30,6 +30,7 @@ import { rememberSummary, usePracticeSession } from "@/hooks/usePracticeSession.
 import { useShowBoard } from "@/hooks/useShowBoard.js";
 import { useText } from "@/hooks/useText.js";
 import { useTries } from "@/hooks/useTries.js";
+import { useView } from "@/hooks/useView.js";
 import { hasPlayers, readPractised } from "@/storage/saved.js";
 import { countUse } from "@/usage/usage.js";
 import { prefersStillness } from "@/motion.js";
@@ -149,7 +150,8 @@ function Searching({ done }) {
 function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engine, isFirst }) {
   const text = useText();
   const { t, code } = text;
-  const [view, setView] = useState(() => showQuiz({ selected: null, position: quiz.ply }, quiz));
+  const shown = useView(() => showQuiz({ selected: null, position: quiz.ply }, quiz));
+  const { view, setView } = shown;
   const [pointed, setPointed] = useState(null);
   const [isTheirMove, setIsTheirMove] = useState(() => moment.ply > 0 && !prefersStillness());
   const [shownLine, setShownLine] = useState(null);
@@ -177,10 +179,9 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
 
   const number = done.length + (done.some(({ key }) => key === session.current.key) ? 0 : 1);
   const tries = useTries({
+    ...shown,
     engine,
     game,
-    view,
-    setView,
     isActive: !isTheirMove,
     isReplay: true,
     onTry: showBoardAndAnswer,

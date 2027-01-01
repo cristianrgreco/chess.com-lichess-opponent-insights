@@ -1,6 +1,7 @@
 import { isSecondPress, notePointer } from "@/double-press.js";
 
 const press = (timeStamp, { x = 100, detail = 1 } = {}) => ({ timeStamp, detail, clientX: x, clientY: 100 });
+const areSecond = (events) => events.map((event) => isSecondPress(event));
 
 test.each([
   ["taps the same place twice at once", [press(1000), press(1150)], [false, true]],
@@ -12,12 +13,42 @@ test.each([
 ])("knows a second press on a touch screen when the player %s", (_, events, expected) => {
   notePointer({ pointerType: "touch" });
 
-  expect(events.map(isSecondPress)).toEqual(expected);
+  expect(areSecond(events)).toEqual(expected);
+});
+
+describe.each([
+  ["mouse", 20_000],
+  ["touch", 200_000],
+])("a slow second press with a %s", (type, from) => {
+  let start = from;
+  function pressBoth(first, second, { after = 900, ...options } = {}) {
+    notePointer({ pointerType: type });
+    start += 10_000;
+    return [isSecondPress(press(start), first), isSecondPress(press(start + after, options), second)];
+  }
+
+  test.each([
+    ["showAnswer", "skip"],
+    ["askNext", "showAnswer"],
+  ])("on %s, which has become %s, does nothing for a second", (first, second) => {
+    expect(pressBoth(first, second)).toEqual([false, true]);
+    expect(pressBoth(first, second, { after: 1000 })).toEqual([false, false]);
+    expect(pressBoth(first, second, { x: 220 })).toEqual([false, false]);
+    expect(pressBoth(first, second, { detail: 0 })).toEqual([false, false]);
+  });
+
+  test.each([
+    ["showBest", "nextInsight"],
+    ["nextInsight", "showBest"],
+    ["skip", "skip"],
+  ])("lets a player in a hurry go on from %s to %s", (first, second) => {
+    expect(pressBoth(first, second, { after: 600 })).toEqual([false, false]);
+  });
 });
 
 test("goes by the browser's own count for a mouse, because players choose their speed", () => {
   notePointer({ pointerType: "mouse" });
 
-  expect([press(8000), press(8900, { detail: 2 })].map(isSecondPress)).toEqual([false, true]);
-  expect([press(9000), press(9050)].map(isSecondPress)).toEqual([false, false]);
+  expect(areSecond([press(500_000), press(500_900, { detail: 2 })])).toEqual([false, true]);
+  expect(areSecond([press(510_000), press(510_050)])).toEqual([false, false]);
 });

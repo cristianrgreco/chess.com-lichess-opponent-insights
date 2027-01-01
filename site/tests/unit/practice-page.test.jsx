@@ -285,9 +285,9 @@ test("leads to the answer from a wrong move, and from the moves after it", async
     await press(from);
     await press(to);
     expect(heading()).toHaveTextContent(title);
-    expect(screen.getByRole("button", { name: "Show me" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Show the move" })).toBeVisible();
   }
-  await press("Show me");
+  await press("Show the move");
 
   expect(document.querySelector(".card__text")).toHaveTextContent(/It was Qxc2/);
   const counted = countUse.mock.calls.map(([name]) => name);

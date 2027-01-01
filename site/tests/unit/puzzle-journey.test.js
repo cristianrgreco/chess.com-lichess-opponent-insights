@@ -5,11 +5,11 @@ import { answerOf, isPlain } from "@/game/moments.js";
 import { askNext, expectedMove, goesOn, hasBetterMove, playableMoves } from "@/game/puzzle.js";
 import { mateQuiz, quizOf } from "@/game/quiz.js";
 import { objectionTo, showLine, showMain, showMoment } from "@/game/view.js";
-import { answerWhatIf, isSolved, judgedTry, playFollowing, startWhatIf, withAnswer } from "@/game/what-if.js";
+import { answerWhatIf, isSolved, judgedTry, playFollowing } from "@/game/what-if.js";
 import { describeCard, describePracticeCard, describePracticeLine } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, readableGames, recordedEngine } from "../../../insights/tests/support/recorded-analysis.js";
-import { answerWith, askQuiz } from "./support/answered.js";
+import { answerWith, askQuiz, playMove, withAnswer } from "./support/answered.js";
 import { GAPS } from "./support/gaps.js";
 import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
@@ -37,7 +37,7 @@ function legalMoves(fen) {
 const scoring = (cp) => ({ evaluate: async (fen) => ({ ...(await sayItIsLosing(fen)), cp }) });
 
 async function tryMove(engine, game, view, move) {
-  const asked = startWhatIf(game, view, move, view.mode === "try" ? view : null);
+  const asked = playMove(game, view, move, view.mode === "try" ? view : null);
   return withAnswer(asked, move, await answerWhatIf(engine, game, asked, move));
 }
 
@@ -90,7 +90,7 @@ test("answers every legal move at every step of every puzzle, in every language"
       for (const cp of SCORES_FOR_THEM) read(puzzle, await tryMove(scoring(cp), game, question, moves[0]));
       const next = moves.find((move) => goesOn(question, move));
       for (const move of [moves[0], next].filter(Boolean)) {
-        read(puzzle, startWhatIf(game, question, move, question));
+        read(puzzle, playMove(game, question, move, question));
       }
       for (const move of moves) read(puzzle, answerWith(game, question, move, { chance: 90 }));
       question = next ? askNext(question, next) : null;
@@ -166,7 +166,7 @@ test("answers a tried move at every key move, in every language", async () => {
   const kinds = new Set();
 
   async function read({ game, analysis }, position, move, engine) {
-    const asked = startWhatIf(game, { mode: "game", selected: null, position }, move);
+    const asked = playMove(game, { mode: "game", selected: null, position }, move);
     const answered = withAnswer(asked, move, await answerWhatIf(engine, game, asked, move));
     const failed = withAnswer(asked, move, { status: "failed", problem: "download" });
     const cards = [asked, failed, answered, playFollowing(answered, true)].map((view) =>
@@ -239,7 +239,7 @@ test("has nothing to say about what follows a mate, even before Stockfish has an
   const quiz = mateQuiz(game, analysis.hook.ply);
   const question = askQuiz(quiz);
   const buttonsAfter = (isWanted) => {
-    const view = startWhatIf(game, question, legalMoves(quiz.fen).find(isWanted), question);
+    const view = playMove(game, question, legalMoves(quiz.fen).find(isWanted), question);
     const { buttons } = describeCard(createText("en"), game, analysis, { view, moment: null, quiz });
     return buttons.map(({ action }) => action);
   };
@@ -252,14 +252,15 @@ test("only says that you've won what's still won when the captures are over", ()
   const text = createText("en");
   const claims = [];
   for (const { game, analysis, moment, quiz } of puzzles.filter(({ quiz }) => quiz.wins && quiz.line.length > 0)) {
+    const asked = quiz.isReply ? moment : analysis.moments.find(({ ply }) => ply === quiz.ply);
     let question = askQuiz(quiz);
     const answer = () => legalMoves(question.fen).find(({ san }) => san === expectedMove(question));
     while (goesOn(question, answer())) question = askNext(question, answer());
     const view = answerWith(game, question, answer(), { chance: quiz.top });
     const { sentences } = describeCard(text, game, analysis, { view, moment, quiz });
     const [, claimed] = sentences.join(" ").match(/You’ve won (.*?)\./) ?? [];
-    const settled = playUntilQuiet(quiz.fen, answerOf(moment), Math.max(quiz.line.length, moment.reason.within ?? 0));
-    const shown = text.language.trade(compareTrade(game.positions[moment.ply], settled, game.side), {
+    const settled = playUntilQuiet(quiz.fen, answerOf(asked), Math.max(quiz.line.length, asked.reason.within ?? 0));
+    const shown = text.language.trade(compareTrade(game.positions[asked.ply], settled, game.side), {
       isPlain: isPlain(analysis),
     });
     if (claimed) claims.push({ id: game.id, claimed, shown });

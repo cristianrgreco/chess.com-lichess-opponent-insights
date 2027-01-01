@@ -156,6 +156,16 @@ test.each([
   ]);
 });
 
+test("reports a wait of more than ten minutes as ten, because the server takes no more", () => {
+  usage.reportAnswer({ ms: 1234, hadStockfish: true });
+  usage.reportAnswer({ leftMs: 3_600_000, hadStockfish: false });
+
+  expect(sent("answer")).toMatchObject([
+    { ms: 1234, leftMs: null, hadStockfish: true },
+    { ms: null, leftMs: 600_000, hadStockfish: false },
+  ]);
+});
+
 test("remembers nothing of a game that's left by a player who isn't counted", () => {
   usage.saveIsUncounted(true);
   leaveTab();

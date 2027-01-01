@@ -84,7 +84,7 @@ function describeTry(text, game, analysis, view, { whatIf = null } = {}) {
       next,
       judged && betterMoveButton(text, judged),
       playOn,
-      isGood === false && expectedMove(judged) !== null && { action: "showAnswer", label: t("showMe") },
+      isGood === false && expectedMove(judged) !== null && { action: "showAnswer", label: t("showMove") },
       isGood && whatIf,
       ...card.buttons,
       judged?.attempt.isOnLine && !next && { action: "startAgain", label: t("startAgain") },
@@ -113,32 +113,40 @@ function describeAnswered(text, game, analysis, view, judged) {
   const isPlayed = view.isPlayed && move === view.tried.at(-1);
   const following = formatMoves(ply + 1, answer?.following?.map(({ san }) => san) ?? []);
   const isGood = judged?.attempt.isGood;
+  const compared = judged && isGood === false && helps(text, analysis, judged);
   return {
-    heading: judged ? describeVerdict(text, judged) : t("whatIf", { move: name }),
+    heading: judged ? describeVerdict(text, analysis, judged) : t("whatIf", { move: name }),
     verdict: judged ? (isGood ? "good" : "bad") : null,
     ...(moment && !isGood && !judged?.quiz.isMate && describeTriedSwing(text, analysis, moment, judged)),
-    sentences: isPlayed
-      ? [t("whatIfLine_played", { moves: following })]
-      : judged
-        ? explainVerdict(text, game, analysis, view, judged)
-        : explainWhatIf(text, game, analysis, view),
+    sentences: [
+      ...(compared ? [describePlayed(text, analysis, judged.quiz)] : []),
+      ...(isPlayed
+        ? [t("whatIfLine_played", { moves: following })]
+        : judged
+          ? explainVerdict(text, game, analysis, view, judged)
+          : explainWhatIf(text, game, analysis, view)),
+    ],
     buttons: [],
   };
 }
 
 const isPlayedOut = ({ quiz, attempt }) => attempt.isOnLine && !attempt.goesOn && quiz.line.length > 1;
 
-function describeVerdict({ t }, judged) {
+function describeVerdict(text, analysis, judged) {
+  const { t } = text;
   const { quiz, attempt } = judged;
   const { move, isGood } = attempt;
   const { san } = move;
   if (quiz.isMate) return isGood ? t("isMate") : t("notMate", { move: san });
   if (isPlayedOut(judged)) return t("playedOut");
   if (isGood) return t(hasBetterMove(judged) ? "worksNearly" : "works", { move: san });
-  return t(helps(judged) ? "helps" : "notIt", { move: san });
+  return t(helps(text, analysis, judged) ? "helps" : "notIt", { move: san });
 }
 
-const helps = ({ quiz, attempt }) => quiz.after !== undefined && attempt.chance >= quiz.after + CLEARLY_BETTER;
+function helps(text, analysis, { quiz, attempt }) {
+  if (quiz.isMate || quiz.after === undefined || attempt.chance < quiz.after + CLEARLY_BETTER) return false;
+  return !isPlain(analysis) || describeChance(text, attempt.chance) !== describeChance(text, quiz.after);
+}
 
 const describePlayed = (text, analysis, { played, after }) =>
   isPlain(analysis)
@@ -150,12 +158,7 @@ function explainVerdict(text, game, analysis, view, judged) {
   const { quiz, attempt } = judged;
   const { move, isGood, isOnLine } = attempt;
   if (quiz.isMate) return [isGood ? t("isMateWhy", { move: move.san, played: quiz.played }) : t("lookAgain")];
-  if (!isGood) {
-    return [
-      ...explainWhatIf(text, game, analysis, view, judged),
-      helps(judged) && describePlayed(text, analysis, quiz),
-    ].filter(Boolean);
-  }
+  if (!isGood) return explainWhatIf(text, game, analysis, view, judged);
   if (attempt.goesOn) return [describeNow(text, analysis, quiz.top), t("theyAnswer", { reply: nextReplyOf(judged) })];
   return isOnLine ? [describeWin(text, analysis, judged)] : describeSolution(text, analysis, judged);
 }
@@ -365,7 +368,7 @@ export function describePracticeCard(text, game, analysis, { view, moment, isDon
       ? [main, ...asSecondary(card, main).buttons]
       : [
           ...card.buttons,
-          isTried && !card.isWaiting && !judgedTry(view) && { action: "showAnswer", label: text.t("showMe") },
+          isTried && !card.isWaiting && !judgedTry(view) && { action: "showAnswer", label: text.t("showMove") },
           { action: "skip", label: text.t("practiceSkip") },
         ].filter(Boolean),
   };

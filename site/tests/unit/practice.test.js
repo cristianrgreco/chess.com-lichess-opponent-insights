@@ -3,11 +3,11 @@ import { patternOf } from "@/library/patterns.js";
 import { countDue, findPuzzles, hasPuzzles, lessonOf, orderPuzzles, RESULTS } from "@/library/practice.js";
 import { describePuzzleBoard, playableMoves } from "@/game/puzzle.js";
 import { bestLineOf } from "@/game/lines.js";
-import { playFollowing, startWhatIf, withAnswer } from "@/game/what-if.js";
+import { playFollowing } from "@/game/what-if.js";
 import { describePracticeCard, describePracticeLine } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, readableGames } from "../../../insights/tests/support/recorded-analysis.js";
-import { answerWith, askQuiz } from "./support/answered.js";
+import { answerWith, askQuiz, playMove, withAnswer } from "./support/answered.js";
 
 let games;
 let stories;
@@ -104,7 +104,7 @@ test.each([
   const [{ game, analysis, moment, quiz }] = puzzles;
   const question = askQuiz(quiz);
   const move = playableMoves(quiz.fen).find(({ san }) => san !== quiz.answer);
-  const view = withAnswer(startWhatIf(game, question, move, question), move, { status: "failed", problem });
+  const view = withAnswer(playMove(game, question, move, question), move, { status: "failed", problem });
   const text = createText("en");
   const card = describePracticeCard(text, game, analysis, { view, moment });
 

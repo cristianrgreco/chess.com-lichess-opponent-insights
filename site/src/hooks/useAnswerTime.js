@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import { download } from "@/engine/download.js";
 import { reportAnswer } from "@/usage/usage.js";
 
-export function useAnswerTime(answers = null) {
+export function useAnswerTime(view) {
   const asked = useRef(null);
 
   function end(status) {
@@ -15,10 +15,11 @@ export function useAnswerTime(answers = null) {
   }
 
   const follow = useEffectEvent(() => {
-    const status = answers?.get(asked.current?.move)?.status;
+    const move = asked.current?.move;
+    const status = view.tried?.includes(move) ? view.answers.get(move).status : "left";
     if (status !== "checking") end(status);
   });
-  useEffect(() => follow(), [answers]);
+  useEffect(() => follow(), [view]);
 
   const leave = useEffectEvent(() => end("left"));
   useEffect(() => {
