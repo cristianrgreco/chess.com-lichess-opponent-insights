@@ -300,9 +300,9 @@
 
 .ca_beside_board {
   position: absolute;
-  top: 50%;
   right: 0;
-  translate: 0 -50%;
+  display: grid;
+  align-content: center;
 }
 
 .ca_beside_board small {
@@ -365,6 +365,10 @@
 }
 
 .ca_lichess .ca_facts {
+  flex-wrap: wrap;
+  column-gap: clamp(2px, (100% - 180px) / 10, 8px);
+  height: 42px;
+  overflow: clip;
   padding-top: 8px;
   border-top: 1px solid var(--ca-line);
 }
@@ -448,26 +452,21 @@
   font-size: 11px;
 }
 
-.ca_lichess--slim .ca_beside_board {
-  top: 0;
-  translate: none;
-}
-
-.ca_lichess--slim .ca_score__rate {
+.ca_beside_board--above_streak .ca_score__rate {
   font-size: 30px;
 }
 
-.ca_lichess--slim .ca_score__label {
+.ca_beside_board--above_streak .ca_score__label {
   font-size: 11px;
 }
 
-.ca_lichess--slim .ca_score__results li {
+.ca_panel .ca_beside_board--above_streak .ca_score__results li {
   font-size: 12px;
 }
 
-.ca_lichess--slim .ca_streak {
+.ca_beside_board--above_streak .ca_streak {
   position: absolute;
-  top: 128px;
+  top: 100%;
   left: calc(-1 * var(--ca-text-left));
 }
 
@@ -489,8 +488,8 @@
   font-size: 10.5px;
 }
 
-.ca_lichess--slim .ca_facts__fact:last-child {
-  display: none;
+.ca_lichess .ca_facts__fact {
+  min-width: 36px;
 }
 
 .ca_lichess--slim .ca_sign_in__intro {
