@@ -52,8 +52,8 @@ export function orderPuzzles(puzzles, practised, today = dayOf()) {
   ];
 }
 
-export const hasWaiting = (games, storyOf, practised) =>
-  orderPuzzles(findPuzzles(games, storyOf), practised).length > 0;
+export const mayHaveWaiting = (games, storyOf, practised) =>
+  mayFindMore(games, storyOf) || orderPuzzles(findPuzzles(games, storyOf), practised).length > 0;
 
 export const countDue = (puzzles, practised, today = dayOf()) =>
   puzzles.filter(({ key }) => {

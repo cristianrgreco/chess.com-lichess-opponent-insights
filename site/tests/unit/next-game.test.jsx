@@ -100,6 +100,20 @@ describe("under a game of the set that the player is replaying", () => {
     expect(await openWithSet(changes, { query: "?site=chesscom" })).toHaveAttribute("href", "/practice?site=chesscom");
   });
 
+  test("waits for the list's games rather than replaying others", async () => {
+    const { game: blitz, analysis } = await analyseRecorded("chesscom-031", { onlyTheStory: true });
+    const rapid = { ...blitz, id: "rapid", timeControl: { initial: 600, increment: 0 } };
+    window.history.replaceState(null, "", "/games?speed=blitz");
+    rememberGamesQuery();
+    const storyOf = ({ id }) => (id === "rapid" ? analysis : undefined);
+    useLibrary.mockReturnValue({ games: [blitz, rapid], storyOf });
+
+    renderInEnglish(<NextGame game={blitz} next={null} />);
+
+    const link = screen.getByRole("link", { name: "Replay your mistakes" });
+    expect(link).toHaveAttribute("href", "/practice?speed=blitz");
+  });
+
   test("replays every mistake when the list's have all been replayed today", async () => {
     const { game, analysis } = await analyseRecorded("chesscom-031", { onlyTheStory: true });
     const [{ key }] = findPuzzles([game], () => analysis);

@@ -4,7 +4,7 @@ import { Link } from "@/components/Link.jsx";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { applyFilters, gamesReplayed, readChosen, readReplayed } from "@/library/filters.js";
 import { isReadable } from "@/library/lists.js";
-import { hasPuzzles, hasWaiting } from "@/library/practice.js";
+import { hasPuzzles, mayHaveWaiting } from "@/library/practice.js";
 import { findMarks, gameKeyOf, readPractised } from "@/storage/saved.js";
 import { replayedWith } from "@/hooks/usePracticeSession.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
@@ -27,7 +27,7 @@ function findNext(games, game, chosen, storyOf) {
 function findReplayed(game, games, storyOf) {
   const { site, speed } = readReplayed(gamesQuery());
   const listed = gamesReplayed(games, { site, speed });
-  return replayedWith(game) ?? (hasWaiting(listed, storyOf, readPractised()) ? { site, speed } : {});
+  return replayedWith(game) ?? (mayHaveWaiting(listed, storyOf, readPractised()) ? { site, speed } : {});
 }
 
 export function useNextGame(game) {

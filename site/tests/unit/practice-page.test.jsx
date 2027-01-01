@@ -290,6 +290,26 @@ describe("with a site or a speed chosen", () => {
     },
   );
 
+  test("doesn't move its buttons when a game that's read last has nothing to replay", async () => {
+    const done = await analyseRecorded("chesscom-034");
+    const last = await analyseRecorded("chesscom-047", { onlyTheStory: true });
+    expect(findPuzzles([last.game], () => last.analysis)).toEqual([]);
+    let isRead = false;
+    const storyOf = ({ id }) => (id === done.game.id ? done.analysis : isRead ? last.analysis : undefined);
+    useLibrary.mockReturnValue({ games: [done.game, last.game], storyOf, engineProblem: null });
+    window.history.replaceState(null, "", "/practice?speed=rapid");
+    const { rerender } = renderInEnglish(<PracticePage />);
+    await press("Skip");
+    await press("Replay more");
+    const ending = document.querySelector(".message").outerHTML;
+    expect(ending).toContain("Replay the others");
+
+    isRead = true;
+    rerender(<PracticePage />);
+
+    expect(document.querySelector(".message").outerHTML).toBe(ending);
+  });
+
   test("offers nothing more once every mistake is done", async () => {
     await openAt("/practice");
     for (let i = 0; i < 3; i++) await press("Skip");
