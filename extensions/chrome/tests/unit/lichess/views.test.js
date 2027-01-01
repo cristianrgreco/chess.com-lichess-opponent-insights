@@ -250,15 +250,42 @@ describe.each(WIDTHS)("the outline at %ipx wide", (width) => {
 });
 
 describe.each(LANGUAGES)("in %s", (language) => {
-  test.each(WIDTHS)("has a board, and room for the score beside it, at %ipx wide", async (width) => {
+  const EVERY_WIDTH = Array.from({ length: 139 }, (_, i) => 188 + i);
+
+  async function frameBoards() {
     vi.resetModules();
     vi.stubGlobal("chrome", { i18n: createI18n(language) });
     const { boardFrame } = await import("@/lichess/tiles.js");
+    return EVERY_WIDTH.map((width) => ({ width, ...boardFrame(width) }));
+  }
 
-    const { size, textLeft } = boardFrame(width);
+  test("has room for the score beside the board in every column", async () => {
+    const narrowest = { en: [86, 116], ru: [110, 146] }[language];
 
-    expect(size).toBeGreaterThan(0);
-    expect(textLeft).toBeGreaterThan(size);
-    expect(textLeft).toBeLessThan(width);
+    for (const { width, size, text, hasStreakBelow } of await frameBoards()) {
+      expect(text.left).toBeGreaterThan(size);
+      expect(width - text.left).toBeGreaterThanOrEqual(narrowest[hasStreakBelow ? 0 : 1]);
+    }
+  });
+
+  test("keeps the board, the score and the streak inside the view", async () => {
+    const STREAK_HEIGHT = 27;
+
+    for (const { size, top, text, hasStreakBelow } of await frameBoards()) {
+      const score = hasStreakBelow ? text : { top, height: size };
+      expect(Math.min(top, score.top)).toBeGreaterThanOrEqual(0);
+      expect(Math.max(top + size, score.top + score.height)).toBeLessThanOrEqual(
+        VIEW_HEIGHT - (hasStreakBelow ? STREAK_HEIGHT : 0),
+      );
+    }
+  });
+
+  test("never has a smaller board in a wider column, or the streak under it again", async () => {
+    const frames = await frameBoards();
+
+    expect(frames.map(({ size }) => size)).toEqual(frames.map(({ size }) => size).toSorted((a, b) => a - b));
+    expect(frames.findLastIndex(({ hasStreakBelow }) => hasStreakBelow)).toBeLessThan(
+      frames.findIndex(({ hasStreakBelow }) => !hasStreakBelow),
+    );
   });
 });

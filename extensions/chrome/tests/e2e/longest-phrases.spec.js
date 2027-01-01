@@ -27,7 +27,8 @@ const LONG_OPENING_NAME = "Nimzo Indian Defense Reshevsky Variation";
 const LONG_OPENING_LABELS = { en: "Nimzo-Indian", ru: "Защита Нимцовича" };
 const LICHESS_WIDE_COLUMNS = [345, 350];
 const NARROWEST_COMMON_COLUMN = 250;
-const LICHESS_COLUMN_WIDTHS = [212, 218, NARROWEST_COMMON_COLUMN, 274, 307, 340, ...LICHESS_WIDE_COLUMNS];
+const LICHESS_COLUMN_WIDTHS = [212, 218, NARROWEST_COMMON_COLUMN, 274, 300, 304, 330, ...LICHESS_WIDE_COLUMNS];
+const LICHESS_COLUMN_WITH_EVERY_NUMBER = 300;
 const EXTRA_WIDTH_OF_THE_SITES_FONTS = { lichess: "0.4px", chesscom: "0.6px" };
 
 const LONG_VARIATIONS = { "Accelerated Fianchetto Counterattack": 5, "Two Knights Defense": 4, "Neo-Classical": 3 };
@@ -82,6 +83,12 @@ const OPPONENTS = {
     moveTimes: [],
     performance: { currentRating: null, highestRating: null, currentWinningStreak: 1 },
   },
+  "without any games": {
+    openings: [],
+    lose: ends(),
+    moveTimes: [],
+    performance: { currentRating: 2987, highestRating: 2987, totalNumberOfGames: 0, totalNumberOfDisconnects: 0 },
+  },
   "without a rating after losing twice": {
     openings: [
       createVariedOpening(LONG_OPENING_NAME, { win: 32, draw: 1, lose: 1 }),
@@ -112,6 +119,15 @@ const widenText = (page, site) =>
   page.addStyleTag({
     content: `.ca_panel * { letter-spacing: ${EXTRA_WIDTH_OF_THE_SITES_FONTS[site]} !important }`,
   });
+const countFacts = (panel) =>
+  panel
+    .locator(".ca_facts")
+    .evaluate(
+      (row) =>
+        Array.from(row.children).filter(
+          (fact) => fact.getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom,
+        ).length,
+    );
 const setColumnWidthAndSettle = (page, width) =>
   page.locator(".round__side, .analyse__side").evaluate(async (column, pixels) => {
     column.style.width = `${pixels}px`;
@@ -399,6 +415,7 @@ for (const extensionLanguage of LANGUAGES) {
 
         for (const width of LICHESS_COLUMN_WIDTHS) {
           await setColumnWidthAndSettle(page, width);
+          if (width >= LICHESS_COLUMN_WITH_EVERY_NUMBER) expect(await countFacts(panel)).toEqual(5);
           for (const tab of await panel.getByRole("tab").all()) {
             await tab.click();
             await test.step(`${await tab.textContent()} at ${width}px`, () =>

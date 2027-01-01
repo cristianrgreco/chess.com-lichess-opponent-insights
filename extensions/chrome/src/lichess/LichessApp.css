@@ -304,9 +304,9 @@
 
 .ca_beside_board {
   position: absolute;
+  top: 50%;
   right: 0;
-  display: grid;
-  align-content: center;
+  translate: 0 -50%;
 }
 
 .ca_beside_board small {
@@ -376,6 +376,10 @@
   overflow: clip;
   padding-top: 8px;
   border-top: 1px solid var(--ca-line);
+}
+
+.ca_lichess--slim .ca_facts__fact {
+  min-width: 36px;
 }
 
 .ca_sign_in {
@@ -457,6 +461,12 @@
   font-size: 11px;
 }
 
+.ca_beside_board--above_streak {
+  display: grid;
+  align-content: center;
+  translate: none;
+}
+
 .ca_beside_board--above_streak .ca_score__rate {
   font-size: 30px;
 }
@@ -496,10 +506,6 @@
 
 .ca_lichess--slim .ca_view_text {
   font-size: 10.5px;
-}
-
-.ca_lichess .ca_facts__fact {
-  min-width: 36px;
 }
 
 .ca_lichess--slim .ca_sign_in__intro {
