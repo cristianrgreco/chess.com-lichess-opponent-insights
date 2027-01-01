@@ -7,13 +7,19 @@ const GOOD_ENOUGH = 5;
 const SLIP = 10;
 const REAL_THREAT = 15;
 
-export const costOfMove = ({ mine, before, after }) => (mine ? before - after : after - before);
-
-export function verdictOf(moment) {
-  const cost = costOfMove(moment);
+export function verdictOf({ mine, before, after }) {
+  const cost = Math.round(mine ? before : after) - Math.round(mine ? after : before);
   if (cost < GOOD_ENOUGH) return "good";
   return cost < SLIP ? "fine" : "slip";
 }
+
+export const playedAt = (game, { chances }, ply, explained) => ({
+  ...explained,
+  ply,
+  mine: isMine(game, ply),
+  before: chances[ply],
+  after: chances[ply + 1],
+});
 
 function threatMet(fen, { san: played }, threat, { mine, before }) {
   if (!threat || played.includes("x") || (mine ? before - threat.chance : threat.chance - before) < REAL_THREAT)

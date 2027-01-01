@@ -145,6 +145,17 @@
   display: block;
 }
 
+.pattern--fact .pattern__advice b::before {
+  display: inline-block;
+  width: 3px;
+  height: 0.9em;
+  margin-right: 7px;
+  border-radius: 2px;
+  background: var(--ink);
+  vertical-align: -0.1em;
+  content: "";
+}
+
 .pattern--fact .pattern__bar {
   position: relative;
   overflow: visible;

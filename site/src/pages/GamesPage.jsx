@@ -102,6 +102,8 @@ function GameList({ library }) {
   const practisable = games.filter((game) => game.result !== "won" && isReadable(game));
   const isBroken = engineProblem === "engine";
   const isLooking = !isBroken && practisable.some((game) => !storyOf(game));
+  const compared = applyFilters(games, { site: chosen.site, speed: chosen.speed }, storyOf).filter(isReadable);
+  const isAllRead = !isBroken && compared.every(storyOf);
   const canPractise = puzzles.length > 0;
   const [hasPlace, setHasPlace] = useState(hasPuzzles(games, storyOf));
   if (isLooking && !hasPlace) setHasPlace(true);
@@ -138,8 +140,8 @@ function GameList({ library }) {
           patterns={mistakes}
           lost={from}
           chosen={chosen.pattern ?? chosen.fact}
-          facts={isWaiting || isLooking ? [] : compareWithLevel(games, storyOf)}
-          read={games.filter(storyOf).length}
+          facts={isAllRead ? compareWithLevel(compared, storyOf) : []}
+          read={compared.filter(storyOf).length}
           due={due}
           onChoose={choosePattern}
           practiceLink={canPractise ? <PracticeLink pattern={practised} isMain /> : blankLink}

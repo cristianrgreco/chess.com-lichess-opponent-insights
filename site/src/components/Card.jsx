@@ -9,7 +9,6 @@ import "./Card.css";
 
 export function Card({
   isAboutChances = false,
-  swingLabel = null,
   takesFocus = false,
   heading,
   swing = "",
@@ -53,14 +52,16 @@ export function Card({
           </h2>
           {swing && (
             <span className="card__swing">
-              {(swingLabel || isAboutChances) && <small>{swingLabel ?? t("chancesWere")} </small>}
+              {isAboutChances && <small>{t("chancesWere")} </small>}
               <b className={isGood === null ? undefined : isGood ? "good" : "bad"}>{swing}</b>
             </span>
           )}
         </div>
-        <p>
-          <MoveText>{sentences.join(" ")}</MoveText>
-        </p>
+        {sentences.length > 0 && (
+          <p>
+            <MoveText>{sentences.join(" ")}</MoveText>
+          </p>
+        )}
         {isWaiting && <Downloading />}
       </div>
       {(buttons.length > 0 || link) && (

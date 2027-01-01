@@ -2,32 +2,42 @@ import { useEffect, useRef, useState } from "react";
 import { explainPlayed } from "@/game/played-move.js";
 import { reportError } from "@/usage/usage.js";
 
-const STAYS_MS = 200;
 const AHEAD = 2;
 
-export function usePlayedMoves({ engine, game, ply }) {
+export function usePlayedMoves({ engine, game, ply, moments }) {
   const [explained, setExplained] = useState(() => new Map());
   const asked = useRef(new Set());
+  const wanted = useRef([]);
+  const isAsking = useRef(false);
 
   useEffect(() => {
-    if (ply === null) return undefined;
-    const timer = setTimeout(async () => {
-      for (let next = ply; next <= Math.min(ply + AHEAD, game.moves.length - 1); next++) {
-        if (asked.current.has(next)) continue;
+    wanted.current =
+      ply === null
+        ? []
+        : Array.from({ length: AHEAD + 1 }, (_, i) => ply + i).filter(
+            (next) => next < game.moves.length && !moments.some((moment) => moment.ply === next),
+          );
+
+    async function explainAll() {
+      if (isAsking.current) return;
+      isAsking.current = true;
+      let next;
+      while ((next = wanted.current.find((one) => !asked.current.has(one))) !== undefined) {
         asked.current.add(next);
         try {
           const moment = await explainPlayed(engine, game, next);
-          setExplained((known) => new Map(known).set(next, moment));
+          setExplained((known) => new Map(known).set(moment.ply, moment));
         } catch (err) {
           asked.current.delete(next);
+          wanted.current = [];
           console.error("Couldn't explain the move", err);
           reportError(err);
-          return;
         }
       }
-    }, STAYS_MS);
-    return () => clearTimeout(timer);
-  }, [engine, game, ply]);
+      isAsking.current = false;
+    }
+    explainAll();
+  }, [engine, game, ply, moments]);
 
   return explained;
 }

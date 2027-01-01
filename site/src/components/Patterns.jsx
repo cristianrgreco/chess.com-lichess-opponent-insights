@@ -70,7 +70,9 @@ export function Patterns({
       {patterns.length > 0 && (
         <Cards
           facts={facts}
-          patterns={facts.length > 0 ? patterns.filter(({ pattern }) => pattern !== "clock") : patterns}
+          patterns={patterns.filter(
+            ({ pattern }) => pattern !== "clock" || !facts.some(({ name }) => name === "onTime"),
+          )}
           lost={lost}
           chosen={chosen}
           onChoose={onChoose}
@@ -83,7 +85,7 @@ export function Patterns({
 export const PatternsOutline = () => <Patterns isWaiting patterns={[]} practiceLink={<BlankPracticeLink />} />;
 
 function Fact({ fact: { name, isGood, count, total, usual }, isChosen, onPress }) {
-  const { t } = useText();
+  const { t, tCount } = useText();
   return (
     <button type="button" className="pattern pattern--fact" aria-pressed={isChosen} onClick={onPress}>
       <b>{t(`fact_${name}`)}</b>
@@ -94,7 +96,7 @@ function Fact({ fact: { name, isGood, count, total, usual }, isChosen, onPress }
         <i style={{ left: `${(usual / total) * 100}%` }} />
       </span>
       <span className="pattern__advice">
-        {t(`factWhat_${name}`)}
+        {tCount(`factWhat_${name}`, total)}
         <b>{t("factUsual", { usual, total })}</b>
       </span>
     </button>
@@ -146,7 +148,9 @@ function Cards({ facts, patterns, lost, chosen, onChoose }) {
               onClick={() => onChoose(chosen === pattern ? null : pattern)}
             >
               <b>{t(`pattern_${pattern}`)}</b>
-              <span className="pattern__count">{tCount("patternGames", count)}</span>
+              <span className="pattern__count">
+                {tCount(facts.length > 0 ? "patternLosses" : "patternGames", count)}
+              </span>
               {chosen === pattern && <Cross />}
               <span className="pattern__bar" aria-hidden="true">
                 <span style={{ width: `${(count / lost) * 100}%` }} />

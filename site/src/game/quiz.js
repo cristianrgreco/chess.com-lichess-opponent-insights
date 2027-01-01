@@ -44,7 +44,7 @@ function winOf({ side, positions }, { fen, line, wins, isReply = false }, moment
 function findQuiz(game, analysis, moment) {
   if (!moment) return wholeGameQuiz(game, analysis);
   if (isMissedMate(moment, analysis)) return moment.mine ? mateQuiz(game, moment.ply) : null;
-  if (isFair(moment) || isFound(game, moment) || moment.reason.kind === "onlyMove") return null;
+  if (isFair(moment) || isFound(game, moment)) return null;
   return moment.mine ? moveQuiz(game, moment) : replyQuiz(game, analysis, moment);
 }
 
