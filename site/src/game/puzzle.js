@@ -90,7 +90,8 @@ export function describePuzzleBoard(view) {
     const shown = isShown && uciOf(fen, expectedMove(view));
     return {
       fen,
-      marks: { ...(last && markMove(last, "on")), ...(picked && { [picked]: "on" }) },
+      marks: last ? markMove(last, "on") : {},
+      picked,
       targets,
       arrows: shown ? [{ uci: shown, tone: "good" }] : [],
     };

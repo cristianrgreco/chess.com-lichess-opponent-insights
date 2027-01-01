@@ -3,7 +3,6 @@ export const REASONS = {
   pieceLeft: { pattern: "danger" },
   ignoredThreat: { pattern: "threat" },
   ignoredMaterialThreat: { pattern: "threat" },
-  ignoredMateThreat: { pattern: "threat" },
   losesMaterial: { pattern: "tactic", winsLater: true },
   fork: { pattern: "tactic", winsNextMove: true },
   trapped: { pattern: "tactic", winsNextMove: true },

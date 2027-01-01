@@ -13,7 +13,7 @@ It returns facts, not sentences, so each language can be written properly. For e
 | `chances.js`           | Turns the engine's score of a position into a **chance**: how likely the player is to win, from 0 to 100.                                            |
 | `story.js`             | Tells the **story**: what kind of game it was, and its **turn**, the move that decided it. Also picks the **moments**: the other moves worth a look. |
 | `explain.js`           | Gives a move its **reason**, such as a fork or a missed mate.                                                                                        |
-| `analysis.js`          | Asks the engine, and puts all of this together (`analyseGame`).                                                                                      |
+| `analysis.js`          | Asks the engine, and puts all of this together (`analyseGame`). Also explains a move that wasn't played (`explainTry`).                              |
 | `progress.js`          | Says how far the engine has got with that, for the website and the card to show meanwhile.                                                           |
 | `handoff.js`           | Packs a whole game into a link, the **handoff** from the extension's card to the website.                                                            |
 | `answers.js`           | Packs Stockfish's answers into that link too, so that the website doesn't read the same game again.                                                  |

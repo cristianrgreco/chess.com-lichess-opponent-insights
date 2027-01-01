@@ -1,6 +1,17 @@
 import { MISTAKE_TIPS } from "../../src/library/mistake-tips.js";
 import { createText } from "../../src/text/index.js";
-import { addressOf, card, expect, gameCalled, heading, holdEngine, isExplained, showMoves, test } from "./fixtures.js";
+import {
+  addressOf,
+  card,
+  expect,
+  gameCalled,
+  heading,
+  holdEngine,
+  isExplained,
+  playOn,
+  showMoves,
+  test,
+} from "./fixtures.js";
 import {
   everythingRead,
   json,
@@ -86,6 +97,36 @@ for (const { lang, locale, looked } of [
         }
       });
     }
+
+    test("fits a tried move at every width, and moves nothing below the board", async ({ page }) => {
+      const steps = page.locator(".steps");
+      const measure = async () => {
+        const heights = [];
+        for (const [width, height] of [
+          [320, 640],
+          [360, 640],
+          [390, 664],
+          [640, 280],
+          [640, 304],
+          [740, 330],
+          [1280, 800],
+        ]) {
+          await page.setViewportSize({ width, height });
+          expect(await tooWide(page.locator(".steps, .steps *, .card *")), `at ${width}`).toEqual([]);
+          heights.push([width, (await steps.boundingBox()).height]);
+        }
+        return heights;
+      };
+      await page.goto(addressOf(gameCalled("chesscom-031")));
+      await isExplained(page);
+      const before = await measure();
+
+      await playOn(page.locator(".game__position .board"))("a4", "a7");
+      await expect(steps.locator(".button")).toBeVisible();
+      await expect(card(page).locator(".button--main")).toBeVisible();
+
+      expect(await measure()).toEqual(before);
+    });
 
     test("shows the whole answer to a missing game in a narrow window, with its arrow, while games are read", async ({
       page,
@@ -210,7 +251,7 @@ test("on a phone, keeps the board in view as the card changes it, or the text wh
   await page.setViewportSize({ width: 360, height: 640 });
   await page.goto(addressOf(gameCalled("chesscom-062")));
   await isExplained(page);
-  const board = page.getByRole("img", { name: /^After / });
+  const board = page.locator(".game__position .board");
 
   for (const [button, move] of [
     ["Show a better move", "29.Qc7"],

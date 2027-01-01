@@ -9,6 +9,7 @@ export const USES = [
   "showReply",
   "showWhatIf",
   "showNext",
+  "tryAnyMove",
   "startTry",
   "solveFirst",
   "solveLater",

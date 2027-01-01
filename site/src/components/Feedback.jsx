@@ -21,8 +21,9 @@ export function Feedback({ game, ply, kind, sentence }) {
     const move = game.moves[ply]?.san ?? null;
     const position = game.positions[move ? ply : game.positions.length - 1];
     const entry = { isUseful, reasons, note, kind, position, move, language: code, sentence };
+    const isAddedNote = isUseful && Boolean(saved?.isUseful);
     setIsSending(true);
-    const isSent = await sendReport({ type: "feedback", ...entry });
+    const isSent = await sendReport({ type: "feedback", ...entry, ...(isAddedNote && { isAddedNote }) });
     setIsSending(false);
     setHasFailed(!isSent);
     if (!isSent) return;
@@ -50,7 +51,16 @@ export function Feedback({ game, ply, kind, sentence }) {
   if (saved && !draft) {
     return (
       <div key="saved" className="feedback" role="status" ref={arrival}>
-        <span>{t(saved.isUseful ? "feedbackThanks" : "feedbackThanksNo")}</span>
+        <span>{t(saved.isUseful ? (saved.note ? "feedbackThanksNote" : "feedbackThanks") : "feedbackThanksNo")}</span>
+        {saved.isUseful && !saved.note && (
+          <button
+            type="button"
+            className="button button--small"
+            onClick={() => answer(saved, { isUseful: true, reasons: [], note: "" })}
+          >
+            {t("feedbackAdd")}
+          </button>
+        )}
         <button type="button" className="button button--small" onClick={() => answer(null)}>
           {t("feedbackChange")}
         </button>
@@ -74,7 +84,7 @@ export function Feedback({ game, ply, kind, sentence }) {
           type="button"
           className="button button--small"
           aria-disabled={isSending}
-          onClick={unlessSending(() => answer(saved, { reasons: [], note: "" }))}
+          onClick={unlessSending(() => answer(saved, { isUseful: false, reasons: [], note: "" }))}
         >
           {t("feedbackNo")}
         </button>
@@ -87,40 +97,42 @@ export function Feedback({ game, ply, kind, sentence }) {
     <form
       className="feedback feedback--details"
       aria-label={t("feedbackQuestion")}
-      ref={arrival}
+      ref={draft.isUseful ? null : arrival}
       onSubmit={(event) => {
         event.preventDefault();
-        if (!isSending) save({ isUseful: false, reasons: draft.reasons, note: draft.note.trim() });
+        if (!isSending) save({ ...draft, note: draft.note.trim() });
       }}
     >
-      <fieldset>
-        <legend>{t("feedbackWhy")}</legend>
-        <div className="feedback__reasons">
-          {REASONS.map((reason) => (
-            <label key={reason} className="feedback__reason">
-              <input
-                type="checkbox"
-                checked={draft.reasons.includes(reason)}
-                aria-disabled={isSending}
-                onChange={unlessSending(() => toggle(reason))}
-              />
-              {t(`feedbackReason_${reason}`)}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {!draft.isUseful && (
+        <fieldset>
+          <legend>{t("feedbackWhy")}</legend>
+          <div className="feedback__reasons">
+            {REASONS.map((reason) => (
+              <label key={reason} className="feedback__reason">
+                <input
+                  type="checkbox"
+                  checked={draft.reasons.includes(reason)}
+                  aria-disabled={isSending}
+                  onChange={unlessSending(() => toggle(reason))}
+                />
+                {t(`feedbackReason_${reason}`)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <label className="feedback__note" htmlFor={id}>
-        {t("feedbackNote")}
+        {t(draft.isUseful ? "feedbackAddWhy" : "feedbackNote")}
       </label>
       <textarea
         id={id}
+        ref={draft.isUseful ? arrival : null}
         rows={2}
         maxLength={LONGEST_NOTE}
         value={draft.note}
         readOnly={isSending}
         onChange={(event) => setDraft({ ...draft, note: event.target.value })}
       />
-      <p className="small">{t("feedbackPrivacy")}</p>
       {hasFailed && <p role="alert">{t("feedbackFailed")}</p>}
       <div className="feedback__actions">
         <small>{t("feedbackLength", { length: draft.note.length, longest: LONGEST_NOTE })}</small>

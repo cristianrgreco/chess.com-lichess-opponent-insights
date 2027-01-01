@@ -145,8 +145,9 @@ const REPORTS = {
     },
   },
   feedback: {
-    isValid: ({ isUseful, reasons, note, kind, position, move, language, sentence }) =>
+    isValid: ({ isUseful, isAddedNote, reasons, note, kind, position, move, language, sentence }) =>
       isBoolean(isUseful) &&
+      isMissingOr(isAddedNote, isBoolean) &&
       Array.isArray(reasons) &&
       reasons.length <= REASONS.length &&
       reasons.every((reason) => REASONS.includes(reason)) &&
@@ -156,9 +157,10 @@ const REPORTS = {
       orNull(move, () => isMatch(move, MOVE)) &&
       isMatch(language, LANGUAGE) &&
       isText(sentence, LONGEST_SENTENCE),
-    record: ({ isUseful, reasons, note, kind, position, move, language, sentence }) => {
-      log("feedback", { isUseful, reasons: reasons.join(" "), note, kind, position, move, language, sentence });
-      recordMetrics({ UsefulExplanations: isUseful ? 1 : 0 });
+    record: ({ isUseful, isAddedNote, reasons, note, kind, position, move, language, sentence }) => {
+      const said = { isUseful, isAddedNote: isAddedNote ?? false, reasons: reasons.join(" "), note };
+      log("feedback", { ...said, kind, position, move, language, sentence });
+      if (!isAddedNote) recordMetrics({ UsefulExplanations: isUseful ? 1 : 0 });
     },
   },
 };

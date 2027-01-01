@@ -1,0 +1,355 @@
+import { Chess } from "chess.js";
+import { bestLineOf } from "@/game/lines.js";
+import { turnOf } from "@/game/moments.js";
+import { playableMoves } from "@/game/puzzle.js";
+import { chanceShown, describeBoard, positionShown, showLine, showMain, showMoment } from "@/game/view.js";
+import {
+  answerWhatIf,
+  backToGame,
+  branchOf,
+  canPick,
+  canTry,
+  fenShown,
+  findMove,
+  pathOf,
+  pickPiece,
+  playFollowing,
+  startWhatIf,
+  triedShown,
+  walkTo,
+  withAnswer,
+} from "@/game/what-if.js";
+import { analyseRecorded, recordedGames } from "../../../insights/tests/support/recorded-analysis.js";
+import { sayItIsLosing } from "./support/say-it-is-losing.js";
+
+const WHITE_LOST = "chesscom-031";
+const SQUARES = Array.from({ length: 64 }, (_, i) => "abcdefgh"[i % 8] + (Math.floor(i / 8) + 1));
+const FAILED = { status: "failed", problem: "download" };
+
+const at = (position) => ({ mode: "game", selected: null, position });
+const answeredWith = (after, following = []) => ({ status: "answered", moment: { before: 60, after }, following });
+const sansOf = ({ tried }) => tried.map(({ san }) => san);
+const answersOf = ({ tried, answers }) => tried.map((move) => answers.get(move)?.status);
+
+function play(game, view, from, to) {
+  const picked = pickPiece(game, view, from);
+  return startWhatIf(game, picked, findMove(game, picked, to));
+}
+
+let game;
+let analysis;
+beforeAll(async () => {
+  ({ game, analysis } = await analyseRecorded(WHITE_LOST));
+});
+
+describe("trying a move", () => {
+  test("goes on from the position that's shown, and says that it's being checked", () => {
+    const view = play(game, at(26), "a4", "c2");
+
+    expect(sansOf(view)).toEqual(["Qxc2"]);
+    expect(answersOf(view)).toEqual(["checking"]);
+    expect(triedShown(view)).toMatchObject({ index: 0, ply: 26 });
+    expect(fenShown(game, view)).toEqual(view.tried[0].fen);
+    expect(positionShown(view)).toEqual(26);
+  });
+
+  test("has no move for a square that the piece can't go to, and lets go of it there", () => {
+    const picked = pickPiece(game, at(26), "a4");
+
+    expect(findMove(game, picked, "h8")).toBeUndefined();
+    expect(pickPiece(game, picked, "h8").picked).toBeNull();
+    expect(findMove(game, at(26), "c2")).toBeUndefined();
+  });
+
+  test("changes to another piece, and puts the same one back", () => {
+    const picked = pickPiece(game, at(26), "a4");
+
+    expect(pickPiece(game, picked, "e2").picked).toEqual("e2");
+    expect(pickPiece(game, picked, "a4").picked).toBeNull();
+  });
+
+  test("isn't for the puzzle, which has moves of its own", () => {
+    expect(["game", "line", "whatIf", "try"].filter((mode) => canTry({ mode }))).toEqual(["game", "line", "whatIf"]);
+  });
+});
+
+describe("trying the move that was just played again", () => {
+  test("goes back one move, and later to where the page was", () => {
+    const opening = showMain(game, analysis);
+    expect(opening.position).toEqual(27);
+    const picked = pickPiece(game, opening, "a4");
+    expect(picked).toMatchObject({ position: 26, picked: "a4" });
+
+    const view = startWhatIf(game, picked, findMove(game, picked, "c2"));
+
+    expect(triedShown(view).ply).toEqual(26);
+    expect(backToGame(view)).toEqual(opening);
+  });
+
+  test("picks the piece that moved where it came from", () => {
+    expect(game.moves[26].san).toEqual("Nb5");
+
+    expect(pickPiece(game, at(27), "b5")).toMatchObject({ position: 26, picked: "c3" });
+  });
+
+  test("keeps the position for the player whose turn it is", () => {
+    expect(pickPiece(game, at(27), "c2")).toMatchObject({ position: 27, picked: "c2" });
+  });
+
+  test("isn't possible before the first move", () => {
+    expect(canPick(game, at(0), "e7")).toBe(false);
+    expect(pickPiece(game, at(0), "e7")).toMatchObject({ position: 0, picked: null });
+  });
+
+  test("isn't what a press on an empty square does, or one on a piece that can be taken", () => {
+    const picked = pickPiece(game, at(27), "c2");
+
+    expect(canPick(game, at(27), "a5")).toBe(false);
+    expect(findMove(game, picked, "a4")).toMatchObject({ san: "Bxa4" });
+    expect(canPick(game, picked, "e3")).toBe(false);
+  });
+
+  test("works on a tried move too, and keeps those before it", () => {
+    const first = play(game, at(26), "a2", "a3");
+    const second = play(game, first, "c2", "a4");
+    const again = play(game, second, "a4", "g6");
+
+    expect(sansOf(second)).toEqual(["a3", "Bxa4"]);
+    expect(sansOf(again)).toEqual(["a3", "Bg6"]);
+  });
+});
+
+describe("the answers", () => {
+  let first;
+  let second;
+  beforeEach(() => {
+    first = play(game, at(26), "a4", "a7");
+    second = play(game, first, "b8", "a7");
+  });
+
+  test("belong to their moves, in whichever order they arrive", () => {
+    const [queen, king] = second.tried;
+
+    const later = withAnswer(second, king, answeredWith(20));
+    expect(answersOf(later)).toEqual(["checking", "answered"]);
+
+    const both = withAnswer(later, queen, answeredWith(15));
+    expect(triedShown(both).answer.moment.after).toEqual(20);
+    expect(triedShown(walkTo(both, 1)).answer.moment.after).toEqual(15);
+  });
+
+  test("are kept while the moves go on, and a failed one can be asked for again", () => {
+    const answered = withAnswer(first, first.tried[0], answeredWith(15));
+    const next = play(game, answered, "b8", "a7");
+    expect(answersOf(next)).toEqual(["answered", "checking"]);
+
+    const failed = withAnswer(next, next.tried[1], FAILED);
+    expect(answersOf(failed)).toEqual(["answered", "failed"]);
+    expect(answersOf(withAnswer(failed, next.tried[1], { status: "checking" }))).toEqual(["answered", "checking"]);
+  });
+
+  test("don't change what the page shows once their move is gone", () => {
+    const [queen] = first.tried;
+    const other = play(game, walkTo(first, 0), "a4", "c2");
+
+    for (const view of [other, at(26), null]) expect(withAnswer(view, queen, answeredWith(15))).toBe(view);
+  });
+
+  test("show the last chance that's known until the next one arrives", () => {
+    const { chances } = analysis;
+    expect(chanceShown(first, chances)).toEqual(chances[26]);
+
+    const answered = withAnswer(first, first.tried[0], answeredWith(15));
+    expect(chanceShown(answered, chances)).toEqual(15);
+    expect(chanceShown(play(game, answered, "b8", "a7"), chances)).toEqual(15);
+  });
+});
+
+describe("walking back", () => {
+  test("goes through the tried moves into the game", () => {
+    const view = play(game, play(game, at(26), "a4", "a7"), "b8", "a7");
+    const one = walkTo(view, 1);
+
+    expect(fenShown(game, one)).toEqual(view.tried[0].fen);
+    expect(triedShown(one).move).toBe(view.tried[0]);
+    expect(walkTo(one, 0)).toEqual(at(26));
+  });
+
+  test("drops the moves after the one that's changed", () => {
+    const view = play(game, play(game, at(26), "a4", "a7"), "b8", "a7");
+    const other = play(game, walkTo(view, 1), "b8", "c8");
+
+    expect(sansOf(other)).toEqual(["Qxa7+", "Kc8"]);
+    expect(walkTo(other, 0)).toEqual(at(26));
+  });
+});
+
+describe("from a line that the engine played", () => {
+  let line;
+  let onLine;
+  beforeEach(() => {
+    line = bestLineOf(game, analysis, turnOf(analysis));
+    onLine = { ...showLine(showMoment(turnOf(analysis)), { line, step: 0 }), step: 1 };
+  });
+
+  test("goes on after the moves that were played, and back to the line's start", () => {
+    const [{ san, fen }] = line.moves;
+    const [reply] = playableMoves(fen, "f6");
+    const view = play(game, onLine, "f6", reply.to);
+
+    expect(sansOf(view)).toEqual([san, reply.san]);
+    expect(answersOf(view)).toEqual([undefined, "checking"]);
+    expect(positionShown(view)).toEqual(line.start);
+    const start = walkTo(view, 0);
+    expect(start).toMatchObject({ mode: "line", line, step: 0 });
+    expect(fenShown(game, start)).toEqual(line.fen);
+  });
+
+  test("tries the line's own move again from before it", () => {
+    const picked = pickPiece(game, onLine, line.moves[0].uci.slice(2, 4));
+
+    expect(picked).toMatchObject({ mode: "line", step: 0, picked: line.moves[0].uci.slice(0, 2) });
+  });
+});
+
+describe("what follows", () => {
+  const answer = async (view) => {
+    const move = view.tried.at(-1);
+    return withAnswer(view, move, await answerWhatIf({ evaluate: sayItIsLosing }, game, view, move));
+  };
+
+  test("is played after the move, at once for those who prefer stillness", async () => {
+    const view = await answer(play(game, at(26), "a4", "c2"));
+    const { following } = triedShown(view).answer;
+    expect(following).toHaveLength(1);
+
+    expect(playFollowing(view, false)).toMatchObject({ step: 1, isPlayed: true, isWalked: false });
+    const still = playFollowing(view, true);
+    expect(still).toMatchObject({ step: 2, isWalked: true });
+    expect(fenShown(game, still)).toEqual(following[0].fen);
+    expect(triedShown(still).move.san).toEqual("Qxc2");
+  });
+
+  test("can be left with another move, which keeps the moves that were shown", async () => {
+    const still = playFollowing(await answer(play(game, at(26), "a4", "c2")), true);
+    const [shown] = triedShown(still).answer.following;
+    const [next] = new Chess(shown.fen).moves({ verbose: true });
+
+    const view = play(game, still, next.from, next.to);
+
+    expect(sansOf(view)).toEqual(["Qxc2", shown.san, next.san]);
+    expect(view.isPlayed).toBe(false);
+  });
+
+  test("is told from the player's side, whoever makes the move", async () => {
+    const yours = await answer(play(game, at(26), "a4", "c2"));
+    const theirs = await answer(play(game, yours, "f6", "e4"));
+
+    expect(triedShown(yours).answer.moment).toMatchObject({ ply: 26, mine: true, after: expect.any(Number) });
+    expect(triedShown(yours).answer.moment.after).toBeGreaterThan(90);
+    expect(triedShown(theirs).answer.moment).toMatchObject({ ply: 27, mine: false });
+    expect(triedShown(theirs).answer.moment.after).toBeLessThan(10);
+  });
+});
+
+test("the game that a try would have made has its moves in place of the played ones", () => {
+  const view = play(game, play(game, at(26), "a4", "a7"), "b8", "a7");
+  const branch = branchOf(game, view);
+
+  expect(branch.moves.slice(26).map(({ san, ply, mine }) => [san, ply, mine])).toEqual([
+    ["Qxa7+", 26, true],
+    ["Kxa7", 27, false],
+  ]);
+  expect(branch.positions).toHaveLength(branch.moves.length + 1);
+  const chess = new Chess();
+  branch.moves.forEach(({ san }, ply) => {
+    expect(chess.fen()).toEqual(branch.positions[ply]);
+    chess.move(san);
+  });
+  expect(game.moves[26].san).toEqual("Nb5");
+});
+
+describe("the board", () => {
+  test("marks the tried move, and its answer with an arrow, until another piece is picked", () => {
+    const view = play(game, at(26), "a4", "a7");
+    const [move] = view.tried;
+    expect(describeBoard(game, view, null, true)).toMatchObject({ fen: move.fen, marks: { a4: "on", a7: "on" } });
+    const moment = { mine: true, before: 92, after: 15, reason: { kind: "losesMaterial" } };
+
+    const answered = withAnswer(view, move, { status: "answered", moment, following: [{ uci: "b8a7" }] });
+
+    expect(describeBoard(game, answered, null, true)).toMatchObject({
+      marks: { a4: "bad", a7: "bad" },
+      arrows: [{ uci: "b8a7", tone: "bad" }],
+    });
+    expect(describeBoard(game, pickPiece(game, answered, "b8"), null, true)).toMatchObject({
+      arrows: [],
+      picked: "b8",
+      targets: expect.arrayContaining(["a7"]),
+    });
+  });
+
+  test("points to the answer that the card names, and never to a better move that's still hidden", () => {
+    const view = play(game, at(26), "a4", "c4");
+    const reason = { kind: "missesPiece", bestUci: "a4c2" };
+    const moment = { mine: true, before: 92, after: 60, reason };
+
+    const answered = withAnswer(view, view.tried[0], { status: "answered", moment, following: [{ uci: "d7d5" }] });
+
+    expect(describeBoard(game, answered, null, true).arrows).toEqual([{ uci: "d7d5", tone: "bad" }]);
+  });
+
+  test.each([
+    ["the player's", 26, "a4", "c2", "good"],
+    ["the opponent's", 27, "f6", "e4", "on"],
+  ])("marks %s move that the engine would play too", (_, position, from, to, tone) => {
+    const view = play(game, at(position), from, to);
+    const moment = {
+      mine: position === 26,
+      isEnginesChoice: true,
+      before: 92,
+      after: 92,
+      reason: { kind: "notAMistake" },
+    };
+
+    const answered = withAnswer(view, view.tried[0], { status: "answered", moment, following: [{ uci: "d7d5" }] });
+
+    expect(describeBoard(game, answered, null, true)).toMatchObject({
+      marks: { [from]: tone, [to]: tone },
+      arrows: [],
+    });
+  });
+
+  test("shows no arrow of the key move while a piece is picked there", () => {
+    const moment = turnOf(analysis);
+    const view = showMain(game, analysis);
+    expect(describeBoard(game, view, moment, true).arrows).toHaveLength(1);
+
+    expect(describeBoard(game, pickPiece(game, view, "c2"), moment, true).arrows).toEqual([]);
+  });
+});
+
+test("never picks a piece that can't be moved, and never plays an illegal move", () => {
+  const problems = [];
+  let played = 0;
+  for (const recorded of recordedGames().slice(0, 25)) {
+    for (let position = 0; position < recorded.positions.length; position += 9) {
+      for (const square of SQUARES) {
+        const picked = pickPiece(recorded, at(position), square);
+        const isPicked = picked.picked !== null;
+        if (isPicked !== canPick(recorded, at(position), square)) problems.push([recorded.id, position, square]);
+        if (!isPicked) continue;
+        const fen = fenShown(recorded, picked);
+        for (const target of describeBoard(recorded, picked, null, true).targets) {
+          const view = startWhatIf(recorded, picked, findMove(recorded, picked, target));
+          played++;
+          const [{ san, fen: after }] = pathOf(view);
+          if (new Chess(fen).move(san).after !== after) problems.push([recorded.id, position, square, target]);
+        }
+      }
+    }
+  }
+
+  expect(problems).toEqual([]);
+  expect(played).toBeGreaterThan(1000);
+}, 60_000);

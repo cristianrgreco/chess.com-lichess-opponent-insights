@@ -1,5 +1,16 @@
 import { AxeBuilder } from "@axe-core/playwright";
-import { addressOf, card, expect, gameCalled, holdEngine, isExplained, playOn, showMoves, test } from "./fixtures.js";
+import {
+  addressOf,
+  card,
+  expect,
+  gameCalled,
+  heading,
+  holdEngine,
+  isExplained,
+  playOn,
+  showMoves,
+  test,
+} from "./fixtures.js";
 import { everythingRead, json, LISTED, rememberPlayer, rows, showChesscomGames, showGames } from "./player-games.js";
 
 const UNMEASURABLE = [".blank-text", ".board__labels", ".reading-status"];
@@ -94,6 +105,23 @@ for (const colorScheme of ["light", "dark"]) {
         await isReadable(page);
       }
       await card(page).getByRole("button", { name: "Show a better move" }).click();
+      await isReadable(page);
+    });
+
+    test("on a move that's tried, and in a note after an answer", async ({ page }) => {
+      await page.route("**/report", (route) => route.fulfill({ status: 204 }));
+      await page.goto(addressOf(gameCalled("chesscom-031")));
+      await isExplained(page);
+      await page.getByRole("button", { name: "Yes", exact: true }).click();
+      await isReadable(page);
+      await page.getByRole("button", { name: "Add a note" }).click();
+      await isReadable(page);
+
+      await playOn(page.locator(".game__position .board"))("a4", "a7");
+      await expect(heading(page)).toHaveText("What if 14.Qxa7+?");
+      await isReadable(page);
+      await page.getByRole("button", { name: "See what follows" }).click();
+      await expect(card(page)).toContainText("The engine expects");
       await isReadable(page);
     });
 

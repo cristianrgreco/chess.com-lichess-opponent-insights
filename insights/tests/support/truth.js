@@ -74,6 +74,17 @@ export function checkHeadline(game, { story, chances }) {
   ];
 }
 
+const UNPROVEN = [
+  "better",
+  "betterDefence",
+  "gainsTime",
+  "kingAttack",
+  "lostAdvantage",
+  "notAMistake",
+  "perpetualCheck",
+  "stalemate",
+];
+
 export function checkReason(game, { ply, reason }) {
   const { san } = game.moves[ply];
   const before = new Chess(game.positions[ply]);
@@ -115,7 +126,7 @@ export function checkReason(game, { ply, reason }) {
   const isAboutBest = reason.kind.startsWith("misses");
   const line = isAboutBest ? reason.bestMoves : reason.replyMoves;
   const isDiscoveryTrue = !reason.isDiscovery || isDiscovery(game.positions[isAboutBest ? ply : ply + 1], line);
-  const isTrue = isLegal && isDiscoveryTrue && (checks[reason.kind]?.() ?? true);
+  const isTrue = isLegal && isDiscoveryTrue && (checks[reason.kind]?.() ?? UNPROVEN.includes(reason.kind));
   return isTrue ? [] : [`${san}: "${reason.kind}" isn't true`];
 }
 

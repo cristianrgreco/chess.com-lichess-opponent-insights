@@ -135,7 +135,7 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
   const [pointed, setPointed] = useState(null);
   const [isTheirMove, setIsTheirMove] = useState(() => moment.ply > 0 && !prefersStillness());
   const [shownLine, setShownLine] = useState(null);
-  const { ask, forget, failure } = useAsking(view);
+  const { ask, forget, isAsking, failure } = useAsking(view);
   const { boardArea, card: cardArea, showBoard } = useShowBoard();
   const { done } = session;
 
@@ -232,7 +232,13 @@ function Puzzle({ puzzle: { game, analysis, moment, quiz }, session, total, engi
             <h1>{t("practice")}</h1>
             <Progress done={done} total={total} number={number} />
             <div className="game__card" ref={cardArea}>
-              <Card {...card} actions={actions} onPress={forget} takesFocus={!isFirst}>
+              <Card
+                {...card}
+                isWaiting={card.isWaiting || isAsking}
+                actions={actions}
+                onPress={forget}
+                takesFocus={!isFirst}
+              >
                 {isDone && (
                   <section className="advice">
                     <h3>{t("nextTime")}</h3>

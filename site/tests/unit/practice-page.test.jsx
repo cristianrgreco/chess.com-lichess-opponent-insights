@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { createBrowserEngine } from "@/engine/browser-engine.js";
-import { DownloadError } from "@/engine/download.js";
+import { download, DownloadError } from "@/engine/download.js";
 import { PracticeLink } from "@/components/PracticeLink.jsx";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { readAgain } from "@/library/background-reading.js";
@@ -47,6 +47,21 @@ test("offers another try, beside the next position, when Stockfish can't be down
   await press("Try again");
 
   expect(heading()).toHaveTextContent("14.Qxc2");
+});
+
+test("says that Stockfish is downloading while a move waits for it", async () => {
+  createBrowserEngine.mockReturnValue({ evaluate: () => new Promise(() => {}), stop: vi.fn() });
+  const { game, analysis } = await analyseRecorded("chesscom-031");
+  useLibrary.mockReturnValue({ games: [game], storyOf: () => analysis, read: 1, readable: 1, engineProblem: null });
+  renderInEnglish(<PracticePage />);
+  await screen.findByRole("button", { name: /^a4\b/ });
+  act(() => download.set({ share: 0.5, isReady: false }));
+  expect(document.querySelector(".card__download")).toBeNull();
+
+  for (const name of [/^a4\b/, /^c2\b/]) await act(async () => fireEvent.click(screen.getByRole("button", { name })));
+
+  expect(document.querySelector(".card__download")).toHaveTextContent("Downloading Stockfish");
+  act(() => download.set({ share: null, isReady: false }));
 });
 
 test("marks the square of a move in the text after a tap, and brings the board into view", async () => {

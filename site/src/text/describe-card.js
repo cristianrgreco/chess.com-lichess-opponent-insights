@@ -3,6 +3,7 @@ import { moveNumber } from "@insights/board.js";
 import { answerOf, answerPlyOf, isFair, isFound, isPlain, missesSomething, toneOf, turnOf } from "../game/moments.js";
 import { expectedMove, hasBetterMove, isPlayedOut, isSolved } from "../game/puzzle.js";
 import { REASONS } from "../game/reasons.js";
+import { branchOf, isAboutTheTry, triedShown } from "../game/what-if.js";
 import {
   describeDecision,
   describeMoment,
@@ -13,6 +14,7 @@ import {
   moveName,
   nameMove,
 } from "./describe.js";
+import { sentenceCase } from "./index.js";
 
 export function describeCard(text, game, analysis, options) {
   const { view, moment, quiz, reply, isRevealed, objection = null, canContinue = false } = options;
@@ -37,6 +39,7 @@ export function describeCard(text, game, analysis, options) {
     if (!onward || !isSolved(view)) return card;
     return withButton({ ...card, buttons: card.buttons.map((button) => ({ ...button, isMain: false })) }, onward);
   }
+  if (view.mode === "whatIf") return describeWhatIf(text, game, analysis, view);
   const buttons = momentButtons(text, game, moment, quiz, reply);
   const wayBack = isElsewhere ? back : null;
   if (view.selected === null) {
@@ -52,6 +55,58 @@ export function describeCard(text, game, analysis, options) {
     buttons: buttons.filter(({ action }) => action !== "showReply"),
     link: wayBack ?? toTheStory,
   };
+}
+
+function describeWhatIf(text, game, analysis, view) {
+  const { t } = text;
+  const { move, ply, answer } = triedShown(view);
+  const name = nameMove(ply, move.san);
+  if (!answer) return { heading: t("afterMove", { move: name }), sentences: [], buttons: [] };
+  const { status, moment, problem, following } = answer;
+  if (status === "checking")
+    return { heading: t("thinking", { move: name }), isWaiting: true, sentences: [], buttons: [] };
+  if (status === "failed") return describeFailure(text, { action: "askAgain", problem });
+  const isLast = move === view.tried.at(-1);
+  const canPlay = isLast && !view.isPlayed && following.length > 0;
+  return {
+    heading: t("whatIf", { move: name }),
+    ...describeTriedSwing(text, analysis, moment),
+    sentences:
+      isLast && view.isPlayed
+        ? [
+            t("whatIfLine_played", {
+              moves: formatMoves(
+                ply + 1,
+                following.map(({ san }) => san),
+              ),
+            }),
+          ]
+        : explainWhatIf(text, game, analysis, view),
+    buttons: canPlay ? [{ action: "playOn", label: t("whatIfNext"), isMain: true }] : [],
+  };
+}
+
+function describeTriedSwing(text, analysis, moment) {
+  const swing = isFair(moment) ? "" : describeSwing(text, moment, analysis.level);
+  if (swing) return { swing, isGood: toneOf(moment) === "good" };
+  const now = isPlain(analysis)
+    ? sentenceCase(describeChance(text, moment.after))
+    : text.t("accuracy", { accuracy: Math.round(moment.after) });
+  return { swing: now, isGood: null };
+}
+
+function explainWhatIf(text, game, analysis, view) {
+  const { t } = text;
+  const { ply, answer } = triedShown(view);
+  const { moment, following } = answer;
+  if (following.length === 0) return [t("endsGame")];
+  if (isAboutTheTry(moment)) {
+    return [describeReason(text, branchOf(game, view), moment, analysis.level, { isRevealed: true, isTry: true })];
+  }
+  return [
+    ...(moment.isEnginesChoice ? [t("whatIfBest")] : []),
+    t(moment.mine ? "whatIfAnswer" : "whatIfYourAnswer", { reply: nameMove(ply + 1, following[0].san) }),
+  ];
 }
 
 export function describeOnward({ t }, insight, next) {
@@ -228,7 +283,8 @@ function describeQuiz(text, game, analysis, view) {
     };
   }
   const { move, status, problem } = attempt;
-  if (status === "checking") return { heading: t("thinking", { move: move.san }), sentences: [], buttons: [] };
+  if (status === "checking")
+    return { heading: t("thinking", { move: move.san }), isWaiting: true, sentences: [], buttons: [] };
   if (status === "failed") return describeFailure(text, { action: "checkAgain", problem });
   if (attempt.isOnLine && !isPlayedOut(view)) {
     return {
