@@ -3,6 +3,8 @@
   --ca-lose-dark: color-mix(in srgb, var(--ca-lose) 84%, #000);
   --ca-button-hover: color-mix(in oklab, var(--ca-button), #fff 10%);
   --ca-button-text: #262421;
+  --ca-palest-shade: 7%;
+  --ca-shade-range: 83%;
   --ca-focus: var(--ca-ink);
   --ca-heading-font: inherit;
 
@@ -374,11 +376,22 @@
     --ca-surface: Canvas;
     --ca-field: rgba(128, 128, 128, 0.3);
     --ca-field-soft: rgba(128, 128, 128, 0.15);
+    --ca-palest-shade: 35%;
+    --ca-shade-range: 60%;
   }
 
   .ca_streak::before,
   .ca_panel
-    :is(.ca_square, .ca_bar, .ca_board, .ca_clock, .ca_tiles, .ca_chesscom__handle-file, .ca_postgame__progress) {
+    :is(
+      .ca_button,
+      .ca_square,
+      .ca_bar,
+      .ca_board,
+      .ca_clock,
+      .ca_tiles,
+      .ca_chesscom__handle-file,
+      .ca_postgame__progress
+    ) {
     forced-color-adjust: none;
   }
 }

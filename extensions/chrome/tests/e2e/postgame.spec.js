@@ -404,6 +404,16 @@ test.describe("on Chess.com", () => {
     expect(await lowestTextContrast(page, ".ca_postgame")).toBeGreaterThanOrEqual(ACCESSIBLE_CONTRAST);
     await expect(card(page)).toHaveScreenshot("chesscom-light.png");
   });
+
+  test("keeps the words on its button in Windows' high-contrast mode", async ({ page }) => {
+    await page.emulateMedia({ forcedColors: "active", colorScheme: "light" });
+    await page.goto(CHESSCOM_GAME_URL);
+    await expect(loadedPanel(page, "chesscom")).toBeVisible();
+
+    await finishChesscomGame(page, finishedGame("missedMate"));
+
+    await expect(card(page).getByRole("link")).toHaveScreenshot("chesscom-button-high-contrast.png");
+  });
 });
 
 test.describe("asking for a rating", () => {

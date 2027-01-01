@@ -134,9 +134,8 @@ async function contrasts(page, selector, property) {
 }
 
 export function expectColumnsToStandOut(columns) {
-  const [slowest, ...others] = columns.toSorted((a, b) => b - a);
-  expect(slowest).toBeGreaterThan(10);
-  expect(others.filter((column) => column >= 3).length).toBeGreaterThanOrEqual(columns.length / 2);
+  expect(Math.max(...columns)).toBeGreaterThan(10);
+  expect(Math.min(...columns)).toBeGreaterThan(3);
 }
 
 function contrast([r, g, b, alpha], surface) {

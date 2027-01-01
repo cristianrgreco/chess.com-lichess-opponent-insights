@@ -279,7 +279,11 @@
 
 .ca_tile--shade {
   border-radius: 2px;
-  background: color-mix(in srgb, var(--ca-ink) calc(7% + var(--ca-shade) * 83%), transparent);
+  background: color-mix(
+    in srgb,
+    var(--ca-ink) calc(var(--ca-palest-shade) + var(--ca-shade) * var(--ca-shade-range)),
+    transparent
+  );
 }
 
 .ca_reveal--squares .ca_tile {
