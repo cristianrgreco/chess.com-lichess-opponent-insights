@@ -35,6 +35,8 @@ Don't add comments: code, JSDoc, config files, workflows or test fixtures. New c
 
 `npm run lint`, `npm run format:check` and `npm test` must pass in every package you changed, and in the ones that import from it: `insights/` is used by `site/` and `extensions/chrome/`, and `site/src` by `extensions/chrome/`.
 
+**While you work, only run the test files of what you're changing,** by name. `vitest related` is no shortcut, because it picks most of the website's tests for nearly any file. Run everything once before you push, browser tests included, with what doesn't depend on each other at the same time. Push in a command of its own, once you've read that it all passed. In #236, running everything after each small change took about an hour, and two pushes still had a failing unit test.
+
 Fix lint violations the way the rule intends, following current best practice. For the React hooks rules, follow the React docs: derive state rather than setting it in an effect, call callback props from effects through `useEffectEvent`, and reset a component's state with a `key`.
 
 Never silence a rule without the user's confirmation. That includes `eslint-disable` comments, turning a rule off or loosening its options, and ignoring files. Raise it with the user first, explaining why the best-practice fix doesn't apply.
@@ -42,6 +44,8 @@ Never silence a rule without the user's confirmation. That includes `eslint-disa
 Unit test anything that can be computed or read from a page's DOM: page scraping, thresholds, texts, layouts as numbers, and messages between the page and the background script. Write a browser test only for what jsdom can't show: the sites' styles on our panels, text that has to fit, animation, Chrome's own APIs, and one journey for each feature. Before adding a screenshot, check that no existing one would change in the same way.
 
 Something that jsdom can't show isn't always worth a browser test, because each one slows down every pull request and can turn flaky. The failure also has to be likely to come back, and to matter to a player: text that's cut off, a control that doesn't work, a panel that breaks the site's page. A small cosmetic fix, such as a hover colour, needs no test: look at it once in a browser, and say so in the pull request. When you do write a regression test, check that it fails without the fix.
+
+**When a player can go back, undo or return to something that was kept, test a rule and not only examples:** let a test do random things in a long row, and check after each one what always has to be true. `random-tries.test.js` in `site` does this for trying moves. One bug there came back three times, each time by steps that nobody had thought of, and this finds it in seconds. Write it before the first review, run it on a broken version to see that it fails, and make each walk repeatable (a seed), so that a failure can be tried again.
 
 ## Public repo
 
@@ -127,7 +131,11 @@ Go through it as a player would, from beginning to end, in every place that it s
 
 ## Pull requests, merging and releases
 
-`main` only takes pull requests, merged by squashing. Label those that add or change features `enhancement`, so the next release is a minor version. Say in the pull request what merging it will do, because a merge can deploy the API or the website at once (step 1 of the `merge` skill), and how we'll know how it does ("Knowing how a change does").
+`main` only takes pull requests, merged by squashing.
+
+**A pull request does one thing,** with all that belongs to it: its counts, tests, texts and guidance. Put an old bug that takes more than a few lines, a second idea or a clean-up in one of its own, and plan the counts with the design, so that nothing new arrives together with the fixes of a review. #236 had five things in 88 files, and its reviewers kept getting new code to read.
+
+Label those that add or change features `enhancement`, so the next release is a minor version. Say in the pull request what merging it will do, because a merge can deploy the API or the website at once (step 1 of the `merge` skill), and how we'll know how it does ("Knowing how a change does").
 
 Merging and publishing are up to the user. When they say to merge, use the `merge` skill. To release, use `release`, or `release-with-store-listing` when the draft release has store listing changes, adds a language or adds a permission. To see how production is doing after a deploy or release, use `check-production`.
 
