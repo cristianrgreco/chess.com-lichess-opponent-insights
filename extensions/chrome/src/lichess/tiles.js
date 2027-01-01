@@ -5,7 +5,6 @@ export const VIEW_HEIGHT = 176;
 
 const SLIM_WIDTH = 280;
 const LARGEST_SQUARE = VIEW_HEIGHT / 8;
-const SMALLEST_SQUARE_BESIDE_THE_STREAK = 16;
 const LARGEST_SQUARE_ABOVE_THE_STREAK = 18;
 const SCORE_HEIGHT = 120;
 const STREAK_HEIGHT = 27;
@@ -31,7 +30,7 @@ export const isSlim = (width) => width < SLIM_WIDTH;
 
 export function boardFrame(width) {
   const square = squareBeside(RESULTS_TEXT_WIDTH.wide, width - RESULTS_GAP, LARGEST_SQUARE);
-  if (square < SMALLEST_SQUARE_BESIDE_THE_STREAK) return boardAboveTheStreak(width);
+  if (square < LARGEST_SQUARE_ABOVE_THE_STREAK) return boardAboveTheStreak(width);
   const size = square * 8;
   const top = (VIEW_HEIGHT - size) / 2;
   return { size, square, top, text: { left: size + RESULTS_GAP, top, height: size }, hasStreakBelow: false };

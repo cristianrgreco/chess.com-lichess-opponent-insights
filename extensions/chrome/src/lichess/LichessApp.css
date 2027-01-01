@@ -307,6 +307,7 @@
 
 .ca_beside_board small {
   font-size: 11.5px;
+  white-space: nowrap;
 }
 
 .ca_lichess .ca_score__rate {
@@ -468,6 +469,11 @@
   position: absolute;
   top: 100%;
   left: calc(-1 * var(--ca-text-left));
+}
+
+.ca_beside_board--above_streak .ca_streak::before,
+.ca_panel .ca_beside_board--above_streak .ca_streak .ca_square--blank {
+  margin-right: 9px;
 }
 
 .ca_lichess--slim .ca_tab_insight {
