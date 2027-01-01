@@ -50,7 +50,7 @@ It builds your last commit (`--commit` for another), finds a beginner, a club pl
 Read <this worktree>/.claude/skills/review-change/player.md and do what it says.
 You play as: <level>, <the line that the script printed>
 Folder: <the players' folder, as a full path>
-What's new: <each new part in a few neutral words, and where it shows>
+What's new: <each new part in a few neutral words, where it shows, and for whom>
 Time: 25 minutes
 ```
 

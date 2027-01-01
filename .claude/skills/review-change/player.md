@@ -17,30 +17,34 @@ console.log(await page.locator("main").innerText());
 await close();
 ```
 
-`page` is a Playwright page. What the browser keeps stays between runs, so games stay analysed, and what you replay is remembered. Only one script at a time can have it open, so always `close()`. Take pictures and look at them: judge what you see, not only the text. Keep each run under about a minute.
+`page` is a Playwright page. Only one script at a time can have your player's browser open, so always `close()`. Take pictures and look at them: judge what you see, not only the text. Keep each run under about a minute, apart from the first.
 
-`.reading-status` is there while games are still being read. Wait once until it's gone, which takes about two minutes on the first visit.
+- **Wait before you read.** `.reading-status` is on the list while games are still being read: wait once until it's gone, which takes one or two minutes on the first visit. On a game's page, wait until `main` contains neither "Working out why…" nor "Checking the other moves…".
+- **What's pressed is remembered** between runs, as a player's browser would. A mistake that you've replayed or skipped doesn't come back today, so don't use up the sets with a script that only looks around. To begin again, delete `<folder>/profiles/<level>`, and the games are read anew.
+- **To get around a game:** `.moment` is a key move in the list, "First move", "Previous move", "Next move" and "Last move" are buttons, and so is each square: `[aria-label^="g1"]`, with the piece on it in the rest of its name. Press a piece and then a square to play a move.
+- **Moves have an invisible U+2060 after the "…"**, so take it out (`replaceAll("\u2060", "")`) before you look for one.
 
 ## What to do
 
 1. **Arrive.** Open the list. What do the cards above it tell you, and do you agree once you've seen the games?
-2. **Open at least eight games:** wins, losses and a draw, short and long. Read the whole page each time, and press every button on the cards.
+2. **Open at least eight games:** wins, losses and a draw if there is one, short and long. Read the whole page each time, and press every button on the cards.
 3. **Step through at least two whole games,** and read what it says about every move.
 4. **Try moves of your own** on the board where you'd want to know "what if".
 5. **Replay your mistakes** from the list: a whole set, some right, some wrong, one skipped.
 6. **Use a phone** (`isPhone: true`) for at least one game.
 
-Look hardest at what you were told is new.
+Look hardest at what you were told is new. Some of it only shows for some players or games, so if you never see a part, say that, and don't call it a fault.
 
 ## Check what it says
 
 Don't trust it, and don't trust yourself either. For every explanation that you doubt, and for at least ten others, set up the position and ask Stockfish:
 
 ```bash
-node <worktree>/.claude/skills/review-change/ask-stockfish.mjs "<fen>" [moves after it, such as e2e4]
+node <worktree>/.claude/skills/review-change/find-position.mjs <folder> <level> <game id> 15b
+node <worktree>/.claude/skills/review-change/ask-stockfish.mjs "<fen>" [moves after it, such as Nf3]
 ```
 
-It prints the best four lines with their scores. `--lines` and `--nodes` change how many and how deep. For the fen, play the game's moves with chess.js (`<worktree>/site/node_modules/chess.js/dist/esm/chess.js`). The games are in `<folder>/players/<level>.json`, where `answers` has what the site gave.
+The first prints the position before Black's 15th move (`15w` is White's) and the one after it. The id is the last part of the game's address on the website. The second prints the best four lines with their scores. `--lines` and `--nodes` change how many and how deep. The website's chances can be about five points away from these, because it looks less deep, so that alone isn't a fault.
 
 Keep three things apart: **false** (the board or the engine contradicts it), **true but useless or misleading at this level**, and **good**.
 
