@@ -106,7 +106,7 @@ for (const { lang, locale, looked } of [
       await isExplained(page);
 
       await playOn(page.locator(".game__position .board"))("a4", "a7");
-      await expect(card(page).locator(".verdict, .mark--bad")).toBeVisible();
+      await expect(card(page).locator(".sign.bad")).toBeVisible();
 
       for (const [width, height] of [
         [320, 640],
