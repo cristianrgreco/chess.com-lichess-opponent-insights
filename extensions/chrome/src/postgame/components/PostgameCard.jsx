@@ -9,11 +9,12 @@ import { locale, t } from "@/shared/i18n.js";
 import { describeCard } from "@/postgame/describe-hook.js";
 import { fitsBesideTheBoard } from "@/postgame/fits-beside-the-board.js";
 
+const NOTHING_YET = "\u00a0";
 const MILLION = 1_000_000;
 const inMillions = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export default function PostgameCard({ card, site, stacks = "never", isShort = false, onCloseRating = null }) {
-  if (card.isReading) return <PostgameOutline isStacked={stacks === "always"} />;
+  if (card.isReading) return <PostgameOutline isStacked={stacks === "always"} isOpening={card.isOpening} />;
   const { address, isLink } = card;
   const { title, text, button } = describeCard(card);
   const isStacked = stacks === "always" || (stacks === "when-long" && !fitsBesideTheBoard({ title, text }, locale));
@@ -63,7 +64,7 @@ function Explanation({ card: { position, side, played, arrow, colours, isLink },
   );
 }
 
-function PostgameOutline({ isStacked }) {
+function PostgameOutline({ isStacked, isOpening }) {
   const progress = useAnalysisProgress();
   return (
     <div className={`ca_postgame ca_postgame--outline ${isStacked ? "ca_postgame--stacked" : ""}`}>
@@ -74,7 +75,7 @@ function PostgameOutline({ isStacked }) {
           <span className="ca_postgame__progress" aria-hidden="true">
             <span style={{ width: `${Math.round((progress?.share ?? 0) * 100)}%` }} />
           </span>
-          <span className="ca_postgame__step">{describeProgress(progress)}</span>
+          <span className="ca_postgame__step">{isOpening ? NOTHING_YET : describeProgress(progress)}</span>
           <span className="ca_postgame__looked" aria-hidden="true">
             {progress?.looked > 0 && <LookedAt looked={progress.looked} />}
           </span>

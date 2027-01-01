@@ -1,4 +1,4 @@
-import { findKeptCard, keepCard } from "@/background/kept-cards.js";
+import { findKeptCard, keepCard } from "@/postgame/kept-cards.js";
 import { readGame } from "@/postgame/read-game.js";
 import { finishedGame, toLichessExport } from "../../finished-games.js";
 import { createStorageArea } from "../chrome-storage.js";

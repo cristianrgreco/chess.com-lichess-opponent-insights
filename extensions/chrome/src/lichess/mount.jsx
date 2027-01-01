@@ -2,6 +2,7 @@ import LichessApp from "@/lichess/LichessApp.jsx";
 import LichessFinishedGame from "@/lichess/LichessFinishedGame.jsx";
 import { getLichessGameInfo, isLichessGamePage, readOwnFinishedGame } from "@/lichess/game-info.js";
 import { CONNECTION, findConnection } from "@/lichess/hooks/useLichessAuth.js";
+import { findFirstCard } from "@/lichess/hooks/usePostgameCard.js";
 import { readSavedTab } from "@/lichess/hooks/useSavedTab.js";
 import { renderPanel } from "@/shared/render-panel.jsx";
 
@@ -31,22 +32,29 @@ async function mountBesideGame() {
     side.appendChild(container);
   }
 
-  const [savedConnection, savedTab] = await Promise.all([findConnection(), readSavedTab()]);
-  renderPanel(container, <LichessApp gameInfo={gameInfo} savedConnection={savedConnection} savedTab={savedTab} />);
+  const [savedConnection, savedTab, firstCard] = await Promise.all([
+    findConnection(),
+    readSavedTab(),
+    findFirstCard(gameInfo),
+  ]);
+  renderPanel(
+    container,
+    <LichessApp gameInfo={gameInfo} savedConnection={savedConnection} savedTab={savedTab} firstCard={firstCard} />,
+  );
 }
 
 async function mountBesideFinishedGame() {
   const game = readOwnFinishedGame(document);
   if (!game) return;
 
-  const { state } = await findConnection();
+  const [{ state }, firstCard] = await Promise.all([findConnection(), findFirstCard(game)]);
   if (state !== CONNECTION.connected) return;
 
   const container = document.createElement("div");
   container.className = FINISHED_GAME;
   document.querySelector(".analyse__side .game__meta").insertAdjacentElement("afterend", container);
   replaceCopiesOf(container);
-  renderPanel(container, <LichessFinishedGame {...game} />);
+  renderPanel(container, <LichessFinishedGame {...game} firstCard={firstCard} />);
 }
 
 function replaceCopiesOf(container) {
