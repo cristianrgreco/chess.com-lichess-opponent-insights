@@ -1,9 +1,11 @@
 import { readFlag, toFlag } from "@site/board/colours.js";
+import { readStored, store } from "@/shared/storage.js";
 
 const BOARDS = {
   chesscom: { selector: "wc-chess-board", layer: undefined },
   lichess: { selector: "cg-board", layer: "::before" },
 };
+const KEPT_COLOURS = "boardColours";
 const LONGEST_WAIT_MS = 1_000;
 const SQUARES = 8;
 const MIDDLE = 0.5;
@@ -34,10 +36,18 @@ async function readColours(address) {
 
 const giveUpAfter = (ms) => new Promise((resolve) => setTimeout(() => resolve(null), ms));
 
+async function readOnce(address) {
+  const kept = await readStored("session", KEPT_COLOURS, null);
+  if (kept?.address === address) return kept.colours;
+  const colours = await readColours(address);
+  await store("session", KEPT_COLOURS, { address, colours });
+  return colours;
+}
+
 export async function readBoardColours(site) {
   try {
     const address = findPicture(BOARDS[site]);
-    return address && (await Promise.race([readColours(address), giveUpAfter(LONGEST_WAIT_MS)]));
+    return address && (await Promise.race([readOnce(address), giveUpAfter(LONGEST_WAIT_MS)]));
   } catch (err) {
     console.log("Couldn't read the board's colours", err);
     return null;
