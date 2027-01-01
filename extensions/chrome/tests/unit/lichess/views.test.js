@@ -238,14 +238,21 @@ describe.each(WIDTHS)("the outline at %ipx wide", (width) => {
     expect(outline.endings).toEqual(rows.map(({ key, label, top, barTop }) => ({ key, label, top, barTop })));
   });
 
-  test("has a column for each part of the clock, all equally tall", () => {
+  test("has a column for each part of the clock, shaped like a usual one", () => {
     const columns = shown(clock.layOut(variedGames, width));
     const { tracks } = clock.outline(width);
 
     expect(tracks.map((track) => [track.x, track.width, track.y + track.height])).toEqual(
       columns.map((column) => [column.x, column.width, column.y + column.height]),
     );
-    expect(new Set(tracks.map(({ height }) => height)).size).toEqual(1);
+
+    const heights = tracks.map(({ height }) => height);
+    const slowest = heights.indexOf(Math.max(...heights));
+    expect(heights[slowest]).toBeLessThanOrEqual(Math.max(...columns.map(({ height }) => height)));
+    expect(heights.slice(0, slowest + 1)).toEqual(heights.slice(0, slowest + 1).toSorted((a, b) => a - b));
+    expect(heights.slice(slowest)).toEqual(heights.slice(slowest).toSorted((a, b) => b - a));
+    expect(slowest).toBeGreaterThan(0);
+    expect(slowest).toBeLessThan(tracks.length / 3);
   });
 });
 

@@ -23,7 +23,7 @@ const BLANK_HEIGHT = 9;
 const BLANK_INSET = 3;
 export const BLANK_VALUE_WIDTH = 24;
 
-export const times = (length, create) => Array.from({ length }, (_, i) => create(i));
+const times = (length, create) => Array.from({ length }, (_, i) => create(i));
 export const toTiles = (tiles) => times(TILES, (i) => tiles[i] ?? null);
 
 export const isSlim = (width) => width < SLIM_WIDTH;
