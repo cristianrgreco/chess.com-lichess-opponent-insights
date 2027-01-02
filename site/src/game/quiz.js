@@ -115,6 +115,7 @@ function replyQuiz(game, { chances }, moment) {
     wins: moment.reason,
     top: moment.after,
     ...(isSlip && { played: game.moves[ply].san, after }),
+    ...(game.moves[ply] && { inTheGame: { san: game.moves[ply].san, chance: after } }),
     isReply: true,
   };
 }
