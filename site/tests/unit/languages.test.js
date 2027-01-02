@@ -30,9 +30,9 @@ test("names every piece in every language", () => {
 test.each(Object.keys(LANGUAGES))("never lets a move split across two lines in %s", (code) => {
   const { t } = createText(code);
 
-  expect(t("youPlayed", { move: "O-O" })).toContain("O-\u2060O.");
-  expect(t("youPlayed", { move: "9…O-O-O" })).toContain("9…\u2060O-\u2060O-\u2060O.");
-  expect(t("youPlayed", { move: "9…\u2060Bxc2" })).toContain("9…\u2060Bxc2.");
+  expect(t("youPlayedNearly", { move: "O-O" })).toContain("O-\u2060O.");
+  expect(t("youPlayedNearly", { move: "9…O-O-O" })).toContain("9…\u2060O-\u2060O-\u2060O.");
+  expect(t("youPlayedNearly", { move: "9…\u2060Bxc2" })).toContain("9…\u2060Bxc2.");
   expect(t("rowReading")).toMatch(/…$/);
 });
 
