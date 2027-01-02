@@ -1,6 +1,7 @@
 import { createHash, webcrypto } from "node:crypto";
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { Feedback } from "@/components/Feedback.jsx";
+import { sendReport } from "@/usage/reports.js";
 import { recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { renderInEnglish } from "./support/render-in-english.jsx";
 
@@ -155,4 +156,17 @@ test("sends what wasn't useful about an explanation, and says when it can't", as
     language: "en",
     sentence: "They were already threatening it.",
   });
+});
+
+test("sends nothing from a browser that a program controls, so that our own checks don't count", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true }));
+  vi.stubGlobal("crypto", webcrypto);
+  vi.stubGlobal("navigator", { ...navigator, webdriver: true });
+
+  expect(await sendReport({ type: "card", hasStockfish: true })).toBe(true);
+  expect(fetch).not.toHaveBeenCalled();
+
+  vi.stubGlobal("navigator", { ...navigator, webdriver: false });
+  expect(await sendReport({ type: "card", hasStockfish: true })).toBe(true);
+  expect(fetch).toHaveBeenCalledOnce();
 });

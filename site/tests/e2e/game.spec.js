@@ -21,6 +21,7 @@ const MAIN_HEADING = "Move 14 decided it";
 
 async function receiveReports(page, types) {
   const reports = [];
+  await page.addInitScript(() => Object.defineProperty(navigator, "webdriver", { value: false }));
   await page.route("**/report", async (route) => {
     const body = route.request().postData();
     const hash = createHash("sha256").update(body).digest("hex");
@@ -494,7 +495,7 @@ test("reports a visit from the card and what was useful, without saying who or w
       cores: expect.any(Number),
       memory: expect.any(Number),
       isPhone: false,
-      isAutomated: true,
+      isAutomated: false,
       build: "local",
     },
     feedback: {

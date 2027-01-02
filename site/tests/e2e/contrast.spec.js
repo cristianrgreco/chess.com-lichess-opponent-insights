@@ -118,7 +118,6 @@ for (const colorScheme of ["light", "dark"]) {
     });
 
     test("on a move that's tried, and in a note after an answer", async ({ page }) => {
-      await page.route("**/report", (route) => route.fulfill({ status: 204 }));
       await page.goto(addressOf(gameCalled("chesscom-031")));
       await isExplained(page);
       await page.getByRole("button", { name: "Yes", exact: true }).click();
