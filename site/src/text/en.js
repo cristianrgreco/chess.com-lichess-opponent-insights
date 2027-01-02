@@ -167,7 +167,7 @@ export default {
     group_lastWeek: "Last week",
     group_thisMonth: "Earlier this month",
     next_slide: "No single move decided it. Find where your chances start to drop.",
-    next_hasty: "You had time, but moved within 3 seconds. Look twice first.",
+    next_hasty: "You had time, but took 3 seconds or less. Look twice first.",
     next_betterMove: "No simple rule here. Try to find the better move yourself.",
     noMatches: "No games match these filters.",
     filter_result: "Result",

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Blank } from "@/components/Blank.jsx";
 import { BlankPracticeLink } from "@/components/PracticeLink.jsx";
 import { useSeen, useSeenOnce } from "@/hooks/useSeen.js";
@@ -186,8 +186,10 @@ function Cards({ isWaiting, facts, startsWithFacts, patterns, lost, chosen, onCh
   const hastySeen = useSeenOnce("seeHasty");
   const row = useRef(null);
   const hasSwiped = useRef(false);
+  const [chosenAtFirst] = useState(chosen);
+  const isTold = (pattern) => facts.some((fact) => !fact.isLate && saysSameAs(fact, pattern));
   const shown = keepChosen(patterns, chosen).filter(
-    ({ pattern }) => pattern === chosen || !facts.some((fact) => saysSameAs(fact, pattern)),
+    ({ pattern }) => pattern === chosen || pattern === chosenAtFirst || !isTold(pattern),
   );
   const order = [...facts.map(({ name }) => name), ...shown.map(({ pattern }) => pattern)].join();
   const isBlank = isWaiting && facts.length === 0;

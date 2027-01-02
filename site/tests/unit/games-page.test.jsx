@@ -324,9 +324,10 @@ test.each([
 });
 
 describe("losses on a move that was played too fast", () => {
-  const openLost = async (spentOnEach, { rating = null } = {}) => {
+  const openLost = async (spentOnEach, { rating = null, address = "/games", ...first } = {}) => {
     const { game, analysis } = await analyseRecorded("chesscom-031", { onlyTheStory: true });
     const moments = analysis.moments.map((moment) => ({ ...moment, reason: { ...moment.reason, kind: "better" } }));
+    const story = { ...analysis, moments };
     const players = { ...game.players, you: { ...game.players.you, rating } };
     const games = spentOnEach.map((spent, i) => ({
       ...game,
@@ -337,11 +338,27 @@ describe("losses on a move that was played too fast", () => {
       moves: game.moves.map((move) => ({ ...move, spent, clock: 100 })),
       playedAt: 1_797_000_000_000 - i,
     }));
-    show({ games, players: [["chesscom", "somebody"]], storyOf: () => ({ ...analysis, moments }) });
+    const libraryWith = ({ read = games.length } = {}) => ({
+      ...LIBRARY,
+      games,
+      players: [["chesscom", "somebody"]],
+      storyOf: ({ id }) => (Number(id) < read ? story : undefined),
+    });
+    window.history.replaceState(null, "", address);
+    const { rerender } = show(libraryWith(first));
+    return {
+      story,
+      games,
+      readAll() {
+        useLibrary.mockReturnValue(libraryWith());
+        rerender(<GamesPage />);
+      },
+    };
   };
   const card = (name) => screen.queryByRole("button", { name });
   const press = (name) => act(() => fireEvent.click(card(name)));
   const usesOf = (part) => countUse.mock.calls.flat().filter((name) => name === part).length;
+  const names = () => [...document.querySelectorAll("button.pattern > b")].map(({ textContent }) => textContent);
 
   test("have a card of their own, which lists them and is counted", async () => {
     await openLost([2, 3, 20, 20, 20]);
@@ -355,17 +372,44 @@ describe("losses on a move that was played too fast", () => {
   });
 
   test("each get a tip about their speed on their own page", async () => {
-    await openLost([2, 3]);
-    const { game, analysis } = { game: useLibrary().games[1], analysis: useLibrary().storyOf() };
+    const { games, story } = await openLost([2, 3]);
 
-    expect(describeAdvice(createText("en"), game, analysis)).toMatch(/ in 3 seconds, with 1:40 left\./);
+    expect(describeAdvice(createText("en"), games[1], story)).toMatch(/ in 3 seconds, with 1:40 left\./);
   });
 
   test("have no card beside the one that compares rushed mistakes with the average", async () => {
     await openLost(Array(12).fill(2), { rating: 1500 });
 
-    expect(card(/^Rushed mistakes You 12 of 12/)).toBeVisible();
-    expect(card(/^Moved too fast/)).toBeNull();
+    expect(names()).toContain("Rushed mistakes");
+    expect(names()).not.toContain("Moved too fast");
+  });
+
+  test.each([
+    ["nobody touches it", () => {}],
+    ["it was pressed twice", () => [press(/^Moved too fast/), press(/^Moved too fast/)]],
+  ])("keep their card, and its focus, when the comparison comes after it and %s", async (_, touch) => {
+    const { readAll } = await openLost(Array(12).fill(2), { rating: 1500, read: 11 });
+    act(() => card(/^Moved too fast/).focus());
+    const focused = document.activeElement;
+
+    touch();
+    readAll();
+    touch();
+
+    expect(names()[0]).toEqual("Moved too fast");
+    expect(names()).toContain("Rushed mistakes");
+    expect(document.activeElement).toBe(focused);
+    expect(focused).toBeInTheDocument();
+  });
+
+  test("keep their card when the player comes back to the list with it chosen, and lets it go", async () => {
+    await openLost(Array(12).fill(2), { rating: 1500, address: "/games?pattern=hasty&result=lost" });
+    const chosen = card(/^Moved too fast/);
+
+    press(/^Moved too fast/);
+
+    expect(chosen).toBeInTheDocument();
+    expect(chosen).toHaveAttribute("aria-pressed", "false");
   });
 });
 
