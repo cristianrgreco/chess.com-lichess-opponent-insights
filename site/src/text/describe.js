@@ -155,12 +155,14 @@ export function formatMoves(start, moves) {
     .join(" ");
 }
 
-export function describeChance({ t }, chance) {
-  if (chance >= 70) return t("winning");
-  if (chance >= 60) return t("better");
-  if (chance > 40) return t("even");
-  return t(chance > 30 ? "worse" : "losing");
+function wordFor(chance) {
+  if (chance >= 70) return "winning";
+  if (chance >= 60) return "better";
+  if (chance > 40) return "even";
+  return chance > 30 ? "worse" : "losing";
 }
+
+export const describeChance = ({ t }, chance) => t(wordFor(chance));
 
 export function describeSwing(text, { before, after }, level) {
   const { t } = text;
@@ -261,7 +263,7 @@ function describeAnswer(text, analysis, moment, move) {
   const praise = judgeAnswer(analysis, moment);
   if (praise) return t(praise, { move });
   return isPlain(analysis.level)
-    ? t("youPlayed_plain", { move, after: describeChance(text, left) })
+    ? t("youPlayed_plain", { move, stood: t(`stood_${wordFor(left)}`) })
     : t("youPlayed", { move, after: round(left) });
 }
 

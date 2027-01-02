@@ -99,6 +99,7 @@ const moveQuiz = (game, moment) => ({
   top: moment.before,
   after: moment.after,
   played: game.moves[moment.ply].san,
+  inTheGame: { san: game.moves[moment.ply].san, chance: moment.after },
 });
 
 function replyQuiz(game, { chances }, moment) {

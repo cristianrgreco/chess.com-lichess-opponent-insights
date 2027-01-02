@@ -16,14 +16,16 @@ import {
 import { bestLineOf } from "@/game/lines.js";
 import { howItTurned, isRepeatedByYourMiss, slipBehindSuccess, turnOf } from "@/game/moments.js";
 import { quizOf } from "@/game/quiz.js";
-import { hasBetterMove, judge, playableMoves, showQuiz } from "@/game/puzzle.js";
+import { hasBetterMove, playableMoves, showQuiz } from "@/game/puzzle.js";
 import { showLine, showMain, showMoment } from "@/game/view.js";
+import { answerWhatIf, chanceOfTry, judgedTry } from "@/game/what-if.js";
 import { startLine } from "@/hooks/useLinePlayback.js";
 import { describeCard } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, recordedGames } from "../../../insights/tests/support/recorded-analysis.js";
-import { answerWith, playMove } from "./support/answered.js";
+import { answerWith, askQuiz, playMove, withAnswer } from "./support/answered.js";
 import { GAPS } from "./support/gaps.js";
+import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
 const GAMES_BY_STORY = {
   thrownAway: "chesscom-031",
@@ -135,32 +137,33 @@ test("says that the player took their chance with a move that was as good as the
   expect(decision.sentences.join(" ")).toMatch(/which was good too/);
 });
 
-test("says the same about an answer from the game as when it's tried on the board, where Stockfish may differ a little", () => {
+test("says the same about an answer from the game as when it's tried on the board, though Stockfish looks again", async () => {
   const text = createText("en");
-  const LOOKED_AGAIN = 4;
   const AS_GOOD = "which was good too.";
-  const verdictOnBoard = (attempt, quiz) => {
+  const verdictOnBoard = ({ quiz, step, attempt }) => {
     if (!attempt.isGood) return "";
-    return hasBetterMove({ quiz, step: 0, attempt }) ? "Good, but there was better." : AS_GOOD;
+    return hasBetterMove({ quiz, step, attempt }) ? "Good, but there was better." : AS_GOOD;
   };
   const answers = analysed.flatMap(({ game, analysis }) =>
     analysis.moments
       .filter(({ ply, mine }) => !mine && game.moves[ply + 1])
-      .map((moment) => ({ game, moment, quiz: quizOf(game, analysis, moment), analysis }))
-      .filter(({ quiz }) => quiz?.isReply),
+      .map((moment) => ({ game, analysis, moment, quiz: quizOf(game, analysis, moment) }))
+      .filter(({ quiz, moment }) => quiz?.isReply && game.moves[moment.ply + 1].san !== quiz.answer),
   );
 
-  expect(answers.length).toBeGreaterThan(15);
+  expect(answers.length).toBeGreaterThan(10);
   for (const { game, analysis, moment, quiz } of answers) {
     const said = describeMoment(text, game, { ...analysis, hook: null }, moment).join(" ");
     const praise = /which was good too\.|Good, but there was better\./.exec(said)?.[0] ?? "";
-    for (const change of [-LOOKED_AGAIN, 0, LOOKED_AGAIN]) {
-      const move = game.moves[moment.ply + 1];
-      const tried = { before: moment.after, after: analysis.chances[moment.ply + 2] + change };
-      const attempt = { ...judge({ quiz, step: 0 }, move, tried), move };
-      const onBoard = verdictOnBoard(attempt, quiz);
-      if (praise || onBoard === AS_GOOD) expect([game.id, move.ply, onBoard]).toEqual([game.id, move.ply, praise]);
-    }
+    const question = askQuiz(quiz);
+    const { san } = game.moves[moment.ply + 1];
+    const move = playableMoves(quiz.fen).find((playable) => playable.san === san);
+    const asked = playMove(game, question, move, question);
+    const view = withAnswer(asked, move, await answerWhatIf({ evaluate: sayItIsLosing }, game, asked, move));
+    const verdict = verdictOnBoard(judgedTry(view));
+
+    expect(chanceOfTry(view)).toEqual(analysis.chances[moment.ply + 2]);
+    if (praise || verdict === AS_GOOD) expect([game.id, san, verdict]).toEqual([game.id, san, praise]);
   }
 });
 
@@ -373,7 +376,7 @@ describe("another answer to their mistake than the best one", () => {
       "You played Bh6, and were losing.",
     );
     expect(describeWith({ before: 50, after: 90, left: 14, level: LEVELS.plain, code: "ru" })).toEqual(
-      "Вы сыграли Bh6. После этого было: проигрыш.",
+      "Вы сыграли Bh6 и стояли на проигрыш.",
     );
   });
 });
