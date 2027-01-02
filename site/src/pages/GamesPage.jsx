@@ -20,6 +20,7 @@ import { useHasStockfish } from "@/hooks/useDownload.js";
 import { useLibrary } from "@/hooks/useLibrary.js";
 import { rememberGamesQuery, replaceQuery, useLocation } from "@/hooks/useLocation.js";
 import { isFact } from "@/library/level.js";
+import { HASTY } from "@/library/patterns.js";
 import { useComparisons } from "@/hooks/useComparisons.js";
 import { useMistakes } from "@/hooks/useMistakes.js";
 import { usePageTitle } from "@/hooks/usePageTitle.js";
@@ -136,6 +137,7 @@ function GameList({ library }) {
   );
   const choosePattern = (pattern) => {
     countUse(isFact(pattern ?? chosen.fact) ? "chooseAverage" : "choosePattern");
+    if (pattern === HASTY) countUse("chooseHasty");
     replaceQuery({ pattern, result: pattern && !isFact(pattern) ? "lost" : null, ending: null });
   };
 

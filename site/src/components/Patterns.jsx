@@ -5,6 +5,7 @@ import { useSeen, useSeenOnce } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
 import { FACT_NAMES } from "@/library/level.js";
 import { MISTAKE_TIPS } from "@/library/mistake-tips.js";
+import { HASTY } from "@/library/patterns.js";
 import "./Patterns.css";
 
 const MOST_SHOWN = 4;
@@ -175,12 +176,14 @@ function showPressed(row) {
   row.scrollLeft = Math.max(0, hidden);
 }
 
-const saysSameAs = ({ name }, pattern) => name === "onTime" && pattern === "clock";
+const SAYS_THE_SAME = { onTime: "clock", rushed: HASTY };
+const saysSameAs = ({ name }, pattern) => SAYS_THE_SAME[name] === pattern;
 
 function Cards({ isWaiting, facts, startsWithFacts, patterns, lost, chosen, onChoose }) {
   const { t, tCount } = useText();
   const seen = useSeen("seePatterns");
   const averageSeen = useSeenOnce("seeAverage");
+  const hastySeen = useSeenOnce("seeHasty");
   const row = useRef(null);
   const hasSwiped = useRef(false);
   const shown = keepChosen(patterns, chosen).filter(
@@ -217,7 +220,7 @@ function Cards({ isWaiting, facts, startsWithFacts, patterns, lost, chosen, onCh
       >
         {facts.filter(({ isLate }) => !isLate).map(compare)}
         {shown.map(({ pattern, count }) => (
-          <li key={pattern}>
+          <li key={pattern} ref={pattern === HASTY ? hastySeen : null}>
             <button type="button" className="pattern" aria-pressed={chosen === pattern} onClick={() => press(pattern)}>
               <b>{t(`pattern_${pattern}`)}</b>
               <span className="pattern__count">

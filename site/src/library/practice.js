@@ -17,7 +17,7 @@ const madeFrom = new WeakMap();
 
 function puzzleOf(game, storyOf, pattern) {
   const analysis = game.result === "won" ? null : storyOf(game);
-  if (!analysis || (pattern && patternOf(analysis) !== pattern)) return null;
+  if (!analysis || (pattern && patternOf(game, analysis) !== pattern)) return null;
   const known = madeFrom.get(analysis);
   if (known?.game === game) return known.puzzle;
   const puzzle = makePuzzle(game, analysis);
@@ -62,6 +62,6 @@ export const countDue = (puzzles, practised, today = dayOf()) =>
   }).length;
 
 export function lessonOf(puzzles) {
-  const [most] = countPatterns(puzzles.map(({ analysis }) => analysis));
+  const [most] = countPatterns(puzzles.map(({ game, analysis }) => patternOf(game, analysis)));
   return most ?? null;
 }

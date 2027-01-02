@@ -13,6 +13,7 @@ import {
   slipBehindSuccess,
   turnOf,
 } from "../game/moments.js";
+import { TIME_TO_THINK } from "../game/pace.js";
 import { REASONS } from "../game/reasons.js";
 import { keepWhole, sentenceCase } from "./index.js";
 
@@ -420,7 +421,6 @@ export const describeLevel = ({ t }, { avoiding = null }) =>
   avoiding === null ? [] : [t("levelFew", { count: avoiding })];
 
 const QUICK_MOVE_SECONDS = 5;
-const TIME_TO_THINK = 60;
 
 const describeHabit = (text, game, moment, options) =>
   [nameHabit(text, game, moment, options), ...describeLevel(text, moment)].join(" ");

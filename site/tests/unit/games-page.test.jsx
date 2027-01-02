@@ -3,6 +3,8 @@ import { useLibrary } from "@/hooks/useLibrary.js";
 import { replaceQuery } from "@/hooks/useLocation.js";
 import { loadOlder, retry } from "@/library/library.js";
 import { GamesPage } from "@/pages/GamesPage.jsx";
+import { describeAdvice } from "@/text/describe.js";
+import { createText } from "@/text/index.js";
 import { countUse } from "@/usage/usage.js";
 import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { putEverythingOnScreen } from "./support/everything-on-screen.js";
@@ -319,6 +321,52 @@ test.each([
 
   const heading = screen.getByRole("heading", { name: /^Your mistakes/ });
   expect(within(heading.parentElement).getByRole("link", { name: "Replay your mistakes" })).toBeVisible();
+});
+
+describe("losses on a move that was played too fast", () => {
+  const openLost = async (spentOnEach, { rating = null } = {}) => {
+    const { game, analysis } = await analyseRecorded("chesscom-031", { onlyTheStory: true });
+    const moments = analysis.moments.map((moment) => ({ ...moment, reason: { ...moment.reason, kind: "better" } }));
+    const players = { ...game.players, you: { ...game.players.you, rating } };
+    const games = spentOnEach.map((spent, i) => ({
+      ...game,
+      id: String(i),
+      players,
+      initial: 180,
+      timeControl: { initial: 180, increment: 0 },
+      moves: game.moves.map((move) => ({ ...move, spent, clock: 100 })),
+      playedAt: 1_797_000_000_000 - i,
+    }));
+    show({ games, players: [["chesscom", "somebody"]], storyOf: () => ({ ...analysis, moments }) });
+  };
+  const card = (name) => screen.queryByRole("button", { name });
+  const press = (name) => act(() => fireEvent.click(card(name)));
+  const usesOf = (part) => countUse.mock.calls.flat().filter((name) => name === part).length;
+
+  test("have a card of their own, which lists them and is counted", async () => {
+    await openLost([2, 3, 20, 20, 20]);
+    expect(card(/^A better move was there.*3 games/)).toBeVisible();
+    expect(usesOf("seeHasty")).toBe(1);
+
+    press(/^Moved too fast.*2 games/);
+
+    expect(rows()).toHaveLength(2);
+    expect([usesOf("choosePattern"), usesOf("chooseHasty"), usesOf("seeHasty")]).toEqual([1, 1, 1]);
+  });
+
+  test("each get a tip about their speed on their own page", async () => {
+    await openLost([2, 3]);
+    const { game, analysis } = { game: useLibrary().games[1], analysis: useLibrary().storyOf() };
+
+    expect(describeAdvice(createText("en"), game, analysis)).toMatch(/ in 3 seconds, with 1:40 left\./);
+  });
+
+  test("have no card beside the one that compares rushed mistakes with the average", async () => {
+    await openLost(Array(12).fill(2), { rating: 1500 });
+
+    expect(card(/^Rushed mistakes You 12 of 12/)).toBeVisible();
+    expect(card(/^Moved too fast/)).toBeNull();
+  });
 });
 
 describe("compared with the player's level", () => {

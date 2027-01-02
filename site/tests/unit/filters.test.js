@@ -38,6 +38,7 @@ test("counts each choice with the other filters on", () => {
   ]);
 });
 
+const named = (analyses) => analyses.map((analysis) => patternOf({ moves: [] }, analysis));
 const story = (kind, reason, before = 80, after = 30) => ({
   story: { kind },
   chances: [50, 71],
@@ -82,7 +83,7 @@ test("lists the most frequent pattern first, and what has no pattern last", () =
     story("lostEarly", "ignoredMaterialThreat"),
   ];
 
-  expect(countPatterns(analyses)).toEqual([
+  expect(countPatterns(named(analyses))).toEqual([
     { pattern: "threat", count: 2 },
     { pattern: "betterMove", count: 3 },
   ]);
@@ -91,15 +92,15 @@ test("lists the most frequent pattern first, and what has no pattern last", () =
 test("still counts the chosen pattern when the other filters leave one game with it, or none", () => {
   const analyses = [story("lostEarly", "ignoredThreat")];
 
-  expect(countPatterns(analyses)).toEqual([]);
-  expect(countPatterns(analyses, "threat")).toEqual([{ pattern: "threat", count: 1 }]);
+  expect(countPatterns(named(analyses))).toEqual([]);
+  expect(countPatterns(named(analyses), "threat")).toEqual([{ pattern: "threat", count: 1 }]);
   expect(countPatterns([], "threat")).toEqual([{ pattern: "threat", count: 0 }]);
 });
 
 test("names a pattern for every recorded loss, in every language", async () => {
   const lost = readableGames().filter(({ result }) => result === "lost");
   const analysed = await Promise.all(lost.map(({ id }) => analyseRecorded(id, { onlyTheStory: true })));
-  const patterns = analysed.map(({ analysis }) => patternOf(analysis));
+  const patterns = analysed.map(({ game, analysis }) => patternOf(game, analysis));
 
   for (const code of Object.keys(LANGUAGES)) {
     for (const pattern of patterns) expect(createText(code).has(`pattern_${pattern}`)).toBe(true);
@@ -110,12 +111,12 @@ test("names a pattern for every recorded loss, in every language", async () => {
 test("counts mistakes that happened once only when none happened twice", () => {
   const [threat, danger] = ["ignoredThreat", "pieceLeft"].map((reason) => story("lostEarly", reason));
 
-  expect(countMistakes([threat, danger, threat])).toEqual([{ pattern: "threat", count: 2 }]);
-  expect(countMistakes([threat, danger])).toEqual([
+  expect(countMistakes(named([threat, danger, threat]))).toEqual([{ pattern: "threat", count: 2 }]);
+  expect(countMistakes(named([threat, danger]))).toEqual([
     { pattern: "threat", count: 1 },
     { pattern: "danger", count: 1 },
   ]);
-  expect(countMistakes([threat], "danger")).toEqual([
+  expect(countMistakes(named([threat]), "danger")).toEqual([
     { pattern: "threat", count: 1 },
     { pattern: "danger", count: 0 },
   ]);
