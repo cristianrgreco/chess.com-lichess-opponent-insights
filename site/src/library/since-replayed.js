@@ -16,14 +16,14 @@ function findReplayed(game, { games, storyOf, practised }) {
     const story = earlier.result !== "won" && earlier.playedAt < game.playedAt ? storyOf(earlier) : null;
     const turn = story && turnOf(story);
     if (!turn?.mine || !wasFoundBefore(practised[practisedKeyOf(earlier, turn.ply)], game)) return [];
-    return [{ game: earlier, pattern: patternOf(story), kind: turn.reason.kind }];
+    return [{ game: earlier, pattern: patternOf(earlier, story), kind: turn.reason.kind }];
   });
 }
 
 export function findSinceReplayed(game, analysis, library) {
   if (!game.playedAt || !isOwnGame(game, library)) return null;
   const turn = turnOf(analysis);
-  const pattern = patternOf(analysis);
+  const pattern = patternOf(game, analysis);
   if (game.result === "won" || !turn?.mine || !COMPARED.includes(pattern)) return null;
   const isSame = (earlier) =>
     earlier.pattern === pattern && (!ONLY_IF_THE_SAME_KIND.includes(pattern) || earlier.kind === turn.reason.kind);

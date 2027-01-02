@@ -1,4 +1,5 @@
 import { hasClocks } from "@insights/game.js";
+import { hadTime, isLongEnoughToThink, isQuick } from "@/game/pace.js";
 
 const BY_PLY = 40;
 const RARE = 0.05;
@@ -43,9 +44,6 @@ const WORSE = 40;
 const WINNING = 85;
 const MISTAKE = 15;
 const BOOK_PLIES = 12;
-const IN_A_RUSH = 3;
-const TIME_LEFT = 0.1;
-const SHORTEST_TO_THINK = 180;
 const MOVES_IN_A_GAME = 40;
 
 const clockAt = (moves, mine) => moves.slice(0, BY_PLY).findLast((move) => move.mine === mine)?.clock;
@@ -64,10 +62,6 @@ function worstMistake({ moves }, { chances }) {
   const costOf = ({ ply }) => chances[ply] - chances[ply + 1];
   const mistakes = moves.filter((move) => move.mine && move.ply >= BOOK_PLIES && costOf(move) >= MISTAKE);
   return mistakes.toSorted((a, b) => costOf(b) - costOf(a))[0] ?? null;
-}
-
-function hadTime({ initial }, { clock, spent }) {
-  return clock + spent >= TIME_LEFT * initial;
 }
 
 const FACTS = {
@@ -100,11 +94,11 @@ const FACTS = {
     needsAnalysis: true,
     usual: (game) => shareOfPlayers(RUSHED[game.site], game),
     isAbout(game, analysis) {
-      if (!hasFairClocks(game) || !hasMeasuredRating(game) || game.initial < SHORTEST_TO_THINK) return false;
+      if (!hasFairClocks(game) || !hasMeasuredRating(game) || !isLongEnoughToThink(game)) return false;
       const worst = worstMistake(game, analysis);
       return worst !== null && hadTime(game, worst);
     },
-    isOne: (game, analysis) => worstMistake(game, analysis).spent <= IN_A_RUSH,
+    isOne: (game, analysis) => isQuick(worstMistake(game, analysis)),
   },
 };
 

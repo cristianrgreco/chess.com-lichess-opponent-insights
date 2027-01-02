@@ -8,5 +8,6 @@ export const MISTAKE_TIPS = {
   mate: "next_kingSafety",
   chance: "next_yourForcing",
   slide: "next_slide",
+  hasty: "next_hasty",
   betterMove: "next_betterMove",
 };

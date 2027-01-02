@@ -32,10 +32,10 @@ export const readChosen = (query) => ({
   fact: readFact(query),
 });
 
-const hasPattern = (story, pattern) => Boolean(story) && patternOf(story) === pattern;
+const hasPattern = (game, story, pattern) => Boolean(story) && patternOf(game, story) === pattern;
 const matches = (game, chosen, storyOf) =>
   FILTERS.every((filter) => !chosen[filter] || READERS[filter](game) === chosen[filter]) &&
-  (!chosen.pattern || hasPattern(storyOf(game), chosen.pattern)) &&
+  (!chosen.pattern || hasPattern(game, storyOf(game), chosen.pattern)) &&
   (!chosen.fact || isOneOf(chosen.fact, game, storyOf(game)));
 
 export const changesOf = (filter, value) => ({

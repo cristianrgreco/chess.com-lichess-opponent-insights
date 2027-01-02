@@ -3,6 +3,8 @@ import { useLibrary } from "@/hooks/useLibrary.js";
 import { replaceQuery } from "@/hooks/useLocation.js";
 import { loadOlder, retry } from "@/library/library.js";
 import { GamesPage } from "@/pages/GamesPage.jsx";
+import { describeAdvice } from "@/text/describe.js";
+import { createText } from "@/text/index.js";
 import { countUse } from "@/usage/usage.js";
 import { analyseRecorded, recordedGame } from "../../../insights/tests/support/recorded-analysis.js";
 import { putEverythingOnScreen } from "./support/everything-on-screen.js";
@@ -319,6 +321,126 @@ test.each([
 
   const heading = screen.getByRole("heading", { name: /^Your mistakes/ });
   expect(within(heading.parentElement).getByRole("link", { name: "Replay your mistakes" })).toBeVisible();
+});
+
+describe("losses on a move that was played too fast", () => {
+  const openLost = async (spentOnEach, { rating = null, address = "/games", onLichess = 0, ...first } = {}) => {
+    const { game, analysis } = await analyseRecorded("chesscom-031", { onlyTheStory: true });
+    const moments = analysis.moments.map((moment) => ({ ...moment, reason: { ...moment.reason, kind: "better" } }));
+    const story = { ...analysis, moments };
+    const players = { ...game.players, you: { ...game.players.you, rating } };
+    const games = spentOnEach.map((spent, i) => ({
+      ...game,
+      id: String(i),
+      site: i < spentOnEach.length - onLichess ? "chesscom" : "lichess",
+      players,
+      initial: 180,
+      timeControl: { initial: 180, increment: 0 },
+      moves: game.moves.map((move) => ({ ...move, spent, clock: 100 })),
+      playedAt: 1_797_000_000_000 - i,
+    }));
+    const libraryWith = ({ read = games.length } = {}) => ({
+      ...LIBRARY,
+      games,
+      players: [["chesscom", "somebody"]],
+      storyOf: ({ id }) => (Number(id) < read ? story : undefined),
+    });
+    window.history.replaceState(null, "", address);
+    const { rerender } = show(libraryWith(first));
+    return {
+      story,
+      games,
+      readAll() {
+        useLibrary.mockReturnValue(libraryWith());
+        rerender(<GamesPage />);
+      },
+    };
+  };
+  const card = (name) => screen.queryByRole("button", { name });
+  const press = (name) => act(() => fireEvent.click(card(name)));
+  const usesOf = (part) => countUse.mock.calls.flat().filter((name) => name === part).length;
+  const names = () => [...document.querySelectorAll("button.pattern > b")].map(({ textContent }) => textContent);
+
+  test("have a card of their own, which lists them and is counted", async () => {
+    await openLost([2, 3, 20, 20, 20]);
+    expect(card(/^A better move was there.*3 games/)).toBeVisible();
+    expect(usesOf("seeHasty")).toBe(1);
+
+    press(/^Moved too fast.*2 games/);
+
+    expect(rows()).toHaveLength(2);
+    expect([usesOf("choosePattern"), usesOf("chooseHasty"), usesOf("seeHasty")]).toEqual([1, 1, 1]);
+  });
+
+  test("each get a tip about their speed on their own page", async () => {
+    const { games, story } = await openLost([2, 3]);
+
+    expect(describeAdvice(createText("en"), games[1], story)).toMatch(/ in 3 seconds, with 1:40 left\./);
+  });
+
+  test("have no card beside the one that compares rushed mistakes with the average", async () => {
+    await openLost(Array(12).fill(2), { rating: 1500 });
+
+    expect(names()).toContain("Rushed mistakes");
+    expect(names()).not.toContain("Moved too fast");
+  });
+
+  test.each([
+    ["nobody touches it", () => {}],
+    ["it was pressed twice", () => [press(/^Moved too fast/), press(/^Moved too fast/)]],
+  ])("keep their card, and its focus, when the comparison comes after it and %s", async (_, touch) => {
+    const { readAll } = await openLost(Array(12).fill(2), { rating: 1500, read: 11 });
+    act(() => card(/^Moved too fast/).focus());
+    const focused = document.activeElement;
+
+    touch();
+    readAll();
+    touch();
+
+    expect(names()[0]).toEqual("Moved too fast");
+    expect(names()).toContain("Rushed mistakes");
+    expect(document.activeElement).toBe(focused);
+    expect(focused).toBeInTheDocument();
+  });
+
+  test("have a card for the site that has no comparison, and still none beside the comparison after that", async () => {
+    await openLost(Array(12).fill(2), { rating: 1500, onLichess: 2 });
+    const choose = (site) => act(() => replaceQuery({ site }));
+    const TOLD = "Rushed mistakes";
+    const HASTY = "Moved too fast";
+    const cardsAbout = () => names().filter((name) => [TOLD, HASTY].includes(name));
+    expect(cardsAbout()).toEqual([TOLD]);
+
+    choose("lichess");
+    expect(cardsAbout()).toEqual([HASTY]);
+
+    choose(null);
+    expect(cardsAbout()).toEqual([TOLD]);
+  });
+
+  test("keep their card, and its focus, when it came after the player let the comparison go", async () => {
+    const { readAll } = await openLost(Array(12).fill(2), { rating: 1500, read: 11, address: "/games?pattern=rushed" });
+    expect(names()).not.toContain("Moved too fast");
+    press(/^Rushed mistakes/);
+    const came = card(/^Moved too fast/);
+    act(() => came.focus());
+
+    readAll();
+
+    expect(names()).toContain("Rushed mistakes");
+    expect(came).toBeInTheDocument();
+    expect(came).toHaveFocus();
+  });
+
+  test("keep their card when the player comes back to the list with it chosen, and lets it go", async () => {
+    await openLost(Array(12).fill(2), { rating: 1500, address: "/games?pattern=hasty&result=lost" });
+    const chosen = card(/^Moved too fast/);
+
+    press(/^Moved too fast/);
+
+    expect(chosen).toBeInTheDocument();
+    expect(chosen).toHaveAttribute("aria-pressed", "false");
+  });
 });
 
 describe("compared with the player's level", () => {

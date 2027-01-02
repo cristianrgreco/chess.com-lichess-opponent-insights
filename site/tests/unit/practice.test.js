@@ -52,7 +52,7 @@ test("can stick to one kind of mistake", () => {
   const threats = findPuzzles(games, ({ id }) => stories.get(id), "threat");
 
   expect(threats.length).toBeGreaterThan(1);
-  expect(threats.every(({ analysis }) => patternOf(analysis) === "threat")).toBe(true);
+  expect(threats.every(({ game, analysis }) => patternOf(game, analysis) === "threat")).toBe(true);
 });
 
 test("brings back what was missed the next day, first, and what was found after two weeks", () => {

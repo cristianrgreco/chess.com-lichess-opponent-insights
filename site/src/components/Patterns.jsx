@@ -1,10 +1,11 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Blank } from "@/components/Blank.jsx";
 import { BlankPracticeLink } from "@/components/PracticeLink.jsx";
 import { useSeen, useSeenOnce } from "@/hooks/useSeen.js";
 import { useText } from "@/hooks/useText.js";
 import { FACT_NAMES } from "@/library/level.js";
 import { MISTAKE_TIPS } from "@/library/mistake-tips.js";
+import { HASTY } from "@/library/patterns.js";
 import "./Patterns.css";
 
 const MOST_SHOWN = 4;
@@ -100,6 +101,7 @@ export function Patterns({
   startsWithFacts = false,
   patterns,
   lost,
+  gamesChosen,
   chosen,
   due,
   onChoose,
@@ -125,6 +127,7 @@ export function Patterns({
           startsWithFacts={startsWithFacts}
           patterns={patterns}
           lost={lost}
+          gamesChosen={gamesChosen}
           chosen={chosen}
           onChoose={onChoose}
         />
@@ -175,17 +178,26 @@ function showPressed(row) {
   row.scrollLeft = Math.max(0, hidden);
 }
 
-const saysSameAs = ({ name }, pattern) => name === "onTime" && pattern === "clock";
+const SAYS_THE_SAME = { onTime: "clock", rushed: HASTY };
+const saysSameAs = ({ name }, pattern) => SAYS_THE_SAME[name] === pattern;
 
-function Cards({ isWaiting, facts, startsWithFacts, patterns, lost, chosen, onChoose }) {
+function Cards({ isWaiting, facts, startsWithFacts, patterns, lost, gamesChosen, chosen, onChoose }) {
   const { t, tCount } = useText();
   const seen = useSeen("seePatterns");
   const averageSeen = useSeenOnce("seeAverage");
+  const hastySeen = useSeenOnce("seeHasty");
   const row = useRef(null);
   const hasSwiped = useRef(false);
+  const [known, setKnown] = useState({});
+  const shownBefore = known[gamesChosen] ?? [];
+  const isTold = (pattern) => facts.some((fact) => saysSameAs(fact, pattern));
   const shown = keepChosen(patterns, chosen).filter(
-    ({ pattern }) => pattern === chosen || !facts.some((fact) => saysSameAs(fact, pattern)),
+    ({ pattern }) => pattern === chosen || shownBefore.includes(pattern) || !isTold(pattern),
   );
+  const isNew = ({ pattern }) => !shownBefore.includes(pattern);
+  if (shown.some(isNew)) {
+    setKnown({ ...known, [gamesChosen]: [...shownBefore, ...shown.filter(isNew).map(({ pattern }) => pattern)] });
+  }
   const order = [...facts.map(({ name }) => name), ...shown.map(({ pattern }) => pattern)].join();
   const isBlank = isWaiting && facts.length === 0;
   const press = (name) => onChoose(chosen === name ? null : name);
@@ -217,7 +229,7 @@ function Cards({ isWaiting, facts, startsWithFacts, patterns, lost, chosen, onCh
       >
         {facts.filter(({ isLate }) => !isLate).map(compare)}
         {shown.map(({ pattern, count }) => (
-          <li key={pattern}>
+          <li key={pattern} ref={pattern === HASTY ? hastySeen : null}>
             <button type="button" className="pattern" aria-pressed={chosen === pattern} onClick={() => press(pattern)}>
               <b>{t(`pattern_${pattern}`)}</b>
               <span className="pattern__count">
