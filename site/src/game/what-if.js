@@ -4,7 +4,7 @@ import { toMove } from "@insights/board.js";
 import { isMine } from "@insights/game.js";
 import { replay, untilQuiet } from "./lines.js";
 import { isFair, missesSomething, toneOfMark } from "./moments.js";
-import { goesOn, isPlayedMove, isYourPiece, judge, markMove, placeOf, playableMoves, showQuiz } from "./puzzle.js";
+import { chanceInTheGame, goesOn, isYourPiece, judge, markMove, placeOf, playableMoves, showQuiz } from "./puzzle.js";
 
 const FOLLOWING_MOVES = 4;
 const ABOUT_ANOTHER_MOVE = ["better", "shouldCastle", "wrongRecapture", "lostAdvantage", "gainsTime", "betterDefence"];
@@ -163,7 +163,7 @@ export async function answerWhatIf(engine, game, asked, move) {
   const { question } = asked;
   const isAnswer = index === askedAt(asked) && Boolean(question);
   const before = (isAnswer ? question.quiz.top : null) ?? found.before;
-  const after = (isAnswer && isPlayedMove(question, move) ? question.quiz.after : null) ?? found.after;
+  const after = (isAnswer ? chanceInTheGame(question, move) : null) ?? found.after;
   const next = isAnswer && goesOn(question, move) ? question.quiz.line.slice(question.step * 2 + 1) : sans;
   return {
     status: "answered",

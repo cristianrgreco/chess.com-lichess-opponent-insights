@@ -16,14 +16,16 @@ import {
 import { bestLineOf } from "@/game/lines.js";
 import { howItTurned, isRepeatedByYourMiss, slipBehindSuccess, turnOf } from "@/game/moments.js";
 import { quizOf } from "@/game/quiz.js";
-import { playableMoves, showQuiz } from "@/game/puzzle.js";
+import { hasBetterMove, playableMoves, showQuiz } from "@/game/puzzle.js";
 import { showLine, showMain, showMoment } from "@/game/view.js";
+import { answerWhatIf, chanceOfTry, judgedTry } from "@/game/what-if.js";
 import { startLine } from "@/hooks/useLinePlayback.js";
 import { describeCard } from "@/text/describe-card.js";
 import { createText, LANGUAGES } from "@/text/index.js";
 import { analyseRecorded, recordedGames } from "../../../insights/tests/support/recorded-analysis.js";
-import { answerWith, playMove } from "./support/answered.js";
+import { answerWith, askQuiz, playMove, withAnswer } from "./support/answered.js";
 import { GAPS } from "./support/gaps.js";
+import { sayItIsLosing } from "./support/say-it-is-losing.js";
 
 const GAMES_BY_STORY = {
   thrownAway: "chesscom-031",
@@ -133,6 +135,56 @@ test("says that the player took their chance with a move that was as good as the
 
   expect(decision.heading).toEqual("You took your chance on move 13");
   expect(decision.sentences.join(" ")).toMatch(/which was good too/);
+});
+
+test("says the same about an answer from the game as when it's tried on the board, though Stockfish looks again", async () => {
+  const text = createText("en");
+  const AS_GOOD = "which was good too.";
+  const verdictOnBoard = ({ quiz, step, attempt }) => {
+    if (!attempt.isGood) return "";
+    return hasBetterMove({ quiz, step, attempt }) ? "Good, but there was better." : AS_GOOD;
+  };
+  const answers = analysed.flatMap(({ game, analysis }) =>
+    analysis.moments
+      .filter(({ ply, mine }) => !mine && game.moves[ply + 1])
+      .map((moment) => ({ game, analysis, moment, quiz: quizOf(game, analysis, moment) }))
+      .filter(({ quiz, moment }) => quiz?.isReply && game.moves[moment.ply + 1].san !== quiz.answer),
+  );
+
+  expect(answers.length).toBeGreaterThan(10);
+  for (const { game, analysis, moment, quiz } of answers) {
+    const said = describeMoment(text, game, { ...analysis, hook: null }, moment).join(" ");
+    const praise = /which was good too\.|Good, but there was better\./.exec(said)?.[0] ?? "";
+    const question = askQuiz(quiz);
+    const { san } = game.moves[moment.ply + 1];
+    const move = playableMoves(quiz.fen).find((playable) => playable.san === san);
+    const asked = playMove(game, question, move, question);
+    const view = withAnswer(asked, move, await answerWhatIf({ evaluate: sayItIsLosing }, game, asked, move));
+    const verdict = verdictOnBoard(judgedTry(view));
+
+    expect(chanceOfTry(view)).toEqual(analysis.chances[moment.ply + 2]);
+    if (praise || verdict === AS_GOOD) expect([game.id, san, verdict]).toEqual([game.id, san, praise]);
+  }
+});
+
+test("calls the best answer a chance taken, even when Stockfish then liked the position less", () => {
+  const { game, analysis } = analysed.find(({ game }) => game.id === "chesscom-006");
+  const { turn } = analysis.story;
+  const chances = analysis.chances.map((chance, ply) => (ply === turn + 2 ? analysis.chances[turn + 1] - 8 : chance));
+
+  expect(describeDecision(createText("en"), game, { ...analysis, chances }).heading).toEqual(
+    "You took your chance on move 31",
+  );
+});
+
+test("calls it neither taken nor missed when the player's answer got most of the chance", () => {
+  const { game, analysis } = analysed.find(({ game }) => game.id === "chesscom-035");
+  const { turn } = analysis.story;
+  const chances = analysis.chances.map((chance, ply) => (ply === turn + 2 ? analysis.chances[turn + 1] - 8 : chance));
+  const decision = describeDecision(createText("en"), game, { ...analysis, chances });
+
+  expect(decision.heading).toEqual("Move 12 was the turning point");
+  expect(decision.sentences.join(" ")).toMatch(/Good, but there was better\./);
 });
 
 test("doesn't praise taking a piece that was left standing as a chance taken, whether or not it was the best move", () => {
@@ -296,17 +348,37 @@ test("says how you answered the opponent's mistakes", () => {
   }
 });
 
-test("says that another good answer to their mistake was good too", () => {
-  const text = createText("en");
-  const { game, analysis } = analysed.find(({ game: { id } }) => id === "chesscom-014");
-  const moment = analysis.moments.find(({ ply }) => ply === 28);
-  const describeWith = (cost) => {
-    const chances = analysis.chances.map((chance, ply) => (ply === moment.ply + 2 ? moment.after - cost : chance));
-    return describeMoment(text, game, { ...analysis, hook: null, chances }, moment).at(-1);
+describe("another answer to their mistake than the best one", () => {
+  const describeWith = ({ before, after, left, level = LEVELS.strong, code = "en" }) => {
+    const { game, analysis } = analysed.find(({ game: { id } }) => id === "chesscom-014");
+    const moment = { ...analysis.moments.find(({ ply }) => ply === 28), before, after };
+    const chances = analysis.chances.map((chance, ply) => (ply === moment.ply + 2 ? left : chance));
+    return describeMoment(createText(code), game, { ...analysis, hook: null, chances, level }, moment).at(-1);
   };
 
-  expect(describeWith(4)).toMatch(/^You played .*, which was good too\.$/);
-  expect(describeWith(5)).toMatch(/^You played \S+\.$/);
+  test.each([
+    ["was as good", { before: 40, after: 80, left: 76 }, "You played Bh6, which was good too."],
+    ["got most of the chance", { before: 40, after: 80, left: 75 }, "You played Bh6. Good, but there was better."],
+    [
+      "got most of it, at the limit",
+      { before: 40, after: 80, left: 71 },
+      "You played Bh6. Good, but there was better.",
+    ],
+    ["got half of a small chance", { before: 60, after: 76, left: 68 }, "You played Bh6, which left you at 68%."],
+    ["was a slip itself", { before: 20, after: 90, left: 79 }, "You played Bh6, which left you at 79%."],
+    ["missed the chance", { before: 50, after: 90, left: 14.4 }, "You played Bh6, which left you at 14%."],
+  ])("%s", (_, chances, said) => {
+    expect(describeWith(chances)).toEqual(said);
+  });
+
+  test("leaves out the percentage for a beginner", () => {
+    expect(describeWith({ before: 50, after: 90, left: 14, level: LEVELS.plain })).toEqual(
+      "You played Bh6, and were losing.",
+    );
+    expect(describeWith({ before: 50, after: 90, left: 14, level: LEVELS.plain, code: "ru" })).toEqual(
+      "Вы сыграли Bh6 и стояли на проигрыш.",
+    );
+  });
 });
 
 test.each([

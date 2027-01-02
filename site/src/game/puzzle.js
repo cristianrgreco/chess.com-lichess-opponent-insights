@@ -49,7 +49,9 @@ export const showQuiz = (view, quiz) => ({ mode: "try", ...placeOf(view), ...sta
 
 export const goesOn = (question, move) => isOnLine(question, move) && !isPlayedOut(question);
 
-export const isPlayedMove = ({ quiz, step }, { san }) => step === 0 && san === quiz.played;
+const isPlayedMove = ({ quiz, step }, { san }) => step === 0 && san === quiz.played;
+export const chanceInTheGame = ({ quiz, step }, { san }) =>
+  step === 0 && san === quiz.inTheGame?.san ? quiz.inTheGame.chance : null;
 
 export function judge(question, move, moment) {
   const { quiz } = question;
