@@ -110,6 +110,7 @@ async function openBrowser() {
     [
       "--headless=new",
       "--remote-debugging-port=0",
+      "--disable-blink-features=AutomationControlled",
       `--user-data-dir=${profile}`,
       `--host-resolver-rules=${NO_SITES}`,
       "--lang=en-GB",
