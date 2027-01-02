@@ -101,6 +101,7 @@ export function Patterns({
   startsWithFacts = false,
   patterns,
   lost,
+  gamesChosen,
   chosen,
   due,
   onChoose,
@@ -126,6 +127,7 @@ export function Patterns({
           startsWithFacts={startsWithFacts}
           patterns={patterns}
           lost={lost}
+          gamesChosen={gamesChosen}
           chosen={chosen}
           onChoose={onChoose}
         />
@@ -179,18 +181,23 @@ function showPressed(row) {
 const SAYS_THE_SAME = { onTime: "clock", rushed: HASTY };
 const saysSameAs = ({ name }, pattern) => SAYS_THE_SAME[name] === pattern;
 
-function Cards({ isWaiting, facts, startsWithFacts, patterns, lost, chosen, onChoose }) {
+function Cards({ isWaiting, facts, startsWithFacts, patterns, lost, gamesChosen, chosen, onChoose }) {
   const { t, tCount } = useText();
   const seen = useSeen("seePatterns");
   const averageSeen = useSeenOnce("seeAverage");
   const hastySeen = useSeenOnce("seeHasty");
   const row = useRef(null);
   const hasSwiped = useRef(false);
-  const [chosenAtFirst] = useState(chosen);
-  const isTold = (pattern) => facts.some((fact) => !fact.isLate && saysSameAs(fact, pattern));
+  const [known, setKnown] = useState({});
+  const shownBefore = known[gamesChosen] ?? [];
+  const isTold = (pattern) => facts.some((fact) => saysSameAs(fact, pattern));
   const shown = keepChosen(patterns, chosen).filter(
-    ({ pattern }) => pattern === chosen || pattern === chosenAtFirst || !isTold(pattern),
+    ({ pattern }) => pattern === chosen || shownBefore.includes(pattern) || !isTold(pattern),
   );
+  const isNew = ({ pattern }) => !shownBefore.includes(pattern);
+  if (shown.some(isNew)) {
+    setKnown({ ...known, [gamesChosen]: [...shownBefore, ...shown.filter(isNew).map(({ pattern }) => pattern)] });
+  }
   const order = [...facts.map(({ name }) => name), ...shown.map(({ pattern }) => pattern)].join();
   const isBlank = isWaiting && facts.length === 0;
   const press = (name) => onChoose(chosen === name ? null : name);

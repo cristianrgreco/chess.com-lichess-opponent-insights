@@ -324,7 +324,7 @@ test.each([
 });
 
 describe("losses on a move that was played too fast", () => {
-  const openLost = async (spentOnEach, { rating = null, address = "/games", ...first } = {}) => {
+  const openLost = async (spentOnEach, { rating = null, address = "/games", onLichess = 0, ...first } = {}) => {
     const { game, analysis } = await analyseRecorded("chesscom-031", { onlyTheStory: true });
     const moments = analysis.moments.map((moment) => ({ ...moment, reason: { ...moment.reason, kind: "better" } }));
     const story = { ...analysis, moments };
@@ -332,6 +332,7 @@ describe("losses on a move that was played too fast", () => {
     const games = spentOnEach.map((spent, i) => ({
       ...game,
       id: String(i),
+      site: i < spentOnEach.length - onLichess ? "chesscom" : "lichess",
       players,
       initial: 180,
       timeControl: { initial: 180, increment: 0 },
@@ -400,6 +401,35 @@ describe("losses on a move that was played too fast", () => {
     expect(names()).toContain("Rushed mistakes");
     expect(document.activeElement).toBe(focused);
     expect(focused).toBeInTheDocument();
+  });
+
+  test("have a card for the site that has no comparison, and still none beside the comparison after that", async () => {
+    await openLost(Array(12).fill(2), { rating: 1500, onLichess: 2 });
+    const choose = (site) => act(() => replaceQuery({ site }));
+    const TOLD = "Rushed mistakes";
+    const HASTY = "Moved too fast";
+    const cardsAbout = () => names().filter((name) => [TOLD, HASTY].includes(name));
+    expect(cardsAbout()).toEqual([TOLD]);
+
+    choose("lichess");
+    expect(cardsAbout()).toEqual([HASTY]);
+
+    choose(null);
+    expect(cardsAbout()).toEqual([TOLD]);
+  });
+
+  test("keep their card, and its focus, when it came after the player let the comparison go", async () => {
+    const { readAll } = await openLost(Array(12).fill(2), { rating: 1500, read: 11, address: "/games?pattern=rushed" });
+    expect(names()).not.toContain("Moved too fast");
+    press(/^Rushed mistakes/);
+    const came = card(/^Moved too fast/);
+    act(() => came.focus());
+
+    readAll();
+
+    expect(names()).toContain("Rushed mistakes");
+    expect(came).toBeInTheDocument();
+    expect(came).toHaveFocus();
   });
 
   test("keep their card when the player comes back to the list with it chosen, and lets it go", async () => {

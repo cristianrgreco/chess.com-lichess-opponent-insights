@@ -150,6 +150,7 @@ function GameList({ library }) {
           isEmpty={!hasMistakes}
           patterns={mistakes}
           lost={from}
+          gamesChosen={gamesChosen}
           chosen={chosen.pattern ?? chosen.fact}
           facts={facts}
           startsWithFacts={startsWithFacts}
