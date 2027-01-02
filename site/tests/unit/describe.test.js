@@ -135,6 +135,16 @@ test("says that the player took their chance with a move that was as good as the
   expect(decision.sentences.join(" ")).toMatch(/which was good too/);
 });
 
+test("calls it neither taken nor missed when the player's answer got most of the chance", () => {
+  const { game, analysis } = analysed.find(({ game }) => game.id === "chesscom-035");
+  const { turn } = analysis.story;
+  const chances = analysis.chances.map((chance, ply) => (ply === turn + 2 ? analysis.chances[turn + 1] - 8 : chance));
+  const decision = describeDecision(createText("en"), game, { ...analysis, chances });
+
+  expect(decision.heading).toEqual("Move 12 was the turning point");
+  expect(decision.sentences.join(" ")).toMatch(/It was good, but there was better\./);
+});
+
 test("doesn't praise taking a piece that was left standing as a chance taken, whether or not it was the best move", () => {
   const { game, analysis } = analysed.find(({ game }) => game.id === "chesscom-035");
   const { turn } = analysis.story;
@@ -296,7 +306,7 @@ test("says how you answered the opponent's mistakes", () => {
   }
 });
 
-test("says that another good answer to their mistake was good too", () => {
+test("says how good another answer to their mistake was, and leaves a missed chance without praise", () => {
   const text = createText("en");
   const { game, analysis } = analysed.find(({ game: { id } }) => id === "chesscom-014");
   const moment = analysis.moments.find(({ ply }) => ply === 28);
@@ -306,7 +316,9 @@ test("says that another good answer to their mistake was good too", () => {
   };
 
   expect(describeWith(4)).toMatch(/^You played .*, which was good too\.$/);
-  expect(describeWith(5)).toMatch(/^You played \S+\.$/);
+  expect(describeWith(5)).toMatch(/^You played \S+\. It was good, but there was better\.$/);
+  expect(describeWith(9)).toMatch(/^You played \S+\. It was good, but there was better\.$/);
+  expect(describeWith(11)).toMatch(/^You played \S+\.$/);
 });
 
 test.each([

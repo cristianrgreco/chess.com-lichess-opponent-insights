@@ -318,6 +318,7 @@ export default {
     foundItUntimed: "You found the best answer.",
     youPlayed: "You played {move}.",
     youPlayedWell: "You played {move}, which was good too.",
+    youPlayedNearly: "You played {move}. It was good, but there was better.",
     neverBelow: "After that you never dropped below {low}%.",
     theyResigned: "They resigned before you could play it.",
     tooLate_one: "You did play {move} one move later, when it was too late.",

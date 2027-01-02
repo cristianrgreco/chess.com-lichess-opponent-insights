@@ -13,6 +13,7 @@ import {
   slipBehindSuccess,
   turnOf,
 } from "../game/moments.js";
+import { verdictOf } from "../game/played-move.js";
 import { REASONS } from "../game/reasons.js";
 import { keepWhole, sentenceCase } from "./index.js";
 
@@ -198,9 +199,11 @@ function describeTurn(text, game, analysis, isRevealed) {
   const { t } = text;
   const { story, level, moments } = analysis;
   const moment = moments.find(({ isTurn }) => isTurn);
-  const isTaken = isFound(game, moment) || isAnsweredWell(game, analysis, moment);
+  const answer = isAnswered(game, moment) ? judgeAnswer(analysis, moment) : "youPlayed";
+  const isTaken = isFound(game, moment) || answer === "youPlayedWell";
   const isObviousAnswer = isTaken && isObvious(game, story.turn + 1);
-  const isChance = game.result === "won" && story.kind !== "comeback" && !isObviousAnswer;
+  const isNearlyTaken = !isTaken && answer === "youPlayedNearly";
+  const isChance = game.result === "won" && story.kind !== "comeback" && !isObviousAnswer && !isNearlyTaken;
   const number = moveNumber(isChance ? plyOfAnswer(game, story.turn) : story.turn);
   const heading = !isChance ? howItTurned(game, analysis, moment) : isTaken ? "chanceTaken" : "yourChance";
   return {
@@ -244,8 +247,15 @@ function describeYourMove({ tCount }, game, { ply, reason }, { isRevealed }) {
     : [tCount("playedIn", seconds)];
 }
 
-const isAnsweredWell = ({ moves }, { chances }, { ply, after }) =>
-  ply + 1 < moves.length && after - chances[ply + 2] < GOOD_TOO;
+function judgeAnswer({ chances }, { ply, before, after }) {
+  const left = chances[ply + 2];
+  if (after - left < GOOD_TOO) return "youPlayedWell";
+  const isSlip = verdictOf({ mine: true, before: after, after: left }) === "slip";
+  const keptMost = left - before > after - left;
+  return !isSlip && keptMost ? "youPlayedNearly" : "youPlayed";
+}
+
+const isAnswered = ({ moves }, { ply }) => ply + 1 < moves.length;
 
 function describeYourAnswer({ t, tCount }, game, analysis, moment) {
   const { ply, reason } = moment;
@@ -253,7 +263,7 @@ function describeYourAnswer({ t, tCount }, game, analysis, moment) {
   const answer = game.moves[ply + 1];
   if (!answer) return game.result === "won" && game.ending === "resignation" ? [t("theyResigned")] : [];
   if (answer.uci !== reason.replyUci) {
-    return [t(isAnsweredWell(game, analysis, moment) ? "youPlayedWell" : "youPlayed", { move: answer.san })];
+    return [t(judgeAnswer(analysis, moment), { move: answer.san })];
   }
   if (isObvious(game, ply + 1)) return [];
   const found = kindToTell(moment) === "better" ? [] : [t("foundItUntimed")];

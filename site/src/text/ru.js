@@ -347,6 +347,7 @@ export default {
     foundItUntimed: "Вы нашли лучший ход.",
     youPlayed: "Вы сыграли {move}.",
     youPlayedWell: "Вы сыграли {move}, и это тоже хороший ход.",
+    youPlayedNearly: "Вы сыграли {move}. Это хороший ход, но был и лучше.",
     neverBelow: "После этого шансы не опускались ниже {low}%.",
     theyResigned: "Соперник сдался раньше, чем вы успели его сделать.",
     tooLate_one: "Через {count} ход вы сыграли {move}, но было уже поздно.",
